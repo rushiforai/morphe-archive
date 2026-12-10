@@ -18,8 +18,6 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_CURSOR_EDITING = false;
     public static boolean FEATURE_APP_CONTEXT = false;
     public static boolean FEATURE_PRODUCTIVITY_TOOLS = false;
-    public static boolean FEATURE_BANGLA_LITE_SCRIPT = false;
-    public static boolean FEATURE_BANGLA_PHONETIC = false;
     public static boolean FEATURE_RAMBLER_EXTRAS = false;
     public static boolean FEATURE_HIDDEN_FLAGS = false;
     public static boolean FEATURE_AT_MENTION_SUGGESTIONS = false;

@@ -1,3 +1,16 @@
+# [1.6.3](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.6.2...v1.6.3) (2026-12-09)
+
+### Bug Fixes
+
+* **Gboard:** Write in text fields works with a stylus. Turn on Download handwriting models from Google in No-Google settings and restart Gboard, and the network helper app downloads the handwriting models it needs
+* **Gboard:** a download through the network helper app no longer fails right after the helper sat idle
+
+# [1.6.2](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.6.1...v1.6.2) (2026-12-09)
+
+### Bug Fixes
+
+* **Chess.com:** Stockfish analysis downloads again in Morphe Manager 2.10. Its patcher has no certificates of its own, so the download now checks github.com with your phone's certificates
+
 # [1.6.1](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.6.0...v1.6.1) (2026-12-03)
 
 ### Features

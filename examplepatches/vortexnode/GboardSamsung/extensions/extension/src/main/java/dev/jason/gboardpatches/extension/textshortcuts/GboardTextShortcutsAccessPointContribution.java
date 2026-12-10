@@ -40,7 +40,7 @@ public final class GboardTextShortcutsAccessPointContribution {
                 return original;
             }
             Class<?> immutableCollection = Class.forName(
-                    "wpa", false, original.getClass().getClassLoader());
+                    "xaf", false, original.getClass().getClassLoader());
             if (!immutableCollection.isInstance(original)) {
                 return original;
             }
@@ -215,11 +215,11 @@ public final class GboardTextShortcutsAccessPointContribution {
         }
 
         static Handles resolve(ClassLoader classLoader) throws Throwable {
-            Class<?> controllerClass = Class.forName("mwv", false, classLoader);
-            Class<?> descriptorClass = Class.forName("mtr", false, classLoader);
-            Class<?> builderClass = Class.forName("mtm", false, classLoader);
-            Class<?> orderHelperClass = Class.forName("mwg", false, classLoader);
-            Class<?> immutableCollectionClass = Class.forName("wpa", false, classLoader);
+            Class<?> controllerClass = Class.forName("myf", false, classLoader);
+            Class<?> descriptorClass = Class.forName("mvd", false, classLoader);
+            Class<?> builderClass = Class.forName("muy", false, classLoader);
+            Class<?> orderHelperClass = Class.forName("mxq", false, classLoader);
+            Class<?> immutableCollectionClass = Class.forName("xaf", false, classLoader);
 
             Method controllerRegisterMethod =
                     controllerClass.getDeclaredMethod("g", descriptorClass, boolean.class);
@@ -228,7 +228,7 @@ public final class GboardTextShortcutsAccessPointContribution {
             Field controllerOrderHelperField = controllerClass.getDeclaredField("g");
             controllerOrderHelperField.setAccessible(true);
 
-            Field orderMasterCatalogField = orderHelperClass.getDeclaredField("c");
+            Field orderMasterCatalogField = orderHelperClass.getDeclaredField("b");
             orderMasterCatalogField.setAccessible(true);
 
             Method immutableCollectionCopyMethod =

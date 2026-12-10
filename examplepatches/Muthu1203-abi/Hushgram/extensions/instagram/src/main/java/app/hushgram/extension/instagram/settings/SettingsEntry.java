@@ -67,9 +67,9 @@ import app.hushgram.extension.instagram.misc.BackgroundHelpers;
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MediaCache;
 import app.hushgram.extension.instagram.misc.RefreshRate;
-import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.hushgram.extension.instagram.misc.VideoFrameRate;
 import app.hushgram.extension.instagram.misc.GlassScreens;
+import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.PureBlackNav;
 import app.hushgram.extension.instagram.misc.StoryBands;
 import app.hushgram.extension.instagram.misc.AccentTabIcons;
@@ -181,8 +181,8 @@ public final class SettingsEntry {
             Logger.printException(() -> "Settings entry: could not watch activities", ex);
         }
         BackgroundWork.install(context);
-        if (SettingsStatus.liquidGlassNavBar()) LiquidGlassNavBarPatch.install(context);
         BackgroundHelpers.install(context);
+        GlassTabBar.install(context);
         GlassChat.install(context);
         GlassScreens.install(context);
         CenterChatName.install(context);

@@ -7,7 +7,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
@@ -22,6 +21,7 @@ import io.github.ryuuseiakira.locket.patches.shared.ensureMainActivityTouchHooke
 import io.github.ryuuseiakira.locket.patches.shared.ensurePreviewGridDrawableHooked
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.withManifestApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 internal val VALID_COVER_SCREEN_MODES = setOf("auto", "always", "off")
@@ -122,7 +122,7 @@ val coverScreenLayoutPatch = patch(
         title = "Swipe down for top bar",
         description = "Swipe down on the cover viewfinder to reveal the hidden Friends, Profile/Settings, and Polls top bar (swipe up still opens History).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         val resolvedMode = coverScreenMode ?: "auto"
@@ -151,10 +151,8 @@ val coverScreenLayoutPatch = patch(
 
         // Prevent MainActivity destruction/recreation on Z Flip fold/unfold DPI & fontScale changes so
         // CameraX preview surfaces and RN useWindowDimensions() remain seamlessly synchronized live.
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val application = manifest.elements("application").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
-            val mainActivity = application.children("activity").firstOrNull { activity ->
+        withManifestApplication {
+            val mainActivity = children("activity").firstOrNull { activity ->
                 val name = activity.attribute("android:name")
                 name == "com.locket.Locket.MainActivity" || name == ".MainActivity"
             } ?: throw PatchException("AndroidManifest.xml does not contain com.locket.Locket.MainActivity.")

@@ -59,7 +59,7 @@
       ]
     },
     "headBeats": { "$ref": "#/$defs/beatTrack", "description": "Beat This! model beats in the song's opening (the incoming loop is searched here)." },
-    "tailBeats": { "$ref": "#/$defs/beatTrack", "description": "Beat This! model beats in the song's ending (the outgoing loop is searched here)." },
+    "tailBeats": { "$ref": "#/$defs/beatTrack", "description": "Beat This! model beats in the song's ending (the outgoing loop is searched here): its last 59 s, or the 59 s before them when the last 59 s have no beats (analysis-cases.md \"A beat window kept\")." },
 
     "keyName": { "type": ["string", "null"], "description": "e.g. 'F# major'." },
     "keyConfidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },

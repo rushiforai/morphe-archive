@@ -7,7 +7,7 @@ Unlocks real microphone audio capture on in-app camera video recordings and adds
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`Lcom/margelo/nitro/camera/VideoOutputOptions;->getEnableAudio()Ljava/lang/Boolean;`) + `LocketMicrophone` + `LocketGridDrawable` / `LocketLifecycle`
 
 ## Options

@@ -19,7 +19,7 @@ class GboardDisablePlayStoreUpdatesPatchTest {
             <manifest xmlns:android="http://schemas.android.com/apk/res/android"
                 package="com.google.android.inputmethod.latin"
                 android:versionCode="123456"
-                android:versionName="18.5.4.993608717-release-arm64-v8a">
+                android:versionName="18.8.3.1022711984-release-arm64-v8a">
                 <application android:label="Gboard" />
             </manifest>
         """.trimIndent()
@@ -37,7 +37,7 @@ class GboardDisablePlayStoreUpdatesPatchTest {
         )
         assertEquals("com.google.android.inputmethod.latin", root.getAttribute("package"))
         assertEquals(
-            "18.5.4.993608717-release-arm64-v8a",
+            "18.8.3.1022711984-release-arm64-v8a",
             root.getAttributeNS(ANDROID_NS, "versionName"),
         )
     }

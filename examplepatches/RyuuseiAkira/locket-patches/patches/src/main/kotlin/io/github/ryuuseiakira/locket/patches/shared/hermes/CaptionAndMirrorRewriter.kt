@@ -217,9 +217,7 @@ internal object CaptionAndMirrorRewriter {
         }
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -365,9 +363,7 @@ internal object CaptionAndMirrorRewriter {
         asm.putNewOwnById(mediaObjReg, s0, isMirroredId)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -489,9 +485,7 @@ internal object CaptionAndMirrorRewriter {
         asm.putByVal(propsReg, s1, s0)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -603,9 +597,7 @@ internal object CaptionAndMirrorRewriter {
         asm.mov(optionsReg, s1)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -700,9 +692,7 @@ internal object CaptionAndMirrorRewriter {
         asm.call2(dst = manipReg, callee = s0, thisArg = manipReg, arg0 = s1)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,

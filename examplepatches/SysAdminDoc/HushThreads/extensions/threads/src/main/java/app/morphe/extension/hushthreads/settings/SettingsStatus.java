@@ -41,6 +41,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean disableVideoLooping() {
+        return false;
+    }
+
     public static boolean maxImageQuality() {
         return false;
     }
@@ -74,7 +78,15 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean stripPhotoMetadata() {
+        return false;
+    }
+
     public static boolean spoofSimRegion() {
+        return false;
+    }
+
+    public static boolean dontSaveRecentSearches() {
         return false;
     }
 
@@ -114,6 +126,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean holdToRepost() {
+        return false;
+    }
+
     public static boolean fullSizeProfilePictures() {
         return false;
     }
@@ -127,6 +143,10 @@ public final class SettingsStatus {
     }
 
     public static boolean restoreTrust() {
+        return false;
+    }
+
+    public static boolean fixPushRegistration() {
         return false;
     }
 

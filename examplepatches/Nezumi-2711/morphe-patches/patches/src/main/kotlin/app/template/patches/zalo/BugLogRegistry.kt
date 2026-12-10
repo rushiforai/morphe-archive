@@ -62,6 +62,7 @@ internal object PatchId {
     const val MESSAGE_INPUT_LINES = "message-input-lines"
     const val MUTE_ALL_NOTIFICATIONS = "mute-all-notifications"
     const val NATIVE_SIGNATURE_FIX = "native-signature-fix"
+    const val NOTIFICATION_KEYWORD_FILTER = "notification-keyword-filter"
     const val OPEN_LINKS_IN_EXTERNAL_BROWSER = "open-links-in-external-browser"
     const val PASSCODE_RELOCK_GRACE = "passcode-relock-grace"
     const val REPLACE_GOOGLE_SERVICES_VIA_MICROG = "replace-google-services-via-microg"

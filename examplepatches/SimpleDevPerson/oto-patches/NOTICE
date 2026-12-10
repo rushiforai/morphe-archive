@@ -26,3 +26,25 @@ Last.fm mark
 The Last.fm settings row uses the Last.fm brand mark from the Simple Icons collection.
 https://github.com/simple-icons/simple-icons/blob/develop/icons/lastdotfm.svg
 Brand rights remain with their respective owners.
+
+Online playback libraries
+-------------------------
+
+The online extension includes NewPipe Extractor v0.26.5 (GPL-3.0-or-later)
+with an Android interpreter adapter. Upstream source:
+https://github.com/TeamNewPipe/NewPipeExtractor/tree/v0.26.5
+
+The Gradle build pins the extractor and its runtime artifacts, including
+Team NewPipe's nanojson, jsoup, RE2/J, Protocol Buffers and Mozilla Rhino.
+The accompanying license and notice files are in licenses/online.
+Copyright 2011 The nanojson Authors (Apache-2.0).
+Rhino source (MPL-2.0): https://github.com/mozilla/rhino/tree/Rhino1_7_15_Release
+
+The patch is independent of NewPipe and Spotube.
+
+Lyrics providers
+----------------
+
+The built-in provider catalog and initial priority follow Mornye's settings
+at a5ee06b, LGPL-3.0-only. The Android patch uses an independent implementation.
+https://github.com/mornyeapp/Mornye/tree/a5ee06b

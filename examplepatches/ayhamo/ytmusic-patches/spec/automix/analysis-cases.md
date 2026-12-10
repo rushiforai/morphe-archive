@@ -25,13 +25,18 @@ These cases check the analysers and the mixes they lead to. Cases and thresholds
    | Vocals | sung frames (the vocal curve at 0.25 or more, the planner's `VOCAL_SUNG`) overlap with an IoU of at least 0.8 |
 
    **Layer 2: the mixes agree.** Each pair of `pairs/` is planned on each side's analysis (the analyser's
-   fields swapped into the captured pair, everything else as captured). For each engine (Classic and
+   fields swapped into the captured pair, everything else as captured), loaded as the extension loads an
+   analysis: the bar vote ("The bar") and the weak-grid refit ("A weak grid at the other end's tempo")
+   applied, so a side that saves its analyses after them compares the same. For each engine (Classic and
    Automix v2) both must make the same loop / blend / hand-over choice, with mix points within one beat.
 
    One exception: when the deciding number sits within 5% of a planner threshold, the pair is reported
    as a **threshold case**, not a failure, and the report shows the number and the threshold. The
    thresholds are listed in `analysis-cases.json` (LOOP_MARGIN 0.02, the key score 0.55,
-   V2_SUB_BASS_VETO 0.9).
+   V2_SUB_BASS_VETO 0.9, SWAP_CLEAR 0.3). A threshold the plan carries no number for (`constant` in
+   the list, such as SWAP_CLEAR) counts as the deciding one when both sides agree once it moves by 5%
+   either way. Found 2026-12-08: UNETHICAL's echo out (Automix v2, since 9df4da6) takes a catch bar
+   whose beat the PC reads as 0.2993 sung and the phone, its grid 15 ms earlier, as sung: 2 bars apart.
 3. **Real songs are allowed.** They make the best test. Their audio stays out of git:
    - Each song is decoded once into a local cache (the extension's is `.cache/analysis/`, git-ignored)
      as `<videoId>.wav`: 44100 Hz, stereo, 32-bit float, from `ffmpeg -i <audio> -ar 44100 -ac 2 -c:a pcm_f32le`.
@@ -230,6 +235,52 @@ an analysis saved before the change is phased too (`automix.js` `withBarPhase`).
   - With LRC lyrics (`v3lrc`), Automix v2 now plays an echo out instead of the filter mix. Both
     songs would sing over 40% of the filter mix, and it allows 30%.
 - Goldens updated.
+
+## A beat window kept [all]
+
+From the DJ club Mixes, 2026-12-08: an imported mix plays without beat match when its grid is missing
+or weak at A's end or B's start (editor.md §6), and two causes of that threw away a beat model window
+whose music has a beat.
+
+**Rules.**
+1. **Double time is halved, not thrown away.** The beat model's tempo for a window (60 over the median
+   gap of the gaps within 20% of the median gap, or of all gaps when fewer than 4 are, BitChord
+   analysis.worker.js) is halved while it is over 220 BPM,
+   then kept when it is 40 to 220 BPM as before. Before, a window over 220 was no window: no
+   `headBeats` or `tailBeats`, and the grid came from RhythmExtractor alone. The window's beats stay
+   as the model marked them (every eighth note); its grid folds to 70–180 BPM as every grid does.
+2. **A beatless end reads the music before it.** When the last 59 s give no beats (fewer than 8,
+   or no tempo in range), the beat model runs on the 59 s before them (from the song's length
+   − 118 s, only when that is 0 or later), and `tailBeats` and `tailGrid` come from there. The end
+   grid then carries on through the beatless end. The extension sends that window with the other
+   two and the worker runs it only when the end window gave nothing.
+3. **Saved analyses.** An analysis saved before these rules (extension `bc8.v1`) is kept unless a
+   beat window of it is empty (no `headBeats`, or no `tailBeats` on a song over 59 s): that one is
+   analysed again. New analyses are `bc8.v2`. Apple's (`bc8.v1+apple2`) are kept as they are.
+
+## A weak grid at the other end's tempo [all]
+
+From the DJ club Mixes, 2026-12-08. A window whose model beats hold stray extra beats (a fill, a
+hi-hat) has its median gap pulled off the beat, so its grid takes the wrong tempo and a low
+confidence, while the song's other window found the beat. PC: `automix.js` `refitWeakGrid`, applied
+in `withBarPhase` on load, so saved analyses get it too.
+
+**Rule.** When one grid (the head grid or `tailGrid`) has `gridConfidence` under 0.6, the other 0.6
+or more, and both windows have model beats (`headBeats`, `tailBeats`; not Apple's analysis):
+1. On the weak window's model beats, try beat lengths from 0.99 to 1.01 × the strong grid's
+   `beatIntervalSec` in 200 equal steps (201 lengths). For each, the phase coherence
+   R = |Σ e^(2πi·t/length)| / (number of beats); keep the largest R (the first on a tie).
+2. The phase: offset = (atan2(Σ sin, Σ cos) / 2π mod 1) × length; the grid beat nearest the
+   window's first downbeat (else its first beat). Then move it by the median offset of the model
+   beats it hits (step 3's nearest beat per grid beat).
+3. The hit share: over the grid beats from the window's first beat − 70 ms to its last + 70 ms, the
+   share that have a model beat within 70 ms.
+4. Kept when that share is 0.6 or more and higher than the weak grid's own share (step 3 on its own
+   `firstDownbeatSec` and `beatIntervalSec`): the weak grid takes `beatIntervalSec` = length,
+   `bpm` = 60 / length, `firstDownbeatSec` = step 2's beat and `gridConfidence` = the share.
+   Otherwise it stays as it was.
+5. Then the bar vote ("The bar") as for any grid. A second pass changes nothing (the grid is no
+   longer weak).
 
 ## Half or full tempo [all]
 
@@ -447,7 +498,10 @@ still does. The set found on 2026-11-19, against the PC:
   these too).
 - `6Edmp3yHv1s`: BitChord only, 65% of bars.
 
-All of them pass layer 2.
+All of them pass layer 2. Since 9df4da6 (2026-11-24, the echo out) UNETHICAL → Escapism on Automix v2
+is a threshold case of SWAP_CLEAR (the layer 2 rule above). 2026-12-09: the phone's analyses, saved
+after the bar vote, put Escapism's first downbeat 2 beats from the PC's raw one (6.646 against 5.543 s),
+so layer 2 failed until it loaded both sides through the bar vote, as the extension plays them.
 
 ## Running
 

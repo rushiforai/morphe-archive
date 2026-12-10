@@ -34,6 +34,21 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # GitHub rejects semantic-release's push of refs/notes/semantic-release-<tag> with a bare
+      # "(failed)", which aborts the release after the tag is pushed but before the GitHub release.
+      # The notes only store channels, and with dev on the default channel ("channel": false in
+      # .releaserc) a missing note means the same thing, so the push is skipped.
+      - name: Skip semantic-release notes push
+        run: |
+          mkdir -p "$RUNNER_TEMP/git-shim"
+          cat > "$RUNNER_TEMP/git-shim/git" <<EOF
+          #!/bin/bash
+          if [ "\$1" = push ] && [[ "\${!#}" == refs/notes/semantic-release* ]]; then exit 0; fi
+          exec $(command -v git) "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/git-shim/git"
+          echo "$RUNNER_TEMP/git-shim" >> "$GITHUB_PATH"
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release

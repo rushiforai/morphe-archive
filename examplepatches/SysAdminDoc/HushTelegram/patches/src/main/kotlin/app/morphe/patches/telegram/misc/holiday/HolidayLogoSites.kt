@@ -292,7 +292,7 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
     val heightField = ownField(height, height.body().first(), "I")
     val (padding, rightInside, offset) = when (heightField.origName) {
         "f0" -> Triple("H", "E", "b0")
-        "h0" -> Triple("J", "G", "d0")
+        "i0" -> Triple("J", "G", "d0")
         else -> refuse("the title geometry field layout changed")
     }
     val (leftDrawable, rightDrawable) = if (heightField.origName == "f0") "w" to "C" else "w" to "E"

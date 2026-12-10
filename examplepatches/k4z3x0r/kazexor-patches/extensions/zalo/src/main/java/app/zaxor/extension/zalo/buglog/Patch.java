@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.buglog;
 
 import java.util.HashMap;
@@ -19,11 +27,8 @@ public enum Patch {
     CORE("core", "settings.", "ui.", "shared.", "update."),
     AMOLED_DARK_THEME("amoled-dark-theme", "appearance.AmoledTheme"),
     BUG_LOG("bug-log", "buglog."),
-    BYPASS_CONVERSATION_PROTECTION("bypass-conversation-protection", "chat.ChatOptions#isConversationProtectionBypassed",
-        "chat.ChatOptions#isGlobalFlagSecureBypassed"),
     CALL_RECORDING("call-recording", "call."),
     CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES("chat-heads-instead-of-android-bubbles", "chat.ChatHeadAction"),
-    CHAT_REACTION_PICKER("chat-reaction-picker", "chat.ChatOptions#isReactionEnabled"),
     CLONE_PACKAGE("clone-package"),
     CUSTOM_ACCENT_COLOR("custom-accent-color", "appearance.AccentColor", "appearance.AccentPalette",
         "appearance.AccentArsc", "appearance.AccentColorPage"),
@@ -44,8 +49,7 @@ public enum Patch {
     HIDE_TEXT_TYPING("hide-text-typing", "chat.ChatOptions#isTypingHidden",
         "chat.ChatOptions#isVoiceRecordingHidden", "chat.ChatOptions#shouldHideTypingEvent"),
     HIDE_ZALO_VIDEO_ADS("hide-zalo-video-ads", "video.VideoAds"),
-    KEEP_RECALLED_MESSAGES("keep-recalled-messages", "chat.RecalledMessages", "chat.RecallHistory", "chat.RecallHistoryPage"),
-    LIQUID_GLASS_NAVIGATION_BAR("liquid-glass-navigation-bar", "navigation.LiquidGlassNav", "navigation.liquidglass."),
+    LIQUID_GLASS_NAVIGATION_BAR("liquid-glass-navigation-bar", "navigation.LiquidGlassNav", "navigation.DockGlassStretch", "navigation.liquidglass."),
     MARK_AS_READ_FROM_NOTIFICATIONS("mark-as-read-from-notifications", "chat.NotificationMarkAsRead"),
     MESSAGE_INPUT_LINES("message-input-lines", "chat.MessageInputLines"),
     MUTE_ALL_NOTIFICATIONS("mute-all-notifications", "chat.MuteMentionAll"),
@@ -93,7 +97,7 @@ public enum Patch {
     CONVERSATION_GLASS_MENU("conversation-glass-menu", "navigation.ConversationGlass"),
     SEARCH_RECENT_CONTACTS_GRID("search-recent-contacts-grid", "navigation.SearchRecentContactsGrid"),
     READ_ONLY_CHATS("read-only-chats", "chat.ReadOnlyChats"),
-    INBOX_FILTER_CHIPS("inbox-filter-chips", "messages.InboxFilter"),
+    INBOX_FILTER_CHIPS("inbox-filter-chips", "messages.InboxFilter", "messages.InboxTabDock", "messages.ChatTags"),
     HIDE_ZALO_UPDATE_PROMPTS("hide-zalo-update-prompts", "extras.ZaxorExtras#isZaloUpdatePromptsHidden"),
     CONFIRM_BEFORE_CALL("confirm-before-call", "call.CallConfirmation"),
     NOTIFICATION_HISTORY("notification-history", "messages.NotificationHistory", "messages.NotificationHistoryPage"),
@@ -182,8 +186,6 @@ public enum Patch {
         "extras.ZaxorExtras#isMyCloudHideAndPinningUnlocked",
         "extras.ZaxorExtras#unlockMyCloudHideAndPinFlag",
         "extras.ZaxorExtras#unlockMyCloudMaxPinOther"),
-    KEEP_DISAPPEARING_MESSAGES("keep-disappearing-messages",
-        "extras.ZaxorExtras#isDisappearingMessagesKept"),
     ENABLE_E2EE_EVERYWHERE("enable-e2ee-everywhere",
         "extras.ZaxorExtras#isE2eeEverywhereEnabled",
         "extras.ZaxorExtras#overrideE2eeGate"),
@@ -230,7 +232,7 @@ public enum Patch {
     INSTANT_DELETE_EFFECT("instant-delete-effect",
         "chat.InstantDeleteEffect"),
     CHAT_SCREEN_GLASS("chat-screen-glass",
-        "navigation.ChatScreenGlass", "navigation.UnreadGlow"),
+        "navigation.ChatScreenGlass", "navigation.SearchScreenGlass", "navigation.ChatBubbleGlass", "navigation.UnreadGlow"),
     REACTION_CONTROLS("reaction-controls",
         "chat.ReactionControls", "chat.EmojiReactionDialog"),
     RESTORE_GOOGLE_DRIVE_BACKUP("restore-google-drive-backup",
@@ -296,7 +298,11 @@ public enum Patch {
         "chat.WaveVZaloSuite#isTimestampCandidate"),
     MINI_CHAT_BOUNDS_ROTATION_GUARD("mini-chat-bounds-rotation-guard",
         "chat.WaveVZaloSuite#isMiniChatBoundsGuardEnabled",
-        "chat.WaveVZaloSuite#clampOverlayCoordinates");
+        "chat.WaveVZaloSuite#clampOverlayCoordinates"),
+    PHISHING_AND_PUNYCODE_LINK_GUARD("phishing-and-punycode-link-guard", "chat.PhishingLinkGuard"),
+    CHAT_ENTITY_EXTRACTOR("chat-entity-extractor", "chat.ChatEntityExtractor"),
+    ON_DEVICE_IMAGE_OCR("on-device-image-ocr", "media.ImageOcrTool"),
+    OLED_NIGHT_DIMMER("oled-night-dimmer", "ui.OledNightDimmer");
 
     static final String EXTENSION_PACKAGE = "app.zaxor.extension.zalo.";
 

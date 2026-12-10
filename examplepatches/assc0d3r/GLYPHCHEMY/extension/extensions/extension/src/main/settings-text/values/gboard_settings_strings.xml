@@ -588,7 +588,9 @@
     <string name="gboard_patches_flag_patch_error_summary">The patch setting screen failed to load. Reopen Gboard settings and try again.</string>
     <string name="gboard_patches_flag_patch_section_feature">Feature</string>
     <string name="gboard_patches_emoji_size_title">Change emoji size</string>
-    <string name="gboard_patches_cursor_trackpad_title">Enable cursor trackpad mode</string>
+        <string name="gboard_patches_emoji_kitchen_browse_title">Emoji Kitchen Browse</string>
+        <string name="gboard_patches_emoji_kitchen_browse_summary">Browse and search Emoji Kitchen combinations directly from the keyboard.</string>
+        <string name="gboard_patches_cursor_trackpad_title">Enable cursor trackpad mode</string>
     <string name="gboard_patches_cursor_trackpad_summary">Long-press the space bar to open a trackpad for moving the cursor freely through your text, with a lock mode for easier control.</string>
     <string name="gboard_patches_access_points_menu_title">Access Points menu style</string>
     <string name="gboard_patches_access_points_menu_toggle_title">Enable new Access Points menu style</string>
@@ -629,7 +631,8 @@
     <string name="gboard_patches_access_points_preview_legacy">Legacy Access Points menu</string>
     <string name="gboard_patches_access_points_preview_redesigned">Redesigned Access Points menu</string>
     <string name="gboard_patches_emoji_size_preview_setting">Emoji size setting</string>
-    <string name="gboard_patches_accessibility_preview_keyboard">Accessibility keyboard layout</string>
+        <string name="gboard_patches_emoji_kitchen_browse_preview_setting">Emoji Kitchen Browse setting</string>
+        <string name="gboard_patches_accessibility_preview_keyboard">Accessibility keyboard layout</string>
     <string name="gboard_patches_accessibility_preview_setting">Show accessibility layout setting</string>
     <string name="gboard_patches_split_keyboard_preview_layout">Split keyboard layout</string>
     <string name="gboard_patches_spacebar_logo_title">G logo</string>

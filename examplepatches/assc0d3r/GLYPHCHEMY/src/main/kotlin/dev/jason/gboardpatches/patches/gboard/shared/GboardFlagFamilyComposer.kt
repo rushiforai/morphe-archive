@@ -4,12 +4,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBindings
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbi
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
@@ -58,11 +60,6 @@ internal enum class GboardFlagFamilyFeature(
         RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
-    ACCESS_POINTS_MENU_STYLE(
-        100,
-        RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
-    ),
     ADVANCED_VOICE_TYPING(
         200,
         RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
@@ -72,11 +69,6 @@ internal enum class GboardFlagFamilyFeature(
         300,
         RuntimeCallId.AI_WRITING_TOOLS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.RECEIVER_AND_RESULT,
-    ),
-    CHANGE_EMOJI_SIZE(
-        400,
-        RuntimeCallId.EMOJI_SIZE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     CLIPBOARD_CUSTOM_CHARACTER_LIMIT(
         500,
@@ -88,7 +80,12 @@ internal enum class GboardFlagFamilyFeature(
         RuntimeCallId.ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
-    ENABLE_CURSOR_TRACKPAD_MODE(
+        EMOJI_KITCHEN_BROWSE(
+            650,
+            RuntimeCallId.EMOJI_KITCHEN_BROWSE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+            GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+        ),
+        ENABLE_CURSOR_TRACKPAD_MODE(
         700,
         RuntimeCallId.CURSOR_TRACKPAD_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
@@ -106,11 +103,6 @@ internal enum class GboardFlagFamilyFeature(
     CLOSE_PROACTIVE_SUGGESTIONS(
         1000,
         RuntimeCallId.CLOSE_PROACTIVE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
-        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
-    ),
-    QUICK_INSERT(
-        1200,
-        RuntimeCallId.QUICK_INSERT_RUNTIME_APPLY_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     ACCESS_POINT_COUNT(
@@ -146,6 +138,21 @@ internal enum class GboardFlagFamilyFeature(
     RAMBLER_APP_CONTEXT(
         1540,
         RuntimeCallId.RAMBLER_APP_CONTEXT_RUNTIME_APPLY_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    CUSTOMSETTINGS_UNDO_MAX_CHUNK(
+        1600,
+        RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_MAX_CHUNK,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    CUSTOMSETTINGS_UNDO_SUPPRESS_APP_PATTERN(
+        1610,
+        RuntimeCallId.CUSTOMSETTINGS_RUNTIME_UNDO_SUPPRESS_APP_PATTERN,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    CUSTOMSETTINGS_EMOJI_PICKER_COLUMNS(
+        1620,
+        RuntimeCallId.CUSTOMSETTINGS_RUNTIME_EMOJI_PICKER_COLUMNS,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     ;
@@ -463,14 +470,14 @@ private data class GboardFlagFamilyReturnPlan(
 
 /** Ignore an extension linkage/initialization failure without clobbering the three live registers. */
 internal fun MutableMethod.protectGuardedFlagCalls() {
-    val code = checkNotNull(implementation)
+    val code = checkNotNull(getMutableImplementation())
     val calls = code.instructions.indices.filter { index ->
         code.instructions[index].runtimeCallId() in GUARDED_FLAG_FAMILY_CALLS
     }
     calls.forEach { index ->
         check(code.instructions[index + 1].opcode.name.normalized() == "MOVE_RESULT_OBJECT")
-        val resume = code.newLabelForIndex(index + 2)
-        code.addCatch("Ljava/lang/Throwable;", code.newLabelForIndex(index), resume, resume)
+        val resume = code.instructions[index + 2].location.addNewLabel()
+        code.addCatch(ImmutableTypeReference("Ljava/lang/Throwable;"), code.instructions[index].location.addNewLabel(), resume, resume)
     }
 }
 
@@ -739,16 +746,10 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
         RuntimeCallId.ACCESS_POINT_COUNT_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
-    RuntimeCallId.ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE ->
-        RuntimeCallEmitter.invoke(
-            RuntimeCallId.ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-            registers,
-        )
-    RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE ->
-        RuntimeCallEmitter.invoke(
-            RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-            registers,
-        )
+    RuntimeCallId.ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE -> RuntimeCallEmitter.invoke(
+        RuntimeCallId.ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+        registers,
+    )
     RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
         registers,
@@ -786,10 +787,6 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
         RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
-    RuntimeCallId.EMOJI_SIZE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE -> RuntimeCallEmitter.invoke(
-        RuntimeCallId.EMOJI_SIZE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-        registers,
-    )
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         registers,
@@ -808,10 +805,6 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
     )
     RuntimeCallId.OCR_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.OCR_RUNTIME_APPLY_FLAG_VALUE,
-        registers,
-    )
-    RuntimeCallId.QUICK_INSERT_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
-        RuntimeCallId.QUICK_INSERT_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
     RuntimeCallId.RAMBLER_CLOUD_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
@@ -862,7 +855,6 @@ private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
     RuntimeCallId.LANGUAGE_MODELS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.ACCESS_POINT_COUNT_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
-    RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
     RuntimeCallId.AI_WRITING_TOOLS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.BLUETOOTH_MICROPHONE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
@@ -871,13 +863,11 @@ private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
     RuntimeCallId.CURSOR_TRACKPAD_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
-    RuntimeCallId.EMOJI_SIZE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.GRAMMAR_CHECKER_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.KEY_SHAPE_SELECTION_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.OCR_RUNTIME_APPLY_FLAG_VALUE,
-    RuntimeCallId.QUICK_INSERT_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.RAMBLER_CLOUD_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.RAMBLER_DICTIONARY_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.RAMBLER_CUSTOM_INSTRUCTIONS_RUNTIME_APPLY_FLAG_VALUE,

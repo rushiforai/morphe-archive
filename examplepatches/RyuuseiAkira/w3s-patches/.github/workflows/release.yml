@@ -3,6 +3,13 @@ name: Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+      - dev
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -15,45 +22,102 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Setup Java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'temurin'
           java-version: '21'
+          cache: 'gradle'
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 'lts/*'
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      # Pre-warm Gradle plugins from GitHub Packages with retry so transient registry
+      # 5xx/429 blips do not fail semantic-release's unretried verifyConditions check.
+      - name: Pre-warm Gradle plugins
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew help --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle plugin resolution failed (attempt $attempt/3), retrying in 10s..."
+            sleep 10
+          done
+
+      # Heal any half-published tag whose channel note push failed transiently on a prior run,
+      # preventing semantic-release from re-attempting the same version tag.
+      - name: Verify & repair semantic-release tag notes
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git fetch origin --tags "+refs/notes/*:refs/notes/*"
+          if [ "$BRANCH" = "dev" ]; then
+            LATEST_TAG=$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$' | head -n 1 || true)
+            NOTE_JSON='{"channels":["dev"]}'
+          elif [ "$BRANCH" = "main" ]; then
+            LATEST_TAG=$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+            NOTE_JSON='{"channels":[null]}'
+          else
+            exit 0
+          fi
+
+          if [ -n "$LATEST_TAG" ]; then
+            NOTE_REF="refs/notes/semantic-release-${LATEST_TAG}"
+            if ! git show-ref --verify --quiet "$NOTE_REF"; then
+              echo "Repairing missing channel note $NOTE_REF on $LATEST_TAG"
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              printf '%s' "$NOTE_JSON" | git notes --ref="$NOTE_REF" add -f -F - "$LATEST_TAG"
+              for attempt in 1 2 3; do
+                if git push origin "$NOTE_REF"; then
+                  break
+                fi
+                echo "Retry $attempt pushing $NOTE_REF..."
+                sleep 3
+              done
+            fi
+          fi
+
+      - name: Run pre-release tests, Android API check & buildAndroid
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:check :patches:buildAndroid :patches:patchListGeneratorClasses --no-daemon
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
-        uses: cycjimmy/semantic-release-action@v8
+        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
         id: release
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
       # Always verify compilation when semantic-release did not publish a release.
       # This covers non-main/dev branches, chore commits, docs commits, etc.
-      - name: Verify project compiles
+      - name: Verify project compiles and tests pass
         if: steps.release.outputs.new_release_published != 'true'
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+        run: ./gradlew :patches:check :patches:buildAndroid :patches:patchListGeneratorClasses clean --no-daemon

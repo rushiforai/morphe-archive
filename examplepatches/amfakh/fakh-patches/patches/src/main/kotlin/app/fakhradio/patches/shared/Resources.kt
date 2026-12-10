@@ -99,5 +99,5 @@ fun setElementAttributes(
 
 /** Writes [text] to [path] under the decoded res directory, replacing the file the app ships with. */
 fun writeResourceFile(path: String, text: String) {
-    resourceFile("res").resolve(path).writeText(text)
+    resourceFile("res").resolve(path).also { it.parentFile.mkdirs() }.writeText(text)
 }

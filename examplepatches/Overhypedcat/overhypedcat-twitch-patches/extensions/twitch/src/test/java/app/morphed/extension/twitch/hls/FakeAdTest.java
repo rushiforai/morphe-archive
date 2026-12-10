@@ -36,4 +36,11 @@ public class FakeAdTest {
         String text = "#EXTM3U\n#EXT-X-VERSION:3\n";
         assertSame(text, FakeAd.inject(text, 3));
     }
+
+    @Test
+    public void theFakeAdIsAnnouncedFromItsFirstSegmentForItsLength() {
+        String text = FakeAd.inject(Playlists.media("n", 100, "llll", false), 2);
+        // its first segment (102) starts 4 s before the newest one ends: 30 s announced, 26 s left
+        assertEquals(FakeAd.SECONDS * 1000 - 4_000, AdMarkers.adLeftMs(MediaPlaylist.parse(text), text));
+    }
 }

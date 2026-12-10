@@ -2,6 +2,8 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.translate
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
 import org.w3c.dom.Element
 
 private const val PREFERENCES = "com.laurencedawson.reddit_sync.ui.preferences"
@@ -37,7 +39,26 @@ private const val TRANSLATE_ROW = "Translate text"
 internal val translationSettingsPatch = resourcePatch(
     description = "Adds a translation screen to Sync's settings.",
 ) {
+    dependsOn(settingsSearchPatch)
+
     execute {
+        GatheredSettings.page(
+            "Translation",
+            "Read posts and comments in your own language",
+            "outline_translate_24",
+            reference = "SYNC_UP_TRANSLATION",
+            files = listOf(
+                "res/xml/cat_translation.xml",
+            ),
+        )
+
+        GatheredSettings.searchOn(
+            "cat_translation",
+            "Translation",
+            "outline_translate_24",
+            reference = "SYNC_UP_TRANSLATION",
+        )
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

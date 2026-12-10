@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/CinemaFilmFxPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / CineStill 800T Red Halation, Vintage Light Leak & RGB Prism FX
 
@@ -15,7 +23,7 @@ import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 
-private val ALLOWED_CINEMA_FX = setOf("off", "halation_800t", "light_leak_warm", "rgb_prism", "cinestill_pack")
+private val ALLOWED_CINEMA_FX = setOf("off", "halation_800t", "light_leak_warm", "rgb_prism", "cinestill_pack", "snowfall")
 
 /**
  * Adds optical analog film post-processing inside `LocketPhotoProcessor`: CineStill 800T crimson
@@ -41,6 +49,7 @@ val cinemaFilmFxPatch = patch(
             "Vintage Warm Light Leak" to "light_leak_warm",
             "RGB Prism Chromatic Edge" to "rgb_prism",
             "CineStill Full Pack (Halation + Leak)" to "cinestill_pack",
+            "Winter Snowfall Overlay" to "snowfall",
         ),
         title = "Optical cinema film effect",
         description = "Default analog optical effect applied to camera captures.",

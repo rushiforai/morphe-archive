@@ -58,6 +58,14 @@ public class SearchTabKeyboardTest {
         assertEquals("the holder's top, the bar's top, half its height", 20 + 40 + 20, window.y, 0.01f);
     }
 
+    /** On a Galaxy S22 the Search page's field sits in static_search_bar, with no header_bar (#63). */
+    @Test public void aSecondPressFindsTheSearchBarInAStaticSearchBar() {
+        window = new SearchWindow("static_search_bar");
+        assertEquals(1, window.press(window.searchTab, Screen.SEARCH_LANDING));
+        assertEquals(1, window.downs);
+        assertEquals(1, window.ups);
+    }
+
     @Test public void offLeavesThePressToPinterest() {
         Settings.SEARCH_TAB_KEYBOARD.save(false);
         assertEquals(0, window.press(window.searchTab, Screen.SEARCH_LANDING));

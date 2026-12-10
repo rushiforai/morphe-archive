@@ -108,4 +108,44 @@ public class AdMarkersTest {
             assertEquals(i % 2 == 0, AdMarkers.hasAdWord(i % 2 == 0 ? "EXT-X-AD-" + i : "EXT-X-OTHER-" + i));
         }
     }
+
+    private static String withAds(String dateranges) {
+        String media = app.morphed.extension.twitch.Playlists.media("n", 100, "llaa", false);
+        return media.replace("#EXT-X-TWITCH-ELAPSED-SECS:100.0\n", "#EXT-X-TWITCH-ELAPSED-SECS:100.0\n" + dateranges);
+    }
+
+    @Test
+    public void adLeftIsTheAnnouncedEndPastTheNewestSegment() {
+        // segments 100-103 start at START + 200..206 s, 2 s each: the newest ends at START + 208 s
+        String start = java.time.Instant.ofEpochMilli(app.morphed.extension.twitch.Playlists.time(102)).toString();
+        String text = withAds("#EXT-X-DATERANGE:ID=\"a\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + start
+                + "\",DURATION=30\n");
+        assertEquals(26_000, AdMarkers.adLeftMs(MediaPlaylist.parse(text), text));
+    }
+
+    @Test
+    public void aBreakOfSeveralAdsIsAsLongAsItsFirstAdSaysTheWholeBreakIs() {
+        String start = java.time.Instant.ofEpochMilli(app.morphed.extension.twitch.Playlists.time(102)).toString();
+        String text = withAds("#EXT-X-DATERANGE:ID=\"a\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + start
+                + "\",DURATION=20,X-TV-TWITCH-AD-POD-POSITION=\"0\",X-TV-TWITCH-AD-POD-FILLED-DURATION=\"62\"\n");
+        assertEquals(58_000, AdMarkers.adLeftMs(MediaPlaylist.parse(text), text));
+        // (the filled duration of a later ad in the break is not the whole break's)
+        String later = text.replace("POD-POSITION=\"0\"", "POD-POSITION=\"1\"");
+        assertEquals(16_000, AdMarkers.adLeftMs(MediaPlaylist.parse(later), later));
+    }
+
+    @Test
+    public void withoutAnAnnouncedEndTheLastAdSegmentListedIsTheEndOrNothingIsKnown() {
+        String text = withAds("#EXT-X-DATERANGE:ID=\"a\",CLASS=\"twitch-stitched-ad\"\n");
+        assertEquals("the ads reach the newest segment", 0, AdMarkers.adLeftMs(MediaPlaylist.parse(text), text));
+        String live = app.morphed.extension.twitch.Playlists.media("n", 100, "llll", false);
+        assertEquals(Long.MIN_VALUE, AdMarkers.adLeftMs(MediaPlaylist.parse(live), live));
+    }
+
+    @Test
+    public void aDurationThatIsNoNumberCountsAsNone() {
+        assertEquals(0, AdMarkers.seconds("1.2.3"));
+        assertEquals(0, AdMarkers.seconds("."));
+        assertEquals(30_500, AdMarkers.seconds("30.5"));
+    }
 }

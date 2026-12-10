@@ -103,10 +103,17 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXPrefs.isStartPageDailyWallpaperEnabled(this), night, textPrimary, textSecondary,
                 (btn, checked) -> SBrowserXPrefs.setStartPageDailyWallpaperEnabled(this, checked));
         wpCard.addView(divider(night));
+        final View onlineWpDot = createTealDot();
+        onlineWpDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+                ? View.VISIBLE : View.GONE);
         addRow(wpCard,
-                SBrowserXStrings.get(SBrowserXStrings.SP_WP_NEXT_ONLINE),
-                SBrowserXStrings.get(SBrowserXStrings.SP_WP_NEXT_ONLINE_SUM),
-                textPrimary, textSecondary, v -> fetchNextWallpaperAsync());
+                SBrowserXStrings.get("sp_change_online_wp"),
+                SBrowserXStrings.get("sp_wp_gallery_sum"),
+                textPrimary, textSecondary, onlineWpDot, v -> {
+                    SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                    onlineWpDot.setVisibility(View.GONE);
+                    openOnlineWallpaperGallery();
+                });
         wpCard.addView(divider(night));
         addDimSliderRow(wpCard, textPrimary, textSecondary);
         wpCard.addView(divider(night));
@@ -539,7 +546,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                         launchPhoneWallpaperPicker();
                     } else if (SBrowserXStartPageServer.WALLPAPER_ONLINE.equals(chosen)
                             && !SBrowserXStartPageServer.getOnlineWallpaperFile(this).exists()) {
-                        fetchNextWallpaperAsync();
+                        openOnlineWallpaperGallery();
                     } else if (SBrowserXStartPageServer.WALLPAPER_SAMSUNG.equals(chosen)) {
                         File sf = SBrowserXStartPageServer.getSamsungWallpaperFile(this);
                         if (sf == null || !sf.exists() || sf.length() == 0L) {
@@ -596,19 +603,12 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         Toast.makeText(this, "Picker unavailable", Toast.LENGTH_SHORT).show();
     }
 
-    private void fetchNextWallpaperAsync() {
-        Toast.makeText(this, SBrowserXStrings.get(SBrowserXStrings.SP_WP_LOADING), Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            SBrowserXPrefs.setStartPageWallpaperMode(this, SBrowserXStartPageServer.WALLPAPER_ONLINE);
-            boolean ok = SBrowserXStartPageServer.fetchNextOnlineWallpaper(this, true);
-            runOnUiThread(() -> {
-                refreshState();
-                Toast.makeText(this,
-                        ok ? SBrowserXStrings.get(SBrowserXStrings.SP_WP_UPDATED)
-                                : SBrowserXStrings.get(SBrowserXStrings.SP_WP_ERROR),
-                        Toast.LENGTH_SHORT).show();
-            });
-        }, "SBrowserX-WpFetch").start();
+    private void openOnlineWallpaperGallery() {
+        dev.vortexnode.sbrowserx.extension.SBrowserXWallpaperPickerDialog.show(this, () -> {
+            dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.invalidateWallpaperBitmapCache();
+            dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+            refreshState();
+        });
     }
 
     private void showCityDialog(boolean night) {
@@ -933,6 +933,10 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     }
 
     private TextView addRow(LinearLayout parent, String title, String summary, int textPrimary, int textSecondary, View.OnClickListener listener) {
+        return addRow(parent, title, summary, textPrimary, textSecondary, null, listener);
+    }
+
+    private TextView addRow(LinearLayout parent, String title, String summary, int textPrimary, int textSecondary, View badgeDot, View.OnClickListener listener) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(20), dp(15), dp(20), dp(15));
@@ -944,11 +948,16 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
             row.setBackgroundResource(out.resourceId);
             row.setOnClickListener(listener);
         }
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title);
         tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         tvTitle.setTextColor(textPrimary);
-        row.addView(tvTitle);
+        titleRow.addView(tvTitle);
+        if (badgeDot != null) titleRow.addView(badgeDot);
+        row.addView(titleRow);
 
         TextView tvSum = new TextView(this);
         tvSum.setText(summary);

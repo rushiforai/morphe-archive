@@ -3391,7 +3391,6 @@ These settings are locked. Tap to unlock them with your PIN.	هذه الإعدا
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	فتح قفل إعدادات HushGram
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	يُموّه المحتوى الظاهر عبر شريط Liquid Glass، بما في ذلك Reels. أوقِفه ليبقى المحتوى واضحًا.
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	اختر ملف JSON الخاص بـ id_name_mapping من Instagram. أعِد تشغيل Instagram بعد الرفع لتظهر الأسماء في MetaConfig.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	اختر لون زر وضع الشبح. أعِد تشغيل Instagram لترى التغيير.
 Continue through liked Reels	المتابعة عبر مقاطع Reels التي أعجبتك
@@ -3403,7 +3402,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	تم استيراد %1$d من إدخالات التعيين. أعِد تشغيل Instagram لتظهر الأسماء في MetaConfig.
 Instagram	Instagram
 Invisible Share touch area	منطقة لمس مخفية للمشاركة
-Liquid Glass navigation bar	شريط تنقّل Liquid Glass
 No app can translate this	لا يوجد تطبيق يمكنه ترجمة هذا
 Open MetaConfig directly when long pressing Home.	يفتح MetaConfig مباشرةً عند الضغط مطولًا على الرئيسية.
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	افتح مقطع reel من نشاطك > الإعجابات، وسيتابع السحب للأعلى عبر المقاطع التي أعجبتك بدلًا من موجز Reels. افتح المقطع مجددًا بعد أي تغيير.
@@ -3415,5 +3413,24 @@ There's no file picker. Try again.	لا يوجد منتقي ملفات. حاول
 Translate chat messages	ترجمة رسائل المحادثة
 Unlocks Instagram's developer options by long pressing the Home tab.	يفتح خيارات المطوّر في Instagram بالضغط مطولًا على تبويب الرئيسية.
 Upload developer names mapping	رفع تعيين أسماء المطوّر
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	يستخدم شريط Liquid Glass الذي يصغر أثناء التمرير ويتيح اختيار التبويب بالسحب. افتح زر أشرطة التمرير في ملفك الشخصي لتخصيص نمطه وزجاجه وشكله وتحديده.
 White text over dark chat themes	نص أبيض فوق سمات المحادثة الداكنة
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	نقرة عند كل انتقال للتمييز إلى تبويب آخر، حتى مع إيقاف أصوات اللمس في الهاتف. الوضع الصامت والاهتزاز يُبقيه هادئًا.
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	طقطقة خفيفة في كل مرة يمرّ التمييز على تبويب، ليتبع الشريط أثناء النقر أو السحب بين الشاشات.
+Haptics on the tab bar	اهتزاز على شريط التبويبات
+Hide the tab bar as you scroll	إخفاء شريط التبويبات أثناء التمرير
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	ضع إصبعك على شريط التبويبات واسحبه جانبياً. يتبع التمييز إصبعك، وفتح التبويب تحته عند الإفلات. تعمل النقرات والضغطات المطولة على التبويب كما كانت. يعمل مع شريط التبويبات الزجاجي أو بدونه. أعد تشغيل Instagram بعد تغييره.
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	التمرير لأسفل القائمة يزيح شريط التبويبات جانباً. التمرير للأعلى أو الوصول إلى الأعلى أو تغيير التبويب يعيده. يعمل مع Glass tab bar أو بدونه. أعد تشغيل Instagram بعد تغييره.
+Slide across the tabs	اسحب عبر علامات التبويب
+Tap sound on the tab bar	انقر على صوت النقر في شريط التبويبات
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	الإشعارات المنبثقة فوق شريط التبويبات
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	تظهر رسائل HushGram القصيرة، مثل «تم الحفظ»، فوق شريط التبويبات مباشرة وبنفس شكله. تكون زجاجية عند تشغيل «شريط تبويبات زجاجي» وتأخذ ألوان الشريط عند إيقافه. الشاشات التي لا يوجد فيها شريط تبويبات ورسائل إنستغرام نفسها تبقى في مكانها المعتاد.
+Developer option names	أسماء خيارات المطور
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	ملف الربط لهذا الإصدار من Instagram غير موجود. هل تريد تنزيله لعرض أسماء الإعدادات في MetaConfig؟
+Couldn't download the mapping for this Instagram version. Try again later.	تعذّر تنزيل ملف الربط لهذا الإصدار من Instagram. حاول مرة أخرى لاحقًا.
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	تم تنزيل ملف الربط. أعد تشغيل Instagram لعرض الأسماء في MetaConfig.
+Restart	إعادة التشغيل
+Later	لاحقًا
+Red dot for new hidden messages	نقطة حمراء للرسائل المخفية الجديدة
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	نقطة حمراء على زر الرسائل عندما تصل رسالة إلى دردشة مخفية. تختفي عند إظهار دردشاتك المخفية.

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/banner.svg?v=1.18.9" alt="REP-Julian Morphe Patches" width="100%"/>
+<img src=".github/banner.svg?v=1.23.1" alt="REP-Julian Morphe Patches" width="100%"/>
 
 <br/><br/>
 
@@ -16,7 +16,7 @@
 
 ## <img src=".github/icons/patches-icon.svg" width="28" align="absmiddle" alt=""/> Patches list
 
-> [v1.18.9](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **42 patches** · [Full details](PATCHES.md)
+> [v1.23.1](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **42 patches** · [Full details](PATCHES.md)
 
 ### Featured apps
 
@@ -53,7 +53,7 @@
       <br/>
       <a href="PATCHES.md#xp-hero"><b>XP Hero</b></a>
       <br/>
-      <sub><code>v26.2 – v27.2</code> · XAPK</sub>
+      <sub><code>v26.2 – v29.0</code> · XAPK</sub>
       <br/>
       <sub>15 patches</sub>
     </td>
@@ -162,7 +162,7 @@ All original patch code and build tooling in `REP-Julian/Morphe-Patches` is rele
 - **Preserved notices (Section 7b):** Existing copyright headers, license texts, and legal disclaimers remain intact across all files.
 - **Distinct identity (Sections 7c & 7e):** This is an independent third-party patch bundle built *to run with* Morphe; it does not claim Morphe's official name, branding, or endorsement.
 
-This repository unifies earlier work from [Last-Extracted](https://github.com/REP-Julian/Last-Extracted) and [lopikss-patches](https://github.com/REP-Julian/lopikss-patches), standing on the open-source foundation of [ReVanced](https://github.com/ReVanced) and [Morphe](https://morphe.software). Full authorship and timestamps are preserved in the Git commit log.
+This repository builds on earlier work from [Last-Extracted](https://github.com/REP-Julian/Last-Extracted), standing on the open-source foundation of [ReVanced](https://github.com/ReVanced) and [Morphe](https://morphe.software). Full authorship and timestamps are preserved in the Git commit log.
 
 <br/>
 

@@ -31,7 +31,7 @@ const { routeFonts } = require("../fonts.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 
 const VE = path.resolve(__dirname, "..", "..");
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const lib = require("../lib.js"), { arg } = lib;
 const [S0, S1] = String(arg("seeds", "1-40")).split("-").map(Number);
 const STEPS = Number(arg("steps", 40)), JOBS = Number(arg("jobs", Math.max(1, Math.min(4, os.cpus().length - 1))));
 const [VW, VH] = String(arg("size", "412x896")).split("x").map(Number);
@@ -40,26 +40,8 @@ const ONLY = arg("only") ? String(arg("only")) : null;
 const SETTLE_MS = 3000;
 fs.mkdirSync(OUT, { recursive: true });
 
-// ---- the site: web/ plus the App view build, as the preview is published --------------------------
-function buildSite() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fuzz-site-"));
-  fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
-  const av = dir + ".av";
-  cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), av]), { stdio: "ignore" });
-  fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
-  fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
-  return dir;
-}
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
-function serve(dir) {
-  return new Promise(res => {
-    const srv = http.createServer((q, r) => {
-      const u = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, u === "/" ? "index.html" : u);
-      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); });
-    });
-    srv.listen(0, () => res(srv));
-  });
-}
+// ---- the site: web/ plus the App view build, as the preview is published (tools/lib.js) ----------------
+const buildSite = () => lib.buildSite("fuzz-site-"), serve = lib.serve;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a small seeded random source (mulberry32), so a seed always makes the same actions
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

@@ -1,5 +1,8 @@
 // patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket/camera/HighQualityMediaPatch.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Locket Widget High-resolution media & crisp timeline patch
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Locket Widget High-resolution media, JPEG uploads & crisp timeline patch
+//
+// Upstream inspiration & attribution (GPL-3.0):
+// - k4z3x0r/kazexor-patches (androidUploadUseWebpThumbnail Remote Config guard concept)
 
 package io.github.ryuuseiakira.locket.patches.locket.camera
 
@@ -21,16 +24,17 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
  * Attachment: `androidUploadThumbnailImageQuality`, `androidUploadThumbnailImageSize`,
- * `androidUseThumbnailsInTimeline`, `getAndroidCameraVideoRecordingConfig`, and `takeSnapshot` temp saver.
- * Mechanism: Guards JPEG/WebP upload quality at 1.0, raises photo upload dimension & camera video
- * capture resolution/duration, disables timeline thumbnail downscaling, and removes lossy 85%
- * intermediate snapshot compression.
+ * `androidUseThumbnailsInTimeline`, `androidUploadUseWebpThumbnail`,
+ * `getAndroidCameraVideoRecordingConfig`, and `takeSnapshot` temp saver.
+ * Mechanism: Guards JPEG/WebP upload quality, raises photo upload dimension & camera video
+ * capture resolution/duration, forces universal JPEG uploads instead of Android WebP down-conversion,
+ * disables timeline thumbnail downscaling, and removes lossy 85% intermediate snapshot compression.
  * Constraint: Values bounded to valid camera/encoder ceilings; toggleable via `Locket Patches` Settings (Restart).
  */
 @Suppress("unused")
 val highQualityMediaPatch = patch(
-    name = "High-quality media",
-    description = "Uploads high-quality photos (92% WebP/JPEG, 1440px+), unlocks 1080p extended camera video recording, and loads full-res photos in History. [Toggle in Settings: Restart]",
+    name = "High-quality media & JPEG uploads",
+    description = "Uploads high-quality universal JPEG photos (92%, 1440px+; disables Android WebP down-conversion), unlocks 1080p extended camera video recording, and loads full-res photos in History. [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -99,6 +103,7 @@ val highQualityMediaPatch = patch(
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.HIGH_QUALITY_MEDIA)
+        markFeatureAppliedInMainApplication(PatchFeatureId.FORCE_JPEG_UPLOADS)
         installVideoTransformerAndEncoderHooks()
 
         val imgPx = imageUploadSizePx ?: 1440
@@ -124,7 +129,7 @@ val highQualityMediaPatch = patch(
         applyPatchDefaultInMainApplication(PatchOptionId.HQ_MAX_RECORDING_SEC, durSec.toString())
 
         queueBundleMutations(
-            "High-quality media",
+            "High-quality media & JPEG uploads",
             HermesMutation.GuardDoubleWithRNFBConfig(
                 functionName = "androidUploadThumbnailImageQuality",
                 configKey = "android_use_thumbnails_in_timeline",
@@ -140,6 +145,11 @@ val highQualityMediaPatch = patch(
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidUseThumbnailsInTimeline",
                 configKey = "android_use_thumbnails_in_timeline",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
+            ),
+            HermesMutation.GuardWithRNFBConfig(
+                functionName = "androidUploadUseWebpThumbnail",
+                configKey = "android_upload_use_webp_thumbnail",
                 stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
             HermesMutation.UpgradeCameraQualityAndVideoConfig(

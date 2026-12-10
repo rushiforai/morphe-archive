@@ -335,6 +335,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_TIPS =
             new BooleanSetting("hushpinterest_hide_tips", FALSE);
+    /**
+     * Only the save-for-later hint Pinterest pins to the Save button is turned down; every other tip
+     * stays. Hide pop-up banners' patch, its own switch. Off to start.
+     */
+    public static final BooleanSetting HIDE_SAVE_BUTTON_HINT =
+            new BooleanSetting("hushpinterest_hide_save_button_hint", FALSE);
     public static final BooleanSetting HIDE_RELATED_PINS =
             new BooleanSetting("hushpinterest_hide_related_pins", FALSE);
     public static final BooleanSetting HIDE_CREATOR_NAME =

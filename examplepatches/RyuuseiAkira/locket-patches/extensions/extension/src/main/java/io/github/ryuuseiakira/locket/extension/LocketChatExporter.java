@@ -162,6 +162,8 @@ public final class LocketChatExporter {
         public final boolean isGroup;
         public final String title;
         public final List<ExportMessage> messages;
+        private final int cachedUnsentCount;
+        private final long cachedLastTimestampMs;
 
         public ExportThread(String id, boolean isGroup, String title, List<ExportMessage> messages) {
             this.id = id != null ? id : "";
@@ -170,26 +172,26 @@ public final class LocketChatExporter {
             this.messages = messages != null
                     ? Collections.unmodifiableList(new ArrayList<>(messages))
                     : Collections.emptyList();
+            int unsent = 0;
+            long maxTs = 0L;
+            for (ExportMessage m : this.messages) {
+                if (m.unsent) {
+                    unsent++;
+                }
+                if (m.timestampMs > maxTs) {
+                    maxTs = m.timestampMs;
+                }
+            }
+            this.cachedUnsentCount = unsent;
+            this.cachedLastTimestampMs = maxTs;
         }
 
         public int unsentCount() {
-            int count = 0;
-            for (ExportMessage m : messages) {
-                if (m.unsent) {
-                    count++;
-                }
-            }
-            return count;
+            return cachedUnsentCount;
         }
 
         public long lastTimestampMs() {
-            long max = 0L;
-            for (ExportMessage m : messages) {
-                if (m.timestampMs > max) {
-                    max = m.timestampMs;
-                }
-            }
-            return max;
+            return cachedLastTimestampMs;
         }
 
         public ThreadSummary toSummary() {
@@ -999,10 +1001,16 @@ public final class LocketChatExporter {
                 return Collections.emptyList();
             }
 
+            List<String> whereArgs = new ArrayList<>();
+            String whereClause = buildGroupIdWhereClause(colGroupId, selectedFilter, whereArgs);
+            if (whereClause == null) {
+                return Collections.emptyList();
+            }
             String orderClause = colSentAt != null ? (" ORDER BY " + quoteIdent(colSentAt) + " ASC") : "";
+            String[] selectionArgs = whereArgs.isEmpty() ? null : whereArgs.toArray(new String[0]);
             Map<String, List<ExportMessage>> byGroup = new LinkedHashMap<>();
 
-            try (Cursor c = db.rawQuery("SELECT * FROM messages" + orderClause, null)) {
+            try (Cursor c = db.rawQuery("SELECT * FROM messages" + whereClause + orderClause, selectionArgs)) {
                 int idxId = colId != null ? c.getColumnIndex(colId) : -1;
                 int idxGroup = c.getColumnIndex(colGroupId);
                 int idxSender = colSender != null ? c.getColumnIndex(colSender) : -1;
@@ -1313,12 +1321,12 @@ public final class LocketChatExporter {
             if (result.isEmpty()) {
                 File primary = new File(context.getFilesDir(), PRIMARY_VAULT_FILE_NAME);
                 if (primary.isFile()) {
-                    mergeVaultJsonIntoMap(readUtf8Bounded(primary, 4 * 1024 * 1024), result);
+                    mergeVaultJsonIntoMap(readUtf8Bounded(primary, 8 * 1024 * 1024), result);
                 }
             }
             File alt = new File(context.getFilesDir(), ALT_VAULT_FILE_NAME);
             if (alt.isFile()) {
-                mergeVaultJsonIntoMap(readUtf8Bounded(alt, 4 * 1024 * 1024), result);
+                mergeVaultJsonIntoMap(readUtf8Bounded(alt, 8 * 1024 * 1024), result);
             }
         }
         return result;
@@ -1860,6 +1868,53 @@ public final class LocketChatExporter {
         } catch (IOException ignored) {
             return null;
         }
+    }
+
+    static String buildGroupIdWhereClause(
+            String colGroupId,
+            Set<String> selectedFilter,
+            List<String> outArgs
+    ) {
+        if (selectedFilter == null || selectedFilter.isEmpty()) {
+            return "";
+        }
+        Set<String> groupCandidates = new LinkedHashSet<>();
+        for (String id : selectedFilter) {
+            if (id == null) {
+                continue;
+            }
+            String trimmed = id.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith(PREFIX_DM)) {
+                continue;
+            }
+            if (trimmed.startsWith(PREFIX_GROUP)) {
+                String raw = trimmed.substring(PREFIX_GROUP.length()).trim();
+                if (!raw.isEmpty()) {
+                    groupCandidates.add(raw);
+                }
+            } else {
+                groupCandidates.add(trimmed);
+            }
+        }
+        if (groupCandidates.isEmpty()) {
+            return null;
+        }
+        if (groupCandidates.size() > 500) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(" WHERE ").append(quoteIdent(colGroupId)).append(" IN (");
+        boolean first = true;
+        for (String gid : groupCandidates) {
+            if (!first) {
+                sb.append(',');
+            }
+            sb.append('?');
+            outArgs.add(gid);
+            first = false;
+        }
+        sb.append(')');
+        return sb.toString();
     }
 
     private static boolean matchesThreadFilter(Set<String> filter, String prefixedId, String rawId) {

@@ -4,7 +4,7 @@
 | --- | --- |
 | Package | `tv.danmaku.bili` |
 | Source | A Private Version |
-| Tested version | 9.18.0 |
+| Tested version | x1.28.7 |
 | Language | English · [简体中文](../zh-CN/bilibili.md) |
 
 ---

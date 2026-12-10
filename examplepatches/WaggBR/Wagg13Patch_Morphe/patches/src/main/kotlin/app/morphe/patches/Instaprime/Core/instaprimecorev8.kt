@@ -297,7 +297,7 @@ private fun decode(parts: List<String>): ByteArray = Base64.getDecoder().decode(
 @Suppress("unused")
 val instaPrimeV8CorePatch = resourcePatch(
     name = "InstaPrime v8 full mod (beta 2)",
-    description = "Applies the prebuilt InstaPrime V8 core and customizes the in-app texts.",
+    description = "Installs the full InstaPrime v8 mod with its extra Premium features and texts.",
 ) {
     compatibleWith(
         Compatibility(

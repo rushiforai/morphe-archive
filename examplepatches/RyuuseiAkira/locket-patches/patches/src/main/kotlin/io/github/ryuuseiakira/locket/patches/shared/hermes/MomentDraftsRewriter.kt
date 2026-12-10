@@ -3,10 +3,9 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL_HEADER_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL3_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
@@ -18,6 +17,13 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT_L
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.collectClosures
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.collectInsnPcs
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.decodeStoreEnv
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.extractCaptureStageEnvSlot
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.insertMultipleAndAdjustJumps
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.maxReferencedReg
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.requireSmallMutableFn
 
 /**
  * Implements the **Moment drafts** Hermes HBC v96 rewriter across 5 compact relocated functions
@@ -45,7 +51,87 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_T
  */
 internal object MomentDraftsRewriter {
 
-    private const val CALL3_OUTGOING_SLOTS = CALL_HEADER_SLOTS + 3 // 9 slots
+    /**
+     * Shared singleton bridge (`HermesMutation.HomeDraftsBridge`) used by both `ShareToLocketPatch`
+     * and `MomentDraftsPatch`. Mirrors `Home`'s live composer closures (`setMediaToUpload`,
+     * `setTextCaption`, `goToCaptureStage`, `reset`, `mediaToUpload`) onto `globalThis.drafts`
+     * inside `captureStage` `useEffect` with zero bytes modified in `Home`.
+     */
+    fun applyHomeDraftsBridge(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        label: String = "HomeDraftsBridge",
+    ): RelocationResult {
+        val homeCtx = extractHomeDraftsContext(doc, stringIds)
+        val orig = doc.readFunctionMeta(homeCtx.captureStageEffectFn.index)
+        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+        requireSmallMutableFn(orig, "captureStage useEffect", rejectStackTopCalls = true, code = origCode)
+
+        val draftsId = stringIds.getValue("drafts")
+        val setMediaToUploadId = stringIds.getValue("setMediaToUpload")
+        val setTextCaptionId = stringIds.getValue("setTextCaption")
+        val goToCaptureStageId = stringIds.getValue("goToCaptureStage")
+        val resetId = stringIds.getValue("reset")
+        val mediaToUploadId = stringIds.getValue("mediaToUpload")
+
+        // Uses r0..r4 (zero calls, zero read cache slots).
+        val newFrameSize = maxOf(orig.frameSize, 5)
+        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
+            "captureStage useEffect fn#${orig.index} frameSize=$newFrameSize exceeds small header."
+        }
+
+        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 128)
+        val lblHaveDrafts = asm.createLabel("bridgeHaveDrafts")
+
+        // 1. Ensure globalThis.drafts exists (preserving any existing .caption property).
+        asm.getGlobalObject(0)
+        asm.loadConstString(1, draftsId)
+        asm.getByVal(2, 0, 1) // r2 = globalThis.drafts
+        asm.jmpTrue(2, lblHaveDrafts)
+        asm.newObject(2)
+        asm.putByVal(0, 1, 2)
+        asm.bind(lblHaveDrafts)
+
+        // 2. Mirror Home's live closures & mediaToUpload onto globalThis.drafts.
+        //    Does NOT reference PRECAPTURE so ViewfinderDrawerStageSync, AlwaysOnTorch & MomentDrafts compose commutatively.
+        asm.getEnvironment(3, 0)
+        asm.loadFromEnv(4, 3, homeCtx.setMediaToUploadEnvSlot)
+        asm.loadConstString(1, setMediaToUploadId)
+        asm.putByVal(2, 1, 4)
+
+        asm.loadFromEnv(4, 3, homeCtx.setTextCaptionEnvSlot)
+        asm.loadConstString(1, setTextCaptionId)
+        asm.putByVal(2, 1, 4)
+
+        asm.loadFromEnv(4, 3, homeCtx.goToCaptureStageEnvSlot)
+        asm.loadConstString(1, goToCaptureStageId)
+        asm.putByVal(2, 1, 4)
+
+        asm.loadFromEnv(4, 3, homeCtx.handleRetakeEnvSlot)
+        asm.loadConstString(1, resetId)
+        asm.putByVal(2, 1, 4)
+
+        asm.loadFromEnv(4, 3, homeCtx.mediaToUploadEnvSlot)
+        asm.loadConstString(1, mediaToUploadId)
+        asm.putByVal(2, 1, 4)
+
+        for (r in 0 until minOf(5, orig.frameSize)) {
+            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
+        }
+        val prefixLen = asm.pc
+        asm.emitRaw(origCode)
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = orig,
+            newCode = asm.finish(),
+            newFrameSize = newFrameSize,
+            newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
+            siteLabel = "$label:captureStageEffect",
+            exceptionHandlerDelta = prefixLen,
+        )
+    }
 
     fun applyMomentDrafts(
         doc: HbcDocument,
@@ -224,7 +310,13 @@ internal object MomentDraftsRewriter {
             "Expected 1 captureStage useEffect closure in Home fn#${homeFn.index}, found ${effectCandidates.size}."
         }
         val captureStageEffectFn = effectCandidates.single()
-        val captureStageEnvSlot = extractCaptureStageEnvSlot(doc, captureStageEffectFn, precaptureId)
+        val captureStageEnvSlot = extractCaptureStageEnvSlot(
+            doc.copySlice(captureStageEffectFn.codeOffset, captureStageEffectFn.codeSize),
+            precaptureId,
+        )
+        require(captureStageEnvSlot >= 0) {
+            "Could not resolve captureStage env slot in useEffect fn#${captureStageEffectFn.index}."
+        }
 
         // 4. Locate textCaptionOverlayProps useMemo closure (fn#52332):
         //    unique direct closure with paramCount==1 that loads BOTH textCaptionEnvSlot and setTextCaptionEnvSlot
@@ -253,53 +345,6 @@ internal object MomentDraftsRewriter {
             goToCaptureStageEnvSlot = goToCaptureStageEnvSlot,
             handleRetakeEnvSlot = handleRetakeEnvSlot,
         )
-    }
-
-    private fun extractCaptureStageEnvSlot(
-        doc: HbcDocument,
-        effectFn: FunctionMeta,
-        precaptureId: Int,
-    ): Int {
-        val code = doc.copySlice(effectFn.codeOffset, effectFn.codeSize)
-        var env0Reg = -1
-        val regToSlot = HashMap<Int, Int>()
-        var precaptureReg = -1
-        var captureStageEnvSlot = -1
-        var pos = 0
-        while (pos < code.size && captureStageEnvSlot < 0) {
-            val op = code[pos]
-            val len = HbcOpcodes.stepInstruction(code, pos, code.size)
-            if (op == OP_GET_ENVIRONMENT) {
-                val dst = code[pos + 1].toInt() and 0xff
-                val lvl = code[pos + 2].toInt() and 0xff
-                if (lvl == 0) env0Reg = dst
-            } else {
-                val load = HbcDecoder.decodeLoadFromEnvironment(code, pos)
-                if (load != null && load.envReg == env0Reg) {
-                    regToSlot[load.dstReg] = load.slot
-                }
-                val g = HbcDecoder.decodeGetById(code, pos)
-                if (g != null && g.stringId == precaptureId) {
-                    precaptureReg = g.dstReg
-                }
-                if ((op == OP_JSTRICT_NOT_EQUAL || op == OP_JSTRICT_NOT_EQUAL_LONG) && precaptureReg >= 0) {
-                    val (lhs, rhs) = readBinaryJumpRegs(code, pos)
-                    val stageReg = when {
-                        lhs == precaptureReg -> rhs
-                        rhs == precaptureReg -> lhs
-                        else -> -1
-                    }
-                    if (stageReg >= 0) {
-                        regToSlot[stageReg]?.let { captureStageEnvSlot = it }
-                    }
-                }
-            }
-            pos += len
-        }
-        require(captureStageEnvSlot >= 0) {
-            "Could not resolve captureStage env slot in useEffect fn#${effectFn.index}."
-        }
-        return captureStageEnvSlot
     }
 
     private fun matchesTextCaptionMemoClosure(
@@ -348,23 +393,12 @@ internal object MomentDraftsRewriter {
         label: String,
     ): RelocationResult {
         val orig = doc.readFunctionMeta(ctx.captureStageEffectFn.index)
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "captureStage useEffect fn#${orig.index} uses unsupported header/debug flags."
-        }
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
-            "captureStage useEffect fn#${orig.index} unexpectedly contains stack-top call opcode."
-        }
+        requireSmallMutableFn(orig, "captureStage useEffect", rejectStackTopCalls = true, code = origCode)
 
         val configKeyId = stringIds.getValue(mutation.configKey)
-        val draftsId = stringIds.getValue("drafts")
         val draftStrId = stringIds.getValue("draft")
         val draftIdStrId = stringIds.getValue("draftId")
-        val setMediaToUploadId = stringIds.getValue("setMediaToUpload")
-        val setTextCaptionId = stringIds.getValue("setTextCaption")
-        val goToCaptureStageId = stringIds.getValue("goToCaptureStage")
-        val resetId = stringIds.getValue("reset")
-        val mediaToUploadId = stringIds.getValue("mediaToUpload")
         val sentId = stringIds.getValue("SENT")
         val actionId = stringIds.getValue("action")
         val deleteId = stringIds.getValue("delete")
@@ -373,51 +407,22 @@ internal object MomentDraftsRewriter {
         val stringifyId = stringIds.getValue("stringify")
 
         // Uses r0..r6 (7 locals) + Call2 (8 outgoing slots) = 15 <= 127.
+        // Does NOT mirror globalThis.drafts (handled once by deduplicated HermesMutation.HomeDraftsBridge).
         val newFrameSize = maxOf(orig.frameSize, 7 + CALL2_OUTGOING_SLOTS)
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "captureStage useEffect fn#${orig.index} frameSize=$newFrameSize exceeds small header."
         }
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 360)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 260)
 
-        val lblHaveDrafts = asm.createLabel("draftsHaveObj")
         val lblEmitDelete = asm.createLabel("draftsEmitDelete")
         val lblOrig = asm.createLabel("draftsOrig")
 
-        // 1. Ensure globalThis.drafts exists (preserving any existing .caption property).
-        asm.getGlobalObject(0)
-        asm.loadConstString(1, draftsId)
-        asm.getByVal(2, 0, 1) // r2 = globalThis.drafts
-        asm.jmpTrue(2, lblHaveDrafts)
-        asm.newObject(2)
-        asm.putByVal(0, 1, 2)
-        asm.bind(lblHaveDrafts)
-
-        // 2. Mirror Home's live closures & mediaToUpload onto globalThis.drafts.
-        //    Does NOT reference PRECAPTURE so ViewfinderDrawerStageSync & AlwaysOnTorch compose commutatively.
+        // Auto-clear draft on SENT: if (mediaToUpload && captureStage === "SENT" && mediaToUpload.draftId && configKey)
+        // Does NOT reference PRECAPTURE so HomeDraftsBridge, ViewfinderDrawerStageSync & AlwaysOnTorch compose commutatively.
         asm.getEnvironment(3, 0)
-        asm.loadFromEnv(4, 3, ctx.setMediaToUploadEnvSlot)
-        asm.loadConstString(1, setMediaToUploadId)
-        asm.putByVal(2, 1, 4)
-
-        asm.loadFromEnv(4, 3, ctx.setTextCaptionEnvSlot)
-        asm.loadConstString(1, setTextCaptionId)
-        asm.putByVal(2, 1, 4)
-
-        asm.loadFromEnv(4, 3, ctx.goToCaptureStageEnvSlot)
-        asm.loadConstString(1, goToCaptureStageId)
-        asm.putByVal(2, 1, 4)
-
-        asm.loadFromEnv(4, 3, ctx.handleRetakeEnvSlot)
-        asm.loadConstString(1, resetId)
-        asm.putByVal(2, 1, 4)
-
         asm.loadFromEnv(4, 3, ctx.mediaToUploadEnvSlot) // r4 = mediaToUpload
-        asm.loadConstString(1, mediaToUploadId)
-        asm.putByVal(2, 1, 4)
-
-        // 3. Auto-clear draft on SENT: if (mediaToUpload && captureStage === "SENT" && mediaToUpload.draftId && configKey)
         asm.jmpFalse(4, lblOrig)
         asm.loadFromEnv(5, 3, ctx.captureStageEnvSlot)
         asm.loadConstString(6, sentId)
@@ -462,7 +467,7 @@ internal object MomentDraftsRewriter {
 
         // Emit VolumeKeyModule.addListener("locket:draft:" + jsonStr)
         asm.loadConstString(4, draftStrId)
-        Wave5Stage1Rewriter.emitVolumeBridgeTaggedPayload(
+        CommandChannelRewriter.emitVolumeBridgeTaggedPayload(
             asm = asm,
             stringIds = stringIds,
             rTagStr = 4,
@@ -474,7 +479,7 @@ internal object MomentDraftsRewriter {
         )
 
         asm.bind(lblOrig)
-        for (r in 0 until minOf(4, orig.frameSize)) {
+        for (r in 0 until minOf(7, orig.frameSize)) {
             asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, r)
         }
         val prefixLen = asm.pc
@@ -502,9 +507,7 @@ internal object MomentDraftsRewriter {
         label: String,
     ): RelocationResult {
         val orig = doc.readFunctionMeta(ctx.textCaptionMemoFn.index)
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "textCaptionOverlayProps useMemo fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "textCaptionOverlayProps useMemo")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
 
         val draftsId = stringIds.getValue("drafts")
@@ -578,9 +581,7 @@ internal object MomentDraftsRewriter {
             functionName = "HomeHeader",
             requiredStrings = listOf("enableDownload", "DownloadButton", "friendSelectionTitle"),
         )
-        require(!headerFn.overflowed && (headerFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "HomeHeader fn#${headerFn.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(headerFn, "HomeHeader")
         val code = doc.copySlice(headerFn.codeOffset, headerFn.codeSize)
         val insnPcs = collectInsnPcs(code)
 
@@ -802,15 +803,11 @@ internal object MomentDraftsRewriter {
         )
         asm.bind(lblBypassHit)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(rebuildNewPc - jmpPc)
+            asm.jmpAbsolute(rebuildNewPc)
         }
         asm.bind(lblStockHit)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(resumeCacheHitPc - jmpPc)
+            asm.jmpAbsolute(resumeCacheHitPc)
         }
 
         // Trampoline B: append left gold DRAFT button onto childrenReg[2] when RNFBConfigModule[configKey] is truthy.
@@ -923,9 +920,7 @@ internal object MomentDraftsRewriter {
 
         asm.bind(lblResumeChildren)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(resumeChildrenPc - jmpPc)
+            asm.jmpAbsolute(resumeChildrenPc)
         }
 
         val finalCode = asm.finish()
@@ -952,13 +947,8 @@ internal object MomentDraftsRewriter {
         label: String,
     ): RelocationResult {
         val orig = doc.readFunctionMeta(ctx.onDownloadPressFn.index)
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "HomeHeader onDownloadPress fn#${orig.index} uses unsupported header/debug flags."
-        }
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
-            "HomeHeader onDownloadPress fn#${orig.index} unexpectedly contains stack-top call opcode."
-        }
+        requireSmallMutableFn(orig, "HomeHeader onDownloadPress", rejectStackTopCalls = true, code = origCode)
 
         val draftsId = stringIds.getValue("drafts")
         val draftStrId = stringIds.getValue("draft")
@@ -1041,7 +1031,7 @@ internal object MomentDraftsRewriter {
 
         // 5. Emit VolumeKeyModule.addListener("locket:draft:" + jsonStr) — preserves r0 (this) & r3 (media).
         asm.loadConstString(4, draftStrId)
-        Wave5Stage1Rewriter.emitVolumeBridgeTaggedPayload(
+        CommandChannelRewriter.emitVolumeBridgeTaggedPayload(
             asm = asm,
             stringIds = stringIds,
             rTagStr = 4,
@@ -1119,13 +1109,8 @@ internal object MomentDraftsRewriter {
             functionName = "",
             requiredStrings = listOf("capturedImage", "capturedVideo", "cameraRollImage", "collapsable"),
         )
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "HomeMediaPreview fn#${orig.index} uses unsupported header/debug flags."
-        }
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
-            "HomeMediaPreview fn#${orig.index} unexpectedly contains stack-top call opcode."
-        }
+        requireSmallMutableFn(orig, "HomeMediaPreview", rejectStackTopCalls = true, code = origCode)
         val insnPcs = collectInsnPcs(origCode)
 
         val configKeyId = stringIds.getValue(mutation.configKey)
@@ -1298,9 +1283,7 @@ internal object MomentDraftsRewriter {
         )
         asm.bind(lblStockHit)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(resumeCacheHitPc - jmpPc)
+            asm.jmpAbsolute(resumeCacheHitPc)
         }
 
         // Trampoline B (from rebuildPc or cache bypass): on unfolded screens, if mediaToUpload?.draftId && configKey -> wrap [origChild, draftBadge].
@@ -1397,16 +1380,12 @@ internal object MomentDraftsRewriter {
         asm.call3(outerElReg, s2, undefinedReg, s5, s7)
 
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(afterCallNewPc - jmpPc)
+            asm.jmpAbsolute(afterCallNewPc)
         }
 
         asm.bind(lblStockRebuild)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(stockRebuildPc - jmpPc)
+            asm.jmpAbsolute(stockRebuildPc)
         }
 
         val finalCode = asm.finish()
@@ -1441,13 +1420,8 @@ internal object MomentDraftsRewriter {
             functionName = "CaptureOverlaysSection",
             requiredStrings = listOf("OverlayFlatList", "useCaptureStage", "captureOverlaysOpacity", "containerCapture"),
         )
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "CaptureOverlaysSection fn#${orig.index} uses unsupported header/debug flags."
-        }
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
-            "CaptureOverlaysSection fn#${orig.index} unexpectedly contains stack-top call opcode."
-        }
+        requireSmallMutableFn(orig, "CaptureOverlaysSection", rejectStackTopCalls = true, code = origCode)
         val insnPcs = collectInsnPcs(origCode)
 
         val configKeyId = stringIds.getValue(mutation.configKey)
@@ -1618,9 +1592,7 @@ internal object MomentDraftsRewriter {
         )
         asm.bind(lblStockHit)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(resumeCacheHitPc - jmpPc)
+            asm.jmpAbsolute(resumeCacheHitPc)
         }
 
         // Trampoline B (rebuildPc): on cache miss, check RNFBConfigModule[configKey] once before
@@ -1727,16 +1699,12 @@ internal object MomentDraftsRewriter {
         asm.call3(outerElReg, s2, undefReg, s5, s7)
 
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(afterCallNewPc - jmpPc)
+            asm.jmpAbsolute(afterCallNewPc)
         }
 
         asm.bind(lblStockRebuild)
         run {
-            val jmpPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(stockRebuildPc - jmpPc)
+            asm.jmpAbsolute(stockRebuildPc)
         }
 
         val finalCode = asm.finish()
@@ -1758,56 +1726,6 @@ internal object MomentDraftsRewriter {
     // =========================================================================
     // SHARED STRUCTURAL HELPERS
     // =========================================================================
-
-    private fun insertMultipleAndAdjustJumps(
-        origCode: ByteArray,
-        insertions: List<InsertionSite>,
-        label: String,
-    ): MultiInsertionOutcome = HbcRelocator.insertMultipleAndAdjustJumps(origCode, insertions, label)
-
-    private fun maxReferencedReg(origCode: ByteArray, frameSize: Int): Int {
-        var maxReg = -1
-        var pos = 0
-        while (pos < origCode.size) {
-            val access = HbcOpcodes.instructionRegAccess(origCode, pos, origCode.size)
-            for (r in access.writes) if (r > maxReg) maxReg = r
-            for (r in access.reads) if (r > maxReg) maxReg = r
-            pos += HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
-        }
-        return if (maxReg >= 0) minOf(maxReg, (frameSize - 1).coerceAtLeast(0)) else (frameSize - 1).coerceAtLeast(0)
-    }
-
-    private fun collectInsnPcs(code: ByteArray): IntArray {
-        val list = ArrayList<Int>(code.size / 3)
-        var pos = 0
-        while (pos < code.size) {
-            list.add(pos)
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return list.toIntArray()
-    }
-
-    private fun decodeStoreEnv(code: ByteArray, pos: Int): StoreEnvMatch? =
-        HbcDecoder.decodeStoreEnv(code, pos, code.size)
-
-    private fun readBinaryJumpRegs(code: ByteArray, pos: Int): Pair<Int, Int> {
-        val op = code[pos]
-        return if (HbcOpcodes.isShortJumpOpcode(op)) {
-            (code[pos + 2].toInt() and 0xff) to (code[pos + 3].toInt() and 0xff)
-        } else {
-            (code[pos + 5].toInt() and 0xff) to (code[pos + 6].toInt() and 0xff)
-        }
-    }
-
-    private fun collectClosures(code: ByteArray, generatorsOnly: Boolean?): List<Int> {
-        val out = ArrayList<Int>()
-        var pos = 0
-        while (pos < code.size) {
-            HbcDecoder.decodeCreateClosure(code, pos, code.size, generatorsOnly = generatorsOnly)?.let {
-                out.add(it.funcIdx)
-            }
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return out
-    }
+    // Low-level helpers delegated to HbcRewriterUtils.
+    // =========================================================================
 }

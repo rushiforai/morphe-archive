@@ -1,8 +1,8 @@
 package app.jofslash.patches.wikipedia.tracking
 
 import app.jofslash.patches.wikipedia.shared.Constants.COMPATIBILITY_WIKIPEDIA
-import app.jofslash.patches.wikipedia.shared.methodOf
-import app.jofslash.patches.wikipedia.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch

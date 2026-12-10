@@ -18,7 +18,8 @@ import java.util.Random;
 /** The song tracker's decisions with a fake Shazam, a fake library and a song really playing in the stream. */
 public class TrackerTest {
     private static final int RATE = Canceller.RATE;
-    private static final List<String> STEPS = Arrays.asList(StatusWords.LISTENING, StatusWords.CHECKING,
+    private static final List<String> STEPS = Arrays.asList(StatusWords.LISTENING, StatusWords.WAITING_TO_LISTEN,
+            StatusWords.CHECKING,
             StatusWords.ASKING, StatusWords.FINDING, StatusWords.DOWNLOADING, StatusWords.DECODING,
             StatusWords.LINING_UP, StatusWords.REMOVING, StatusWords.LOST_SYNC,
             StatusWords.RETRYING, StatusWords.RESTARTING);
@@ -295,7 +296,7 @@ public class TrackerTest {
         Tracker tracker = new Tracker(heard, library, sound -> null, clock, new Budget(clock), events);
         tracker.look();
         assertEquals(Arrays.asList(StatusWords.CHECKING, StatusWords.LISTENING, StatusWords.ASKING,
-                StatusWords.LISTENING), events.steps);
+                StatusWords.WAITING_TO_LISTEN), events.steps);
     }
 
     @Test
@@ -312,7 +313,8 @@ public class TrackerTest {
         assertEquals("Shazam rate limit | Shazam is getting too many requests from this connection, asking again"
                 + " in about a minute", events.lastProblem());
         assertEquals(60, events.lastProblemCount(), 1e-9);
-        assertEquals("not left on Asking Shazam", StatusWords.LISTENING, events.lastStep());
+        assertEquals("not left on Asking Shazam", StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertTrue("counted down to the next clip", events.lastStepCount() >= 1);
         clock.now += 30;
         tracker.look();
         assertEquals("still waiting", 1, asked[0]);
@@ -336,8 +338,9 @@ public class TrackerTest {
         tracker.look();
         assertEquals("Shazam unreachable | Shazam couldn't be asked what's playing: no internet connection",
                 events.lastProblem());
-        assertEquals(StatusWords.LISTENING, events.lastStep());
-        clock.now += Tracker.LISTEN_GAP_S + Tracker.ASK_S - 0.1;
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertTrue("counted down to the next clip", events.lastStepCount() >= 1);
+        clock.now += Tracker.LISTEN_WAIT_S - 0.1;
         tracker.look();
         assertEquals(1, asked[0]);
         clock.now += 0.2;
@@ -357,7 +360,8 @@ public class TrackerTest {
         tracker.look();
         assertTrue(events.problems.toString(),
                 events.problems.contains("YouTube search failed | Searching YouTube failed: no connection"));
-        assertEquals(StatusWords.LISTENING, events.lastStep());
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertTrue("counted down to the next clip", events.lastStepCount() >= 1);
         assertNull(tracker.playing);
     }
 
@@ -402,7 +406,60 @@ public class TrackerTest {
         clock.now += Tracker.LISTEN_S;
         tracker.look(); // the retry, no new request
         assertTrue(events.problems.toString(), events.lastProblem().startsWith("Only other versions | "));
-        assertEquals(StatusWords.LISTENING, events.lastStep());
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertTrue("counted down to the next clip", events.lastStepCount() >= 1);
+    }
+
+    @Test
+    public void aSongWhoseDownloadKeepsFailingHasShazamAskedAgainOnItsBeat() {
+        SongCopy copy = song(20);
+        FakeClock clock = new FakeClock();
+        Events events = new Events();
+        FakeLibrary library = new FakeLibrary(copy);
+        library.downloads = true;
+        library.downloadFails = new SongProblem("the download failed: timed out");
+        double start = clock.now;
+        List<Double> askedAt = new ArrayList<>();
+        Tracker tracker = new Tracker(heardFrom(copy, 0, 12), library, sound -> {
+            askedAt.add(clock.now - start);
+            return new Song("k", "T", "A");
+        }, clock, new Budget(clock), events);
+        while (clock.now < start + 45) {
+            tracker.look();
+            clock.now += 0.1;
+        }
+        // named once, tried twice more without a request, then Shazam is asked again when its clip is due
+        assertEquals(askedAt.toString(), 3, askedAt.size());
+        assertEquals(20.0, askedAt.get(1), 0.11);
+        assertEquals(40.0, askedAt.get(2), 0.11);
+        assertEquals("the first answer: a try and two retries; each answer after: one try", 5, library.loaded.size());
+    }
+
+    @Test
+    public void aSlowLookThroughKnownSongsStartsAheadSoTheClipGoesOutOnTime() {
+        Heard heard = noise(12, 6);
+        FakeClock clock = new FakeClock();
+        FakeLibrary library = new FakeLibrary(song(20)) {
+            @Override
+            public List<Tracker.Known> heardBefore() {
+                clock.now += 2; // a look through many songs takes a while
+                return known;
+            }
+        };
+        double start = clock.now;
+        List<Double> askedAt = new ArrayList<>();
+        Tracker tracker = new Tracker(heard, library, sound -> {
+            askedAt.add(clock.now - start);
+            return null;
+        }, clock, new Budget(clock), new Events());
+        while (clock.now < start + 70) {
+            tracker.look();
+            clock.now += 0.1;
+        }
+        assertTrue(askedAt.toString(), askedAt.size() >= 3);
+        for (int i = 1; i < askedAt.size(); i++) {
+            assertEquals("every 20 s, not 20 s and a look: " + askedAt, 20.0, askedAt.get(i) - askedAt.get(i - 1), 0.11);
+        }
     }
 
     @Test
@@ -620,7 +677,8 @@ public class TrackerTest {
             return null;
         }, clock, new Budget(clock), events);
         tracker.look();
-        assertEquals(StatusWords.LISTENING, events.lastStep());
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertTrue("counted down to the next clip", events.lastStepCount() >= 1);
         clock.now += 2; // the next clip is 18 s away
         tracker.retrySoon();
         tracker.look();
@@ -665,7 +723,7 @@ public class TrackerTest {
     }
 
     @Test
-    public void aClipDueWhileShazamIsBusyWaitsAndSaysListening() {
+    public void aClipDueWhileShazamIsBusyWaitsAndCountsDownToIt() {
         Heard heard = noise(12, 10);
         FakeClock clock = new FakeClock();
         Events events = new Events();
@@ -676,10 +734,11 @@ public class TrackerTest {
         }, clock, new Budget(clock), events);
         tracker.look();
         for (int i = 0; i < 6; i++) tracker.budget.take(); // used up elsewhere: Shazam can't be asked when the clip is due
-        clock.now += Tracker.LISTEN_GAP_S + Tracker.ASK_S;
+        clock.now += Tracker.LISTEN_WAIT_S;
         tracker.look();
         assertEquals("no ask while the budget is out", 1, asked[0]);
-        assertEquals(StatusWords.LISTENING, events.lastStep());
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertTrue("counted down to the next clip", events.lastStepCount() >= 1);
     }
 
     @Test
@@ -789,5 +848,155 @@ public class TrackerTest {
         assertEquals(1005, StatusWords.nextTick(52_000, 1000));
         assertEquals(-1, StatusWords.nextTick(0, 1000));
         assertEquals(-1, StatusWords.nextTick(52_000, 60_000));
+    }
+
+    @Test
+    public void aRoundsFirstClipIsFiveSecondsThenTenAfterNoSongStillOneEveryTwentySeconds() {
+        Heard heard = noise(12, 21);
+        FakeClock clock = new FakeClock();
+        double start = clock.now;
+        List<Integer> lengths = new ArrayList<>();
+        List<Double> askedAt = new ArrayList<>();
+        Tracker tracker = new Tracker(heard, new FakeLibrary(song(20)), sound -> {
+            lengths.add(sound.length);
+            askedAt.add(clock.now - start);
+            return null;
+        }, clock, new Budget(clock), new Events());
+        for (int tenth = 0; tenth <= 450; tenth++) {
+            clock.now = start + tenth / 10.0;
+            tracker.look();
+        }
+        assertEquals(Arrays.asList(Tracker.ASK_S * RATE, Tracker.LONGER_ASK_S * RATE, Tracker.LONGER_ASK_S * RATE),
+                lengths);
+        assertEquals(20.0, askedAt.get(1), 0.11);
+        assertEquals(40.0, askedAt.get(2), 0.11);
+    }
+
+    @Test
+    public void beforeTheNextClipIsHeardTheWaitIsCountedDownThenItSaysListening() {
+        Heard heard = noise(12, 22);
+        FakeClock clock = new FakeClock();
+        double start = clock.now;
+        Events events = new Events();
+        Tracker tracker = new Tracker(heard, new FakeLibrary(song(20)), sound -> null, clock, new Budget(clock), events);
+        tracker.look(); // asked at once: no song
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        // the next clip goes out at 20 s and holds the 10 s before it: counted down to 10 s
+        assertEquals(Tracker.LISTEN_WAIT_S - Tracker.LONGER_ASK_S, events.lastStepCount(), 0.01);
+        clock.now = start + 9.8;
+        tracker.look();
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        clock.now = start + 10.0;
+        tracker.look();
+        assertEquals("its clip is being heard", StatusWords.LISTENING, events.lastStep());
+    }
+
+    @Test
+    public void aChannelsFirstClipIsRoutineItWaitsForTheSpareRequest() {
+        FakeClock clock = new FakeClock();
+        double start = clock.now;
+        Budget shared = new Budget(clock);
+        shared.take(); // spent by the channel watched before
+        Events events = new Events();
+        List<Double> askedAt = new ArrayList<>();
+        Tracker tracker = new Tracker(noise(12, 23), new FakeLibrary(song(20)), sound -> {
+            askedAt.add(clock.now - start);
+            return null;
+        }, clock, shared, events);
+        tracker.look();
+        assertTrue("not asked with only one request there", askedAt.isEmpty());
+        assertEquals(StatusWords.WAITING_TO_LISTEN, events.lastStep());
+        assertEquals(Budget.EVERY_S - Tracker.ASK_S, events.lastStepCount(), 0.01);
+        for (int tenth = 1; tenth <= 210; tenth++) {
+            clock.now = start + tenth / 10.0;
+            tracker.look();
+        }
+        assertEquals(1, askedAt.size());
+        assertEquals(20.0, askedAt.get(0), 0.11);
+    }
+
+    @Test
+    public void theSongsSpeedIsFittedFromWhereItWasFoundOverEightSecondsAndMore() {
+        FakeClock clock = new FakeClock();
+        Tracker tracker = new Tracker(new Heard(), new FakeLibrary(song(20)), sound -> null, clock, new Budget(clock),
+                new Events());
+        double fast = 2e-4;
+        for (int i = 0; i < 2; i++) {
+            long at = (long) i * 4 * RATE;
+            tracker.followSpeed(at, Math.round(at * (1 + fast)) + 1000);
+        }
+        assertEquals("not from two places", 0, tracker.rate, 0);
+        for (int i = 2; i < 5; i++) {
+            long at = (long) i * 4 * RATE;
+            tracker.followSpeed(at, Math.round(at * (1 + fast)) + 1000);
+        }
+        assertEquals(fast, tracker.rate, 1e-6);
+        tracker.followSpeed(20L * RATE, 20L * RATE * 2); // (far off: held to what can be)
+        assertTrue(tracker.rate <= Follower.MAX_RATE);
+    }
+
+    /** A song taken out, then 1 s at a time: more of it heard, the filter's removal told (dB, in step). */
+    private static List<String> playWithRemoval(double db, int clear, Events events, Tracker[] made) {
+        SongCopy copy = song(60);
+        Heard heard = heardFrom(copy, 5 * RATE, 12);
+        FakeClock clock = new FakeClock();
+        Tracker tracker = new Tracker(heard, new FakeLibrary(copy), sound -> new Song("k", "T", "A", 5.0), clock,
+                new Budget(clock), events);
+        made[0] = tracker;
+        tracker.look();
+        assertNotNull(tracker.playing);
+        for (int second = 17; second < 45; second++) {
+            float[] more = copy.mono(second * RATE, (second + 1) * RATE);
+            heard.add(more, more.length);
+            clock.now += 1;
+            if (tracker.playing != null) tracker.removal(db, clear);
+            tracker.look();
+        }
+        return events.problems;
+    }
+
+    @Test
+    public void aCopyThatTakesNothingOutIsGivenUpForAnother() {
+        Events events = new Events();
+        Tracker[] tracker = new Tracker[1];
+        List<String> problems = playWithRemoval(0.5, 0, events, tracker);
+        assertTrue(problems.toString(), problems.contains("Song not removed | YouTube's copy of A - T doesn't match the"
+                + " version playing, trying another"));
+        // (its only copy took nothing out: said for good, as for a song with only other versions)
+        assertEquals("Song not removed | YouTube's copies of A - T don't match the version playing",
+                events.lastProblem());
+        assertNull(tracker[0].playing);
+    }
+
+    @Test
+    public void aSongQuietUnderTalkButFoundInStepKeepsItsCopy() {
+        Events events = new Events();
+        Tracker[] tracker = new Tracker[1];
+        List<String> problems = playWithRemoval(0.5, 3, events, tracker);
+        for (String problem : problems) assertFalse(problem, problem != null && problem.startsWith("Song not removed"));
+        assertNotNull(tracker[0].playing);
+    }
+
+    @Test
+    public void aCopyThatTakesTheSongOutKeepsIt() {
+        Events events = new Events();
+        Tracker[] tracker = new Tracker[1];
+        playWithRemoval(12, 0, events, tracker);
+        assertNotNull(tracker[0].playing);
+    }
+
+    @Test
+    public void theBudgetRefilledAtManyLooksStillRefillsOnTime() {
+        FakeClock clock = new FakeClock();
+        Budget budget = new Budget(clock);
+        budget.take();
+        budget.take();
+        for (int i = 0; i < 200; i++) {
+            clock.now += 0.1;
+            budget.waitSeconds(2);
+        }
+        clock.now = 1020;
+        assertEquals(0, budget.waitSeconds(1), 1e-9);
+        assertEquals(1.0, budget.left(), 1e-9);
     }
 }

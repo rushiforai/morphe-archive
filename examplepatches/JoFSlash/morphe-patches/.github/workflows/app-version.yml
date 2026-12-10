@@ -8,10 +8,10 @@ name: App version
 # For a new version it:
 #   1. gets the file: from the private JoFSlash/morphe-apks if it is there, else from APKMirror or
 #      APKPure, checked to be the app's own and then kept in morphe-apks. An app that isn't on
-#      APKMirror (source "hand": Listonic, Kalorické Tabulky) can't be downloaded automatically:
-#      Google Play needs a signed-in device and the other mirrors repack the app in their own
-#      formats. For those only morphe-apks is used, and without the file there an issue says how to
-#      add it:
+#      APKMirror (source "hand": Listonic, Kalorické Tabulky) is taken from APKPure's XAPK, which
+#      the workflow repacks as an APKS (base.apk and the split_config.*.apk splits), as long as
+#      APKPure has the version (it only hands out the newest). Google Play is often ahead of it;
+#      until APKPure catches up an issue says how to add the file from a phone:
 #        adb shell pm path <package>    # base.apk and the split_config.*.apk files
 #        adb pull <each path>           # into an empty folder
 #        zip -0 <app>.apks base.apk split_config.*.apk
@@ -218,8 +218,9 @@ jobs:
             esac
             exit 0
           fi
-          if [ "$SOURCE" = "hand" ]; then echo "result=missing" >> "$GITHUB_OUTPUT"; exit 0; fi
-          echo "source=$SOURCE" >> "$GITHUB_OUTPUT"
+          # Source "hand": APKPure's XAPK, repacked as an APKS, when APKPure has the version.
+          if [ "$SOURCE" = "hand" ]; then echo "source=apkpure" >> "$GITHUB_OUTPUT"; else echo "source=$SOURCE" >> "$GITHUB_OUTPUT"; fi
+          from_name="$SOURCE_NAME"; [ "$SOURCE" = "hand" ] && from_name="APKPure (XAPK repacked as an APKS)"
           set +e; python3 .github/scripts/fetch_apk.py "$APP" "$VERSION" "$out" $check; code=$?; set -e
           case $code in
             0)
@@ -227,7 +228,7 @@ jobs:
               cp "$out" "$RUNNER_TEMP/$asset"
               if GH_TOKEN="$APKS_TOKEN" gh release create "$APP-$VERSION" -R JoFSlash/morphe-apks \
                   --title "$NAME $VERSION" \
-                  --notes "$NAME $VERSION $FILE_NAME from $SOURCE_NAME, checked to be signed by its maker. Added by the App versions workflow." \
+                  --notes "$NAME $VERSION $FILE_NAME from $from_name, checked to be signed by its maker. Added by the App versions workflow." \
                   "$RUNNER_TEMP/$asset"; then
                 echo "result=ok" >> "$GITHUB_OUTPUT"
               else
@@ -268,6 +269,37 @@ jobs:
 
       - name: Patch, install and start
         if: steps.apk.outputs.result == 'ok'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CHECK_FLAGS: ${{ needs.settings.outputs.check_flags }}
+        with:
+          api-level: ${{ needs.settings.outputs.emulator_api }}
+          channel: stable
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: python3 .github/scripts/check_app.py "$APP" "$RUNNER_TEMP/$APP.$FILE" --cli "$RUNNER_TEMP/morphe-cli.jar" --install $CHECK_FLAGS --adb adb > "$RUNNER_TEMP/check.txt" 2>&1 || touch "$RUNNER_TEMP/check.failed"
+
+      # When the emulator went away during the check (adb lost the device, no answer), not the patches
+      # or the app, the check runs once more on a new emulator before anything is reported.
+      - name: Look at why the check failed
+        id: lost
+        if: steps.apk.outputs.result == 'ok'
+        run: |
+          # No check.txt: the emulator never started, so the check didn't run.
+          if [ ! -f "$RUNNER_TEMP/check.txt" ] || { [ -f "$RUNNER_TEMP/check.failed" ] && python3 .github/scripts/emulator_run.py --lost "$RUNNER_TEMP/check.txt"; }; then
+            echo "::warning::The emulator failed, not the app: trying once more on a new emulator."
+            if [ -f "$RUNNER_TEMP/check.txt" ]; then
+              cat "$RUNNER_TEMP/check.txt"
+              mv "$RUNNER_TEMP/check.txt" "$RUNNER_TEMP/check-first.txt"
+            fi
+            rm -f "$RUNNER_TEMP/check.failed"
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Patch, install and start on a new emulator
+        if: steps.lost.outputs.retry == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         env:
           CHECK_FLAGS: ${{ needs.settings.outputs.check_flags }}
@@ -297,6 +329,7 @@ jobs:
           report=$(tail -n 40 "$RUNNER_TEMP/check.txt" 2>/dev/null || true)
           upload="gh release create $APP-$VERSION -R JoFSlash/morphe-apks --title \"$NAME $VERSION\" $APP-$VERSION.$FILE"
           if [ "$SOURCE" = "hand" ]; then where="in morphe-apks"; else where="on $SOURCE_NAME"; fi
+          dl="$SOURCE_NAME"; [ "$SOURCE" = "hand" ] && dl="APKPure"
           why=""
           if [ "$RESULT" = "ok" ] && [ -f "$RUNNER_TEMP/check.txt" ] && [ ! -f "$RUNNER_TEMP/check.failed" ]; then
             set +e; python3 .github/scripts/add_version.py "$APP" "$VERSION"; code=$?; set -e
@@ -329,12 +362,12 @@ jobs:
           if [ -z "$why" ]; then
             if [ "$FILE" = "apkm" ]; then nofile="no APK bundle (APKM)"; else nofile="no $FILE_NAME"; fi
             case "$RESULT" in
-              blocked) why="$SOURCE_NAME (or the network) turned the automatic download away. Download the $FILE_NAME by hand and upload it, then run the App versions workflow by hand with app $APP and version $VERSION:
+              blocked) why="$dl (or the network) turned the automatic download away. Download the $FILE_NAME by hand and upload it, then run the App versions workflow by hand with app $APP and version $VERSION:
           \`\`\`
           $upload
           \`\`\`" ;;
               missing) if [ "$SOURCE" = "hand" ]; then
-                         why="It isn't in JoFSlash/morphe-apks yet, and it can't be downloaded automatically (the app isn't on APKMirror). Update the app from Google Play on a phone, then add it and run the App versions workflow by hand with app $APP and version $VERSION:
+                         why="It isn't in JoFSlash/morphe-apks yet, and APKPure doesn't have it yet either (the app isn't on APKMirror). The next daily run tries APKPure again. To add it sooner, update the app from Google Play on a phone, then add it and run the App versions workflow by hand with app $APP and version $VERSION:
           \`\`\`
           adb shell pm path $PACKAGE
           adb pull <each path>
@@ -350,9 +383,9 @@ jobs:
               bad) if [ "$FROM" = "morphe-apks" ]; then
                      why="**The $FILE_NAME in morphe-apks isn't $NAME $VERSION signed by its maker** (wrong package, version or signature). Delete the release \`$APP-$VERSION\` in JoFSlash/morphe-apks and add the right one: the emulator test would use it."
                    else
-                     why="**The $FILE_NAME from $SOURCE_NAME isn't $NAME's own** (wrong package, version or signature). It wasn't used or kept. Check $SOURCE_NAME by hand."
+                     why="**The $FILE_NAME from $dl isn't $NAME's own** (wrong package, version or signature). It wasn't used or kept. Check $dl by hand."
                    fi ;;
-              keepfail) why="The $FILE_NAME from $SOURCE_NAME is $NAME's own, but keeping it in morphe-apks failed. Check that APKS_TOKEN can write to the contents of JoFSlash/morphe-apks, then run the App versions workflow by hand with app $APP and version $VERSION." ;;
+              keepfail) why="The $FILE_NAME from $dl is $NAME's own, but keeping it in morphe-apks failed. Check that APKS_TOKEN can write to the contents of JoFSlash/morphe-apks, then run the App versions workflow by hand with app $APP and version $VERSION." ;;
               error) why="Getting or checking the $FILE_NAME failed for another reason (a tool or the script). See the run log." ;;
               notoken) why="The APKS_TOKEN secret isn't set, so the $FILE_NAME couldn't be fetched or kept." ;;
               *) why="Patching or starting the app failed. Fix the patches that no longer apply, then run the App versions workflow by hand with app $APP and version $VERSION:

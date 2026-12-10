@@ -7,7 +7,7 @@ Restores live Weather temperature/condition badges and Location search overlays 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:**
   - Dalvik: `ReactNativeFirebaseFunctionsModule.httpsCallable` & `httpsCallableFromUrl` -> `LocketOverlayFallback.tryHandleCallable`, plus `ReverseGeocodeResponse.<init>(Address)` -> `LocketOverlayFallback.onReverseGeocodeResponseCreated`
   - Hermes HBC v96 (`assets/index.android.bundle`): `androidLocationCaptionRecaptchaEnabled` (`GuardWithRNFBConfig` on `android_location_caption_recaptcha_enabled`) & `InjectCaptionsPickerShortcuts`
@@ -32,7 +32,7 @@ Restores live Weather temperature/condition badges and Location search overlays 
 2. **Client-side reCAPTCHA check bypass:**
    - Guards `androidLocationCaptionRecaptchaEnabled` behind `RNFBConfigModule["android_location_caption_recaptcha_enabled"]` so the Location overlay picker does not stall on broken client-side reCAPTCHA attestation.
 3. **Runtime toggle:**
-   - Live-toggleable in **Locket Patches → CAPTIONS** (defaults **ON**). Turning it off (or enabling **Pause all patches**) restores stock Cloud Function calls immediately.
+   - Live-toggleable in **Akira Patches → CAPTIONS** (defaults **ON**). Turning it off (or enabling **Pause all patches**) restores stock Cloud Function calls immediately.
 
 ## Attribution
 

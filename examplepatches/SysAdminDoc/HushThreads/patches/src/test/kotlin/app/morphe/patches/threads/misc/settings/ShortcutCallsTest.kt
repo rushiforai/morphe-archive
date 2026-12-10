@@ -209,7 +209,8 @@ class ShortcutCallsTest {
     }
 
     /**
-     * The declared build pushes and adds through the AndroidX helper, updates from two places and
+     * The declared build pushes and adds through the AndroidX helper, updates from one place (457
+     * updated from two) and
      * clears its shortcuts when the session ends. The settings patch, run over the build's classes
      * that make those calls, sends every one to its stand-in with the registers it had, the
      * instruction count unchanged, and leaves none behind. The application and launcher activity
@@ -240,7 +241,7 @@ class ShortcutCallsTest {
                 assertEquals(
                     "${bundle.name}: shortcut calls in the stock build",
                     mapOf(
-                        "pushDynamicShortcut" to 1, "addDynamicShortcuts" to 2, "updateShortcuts" to 2,
+                        "pushDynamicShortcut" to 1, "addDynamicShortcuts" to 2, "updateShortcuts" to 1,
                         "removeAllDynamicShortcuts" to 1,
                     ),
                     found,

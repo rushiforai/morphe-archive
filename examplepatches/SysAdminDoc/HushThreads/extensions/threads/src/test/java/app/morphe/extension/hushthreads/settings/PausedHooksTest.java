@@ -38,6 +38,7 @@ import app.morphe.extension.hushthreads.comments.CommentSettings;
 import app.morphe.extension.hushthreads.comments.SuggestedThreads;
 import app.morphe.extension.hushthreads.download.SavesForTests;
 import app.morphe.extension.hushthreads.feed.CopyText;
+import app.morphe.extension.hushthreads.feed.HoldToRepost;
 import app.morphe.extension.hushthreads.feed.ImageQuality;
 import app.morphe.extension.hushthreads.feed.InterestPrompts;
 import app.morphe.extension.hushthreads.feed.PostButtons;
@@ -45,15 +46,19 @@ import app.morphe.extension.hushthreads.feed.PostTime;
 import app.morphe.extension.hushthreads.feed.ReturnRefresh;
 import app.morphe.extension.hushthreads.feed.SwipeToSearch;
 import app.morphe.extension.hushthreads.feed.VideoAutoplay;
+import app.morphe.extension.hushthreads.feed.VideoLooping;
 import app.morphe.extension.hushthreads.misc.Analytics;
 import app.morphe.extension.hushthreads.misc.ExternalBrowser;
 import app.morphe.extension.hushthreads.misc.LinkCleaner;
+import app.morphe.extension.hushthreads.misc.PhotoMetadata;
+import app.morphe.extension.hushthreads.misc.PhotoMetadataForTests;
 import app.morphe.extension.hushthreads.misc.ScreenshotDetection;
 import app.morphe.extension.hushthreads.misc.SimRegion;
 import app.morphe.extension.hushthreads.profile.GhostPostBubbles;
 import app.morphe.extension.hushthreads.profile.InstagramButton;
 import app.morphe.extension.hushthreads.profile.ProfilePictureForTests;
 import app.morphe.extension.hushthreads.profile.ProfileSuggestions;
+import app.morphe.extension.hushthreads.search.RecentSearches;
 import app.morphe.extension.hushthreads.search.SearchSuggestions;
 import app.morphe.extension.hushthreads.share.CreateGroupButton;
 import app.morphe.extension.hushthreads.tabs.ActivityBadgeForTests;
@@ -151,6 +156,8 @@ public class PausedHooksTest {
                 }));
         // A feed video Threads would play by itself waits for a tap.
         probes.put(PatchFamily.VIDEO_AUTOPLAY, Collections.singletonList(() -> !VideoAutoplay.play(true)));
+        // A video Threads would loop stops at its end.
+        probes.put(PatchFamily.VIDEO_LOOPING, Collections.singletonList(() -> !VideoLooping.loop(true)));
         // The photo size chooser aims past the screen's width.
         probes.put(PatchFamily.MAX_IMAGE_QUALITY, Collections.singletonList(() -> ImageQuality.targetWidth(1080) != 1080));
         // A home screen Threads would build with Search a swipe away is built with the feed alone.
@@ -183,6 +190,12 @@ public class PausedHooksTest {
         // A new picture in the photo library or a screenshot folder never reaches Threads' watchers.
         probes.put(PatchFamily.SCREENSHOT_DETECTION, Arrays.asList(
                 ScreenshotDetection::ignoresChange, ScreenshotDetection::ignoresScreenshotFile));
+        // A photo added to a post gets no camera details or GPS position, and a JPEG carrying them
+        // is uploaded as a copy without them.
+        probes.put(PatchFamily.STRIP_PHOTO_METADATA, Arrays.asList(
+                PhotoMetadata::skipsCameraData,
+                () -> PhotoMetadata.photoLocation(27.1d) == null,
+                PhotoMetadataForTests::uploadsACopy));
         // A German SIM's country, network code and carrier id come back as the chosen region's.
         probes.put(PatchFamily.SPOOF_SIM_REGION, Arrays.asList(
                 () -> !"de".equals(SimRegion.countryIso("de")),
@@ -218,9 +231,19 @@ public class PausedHooksTest {
         probes.put(PatchFamily.HIDE_POST_BUTTONS, Arrays.asList(
                 () -> !PostButtons.showLike(), () -> !PostButtons.showReply(), () -> !PostButtons.showRepost(),
                 () -> !PostButtons.showShare(), () -> !PostButtons.showSave()));
-        // A post header's time is written out in full instead of left to Threads.
-        probes.put(PatchFamily.EXACT_POST_TIMES, Collections.singletonList(
-                () -> PostTime.exact(RuntimeEnvironment.getApplication(), 1_700_000_000d) != null));
+        // A hold on the repost button that Threads would quote is taken instead of quoting.
+        probes.put(PatchFamily.HOLD_TO_REPOST, Collections.singletonList(
+                () -> HoldToRepost.hold(new Object(), null, "1", true, false)));
+        // A post header's time is written out in full instead of left to Threads. With the second
+        // switch on too, Threads writes its own first and the date and time go in place of an
+        // older post's date and beside a recent post's "1h".
+        probes.put(PatchFamily.EXACT_POST_TIMES, Arrays.asList(
+                () -> PostTime.exact(RuntimeEnvironment.getApplication(), 1_700_000_000d) != null
+                        || !"Nov 14, 2023".equals(PostTime.older("Nov 14, 2023")),
+                () -> PostTime.exact(RuntimeEnvironment.getApplication(), java.lang.System.currentTimeMillis() / 1000d - 3600) != null
+                        || !"1h".equals(PostTime.recent("1h"))));
+        // A search result you open stays out of Recent, on the phone and on Meta's side.
+        probes.put(PatchFamily.DONT_SAVE_RECENT_SEARCHES, Collections.singletonList(() -> !RecentSearches.keep()));
         // A reply carrying a listed domain is taken out of the list Threads would parse.
         probes.put(PatchFamily.FILTER_COMMENTS, Collections.singletonList(() -> {
             CommentSettings.FILTER_COMMENT_PATTERNS.save("shopee.vn");

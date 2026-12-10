@@ -172,6 +172,12 @@ public final class LocketWave8FeaturesTest {
         LocketStreakGuard.StreakStatus empty = LocketStreakGuard.computeStreakStatus(Collections.emptyList(), today, utc);
         assertFalse(empty.postedToday);
         assertEquals(0, empty.currentStreakDays);
+
+        // Self-post optimistic streak progression
+        assertEquals(1, LocketStreakGuard.computeNextStreakAfterSelfPost("", 0, today));
+        assertEquals(5, LocketStreakGuard.computeNextStreakAfterSelfPost(today.toString(), 5, today));
+        assertEquals(6, LocketStreakGuard.computeNextStreakAfterSelfPost(today.minusDays(1).toString(), 5, today));
+        assertEquals(1, LocketStreakGuard.computeNextStreakAfterSelfPost(today.minusDays(3).toString(), 5, today));
     }
 
     @Test

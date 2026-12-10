@@ -207,6 +207,7 @@ BOOTSTRAP_MODULES = [
     (10509, 'modules/main_tabs_v2/native/tabs/you/YouBannerDecorations.tsx', ['default'], 'YouBannerDecorations (Hide extra buttons: profile pill)'),
     ( 8857, 'modules/foreground_service/mobile/ForegroundServiceManager.android.tsx', ['default'], 'ForegroundServiceManager'),
     ( 8873, 'lib/uploader/CloudUpload.tsx', ['NOT_STARTED', 'STARTED', 'UPLOADING'], 'CloudUpload'),
+    (11153, 'actions/UploadAttachmentActionCreators.tsx', ['default'], 'UploadAttachmentActionCreators (Built-in image editor)'),
     ( 8889, 'modules/media_uploads/native/VideoUploadUtils.tsx', ['calculateOptimalBitrate', 'calculateTargetDimensions', 'canSkipVideoTranscode'], 'VideoUploadUtils (Compress big files: video bitrate and size)'),
     ( 8890, 'modules/media_uploads/UploadLimits.tsx', ['FREE_UPLOAD_LIMIT_BYTES', 'getEffectiveUploadLimit'], 'UploadLimits (Compress big files)'),
     ( 8900, 'lib/uploader/UploadTargets.tsx', ['getUploadTarget'], 'UploadTargets (Compress big files: the limit for this chat)'),
@@ -639,6 +640,16 @@ BOOTSTRAP_MODULES = [
     (11986, 'modules/panels/morphable/native/MorphablePanelConstants.tsx', ['SCALE_PHYSICS'], 'MorphablePanelConstants (Animation speed)'),
     (15749, 'modules/main_tabs_v2/native/shared_components/guild_channels/ChannelAnimationConstants.tsx', ['CHANNEL_SPRING_CONFIG'], 'ChannelAnimationConstants (Animation speed)'),
     (18647, 'modules/main_tabs_v2/native/NavigationConstants.tsx', ['StackNavigationAnimationSettings'], 'NavigationConstants (Animation speed)'),
+    ( 7660, 'actions/InstantInviteActionCreators.tsx', ['default'], 'InstantInviteActionCreators (Invite confirm)'),
+    ( 9156, 'modules/conversations/components/native/ConversationPreviewBlockedMessage.tsx', ['default'], 'ConversationPreviewBlockedMessage (Hide blocked)'),
+    (12403, 'experiments/SwipeToReplyExperiment.tsx', ['useIsMessageSwipeActionsEnabled'], 'SwipeToReplyExperiment (Disable swipe-to-reply)'),
+    (19773, 'modules/message_request/native/RestrictedBlockedMessageGroup.tsx', ['default'], 'RestrictedBlockedMessageGroup (Hide blocked)'),
+    ( 6098, '../discord_common/js/packages/media-engine/native/Connection.tsx', ['default'], 'Connection (Voice volume boost)'),
+    (16576, 'modules/user_settings/voice/AudioSettingsPending.tsx', ['updatePendingSettings'], 'AudioSettingsPending (Voice volume boost)'),
+    (15206, 'modules/media_viewer/native/components/overlay/MediaModalOverlayHeader.tsx', ['MediaModalOverlayHeader'], 'MediaModalOverlayHeader (Better media viewer)'),
+    (10238, 'modules/media_viewer/native/components/overlay/MediaViewerOverlayButton.tsx', ['default'], 'MediaViewerOverlayButton (Better media viewer)'),
+    ( 6100, '../discord_common/js/packages/media-engine/VideoQualityManager.tsx', ['VideoQualityManager'], 'VideoQualityManager (Unlock stream quality)'),
+    (12989, 'modules/go_live/native/MobileGoLiveUpsellExperiment.tsx', ['default'], 'MobileGoLiveUpsellExperiment (Unlock stream quality)'),
     (18723, 'modules/panels/native/PanelsConfig.tsx', ['SIDE_PANEL_OPEN_DURATION_MS', 'SIDE_PANEL_CLOSE_DURATION_MS', 'DEFAULT_PANELS_ANIMATION_CONFIG', 'ANDROID_PANELS_ANIMATION_CONFIG'], 'PanelsConfig (Animation speed)'),
     (18741, 'modules/home_drawer/native/HomeDrawerAnimations.tsx', ['HOME_DRAWER_SETTLE_TIMING', 'HOME_DRAWER_FLING_THROW_TIMING', 'HOME_DRAWER_FLING_RETURN_TIMING'], 'HomeDrawerAnimations (Animation speed)'),
     (18746, 'modules/home_drawer/native/useHomeDrawerGesture.tsx', ['HOME_DRAWER_FLING_PHYSICS'], 'useHomeDrawerGesture (Animation speed)'),
@@ -866,19 +877,20 @@ def audit_bootstrap_exports(B):
                 prop = pm.group(1)
                 if prop not in exps and prop not in ('default', 'prototype', '__esModule', 'length', 'call', 'apply', 'bind', 'toString'):
                     errs.append(f"keyless #{mid}.{prop} ({var}) not in exports {exps[:8]}")
-    # Also audit PATCH_CONTRACTS pairs against B.exports(mid)
-    cm = re.search(r'const PATCH_CONTRACTS\s*=\s*\{([\s\S]*?)\n    \};', src)
-    if cm:
-        for pm in re.finditer(r'\[(\d{2,5}),\s*"([^"]+)"\]', cm.group(1)):
-            mid, exp = int(pm.group(1)), pm.group(2)
-            if mid not in B.modules:
-                errs.append(f"PATCH_CONTRACTS #{mid}.{exp}: module not in bundle")
-                continue
-            exps = B.exports(mid)
-            if not exps or set(exps) <= {'exports'}:
-                continue
-            if exp not in exps and not (exp != 'default' and 'default' in exps):
-                errs.append(f"PATCH_CONTRACTS #{mid}.{exp} not in exports {exps[:8]}")
+    # Also audit offline tests/patch_contracts.json pairs against B.exports(mid)
+    contracts_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tests/patch_contracts.json')
+    if os.path.isfile(contracts_path):
+        import json
+        for _feat, pairs in json.load(open(contracts_path, encoding='utf-8')).items():
+            for mid, exp in pairs:
+                if mid not in B.modules:
+                    errs.append(f"patch_contracts #{mid}.{exp}: module not in bundle")
+                    continue
+                exps = B.exports(mid)
+                if not exps or set(exps) <= {'exports'}:
+                    continue
+                if exp not in exps and not (exp != 'default' and 'default' in exps):
+                    errs.append(f"patch_contracts #{mid}.{exp} not in exports {exps[:8]}")
     return errs
 
 

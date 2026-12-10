@@ -43,7 +43,7 @@ import java.util.concurrent.Executors;
  * Interactive bottom sheet presenting locally saved photo & video Moment drafts with async
  * rounded thumbnails, gold {@code DRAFT} badges, caption previews, and 1-tap Open / Delete actions.
  */
-final class LocketDraftDialog extends Dialog {
+final class LocketDraftDialog extends LocketBaseSheetDialog {
 
     private static final ExecutorService THUMB_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "LocketDraftThumbs");
@@ -53,19 +53,12 @@ final class LocketDraftDialog extends Dialog {
 
     private static WeakReference<LocketDraftDialog> activeDialogRef;
 
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final Runnable onChanged;
     private final Runnable onLoaded;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    private View backdropView;
-    private View sheetContainer;
     private TextView countPillView;
     private LinearLayout listContainer;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
     private volatile boolean dismissed;
 
     public static void show(Activity activity) {
@@ -101,30 +94,43 @@ final class LocketDraftDialog extends Dialog {
     }
 
     private LocketDraftDialog(Activity activity, Runnable onChanged, Runnable onLoaded) {
-        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = activity;
-        this.theme = new LocketTheme(activity);
-        this.ui = new LocketSheetComponents(this.theme);
+        super(activity, null);
         this.onChanged = onChanged;
         this.onLoaded = onLoaded;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         buildUi();
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            activeDialogRef = new WeakReference<>(this);
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException ex) {
-            clearActiveRefIfSelf();
-            LocketPatchesLogger.warn("Drafts", "Failed to show LocketDraftDialog: " + ex.getMessage());
-        }
+    protected int getTopInsetGapPx() {
+        return theme.dp(32);
+    }
+
+    @Override
+    protected boolean includeImeInsets() {
+        return false;
+    }
+
+    @Override
+    protected void onSheetShown() {
+        activeDialogRef = new WeakReference<>(this);
+    }
+
+    @Override
+    protected void onShowFailed(RuntimeException error) {
+        clearActiveRefIfSelf();
+    }
+
+    @Override
+    protected void onSheetStarted() {
+        dismissed = false;
+        refreshListAsync();
+    }
+
+    @Override
+    protected void onSheetDismissed() {
+        dismissed = true;
+        releaseActiveThumbnails();
+        clearActiveRefIfSelf();
     }
 
     private final List<ImageView> activeThumbViews = new ArrayList<>();
@@ -132,35 +138,8 @@ final class LocketDraftDialog extends Dialog {
 
     @Override
     protected void onStop() {
-        dismissed = true;
         releaseActiveThumbnails();
-        clearActiveRefIfSelf();
-        LocketLifecycle.unregisterDialog(this);
         super.onStop();
-    }
-
-    @Override
-    public void dismiss() {
-        dismissed = true;
-        releaseActiveThumbnails();
-        clearActiveRefIfSelf();
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        dismissed = false;
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                getWindow(), backdropView, sheetContainer, theme.dp(32), 0, false);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
-        refreshListAsync();
     }
 
     private void releaseActiveThumbnails() {
@@ -729,42 +708,5 @@ final class LocketDraftDialog extends Dialog {
             return days + "d ago";
         }
         return new SimpleDateFormat("MMM d", Locale.US).format(new Date(timestampMs));
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = true;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    sheetContainer.setTranslationY(dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    isDraggingSheet = false;
-                    float dragged = sheetContainer.getTranslationY();
-                    if (dragged >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                default:
-                    return false;
-            }
-        });
     }
 }

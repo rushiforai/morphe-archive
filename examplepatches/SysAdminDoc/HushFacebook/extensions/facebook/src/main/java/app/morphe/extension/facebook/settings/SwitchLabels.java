@@ -181,6 +181,7 @@ final class SwitchLabels {
         if (setting == Settings.PINCH_TO_ZOOM_DOUBLE_TAP) return L10n.t("Double tap to zoom");
         if (setting == Settings.PINCH_TO_ZOOM_DIM) return L10n.t("Dim around a zoom");
         if (setting == Settings.PINCH_TO_ZOOM_LIVE) return L10n.t("Keep videos playing while zoomed");
+        if (setting == Settings.PINCH_TO_ZOOM_REELS) return L10n.t("Pinch to zoom reels");
         if (setting == Settings.DOWNLOAD_STORIES) return L10n.t("Save any story");
         if (setting == Settings.SAVE_STORY_PHOTOS) return L10n.t("Save photo on more stories");
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");
@@ -362,6 +363,7 @@ final class SwitchLabels {
         if (setting == Settings.HOLD_REEL_FOR_2X) return L10n.t("Hold a reel for 2x");
         if (setting == Settings.HOLD_REEL_RIGHT_EDGE) return L10n.t("Only on the right edge");
         if (setting == Settings.HOLD_FEED_VIDEO_FOR_2X) return L10n.t("Hold a feed video for 2x");
+        if (setting == Settings.HOLD_STORY_FOR_2X) return L10n.t("Hold a video story for 2x");
         if (setting == Settings.HIDE_2X_LOCK_HINT) return L10n.t("Hide the pull down to lock hint");
         if (setting == Settings.HIDE_2X_POPUPS) return L10n.t("Hide the 2x popups");
         if (setting == Settings.DOWNLOAD_REELS) return L10n.t("Download");
@@ -411,6 +413,7 @@ final class SwitchLabels {
         if (setting == Settings.PREFER_SDR_RENDITIONS) return L10n.t("Play SDR versions of HDR videos");
         if (setting == Settings.DRAW_VIDEOS_WITH_THE_SCREEN) return L10n.t("Fix washed-out video colors");
         if (setting == Settings.SKIP_SILENT_PARTS) return L10n.t("Skip silent parts");
+        if (setting == Settings.AUDIO_DELAY) return L10n.t("Audio delay");
         if (setting == Settings.KEEP_FEED_VIDEOS_MUTED) return L10n.t("Keep feed videos muted");
         if (setting == Settings.MUTE_STORIES) return L10n.t("Mute stories");
         if (setting == Settings.RESTORE_FEED_SOUND) return L10n.t("Restore feed sound after opened videos");
@@ -546,6 +549,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SEARCH_BUTTON) return L10n.t("Hide the search button");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");
         if (setting == Settings.FORCE_DARK_MODE) return L10n.t("Force dark mode");
+        if (setting == Settings.AMOLED_BLACK) return L10n.t("AMOLED black theme");
         if (setting == Settings.AMOLED_FLAT_CARDS) return L10n.t("Black cards");
         if (setting == Settings.AMOLED_FEED_GAPS) return L10n.t("Lines between posts");
         if (setting == Settings.MATERIAL_YOU) return L10n.t("Material You theme");

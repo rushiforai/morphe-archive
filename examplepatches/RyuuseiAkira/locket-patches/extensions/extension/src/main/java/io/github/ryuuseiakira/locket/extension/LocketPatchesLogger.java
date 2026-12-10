@@ -342,19 +342,23 @@ public final class LocketPatchesLogger {
         if (sanitizedStack != null && !sanitizedStack.isEmpty()) {
             logcatLine = logcatLine + '\n' + sanitizedStack;
         }
-        switch (level) {
-            case "E":
-                Log.e(LOGCAT_TAG, logcatLine);
-                break;
-            case "W":
-                Log.w(LOGCAT_TAG, logcatLine);
-                break;
-            case "D":
-                Log.d(LOGCAT_TAG, "[" + component + "] " + safeMessage);
-                break;
-            default:
-                Log.i(LOGCAT_TAG, "[" + component + "] " + safeMessage);
-                break;
+        try {
+            switch (level) {
+                case "E":
+                    Log.e(LOGCAT_TAG, logcatLine);
+                    break;
+                case "W":
+                    Log.w(LOGCAT_TAG, logcatLine);
+                    break;
+                case "D":
+                    Log.d(LOGCAT_TAG, "[" + component + "] " + safeMessage);
+                    break;
+                default:
+                    Log.i(LOGCAT_TAG, "[" + component + "] " + safeMessage);
+                    break;
+            }
+        } catch (RuntimeException ignored) {
+            // Pure-JVM unit tests run against stub android.jar where Log.* throws Stub!.
         }
 
         int maxLines = mode == LogMode.DETAILED ? DETAILED_MEMORY_LINES : STANDARD_MEMORY_LINES;

@@ -1,13 +1,23 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCameraHardwarePro.java
 // Java / Android API 26+ / VisionCamera 5 Nitro hardware pro controls (Low-Light Boost, Smooth AF, Torch Dimmer, AE/AF Lock, Smooth Zoom)
 
 package app.zaxor.extension.locket;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Pure non-root VisionCamera 5 Nitro hardware camera controller bridge operating exclusively
@@ -38,6 +48,7 @@ public final class LocketCameraHardwarePro {
     /** VisionCamera 5 {@code startZoomAnimation(zoom, durationMs)} takes milliseconds (cast via double-to-long). */
     private static final double DEFAULT_ZOOM_ANIM_DURATION_MS = 180.0d;
     private static final double[] FALLBACK_QUICK_STOPS = {0.5d, 1.0d, 2.0d, 3.0d, 5.0d};
+    private static final ConcurrentHashMap<Class<?>, Method[]> ZOOM_BOUNDS_METHODS = new ConcurrentHashMap<>();
 
     private static volatile boolean aeAfLocked;
     private static volatile boolean torchTestActive;
@@ -136,7 +147,90 @@ public final class LocketCameraHardwarePro {
         torchTestActive = false;
         probeCapabilities(controller);
         if (isNightBoostOpticalActive()) {
-            applyOpticalConfigToController(controller);
+            boolean lowLight = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.OPTICAL_LOW_LIGHT_BOOST)
+                    && cachedSupportsLowLight;
+            boolean smoothAf = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.OPTICAL_SMOOTH_AUTOFOCUS)
+                    && cachedSupportsSmoothAf;
+            boolean distortion = LocketPatchesSettings.getOptionBoolean(LocketPatchOption.OPTICAL_DISTORTION_CORRECTION)
+                    && cachedSupportsDistortion;
+            if (shouldApplyStartupOpticalConfig(true, lowLight, smoothAf, distortion)) {
+                final WeakReference<Object> controllerRef = new WeakReference<>(controller);
+                try {
+                    android.os.Looper main = android.os.Looper.getMainLooper();
+                    if (main != null) {
+                        new android.os.Handler(main).post(() -> {
+                            Object active = controllerRef.get();
+                            if (active != null && active == LocketCameraProController.getActiveController()) {
+                                applyOpticalConfigToController(active, true);
+                            }
+                        });
+                        return;
+                    }
+                } catch (Throwable ignored) {
+                    // Fallback for headless JVM tests.
+                }
+                applyOpticalConfigToController(controller, true);
+            }
+        }
+    }
+
+    /**
+     * Hooked at instruction 0 of VisionCamera 5's {@code HybridCameraControllerSpec.setZoom(double)}
+     * and {@code startZoomAnimation(double, double)}. Guards against {@code NaN}/infinite inputs and
+     * clamps out-of-range zoom ratios only when the lens reports a usable hardware range
+     * ({@code maxZoom > 1.0 && maxZoom > minZoom}) so VisionCamera's uninitialized {@code ZoomState}
+     * sentinel {@code (1.0, 1.0)} never pins Photo-mode zoom to {@code 1x} (Issue #32).
+     */
+    public static double clampNativeZoomRequest(Object controller, double requestedZoom) {
+        if (Double.isNaN(requestedZoom) || Double.isInfinite(requestedZoom) || requestedZoom <= 0.0d) {
+            return 1.0d;
+        }
+        if (controller == null) {
+            return requestedZoom;
+        }
+        try {
+            Method[] bounds = resolveZoomBoundsMethods(controller.getClass());
+            if (bounds == null) {
+                return requestedZoom;
+            }
+            Object minObj = bounds[0].invoke(controller);
+            Object maxObj = bounds[1].invoke(controller);
+            if (!(minObj instanceof Number) || !(maxObj instanceof Number)) {
+                return requestedZoom;
+            }
+            return clampZoomWhenRangeValid(
+                    requestedZoom,
+                    ((Number) minObj).doubleValue(),
+                    ((Number) maxObj).doubleValue()
+            );
+        } catch (Throwable ignored) {
+            return requestedZoom;
+        }
+    }
+
+    private static Method[] resolveZoomBoundsMethods(Class<?> controllerClass) {
+        Method[] cached = ZOOM_BOUNDS_METHODS.get(controllerClass);
+        if (cached != null) {
+            return cached.length == 2 ? cached : null;
+        }
+        try {
+            Method minM = controllerClass.getMethod("getMinZoom");
+            Method maxM = controllerClass.getMethod("getMaxZoom");
+            Method[] resolved = new Method[]{minM, maxM};
+            ZOOM_BOUNDS_METHODS.put(controllerClass, resolved);
+            return resolved;
+        } catch (Throwable ignored) {
+            ZOOM_BOUNDS_METHODS.put(controllerClass, new Method[0]);
+            return null;
+        }
+    }
+
+    private static boolean isMainLooperThread() {
+        try {
+            android.os.Looper main = android.os.Looper.getMainLooper();
+            return main != null && android.os.Looper.myLooper() == main;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -146,10 +240,24 @@ public final class LocketCameraHardwarePro {
         if (controller == null) {
             return false;
         }
-        return applyOpticalConfigToController(controller);
+        return applyOpticalConfigToController(controller, false);
     }
 
-    private static boolean applyOpticalConfigToController(Object controller) {
+    /**
+     * Pure guard (Issue #32): skip calling {@code HybridCameraController.configure(...)} during
+     * camera startup when all hardware optical overrides are OFF so Android 15–17 multi-lens
+     * sessions stay completely stock until the user explicitly opts in.
+     */
+    static boolean shouldApplyStartupOpticalConfig(
+            boolean active,
+            boolean lowLight,
+            boolean smoothAf,
+            boolean distortion
+    ) {
+        return active && (lowLight || smoothAf || distortion);
+    }
+
+    private static boolean applyOpticalConfigToController(Object controller, boolean fromStartup) {
         try {
             boolean active = isNightBoostOpticalActive();
             boolean lowLight = active
@@ -161,6 +269,10 @@ public final class LocketCameraHardwarePro {
             boolean distortion = active
                     && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.OPTICAL_DISTORTION_CORRECTION)
                     && cachedSupportsDistortion;
+
+            if (fromStartup && !shouldApplyStartupOpticalConfig(active, lowLight, smoothAf, distortion)) {
+                return false;
+            }
 
             ClassLoader cl = controller.getClass().getClassLoader();
             Class<?> cfgClass = Class.forName(CONFIG_CLASS, false, cl);
@@ -271,7 +383,7 @@ public final class LocketCameraHardwarePro {
         refreshLiveZoomBounds(controller);
         double clamped = clampZoom(requestedZoom, cachedMinZoom, cachedMaxZoom);
         try {
-            if (smoothAnimation) {
+            if (smoothAnimation && isMainLooperThread()) {
                 try {
                     Method anim = controller.getClass().getMethod("startZoomAnimation", double.class, double.class);
                     anim.invoke(controller, clamped, DEFAULT_ZOOM_ANIM_DURATION_MS);
@@ -315,7 +427,7 @@ public final class LocketCameraHardwarePro {
     private static void refreshLiveZoomBounds(Object controller) {
         double minZ = invokeDouble(controller, "getMinZoom", -1d);
         double maxZ = invokeDouble(controller, "getMaxZoom", -1d);
-        if (!Double.isNaN(minZ) && minZ > 0.05d && !Double.isNaN(maxZ) && maxZ >= minZ) {
+        if (!Double.isNaN(minZ) && minZ > 0.05d && !Double.isNaN(maxZ) && maxZ > 1.0d && maxZ > minZ) {
             cachedMinZoom = minZ;
             cachedMaxZoom = maxZ;
         }
@@ -621,6 +733,33 @@ public final class LocketCameraHardwarePro {
         double hi = Math.max(lo, Math.max(minZoom, maxZoom));
         if (requested < lo) return lo;
         if (requested > hi) return hi;
+        return requested;
+    }
+
+    /**
+     * Pure-JVM helper for {@link #clampNativeZoomRequest(Object, double)}.
+     * Only clamps when {@code maxZoom > 1.0 && maxZoom > minZoom && minZoom > 0.05} so VisionCamera's
+     * uninitialized {@code ZoomState} fallback {@code (1.0, 1.0)} never pins zoom to {@code 1x},
+     * and compares at {@code float} precision to match CameraX's {@code setZoomRatio(float)} check.
+     */
+    public static double clampZoomWhenRangeValid(double requested, double minZoom, double maxZoom) {
+        if (Double.isNaN(requested) || Double.isInfinite(requested) || requested <= 0.0d) {
+            return 1.0d;
+        }
+        if (Double.isNaN(minZoom) || Double.isNaN(maxZoom)
+                || Double.isInfinite(minZoom) || Double.isInfinite(maxZoom)
+                || minZoom <= 0.05d || maxZoom <= 1.0d || maxZoom <= minZoom) {
+            return requested;
+        }
+        float minF = (float) minZoom;
+        float maxF = (float) maxZoom;
+        float reqF = (float) requested;
+        if (reqF < minF) {
+            return minF;
+        }
+        if (reqF > maxF) {
+            return maxF;
+        }
         return requested;
     }
 

@@ -31,6 +31,28 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
 
+      # A manual run checks the hidden chats lock, the glass tab bar and the translation tables too, since this fork has no other CI.
+      # Robolectric's SDK 37 sandbox needs Java 21; the bundle itself still builds on 17.
+      - name: Set up Java 21 for the unit tests (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Test the messages lock, glass and translations (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ./gradlew :extensions:instagram:testDebugUnitTest --tests '*MessagesLockTest' --tests '*HiddenChatsTest' --tests '*L10nCatalogTest'             --tests '*GlassTabBarTest' --tests '*LiquidGlassSettingsTest' --tests '*GlassChatSettingsTest'             --tests '*NeutralDefaultsSettingsTest' --tests '*ReelBlurBarsSettingsTest' --tests '*LicenseNoticeTest'
+          ./gradlew :patches:test --tests '*DefaultCatalogTest' --tests '*GlassTabBarHookTest' --tests '*FullScreenBarsHookTest'
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+
+      - name: Show why unit tests failed (manual run)
+        if: failure() && github.event_name == 'workflow_dispatch'
+        run: grep -h -A12 '<failure' extensions/instagram/build/test-results/testDebugUnitTest/*.xml patches/build/test-results/test/*.xml 2>/dev/null | cut -c1-1500 | head -150 || true
+
       - name: Write SHA256SUMS.txt
         working-directory: patches/build/release
         run: |

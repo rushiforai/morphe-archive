@@ -54,6 +54,22 @@ public final class VideoPosters {
     private VideoPosters() {}
 
     /**
+     * Told where a video's still is, by something that already knows.
+     *
+     * <p>A still is normally taken by opening the video and reading its first frame, which only
+     * works for a video this code can reach and make sense of. A mirrored one is served by a
+     * server the reader runs and comes with its own poster already named in the page — so there
+     * is nothing to take, and without this a gif in a comment could not be drawn at all: it
+     * was shown as a link with the address underneath, which is how it was reported.
+     */
+    public static void note(String video, String still) {
+        if (video != null && !video.isEmpty() && still != null && !still.isEmpty()) {
+            stills.put(video, still);
+            gaveNothing.remove(video);
+        }
+    }
+
+    /**
      * @return Where the still for this video is kept, or null where there is not one yet.
      *         Asking is done off to one side; until there is an answer the video is left as
      *         Sync drew it, which is a card that plays when it is tapped.

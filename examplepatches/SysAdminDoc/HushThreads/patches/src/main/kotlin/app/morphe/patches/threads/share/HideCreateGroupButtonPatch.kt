@@ -101,7 +101,7 @@ val hideCreateGroupButtonPatch = bytecodePatch(
 private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 internal fun Instruction.isSendButtonTag(): Boolean =
-    opcode == Opcode.CONST_STRING && getReference<StringReference>()?.string == SEND_BUTTON_TAG
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) && getReference<StringReference>()?.string == SEND_BUTTON_TAG
 
 private fun Instruction.callsStatic(): MethodReference? =
     if (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) getReference<MethodReference>() else null

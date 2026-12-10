@@ -38,6 +38,8 @@ fun main(args: Array<String>) {
             DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it).classes.map { clazz -> clazz.type }.toSet()
         }
         check("Lapp/geminipatch/extension/LocationFallback;" in locationTypes)
+        check("Lapp/geminipatch/extension/DrivePickerStrings;" in locationTypes)
+        check("Lapp/geminipatch/extension/DriveFilePickerActivity;" in locationTypes)
         println("MPP verified: manifest, all three runtime extensions, and all ${jvmTypes.size} JVM classes present in Android DEX")
     }
 }

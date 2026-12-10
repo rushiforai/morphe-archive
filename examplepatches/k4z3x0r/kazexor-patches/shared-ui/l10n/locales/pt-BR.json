@@ -190,5 +190,17 @@
   "support_safe_recovery": "Modo de recuperação segura",
   "support_safe_recovery_desc": "Pausar patches opcionais e restaurar padrões seguros",
   "support_troubleshooting": "Guia de solução de problemas",
-  "support_troubleshooting_desc": "Lista de verificação de início, clone, temas e sem root"
+  "support_troubleshooting_desc": "Lista de verificação de início, clone, temas e sem root",
+  "banner_style_title": "Apresentação Banner de patch",
+  "banner_style_glass": "Vidro Aurora",
+  "banner_style_compact": "Pílula Compacta",
+  "banner_style_minimal": "Linha Mínima",
+  "banner_glow_title": "Patch Banner Aurora Brilho",
+  "banner_glow_desc": "Brilho ambiente suave e animado atrás do banner do herói Patch Settings",
+  "lang_quick_switch": "Idiomas primários (1 toque)",
+  "lang_browse_all": "Navegar em todos os idiomas",
+  "lang_browse_all_desc": "Idiomas distintos do %1$d • Variantes regionais do %2$d • 100% off-line",
+  "lang_collapse_all": "Ocultar lista completa de idiomas",
+  "lang_recommended": "Recomendado",
+  "lang_offline_badge": "100% off-line"
 }

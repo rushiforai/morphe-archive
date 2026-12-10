@@ -26,7 +26,7 @@ private const val CLONE_SIGNATURE_HASH = "7907B891941A"
  * Это и есть проверка подписи (обнаружение клона/репака).
  */
 internal object SignatureVerificationFingerprint : Fingerprint(
-    definingClass = "Lz2a;",
+    definingClass = "Lu4a;",
     name = "p",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Ljava/lang/String;",

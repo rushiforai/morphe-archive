@@ -7,7 +7,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -36,6 +35,7 @@ import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnNewIntentFinge
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnResumeFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainApplicationOnCreateFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.withManifestApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 import io.github.ryuuseiakira.locket.patches.shared.rnfbConfigGetConstantsFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.smaliRegisterName
@@ -118,10 +118,7 @@ val locketSettingsMenuPatch = patch(
 
         mainActivityOnNewIntentFingerprint.method.addInstructions(
             0,
-            """
-                invoke-static/range {p0 .. p1}, $LOCKET_PATCHES_ENTRY_CLASS->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V
-                invoke-static/range {p0 .. p1}, $LOCKET_SHORTCUTS_MANAGER_CLASS->handleLaunchIntent(Landroid/app/Activity;Landroid/content/Intent;)V
-            """.trimIndent(),
+            "invoke-static/range {p0 .. p1}, $LOCKET_PATCHES_ENTRY_CLASS->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
         )
 
         val getConstantsMethod = rnfbConfigGetConstantsFingerprint.method
@@ -166,10 +163,8 @@ val locketSettingsMenuPatch = patch(
         ensureMainActivityTouchHooked(mutableClassDefBy(MAIN_ACTIVITY_CLASS))
 
         // Register transparent proxy activity for SAF backup/restore & API 26-28 credential confirm.
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val application = manifest.elements("application").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
-            application.ensureActivity(
+        withManifestApplication {
+            ensureActivity(
                 activityName = LOCKET_RESULT_ACTIVITY_NAME,
                 attributes = mapOf(
                     "android:exported" to "false",

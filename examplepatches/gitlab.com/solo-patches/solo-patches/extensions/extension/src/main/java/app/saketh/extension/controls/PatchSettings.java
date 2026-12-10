@@ -7,13 +7,18 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
+import app.saketh.extension.theme.CommunityTheme;
 
 public final class PatchSettings {
+    private static final String COMMUNITY_THEME = "community_theme";
+    private static final String ICON_PACK = "icon_pack";
     private static volatile SharedPreferences preferences;
     public static volatile Context context;
     private static Bundle features = Bundle.EMPTY;
     private static volatile boolean ads = true, popups = true, featuredWorks = true, materialYou, readerColors;
     private static volatile boolean disableRewardTimer, amoled, giphy;
+    private static volatile CommunityTheme communityTheme;
+    private static volatile CommunityTheme iconPack;
     private static final SharedPreferences.OnSharedPreferenceChangeListener CHANGED = (prefs, key) -> refresh();
 
     private PatchSettings() {}
@@ -42,6 +47,9 @@ public final class PatchSettings {
         disableRewardTimer = installed("disable_reward_timer") && preferences.getBoolean("disable_reward_timer", false);
         amoled = installed("amoled") && preferences.getBoolean("amoled", true);
         giphy = installed("gif_providers") && "giphy".equals(preferences.getString("gif_provider", "klipy"));
+        communityTheme = installed("community_themes")
+                ? CommunityTheme.fromId(preferences.getString(COMMUNITY_THEME, null)) : null;
+        iconPack = installed("community_themes") ? CommunityTheme.forIconPack(iconPackStyle(), communityTheme) : null;
     }
 
     public static boolean hideAds() { return ads; }
@@ -54,6 +62,28 @@ public final class PatchSettings {
     public static boolean giphy() { return giphy; }
     public static SharedPreferences preferences() { return preferences; }
     public static boolean installed(String name) { return features.getBoolean("saketh.patch." + name, false); }
+
+    public static CommunityTheme communityTheme() { return communityTheme; }
+
+    public static void setCommunityTheme(CommunityTheme theme) {
+        SharedPreferences.Editor edit = preferences.edit();
+        if (theme == null) edit.remove(COMMUNITY_THEME);
+        else edit.putString(COMMUNITY_THEME, theme.id);
+        edit.apply();
+    }
+
+    public static CommunityTheme iconPack() { return iconPack; }
+
+    public static String iconPackStyle() {
+        return preferences.getString(ICON_PACK, "");
+    }
+
+    public static void setIconPackStyle(String style) {
+        SharedPreferences.Editor edit = preferences.edit();
+        if (style.isEmpty()) edit.remove(ICON_PACK);
+        else edit.putString(ICON_PACK, style);
+        edit.apply();
+    }
 
     public static void bindSettings(Activity activity) {
         initialize(activity);

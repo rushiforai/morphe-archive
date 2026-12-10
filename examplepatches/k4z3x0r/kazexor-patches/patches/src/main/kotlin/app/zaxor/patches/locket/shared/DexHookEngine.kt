@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/shared/DexHookEngine.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Register-safe DEX hook helpers & feature ID constants
 
@@ -100,14 +108,10 @@ private const val REACT_PROMISE_TYPE = "Lcom/facebook/react/bridge/Promise;"
 
 /** Feature IDs matching `LocketPatchFeature.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
 internal object PatchFeatureId {
-    const val UNLOCK_GOLD = "unlock_gold"
-    const val GOLD_RING = "gold_ring"
-    const val GOLD_BADGE = "gold_badge"
     const val BACKGROUND_BLUR = "background_blur"
     const val DISABLE_HAPTICS = "disable_haptics"
     const val FAST_CAMERA = "fast_camera"
     const val REMOVE_WATERMARKS = "remove_watermarks"
-    const val VIDEO_UPLOAD = "video_upload"
     const val DEFAULT_BACK_CAMERA = "default_back_camera"
     const val HIGH_QUALITY_MEDIA = "high_quality_media"
     const val UNLOCK_OVERLAYS = "unlock_overlays"
@@ -125,13 +129,11 @@ internal object PatchFeatureId {
     const val GHOST_MODE = "ghost_mode"
     const val CHAT_GHOST_MODE = "chat_ghost_mode"
     const val UNSEND_DELETE = "unsend_delete"
-    const val ANTI_UNSEND = "anti_unsend"
     const val COPY_TEXT = "copy_text"
     const val FULL_RES_AVATAR_SAVE = "full_res_avatar_save"
     const val UNLOCK_CATCH_UP = "unlock_catch_up"
     const val CUSTOM_QUICK_REACTIONS = "custom_quick_reactions"
     const val ACCOUNT_EXPORT_LINK = "account_export_link"
-    const val SCREENSHOT_PRIVACY = "screenshot_privacy"
     const val REMOVE_ADS = "remove_ads"
     const val HIDE_UPSELLS = "hide_upsells"
     const val BYPASS_UPDATES = "bypass_updates"
@@ -144,7 +146,6 @@ internal object PatchFeatureId {
     const val MICROPHONE_AUDIO = "microphone_audio"
     const val SHOW_USERNAMES = "show_usernames"
     const val EXTRA_CAPTION_PRESETS = "extra_caption_presets"
-    const val BYPASS_SSL_PINNING = "bypass_ssl_pinning"
     const val UPLOAD_SIZE_DEBUG = "upload_size_debug"
     const val CAMERA_ROLL_HOME_PREVIEW = "camera_roll_home_preview"
     const val FLASHLIST_GALLERY = "flashlist_gallery"
@@ -161,7 +162,6 @@ internal object PatchFeatureId {
     const val NO_CROP_GALLERY_FIT = "no_crop_gallery_fit"
     const val MONTHLY_REWIND_247 = "monthly_rewind_247"
     const val VIETNAMESE_CAPTION_PRESETS = "vietnamese_caption_presets"
-    const val BYPASS_RECAPTCHA_GATES = "bypass_recaptcha_gates"
     const val DEFAULT_START_TAB = "default_start_tab"
     const val SELFIE_SCREEN_FLASH = "selfie_screen_flash"
     const val ALWAYS_ON_TORCH = "always_on_torch"
@@ -195,7 +195,6 @@ internal object PatchFeatureId {
     const val VIP_WIDGET_STUDIO = "vip_widget_studio"
     const val CAMERA_GESTURES_REMOTE = "camera_gestures_remote"
     const val USERNAME_LOOKUP_BYPASS = "username_lookup_bypass"
-    const val KEEP_DELETED_MOMENTS = "keep_deleted_moments"
     const val SHOW_EMAIL_LOGIN = "show_email_login"
     const val CUSTOM_APP_FONT = "custom_app_font"
     const val CUSTOM_GOLD_COLOR = "custom_gold_color"
@@ -248,7 +247,6 @@ internal object PatchOptionId {
     const val HQ_IMAGE_QUALITY_PCT = "hq_image_quality_pct"
     const val HQ_VIDEO_RESOLUTION_PX = "hq_video_resolution_px"
     const val HQ_MAX_RECORDING_SEC = "hq_max_recording_sec"
-    const val VIDEO_MAX_SIZE_MIB = "video_max_size_mib"
     const val CAPTIONS_MAX_LINES = "captions_max_lines"
     const val CAPTIONS_MAX_MULTILINE_CHARS = "captions_max_multiline_chars"
     const val CAPTIONS_MAX_SINGLE_LINE_CHARS = "captions_max_single_line_chars"
@@ -264,9 +262,6 @@ internal object PatchOptionId {
     const val TIMESTAMPS_24_HOUR = "timestamps_24_hour"
     const val TIMESTAMPS_ALWAYS_IN_CHAT = "timestamps_always_in_chat"
     const val WIDGET_REFRESH_MINUTES = "widget_refresh_minutes"
-    const val ANTI_UNSEND_MODE = "anti_unsend_mode"
-    const val ANTI_UNSEND_RETENTION_HOURS = "anti_unsend_retention_hours"
-    const val ANTI_UNSEND_SHOW_BADGE = "anti_unsend_show_badge"
     const val VOLUME_KEY_ACTION = "volume_key_action"
     const val CAMERA_SELF_TIMER_SEC = "camera_self_timer_sec"
     const val TIMER_QUICK_TOGGLE = "timer_quick_toggle"

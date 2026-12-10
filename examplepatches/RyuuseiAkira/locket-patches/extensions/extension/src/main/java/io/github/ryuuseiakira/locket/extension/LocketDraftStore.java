@@ -622,7 +622,7 @@ public final class LocketDraftStore {
                 deleteFileQuietly(tmpFile);
                 return -1L;
             }
-            if (!atomicRename(tmpFile, targetFile)) {
+            if (!LocketStoreIo.atomicRename(tmpFile, targetFile)) {
                 deleteFileQuietly(tmpFile);
                 return -1L;
             }
@@ -746,39 +746,12 @@ public final class LocketDraftStore {
             }
             File target = new File(dir, INDEX_FILE_NAME);
             if (empty) {
-                deleteFileQuietly(new File(dir, INDEX_FILE_NAME + ".tmp"));
-                deleteFileQuietly(target);
+                LocketStoreIo.deleteFileQuietly(new File(dir, INDEX_FILE_NAME + ".tmp"), "Drafts");
+                LocketStoreIo.deleteFileQuietly(target, "Drafts");
                 return true;
             }
-            if (!dir.exists() && !dir.mkdirs()) {
-                return false;
-            }
-            File tmp = new File(dir, INDEX_FILE_NAME + ".tmp");
-            try (FileOutputStream fos = new FileOutputStream(tmp)) {
-                fos.write(content.getBytes(StandardCharsets.UTF_8));
-                fos.flush();
-                fos.getFD().sync();
-            } catch (IOException ex) {
-                logWarn("Failed writing drafts.json.tmp: " + ex.getMessage());
-                deleteFileQuietly(tmp);
-                return false;
-            }
-            if (!atomicRename(tmp, target)) {
-                deleteFileQuietly(tmp);
-                return false;
-            }
-            return true;
+            return LocketStoreIo.writeAtomicUtf8(target, INDEX_FILE_NAME + ".tmp", content, "Drafts");
         }
-    }
-
-    private static boolean atomicRename(File src, File dst) {
-        if (src.renameTo(dst)) {
-            return true;
-        }
-        if (dst.exists() && !dst.delete()) {
-            return false;
-        }
-        return src.renameTo(dst);
     }
 
     private static boolean isValidMediaType(String mediaType) {
@@ -877,28 +850,7 @@ public final class LocketDraftStore {
     }
 
     private static String readFileUtf8(File file) {
-        if (file == null || file.length() > MAX_INDEX_FILE_BYTES) {
-            logWarn("drafts.json exceeded 4 MiB safety cap");
-            return null;
-        }
-        try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[4096];
-            int total = 0;
-            int n;
-            while ((n = fis.read(buf)) >= 0) {
-                total += n;
-                if (total > MAX_INDEX_FILE_BYTES) {
-                    logWarn("drafts.json stream exceeded 4 MiB safety cap");
-                    return null;
-                }
-                baos.write(buf, 0, n);
-            }
-            return new String(baos.toByteArray(), StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            logWarn("Failed reading drafts.json: " + ex.getMessage());
-            return null;
-        }
+        return LocketStoreIo.readUtf8Bounded(file, MAX_INDEX_FILE_BYTES, "Drafts");
     }
 
     private static void runQuietly(Runnable action) {

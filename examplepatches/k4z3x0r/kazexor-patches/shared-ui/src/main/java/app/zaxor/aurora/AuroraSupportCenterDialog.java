@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.aurora;
 
 import android.app.Activity;
@@ -31,7 +39,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Unified Global In-App Support & Feedback Center for Aurora X0R v3.0 across all 14 patched apps.
+ * Unified Global In-App Support & Feedback Center for Aurora X0R across all patched applications.
  *
  * <p>Provides:
  * <ul>
@@ -41,7 +49,7 @@ import java.util.concurrent.Executors;
  *   <li>Truthful Telegram channel status (explicitly unconfigured when no official channel exists).</li>
  *   <li>Interactive, fully editable, privacy-redacted diagnostic report preview with explicit
  *       opt-in toggles and public GitHub visibility warning.</li>
- *   <li>100% localized across all 38 supported languages with full RTL layout & icon mirroring.</li>
+ *   <li>100% localized across all 200+ distinct supported languages with full RTL layout & icon mirroring.</li>
  * </ul>
  */
 public final class AuroraSupportCenterDialog {

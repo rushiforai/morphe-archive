@@ -2,7 +2,7 @@
 // Regression checks, part 1 (in the order they were written; reports from Nov 24 to Nov 25).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { sleep, open, ok } = h;
 
 module.exports = [
   {
@@ -624,7 +624,9 @@ module.exports = [
         const kin = document.querySelector('#list [data-kids-of="morphe_hide_quick_actions"] .kin');
         const rows = kin ? [...kin.querySelectorAll(":scope > .row:not(.hide)")] : [];
         const titles = rows.map(x => x.querySelector(".ttl").textContent.trim());
-        const tops = rows.slice(0, 2).map(x => Math.round(x.getBoundingClientRect().top)), lefts = rows.slice(0, 2).map(x => Math.round(x.getBoundingClientRect().left));
+        // (the first line as drawn: the cells are placed by name length, Dec 9, so the list's order is not the page's)
+        const shown = rows.map(x => x.getBoundingClientRect()).sort((a, b) => a.top - b.top || a.left - b.left);
+        const tops = shown.slice(0, 2).map(b => Math.round(b.top)), lefts = shown.slice(0, 2).map(b => Math.round(b.left));
         return { par, duo: !!kin?.classList.contains("duo2"), titles, tops, lefts };
       });
       ok(/^Action bar buttons/.test(r.par || ""), `the parent reads "${r.par}"`);
@@ -670,7 +672,8 @@ module.exports = [
             const spec = AREAS[tab].find(([n]) => n === b.dataset.area);
             [...b.querySelectorAll(":scope > .kin > .row")].forEach(r => {
               const k = r.dataset.row;
-              if (!spec || !spec[1].includes(k.replace(/^morphe_/, ""))) bad.push(`${tab}: ${k} is in ${b.dataset.area} but not in its table`);
+              // (or a plain switch of the Morphe sub-screen the box is named after, which joins it: Live chat's Shop, Emoji, Thanks)
+              if (!spec || !(spec[1].includes(k.replace(/^morphe_/, "")) || String(PREF[k].subScreenTitle || "").toLowerCase() === b.dataset.area.toLowerCase())) bad.push(`${tab}: ${k} is in ${b.dataset.area} but not in its table`);
               if (PREF[k].type !== "boolean" || KIDS[k]) bad.push(`${tab}: ${k} (not a plain switch) is in a box`);
               const sum = r.querySelector(".sum"); if (sum && sum.offsetHeight) bad.push(`${tab}: ${k} shows its description in a box`);
               if (/\bbutton$/i.test(r.querySelector(".ttl").textContent.trim())) bad.push(`${tab}: ${k} still says button`);
@@ -898,16 +901,15 @@ module.exports = [
       await p.evaluate(async () => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 700)); });
       const tap = async k => { const t = p.locator(`#list [data-row="${k}"] .lt7, #list [data-row="${k}"] .sw`).first(); await t.scrollIntoViewIfNeeded(); await t.click(); await p.waitForTimeout(700); };
       const labels = () => p.evaluate(() => [...document.querySelectorAll('#stage .navbar [data-k="morphe_hide_navigation_button_labels"]')].filter(e => e.offsetHeight).length);
-      const K = "morphe_disable_icon_only_navigation_buttons", G = "morphe_navigation_bar_glass";
+      // Morphe 2.6 removed "Disable navigation buttons without labels" and always shows the labels (ed251671e): no
+      // card, and the labels drawn with and without the Glass navigation bar
+      const G = "morphe_navigation_bar_glass";
       const steps = [];
+      steps.push(["no card", await p.evaluate(() => document.querySelectorAll('#list [data-row="morphe_disable_icon_only_navigation_buttons"]').length ? 0 : 1)]);
       steps.push(["start", await labels()]);
-      await tap(K); steps.push(["icon only", await labels()]);
-      await tap(G); steps.push(["icon only, glass", await labels()]);
-      await tap(K); steps.push(["labels, glass", await labels()]);
-      await tap(K); steps.push(["icon only, glass again", await labels()]);
-      await tap(G); steps.push(["icon only, glass off", await labels()]);
-      await tap(K); steps.push(["labels, glass off", await labels()]);
-      const want = [true, false, false, true, false, false, true];
+      await tap(G); steps.push(["glass", await labels()]);
+      await tap(G); steps.push(["glass off", await labels()]);
+      const want = [true, true, true, true];
       ok(steps.every(([, n], i) => (n > 0) === want[i]), `labels drawn: ${JSON.stringify(steps)}`);
       await ctx.close();
     },

@@ -19,11 +19,11 @@ import app.morphe.patches.tiktok.misc.diagnostics.BUILD_DETAILS_ASSET
 import app.morphe.patches.tiktok.misc.diagnostics.BuildDetails
 import app.morphe.patches.tiktok.misc.diagnostics.buildDetailsPatch
 import app.morphe.patches.tiktok.misc.settings.configurableResourcePatch as resourcePatch
+import app.morphe.patches.tiktok.shared.PatcherMath
 import app.morphe.util.releaseResourceTable
 import java.io.File
 import java.util.Locale
 import java.util.zip.CRC32
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -257,22 +257,22 @@ val accentColorPatch = resourcePatch(
 
 /**
  * The accent tokens per build, by the name TikTok's TUX token table gives each (the method that
- * returns an attr id per token name maps "UIShapePrimary" to attr a15 on 48.1.3): its dark palette
+ * returns an attr id per token name maps "UIShapePrimary" to attr a1g on 48.2.1): its dark palette
  * literal, then its light one. The semantic attrs point at `?attr/<dark>` in the dark themes and
- * `?attr/<light>` in the light ones, and a few themes send UIShapePrimary and UITextPrimaryDisplay
- * to `?attr/ea`, a green of their own that stays. UIShapeDanger is red too and isn't listed:
+ * `?attr/<light>` in the light ones. Through 48.1.3 a few themes sent UIShapePrimary and
+ * UITextPrimaryDisplay to `?attr/ea`, a green of their own that stays; 48.2.1 has none. UIShapeDanger is red too and isn't listed:
  * warnings keep it. Every name moves a place or three from one build to the next.
  * AccentColorPaletteTest holds each declared build's fixture to its entry here.
  */
 internal val ACCENT_TOKENS: Map<String, Map<String, Pair<String, String>>> = linkedMapOf(
-    "48.1.3" to linkedMapOf(
-        "UIShapePrimary" to ("ahf" to "awr"),
-        "UIShapePrimary2" to ("ahg" to "aws"),
-        "UIShapePrimary3" to ("ahh" to "awt"),
-        "UIShapePrimary4" to ("ahi" to "awu"),
-        "UIShapePrimary5" to ("ahj" to "awv"),
-        "UITextPrimary" to ("aj8" to "ayj"),
-        "UITextPrimaryDisplay" to ("aj9" to "ayk"),
+    "48.2.1" to linkedMapOf(
+        "UIShapePrimary" to ("ahs" to "ax5"),
+        "UIShapePrimary2" to ("aht" to "ax6"),
+        "UIShapePrimary3" to ("ahu" to "ax7"),
+        "UIShapePrimary4" to ("ahv" to "ax8"),
+        "UIShapePrimary5" to ("ahw" to "ax9"),
+        "UITextPrimary" to ("ajk" to "ayx"),
+        "UITextPrimaryDisplay" to ("ajl" to "ayy"),
     ),
 )
 
@@ -293,13 +293,13 @@ internal fun unreadAccentRefusal(versionName: String?): String {
 
 /**
  * Drawables with TikTok's red drawn into their pixels, per build, which the palette rewrite can't
- * reach. On 48.1.3 `btg` is the follow plus under each feed avatar (FeedAvatarDefaultAssem sets it
+ * reach. On 48.2.1 `bw_` is the follow plus under each feed avatar (FeedAvatarDefaultAssem sets it
  * as an icon res, or as a TuxIcon behind a flag) and on a DM's profile card (#84). Each is a
  * palette PNG of TikTok's red, white and the blends between them, so only its palette changes.
  * AccentColorPaletteTest holds each declared build's fixture to its entry here.
  */
 internal val ACCENT_ICONS: Map<String, List<String>> = linkedMapOf(
-    "48.1.3" to listOf("btg"),
+    "48.2.1" to listOf("bw_"),
 )
 
 /** The drawables to recolor on this build, or a refusal. */
@@ -313,14 +313,14 @@ internal fun missingAccentIconRefusal(name: String): String =
 /**
  * The unread badges per build: shape drawables filled with TikTok's red through a color that many
  * other views use, warnings among them, so the palette rewrite can't reach them and the color itself
- * can't change. On 48.1.3 `bv1` is the count pill the bottom bar puts on the Inbox tab (the tab
- * logic builds it in code and loads it through PreDrawableInflate) and `bw7` is the plain dot on a
+ * can't change. On 48.2.1 `bxu` is the count pill the bottom bar puts on the Inbox tab (the tab
+ * logic builds it in code and loads it through PreDrawableInflate) and `bz0` is the plain dot on a
  * tab or beside a list row. The LIVE bubble over the Inbox tab reads UIShapePrimary, so without
  * these it took the accent while the count under it stayed red (#192). AccentColorPaletteTest holds
  * each declared build's fixture to its entry here.
  */
 internal val ACCENT_BADGES: Map<String, List<String>> = linkedMapOf(
-    "48.1.3" to listOf("bv1", "bw7"),
+    "48.2.1" to listOf("bxu", "bz0"),
 )
 
 /** The badge drawables to recolor on this build, or a refusal. */
@@ -507,7 +507,7 @@ internal fun redBlend(rgb: Int): Double? {
     if ((rgb shr 16 and 0xff) < 240) return null
     val green = (255 - (rgb shr 8 and 0xff)).toDouble() / (255 - (red shr 8 and 0xff))
     val blue = (255 - (rgb and 0xff)).toDouble() / (255 - (red and 0xff))
-    if (abs(green - blue) > 0.12) return null
+    if (PatcherMath.abs(green - blue) > 0.12) return null
     return ((green + blue) / 2).coerceIn(0.0, 1.0)
 }
 
@@ -583,7 +583,7 @@ internal val WALLPAPER_STEPS: List<Pair<Int, Int>> = listOf(
 internal fun wallpaperStep(literal: String): Int {
     val base = hsl(TIKTOK_ACCENT.substring(1).toInt(16)).l
     val tone = 50 + (hsl(literalRgb(literal) ?: throw IllegalArgumentException("not a color literal: $literal")).l - base) * 100
-    return WALLPAPER_STEPS.minByOrNull { abs(it.first - tone) }!!.second
+    return WALLPAPER_STEPS.minByOrNull { PatcherMath.abs(it.first - tone) }!!.second
 }
 
 /** Whether the literal has no transparency: six digits, or eight starting with ff. */
@@ -739,7 +739,7 @@ internal fun hsl(rgb: Int): Hsl {
     val l = (max + min) / 2
     val d = max - min
     if (d == 0.0) return Hsl(0.0, 0.0, l)
-    val s = d / (1 - abs(2 * l - 1))
+    val s = d / (1 - PatcherMath.abs(2 * l - 1))
     val h = when (max) {
         r -> 60 * ((g - b) / d)
         g -> 60 * ((b - r) / d + 2)
@@ -749,9 +749,9 @@ internal fun hsl(rgb: Int): Hsl {
 }
 
 internal fun rgb(color: Hsl): Int {
-    val chroma = (1 - abs(2 * color.l - 1)) * color.s
+    val chroma = (1 - PatcherMath.abs(2 * color.l - 1)) * color.s
     val sector = color.h / 60
-    val x = chroma * (1 - abs(sector % 2 - 1))
+    val x = chroma * (1 - PatcherMath.abs(sector % 2 - 1))
     val (r, g, b) = when {
         sector < 1 -> Triple(chroma, x, 0.0)
         sector < 2 -> Triple(x, chroma, 0.0)

@@ -194,11 +194,6 @@ public final class LocketDisplayRefresh {
         }
     }
 
-    /** Alias for {@link #applyTo(Activity)}. */
-    public static void applyRefreshRate(Activity activity) {
-        applyTo(activity);
-    }
-
     /** Re-applies the configured display refresh rate live on the currently resumed host activity. */
     public static void refreshActiveActivity() {
         final Activity activity = LocketLifecycle.getResumedActivity();

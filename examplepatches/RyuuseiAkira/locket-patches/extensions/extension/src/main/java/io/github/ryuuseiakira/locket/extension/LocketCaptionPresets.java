@@ -81,13 +81,17 @@ public final class LocketCaptionPresets {
                 String toHex,
                 String textColorHex
         ) {
-            String cleanEmoji = sanitizeCaptionField(emoji, MAX_EMOJI_LENGTH);
-            this.emoji = cleanEmoji.isEmpty() ? "\u2728" : cleanEmoji;
+            this.emoji = sanitizeCaptionField(emoji, MAX_EMOJI_LENGTH);
             this.text = sanitizeCaptionField(text, MAX_TEXT_LENGTH);
             this.fromHex = isHexColor(fromHex) ? fromHex.trim() : "#232526";
             this.midHex = isHexColor(midHex) ? midHex.trim() : "";
             this.toHex = isHexColor(toHex) ? toHex.trim() : "#414345";
             this.textColorHex = isHexColor(textColorHex) ? textColorHex.trim() : DEFAULT_TEXT_COLOR;
+        }
+
+        /** Returns {@code true} when this card displays a leading emoji icon. */
+        public boolean hasEmoji() {
+            return !emoji.isEmpty();
         }
 
         /** Returns 2 ARGB ints for 2-stop cards or 3 ARGB ints for 3-stop cards. */
@@ -267,9 +271,6 @@ public final class LocketCaptionPresets {
                 continue;
             }
             String cleanEmoji = sanitizeCaptionField(c.emoji, MAX_EMOJI_LENGTH);
-            if (cleanEmoji.isEmpty()) {
-                cleanEmoji = "\u2728";
-            }
             String cleanText = sanitizeCaptionField(c.text, MAX_TEXT_LENGTH);
             if (cleanText.isEmpty()) {
                 continue;
@@ -502,11 +503,6 @@ public final class LocketCaptionPresets {
         }
     }
 
-    /** Returns the cached Firebase base {@code overlay_items} JSON (with {@code ⭐ Custom} stripped), or {@code null}. */
-    public static String getCachedLiveBaseOverlayJson() {
-        return cachedLiveBaseOverlayJson;
-    }
-
     /** Returns {@code true} when the JS command channel is currently attached for instant live reload. */
     public static boolean isLiveReloadAvailable() {
         return LocketJsChannel.getAttachedModule() != null;
@@ -648,13 +644,14 @@ public final class LocketCaptionPresets {
             JSONObject background = new JSONObject();
             background.put("colors", colors);
 
-            JSONObject icon = new JSONObject();
-            icon.put("data", c.emoji);
-            icon.put("type", "emoji");
-
             JSONObject caption = new JSONObject();
             caption.put("background", background);
-            caption.put("icon", icon);
+            if (c.hasEmoji()) {
+                JSONObject icon = new JSONObject();
+                icon.put("data", c.emoji);
+                icon.put("type", "emoji");
+                caption.put("icon", icon);
+            }
             caption.put("max_lines", 1);
             caption.put("text", c.text);
             caption.put("text_color", c.textColorHex);

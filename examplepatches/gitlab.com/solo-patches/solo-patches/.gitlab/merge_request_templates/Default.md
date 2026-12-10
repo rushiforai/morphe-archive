@@ -8,7 +8,7 @@ Name the exact checks run and their outcomes. Distinguish offline checks, patch 
 
 ## Review
 
-- [ ] Scope remains WebNovel **8.24.2 APKM**, or target changes are explicitly justified and covered.
+- [ ] Scope remains WebNovel **8.26.0 APKM**, or target changes are explicitly justified and covered.
 - [ ] Regression coverage matches changed behavior; no checks were weakened.
 - [ ] Documentation/release notes reflect user-visible changes and uncertainty.
 - [ ] Authentication, TLS, purchases, native enforcement and independent reading accounting remain intact; timer reward-loss warning remains clear.

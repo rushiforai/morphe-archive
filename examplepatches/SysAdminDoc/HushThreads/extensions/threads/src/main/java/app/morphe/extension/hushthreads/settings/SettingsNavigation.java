@@ -45,6 +45,7 @@ import java.util.Map;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.HushThreadsPause;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
@@ -172,7 +173,8 @@ final class SettingsNavigation extends BaseAdapter {
                 : L10n.t("Suggested accounts in your feed"))
                 : PatchFamily.HIDE_ADS.inBuild() ? L10n.t("Sponsored posts in For you and Following")
                 : PatchFamily.RETURN_REFRESH.inBuild() ? L10n.t("Where you left off in your feed")
-                : PatchFamily.VIDEO_AUTOPLAY.inBuild() ? L10n.t("Videos in your feed")
+                : PatchFamily.VIDEO_AUTOPLAY.inBuild() || PatchFamily.VIDEO_LOOPING.inBuild()
+                ? L10n.t("Videos in your feed")
                 : L10n.t("Sponsored posts in For you and Following");
         // What Threads users change most comes first within each group.
         section("Feed", L10n.t("Feed"), feedDetail);
@@ -753,7 +755,7 @@ final class SettingsNavigation extends BaseAdapter {
                 for (int i = 0; i < section.category.getPreferenceCount(); i++) {
                     Preference row = section.category.getPreference(i);
                     if ("hushthreads_saves_heading".equals(row.getKey())) continue;
-                    if (!matches(terms, section.category.getTitle(), row.getTitle(), row.getSummary())) continue;
+                    if (!matches(terms, section.category.getTitle(), row.getTitle(), row.getSummary(), patchName(row))) continue;
                     if (!headingAdded) visible.add(section.category);
                     headingAdded = true;
                     visible.add(row);
@@ -861,6 +863,26 @@ final class SettingsNavigation extends BaseAdapter {
         String haystack = normalized(all.toString());
         for (String term : terms.split("\\s+")) if (!haystack.contains(term)) return false;
         return true;
+    }
+
+    /**
+     * The name in Morphe Manager of the patch [row] belongs to, so search finds a switch by the name
+     * it was picked by: its own switch's patch, or for a row that hangs off a switch, that switch's.
+     * Null for a row no patch owns.
+     */
+    @Nullable
+    private static String patchName(Preference row) {
+        String own = patchNameOf(row.getKey());
+        return own != null ? own : patchNameOf(row.getDependency());
+    }
+
+    @Nullable
+    private static String patchNameOf(@Nullable String key) {
+        if (key == null) return null;
+        for (PatchFamily family : PatchFamily.values()) {
+            for (BooleanSetting setting : family.switches) if (setting.key.equals(key)) return family.patchName;
+        }
+        return null;
     }
 
     /**

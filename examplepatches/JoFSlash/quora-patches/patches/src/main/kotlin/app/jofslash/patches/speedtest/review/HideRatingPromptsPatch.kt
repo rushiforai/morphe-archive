@@ -1,8 +1,8 @@
 package app.jofslash.patches.speedtest.review
 
 import app.jofslash.patches.speedtest.shared.Constants.COMPATIBILITY_SPEEDTEST
-import app.jofslash.patches.speedtest.shared.methodOf
-import app.jofslash.patches.speedtest.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.patch.bytecodePatch
 
 // The one class that implements InAppReviewManager; its name is R8-assigned. The single method

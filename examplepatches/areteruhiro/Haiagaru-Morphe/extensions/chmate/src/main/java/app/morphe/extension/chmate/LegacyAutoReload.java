@@ -16,17 +16,28 @@ import java.util.WeakHashMap;
 
 /** 241/242 adapter: stock scrolling and stock network reload, without tailing mode. */
 public final class LegacyAutoReload {
+    static final String KEY = "legacyAutoReload242";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<Object, Session> SESSIONS = new WeakHashMap<>();
     private static final WeakHashMap<Object, TitleState> TITLES = new WeakHashMap<>();
     private LegacyAutoReload() {}
 
     public static boolean supported(Context context) {
-        try {
-            String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
-            return "0.8.10.241".equals(version) || "0.8.10.242 dev".equals(version);
-        } catch (Exception ignored) { return false; }
+        String version = version(context);
+        return "0.8.10.241".equals(version) || "0.8.10.242 dev".equals(version);
     }
+
+    static boolean supportsToggle(Context context) {
+        return "0.8.10.242 dev".equals(version(context));
+    }
+
+    private static String version(Context context) {
+        try {
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        } catch (Exception ignored) { return null; }
+    }
+
+    public static boolean enabled242() { return Haiagaru.legacyAutoReloadEnabled(); }
 
     public static int intervalSeconds() { return Haiagaru.autoReloadIntervalSeconds(); }
 
@@ -168,13 +179,13 @@ public final class LegacyAutoReload {
         final WeakReference<Object> model;
         final LegacyAutoReloadTiming timing;
         final String startEvent, successEvent, emptyEvent, errorEvent, finishedEvent, invalidEvent;
+        final boolean v241;
         boolean scrolling, starting;
         long settleUntil, loadingSince;
         int beforeReloadCount;
 
         Session(Object target, Activity activity, long minimumMillis) throws Exception {
-            boolean v241 = "0.8.10.241".equals(activity.getPackageManager()
-                    .getPackageInfo(activity.getPackageName(), 0).versionName);
+            v241 = "0.8.10.241".equals(version(activity));
             fragment = new WeakReference<>(target);
             View recycler = (View) field(target, v241 ? "m" : "n");
             if (recycler == null) throw new IllegalStateException("Response list is not ready");
@@ -245,7 +256,7 @@ public final class LegacyAutoReload {
             if (target == null || SESSIONS.get(target) != this) return;
             try {
                 View view = list.get();
-                if (view == null || !Boolean.TRUE.equals(resumed.invoke(target))
+                if ((!v241 && !enabled242()) || view == null || !Boolean.TRUE.equals(resumed.invoke(target))
                         || !Boolean.TRUE.equals(visible.invoke(target)) || !view.hasWindowFocus()) {
                     stop(target);
                     return;

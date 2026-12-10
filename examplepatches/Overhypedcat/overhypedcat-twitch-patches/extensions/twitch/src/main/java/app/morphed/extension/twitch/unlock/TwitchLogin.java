@@ -14,7 +14,7 @@ import app.morphed.extension.twitch.patches.DebugLog;
  * The viewer's Twitch login, read where the app keeps it (its own preferences, "authToken_v2"), at the moment
  * it's needed and never kept.
  */
-final class TwitchLogin {
+public final class TwitchLogin {
     private static final String KEY = "authToken_v2";
     private static final String USUAL_FILE = "twitch_user_prefs";
 
@@ -26,7 +26,7 @@ final class TwitchLogin {
     private static volatile long scannedAt; // the other files are looked through at most every few minutes (memory)
 
     /** The token, or null when logged out (or it can't be read: then why is in the debug log). */
-    static String token() {
+    public static String token() {
         Context context = App.application();
         if (context == null) return null;
         String token = read(context, file);

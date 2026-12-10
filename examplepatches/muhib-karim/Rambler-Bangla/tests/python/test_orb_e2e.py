@@ -57,6 +57,26 @@ class OrbE2eHelperTests(unittest.TestCase):
         self.assertIsNotNone(anr_btn)
         self.assertEqual(anr_btn["text"], "Close app")
 
+    def test_toolbar_strip_and_menu_panel_icon_detection(self):
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <hierarchy rotation="0">
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="open features menu" clickable="true" class="android.view.View" bounds="[20,1450][140,1570]" />
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="Clipboard" clickable="false" class="android.view.View" bounds="[180,1450][510,1570]" />
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="Theme" clickable="true" class="android.view.View" bounds="[520,1450][660,1570]" />
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="Settings" clickable="true" class="android.view.View" bounds="[680,1450][820,1570]" />
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="Use voice typing" clickable="true" class="android.view.View" bounds="[950,1450][1060,1570]" />
+          <node package="com.aidev2024.ramblerbangla" text="Translate" content-desc="" clickable="false" class="android.widget.TextView" bounds="[80,1750][260,1810]" />
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="Translate" clickable="false" class="android.view.View" bounds="[60,1640][280,1820]" />
+          <node package="com.aidev2024.ramblerbangla" text="" content-desc="Voice Toolbar" clickable="true" class="android.view.View" bounds="[320,1640][540,1820]" />
+        </hierarchy>"""
+        ns = orb_e2e.parse_nodes(xml)
+        more = orb_e2e.find_node(ns, r"open features menu")
+        strip = orb_e2e.find_toolbar_strip_icons(ns, more, screen_w=1080)
+        panel = orb_e2e.find_menu_panel_icons(ns, more, screen_w=1080)
+        self.assertEqual([i["label"] for i in strip], ["Clipboard", "Theme", "Settings"])
+        self.assertEqual([i["label"] for i in panel], ["Translate", "Voice Toolbar"])
+        self.assertEqual(panel[0]["b"], (60, 1640, 280, 1820))
+
     def test_logcat_error_scanner_detects_fatal_anr_and_art_errors(self):
         clean = "12-09 01:00:00.000  1000  1000 I RamblerVoiceOrb: entered floating mode\n"
         res = orb_e2e.scan_logcat_errors(clean)

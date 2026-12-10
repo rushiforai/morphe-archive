@@ -99,7 +99,7 @@ final class CopyImage {
     static boolean start(Object pin, Context context) {
         if (!active()) return false;
         try {
-            PinMedia.Resolution media = PinMedia.resolve(pin);
+            PinMedia.Resolution media = PinMedia.onScreen(pin);
             if (media == null || context == null) return false;
             if (!offered(media)) {
                 report(Result.FAILED);

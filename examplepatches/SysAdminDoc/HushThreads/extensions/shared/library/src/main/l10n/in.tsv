@@ -203,6 +203,10 @@ Full size profile pictures	Foto profil ukuran penuh
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Foto profil yang kamu buka di profil tampil dalam ukuran penuh, bukan di lingkaran kecil, dan bisa kamu perbesar dan simpan.
 Close	Tutup
 Couldn't load the picture. Try again in a moment.	Gambar tidak bisa dimuat. Coba lagi sebentar lagi.
+Copy username	Salin nama pengguna
+Copy bio	Salin bio
+Username copied	Nama pengguna disalin
+Bio copied	Bio disalin
 Turn features on or off	Aktifkan atau nonaktifkan fitur
 # Menyimpan foto dan video
 %1$d saved in lower quality than on Threads.	%1$d disimpan dengan kualitas lebih rendah daripada di Threads.
@@ -284,8 +288,13 @@ The name under the app's icon.	Nama di bawah ikon aplikasi.
 the new app name	nama aplikasi baru
 Hide screenshots from Threads	Sembunyikan tangkapan layar dari Threads
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	Threads tidak diberi tahu saat kamu mengambil tangkapan layar, jadi tidak bisa mencatat atau menanggapinya.
+Remove location from photos	Hapus lokasi dari foto
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	Foto yang kamu posting diunggah tanpa lokasi GPS dan detail kamera yang tersimpan di dalamnya. Gambarnya sendiri tidak berubah.
 Spoof SIM region	Palsukan wilayah SIM
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads melihat SIM dan jaringan Anda sebagai wilayah yang dipilih di bawah. Meta masih bisa berpatokan pada koneksi dan akun Anda. Mulai ulang Threads untuk melihat perubahannya.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	Jangan simpan pencarian terbaru
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Akun dan kata yang Anda cari tidak masuk ke daftar pencarian terbaru Anda, di Pencarian maupun di pesan. Pencarian yang sudah ada tetap di sana sampai Anda menghapusnya.
 SIM region	Wilayah SIM
 Full size photos	Foto ukuran penuh
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Foto dimuat dalam ukuran terbesar yang dimiliki Threads, bukan ukuran yang dipilih untuk layarmu. Foto terlihat lebih tajam dan memakai lebih banyak data.
@@ -317,6 +326,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Salin teks dan waktu posting yang tepat
 Show the date and time	Tampilkan tanggal dan waktu
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Postingan dan balasan menampilkan tanggal dan waktu diposting, bukan berapa lama yang lalu, dalam format 12 atau 24 jam ponsel Anda.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	Tampilkan juga berapa lama yang lalu
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	Jika sakelar di atas aktif, postingan dari seminggu terakhir menampilkan berapa lama yang lalu di samping tanggal dan waktu. Postingan yang lebih lama hanya menampilkan tanggal dan waktu.
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	Laporkan masalah
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Membuka laporan GitHub dengan versi dan pengaturan Anda yang sudah terisi. Tambahkan apa yang terjadi.
@@ -381,6 +393,9 @@ Hide the share button	Sembunyikan tombol bagikan
 Takes the share button off posts and replies. Restart Threads to see the change.	Menghapus tombol bagikan dari postingan dan balasan. Mulai ulang Threads untuk melihat perubahannya.
 Hide the save button	Sembunyikan tombol simpan
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Menghapus tombol simpan dari postingan dan balasan agar tidak tersentuh tanpa sengaja. Mulai ulang Threads untuk melihat perubahannya.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	Tahan untuk posting ulang
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	Menahan tombol posting ulang langsung memposting ulang, bukan memulai kutipan. Mengetuknya tetap berfungsi seperti biasa.
 # The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
 Use the HushThreads logo	Gunakan logo HushThreads
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Menampilkan logo HushThreads di bagian atas feed sebagai ganti logo Threads. Logo ini tidak berputar saat feed dimuat ulang. Mulai ulang Threads untuk melihat perubahannya.
@@ -392,13 +407,16 @@ Custom font	Font kustom
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Menampilkan teks Threads dengan file font yang Anda pilih di bawah. Ikon tetap memakai font-nya sendiri. Mulai ulang Threads untuk melihat perubahannya.
 Font file	File font
 No font picked yet. Pick a .ttf or .otf file.	Belum ada font yang dipilih. Pilih file .ttf atau .otf.
-A font file is picked. Tap to pick another.	File font sudah dipilih. Ketuk untuk memilih yang lain.
-%1$s is picked. Tap to pick another.	%1$s dipilih. Ketuk untuk memilih yang lain.
+A font file is picked. Tap to pick another, or hold to remove it.	File font sudah dipilih. Ketuk untuk memilih yang lain, atau tahan untuk menghapusnya.
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$s dipilih. Ketuk untuk memilih yang lain, atau tahan untuk menghapusnya.
 Copying the font file	Menyalin file font
 Font file saved. Restart Threads to see it.	File font disimpan. Mulai ulang Threads untuk melihatnya.
 Font file saved. Turn on Custom font to use it.	File font disimpan. Aktifkan Font kustom untuk memakainya.
 That file is too large to be a font. Nothing was changed.	File itu terlalu besar untuk sebuah font. Tidak ada yang diubah.
 That isn't a font file Android can use. Nothing was changed.	Itu bukan file font yang dapat digunakan Android. Tidak ada yang diubah.
+Font file removed. Restart Threads to see the change.	File font dihapus. Mulai ulang Threads untuk melihatnya.
+Font file removed.	File font dihapus.
+Couldn't remove the font file. Try again.	File font tidak bisa dihapus. Coba lagi.
 Hide interest prompts	Sembunyikan pertanyaan minat
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Menghapus kartu yang menanyakan apakah Anda tertarik dengan postingan, atau apakah hasil pencarian relevan. Tidak ada yang dijawab atas nama Anda.
 Hide the Activity badge	Sembunyikan lencana Aktivitas
@@ -436,3 +454,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Jangan membuat akun baru selama menunggu, dan abaikan siapa pun yang menawarkan untuk mengembalikan akun Anda dengan bayaran.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Setelah bisa masuk lagi, matikan sakelar bertanda ! merah jika Anda tidak ingin mengambil risiko lagi.
 Open Threads' help page	Buka halaman bantuan Threads
+Play videos once	Putar video sekali
+Videos stop at the end instead of starting over.	Video berhenti di akhir, tidak diulang dari awal.
+Notification setup fix	Perbaikan penyiapan notifikasi
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Cara lama Threads mendaftar notifikasi bisa membuatnya mogok di Android 12 dan yang lebih baru. Perbaikan ini mencegahnya.
+the notification setup fix	perbaikan penyiapan notifikasi

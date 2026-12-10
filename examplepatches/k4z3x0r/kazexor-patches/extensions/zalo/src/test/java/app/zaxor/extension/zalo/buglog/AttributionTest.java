@@ -11,8 +11,8 @@ import org.junit.Test;
 
 public class AttributionTest {
     private static final String REGISTRY = String.join("\n",
-        "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;->E(Lmu3;)Z=keep-recalled-messages",
-        "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;->p2(Lvv3;Lmu3;)V=keep-recalled-messages",
+        "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;->E(Lmu3;)Z=hide-read-receipts",
+        "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;->p2(Lvv3;Lmu3;)V=hide-read-receipts",
         "Lcom/zing/zalo/ui/chat/ChatView;->a(I)V=view-online-status-privately",
         "Lcom/zing/zalo/ui/chat/ChatView;->b()V=hide-read-receipts",
         "Lcom/zing/zalo/ui/chat/ChatView;->b()V=view-online-status-privately",
@@ -30,7 +30,7 @@ public class AttributionTest {
             frame("com.zing.zalo.ui.chat.ChatView", "other"),
             frame("com.zing.zalo.ui.chat.chatrow.ChatRow", "E"));
         // ChatView is only a class match, so it is left out once a method matches.
-        assertEquals(Collections.singletonList("keep-recalled-messages"), attribution.patchedBy(frames));
+        assertEquals(Collections.singletonList("hide-read-receipts"), attribution.patchedBy(frames));
     }
 
     @Test
@@ -43,7 +43,7 @@ public class AttributionTest {
     @Test
     public void fallsBackToClassAndOuterClass() {
         Attribution attribution = Attribution.parse(REGISTRY);
-        assertEquals(Collections.singletonList("keep-recalled-messages"),
+        assertEquals(Collections.singletonList("hide-read-receipts"),
             attribution.patchedBy(Collections.singletonList(frame("com.zing.zalo.ui.chat.chatrow.ChatRow$1", "run"))));
         assertTrue(attribution.patchedBy(Collections.singletonList(frame("com.zing.zalo.Other", "x"))).isEmpty());
     }
@@ -58,12 +58,12 @@ public class AttributionTest {
     @Test
     public void extensionFramesNameTheirPatch() {
         List<Attribution.Frame> frames = Arrays.asList(
-            frame("app.zaxor.extension.zalo.chat.RecalledMessages", "formatRecallTime"),
+            frame("app.zaxor.extension.zalo.chat.MarkAsRead", "attach"),
             frame("app.zaxor.extension.zalo.chat.ChatOptions", "isTypingHidden"),
             frame("app.zaxor.extension.zalo.shared.ZaloEnv", "appContext"),
             frame("app.zaxor.extension.zalo.media.PostPhotoSave$1", "run"),
             frame("com.zing.zalo.Other", "x"));
-        assertEquals(Arrays.asList("keep-recalled-messages", "hide-text-typing", "core", "save-media"),
+        assertEquals(Arrays.asList("hide-read-receipts", "hide-text-typing", "core", "save-media"),
             Attribution.zaxorOwners(frames));
     }
 
@@ -71,9 +71,9 @@ public class AttributionTest {
     public void labelsCombineBoth() {
         Attribution attribution = Attribution.parse(REGISTRY);
         List<Attribution.Frame> frames = Arrays.asList(
-            frame("app.zaxor.extension.zalo.chat.RecalledMessages", "hasRecallLabel"),
+            frame("app.zaxor.extension.zalo.chat.MarkAsRead", "attach"),
             frame("com.zing.zalo.ui.chat.chatrow.ChatRow", "E"));
-        assertEquals(" [patched-by: keep-recalled-messages] [zaxor: keep-recalled-messages]", attribution.labels(frames));
+        assertEquals(" [patched-by: hide-read-receipts] [zaxor: hide-read-receipts]", attribution.labels(frames));
         assertEquals("", attribution.labels(Collections.singletonList(frame("java.lang.Thread", "run"))));
     }
 
@@ -94,7 +94,7 @@ public class AttributionTest {
     public void framesOfAnrAndTombstoneText() {
         String trace = "\"main\" prio=5 tid=1 Native\n"
             + "  at com.zing.zalo.ui.chat.chatrow.ChatRow.E(SourceFile:12)\n"
-            + "  at app.zaxor.extension.zalo.chat.RecalledMessages.hasRecallLabel(SourceFile:3)\n"
+            + "  at app.zaxor.extension.zalo.chat.MarkAsRead.attach(SourceFile:3)\n"
             + "\n"
             + "\"Thread-2\" prio=5 tid=9 Waiting\n"
             + "  at com.zing.zalo.ui.chat.ChatView.b(SourceFile:1)\n";
@@ -104,7 +104,7 @@ public class AttributionTest {
         List<Attribution.Frame> frames = Attribution.framesOf(main);
         assertEquals(2, frames.size());
         assertEquals("E", frames.get(0).methodName);
-        assertEquals(" [patched-by: keep-recalled-messages] [zaxor: keep-recalled-messages]",
+        assertEquals(" [patched-by: hide-read-receipts] [zaxor: hide-read-receipts]",
             Attribution.parse(REGISTRY).labels(frames));
 
         List<Attribution.Frame> native_ = Attribution.framesOf(

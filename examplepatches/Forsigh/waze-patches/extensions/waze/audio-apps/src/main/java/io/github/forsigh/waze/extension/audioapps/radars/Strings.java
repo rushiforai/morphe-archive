@@ -540,6 +540,15 @@ final class Strings {
                 "ko", "출처: Radarbot 데이터베이스", "zh", "来源：Radarbot 数据库", "zh_TW", "來源：Radarbot 資料庫",
                 "sv", "Källa: Radarbots databas", "fi", "Lähde: Radarbotin tietokanta",
                 "et", "Allikas: Radarboti andmebaas", "hu", "Forrás: Radarbot adatbázis");
+        s("map_source", "Radarbot · not shown by Waze",
+                "fr", "Radarbot · absent de Waze", "de", "Radarbot · nicht in Waze", "es", "Radarbot · no aparece en Waze",
+                "it", "Radarbot · assente in Waze", "pt", "Radarbot · ausente no Waze", "nl", "Radarbot · niet in Waze",
+                "pl", "Radarbot · brak w Waze", "ru", "Radarbot · нет в Waze", "uk", "Radarbot · немає у Waze",
+                "tr", "Radarbot · Waze'de yok", "ar", "Radarbot · غير موجودة في Waze", "hi", "Radarbot · Waze में नहीं",
+                "id", "Radarbot · tidak ada di Waze", "ms", "Radarbot · tiada dalam Waze", "th", "Radarbot · ไม่มีใน Waze",
+                "vi", "Radarbot · không có trong Waze", "ja", "Radarbot・Wazeに未表示", "ko", "Radarbot · Waze에 없음",
+                "zh", "Radarbot · Waze 中没有", "zh_TW", "Radarbot · Waze 中沒有", "sv", "Radarbot · saknas i Waze",
+                "fi", "Radarbot · ei Wazessa", "et", "Radarbot · Waze'is puudub", "hu", "Radarbot · nincs a Waze-ben");
         s("reliability", "Reliability: %s",
                 "fr", "Fiabilité : %s", "de", "Zuverlässigkeit: %s", "es", "Fiabilidad: %s",
                 "it", "Affidabilità: %s", "pt", "Confiabilidade: %s", "nl", "Betrouwbaarheid: %s",

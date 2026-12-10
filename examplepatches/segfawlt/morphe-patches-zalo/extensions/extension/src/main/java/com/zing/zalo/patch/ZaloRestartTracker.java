@@ -90,12 +90,7 @@ public final class ZaloRestartTracker {
         }
         try {
             boolean vi = ZaloTweaksUI.isVietnamese(activity);
-            int bgColor = dark ? 0xFF1F1F1F : 0xFFFFFFFF;
-            int titleColor = dark ? 0xFFF3F4F6 : 0xFF111827;
-            int bodyColor = dark ? 0xFFD1D5DB : 0xFF4B5563;
-            int btnMutedBg = dark ? 0xFF2D2D2D : 0xFFE5E7EB;
-            int btnMutedFg = dark ? 0xFFE5E7EB : 0xFF1F2937;
-            int accentBlue = 0xFF0068FF;
+            ZaloTweaksUI.ThemePalette p = ZaloTweaksUI.ThemePalette.fromDark(dark);
 
             final Dialog dialog = new Dialog(activity);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -108,15 +103,18 @@ public final class ZaloRestartTracker {
             box.setPadding(padH, padV, padH, ZaloTweaksUI.dp(activity, 16f));
 
             GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(bgColor);
-            cardBg.setCornerRadius(ZaloTweaksUI.dp(activity, 14f));
+            cardBg.setColor(p.cardBg);
+            cardBg.setCornerRadius(ZaloTweaksUI.dp(activity, 16f));
+            if (p.dark) {
+                cardBg.setStroke(1, p.border);
+            }
             box.setBackground(cardBg);
 
             TextView title = new TextView(activity);
             title.setText(vi ? "Khởi động lại Zalo?" : "Restart Zalo?");
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
             title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(titleColor);
+            title.setTextColor(p.title);
             box.addView(title);
 
             TextView msg = new TextView(activity);
@@ -124,20 +122,20 @@ public final class ZaloRestartTracker {
                 ? "Một số thay đổi chỉ áp dụng đầy đủ sau khi khởi động lại. Zalo sẽ đóng và mở lại ngay."
                 : "Some changes only take full effect after a restart. Zalo will close and reopen right away.");
             msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            msg.setTextColor(bodyColor);
+            msg.setTextColor(p.body);
+            msg.setLineSpacing(0f, 1.25f);
             msg.setPadding(0, ZaloTweaksUI.dp(activity, 8f), 0, ZaloTweaksUI.dp(activity, 18f));
             box.addView(msg);
 
             LinearLayout actions = new LinearLayout(activity);
             actions.setOrientation(LinearLayout.HORIZONTAL);
-            actions.setGravity(Gravity.END);
 
             Button laterBtn = ZaloTweaksUI.makeRoundedButton(
                 activity,
                 vi ? "Để sau" : "Later",
-                btnMutedBg,
-                btnMutedFg,
-                20f
+                p.btnMutedBg,
+                p.btnMutedFg,
+                21f
             );
             laterBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -149,8 +147,9 @@ public final class ZaloRestartTracker {
                 }
             });
             LinearLayout.LayoutParams laterLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ZaloTweaksUI.dp(activity, 40f)
+                0,
+                ZaloTweaksUI.dp(activity, 42f),
+                1.0f
             );
             laterLp.rightMargin = ZaloTweaksUI.dp(activity, 10f);
             actions.addView(laterBtn, laterLp);
@@ -158,9 +157,9 @@ public final class ZaloRestartTracker {
             Button restartBtn = ZaloTweaksUI.makeRoundedButton(
                 activity,
                 vi ? "Khởi động lại" : "Restart",
-                accentBlue,
+                p.accent,
                 Color.WHITE,
-                20f
+                21f
             );
             restartBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -170,8 +169,9 @@ public final class ZaloRestartTracker {
                 }
             });
             actions.addView(restartBtn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ZaloTweaksUI.dp(activity, 40f)
+                0,
+                ZaloTweaksUI.dp(activity, 42f),
+                1.0f
             ));
 
             box.addView(actions);

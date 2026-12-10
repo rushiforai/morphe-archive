@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosPatchFeature.java
 // Java / Android API 26+ / Canonical 39 Feature IDs for Photos X0R (1:1 synced with Kotlin PhotosFeatureId)
 
@@ -505,16 +513,6 @@ public enum PhotosPatchFeature {
             "Trình quản lý cờ Phenotype",
             "Enables the in-app Phenotype Flag Manager, curated presets (Ultra Pixel, Modern UI, Editor) and startup overrides.",
             "Bật Trình quản lý cờ Phenotype, các gói cấu hình sẵn (Ultra Pixel, Modern UI, Editor) và ghi đè khi khởi động.",
-            false,
-            Section.SYSTEM_COEXIST,
-            true
-    ),
-    SPOOF_FEATURES(
-            "spoof_features",
-            "Spoof features",
-            "Giả lập Pixel (Sao lưu không giới hạn)",
-            "Spoofs a Pixel XL / Pixel 5 / Auto device identity and system features for unlimited Google Photos backup.",
-            "Giả lập danh tính thiết bị Pixel XL / Pixel 5 / Tự động và tính năng hệ thống để sao lưu không giới hạn.",
             false,
             Section.SYSTEM_COEXIST,
             true

@@ -59,7 +59,6 @@ public class SettingsResetTest {
         all.put(ZaxorPrefs.DISABLE_TIMELINE_PRECACHE_RELOAD, Boolean.TRUE);
         all.put(ZaxorPrefs.ENHANCE_VIDEO_CALLS, Boolean.TRUE);
         all.put(ZaxorPrefs.UNLOCK_MY_CLOUD_PINNING, Boolean.TRUE);
-        all.put(ZaxorPrefs.KEEP_DISAPPEARING_MESSAGES, Boolean.TRUE);
         all.put(ZaxorPrefs.ENABLE_E2EE_EVERYWHERE, Boolean.TRUE);
         all.put(ZaxorPrefs.SHARE_HIDDEN_STICKER_PACKS, Boolean.TRUE);
         all.put(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 1);
@@ -85,6 +84,11 @@ public class SettingsResetTest {
         all.put(ZaxorPrefs.CUSTOM_TTL_SECONDS, 300);
         all.put(ZaxorPrefs.NOTIFICATION_COOLDOWN_SEC, 30);
         all.put(ZaxorPrefs.SETTINGS_LABEL, "Custom");
+        all.put(ZaxorPrefs.PHISHING_LINK_GUARD, Boolean.TRUE);
+        all.put(ZaxorPrefs.CHAT_ENTITY_EXTRACTOR, Boolean.TRUE);
+        all.put(ZaxorPrefs.IMAGE_OCR_ENABLED, Boolean.TRUE);
+        all.put(ZaxorPrefs.OLED_DIMMER_ENABLED, Boolean.TRUE);
+        all.put(ZaxorPrefs.OLED_DIMMER_INTENSITY, 50);
 
         // Private / account-scoped / security / device-local keys MUST be preserved.
         all.put("recalled_ids_acct1", new HashSet<>(Arrays.asList("1")));
@@ -115,7 +119,7 @@ public class SettingsResetTest {
         all.put("zvault_token", "secret");
 
         List<String> toRemove = SettingsReset.keysToReset(all);
-        assertEquals(68, toRemove.size());
+        assertEquals(72, toRemove.size());
         assertTrue(toRemove.contains(ZaxorPrefs.HIDE_TYPING));
         assertTrue(toRemove.contains(ZaxorPrefs.HIDE_VOICE_RECORDING));
         assertTrue(toRemove.contains(ZaxorPrefs.MESSAGE_SHIELD));
@@ -158,7 +162,6 @@ public class SettingsResetTest {
         assertTrue(toRemove.contains(ZaxorPrefs.DISABLE_TIMELINE_PRECACHE_RELOAD));
         assertTrue(toRemove.contains(ZaxorPrefs.ENHANCE_VIDEO_CALLS));
         assertTrue(toRemove.contains(ZaxorPrefs.UNLOCK_MY_CLOUD_PINNING));
-        assertTrue(toRemove.contains(ZaxorPrefs.KEEP_DISAPPEARING_MESSAGES));
         assertTrue(toRemove.contains(ZaxorPrefs.ENABLE_E2EE_EVERYWHERE));
         assertTrue(toRemove.contains(ZaxorPrefs.SHARE_HIDDEN_STICKER_PACKS));
         assertTrue(toRemove.contains(ZaxorPrefs.HIGH_REFRESH_RATE_MODE));
@@ -184,6 +187,11 @@ public class SettingsResetTest {
         assertTrue(toRemove.contains(ZaxorPrefs.CUSTOM_TTL_SECONDS));
         assertTrue(toRemove.contains(ZaxorPrefs.NOTIFICATION_COOLDOWN_SEC));
         assertTrue(toRemove.contains(ZaxorPrefs.SETTINGS_LABEL));
+        assertTrue(toRemove.contains(ZaxorPrefs.PHISHING_LINK_GUARD));
+        assertTrue(toRemove.contains(ZaxorPrefs.CHAT_ENTITY_EXTRACTOR));
+        assertTrue(toRemove.contains(ZaxorPrefs.IMAGE_OCR_ENABLED));
+        assertTrue(toRemove.contains(ZaxorPrefs.OLED_DIMMER_ENABLED));
+        assertTrue(toRemove.contains(ZaxorPrefs.OLED_DIMMER_INTENSITY));
 
         assertFalse(toRemove.contains("recalled_ids_acct1"));
         assertFalse(toRemove.contains("notif_history_meta"));

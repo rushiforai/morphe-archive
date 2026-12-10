@@ -10,7 +10,6 @@
     [
         "@semantic-release/commit-analyzer", {
         "releaseRules": [
-            { "breaking": true, "release": "major" },
             { "type": "fix", "release": "patch" },
             { "type": "feat", "release": "minor" },
             { "type": "bump", "release": "patch" },
@@ -24,10 +23,10 @@
         "preset": "conventionalcommits",
         "presetConfig": {
             "types": [
-                { "type": "feat", "section": "✨ New Features", "hidden": false },
-                { "type": "perf", "section": "🔧 Improvements",  "hidden": false },
                 { "type": "fix", "section": "🐛 Bug Fixes", "hidden": false },
+                { "type": "feat", "section": "✨ New Features", "hidden": false },
                 { "type": "bump", "section": "🚀 Updated App Support", "hidden": false },
+                { "type": "perf", "section": "🔧 Improvements",  "hidden": false },
                 { "type": "build", "hidden": true }
             ]
         }
@@ -37,9 +36,8 @@
       "@MorpheApp/changelog", {
         "releaseJson": {
           "path": "patches-bundle.json",
-          "downloadUrlTemplate": "https://${host}/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
-          "signatureUrlTemplate": "",
-          "publicKeyPath": "morphe-signing.pub"
+          "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
+          "signatureUrlTemplate": ""
         }
       }
     ],
@@ -58,9 +56,9 @@
         "assets": [
           "CHANGELOG.md",
           "gradle.properties",
+          "patches-bundle.json",
           "patches-list.json",
-          "README.md",
-          "PATCHES.md"
+          "README.md"
         ],
         "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
       }
@@ -77,12 +75,10 @@
       }
     ],
     [
-      "@semantic-release/exec",
+      "@cleyrop-org/semantic-release-backmerge",
       {
-        "successCmd": "git add patches-bundle.json \
-          && git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\" \
-          && git pull --rebase --autostash origin ${branch.name} \
-          && git push origin HEAD:${branch.name}"
+        "backmergeBranches": [{"from": "main", "to": "dev"}],
+        "clearWorkspace": true
       }
     ]
   ]

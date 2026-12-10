@@ -16,10 +16,22 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui
  * number from here, and a list that disagreed with Sync's own would carry out the wrong action
  * rather than fail.
  */
+/**
+ * Actions of this bundle's own, which Sync's table has never heard of.
+ *
+ * Numbered far above Sync's, which stop in the twenties, so the two can never collide however
+ * many either side grows. `syncUpActionsPatch` is what answers for them, and anything offering
+ * one of these has to depend on it or the app will throw the moment the list is drawn.
+ */
+internal val SYNC_UP_ACTIONS = listOf(
+    1000 to "Report a Sync problem",
+)
+
 internal val SYNC_ACTIONS = listOf(
     1 to "Saved", 2 to "Profile", 3 to "Submit", 4 to "Change view", 5 to "Random",
     6 to "Random NSFW", 7 to "Dark mode", 8 to "Friends", 9 to "Settings", 10 to "Data saving",
     11 to "Filters", 12 to "Recents", 13 to "Toggle account", 15 to "Refresh", 16 to "About",
     17 to "Sync", 18 to "Search", 19 to "Watched", 20 to "Swipe mode", 21 to "Inbox",
     22 to "Explore", 23 to "Dark overlay", 24 to "Scroll to top",
-)
+) + SYNC_UP_ACTIONS
+

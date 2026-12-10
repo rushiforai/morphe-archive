@@ -30,9 +30,9 @@ private const val SIZES_CLASS_DESCRIPTOR =
 
 private const val SHOULD_INLINE_METHOD = "shouldInline(ZLjava/lang/String;)Z"
 
-private const val OPEN_THE_GATE_METHOD = "orInlineEverything(Z)Z"
+private const val OPEN_THE_GATE_METHOD = "orInlineEverything(ZLnc/a;)Z"
 
-private const val HERE_METHOD = "here(Z)Z"
+private const val HERE_METHOD = "here(ZLnc/a;)Z"
 
 private const val GIPHY_METHOD = "giphy(Ljava/lang/String;)V"
 
@@ -287,7 +287,11 @@ val inlineCommentMediaPatch = bytecodePatch(
             )
 
             // Sync asks its own setting first and gives up where it is off, so that has to be
-            // answered too or the widened test above is never reached.
+            // answered too or the widened test above is never reached. **Both gates are handed
+            // the option set as well**, because both are shut in places where there is no
+            // column to draw into -- the body of a link post carries no width at all -- and
+            // opening them there left Sync laying out a picture row that drew nothing, which is
+            // the two empty boxes of issue #67.
             val settingIndex = instructions.indexOfFirst {
                 it.opcode == Opcode.IGET_BOOLEAN &&
                         it.getReference<FieldReference>()?.name == ITS_OWN_SETTING
@@ -300,7 +304,7 @@ val inlineCommentMediaPatch = bytecodePatch(
             addInstructions(
                 settingIndex + 1,
                 """
-                invoke-static       { v$settingRegister }, $EXTENSION_CLASS_DESCRIPTOR->$OPEN_THE_GATE_METHOD
+                invoke-static       { v$settingRegister, p1 }, $EXTENSION_CLASS_DESCRIPTOR->$OPEN_THE_GATE_METHOD
                 move-result         v$settingRegister
                 """
             )
@@ -318,7 +322,7 @@ val inlineCommentMediaPatch = bytecodePatch(
                 addInstructions(
                     whereIndex + 1,
                     """
-                    invoke-static       { v$whereRegister }, $EXTENSION_CLASS_DESCRIPTOR->$HERE_METHOD
+                    invoke-static       { v$whereRegister, p1 }, $EXTENSION_CLASS_DESCRIPTOR->$HERE_METHOD
                     move-result         v$whereRegister
                     """
                 )

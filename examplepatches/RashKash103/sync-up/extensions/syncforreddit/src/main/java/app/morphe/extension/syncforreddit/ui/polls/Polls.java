@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.mirrored.Mirrored;
 import app.morphe.extension.syncforreddit.ui.rich.RichContent;
 
 /**
@@ -111,10 +112,13 @@ public final class Polls {
                 return html;
             }
             // An empty body is the ordinary case: a poll is usually posted with nothing else.
+            // The rule is drawn only where there is something above it to be ruled off from --
+            // on its own it is a bare dash at the top of the post, which is what a mirrored
+            // poll, whose words stand as the title, came out as.
             if (html == null || html.isEmpty()) {
                 return block;
             }
-            return hideLinkFromPlain(html) + block;
+            return hideLinkFromPlain(html) + "<hr>" + block;
         } catch (Throwable ex) {
             Logger.printInfo(() -> "polls: could not draw the poll: " + ex);
             return html;
@@ -193,12 +197,54 @@ public final class Polls {
      *         <p>The ampersand goes last, or the text put back by the others is unescaped twice.
      */
     private static String readable(String said) {
-        return said
+        return numeric(said
                 .replace("&lt;", "<")
                 .replace("&gt;", ">")
                 .replace("&quot;", "\"")
                 .replace("&#39;", "'")
-                .replace("&amp;", "&");
+                .replace("&amp;", "&"));
+    }
+
+    /** Anything written as a character's number, in either spelling. */
+    private static final java.util.regex.Pattern A_NUMBER =
+            java.util.regex.Pattern.compile("&#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7});");
+
+    /**
+     * @return The same text with numeric character references put back.
+     *
+     *         <p><b>A mirror does not escape the way Reddit does, and a real poll is what said
+     *         so.</b> Reddit writes an apostrophe as itself or as `&amp;#39;`, which the named
+     *         list above covers; Nim's own XML escaping, which is what a Shitter writes with,
+     *         uses the <i>hexadecimal</i> form — so the first real X poll read off the wire
+     *         carried an option saying `Zebec&amp;#x27;s December teaser`, and that is what a
+     *         reader would have been shown.
+     *
+     *         <p>Done last, so that a number standing for an ampersand cannot feed the named
+     *         replacements above it, and tolerant of anything it does not recognise: a
+     *         reference left as it was reads oddly, where a throw would take the poll away.
+     */
+    private static String numeric(String said) {
+        if (said.indexOf("&#") < 0) {
+            return said;
+        }
+        try {
+            java.util.regex.Matcher found = A_NUMBER.matcher(said);
+            StringBuffer out = new StringBuffer(said.length());
+            while (found.find()) {
+                String digits = found.group(1);
+                boolean hex = digits.charAt(0) == 'x' || digits.charAt(0) == 'X';
+                int which = Integer.parseInt(hex ? digits.substring(1) : digits, hex ? 16 : 10);
+                found.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(
+                        which > 0 && which <= 0x10FFFF
+                                ? new String(Character.toChars(which))
+                                : found.group()));
+            }
+            found.appendTail(out);
+            return out.toString();
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "polls: could not read a character's number: " + ex);
+            return said;
+        }
     }
 
     @Nullable
@@ -210,6 +256,13 @@ public final class Polls {
 
         long closes = poll.optLong("voting_end_timestamp", 0L);
         boolean closed = closes > 0L && closes <= System.currentTimeMillis();
+        // A mirrored poll says where it stands in words rather than by a moment, because that
+        // is all its own service's page holds -- see `pollInto` on the X mirror. Building a
+        // moment back out of `1 hour` would be a guess drawn as a fact.
+        String says = poll.optString(SAYS, "");
+        if (!says.isEmpty() || poll.has(IS_CLOSED)) {
+            closed = poll.optBoolean(IS_CLOSED, closed);
+        }
         String chose = poll.optString("user_selection", "");
 
         // Reddit keeps the counts back until the reader has voted or the poll has closed, and
@@ -230,19 +283,19 @@ public final class Polls {
         }
 
         StringBuilder out = new StringBuilder(512);
-        out.append("<hr>");
-
         out.append("<p><strong>Poll</strong>");
         // Reddit gives the running total even where it keeps the breakdown back, so a poll still
         // open says how many have answered it even though it will not say what they answered.
         if (total > 0L) {
             out.append(" · ").append(total).append(total == 1 ? " vote" : " votes");
         }
-        if (closes > 0L) {
+        String standing = !says.isEmpty() ? says
+                : closes > 0L ? (closed ? "closed " : "closes ") + when(closes)
+                : "";
+        if (!standing.isEmpty()) {
             // Set against the right-hand end of the same line, which a text view cannot be asked
             // for and so is drawn. See RichContent.
-            out.append(RichContent.open("right", TextUtils.htmlEncode(
-                    (closed ? "closed " : "closes ") + when(closes))));
+            out.append(RichContent.open("right", TextUtils.htmlEncode(standing)));
             out.append("&#8203;");
             out.append(RichContent.close());
         }
@@ -314,16 +367,25 @@ public final class Polls {
         }
 
         if (!counted) {
-            out.append("<p><em>Reddit gives the results out once you have voted.</em></p>");
+            out.append("<p><em>").append(where(poll))
+                    .append(" gives the results out once you have voted.</em></p>");
         }
 
         // Reddit writes its own "View Poll" link into the body of a poll, and Sync already draws
         // it, so a second one of ours going to the same place is only clutter. One is added
         // solely where the body carries none.
-        if (!post.optString("selftext", "").contains(POLL_LINK)) {
-            out.append("<p><a href=\"").append(TextUtils.htmlEncode(linkTo(post))).append("\">")
-                    .append(closed ? "See this poll on Reddit" : "Vote on this poll on Reddit")
-                    .append("</a></p>");
+        String where = linkTo(post, poll);
+        if (!where.isEmpty() && !post.optString("selftext", "").contains(POLL_LINK)) {
+            // Wrapped so that it is drawn under the post, where it is the way to answer the
+            // poll, and left out of the shortened copy kept for a feed row -- which is what
+            // `hideLinkFromPlain` already does to Reddit's own `View Poll`. Without it a card
+            // read `Poll · 482 votes …` and then `Vote on this poll on X` underneath, where a
+            // Reddit poll in the same shape says nothing of the kind.
+            out.append("<p>").append(RichContent.open("swap", ""))
+                    .append("<a href=\"").append(TextUtils.htmlEncode(where)).append("\">")
+                    .append(closed ? "See this poll on " : "Vote on this poll on ")
+                    .append(where(poll))
+                    .append("</a>").append(RichContent.close()).append("</p>");
         }
 
         return out.toString();
@@ -356,7 +418,35 @@ public final class Polls {
      *         elsewhere — is therefore swallowed and reopens the post the reader is already
      *         looking at, which is measured and looks exactly like a tap that did nothing.
      */
-    private static String linkTo(JSONObject post) {
-        return POLL_LINK + post.optString("id", "");
+    private static String linkTo(JSONObject post, JSONObject poll) {
+        String id = post.optString("id", "");
+        if (poll.has(ON)) {
+            // A poll of another service's. Reddit's own poll address means nothing for one, and
+            // handing `reddit.com/poll/<an id of ours>` to a browser would open nothing at all.
+            String elsewhere = Mirrored.onTheService(id);
+            if (elsewhere == null) {
+                return "";
+            }
+            // **Marked as the one link meant to leave.** Without it this bundle's own rewriting
+            // catches an address on X and opens it straight back as the mirrored post the
+            // reader is already looking at -- a tap that, on a device, does nothing at all.
+            return elsewhere + (elsewhere.indexOf('?') < 0 ? "?" : "&")
+                    + app.morphe.extension.syncforreddit.mirror.MirrorAddress.LEAVES_THE_APP;
+        }
+        return POLL_LINK + id;
     }
+
+    /** @return Whose poll this is, for the words beside the link and under the options. */
+    private static String where(JSONObject poll) {
+        String named = poll.optString(ON, "");
+        return named.isEmpty() ? "Reddit" : named;
+    }
+
+    /** What a mirrored poll says about where it stands, in place of a closing moment. */
+    private static final String SAYS = "sync_up_poll_says";
+
+    private static final String IS_CLOSED = "sync_up_poll_closed";
+
+    /** Which service a mirrored poll is really on. */
+    private static final String ON = "sync_up_poll_on";
 }

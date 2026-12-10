@@ -1,6 +1,6 @@
 # LinkedIn
 
-Patches for the LinkedIn app (`com.linkedin.android`, versions `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276` and `4.1.1278`, APKM from APKMirror).
+Patches for the LinkedIn app (`com.linkedin.android`, versions `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281` and `4.1.1282.1`, APKM from APKMirror).
 
 ## Patches
 

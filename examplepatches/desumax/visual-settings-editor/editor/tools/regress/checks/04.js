@@ -2,7 +2,7 @@
 // Regression checks, part 4 (in the order they were written; reports from Nov 29 to Dec 1).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { path, sleep, open, ok } = h;
 
 module.exports = [
   {
@@ -95,12 +95,20 @@ module.exports = [
     name: "long-title-slide-shows-the-end",
     report: "Nov 25 (14:58): Course progress, the scrolling animation for a title that is too long is broken universally (it stopped with the last letters still under the fade)",
     async run() {
-      const { p, ctx } = await open();
+      const { p, ctx } = await open("index.html", { viewport: { width: 360, height: 896 } });
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms)), k = "morphe_hide_course_progress_section";
-        packCols = () => {}; // (equal columns, so Course progress is still too long: packCols, Nov 30, gives it room)
-        setPicker(false); quickSection(sectionOf(k)); await wait(700);
-        const row = document.querySelector(`#list .kin.duo2 > [data-row="${k}"]`); if (!row) return "no pair cell";
+        // (Course progress at first; since Dec 9 a box with a third of its names cut goes one to a line, so the check takes
+        // the first name still cut in two columns, on a narrow phone)
+        const wait = ms => new Promise(r => setTimeout(r, ms)); let k = null, row = null;
+        setPicker(false);
+        // (the clean design's short names may all fit: then the classic design's, which keep "Hide ... button")
+        for (const d of ["clean", "classic"]) { if (row) break; setDesign(d);
+          for (const sec of ["player", "shorts", "comments", "fullscreen", "description", "seekbar", "channel", "nav", "flyout"]) {
+            quickSection(sec); renderAll(); await wait(700);
+            const t = [...document.querySelectorAll("#list .kin.duo2:not(.one) > [data-row] .ttl")].find(t => t.scrollWidth > t.clientWidth + 8);
+            if (t) { row = t.closest("[data-row]"); k = row.dataset.row; break; }
+          } }
+        if (!row) return "no pair cell with a cut name";
         row.scrollIntoView({ block: "center" }); await wait(300);
         const t0 = row.querySelector(".ttl"), over = t0.scrollWidth - t0.clientWidth;
         row.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -198,7 +206,8 @@ module.exports = [
         }
         return out;
       });
-      ok(r.def === "MORPHE_COLOR", `Morphe's own default here is Morphe Color, the editor starts on ${r.def}`);
+      // Morphe 2.6 (ThemePatch getDefaultStyle): Morphe Glow 1 where YouTube has Rive (21.30+), else Morphe Color
+      ok(r.def === "RIVE_GLOW_MORPHE", `Morphe's own default here is Morphe Glow 1, the editor starts on ${r.def}`);
       ok(r.FPS_60_ONE_SECOND === "morphe|yt", `Color: ${r.FPS_60_ONE_SECOND}`);
       ok(r.MORPHE_MONOCHROME === "morphe|morphe-mono", `Morphe Monochrome: ${r.MORPHE_MONOCHROME}`);
       ok(r.DISABLED === "morphe|icon", `Disabled: ${r.DISABLED}`);
@@ -869,7 +878,7 @@ module.exports = [
         const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
         for (const k of ["morphe_shorts_autoplay_background", "morphe_shorts_disable_background_playback", "morphe_splash_screen_style"]) {
           select(k); playScenario(k); await wait(1500);
-          const devs = [...document.querySelectorAll("#canvas .dev")];
+          const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
           out[k] = devs.map(d => ({ widget: /Mon, Nov 30/.test(d.textContent), plain: /Home screen/.test(d.textContent) }));
         }
         return out;
@@ -1199,7 +1208,7 @@ module.exports = [
       await p.evaluate(() => { setPicker(false); setPref("morphe_dearrow_vote_time_step", 250); renderAll(); goToSetting("morphe_dearrow_vote_time_step"); }); await sleep(3500);
       // (Dec 1, round 4, Max: "is the animation introduced in accordance with morphe code?": Morphe's New thumbnail
       // dialog, DeArrowVoteDialog: -1 s, -step, +step, +1 s, labelled in seconds, the time in its question)
-      const r = await p.evaluate(() => ({ kind: A.morphe_dearrow_vote_time_step && A.morphe_dearrow_vote_time_step.kind, times: [...document.querySelectorAll("#stage .tq7, #canvas .tq7")].map(e => e.textContent), btns: [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".ta7")].map(e => e.textContent)).find(b => b.includes("+0.25 s")) || [] }));
+      const r = await p.evaluate(() => ({ kind: A.morphe_dearrow_vote_time_step && A.morphe_dearrow_vote_time_step.kind, times: [...document.querySelectorAll("#stage .tq7, #canvas .tq7")].map(e => e.textContent), btns: [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [...d.querySelectorAll(".ta7")].map(e => e.textContent)).find(b => b.includes("+0.25 s")) || [] }));
       ok(r.kind === "scenario", `Time adjustment step has no story: ${JSON.stringify(r)}`);
       ok(JSON.stringify(r.btns) === JSON.stringify(["-1 s", "-0.25 s", "+0.25 s", "+1 s"]), `the buttons are not Morphe's (-1 s, -step, +step, +1 s): ${JSON.stringify(r)}`);
       ok(r.times.some(t => t.includes("1:30.25")), `two taps on + and one on - did not move the frame by one step of 250 ms: ${JSON.stringify(r)}`);

@@ -54,6 +54,8 @@ public class BeatGridTest {
         assertEquals(120, BeatGrid.tempoFromBeats(ticks(0.2, 0.5, 16)), 1e-9);
         assertEquals(0, BeatGrid.tempoFromBeats(ticks(0.2, 0.5, 5)), 0); // too few beats
         assertEquals(0, BeatGrid.tempoFromBeats(ticks(0, 2.0, 16)), 0); // 30 BPM: out of range
+        // analysis-cases.md "A beat window kept" rule 1: double time (255 BPM, Clarity's opening) is halved
+        assertEquals(127.5, BeatGrid.tempoFromBeats(ticks(0.2, 60 / 255.0, 32)), 1e-9);
     }
 
     @Test

@@ -59,15 +59,13 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.ocr_scan_text";
     public static final String FEATURE_MANUAL_INCOGNITO =
             "dev.jason.gboardpatches.feature.manual_incognito";
-    public static final String FEATURE_EMOJI_SIZE =
-            "dev.jason.gboardpatches.feature.emoji_size";
     public static final String FEATURE_EXPRESSIVE_KEYBOARD =
             "dev.jason.gboardpatches.feature.expressive_keyboard";
-    public static final String FEATURE_CURSOR_TRACKPAD =
-            "dev.jason.gboardpatches.feature.cursor_trackpad";
-    public static final String FEATURE_ACCESS_POINTS_MENU_STYLE =
-            "dev.jason.gboardpatches.feature.access_points_menu_style";
-    public static final String FEATURE_SPLIT_KEYBOARD =
+        public static final String FEATURE_EMOJI_KITCHEN_BROWSE =
+                "dev.jason.gboardpatches.feature.emoji_kitchen_browse";
+        public static final String FEATURE_CURSOR_TRACKPAD =
+                "dev.jason.gboardpatches.feature.cursor_trackpad";
+        public static final String FEATURE_SPLIT_KEYBOARD =
             "dev.jason.gboardpatches.feature.split_keyboard";
     public static final String FEATURE_ACCESSIBILITY_LAYOUT =
             "dev.jason.gboardpatches.feature.accessibility_layout";
@@ -76,12 +74,10 @@ public final class GboardPatchesFeatureAvailability {
     public static final String FEATURE_SPACEBAR_LOGO =
             "dev.jason.gboardpatches.feature.spacebar_logo";
     public static final String FEATURE_TOOLBAR_ROUND_CHIPS =
-            "dev.jason.gboardpatches.feature.toolbar_round_chips";
-    public static final String FEATURE_CLOSE_PROACTIVE_SUGGESTIONS =
-            "dev.jason.gboardpatches.feature.close_proactive_suggestions";
-    public static final String FEATURE_QUICK_INSERT =
-            "dev.jason.gboardpatches.feature.quick_insert";
-    public static final String FEATURE_ACCESS_POINT_COUNT =
+                "dev.jason.gboardpatches.feature.toolbar_round_chips";
+        public static final String FEATURE_CLOSE_PROACTIVE_SUGGESTIONS =
+                "dev.jason.gboardpatches.feature.close_proactive_suggestions";
+        public static final String FEATURE_ACCESS_POINT_COUNT =
             "dev.jason.gboardpatches.feature.access_point_count";
     public static final String FEATURE_FLOATING_WEB_SEARCH =
             "dev.jason.gboardpatches.feature.floating_web_search";

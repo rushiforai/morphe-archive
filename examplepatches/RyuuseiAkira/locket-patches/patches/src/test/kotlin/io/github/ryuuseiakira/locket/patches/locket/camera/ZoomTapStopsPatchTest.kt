@@ -5,7 +5,7 @@ package io.github.ryuuseiakira.locket.patches.locket.camera
 
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
-import io.github.ryuuseiakira.locket.patches.shared.hermes.Wave4HermesRewriter
+import io.github.ryuuseiakira.locket.patches.shared.hermes.CameraControlsRewriter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -25,15 +25,15 @@ class ZoomTapStopsPatchTest {
 
     @Test
     fun `parseZoomStops parses presets, decimals, dedupes, sorts, and rejects invalid inputs`() {
-        assertEquals(listOf(0.5, 1.0, 3.0), Wave4HermesRewriter.parseZoomStops("0.5, 1, 3"))
-        assertEquals(listOf(0.5, 1.0, 2.0, 3.0), Wave4HermesRewriter.parseZoomStops("3x, 0.5x, 2, 1, 1.0"))
-        assertEquals(listOf(0.5, 1.0, 1.5, 3.0), Wave4HermesRewriter.parseZoomStops("0.5 · 1 · 1.5 · 3"))
-        assertEquals("0.5, 1, 3", Wave4HermesRewriter.formatZoomStopsEditable(listOf(0.5, 1.0, 3.0)))
+        assertEquals(listOf(0.5, 1.0, 3.0), CameraControlsRewriter.parseZoomStops("0.5, 1, 3"))
+        assertEquals(listOf(0.5, 1.0, 2.0, 3.0), CameraControlsRewriter.parseZoomStops("3x, 0.5x, 2, 1, 1.0"))
+        assertEquals(listOf(0.5, 1.0, 1.5, 3.0), CameraControlsRewriter.parseZoomStops("0.5 · 1 · 1.5 · 3"))
+        assertEquals("0.5, 1, 3", CameraControlsRewriter.formatZoomStopsEditable(listOf(0.5, 1.0, 3.0)))
 
-        assertFailsWith<IllegalArgumentException> { Wave4HermesRewriter.parseZoomStops("") }
-        assertFailsWith<IllegalArgumentException> { Wave4HermesRewriter.parseZoomStops("1") }
-        assertFailsWith<IllegalArgumentException> { Wave4HermesRewriter.parseZoomStops("0.2, 1") }
-        assertFailsWith<IllegalArgumentException> { Wave4HermesRewriter.parseZoomStops("0.5, 12") }
-        assertFailsWith<IllegalArgumentException> { Wave4HermesRewriter.parseZoomStops("0.5, 1, 2, 3, 4, 5, 6, 7, 8") }
+        assertFailsWith<IllegalArgumentException> { CameraControlsRewriter.parseZoomStops("") }
+        assertFailsWith<IllegalArgumentException> { CameraControlsRewriter.parseZoomStops("1") }
+        assertFailsWith<IllegalArgumentException> { CameraControlsRewriter.parseZoomStops("0.2, 1") }
+        assertFailsWith<IllegalArgumentException> { CameraControlsRewriter.parseZoomStops("0.5, 12") }
+        assertFailsWith<IllegalArgumentException> { CameraControlsRewriter.parseZoomStops("0.5, 1, 2, 3, 4, 5, 6, 7, 8") }
     }
 }

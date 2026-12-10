@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketChatExporter.java
 // Java / Android API 26+ / Resilient SQLite Group Chat + Hermes/Vault 1-on-1 DM exporter (.txt & .json)
 
@@ -733,7 +741,6 @@ public final class LocketChatExporter {
     private static List<ExportThread> loadAllExportThreads(Context context, Set<String> selectedFilter) {
         if (context != null) {
             LocketFriendMuteStore.init(context);
-            LocketUnsentStore.init(context);
         }
         List<ExportThread> all = new ArrayList<>();
         all.addAll(loadGroupThreadsFromSqlite(context, selectedFilter));
@@ -1099,23 +1106,7 @@ public final class LocketChatExporter {
     }
 
     private static Map<String, JSONArray> loadVaultConversationsMap(Context context) {
-        Map<String, JSONArray> result = new LinkedHashMap<>();
-        String rawVault = LocketUnsentStore.exportRawVaultJson();
-        mergeVaultJsonIntoMap(rawVault, result);
-
-        if (context != null && context.getFilesDir() != null) {
-            if (result.isEmpty()) {
-                File primary = new File(context.getFilesDir(), PRIMARY_VAULT_FILE_NAME);
-                if (primary.isFile()) {
-                    mergeVaultJsonIntoMap(readUtf8Bounded(primary, 4 * 1024 * 1024), result);
-                }
-            }
-            File alt = new File(context.getFilesDir(), ALT_VAULT_FILE_NAME);
-            if (alt.isFile()) {
-                mergeVaultJsonIntoMap(readUtf8Bounded(alt, 4 * 1024 * 1024), result);
-            }
-        }
-        return result;
+        return Collections.emptyMap();
     }
 
     private static void mergeVaultJsonIntoMap(String rawVaultJson, Map<String, JSONArray> out) {

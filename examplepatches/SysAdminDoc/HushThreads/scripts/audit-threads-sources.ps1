@@ -509,7 +509,7 @@ Invoke-Source 'Morphe directory' {
     $count = 0
     $listed['morphe-directory'] = $false
     foreach ($bundle in (Get-JsonItems $directory.bundles)) {
-        $forge = switch ("$($bundle.source)") { 'github' { 'github.com' } 'gitlab' { 'gitlab.com' } default { $null } }
+        $forge = switch ("$($bundle.source)") { 'github' { 'github.com' } 'gitlab' { 'gitlab.com' } 'codeberg' { 'codeberg.org' } default { $null } }
         $key = if ($forge) { ConvertTo-SourceKey "https://$forge/$($bundle.repo)" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['morphe-directory'] = $true }
         $apps = @($bundle.targetApps | Where-Object { $packages -contains $_ })
@@ -520,7 +520,7 @@ Invoke-Source 'Morphe directory' {
                 @($compatibilities[[int]$index] | Where-Object { $packages -contains $_.packageName }).Count -gt 0
         } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab" -Evidence $null
+            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "the Morphe directory lists $($bundle.repo) on $($bundle.source), a forge the audit can't address" -Evidence $null
             continue
         }
         Add-Candidate -Key $key -Source 'Morphe directory' -Packages $apps -Features $features
@@ -530,14 +530,36 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    $hashes = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json' -What 'Awesome Morphe'
+    # data/hashes.json, keyed by repository address, was removed in November 2026. What each
+    # bundle patches is now data/state.json's appHashes, keyed by "<forge>:<project id>" with one
+    # property per app. data/repos.json gives the address: sources maps a repository URL to its id,
+    # and repositories maps an id to owner/name on the forge its prefix names.
+    $state = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/state.json' -What 'Awesome Morphe'
+    $projects = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/repos.json' -What 'Awesome Morphe''s repositories'
+    $addresses = @{}
+    foreach ($property in @((Get-SourceProperty $projects 'sources').PSObject.Properties)) {
+        $id = [string](Get-SourceProperty $property.Value 'id')
+        $key = ConvertTo-SourceKey $property.Name
+        if ($id -and $key -and -not $addresses.ContainsKey($id)) { $addresses[$id] = $key }
+    }
+    $forges = @{ github = 'github.com'; gitlab = 'gitlab.com'; codeberg = 'codeberg.org' }
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in $hashes.PSObject.Properties) {
-        $key = ConvertTo-SourceKey $property.Name
+    foreach ($property in @((Get-SourceProperty $state 'appHashes').PSObject.Properties)) {
+        $id = [string]$property.Name
+        $key = $addresses[$id]
+        if (-not $key) {
+            $forge = $forges[($id -split ':')[0]]
+            $path = [string](Get-SourceProperty (Get-SourceProperty (Get-SourceProperty $projects 'repositories') $id) 'repo')
+            if ($forge -and $path) { $key = ConvertTo-SourceKey "https://$forge/$path" }
+        }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
         $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
         if ($apps.Count -eq 0) { continue }
+        if (-not $key) {
+            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "Awesome Morphe lists project $id for $($apps -join ', ') with no repository address" -Evidence $null
+            continue
+        }
         Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
         $count++
     }
@@ -1240,6 +1262,7 @@ foreach ($entry in $entries) {
         Invoke-Source "fixture evidence for $repository" {
             $receiptUri = [string]$adopted.fixtures.receipt
             $receipt = Get-SourceJson -Uri $receiptUri -What 'the release receipt'
+            $fixtureHashes = New-Object System.Collections.Generic.HashSet[string]
             foreach ($build in @($adopted.fixtures.builds)) {
                 $proved = @(Get-JsonItems $receipt.targets | Where-Object {
                     [string]$_.source.versionName -eq "$build" -and -not [bool]$_.source.forced -and
@@ -1248,8 +1271,13 @@ foreach ($entry in $entries) {
                     Add-Finding -Kind 'fixture-evidence' -Repository $repository `
                         -Detail "the receipt $receiptUri has no unforced run of Threads $build with every patch applied" -Evidence $null
                 }
+                foreach ($target in $proved) { [void]$fixtureHashes.Add(([string]$target.source.sha256).ToLowerInvariant()) }
             }
-            "receipt $([IO.Path]::GetFileName($receiptUri)) read for $(@($adopted.fixtures.builds) -join ', ')"
+            if ($fixtureHashes.Count -lt 2) {
+                Add-Finding -Kind 'fixture-evidence' -Repository $repository `
+                    -Detail "the receipt $receiptUri proves $($fixtureHashes.Count) Threads fixture(s) with every patch applied, and two are needed" -Evidence $null
+            }
+            "receipt $([IO.Path]::GetFileName($receiptUri)) proves $($fixtureHashes.Count) fixtures of $(@($adopted.fixtures.builds) -join ', ')"
         }
     }
 }

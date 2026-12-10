@@ -21,10 +21,8 @@ import app.zaxor.patches.locket.history.iosSmoothHistoryBoostPatch
 import app.zaxor.patches.locket.history.keepReactionAnimationsPatch
 import app.zaxor.patches.locket.history.monthlyRewind247Patch
 import app.zaxor.patches.locket.misc.uploadSizeDebugPatch
-import app.zaxor.patches.locket.network.bypassSslPinningPatch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.privacy.appChatLockPatch
-import app.zaxor.patches.locket.privacy.bypassRecaptchaGatesPatch
 import app.zaxor.patches.locket.privacy.chatExportPatch
 import app.zaxor.patches.locket.privacy.friendNotificationMutePatch
 import app.zaxor.patches.locket.privacy.localFriendMutePatch
@@ -76,7 +74,6 @@ class CommunityIntegratedPatchesTest {
         assertTrue(noCropGalleryFitPatch.default)
         assertTrue(monthlyRewind247Patch.default)
         assertTrue(vietnameseCaptionPresetsPatch.default)
-        assertTrue(bypassRecaptchaGatesPatch.default)
         assertTrue(alwaysOnTorchPatch.default)
         assertTrue(selfieScreenFlashPatch.default)
         assertTrue(videoPlaybackControlPatch.default)
@@ -94,7 +91,6 @@ class CommunityIntegratedPatchesTest {
         assertTrue(highRefreshRatePatch.default)
         assertTrue(recentsPrivacyShieldPatch.default)
         assertTrue(cleanMinimalWidgetPatch.default)
-        assertFalse(bypassSslPinningPatch.default)
         assertFalse(uploadSizeDebugPatch.default)
 
         for (p in listOf(
@@ -108,7 +104,6 @@ class CommunityIntegratedPatchesTest {
             noCropGalleryFitPatch,
             monthlyRewind247Patch,
             vietnameseCaptionPresetsPatch,
-            bypassRecaptchaGatesPatch,
             alwaysOnTorchPatch,
             selfieScreenFlashPatch,
             videoPlaybackControlPatch,
@@ -126,7 +121,6 @@ class CommunityIntegratedPatchesTest {
             highRefreshRatePatch,
             recentsPrivacyShieldPatch,
             cleanMinimalWidgetPatch,
-            bypassSslPinningPatch,
             uploadSizeDebugPatch,
         )) {
             assertTrue(spoofFirebaseCertPatch in p.dependencies, "${p.name} must depend on spoofFirebaseCertPatch")
@@ -166,9 +160,6 @@ class CommunityIntegratedPatchesTest {
             ),
             TaggedMutation("Settings menu", HermesMutation.InjectSettingsRowInAccountManagementSheet()),
             TaggedMutation("Settings menu", HermesMutation.CommandChannel),
-            TaggedMutation("Unlock Gold", HermesMutation.GuardWithRNFBConfig("androidGoldSubscriptionOverride", "android_gold_subscription_override", HbcOpcodes.OP_LOAD_CONST_TRUE)),
-            TaggedMutation("Gold ring", HermesMutation.ForceGoldAvatarRing()),
-            TaggedMutation("Gold badge", HermesMutation.ForceSelfGoldBadge()),
             TaggedMutation("High-quality media", HermesMutation.UpgradeCameraQualityAndVideoConfig()),
             TaggedMutation("Unlock all caption overlays", HermesMutation.UnlockAllCaptionOverlays()),
             TaggedMutation("Extra caption presets", HermesMutation.InjectExtraCaptionPresets),
@@ -186,7 +177,6 @@ class CommunityIntegratedPatchesTest {
             TaggedMutation("Prevent double shutter firing", HermesMutation.FilterSnapshotFallbackCatch()),
             TaggedMutation("Extended zoom tap stops", HermesMutation.ZoomTapStops()),
             TaggedMutation("Exact timestamps", HermesMutation.ExactTimestamps()),
-            TaggedMutation("Anti-unsend", HermesMutation.AntiUnsend()),
             TaggedMutation("Long-press copy captions", HermesMutation.CopyText()),
             TaggedMutation("Full-res avatar viewer & save", HermesMutation.FullResAvatarSave),
             TaggedMutation("Volume zoom & self-timer", HermesMutation.VolumeZoomAndTimer()),
@@ -194,7 +184,6 @@ class CommunityIntegratedPatchesTest {
             TaggedMutation("Ghost mode", HermesMutation.GhostMomentManualView()),
             TaggedMutation("Chat ghost mode", HermesMutation.GuardChatReadReceipts()),
             TaggedMutation("Unsend & delete", HermesMutation.UnlockUnsendAndDelete()),
-            TaggedMutation("Upload videos from camera roll", HermesMutation.EnableCameraRollVideoUpload()),
             TaggedMutation("Camera roll home preview", HermesMutation.GuardWithRNFBConfig("androidCameraRollHomePreviewEnabled", "android_camera_roll_home_preview", HbcOpcodes.OP_LOAD_CONST_TRUE)),
             TaggedMutation("FlashList fast gallery", HermesMutation.GuardWithRNFBConfig("androidGalleryFlashListEnabled", "android_gallery_flash_list_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE)),
             TaggedMutation("Hide History friend suggestions", HermesMutation.GuardWithRNFBConfig("androidHistoryFriendCardEnabled", "android_history_friend_card_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE)),
@@ -217,11 +206,6 @@ class CommunityIntegratedPatchesTest {
             TaggedMutation("iOS-smooth History & archive boost", HermesMutation.GuardIntWithRNFBConfig("androidFetchUsersBatchSize", "android_history_manager_max_window_size", 100)),
             TaggedMutation("Monthly Rewind 24/7", HermesMutation.UnlockMonthlyRewind247()),
             TaggedMutation("Vietnamese viral caption pack", HermesMutation.InjectVietnameseCaptionPresets()),
-            TaggedMutation("Bypass remaining reCAPTCHA gates", HermesMutation.GuardWithRNFBConfig("androidFriendingRecaptchaEnabled", "android_friending_recaptcha_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE)),
-            TaggedMutation("Bypass remaining reCAPTCHA gates", HermesMutation.GuardWithRNFBConfig("androidGroupMembershipRecaptchaEnabled", "android_friending_recaptcha_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE)),
-            TaggedMutation("Bypass remaining reCAPTCHA gates", HermesMutation.GuardWithRNFBConfig("androidUsernamesRecaptchaEnabled", "android_friending_recaptcha_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE)),
-            TaggedMutation("Bypass remaining reCAPTCHA gates", HermesMutation.GuardWithRNFBConfig("androidDataExportRecaptchaEnabled", "android_friending_recaptcha_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE)),
-            TaggedMutation("Bypass remaining reCAPTCHA gates", HermesMutation.GuardWithRNFBConfig("androidSignupRecaptchaEnabled", "android_friending_recaptcha_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE)),
             TaggedMutation("Default start tab", HermesMutation.DefaultStartTab()),
             TaggedMutation("Selfie screen-flash boost", HermesMutation.SelfieScreenFlash()),
             TaggedMutation("Always-on flash (hold icon)", HermesMutation.AlwaysOnTorch()),
@@ -245,7 +229,7 @@ class CommunityIntegratedPatchesTest {
             label = "injected Fit check preset",
         )
         assertTrue(updatedOverlays.contains("caption:late_night"))
-        assertTrue(result.appliedSites.size >= 55, "Expected >=55 applied HBC sites, got ${result.appliedSites.size}")
+        assertTrue(result.appliedSites.size >= 40, "Expected >=40 applied HBC sites, got ${result.appliedSites.size}")
 
         // Also verify reverse ordering (Vietnamese pack queued before Extra presets) succeeds identically!
         val reversedOrder = HermesPatcher.patchTagged(

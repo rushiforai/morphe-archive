@@ -103,18 +103,19 @@ class SearchSuggestionsFixtureTest {
             val trends = targets.calls.single { it !== targets.row && it.method.definingClass != targets.lambda }
             assertTrue(where, trends.note.orEmpty().endsWith("($DISCOVERY_FILE:531)"))
 
-            // Read off each 455 build apart from the patch: Search's list builder reads the
-            // suggestions list at 261, asks whether it's empty at 262, checks the answer at 264,
-            // builds the carousel from 265 on, constructs it at 286 with that list, adds it under
-            // its key at 290 and 291, and goes to 292 for an empty list. What the check compared,
-            // and the hook's register, are dead there.
+            // Read off each build apart from the patch: Search's list builder reads the suggestions
+            // list, asks whether it's empty on the next instruction and checks the answer two after
+            // that, builds the carousel from the check's next instruction on, constructs it with that
+            // list, adds it under its key, and goes two past the key for an empty list. What the
+            // check compared, and the hook's register, are dead there.
             val stock = classes.original(targets.method)
-            assertEquals(where, 261, targets.read)
-            assertEquals(where, 264, targets.guard)
-            assertEquals(where, 265, targets.start)
-            assertEquals(where, 286, targets.init)
-            assertEquals(where, 290, targets.key)
-            assertEquals(where, 292, targets.away)
+            val (read, guard, start, init, key, away) = BUILD_OFFSETS.entries.single { where.contains("-${it.key}.") }.value
+            assertEquals(where, read, targets.read)
+            assertEquals(where, guard, targets.guard)
+            assertEquals(where, start, targets.start)
+            assertEquals(where, init, targets.init)
+            assertEquals(where, key, targets.key)
+            assertEquals(where, away, targets.away)
             assertEquals(where, Opcode.IGET_OBJECT, stock[targets.read].opcode)
             assertEquals(where, targets.list, (stock[targets.read] as OneRegisterInstruction).registerA)
             assertEquals(where, "isEmpty", stock[targets.read + 1].getReference<MethodReference>()?.name)
@@ -345,4 +346,20 @@ class SearchSuggestionsFixtureTest {
         (this as? WideLiteralInstruction)?.wideLiteral?.toString().orEmpty(),
         if (offsets) (this as? OffsetInstruction)?.codeOffset?.toString().orEmpty() else "",
     ).joinToString(" ")
+
+    /** Where Search's list builder reads the suggestions list, checks it, starts the carousel, constructs it, keys it, and goes for an empty list. */
+    private data class SearchOffsets(val read: Int, val guard: Int, val start: Int, val init: Int, val key: Int, val away: Int)
+
+    private companion object {
+        private val ARM64 = SearchOffsets(read = 255, guard = 258, start = 259, init = 275, key = 279, away = 281)
+        private val ARMV7 = SearchOffsets(read = 254, guard = 257, start = 258, init = 274, key = 278, away = 280)
+        private val X86 = SearchOffsets(read = 256, guard = 259, start = 260, init = 276, key = 280, away = 282)
+
+        /** Read by hand off each 458 build's dump of the list builder, by version code. */
+        val BUILD_OFFSETS = mapOf(
+            "512814873" to ARM64, "512814858" to ARM64, "512814883" to ARM64, "512814862" to ARM64, "512814875" to ARM64,
+            "512814857" to ARMV7, "512814882" to ARMV7,
+            "512814859" to X86, "512814863" to X86, "512814884" to X86,
+        )
+    }
 }

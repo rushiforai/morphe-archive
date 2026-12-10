@@ -31,8 +31,12 @@ public class AppleAnalysisTest {
     private static double[] beatList(Map<String, Object> b) {
         int count = (int) Json.num(b, "count");
         double start = Json.num(b, "startMs"), step = Json.num(b, "stepMs");
-        double[] out = new double[count];
+        // (then: the tempo moves after count beats, to then.stepMs for then.count more)
+        Map<String, Object> then = b.get("then") instanceof Map ? (Map<String, Object>) b.get("then") : null;
+        int more = then == null ? 0 : (int) Json.num(then, "count");
+        double[] out = new double[count + more];
         for (int i = 0; i < count; i++) out[i] = start + i * step;
+        for (int i = 1; i <= more; i++) out[count - 1 + i] = out[count - 1] + i * Json.num(then, "stepMs");
         return out;
     }
 
@@ -120,7 +124,7 @@ public class AppleAnalysisTest {
             }
             n++;
         }
-        assertEquals(4, n);
+        assertEquals(6, n);
         assertTrue(String.join("\n", fails), fails.isEmpty());
     }
 
@@ -206,10 +210,11 @@ public class AppleAnalysisTest {
     /** The case's field names on our analysis; no key reads as null (the schema's null). */
     private static Object field(Analysis a, String k) {
         switch (k) {
-            case "bpm": return a.bpm;
-            case "beatIntervalSec": return a.beatIntervalSec;
-            case "firstDownbeatSec": return a.firstDownbeatSec;
-            case "gridConfidence": return a.gridConfidence;
+            // no grid (rule 5.1's 0.6 floor): bpm NaN, the grid's fields none
+            case "bpm": return Double.isNaN(a.bpm) ? null : a.bpm;
+            case "beatIntervalSec": return Double.isNaN(a.bpm) ? null : a.beatIntervalSec;
+            case "firstDownbeatSec": return Double.isNaN(a.bpm) ? null : a.firstDownbeatSec;
+            case "gridConfidence": return Double.isNaN(a.bpm) ? null : a.gridConfidence;
             case "tailGridBpm": return a.tailGrid == null ? null : a.tailGrid.bpm;
             case "headBeatsFirst": return a.headBeats == null || a.headBeats.beats.length == 0 ? null : a.headBeats.beats[0];
             case "headBeatsDownbeatsFirst": return a.headBeats == null || a.headBeats.downbeats.length == 0 ? null : a.headBeats.downbeats[0];
@@ -277,6 +282,28 @@ public class AppleAnalysisTest {
         }
     }
 
+    /** Rule 6: an +apple2 analysis is kept when both its grids are 0.6 or more, else redone (+apple3). */
+    @Test
+    public void anApple2AnalysisIsKeptOnlyWithBothGridsAtTheFloor() {
+        Analysis a = new Analysis();
+        a.analysisVersion = "ayham.4+apple2";
+        a.gridConfidence = 0.9;
+        a.tailGrid = new Analysis.LocalGrid();
+        a.tailGrid.gridConfidence = 0.8;
+        assertTrue(AppleAnalysis.keptApple2(a));
+        a.tailGrid = null;
+        assertTrue(AppleAnalysis.keptApple2(a));
+        a.gridConfidence = 0.14;   // I Like To Move It's whole-song grid
+        assertFalse(AppleAnalysis.keptApple2(a));
+        a.gridConfidence = 0.9;
+        a.tailGrid = new Analysis.LocalGrid();
+        a.tailGrid.gridConfidence = 0.5;
+        assertFalse(AppleAnalysis.keptApple2(a));
+        a.tailGrid.gridConfidence = 0.8;
+        a.analysisVersion = "ayham.4+apple1";
+        assertFalse(AppleAnalysis.keptApple2(a));
+    }
+
     @Test
     public void appleRecordRoundTrips() {
         Analysis a = new Analysis();
@@ -292,7 +319,7 @@ public class AppleAnalysisTest {
         assertEquals("1433976958", b.appleAnalysis.id);
         assertEquals(0.12, b.appleAnalysis.offsetSec, 1e-12);
         assertEquals("moved", b.appleAnalysis.why);
-        assertEquals(Analysis.VERSION + "+apple2", b.analysisVersion);
+        assertEquals("ayham.4+apple3", b.analysisVersion);   // (stays ayham.4: analysis-cases.md "A beat window kept" rule 3)
         Analysis ours = new Analysis();
         ours.fileKey = "x";
         assertFalse(Json.write(ours.toJson()).contains("appleAnalysis"));

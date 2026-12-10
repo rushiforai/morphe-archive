@@ -48,6 +48,10 @@ public final class SettingsProfiles {
         booleanKey(StockChmatePosting.ALWAYS);defaultValue(StockChmatePosting.ALWAYS,false);
         booleanKey(FutabaPostingPopup.DIRECT);defaultValue(FutabaPostingPopup.DIRECT,true);
         booleanKey(FutabaPostingPopup.OFFICIAL);defaultValue(FutabaPostingPopup.OFFICIAL,true);
+        for (String key : new String[]{NativeThemeSync.FOLLOW, NativeThemeSync.BLACK}) {
+            booleanKey(key);
+            defaultValue(key, false);
+        }
         for(String key:new String[]{ThreadTitleActions.SHOW_REFRESH,ThreadTitleActions.SHOW_WATCH,ThreadTitleActions.SHOW_AUTH}){booleanKey(key);defaultValue(key,true);}
         booleanKey(StockChmatePosting.LONG_PRESS);defaultValue(StockChmatePosting.LONG_PRESS,false);
         booleanKey(StockChmatePosting.SKIP_CONFIRM);defaultValue(StockChmatePosting.SKIP_CONFIRM,false);
@@ -186,6 +190,8 @@ public final class SettingsProfiles {
         numberKey("hissiViewerTextZoom",100,130);
         booleanKey(PopularReplies.CUSTOM_THRESHOLD);defaultValue(PopularReplies.CUSTOM_THRESHOLD,false);
         booleanKey(PostEditorLimits.KEY);defaultValue(PostEditorLimits.KEY,true);
+        booleanKey(LegacyAutoReload.KEY);defaultValue(LegacyAutoReload.KEY,true);
+        booleanKey(PostedHistoryDeletion.KEY);defaultValue(PostedHistoryDeletion.KEY,false);
         for (String key : new String[]{"notesShowImages", "notesShowVideos", "notesShowGifs",
                 "notesShowLinkCards", "notesOpenLinksInChMate"}) {
             booleanKey(key);

@@ -12,9 +12,7 @@ import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -40,36 +38,10 @@ public final class VpnServersPage {
 
     private VpnServersPage(Activity activity) {
         this.activity = activity;
-        theme = new Theme(activity);
-        dialog = new Dialog(activity, theme.dark ? android.R.style.Theme_DeviceDefault_NoActionBar
-                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        LinearLayout page = new LinearLayout(activity);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(theme.background);
-        page.setFitsSystemWindows(true);
-
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(theme.dp(4), theme.dp(8), theme.dp(16), theme.dp(8));
-        View back = new Chevron(activity, theme);
-        back.setContentDescription("Back");
-        back.setOnClickListener(v -> dialog.dismiss());
-        bar.addView(back);
-        TextView title = new TextView(activity);
-        title.setText("VPN servers");
-        title.setTextColor(theme.text);
-        title.setTextSize(20);
-        title.setTypeface(TwitchFonts.semiBold(activity));
-        title.setPadding(theme.dp(8), 0, 0, 0);
-        bar.addView(title);
-        page.addView(bar);
-
-        ScrollView scroll = new ScrollView(activity);
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(theme.dp(16), theme.dp(8), theme.dp(16), theme.dp(24));
+        SettingsPage page = new SettingsPage(activity, "VPN servers");
+        theme = page.theme;
+        dialog = page.dialog;
+        LinearLayout body = page.body;
         list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         body.addView(list);
@@ -101,18 +73,6 @@ public final class VpnServersPage {
         buttons.addView(paste, new LinearLayout.LayoutParams(0, theme.dp(48), 1));
         body.addView(buttons);
 
-        scroll.addView(body);
-        page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        dialog.setContentView(page);
-        Window window = dialog.getWindow();
-        if (window != null) { // the status bar in the page's colors, its icons readable on them
-            window.setStatusBarColor(theme.background);
-            window.setNavigationBarColor(theme.background);
-            if (!theme.dark && android.os.Build.VERSION.SDK_INT >= 26) {
-                window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-            }
-        }
         dialog.setOnDismissListener(d -> {
             open = new WeakReference<>(null);
             if (changed) app.morphed.extension.twitch.ui.Screens.refreshSettingsRows();
@@ -255,35 +215,6 @@ public final class VpnServersPage {
             }
         }
         list.addView(card);
-    }
-
-    /** A back chevron, drawn. */
-    private static final class Chevron extends View {
-        private final Theme theme;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        Chevron(Context context, Theme theme) {
-            super(context);
-            this.theme = theme;
-            paint.setColor(theme.text);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(theme.dpf(2));
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            setClickable(true);
-        }
-
-        @Override
-        protected void onMeasure(int w, int h) {
-            setMeasuredDimension(theme.dp(48), theme.dp(48));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = theme.dpf(7);
-            canvas.drawLine(cx + r / 2, cy - r, cx - r / 2, cy, paint);
-            canvas.drawLine(cx - r / 2, cy, cx + r / 2, cy + r, paint);
-        }
     }
 
     /** A remove cross, drawn. */

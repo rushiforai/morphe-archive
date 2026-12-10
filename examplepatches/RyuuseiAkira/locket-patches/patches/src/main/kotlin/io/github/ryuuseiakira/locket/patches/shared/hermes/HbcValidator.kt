@@ -38,6 +38,7 @@ internal object HbcValidator {
         val validPcs = HashSet<Int>(code.size / 2 + 1)
         val jumpTargets = ArrayList<Pair<Int, Int>>()
         val fixedCallChecks = ArrayList<Triple<Int, Int, IntArray>>() // (callPc, nextPc, writes)
+        val stackTopCallChecks = ArrayList<Triple<Int, Int, IntArray>>() // (callPc, nextPc, writes)
         var maxReadCache = -1
         var maxWriteCache = -1
         var pos = 0
@@ -139,6 +140,26 @@ internal object HbcValidator {
                 fixedCallChecks.add(Triple(pos, pos + len, access.writes))
             }
 
+            if (HbcOpcodes.isStackTopCallOpcode(opByte)) {
+                val argc = stackTopCallArgCount(code, pos)
+                val calleeReg = stackTopCallCalleeReg(code, pos)
+                require(argc >= 0L && frameSize.toLong() >= HbcOpcodes.CALL_HEADER_SLOTS.toLong() + argc) {
+                    "Stack-top call opcode 0x${opId.toString(16)} at +$pos requires frameSize >= ${HbcOpcodes.CALL_HEADER_SLOTS} + $argc (got $frameSize)."
+                }
+                val safeHeaderLimit = frameSize - HbcOpcodes.CALL_HEADER_SLOTS
+                for (r in access.writes) {
+                    require(r < safeHeaderLimit) {
+                        "Stack-top call opcode 0x${opId.toString(16)} at +$pos writes r$r inside CallerExtraRegistersAtEnd [$safeHeaderLimit, $frameSize)."
+                    }
+                }
+                if (calleeReg != null) {
+                    require(calleeReg < safeHeaderLimit) {
+                        "Stack-top call opcode 0x${opId.toString(16)} at +$pos reads callee r$calleeReg inside CallerExtraRegistersAtEnd [$safeHeaderLimit, $frameSize)."
+                    }
+                }
+                stackTopCallChecks.add(Triple(pos, pos + len, access.writes))
+            }
+
             pos += len
         }
 
@@ -167,16 +188,24 @@ internal object HbcValidator {
         for ((callPc, nextPc, writes) in fixedCallChecks) {
             val outgoingSlots = HbcOpcodes.fixedCallOutgoingSlots(code[callPc])
             val safeLocalLimit = frameSize - outgoingSlots
-            val postCallRoots = ArrayList<Int>(2)
-            if (nextPc < code.size) postCallRoots.add(nextPc)
-            for ((ehStart, ehEnd, ehTarget) in exceptionHandlers) {
-                if (callPc in ehStart until ehEnd) postCallRoots.add(ehTarget)
-            }
+            val postCallRoots = collectPostCallRoots(code, callPc, nextPc, exceptionHandlers)
             for (r in safeLocalLimit until frameSize) {
                 if (r in writes) continue
                 require(!HbcDecoder.canReadBeforeWrite(code, postCallRoots, r, frameSize)) {
                     val opHex = (code[callPc].toInt() and 0xff).toString(16)
                     "Register r$r is live across Call opcode 0x$opHex at +$callPc inside its outgoing StackFrameLayout [$safeLocalLimit, $frameSize)."
+                }
+            }
+        }
+
+        val safeHeaderLimit = frameSize - HbcOpcodes.CALL_HEADER_SLOTS
+        for ((callPc, nextPc, writes) in stackTopCallChecks) {
+            val postCallRoots = collectPostCallRoots(code, callPc, nextPc, exceptionHandlers)
+            for (r in safeHeaderLimit until frameSize) {
+                if (r in writes) continue
+                require(!HbcDecoder.canReadBeforeWrite(code, postCallRoots, r, frameSize)) {
+                    val opHex = (code[callPc].toInt() and 0xff).toString(16)
+                    "Register r$r is live across stack-top call opcode 0x$opHex at +$callPc inside CallerExtraRegistersAtEnd [$safeHeaderLimit, $frameSize)."
                 }
             }
         }
@@ -191,5 +220,35 @@ internal object HbcValidator {
                 "Function highestWriteCacheIndex ($highestWriteCacheIndex) < max used write cache ($maxWriteCache)."
             }
         }
+    }
+
+    private fun collectPostCallRoots(
+        code: ByteArray,
+        callPc: Int,
+        nextPc: Int,
+        exceptionHandlers: List<Triple<Int, Int, Int>>,
+    ): List<Int> {
+        val roots = ArrayList<Int>(2)
+        if (nextPc < code.size) roots.add(nextPc)
+        for ((ehStart, ehEnd, ehTarget) in exceptionHandlers) {
+            if (callPc in ehStart until ehEnd) roots.add(ehTarget)
+        }
+        return roots
+    }
+
+    private fun stackTopCallArgCount(code: ByteArray, pos: Int): Long = when (code[pos]) {
+        HbcOpcodes.OP_CALL, HbcOpcodes.OP_CONSTRUCT, HbcOpcodes.OP_CALL_BUILTIN ->
+            (code[pos + 3].toInt() and 0xff).toLong()
+        HbcOpcodes.OP_CALL_DIRECT, HbcOpcodes.OP_CALL_DIRECT_LONG_INDEX ->
+            (code[pos + 2].toInt() and 0xff).toLong()
+        HbcOpcodes.OP_CALL_LONG, HbcOpcodes.OP_CONSTRUCT_LONG, HbcOpcodes.OP_CALL_BUILTIN_LONG ->
+            HbcOpcodes.readU32Le(code, pos + 3)
+        else -> -1L
+    }
+
+    private fun stackTopCallCalleeReg(code: ByteArray, pos: Int): Int? = when (code[pos]) {
+        HbcOpcodes.OP_CALL, HbcOpcodes.OP_CONSTRUCT, HbcOpcodes.OP_CALL_LONG, HbcOpcodes.OP_CONSTRUCT_LONG ->
+            code[pos + 2].toInt() and 0xff
+        else -> null
     }
 }

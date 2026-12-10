@@ -31,9 +31,11 @@ val unlockNativeCameraPremiumPatch = bytecodePatch(
         // Hardening (fail-soft): the premium setter writes the "is_premium" flag and, on
         // downgrade, resets premium-only features. Force its boolean argument to 1 so a later
         // non-premium billing result can never downgrade the local entitlement.
+        // const/16 (not const/4): in 1.4.8 the setter has 24 registers, so p1 is v23 and
+        // const/4 only encodes v0-v15.
         val setter = CameraViewModelSetPremiumFingerprint.methodOrNull
         if (setter != null) {
-            setter.addInstructions(0, "const/4 p1, 0x1")
+            setter.addInstructions(0, "const/16 p1, 0x1")
         }
 
         // PairIP license check (present in 1.4 and 1.4.4, absent in 1.4.1). Fail-soft so the

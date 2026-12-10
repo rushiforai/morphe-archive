@@ -62,8 +62,6 @@ public final class YouTubeFullscreenFilter {
             "status_bar_overlay",
             "toolbar_status_bar_background",
             "header_status_bar_background",
-            "reel_status_bar_background",
-            "reel_status_bar_scrim",
             "top_status_bar_scrim",
             "system_bar_background"
     };
@@ -126,6 +124,10 @@ public final class YouTubeFullscreenFilter {
         boolean sysStatusBgSearched = false;
         boolean activityResumed = false;
         boolean tsbLayoutDirty = true;
+        boolean trackedAppBarHeroMode = false;
+        boolean trackedAppBarColoredMode = false;
+        boolean shortsActive = false;
+        int tsbConsecutivePreDrawSkips = 0;
         int coldStartRetries = 0;
 
         WeakReference<View> cachedSysStatusBgRef = new WeakReference<>(null);
@@ -134,6 +136,8 @@ public final class YouTubeFullscreenFilter {
         WeakReference<View> cachedPaneContainerRef = new WeakReference<>(null);
         WeakReference<View> watchedSysStatusBgRef = new WeakReference<>(null);
         WeakReference<View> lastWatchedPaneTopChildRef = new WeakReference<>(null);
+        WeakReference<ViewGroup> trackedAppBarRef = new WeakReference<>(null);
+        WeakReference<View> trackedAppBarFirstChildRef = new WeakReference<>(null);
         int lastWatchedPaneChildCount = -1;
         int lastWatchedPaneTopVis = -1;
 
@@ -145,8 +149,10 @@ public final class YouTubeFullscreenFilter {
         View.OnLayoutChangeListener decorResizeListener;
         ViewTreeObserver.OnWindowFocusChangeListener focusChangeListener;
         ViewTreeObserver.OnPreDrawListener tsbPreDrawListener;
+        ViewTreeObserver.OnGlobalLayoutListener tsbGlobalLayoutListener;
         View.OnLayoutChangeListener paneLayoutChangeListener;
         View.OnLayoutChangeListener statusBarBgLayoutListener;
+        Runnable tsbDeferredSyncRunnable;
         Runnable panePrimarySync;
         Runnable paneSecondarySync;
         Runnable coldStartRetryRunnable;

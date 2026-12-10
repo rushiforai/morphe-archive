@@ -37,7 +37,7 @@ import org.junit.experimental.categories.Category
 @Category(FixtureTests::class)
 class RootPostMutesFixtureTest {
     private val owners = setOf(POST, POST.removeSuffix(";") + "JsonAdapter;", ROOT_POST_WRAPPER, ROOT_MENU_OWNER,
-        LOCAL_TIMELINE, ROOT_TIMELINE_OBJECT, "Ljam;", "Lnek;", "Lzl9;", "Lm5n;",
+        LOCAL_TIMELINE, ROOT_TIMELINE_OBJECT, "Lzdm;", "Lihk;", "Lcn9;", "Lf9n;",
         "Lcom/tumblr/ui/widget/PostCardHeader;", "Lcom/tumblr/ui/fragment/TimelineFragment\$a;",
         "Lcom/tumblr/components/bottomsheet/b\$a;", "Lcom/tumblr/components/bottomsheet/b\$b;",
         "Lcom/tumblr/ui/fragment/GraywaterFragment;", DASHBOARD_HOST, FRAGMENT) + ROOT_DASHBOARDS + FEED_TIMELINES +
@@ -133,7 +133,7 @@ class RootPostMutesFixtureTest {
             assertEquals(listOf(self, items), (delivery[0] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
             assertEquals(Opcode.MOVE_RESULT_OBJECT to items, delivery[1].opcode to (delivery[1] as OneRegisterInstruction).registerA)
             val payload = context.mutableClassDefBy(ROOT_MENU).methods.single { it.name == "cardPayload" }.instructionList()
-            assertEquals(listOf("Lnek;->l()Lcom/tumblr/rumblr/model/Timelineable;", "$ROOT_TIMELINE_OBJECT->getData()Lcom/tumblr/rumblr/model/Timelineable;"),
+            assertEquals(listOf("Lihk;->l()Lcom/tumblr/rumblr/model/Timelineable;", "$ROOT_TIMELINE_OBJECT->getData()Lcom/tumblr/rumblr/model/Timelineable;"),
                 payload.mapNotNull { it.methodRef()?.toString() })
             val reader = context.mutableClassDefBy(POST.removeSuffix(";") + "JsonAdapter;").methods.single {
                 it.name == "fromJson" && it.returnType == "Ljava/lang/Object;"
@@ -159,13 +159,13 @@ class RootPostMutesFixtureTest {
             assertEquals("$LOCAL_TIMELINE->z:Ljava/util/List;", snapshot[1].fieldRef().toString())
             assertEquals("Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V", snapshot[2].methodRef().toString())
             val local = timeline.methods.single { it.name == "hushApplyTimelineItems" }.instructionList()
-            assertEquals("Ljam;->FROM_CACHE:Ljam;", local[0].fieldRef().toString())
-            assertEquals("$LOCAL_TIMELINE->s6(Ljam;Ljava/util/List;)V", local[1].methodRef().toString())
-            assertTrue("Lzl9;" in context.mutableClassDefBy(ROOT_ACTION).interfaces)
+            assertEquals("Lzdm;->FROM_CACHE:Lzdm;", local[0].fieldRef().toString())
+            assertEquals("$LOCAL_TIMELINE->s6(Lzdm;Ljava/util/List;)V", local[1].methodRef().toString())
+            assertTrue("Lcn9;" in context.mutableClassDefBy(ROOT_ACTION).interfaces)
             val add = context.mutableClassDefBy(ROOT_MENU).methods.single { it.name == "addNative" }.instructionList()
-            assertEquals("Lcom/tumblr/components/bottomsheet/b\$b;->c(Ljava/lang/String;Lzl9;)Lcom/tumblr/components/bottomsheet/b\$b;", add[1].methodRef().toString())
+            assertEquals("Lcom/tumblr/components/bottomsheet/b\$b;->c(Ljava/lang/String;Lcn9;)Lcom/tumblr/components/bottomsheet/b\$b;", add[1].methodRef().toString())
             val unit = context.mutableClassDefBy(ROOT_MENU).methods.single { it.name == "unit" }.instructionList()
-            assertEquals("Lm5n;->a:Lm5n;", unit[0].fieldRef().toString())
+            assertEquals("Lf9n;->a:Lf9n;", unit[0].fieldRef().toString())
             for (name in listOf("muteRootPosts", "rootPostMutes")) assertEquals(1,
                 (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.instructionList().first() as NarrowLiteralInstruction).narrowLiteral)
         }
@@ -317,7 +317,7 @@ class RootPostMutesFixtureTest {
     fun `an append cache mode refuses before installing a local action`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, owners).values)
-            val mode = context.mutableClassDefBy("Ljam;").methods.single { it.name == "j" }
+            val mode = context.mutableClassDefBy("Lzdm;").methods.single { it.name == "j" }
             mode.replaceInstruction(4, "const/4 p0, 0x1")
             assertThrows(PatchException::class.java) { postJsonPresencePatch.execute(context); muteRootPostsPatch.execute(context) }
             assertUnchanged(context)
@@ -420,7 +420,7 @@ class RootPostMutesFixtureTest {
         for (feed in FEED_TIMELINES) if (context.classDefByOrNull(feed) != null) context.mutableClassDefBy(feed).let {
             assertFalse(feed, HUSH_FEED_TIMELINE in it.interfaces || it.methods.any { method -> method.name == "hushFeed" }) }
         assertFalse(HUSH_LOCAL_TIMELINE in context.mutableClassDefBy(LOCAL_TIMELINE).interfaces)
-        assertFalse("Lzl9;" in context.mutableClassDefBy(ROOT_ACTION).interfaces)
+        assertFalse("Lcn9;" in context.mutableClassDefBy(ROOT_ACTION).interfaces)
         assertFalse(HUSH_ROOT_MENU_HOST in context.mutableClassDefBy(ROOT_MENU_CALLBACK).interfaces)
         assertFalse(context.mutableClassDefBy(ROOT_HEADER).methods.single { it.name == "H2" }.instructionList()
             .any { it.methodRef()?.toString() == ROOT_MENU_HOOK })

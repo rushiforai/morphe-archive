@@ -10,12 +10,10 @@ import app.morphe.patcher.patch.bytecodePatch
  */
 private const val ORIGINAL_SIGNATURE_MD5 = "62a1b22cd095777b9ae08a1250c2764d"
 
+// Sem `name`: dependência interna. O loader só lista patches com nome, então este some da
+// seleção; todo patch visível do Picsart faz dependsOn nele (AGENTS.md, "Patch selection").
 @Suppress("unused")
-val picsartBypassSignatureCheckPatch = bytecodePatch(
-    name = "Bypass signature check",
-    description = "Prevents the app from closing automatically after being patched.",
-    default = true,
-) {
+val picsartBypassSignatureCheckPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_PICSART)
 
     execute {

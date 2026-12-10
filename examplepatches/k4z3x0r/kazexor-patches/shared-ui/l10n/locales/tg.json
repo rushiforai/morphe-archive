@@ -190,5 +190,17 @@
   "support_safe_recovery": "Ҳолати барқарорсозии бехатар",
   "support_safe_recovery_desc": "Таваққуфи патчҳои ихтиёрӣ ва барқарори пешфарзҳои бехатар ҳангоми кушодани навбатӣ",
   "support_troubleshooting": "Дастури ҳалли мушкилот",
-  "support_troubleshooting_desc": "Рӯйхати санҷиш барои оғозёбӣ, насби клон, мавзӯъҳо ва санҷиши бе root"
+  "support_troubleshooting_desc": "Рӯйхати санҷиш барои оғозёбӣ, насби клон, мавзӯъҳо ва санҷиши бе root",
+  "banner_style_title": "Муаррифии баннерҳои патч",
+  "banner_style_glass": "Шиша Аврора",
+  "banner_style_compact": "Ҳабҳои компакт",
+  "banner_style_minimal": "Хати ҳадди ақал",
+  "banner_glow_title": "Patch Banner Glow Aurora",
+  "banner_glow_desc": "Дурахши аниматсионии муҳит дар паси баннери қаҳрамони Patch Settings",
+  "lang_quick_switch": "Забонҳои ибтидоӣ (1-ро пахш кунед)",
+  "lang_browse_all": "Ҳама забонҳоро паймоиш кунед",
+  "lang_browse_all_desc": "Забонҳои фарқкунандаи %1$d • Вариантҳои минтақавии %2$d • 100% офлайн",
+  "lang_collapse_all": "Рӯйхати пурраи забонҳоро пинҳон кунед",
+  "lang_recommended": "Тавсия дода мешавад",
+  "lang_offline_badge": "100% офлайн"
 }

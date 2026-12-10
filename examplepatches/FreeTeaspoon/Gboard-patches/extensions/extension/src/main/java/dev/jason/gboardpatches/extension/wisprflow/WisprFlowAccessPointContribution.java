@@ -28,7 +28,7 @@ public final class WisprFlowAccessPointContribution {
                 return original;
             }
             Class<?> immutableCollection = Class.forName(
-                    "wpa", false, original.getClass().getClassLoader());
+                    "xaf", false, original.getClass().getClassLoader());
             if (!immutableCollection.isInstance(original)) return original;
             List<String> values = copyStrings(collection);
             if (values.size() != collection.size() || values.contains(TOKEN)) return original;
@@ -139,9 +139,9 @@ public final class WisprFlowAccessPointContribution {
         }
 
         static Handles resolve(ClassLoader classLoader) throws Throwable {
-            Class<?> descriptor = Class.forName("mtr", false, classLoader);
-            Class<?> builder = Class.forName("mtm", false, classLoader);
-            Class<?> controller = Class.forName("mwv", false, classLoader);
+            Class<?> descriptor = Class.forName("mvd", false, classLoader);
+            Class<?> builder = Class.forName("muy", false, classLoader);
+            Class<?> controller = Class.forName("myf", false, classLoader);
             Method descriptorBuilderFactory = method(descriptor, "c", builder, true);
             Method builderTokenMethod = method(builder, "l", void.class, false, String.class);
             Method builderRunnableMethod = method(builder, "q", void.class, false, Runnable.class);
@@ -150,7 +150,7 @@ public final class WisprFlowAccessPointContribution {
             Field builderLabelTextField = builder.getDeclaredField("d");
             if (builderLabelTextField.getType() != String.class
                     || Modifier.isStatic(builderLabelTextField.getModifiers())) {
-                throw new NoSuchFieldException("mtm.d:String");
+                throw new NoSuchFieldException("muy.d:String");
             }
             Method controllerRegisterMethod = method(
                     controller, "g", void.class, false, descriptor, boolean.class);

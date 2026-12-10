@@ -190,5 +190,17 @@
   "support_safe_recovery": "Tryb bezpiecznego odzyskiwania",
   "support_safe_recovery_desc": "Wstrzymaj opcjonalne łatki i przywróć bezpieczne ustawienia",
   "support_troubleshooting": "Rozwiązywanie problemów",
-  "support_troubleshooting_desc": "Lista kontrolna uruchamiania, klona, motywów i trybu bez root"
+  "support_troubleshooting_desc": "Lista kontrolna uruchamiania, klona, motywów i trybu bez root",
+  "banner_style_title": "Prezentacja banera łatki",
+  "banner_style_glass": "Szkło Aurory",
+  "banner_style_compact": "Kompaktowa pigułka",
+  "banner_style_minimal": "Minimalna linia",
+  "banner_glow_title": "Naszywka Banner Aurora Glow",
+  "banner_glow_desc": "Delikatna, animowana poświata otoczenia za banerem bohatera ustawień łatki",
+  "lang_quick_switch": "Podstawowe języki (1 dotknięcie)",
+  "lang_browse_all": "Przeglądaj wszystkie języki",
+  "lang_browse_all_desc": "Różne języki %1$d • Warianty regionalne %2$d • 100% offline",
+  "lang_collapse_all": "Ukryj pełną listę języków",
+  "lang_recommended": "Zalecane",
+  "lang_offline_badge": "100% offline"
 }

@@ -160,9 +160,9 @@ public class ProfilePictureTest {
     @Test public void eachRefusalLeavesThePictureToThreads() {
         assertFalse("a user Threads hasn't loaded", ProfilePicture.open(new Object(), "2", callback));
         assertFalse("no user id", ProfilePicture.open(new Object(), null, callback));
-        threads.profile = new ProfilePicture.Profile("https://example.com/a.jpg", null, "someone");
+        threads.profile = new ProfilePicture.Profile("https://example.com/a.jpg", null, "someone", null);
         assertFalse("no Meta address", ProfilePicture.open(new Object(), "1", callback));
-        threads.profile = new ProfilePicture.Profile(ProfilePictureForTests.HD, null, "someone");
+        threads.profile = new ProfilePicture.Profile(ProfilePictureForTests.HD, null, "someone", null);
         threads.front = null;
         assertFalse("no screen", ProfilePicture.open(new Object(), "1", callback));
         Settings.FULL_SIZE_PROFILE_PICTURES.save(false);
@@ -233,6 +233,46 @@ public class ProfilePictureTest {
         View save = findDescribed(root, "Save");
         assertNotNull(save);
         assertEquals(View.INVISIBLE, save.getVisibility());
+    }
+
+    /**
+     * The viewer offers Copy username and Copy bio, and each puts the profile's own text on the
+     * clipboard as it is, with a toast. A profile with no bio offers no Copy bio. Off or paused,
+     * the viewer never opens, so Threads' own circle shows with neither.
+     */
+    @Test public void copyUsernameAndCopyBioPutTheProfilesOwnText() {
+        String bio = "Birds, mostly.\nNew posts on Sundays.";
+        threads.profile = new ProfilePicture.Profile(ProfilePictureForTests.HD, ProfilePictureForTests.SMALL, "someone", bio);
+        assertTrue(ProfilePicture.open(new Object(), "1", callback));
+        ShadowLooper.idleMainLooper();
+        View root = ProfilePicture.current.dialog.getWindow().getDecorView();
+        android.content.ClipboardManager clipboard = org.robolectric.RuntimeEnvironment.getApplication()
+            .getSystemService(android.content.ClipboardManager.class);
+
+        TextView copyUsername = find(root, "Copy username");
+        assertNotNull("no Copy username", copyUsername);
+        assertTrue(copyUsername.performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals("someone", String.valueOf(clipboard.getPrimaryClip().getItemAt(0).getText()));
+        assertEquals("Username copied", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+
+        TextView copyBio = find(root, "Copy bio");
+        assertNotNull("no Copy bio", copyBio);
+        assertTrue(copyBio.performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(bio, String.valueOf(clipboard.getPrimaryClip().getItemAt(0).getText()));
+        assertEquals("Bio copied", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+
+        for (String noBio : new String[] {null, "", "  "}) {
+            ProfilePicture.current.dialog.dismiss();
+            ShadowLooper.idleMainLooper();
+            threads.profile = new ProfilePicture.Profile(ProfilePictureForTests.HD, ProfilePictureForTests.SMALL, "someone", noBio);
+            assertTrue(ProfilePicture.open(new Object(), "1", callback));
+            ShadowLooper.idleMainLooper();
+            View noBioRoot = ProfilePicture.current.dialog.getWindow().getDecorView();
+            assertNotNull(find(noBioRoot, "Copy username"));
+            assertNull("Copy bio for a bio of \"" + noBio + "\"", find(noBioRoot, "Copy bio"));
+        }
     }
 
     private static PictureViewer.ZoomImageView findImage(View view) {

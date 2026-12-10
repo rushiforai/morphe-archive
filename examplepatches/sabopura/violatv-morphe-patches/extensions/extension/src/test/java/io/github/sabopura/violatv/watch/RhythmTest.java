@@ -62,9 +62,32 @@ public class RhythmTest {
     }
 
     @Test
-    public void aSpanReadsNaturallyInJapaneseAndEnglish() {
+    public void theUsualLengthIsTheMiddleOfTheFinishedStreams() {
+        long live = tokyo(29, 21, 0).getTimeInMillis();
+        // The newest video is the live stream's own, still being recorded: it doesn't count.
+        Rhythm rhythm = new Rhythm(live, new long[] {live - 5 * 60_000, live - 24 * HOUR, live - 48 * HOUR, live - 72 * HOUR},
+                new int[] {600, 3 * 3600, 2 * 3600 + 50 * 60, 4 * 3600});
+        assertEquals(180, rhythm.usualMinutes());
+        assertEquals(" ・ いつもは 3 時間", rhythm.after(live + 130 * 60_000, true, false));
+        assertEquals(" · usually 3h", rhythm.after(live + 130 * 60_000, false, false));
+        assertEquals(" ・ いつもより長め", rhythm.after(live + 205 * 60_000, true, false));
+        assertEquals(" · longer than usual", new Rhythm(live, new long[] {1, 2, 3}, new int[] {600, 900, 1200}).after(live + 45 * 60_000, false, false));
+        assertEquals(" · usually 30m", new Rhythm(live, new long[] {1, 2, 3}, new int[] {600, 900, 1200}).after(live - 1000, false, false));
+        Rhythm young = new Rhythm(live, new long[] {live - 24 * HOUR}, new int[] {3600});
+        assertEquals(-1, young.usualMinutes());
+        assertNull(young.after(live, true, true));
+        // A narrow screen says it in fewer letters.
+        assertEquals(" ・ いつも 3 時間", rhythm.after(live + 130 * 60_000, true, true));
+        assertEquals(" · ~3h", rhythm.after(live + 130 * 60_000, false, true));
+        assertEquals(" ・ 長め", rhythm.after(live + 205 * 60_000, true, true));
+        assertEquals(" · longer", rhythm.after(live + 205 * 60_000, false, true));
+        assertEquals("4.5h", Rhythm.shortSpan(270, false));
+        assertEquals("30 分", Rhythm.shortSpan(30, true));
+        assertEquals(30, Rhythm.roughly(5));
+        assertEquals(150, Rhythm.roughly(160));
         assertEquals("2 時間 30 分", Rhythm.span(150, true));
         assertEquals("1h", Rhythm.span(60, false));
+        assertEquals(240, new Rhythm(0, new long[] {1, 2, 3}, new int[] {3 * 3600, 4 * 3600, 5 * 3600}).usualMinutes());
     }
 
     @Test

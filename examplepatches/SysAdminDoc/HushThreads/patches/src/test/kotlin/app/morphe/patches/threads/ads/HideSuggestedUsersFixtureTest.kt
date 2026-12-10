@@ -19,6 +19,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.comments.PERMALINK_SCREEN
 import app.morphe.patches.threads.comments.RepliesParseFingerprint
+import app.morphe.patches.threads.download.TreeModelFixtures
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
 import app.morphe.util.getReference
@@ -70,8 +71,9 @@ class HideSuggestedUsersFixtureTest {
                 it.getReference<MethodReference>()?.definingClass ==
                     "Lcom/instagram/barcelona/feed/data/cache/BarcelonaFeedCache\$addAndSaveItemsFromFeedFetchSuccess\$2\$2;"
             } }
+            val models = TreeModelFixtures.of(build)
             val media = merge.instructions().mapNotNull { it.getReference<MethodReference>() }.filter {
-                it.returnType == MEDIA && it.parameterTypes.isEmpty() && it.definingClass != MEDIA
+                it.returnType == models.post && it.parameterTypes.isEmpty() && it.definingClass != models.post
             }.distinctBy { it.toString() }.single()
             val item = FixtureDex.classes(build, setOf(media.definingClass)).getValue(media.definingClass)
             val kind = item.methods.single { it.hasString("feedItemType") }
@@ -100,11 +102,11 @@ class HideSuggestedUsersFixtureTest {
             // The row Threads builds after a follow comes from builders that name it by a prefix.
             val chaining = FixtureDex.classesWhere(build, { true }) { it.hasString(CHAINING_PREFIX) }
             // An opened post's suggested threads are read in the parse of its page of replies, and
-            // the ones Threads fetches on their own by a collector holding the same repository.
+            // the ones Threads fetches on their own by the collector of a query of their own.
             val permalink = FixtureDex.classes(build, setOf(PERMALINK_SCREEN)).values
             val fetched = RelatedThreadsFetchFixture.classes(build)
             val classes = (anchors + cache + done + item + kinds + rawParsers + wrappers.values + profile + search +
-                chaining + permalink + fetched).distinctBy { it.type }
+                chaining + permalink + fetched + models.classes.values).distinctBy { it.type }
             return Vendor(build.name, classes, parser.type)
         }
 
@@ -148,7 +150,7 @@ class HideSuggestedUsersFixtureTest {
             }
             assertEquals(vendor.name, 1, calls)
             // And the feed cache filters For You's four other writes and asks before its four one-item writes.
-            assertEquals(vendor.name, 5, writeCalls(context))
+            assertEquals(vendor.name, 4, writeCalls(context))
             assertEquals(vendor.name, 4, itemCalls(context))
             // And on profiles, the carousel and the row each ask once.
             val profileHooks = vendor.classes.flatMap { context.mutableClassDefBy(it.type).methods }
@@ -193,13 +195,13 @@ class HideSuggestedUsersFixtureTest {
         fun stubSize(context: BytecodePatchContext, name: String) =
             context.mutableClassDefBy(FEED_ADS).methods.single { it.name == name }.instructions().size
         for ((build, cards) in Fixtures.declaredBuilds().asSequence().zip(vendors)) {
-            // Hide ads also needs Media, the injected check and For You's inserts, which the card
+            // Hide ads also needs the post's model, the injected check and For You's inserts, which the card
             // fixture leaves out.
             val adClasses = FixtureDex.classesWhere(build, { true }) { method ->
                 AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.size == 1 &&
                     method.instructions().mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }.toSet()
                         .containsAll(listOf(0x8669a9b0.toInt().toLong(), INJECTED_FIELD.toLong()))
-            } + FixtureDex.classes(build, setOf(MEDIA)).values + FixtureDex.classesWhere(build, { true }) { method ->
+            } + TreeModelFixtures.of(build).classes.values + FixtureDex.classesWhere(build, { true }) { method ->
                 method.returnType == "Ljava/lang/Integer;" && method.parameterTypes.lastOrNull()?.toString() == "I" &&
                     method.instructions().any { it.getReference<MethodReference>()?.let { call ->
                         call.name == "add" && call.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/Object;")
@@ -210,7 +212,7 @@ class HideSuggestedUsersFixtureTest {
             InjectedAdCheckFingerprint.clearMatch()
             hideAdsPatch.execute(adsOnly)
             assertEquals(vendor.name, 1, filterCalls(adsOnly))
-            assertEquals(vendor.name, 5, writeCalls(adsOnly))
+            assertEquals(vendor.name, 4, writeCalls(adsOnly))
             assertEquals(vendor.name, 4, itemCalls(adsOnly))
             assertEquals(vendor.name, 1, insertCalls(adsOnly, vendor))
             assertEquals(vendor.name, 1, status(adsOnly, "hideAds"))
@@ -221,7 +223,7 @@ class HideSuggestedUsersFixtureTest {
             val suggestionsOnly = context(vendor)
             hideSuggestedUsersPatch.execute(suggestionsOnly)
             assertEquals(vendor.name, 1, filterCalls(suggestionsOnly))
-            assertEquals(vendor.name, 5, writeCalls(suggestionsOnly))
+            assertEquals(vendor.name, 4, writeCalls(suggestionsOnly))
             assertEquals(vendor.name, 4, itemCalls(suggestionsOnly))
             assertEquals(vendor.name, 0, insertCalls(suggestionsOnly, vendor))
             assertEquals(vendor.name, 0, status(suggestionsOnly, "hideAds"))
@@ -234,7 +236,7 @@ class HideSuggestedUsersFixtureTest {
             hideAdsPatch.execute(both)
             hideSuggestedUsersPatch.execute(both)
             assertEquals(vendor.name, 1, filterCalls(both))
-            assertEquals(vendor.name, 5, writeCalls(both))
+            assertEquals(vendor.name, 4, writeCalls(both))
             assertEquals(vendor.name, 4, itemCalls(both))
             assertEquals(vendor.name, 1, insertCalls(both, vendor))
             assertEquals(vendor.name, 1, status(both, "hideAds"))

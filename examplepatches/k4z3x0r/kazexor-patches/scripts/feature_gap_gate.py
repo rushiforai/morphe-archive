@@ -4,7 +4,7 @@ KazeXor Patches — Executable Feature Gap & Candidate Accountability Gate (Wave
 
 Validates docs/FEATURE_GAP_MATRIX.json against the live generated patches-list.json
 and NOTICE attributions to enforce:
-  1. All 14 active portfolio applications are explicitly covered.
+  1. All 20 active portfolio applications are explicitly covered.
   2. 100% Candidate Accountability: every discovered external candidate has a valid
      status from the mandatory lifecycle enum, provider repo, commit SHA, license, and
      disposition rationale.
@@ -81,58 +81,10 @@ GPL3_COMPATIBLE_LICENSES: Set[str] = {
 }
 
 REQUIRED_PACKAGES: Set[str] = {
-    "com.facebook.orca",
     "com.locket.Locket",
     "com.zing.zalo",
-    "com.google.android.apps.maps",
-    "com.instagram.android",
-    "com.soundcloud.android",
-    "com.instagram.barcelona",
     "com.netflix.mediaclient",
-    "com.spotify.music",
-    "com.chess",
-    "com.discord",
-    "com.tinder",
     "com.google.android.apps.photos",
-    "com.facebook.katana",
-    "com.lemon.lvoverseas",
-    "com.google.android.inputmethod.latin",
-    "com.whatsapp",
-    "com.google.android.apps.youtube.kids",
-    "com.google.android.youtube.tv",
-    "com.google.android.apps.youtube.unplugged",
-    "com.google.android.youtube.tvunplugged",
-    "com.google.android.apps.youtube.vr.oculus",
-    # Wave U — 14 New Morphe Catalog Applications (22 -> 36 Apps)
-    "org.telegram.messenger",
-    "com.king.candycrushsaga",
-    "com.kiloo.subwaysurf",
-    "com.zhiliaoapp.musically",
-    "com.twitter.android",
-    "tv.twitch.android.app",
-    "jp.naver.line.android",
-    "com.truecaller",
-    "com.facebook.lite",
-    "com.duolingo",
-    "com.intsig.camscanner",
-    "com.netflix.ninja",
-    "com.picsart.studio",
-    "com.cloudflare.onedotonedotonedotone",
-    # Wave V — 12 New Morphe Catalog Applications / 14 Packages (36 -> 48 Apps / 50 Packages)
-    "com.brave.browser",
-    "com.brave.browser_beta",
-    "com.brave.browser_nightly",
-    "com.reddit.frontpage",
-    "com.zhiliaoapp.musically.go",
-    "com.pinterest",
-    "com.snapchat.android",
-    "com.vsco.cam",
-    "deezer.android.app",
-    "com.alightcreative.motion",
-    "com.adobe.lrmobile",
-    "com.camerasideas.instashot",
-    "com.bigwinepot.nwdn.international",
-    "com.nexstreaming.app.kinemasterfree",
 }
 
 

@@ -63,9 +63,13 @@ val geminiTaskHistoryPatch = bytecodePatch(
             val continuation = types.last()
             val continuationIndex = nativeCall.parameterTypes.indexOf(continuation)
             check(continuationIndex >= 0 && native.parameterTypes.size == 6)
-            val load = nativeCode.instructions.filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction>()
-                .single { it.opcode == Opcode.MOVE_OBJECT && it.registerB == nativeCode.registerCount - 1 }
-            check(load.registerA == dispatch.startRegister + continuationIndex)
+            val continuationRegister = dispatch.startRegister + continuationIndex
+            val copies = nativeCode.instructions.filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction>()
+                .count {
+                    it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+                        it.registerB == nativeCode.registerCount - 1 && it.registerA == continuationRegister
+                }
+            check(copies == 1) { "Task RPC continuation copy changed" }
             val bridge = ImmutableMethod(
                 adapterOwner, spec.value("goalsMethod"),
                 (native.parameterTypes.dropLast(1) + continuation).map {

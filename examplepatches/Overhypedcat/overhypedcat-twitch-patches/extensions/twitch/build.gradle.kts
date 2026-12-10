@@ -21,4 +21,6 @@ dependencies {
     // Tests load the IVS classes the wrapper implements; the real ones come from Twitch.
     testImplementation(project(":extensions:twitch:stub"))
     testImplementation("junit:junit:4.13.2")
+    // (the Interface script, run as React Native would: an ES5 engine is enough)
+    testImplementation("org.mozilla:rhino:1.7.15")
 }

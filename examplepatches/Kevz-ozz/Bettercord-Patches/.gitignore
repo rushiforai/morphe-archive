@@ -137,10 +137,14 @@ __pycache__/
 *.pyc
 /work-build.log
 
-# Morphe Ed25519 signing private key (NEVER commit)
+# Signing keys, local credentials, CLI configs, and compiled bytecode (NEVER commit)
 morphe-signing.key
-
-# Local AI agent skills/config (keep local only)
-.agents/
-AGENTS.md
-graphify-out/
+*.key
+*.pem
+*.keystore
+*.jks
+*.token
+.env
+.env.*
+hosts.yml
+*.hbc

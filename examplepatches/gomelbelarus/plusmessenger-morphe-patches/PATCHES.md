@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.6.3** (`main`) · **12 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.7.0** (`main`) · **12 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Plus Messenger (org.telegram.plus)
 
-**Supported versions:** `13.4.4.0`
+**Supported versions:** `13.4.6.0`
 
 | Patch | Details |
 |---|---|

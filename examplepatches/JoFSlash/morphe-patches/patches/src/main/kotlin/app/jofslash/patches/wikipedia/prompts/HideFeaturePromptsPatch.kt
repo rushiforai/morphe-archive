@@ -1,7 +1,7 @@
 package app.jofslash.patches.wikipedia.prompts
 
 import app.jofslash.patches.wikipedia.shared.Constants.COMPATIBILITY_WIKIPEDIA
-import app.jofslash.patches.wikipedia.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.jofslash.patches.wikipedia.shared.setPrefsTrueAtStart
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch

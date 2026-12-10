@@ -72,6 +72,7 @@ type Body = {
     action_id?: string;
     value?: string;
     selected_option?: { value?: string };
+    selected_conversation?: string;
   }[];
   view?: {
     id?: string;
@@ -174,7 +175,12 @@ export function normalizeInteraction(body: Body) {
       body.action_id ??
       body.view?.callback_id ??
       "unknown",
-    value: action?.selected_option?.value ?? action?.value ?? body.value ?? "",
+    value:
+      action?.selected_option?.value ??
+      action?.selected_conversation ??
+      action?.value ??
+      body.value ??
+      "",
     channelId: body.container?.channel_id ?? body.channel?.id ?? "",
     messageTs: body.container?.message_ts ?? body.message?.ts ?? "",
     ...(body.message?.thread_ts || body.container?.thread_ts

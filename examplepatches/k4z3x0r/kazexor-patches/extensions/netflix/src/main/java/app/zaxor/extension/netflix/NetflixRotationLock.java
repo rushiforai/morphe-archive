@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRotationLock.java
 package app.zaxor.extension.netflix;
 
@@ -10,6 +18,7 @@ import java.util.WeakHashMap;
  * Swaps sensor orientations to user orientations so Netflix respects Android's rotation lock,
  * while returning the original requested value on getRequestedOrientation() so the player keeps landscape.
  * Ported from semicoloncolonel/mobile-morphe-patches (GPL-3.0) with live toggle gating.
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  */
 @SuppressWarnings("unused")
 public final class NetflixRotationLock {

@@ -147,6 +147,11 @@ val themePatch = bytecodePatch(
         // read while Waze loads its skins, so a change needs a restart. Mixing it with a baked palette
         // would leave one slot decided at build time and the other at runtime - refuse it outright.
         val runtime = day == RUNTIME_CHOICE || night == RUNTIME_CHOICE
+        // The bytecode hook is installed for every build: the panel is the primary picker now, and a
+        // build that baked a theme only needs that theme as the fallback when the panel is untouched.
+        val dayBaked = if (day == RUNTIME_CHOICE) "Stock" else day
+        val nightBaked = if (night == RUNTIME_CHOICE) "Stock" else night
+        val hookDefaults = "$dayBaked|$nightBaked"
         if (runtime) {
             val other = if (day == RUNTIME_CHOICE) night else day
             if (other != "Stock" && other != RUNTIME_CHOICE) {
@@ -167,12 +172,6 @@ val themePatch = bytecodePatch(
         } else {
             THEMES[night] ?: throw PatchException("themePatch: unknown night theme '$night'")
         }
-        if (!runtime && dayWanted == null && nightWanted == null) {
-            throw PatchException(
-                "themePatch: both selectors are Stock - pick at least one theme, or disable the Theme row",
-            )
-        }
-
         // Palette pairs plus - when the theme's canvas clashes with the mode - the twelve-line
         // map-text swap, so labels stay readable on the themed background.
         val nightPairs = (nightWanted?.let { replacementPairs(it, STOCK_NIGHT, STOCK_NIGHT_EDITOR) } ?: emptyList()) +
@@ -221,65 +220,12 @@ val themePatch = bytecodePatch(
         // so the transform reuses all three: p1 frees up after the name guards, and p0 becomes
         // scratch once the original bytes are folded into a String (it is set to the new bytes
         // again before the method's own `return-object p0`).
-        val skinHookSmali = if (runtime) {
-            // One call: the hook reads the picked theme and rewrites the bytes itself.
-            listOf(
-                "invoke-static {p0, p1}, " +
-                    "$THEME_HOOK->apply([BLjava/lang/String;)[B",
-                "move-result-object p0",
-            ).joinToString("\n")
-        } else buildString {
-            appendLine("if-nez p0, :theme_done")
-            if (emitNight) {
-                val off = if (emitDay) ":theme_day" else ":theme_done"
-                appendLine("const-string v0, \".night.lua\"")
-                appendLine("invoke-virtual {p1, v0}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, $off")
-                appendLine("const-string v0, \"skin_values\"")
-                appendLine("invoke-virtual {p1, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, $off")
-                appendLine("const-string p1, \"UTF-8\"")
-                appendLine("new-instance v0, Ljava/lang/String;")
-                appendLine("invoke-direct {v0, p0, p1}, Ljava/lang/String;-><init>([BLjava/lang/String;)V")
-                for ((stock, wantedHex) in nightPairs) {
-                    appendLine("const-string p1, \"$stock\"")
-                    appendLine("const-string p0, \"$wantedHex\"")
-                    appendLine("invoke-virtual {v0, p1, p0}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;")
-                    appendLine("move-result-object v0")
-                }
-                appendLine("const-string p1, \"UTF-8\"")
-                appendLine("invoke-virtual {v0, p1}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B")
-                appendLine("move-result-object p0")
-                appendLine("goto :theme_done")
-            }
-            if (emitDay) {
-                if (emitNight) appendLine(":theme_day")
-                appendLine("const-string v0, \".day.lua\"")
-                appendLine("invoke-virtual {p1, v0}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :theme_done")
-                appendLine("const-string v0, \"skin_values\"")
-                appendLine("invoke-virtual {p1, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :theme_done")
-                appendLine("const-string p1, \"UTF-8\"")
-                appendLine("new-instance v0, Ljava/lang/String;")
-                appendLine("invoke-direct {v0, p0, p1}, Ljava/lang/String;-><init>([BLjava/lang/String;)V")
-                for ((stock, wantedHex) in dayPairs) {
-                    appendLine("const-string p1, \"$stock\"")
-                    appendLine("const-string p0, \"$wantedHex\"")
-                    appendLine("invoke-virtual {v0, p1, p0}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;")
-                    appendLine("move-result-object v0")
-                }
-                appendLine("const-string p1, \"UTF-8\"")
-                appendLine("invoke-virtual {v0, p1}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B")
-                appendLine("move-result-object p0")
-            }
-            appendLine(":theme_done")
-            appendLine("nop")
-        }
+        val skinHookSmali = listOf(
+            "const-string v0, \"$hookDefaults\"",
+            "invoke-static {p0, p1, v0}, " +
+                "$THEME_HOOK->apply([BLjava/lang/String;Ljava/lang/String;)[B",
+            "move-result-object p0",
+        ).joinToString("\n")
         method.addInstructionsWithLabels(returnIndex, skinHookSmali.trimEnd())
         println(
             "themePatch: loadSkinJNI hook installed - night $nightLabel, day $dayLabel",
@@ -298,74 +244,13 @@ val themePatch = bytecodePatch(
         val copierClassName = copier.definingClass
             ?: throw PatchException("themePatch: the matched extractor has no defining class")
         val helperName = "themePaletteHook"
-        val helperSmali = if (runtime) {
-            listOf(
-                "invoke-static {p0, p1, p2}, " +
-                    "$THEME_HOOK->applyEntry([BILjava/util/zip/ZipEntry;)I",
-                "move-result v0",
-                "return v0",
-            ).joinToString("\n")
-        } else buildString {
-            // The entry is passed in, not the name: the caller has no spare register to hold a
-            // String, and reading the name here keeps the injected call to three live operands.
-            appendLine("invoke-virtual {p2}, Ljava/util/zip/ZipEntry;->getName()Ljava/lang/String;")
-            appendLine("move-result-object p2")
-            if (emitNight) {
-                val off = if (emitDay) ":h_day" else ":h_skip"
-                appendLine("const-string v0, \".night.lua\"")
-                appendLine("invoke-virtual {p2, v0}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, $off")
-                appendLine("const-string v0, \"skin_values\"")
-                appendLine("invoke-virtual {p2, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, $off")
-                appendLine("const/4 v0, 0x0")
-                appendLine("new-instance v1, Ljava/lang/String;")
-                appendLine("invoke-direct {v1, p0, v0, p1}, Ljava/lang/String;-><init>([BII)V")
-                for ((stock, wantedHex) in nightPairs) {
-                    appendLine("const-string v2, \"$stock\"")
-                    appendLine("const-string v3, \"$wantedHex\"")
-                    appendLine("invoke-virtual {v1, v2, v3}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;")
-                    appendLine("move-result-object v1")
-                }
-                appendLine("invoke-virtual {v1}, Ljava/lang/String;->getBytes()[B")
-                appendLine("move-result-object v1")
-                appendLine("array-length v0, v1")
-                appendLine("const/4 v2, 0x0")
-                appendLine("invoke-static {v1, v2, p0, v2, v0}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V")
-                appendLine("return v0")
-            }
-            if (emitDay) {
-                if (emitNight) appendLine(":h_day")
-                appendLine("const-string v0, \".day.lua\"")
-                appendLine("invoke-virtual {p2, v0}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :h_skip")
-                appendLine("const-string v0, \"skin_values\"")
-                appendLine("invoke-virtual {p2, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z")
-                appendLine("move-result v0")
-                appendLine("if-eqz v0, :h_skip")
-                appendLine("const/4 v0, 0x0")
-                appendLine("new-instance v1, Ljava/lang/String;")
-                appendLine("invoke-direct {v1, p0, v0, p1}, Ljava/lang/String;-><init>([BII)V")
-                for ((stock, wantedHex) in dayPairs) {
-                    appendLine("const-string v2, \"$stock\"")
-                    appendLine("const-string v3, \"$wantedHex\"")
-                    appendLine("invoke-virtual {v1, v2, v3}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;")
-                    appendLine("move-result-object v1")
-                }
-                appendLine("invoke-virtual {v1}, Ljava/lang/String;->getBytes()[B")
-                appendLine("move-result-object v1")
-                appendLine("array-length v0, v1")
-                appendLine("const/4 v2, 0x0")
-                appendLine("invoke-static {v1, v2, p0, v2, v0}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V")
-                appendLine("return v0")
-            }
-            appendLine(":h_skip")
-            appendLine("move v0, p1")
-            appendLine("return v0")
-        }
+        val helperSmali = listOf(
+            "const-string v0, \"$hookDefaults\"",
+            "invoke-static {p0, p1, p2, v0}, " +
+                "$THEME_HOOK->applyEntry([BILjava/util/zip/ZipEntry;Ljava/lang/String;)I",
+            "move-result v0",
+            "return v0",
+        ).joinToString("\n")
 
         // The helper is a new `private static int themePaletteHook(byte[] buf, int len, String name)`
         // on the resolved extractor class: it rewrites the palette inside `buf[0..len)` and returns

@@ -118,7 +118,7 @@ public final class RamblerIssueFixesV403Test {
                 return new RamblerAutoUpdater.HttpResult(
                         302,
                         "",
-                        "https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.11.0",
+                        "https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.13.0",
                         "",
                         "",
                         "");
@@ -127,16 +127,16 @@ public final class RamblerIssueFixesV403Test {
             @Override
             public String fetchText(String url, String accept) {
                 assertEquals(
-                        "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.11.0/SHA256SUMS.txt",
+                        "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.13.0/SHA256SUMS.txt",
                         url);
-                return SAMPLE_SHA_MPP + "  patches-40.11.0.mpp\n"
-                        + SAMPLE_SHA_APK + "  RamblerBangla-v40.11.0-gboard-18.5.4-arm64-v8a.apk\n";
+                return SAMPLE_SHA_MPP + "  patches-40.13.0.mpp\n"
+                        + SAMPLE_SHA_APK + "  RamblerBangla-v40.13.0-gboard-18.5.4-arm64-v8a.apk\n";
             }
 
             @Override
             public long fetchContentLength(String url) {
                 assertEquals(
-                        "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.11.0/RamblerBangla-v40.11.0-gboard-18.5.4-arm64-v8a.apk",
+                        "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.13.0/RamblerBangla-v40.13.0-gboard-18.5.4-arm64-v8a.apk",
                         url);
                 return 92_345_678L;
             }
@@ -145,13 +145,13 @@ public final class RamblerIssueFixesV403Test {
         RamblerAutoUpdater.ReleaseInfo first =
                 RamblerAutoUpdater.fetchLatestReleaseInfo(app, nowMs);
         assertNotNull(first);
-        assertEquals("v40.11.0", first.tagName);
-        assertEquals("40.11.0", first.version);
-        assertEquals("RamblerBangla-v40.11.0-gboard-18.5.4-arm64-v8a.apk", first.apkName);
+        assertEquals("v40.13.0", first.tagName);
+        assertEquals("40.13.0", first.version);
+        assertEquals("RamblerBangla-v40.13.0-gboard-18.5.4-arm64-v8a.apk", first.apkName);
         assertTrue(first.hasDirectApk());
         assertEquals(92_345_678L, first.apkSizeBytes);
         assertEquals(
-                "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.11.0/SHA256SUMS.txt",
+                "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.13.0/SHA256SUMS.txt",
                 first.sha256SumsUrl);
         assertEquals(1, apiCalls.get());
         assertEquals(1, redirectCalls.get());
@@ -160,7 +160,7 @@ public final class RamblerIssueFixesV403Test {
         RamblerAutoUpdater.ReleaseInfo second =
                 RamblerAutoUpdater.fetchLatestReleaseInfo(app, nowMs + 120_000L);
         assertNotNull(second);
-        assertEquals("v40.11.0", second.tagName);
+        assertEquals("v40.13.0", second.tagName);
         assertEquals("Should skip rate-limited API during cooldown", 1, apiCalls.get());
         assertEquals(2, redirectCalls.get());
     }

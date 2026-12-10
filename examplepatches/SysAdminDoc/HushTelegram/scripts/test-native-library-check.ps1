@@ -22,7 +22,7 @@ if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Java = Resolve-Java -Explicit $Java
 if (-not $FixtureDir) { $FixtureDir = $env:HUSHTELEGRAM_FIXTURE_DIR }
 if (-not $FixtureDir) { $FixtureDir = Join-Path $Root 'fixtures' }
-$fixtures = @('telegram-web-13.4.4-74079.apk', 'telegram-play-13.4.4-74071.apk') |
+$fixtures = @('telegram-web-13.4.6-74219.apk', 'telegram-play-13.4.6-74211.apk') |
     ForEach-Object { Join-Path $FixtureDir $_ }
 foreach ($fixturePath in $fixtures) {
     if (-not (Test-Path -LiteralPath $fixturePath -PathType Leaf)) { throw "Missing read-only native fixture: $fixturePath" }
@@ -396,9 +396,10 @@ try {
     # 13.2.2 added libtwidget, the engine behind its isolated :widgets process; its x86_64 RELRO ends mid-page.
     # 13.4.4 keeps the same sixteen libraries, but its libtwidget roughly doubled and both 64-bit copies
     # now end their RELRO mid-page (13.3.1's x86_64 copy ended on a boundary), so six of eight do.
+    # 13.4.6 reads the same on both builds.
     $pinned = @{
-        'telegram-web-13.4.4-74079' = @{ Entries = 16; Aligned16Kb = 8; Relros64 = 8; MidPage = 6 }
-        'telegram-play-13.4.4-74071' = @{ Entries = 16; Aligned16Kb = 8; Relros64 = 8; MidPage = 6 }
+        'telegram-web-13.4.6-74219' = @{ Entries = 16; Aligned16Kb = 8; Relros64 = 8; MidPage = 6 }
+        'telegram-play-13.4.6-74211' = @{ Entries = 16; Aligned16Kb = 8; Relros64 = 8; MidPage = 6 }
     }
     foreach ($fixturePath in $fixtures) {
         $before = (Get-FileHash -LiteralPath $fixturePath -Algorithm SHA256).Hash

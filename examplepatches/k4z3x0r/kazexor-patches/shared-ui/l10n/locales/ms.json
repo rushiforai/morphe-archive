@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mod Pemulihan Selamat",
   "support_safe_recovery_desc": "Jeda tampalan pilihan dan pulihkan tetapan selamat",
   "support_troubleshooting": "Panduan Penyelesaian Masalah",
-  "support_troubleshooting_desc": "Senarai semak permulaan, klon, tema dan tanpa root"
+  "support_troubleshooting_desc": "Senarai semak permulaan, klon, tema dan tanpa root",
+  "banner_style_title": "Pembentangan Sepanduk Tampal",
+  "banner_style_glass": "Kaca Aurora",
+  "banner_style_compact": "Pil Padat",
+  "banner_style_minimal": "Garisan Minimum",
+  "banner_glow_title": "Tampalan Banner Aurora Glow",
+  "banner_glow_desc": "Cahaya ambien animasi lembut di belakang sepanduk wira Tetapan Tampalan",
+  "lang_quick_switch": "Bahasa Utama (1-Ketik)",
+  "lang_browse_all": "Semak imbas Semua Bahasa",
+  "lang_browse_all_desc": "%1$d bahasa yang berbeza • %2$d varian serantau • 100% di luar talian",
+  "lang_collapse_all": "Sembunyikan Senarai Bahasa Penuh",
+  "lang_recommended": "Disyorkan",
+  "lang_offline_badge": "100% Luar Talian"
 }

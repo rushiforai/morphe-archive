@@ -37,7 +37,7 @@ final class CrashReportDelivery {
     private static final String CHOICE = "consent_at";
     private static final String SENT = "sent_signatures";
     private static final int MAX_SENT = 128;
-    private static final String EXPLANATION = "クラッシュ・ANRの発生時刻、アプリとOSのバージョン、機種、処理スレッド名、エラーとスタックトレースを、Haiagaruの管理者が管理するGoogleスプレッドシートに送信します。エラーやトレースに端末の状態や利用中の情報が含まれる場合があります。受理されたログの端末コピーは削除し、同じ内容を繰り返し送信しません。";
+    private static final String EXPLANATION = "クラッシュ・ANRの発生時刻、アプリとOSのバージョン、機種、処理スレッド名、エラーとスタックトレース（ANR前後のメインスレッドの停止を検出した際の記録を含む）を、Haiagaruの管理者が管理するGoogleスプレッドシートに送信します。エラーやトレースに端末の状態や利用中の情報が含まれる場合があります。受理されたログの端末コピーは削除し、同じ内容を繰り返し送信しません。";
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("haiagaru_crash_reporting", Context.MODE_PRIVATE);

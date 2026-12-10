@@ -1,10 +1,24 @@
 # Changelog
 
-## [1.18.9](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.8...v1.18.9) (2026-12-09)
+## [1.23.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.23.0...v1.23.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
 
-* **grow-castle:** remove non-working Free Auto Battle toggle from OverlayMenu ([162f855](https://github.com/REP-Julian/Morphe-Patches/commit/162f855201376c48f6c9f100d9ad6962899f666f))
+* **xp-hero:** port all asset hashes, SHA-256 checks, and ARM64 IL2CPP offsets to v29.0.0 ([a5bf5f9](https://github.com/REP-Julian/Morphe-Patches/commit/a5bf5f9c4f2aba4fb0373aa522e005d031514aa7))
+
+## [1.23.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.22.1...v1.23.0) (2026-12-10)
+
+### ✨ New Features
+
+* **xp-hero:** add XP Hero v29.0.0 patches under app.morphe.patches.xphero ([df2e50d](https://github.com/REP-Julian/Morphe-Patches/commit/df2e50d66009e515da3a01373d9b6524229b2a0e))
+
+## [1.22.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.22.0...v1.22.1) (2026-12-10)
+
+### 📦 Changes
+
+* remove lopikss/patches (XP Hero) from repository ([4774cd9](https://github.com/REP-Julian/Morphe-Patches/commit/4774cd9b47605292eefe405c210001819b6cd45b))
+
+## [1.21.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.21.1...v1.21.2) (2026-12-10)
 
 ## [1.18.8](https://github.com/REP-Julian/Morphe-Patches/compare/v1.18.7...v1.18.8) (2026-12-09)
 

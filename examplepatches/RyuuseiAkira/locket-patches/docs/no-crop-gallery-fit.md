@@ -7,7 +7,7 @@ Keeps full portrait (`9:16` / `3:4`) and landscape (`16:9` / `4:3`) gallery phot
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`expo-image-manipulator` / Nitro photo pipeline -> `LocketPhotoProcessor`; `VideoTransformer.cropVideo` / Media3 `Presentation` -> `LocketVideoHelper`)
 
 ## Options
@@ -27,7 +27,7 @@ Keeps full portrait (`9:16` / `3:4`) and landscape (`16:9` / `4:3`) gallery phot
    - Hooks `VideoTransformer.cropVideo` right before Media3's `Presentation.createForWidthAndHeight(w, h, layout)` call and passes the layout argument through `LocketVideoHelper.resolveVideoLayout(I)I`.
    - When **No-Crop photos & videos** and **No-Crop videos** are enabled, switches the layout to `LAYOUT_SCALE_TO_FIT (0)` so tall/wide videos fit uncropped inside a `1:1` square with full audio preserved.
 3. **Live toggle:**
-   - Starts **OFF** in **Locket Patches → CAMERA & MEDIA** (all sub-options are pre-configurable while OFF). Toggle photo/video No-Crop or switch frame styles live at any time without restarting Locket.
+   - Starts **OFF** in **Akira Patches → CAMERA & MEDIA** (all sub-options are pre-configurable while OFF). Toggle photo/video No-Crop or switch frame styles live at any time without restarting Locket.
 
 ## Attribution
 

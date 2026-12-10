@@ -190,5 +190,17 @@
   "support_safe_recovery": "Modalità ta' rkupru sikur",
   "support_safe_recovery_desc": "Waqqaf garżi mhux obbligatorji u rrestawra valuri sikuri fil-ftuħ li jmiss",
   "support_troubleshooting": "Gwida għas-soluzzjoni tal-problemi",
-  "support_troubleshooting_desc": "Lista ta' verifika għal ftuħ, installazzjoni ta' klonu, temi u mingħajr root"
+  "support_troubleshooting_desc": "Lista ta' verifika għal ftuħ, installazzjoni ta' klonu, temi u mingħajr root",
+  "banner_style_title": "Preżentazzjoni tal-Banner tal-Garża",
+  "banner_style_glass": "Ħġieġ Aurora",
+  "banner_style_compact": "Pillola kompatta",
+  "banner_style_minimal": "Linja Minima",
+  "banner_glow_title": "Garża Banner Aurora Glow",
+  "banner_glow_desc": "Tiddix ambjentali artab animat wara l-banner tal-eroj tal-Patch Settings",
+  "lang_quick_switch": "Lingwi Primarji (1-Tap)",
+  "lang_browse_all": "Fittex il-Lingwi Kollha",
+  "lang_browse_all_desc": "%1$d lingwi distinti • %2$d varjanti reġjonali • 100% offline",
+  "lang_collapse_all": "Aħbi Lista Sħiħa tal-Lingwi",
+  "lang_recommended": "Rakkomandat",
+  "lang_offline_badge": "100% Offline"
 }

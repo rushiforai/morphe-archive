@@ -20,16 +20,17 @@ final class Sections {
     }
 
     private static final Sections[] PLAYBACK = {
-            new Sections("画質と遅延", "Quality and delay", Features.PLAYBACK_DEFAULT_QUALITY,
-                    Features.PLAYBACK_NORMAL_LATENCY, Features.PLAYBACK_KEEP_LATENCY, Features.PLAYBACK_LATENCY,
+            new Sections("画質と遅延", "Quality and delay", Features.PLAYBACK_DEFAULT_QUALITY, Features.PLAYBACK_AUDIO_ONLY,
+                    Features.PLAYBACK_NORMAL_LATENCY, Features.PLAYBACK_KEEP_LATENCY, Features.PLAYBACK_LATENCY, Features.PLAYBACK_WEAK_NETWORK,
                     Features.PLAYBACK_NATIVE_PLAYER),
             new Sections("再生", "Playback", Features.PLAYBACK_BACKGROUND_AUDIO, Features.PLAYBACK_RELOAD, Features.PLAYBACK_SPEED,
-                    Features.PLAYBACK_SLEEP_TIMER, Features.PLAYBACK_RAIDS),
+                    Features.PLAYBACK_SLEEP_TIMER, Features.PLAYBACK_EVEN_SOUND, Features.PLAYBACK_CHANNEL_MEMORY, Features.PLAYBACK_RAIDS,
+                    Features.PLAYBACK_FEED_AUTOPLAY),
             new Sections("画面と操作", "Screen and controls", Features.PLAYBACK_HIDE_BUTTONS, Features.PLAYBACK_VIDEO_STATS,
                     Features.PLAYBACK_MUTE_LOCK, Features.PLAYBACK_GESTURES, Features.PLAYBACK_LANDSCAPE,
-                    Features.PLAYBACK_FILL_SCREEN),
-            new Sections("動画とクリップ", "Videos and clips", Features.PLAYBACK_NEXT_VIDEO,
-                    Features.PLAYBACK_VOD_CHAPTERS, Features.PLAYBACK_CLIP_DOWNLOAD),
+                    Features.PLAYBACK_FILL_SCREEN, Features.PLAYBACK_BACK_CLOSES_PLAYER, Features.PLAYBACK_STREAM_RHYTHM),
+            new Sections("動画とクリップ", "Videos and clips", Features.PLAYBACK_NEXT_VIDEO, Features.PLAYBACK_KEEP_PLACE,
+                    Features.PLAYBACK_SKIP_MUTED, Features.PLAYBACK_VOD_CHAPTERS, Features.PLAYBACK_HIDE_LENGTH, Features.PLAYBACK_CLIP_DOWNLOAD),
     };
 
     private static final Sections[] CHAT = {

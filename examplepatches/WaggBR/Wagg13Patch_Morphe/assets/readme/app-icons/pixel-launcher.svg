@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Pixel Launcher icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#66BB6A"/><stop offset="1" stop-color="#1B5E20"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<circle cx="23" cy="23" r="6" fill="white"/><circle cx="36" cy="23" r="6" fill="white" opacity=".85"/><circle cx="49" cy="23" r="6" fill="white" opacity=".7"/><circle cx="23" cy="36" r="6" fill="white" opacity=".85"/><circle cx="36" cy="36" r="6" fill="white"/><circle cx="49" cy="36" r="6" fill="white" opacity=".85"/><circle cx="23" cy="49" r="6" fill="white" opacity=".7"/><circle cx="36" cy="49" r="6" fill="white" opacity=".85"/><circle cx="49" cy="49" r="6" fill="white"/>
+</svg>

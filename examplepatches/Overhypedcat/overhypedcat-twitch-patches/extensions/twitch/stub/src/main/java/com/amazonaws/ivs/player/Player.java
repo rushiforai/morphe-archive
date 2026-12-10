@@ -15,6 +15,8 @@ public interface Player {
 
     boolean isMuted();
 
+    void setMuted(boolean muted);
+
     void pause();
 
     void play();

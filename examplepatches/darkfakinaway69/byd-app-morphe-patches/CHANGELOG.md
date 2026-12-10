@@ -1,5 +1,90 @@
 # Changelog
 
+## 1.14.4
+
+- **Now playing card**: going between small and large (and opening / closing), the song's picture follows the card's
+  shape smoothly instead of jumping at the end.
+- **Now playing card**: on the side of Maps' controls, the large card turns small when there isn't room for it there
+  (say navigation starts), instead of jumping to the other side, and turns large again when there is room. Your
+  chosen style doesn't change.
+- **Now playing card**: the large card is never shorter than what it shows (title, artist, progress line, controls
+  and two lines of lyrics, at the screen's text size), so nothing on it is cut off, also on low-density screens;
+  where there isn't that much room, the small card shows. Its height is measured only from Maps' navigation card
+  down to the card under it, so an open Maps panel (Settings) no longer changes it.
+
+## 1.14.3
+
+- **Assistant button**: Maps shows its real Gemini button (Maps' own Gemini logo and listening animation) instead of
+  the old mic: Maps' check for Google's Gemini says yes while the BYD Destroyer Assistant is installed. The Gemini
+  star painted over the mic in 1.14.2 is gone. The button still opens the BYD Destroyer Assistant.
+
+## 1.14.2
+
+- **Now playing card**: a little narrower (400 dp at most). The large card is as tall as the space between Maps'
+  navigation card and trip card, less 24 dp above and below (measured while navigating, then kept).
+- **Now playing card**: drag it sideways to put it on the side of Maps' controls; there it stays between Maps'
+  navigation card and trip card without covering them, 24 dp from each. Drag it back the same way.
+- **Now playing card**: the map centre counts all of Maps' panels on the screen, the trip card too, and no longer
+  falls back to "beside the card only", which put the car under Maps' navigation cards.
+- **Assistant button**: Maps' assistant button shows Gemini's star in place of the mic.
+
+## 1.14.1
+
+- **Now playing card**: the **Driving side** setting is gone. The card now finds its side by itself: away from
+  Maps' own controls (the navigation card, the search box and the round map buttons), measured where they are on the
+  screen, so it never sits on top of them. When none is shown, it keeps the side it found last.
+
+## 1.14.0
+
+- **Now playing card**: the **Map centre** setting is back (Settings → Now playing card → Map centre). While the card
+  is open, Maps centres the map in the widest part nothing covers: navigating, between the card and Maps' navigation
+  card; otherwise, between the card and the other edge of the screen. It measures where the cards really are, so a
+  wrong driving side setting can't put the centre under them.
+- **Now playing card**: while navigating, the card keeps to the side away from Maps' navigation card, even when the
+  driving side is set wrong, so the two never overlap.
+
+## 1.13.3
+
+- **Now playing card**: removed the Map centre setting. Moving the map centre beside the card made the road lean
+  sideways in Maps' 3D (tilted) view. Maps centres the map in the middle of the screen again, as before 1.13.0.
+
+## 1.13.2
+
+- **Now playing card**: Map centre also keeps clear of Maps' navigation card and Re-center button on the other side
+  of the map. With the centre moved away from the card, they could cover the car's position instead; now, while the
+  card is open, Maps centres the map between the card and those panels.
+
+## 1.13.1
+
+- **Now playing card**: the Patch log (tag MapsNowPlaying) now also shows each time Maps works out the map's free
+  area ("map centre: safe area ..."), and whether the open card's side was left out ("narrowed"), to find why the
+  map centre doesn't move beside the card.
+
+## 1.13.0
+
+- **Assistant button**: Maps' own assistant (Gemini) button now opens the BYD Destroyer Assistant, instead of a
+  separate button. Maps shows it while that app is installed. The round button from earlier versions is now the
+  **Extra floating button** option (off by default).
+- **Now playing card**: Maps' **Settings → Now playing card → Map centre**. Beside the card (the default): while the
+  card is open, Maps centres the map, and the car when navigating, in the part of the map the card doesn't cover.
+  Maps' own: the middle of the screen, as before.
+- **USB drives** (Files by Google): fixed: a mounted USB drive still didn't show. Files also wanted the drive in
+  Android's USB device list, with a product name, which head units often don't give it (the drive sits behind the
+  car's USB hub). While a USB drive is mounted, Files now shows it under its own name.
+
+## 1.12.3
+
+- **Now playing card**: Maps' **Settings → Now playing card → Driving side**. Left-hand drive (the default) keeps
+  the card at the right of the map; right-hand drive puts it at the left.
+
+## 1.12.2
+
+- **Now playing card**: new open / close and small / large animation, a Material 3 Expressive container transform.
+  The card's shape (outline, corners and shadow) springs smoothly from one shape to the other without the card
+  being laid out again on every frame, and the old contents fade out before the new ones fade in.
+- **Now playing card**: closed, it is the same circle as Maps' settings and speaker buttons (size, colour by day and
+  by night, shadow), with YouTube Music's icon inside.
+
 ## 1.12.1
 
 - **Assistant button**: twice as far above the zoom buttons (twice the space between Maps' settings and speaker

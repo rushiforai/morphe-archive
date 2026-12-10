@@ -58,6 +58,7 @@ public class JSONObject {
     public JSONArray optJSONArray(String key) { throw new AssertionError(); }
     public String optString(String key) { throw new AssertionError(); }
     public String optString(String key, String fallback) { throw new AssertionError(); }
+    public java.util.Iterator<String> keys() { throw new AssertionError(); }
 }
 """,
     "org/json/JSONArray.java": """
@@ -65,10 +66,41 @@ package org.json;
 public class JSONArray {
     public JSONArray() {}
     public JSONArray(String source) throws JSONException { throw new AssertionError(); }
+    public JSONArray(java.util.Collection<?> values) { throw new AssertionError(); }
     public int length() { throw new AssertionError(); }
     public JSONArray put(Object value) { throw new AssertionError(); }
     public Object get(int index) throws JSONException { throw new AssertionError(); }
     public JSONObject optJSONObject(int index) { throw new AssertionError(); }
+    public Object opt(int index) { throw new AssertionError(); }
+}
+""",
+    "android/content/Context.java": """
+package android.content;
+public abstract class Context {}
+""",
+    "android/view/View.java": """
+package android.view;
+public class View {
+    public android.content.Context getContext() { throw new AssertionError(); }
+}
+""",
+    "app/morphe/extension/syncforreddit/settings/SyncUpSettings.java": """
+package app.morphe.extension.syncforreddit.settings;
+public class SyncUpSettings {
+    /** What a test has set, standing in for the reader's settings. */
+    public static final java.util.Map<String, Boolean> SET = new java.util.HashMap<>();
+    public static boolean flag(String key, boolean fallback) {
+        Boolean set = SET.get(key);
+        return set == null ? fallback : set;
+    }
+}
+""",
+    "y7/b.java": """
+package y7;
+public class b {
+    public static boolean b(android.content.Context context, String url) {
+        throw new AssertionError();
+    }
 }
 """,
     "android/util/Base64.java": """
@@ -85,12 +117,22 @@ public class Base64 {
     "okhttp3/OkHttpClient.java": """
 package okhttp3;
 public class OkHttpClient {
+    public Call newCall(Request request) { throw new AssertionError(); }
     public static class Builder {
         public Builder sslSocketFactory(javax.net.ssl.SSLSocketFactory factory,
                                         javax.net.ssl.X509TrustManager trusting) {
             return this;
         }
+        public Builder connectTimeout(long time, java.util.concurrent.TimeUnit unit) { return this; }
+        public Builder readTimeout(long time, java.util.concurrent.TimeUnit unit) { return this; }
+        public OkHttpClient build() { throw new AssertionError(); }
     }
+}
+""",
+    "okhttp3/Call.java": """
+package okhttp3;
+public interface Call {
+    Response execute() throws java.io.IOException;
 }
 """,
     "okhttp3/Interceptor.java": """
@@ -122,6 +164,8 @@ public final class HttpUrl {
 package okhttp3;
 public final class MediaType {
     public static MediaType get(String type) { throw new AssertionError(); }
+    public String type() { throw new AssertionError(); }
+    public String subtype() { throw new AssertionError(); }
 }
 """,
     "okhttp3/Protocol.java": """
@@ -150,11 +194,12 @@ package okhttp3;
 public abstract class ResponseBody {
     public static ResponseBody create(String content, MediaType type) { throw new AssertionError(); }
     public String string() throws java.io.IOException { throw new AssertionError(); }
+    public MediaType contentType() { throw new AssertionError(); }
 }
 """,
     "okhttp3/Response.java": """
 package okhttp3;
-public final class Response {
+public final class Response implements java.io.Closeable {
     public boolean isSuccessful() { throw new AssertionError(); }
     public int code() { throw new AssertionError(); }
     public ResponseBody body() { throw new AssertionError(); }
@@ -199,10 +244,30 @@ def main():
         sync / "app/morphe/extension/syncforreddit/http/imgur/ImgurIds.java",
         sync / "app/morphe/extension/syncforreddit/redirects/imgur/ImgurRoutes.java",
         sync / "app/morphe/extension/syncforreddit/redirects/ClientCertificate.java",
+        sync / "app/morphe/extension/syncforreddit/http/instagram/InstagramReasons.java",
+        sync / "app/morphe/extension/syncforreddit/http/instagram/InstagramCaptions.java",
+        sync / "app/morphe/extension/syncforreddit/http/x/XStatus.java",
+        sync / "app/morphe/extension/syncforreddit/http/posts/TappableLinksPatch.java",
+        sync / "app/morphe/extension/syncforreddit/http/posts/SuperscriptBracketsPatch.java",
+        sync / "app/morphe/extension/syncforreddit/settings/S3Signer.java",
+        sync / "app/morphe/extension/syncforreddit/settings/S3Crypt.java",
+        sync / "app/morphe/extension/syncforreddit/help/HelpDocument.java",
+        sync / "app/morphe/extension/syncforreddit/ui/feedback/record/Scrub.java",
+        sync / "app/morphe/extension/syncforreddit/ui/feedback/record/ReportSettings.java",
+        sync / "app/morphe/extension/syncforreddit/ui/search/SearchLinks.java",
         tests / "RequestParsingTest.java",
         tests / "ImgurIdsTest.java",
         tests / "ImgurRoutesTest.java",
         tests / "ClientCertificateTest.java",
+        tests / "instagram/InstagramReasonsTest.java",
+        tests / "instagram/InstagramCaptionsTest.java",
+        tests / "x/XStatusTest.java",
+        tests / "posts/TappableLinksTest.java",
+        tests / "posts/SuperscriptBracketsTest.java",
+        tests / "S3BackupTest.java",
+        tests / "HelpDocumentTest.java",
+        tests / "ReportScrubTest.java",
+        tests / "SearchLinksTest.java",
     ]
     for source in sources:
         if not source.is_file():
@@ -219,8 +284,15 @@ def main():
             sources.append(path)
         subprocess.run([tool("javac"), "--release", "11", "-nowarn",
                         "-d", str(classes), *map(str, sources)], check=True)
+        subprocess.run([tool("java"), "-cp", str(classes),
+                        "app.morphe.extension.syncforreddit.http.HelpDocumentTest",
+                        str(project / "docs/help")], check=True)
         for name in ("RequestParsingTest", "ImgurIdsTest", "ImgurRoutesTest",
-                     "ClientCertificateTest"):
+                     "ClientCertificateTest", "instagram.InstagramReasonsTest",
+                     "instagram.InstagramCaptionsTest",
+                     "x.XStatusTest", "posts.TappableLinksTest",
+                     "posts.SuperscriptBracketsTest", "S3BackupTest", "ReportScrubTest",
+                     "SearchLinksTest"):
             subprocess.run([tool("java"), "-cp", str(classes),
                             "app.morphe.extension.syncforreddit.http." + name], check=True)
 

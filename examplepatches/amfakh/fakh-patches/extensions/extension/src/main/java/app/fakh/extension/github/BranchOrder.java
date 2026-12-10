@@ -52,7 +52,7 @@ public final class BranchOrder {
     static final String RECENT_FEATURE = "fakh_recent_branches";
     private static final String RECENT_COUNT = "fakh_recent_branches_count";
     // In the order they are listed.
-    private static final List<String> PINNED = Arrays.asList("develop", "main", "master", "staging");
+    static final List<String> PINNED = Arrays.asList("develop", "main", "master", "staging");
 
     // Per "owner/repository", the branches that go on top.
     private static final Map<String, Top> TOPS = new ConcurrentHashMap<>();
@@ -155,9 +155,10 @@ public final class BranchOrder {
             TOPS.clear();
             settings = pinned + " " + recent;
         }
-        if (!pinned && recent == 0) return;
         String repository = owner + "/" + name;
         OPEN.put(list, new Open(picker, repository));
+        BranchDelete.opened(picker, owner, name);
+        if (!pinned && recent == 0) return;
         String token = NativeAssetDownload.token(Uri.parse(API));
         if (token == null) return;
         WeakReference<Picker> open = new WeakReference<>(picker);
@@ -187,8 +188,28 @@ public final class BranchOrder {
         Open open = OPEN.get(list);
         if (open == null || branches == null || branches.isEmpty()) return branches;
         Picker picker = open.picker.get();
+        if (picker == null) return branches;
+        List<?> arranged = arrangeTop(open, picker, withoutDeleted(open.repository, branches));
+        if (!BranchDelete.redraw()) return arranged;
+        // The app compares lists by what they hold, so a copy that equals only itself is published again.
+        Arranged copy = new Arranged();
+        copy.addAll(arranged);
+        return copy;
+    }
+
+    /** The branches, less the ones deleted from the picker, which the app's cached list still holds. */
+    private static List<?> withoutDeleted(String repository, List<?> branches) {
+        List<Object> kept = new ArrayList<>(branches.size());
+        for (Object branch : branches) {
+            if (!BranchDelete.gone(repository, ((Branch) branch).fakhName())) kept.add(branch);
+        }
+        return kept.size() == branches.size() ? branches : kept;
+    }
+
+    /** The branches with the top ones first, or the given list when there is nothing to arrange. */
+    private static List<?> arrangeTop(Open open, Picker picker, List<?> branches) {
         Top top = TOPS.get(open.repository);
-        if (picker == null || top == null || !picker.fakhQuery().isEmpty()) return branches;
+        if (top == null || !picker.fakhQuery().isEmpty()) return branches;
         Branch first = (Branch) branches.get(0);
         // A GitHub Enterprise repository may share its name with one on github.com.
         if (!top.repositoryId.equals(first.fakhRepositoryId())) return branches;
@@ -199,6 +220,7 @@ public final class BranchOrder {
         }
         Arranged arranged = new Arranged();
         for (Entry entry : top.entries) {
+            if (BranchDelete.gone(open.repository, entry.name)) continue;
             Object listed = byName.remove(entry.name);
             arranged.add(listed != null ? listed : first.fakhCopy(entry.id, entry.oid, entry.name));
         }
@@ -260,6 +282,8 @@ public final class BranchOrder {
 
     /** What a top branch's row says: how long ago it was pushed to, or that it is pinned. Null for other branches. */
     private static String note(Branch branch) {
+        String mark = BranchDelete.mark(branch.fakhName());
+        if (mark != null) return mark;
         for (Top top : TOPS.values()) {
             if (!top.repositoryId.equals(branch.fakhRepositoryId())) continue;
             for (Entry entry : top.entries) {
@@ -336,7 +360,7 @@ public final class BranchOrder {
     }
 
     /** The body of a successful answer, or null. A request with a body is a POST. */
-    private static String request(String url, String token, String body) throws IOException {
+    static String request(String url, String token, String body) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setConnectTimeout(TIMEOUT_MS);
         connection.setReadTimeout(TIMEOUT_MS);

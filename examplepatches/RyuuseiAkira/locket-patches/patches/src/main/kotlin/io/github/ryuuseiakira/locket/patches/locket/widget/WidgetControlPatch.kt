@@ -107,7 +107,7 @@ val widgetControlPatch = patch(
         title = "Stealth widget open",
         description = "Open directly to the camera when tapping the home-screen widget without auto-launching Catch Up or logging opened_from_widget analytics (live toggleable in settings).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.WIDGET_CONTROL)

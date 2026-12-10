@@ -1,3 +1,18 @@
+## [0.1.20](https://github.com/fyfixCOM/fifix/compare/v0.1.19...v0.1.20) (2026-12-09)
+
+### ✨ New Features
+
+* **Discord - Share media as file (`shareMediaAsFile`):** Added a Voice & Media switch so the full-screen media viewer's Share action sends the media file itself instead of only a CDN link ([#15](https://github.com/fyfixCOM/fifix/pull/15))
+* **Discord - Send original quality (`originalQuality`):** Added a Sending switch to upload JPEG, PNG, GIF, and WebP photos byte for byte, convert HEIC at quality 0.95, and skip video transcoding under your upload limit while still compressing oversized uploads to fit ([#16](https://github.com/fyfixCOM/fifix/pull/16))
+
+### 🐛 Bug Fixes
+
+* **Discord - Save attachments & Browse server emojis (`saveMediaAssets`):** Fixed downloads ending in "Saved link to clipboard" or failing silently on multi-attachment saves in Discord 355.10 by passing `0` instead of a file name string to `downloadMediaAsset` ([#14](https://github.com/fyfixCOM/fifix/pull/14))
+
+### 🔧 Improvements
+
+* **Discord - Build & verification tooling:** Fixed `port_check.py` `selectModules` parity scanning, updated `hermes_vm.sh` ICU download to Launchpad with SHA verification, fixed Windows classpath handling in `verify_apk.sh`, refreshed `module-map.md`, and fixed `/*__FEATURES__*/{}` in boot and benchmark scripts ([#17](https://github.com/fyfixCOM/fifix/pull/17))
+
 ## [0.1.19](https://github.com/fyfixCOM/fifix/compare/v0.1.17...v0.1.19) (2026-12-08)
 
 ### ✨ New Features

@@ -67,11 +67,9 @@ import app.zaxor.patches.netflix.playback.sceneBookmarksPatch
 import app.zaxor.patches.netflix.playback.skipStillWatchingPatch
 import app.zaxor.patches.netflix.playback.unlockCodecsAndHdrPatch
 import app.zaxor.patches.netflix.playback.volumeKeySeekPatch
-import app.zaxor.patches.netflix.privacy.allowScreenshotsPatch
 import app.zaxor.patches.netflix.privacy.blockPromoNotificationsPatch
 import app.zaxor.patches.netflix.privacy.blockTelemetryPatch
 import app.zaxor.patches.netflix.privacy.bypassForcedUpdatePatch
-import app.zaxor.patches.netflix.privacy.bypassSslPinningPatch
 import app.zaxor.patches.netflix.privacy.hideDeviceIdentifiersPatch
 import app.zaxor.patches.netflix.privacy.netflixAppLockPatch
 import app.zaxor.patches.netflix.privacy.networkProxyPatch
@@ -118,8 +116,6 @@ class NetflixExtensionSyncTest {
         blockTelemetryPatch,
         hideDeviceIdentifiersPatch,
         bypassForcedUpdatePatch,
-        bypassSslPinningPatch,
-        allowScreenshotsPatch,
         autoSelectProfilePatch,
         customSubtitleStylePatch,
         expandedPlaybackSpeedPatch,
@@ -178,8 +174,8 @@ class NetflixExtensionSyncTest {
     }
 
     @Test
-    fun `all 76 Netflix patches have unique names and target com_netflix_mediaclient`() {
-        assertEquals(76, allPatches.size)
+    fun `all 74 Netflix patches have unique names and target com_netflix_mediaclient`() {
+        assertEquals(74, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)
@@ -216,12 +212,10 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.BLOCK_TELEMETRY,
             NetflixFeatureId.HIDE_DEVICE_IDS,
             NetflixFeatureId.BYPASS_FORCED_UPDATE,
-            NetflixFeatureId.BYPASS_SSL_PINNING,
             NetflixFeatureId.UNLOCK_CODECS_HDR,
             NetflixFeatureId.DECLUTTER_HOME_FEED,
             NetflixFeatureId.OFFLINE_DOWNLOAD_TWEAKS,
             NetflixFeatureId.PLAYER_SWIPE_GESTURES,
-            NetflixFeatureId.ALLOW_SCREENSHOTS,
             NetflixFeatureId.UNLOCK_CATALOG_LANGUAGES,
             NetflixFeatureId.AUTO_SELECT_PROFILE,
             NetflixFeatureId.CUSTOM_SUBTITLE_STYLE,
@@ -269,7 +263,7 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.NF_THERMAL_PLAYBACK_GOVERNOR,
             NetflixFeatureId.NF_LOCAL_WATCH_NOTES_VAULT,
         )
-        assertEquals(75, kotlinIds.size)
+        assertEquals(73, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java")
@@ -346,8 +340,6 @@ class NetflixExtensionSyncTest {
             "shouldEnableMultiChannelOffline",
             "shouldDisableOfflineFeature",
             "onPlayerTouchEvent",
-            "filterWindowAddFlags",
-            "filterWindowSetFlags",
             "attachSettingsBanner",
             "attachSettingsActivityOverlay",
             "attachMyNetflixPill",
@@ -434,6 +426,27 @@ class NetflixExtensionSyncTest {
 
         assertNotNullResource("/netflix/hidden_genres.tsv")
         assertNotNullResource("/netflix/native/arm64-v8a/libnfkill.so")
+
+        val forbiddenPolicyTokens = listOf(
+            "bypassSslPinningPatch",
+            "allowScreenshotsPatch",
+            "BYPASS_SSL_PINNING",
+            "ALLOW_SCREENSHOTS",
+            "filterWindowAddFlags",
+            "filterWindowSetFlags",
+        )
+        val scanDirs = listOf(
+            File(root, "patches/src/main/kotlin/app/zaxor/patches/netflix"),
+            File(root, "extensions/netflix/src/main/java"),
+        )
+        for (dir in scanDirs) {
+            dir.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.forEach { f ->
+                val text = f.readText()
+                for (tok in forbiddenPolicyTokens) {
+                    assertTrue(tok !in text, "Forbidden policy token '$tok' found in ${f.name}")
+                }
+            }
+        }
     }
 
     private fun assertNotNullResource(path: String) {

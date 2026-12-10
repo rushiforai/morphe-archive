@@ -190,5 +190,17 @@
   "support_safe_recovery": "સુરક્ષિત રિકવરી મોડ",
   "support_safe_recovery_desc": "વૈકલ્પિક પૅચ થોભાવો અને આગલી વખતે સુરક્ષિત ડિફૉલ્ટ પુનઃસ્થાપિત કરો",
   "support_troubleshooting": "મુશ્કેલી નિવારણ માર્ગદર્શિકા",
-  "support_troubleshooting_desc": "સ્ટાર્ટઅપ, ક્લોન ઇન્સ્ટૉલ, થીમ અને રૂટ વગરની તપાસ સૂચિ"
+  "support_troubleshooting_desc": "સ્ટાર્ટઅપ, ક્લોન ઇન્સ્ટૉલ, થીમ અને રૂટ વગરની તપાસ સૂચિ",
+  "banner_style_title": "પેચ બેનર પ્રસ્તુતિ",
+  "banner_style_glass": "ઓરોરા ગ્લાસ",
+  "banner_style_compact": "કોમ્પેક્ટ પિલ",
+  "banner_style_minimal": "ન્યૂનતમ રેખા",
+  "banner_glow_title": "પેચ બેનર ઓરોરા ગ્લો",
+  "banner_glow_desc": "પેચ સેટિંગ્સ હીરો બેનર પાછળ સોફ્ટ એનિમેટેડ એમ્બિયન્ટ ગ્લો",
+  "lang_quick_switch": "પ્રાથમિક ભાષાઓ (1-ટેપ)",
+  "lang_browse_all": "બધી ભાષાઓ બ્રાઉઝ કરો",
+  "lang_browse_all_desc": "%1$d અલગ ભાષાઓ • %2$d પ્રાદેશિક વેરિઅન્ટ્સ • 100% ઑફલાઇન",
+  "lang_collapse_all": "સંપૂર્ણ ભાષા સૂચિ છુપાવો",
+  "lang_recommended": "ભલામણ કરેલ",
+  "lang_offline_badge": "100% ઑફલાઇન"
 }

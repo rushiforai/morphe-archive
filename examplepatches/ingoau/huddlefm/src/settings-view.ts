@@ -99,12 +99,21 @@ export function submittedHuddleMixSources(
   ) as Partial<Record<HuddleMixSource, boolean>>;
 }
 
-export const settingsTabs = ["you", "session", "channel", "host"] as const;
+// Channels is only on Settings opened from a DM, where the channel is one the
+// user picks rather than the session's.
+export const settingsTabs = [
+  "you",
+  "session",
+  "channel",
+  "channels",
+  "host",
+] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 const tabLabels: Record<SettingsTab, string> = {
   you: "You",
   session: "Session",
   channel: "Channel",
+  channels: "Channels",
   host: "Host",
 };
 // Communism mode's session is everyone's.
@@ -126,8 +135,13 @@ export function settingsTabFromAction(actionId: string) {
 // Inputs whose values never go into a draft, which Slack hands back to every
 // later interaction with the modal. Settings no longer asks for a token
 // itself, but a token form's state must not be carried either, and a preset
-// is only ever a way to fill in the permissions.
-const undraftedBlocks = new Set(["listenbrainz_token", "permission_preset"]);
+// is only ever a way to fill in the permissions. The Channels tab's channel
+// is kept in the metadata instead.
+const undraftedBlocks = new Set([
+  "listenbrainz_token",
+  "permission_preset",
+  "settings_channel",
+]);
 
 // Inputs whose block IDs change when Settings refills them, which the form
 // reads back under their usual ID.
@@ -168,7 +182,8 @@ export function compactForm(state: unknown): FormState {
   if (!isRecord(state)) return form;
   for (const [versionedId, block] of Object.entries(state)) {
     const blockId = unversionedBlockId(versionedId);
-    if (undraftedBlocks.has(blockId) || !isRecord(block)) continue;
+    if (undraftedBlocks.has(blockId.split(".")[0]!) || !isRecord(block))
+      continue;
     for (const [actionId, value] of Object.entries(block)) {
       if (!isRecord(value)) continue;
       const input: InputState = {};
@@ -205,6 +220,8 @@ export type SettingsMetadata = {
   sessionId?: string;
   hostId?: string;
   tab?: SettingsTab;
+  // The channel picked on the Channels tab of Settings opened from a DM.
+  channelId?: string;
   integrationPage: number;
   // How many times a preset has refilled the permissions.
   revision: number;
@@ -230,6 +247,10 @@ export function parseSettingsMetadata(metadata: unknown): SettingsMetadata {
       : {}),
     ...(typeof value.hostId === "string" ? { hostId: value.hostId } : {}),
     ...(settingsTabs.includes(value.tab) ? { tab: value.tab } : {}),
+    ...(typeof value.channelId === "string" &&
+    /^[CG][A-Z0-9]+$/.test(value.channelId)
+      ? { channelId: value.channelId }
+      : {}),
     integrationPage:
       typeof page === "number" && Number.isInteger(page) && page > 0 ? page : 0,
     revision:
@@ -323,6 +344,8 @@ export type SettingsViewOptions = {
     saveDefaults: boolean;
     // Whether the viewer may turn the channel's auto join on or off.
     autoJoin: boolean;
+    // Whether the viewer may turn HuddleFM off in the channel.
+    block: boolean;
   };
   session: SessionSettingsView;
   user: UserSettingsView;
@@ -336,12 +359,30 @@ export type SettingsViewOptions = {
     // Who turned on joining every new huddle in the channel, when it is on.
     autoJoin?: { enabledBy: string; enabledAt: number };
   };
+  // The Channels tab, on Settings opened from a DM.
+  channels?: ChannelsView;
   integrations: { userId: string; requestId: string; permissions: string[] }[];
+};
+
+/**
+ * A channel picked on the Channels tab, and what the viewer may change there.
+ * The settings are only filled in for what they may change.
+ */
+export type ChannelsView = {
+  channelId?: string;
+  // What the viewer may change in the picked channel.
+  manage: boolean;
+  block: boolean;
+  // Who turned HuddleFM off in the channel, when it is off.
+  blocked?: { blockedBy: string; blockedAt: number };
+  autoJoin?: { enabledBy: string; enabledAt: number };
+  defaults?: { savedBy: string; savedAt: number };
+  saves: ChannelSaveView[];
 };
 
 /** The tabs the viewer has something on, in order. */
 export function visibleSettingsTabs(
-  options: Pick<SettingsViewOptions, "access" | "channel">,
+  options: Pick<SettingsViewOptions, "access" | "channel" | "channels">,
 ) {
   const { access, channel } = options;
   return settingsTabs.filter((tab) =>
@@ -350,8 +391,13 @@ export function visibleSettingsTabs(
       : tab === "session"
         ? access.volume || access.configure || access.endSession
         : tab === "channel"
-          ? access.saveDefaults || access.autoJoin || channel.saves.length > 0
-          : access.admin,
+          ? access.saveDefaults ||
+            access.autoJoin ||
+            access.block ||
+            channel.saves.length > 0
+          : tab === "channels"
+            ? Boolean(options.channels)
+            : access.admin,
   );
 }
 
@@ -401,7 +447,9 @@ export function settingsView(options: SettingsViewOptions) {
         ? sessionBlocks(options, form)
         : tab === "channel"
           ? channelBlocks(options)
-          : hostBlocks(options, form);
+          : tab === "channels"
+            ? channelsBlocks(options.channels!)
+            : hostBlocks(options, form);
   // Last on the Host tab, as there is no going back from it.
   const communismBlocks = when(
     tab === "host" && access.admin && !options.session.communism,
@@ -438,6 +486,9 @@ export function settingsView(options: SettingsViewOptions) {
       // open still makes it stale.
       hostId: options.hostId ?? "",
       tab,
+      ...(options.channels?.channelId
+        ? { channelId: options.channels.channelId }
+        : {}),
       integrationPage: options.integrationPage,
       revision: options.revision ?? 0,
       draft,
@@ -773,36 +824,107 @@ function sessionBlocks(options: SettingsViewOptions, form: FormState) {
   ];
 }
 
+// Whether the bot joins every new huddle in the channel by itself.
+function autoJoinBlocks(
+  value: string,
+  autoJoin: { enabledBy: string; enabledAt: number } | undefined,
+  blocked = false,
+  where = "this channel",
+) {
+  return [
+    { type: "header", text: plain("Auto join") },
+    {
+      type: "section",
+      block_id: "channel_auto_join",
+      text: {
+        type: "mrkdwn",
+        text: autoJoin
+          ? `*On.* I join every new huddle in ${where} by myself. Turned on by <@${autoJoin.enabledBy}> ${slackDate(autoJoin.enabledAt)}.${blocked ? " Paused while HuddleFM is off there." : ""}`
+          : `*Off.* I join a huddle in ${where} when someone invites me.`,
+      },
+      accessory: autoJoin
+        ? button("disable_channel_auto_join", plain("Turn off"), { value })
+        : button("enable_channel_auto_join", plain("Turn on"), {
+            value,
+            style: "primary",
+            confirm: confirm(
+              "Turn on auto join?",
+              `I'll join every new huddle in ${where} as it starts, without waiting for an invite.`,
+              "Turn on",
+            ),
+          }),
+    },
+  ];
+}
+
+// The channel's saved sessions the viewer may delete.
+function channelSaveBlocks(saves: ChannelSaveView[], where = "this channel") {
+  return [
+    ...when(saves.length, {
+      type: "header",
+      text: plain("Saved sessions"),
+    }),
+    ...saves.map((save) => ({
+      type: "section",
+      block_id: `channel_save_${save.id}`,
+      text: {
+        type: "mrkdwn",
+        text: `*${escape(save.name)}*\n${songCount(save.songs)} · saved by <@${save.savedBy}> ${slackDate(save.savedAt)}`,
+      },
+      accessory: button("delete_channel_save", plain("Delete"), {
+        style: "danger",
+        value: save.id,
+        confirm: confirm(
+          "Delete saved session?",
+          `Nobody in ${where} will be able to load it any more.`,
+          "Delete",
+        ),
+      }),
+    })),
+  ];
+}
+
+// Turning HuddleFM off in the channel, which ends any session there, or back
+// on.
+function channelBlockBlocks(
+  value: string,
+  blocked: { blockedBy: string; blockedAt: number } | undefined,
+  where = "this channel",
+) {
+  return [
+    { type: "header", text: plain("HuddleFM in this channel") },
+    {
+      type: "section",
+      block_id: "channel_block",
+      text: {
+        type: "mrkdwn",
+        text: blocked
+          ? `*Off.* I don’t start sessions in ${where}. Turned off by <@${blocked.blockedBy}> ${slackDate(blocked.blockedAt)}.`
+          : `*On.* Anyone in ${where} can start a session in its huddles.`,
+      },
+      accessory: blocked
+        ? button("unblock_channel", plain("Turn on"), {
+            value,
+            style: "primary",
+          })
+        : button("block_channel", plain("Turn off"), {
+            value,
+            style: "danger",
+            confirm: confirm(
+              "Turn off HuddleFM in this channel?",
+              `Any session in ${where} ends now, and I won't start another there until a channel manager or workspace admin turns me back on.`,
+              "Turn off",
+            ),
+          }),
+    },
+  ];
+}
+
 function channelBlocks(options: SettingsViewOptions) {
   const { access, channel, sessionId: value } = options;
   const defaults = channel.defaults;
-  const autoJoin = channel.autoJoin;
-  return [
-    ...when(
-      access.autoJoin,
-      { type: "header", text: plain("Auto join") },
-      {
-        type: "section",
-        block_id: "channel_auto_join",
-        text: {
-          type: "mrkdwn",
-          text: autoJoin
-            ? `*On.* I join every new huddle in this channel by myself. Turned on by <@${autoJoin.enabledBy}> ${slackDate(autoJoin.enabledAt)}.`
-            : "*Off.* I join a huddle in this channel when someone invites me.",
-        },
-        accessory: autoJoin
-          ? button("disable_channel_auto_join", plain("Turn off"), { value })
-          : button("enable_channel_auto_join", plain("Turn on"), {
-              value,
-              style: "primary",
-              confirm: confirm(
-                "Turn on auto join?",
-                "I'll join every new huddle in this channel as it starts, without waiting for an invite.",
-                "Turn on",
-              ),
-            }),
-      },
-    ),
+  const blocks = [
+    ...when(access.autoJoin, ...autoJoinBlocks(value, channel.autoJoin)),
     ...when(
       access.saveDefaults,
       { type: "header", text: plain("Channel defaults") },
@@ -834,27 +956,95 @@ function channelBlocks(options: SettingsViewOptions) {
         ),
       ]),
     ),
-    ...when(channel.saves.length, {
-      type: "header",
-      text: plain("Saved sessions"),
-    }),
-    ...channel.saves.map((save) => ({
-      type: "section",
-      block_id: `channel_save_${save.id}`,
-      text: {
-        type: "mrkdwn",
-        text: `*${escape(save.name)}*\n${songCount(save.songs)} · saved by <@${save.savedBy}> ${slackDate(save.savedAt)}`,
+    ...channelSaveBlocks(channel.saves),
+  ];
+  // Last, as it ends the session, and set apart from anything above it.
+  return [
+    ...blocks,
+    ...when(
+      access.block,
+      ...when(blocks.length, { type: "divider" }),
+      ...channelBlockBlocks(value, undefined),
+    ),
+  ];
+}
+
+/** The action of the Channels tab's channel picker. */
+export const pickChannelAction = "pick_settings_channel";
+
+// The Channels tab of Settings opened from a DM: a channel the user picks,
+// and what they may change there. Changes apply at once, as the in-session
+// Channel tab's do; Save only saves the You tab.
+function channelsBlocks(channels: ChannelsView) {
+  const { channelId } = channels;
+  // Named for the channel, so Slack shows the one these settings are for
+  // rather than keeping whatever was last picked in it.
+  const picker = {
+    type: "section",
+    block_id: channelId ? `settings_channel.${channelId}` : "settings_channel",
+    text: {
+      type: "mrkdwn",
+      text: "Pick a channel you manage to change how HuddleFM works there.",
+    },
+    accessory: {
+      type: "conversations_select",
+      action_id: pickChannelAction,
+      placeholder: plain("Pick a channel"),
+      ...(channelId ? { initial_conversation: channelId } : {}),
+      filter: {
+        include: ["public", "private"],
+        exclude_bot_users: true,
       },
-      accessory: button("delete_channel_save", plain("Delete"), {
-        style: "danger",
-        value: save.id,
-        confirm: confirm(
-          "Delete saved session?",
-          "Nobody in this channel will be able to load it any more.",
-          "Delete",
-        ),
-      }),
-    })),
+    },
+  };
+  if (!channelId) return [picker];
+  if (!channels.manage && !channels.block)
+    return [
+      picker,
+      context(
+        "settings_channel_denied",
+        `Only <#${channelId}>’s channel managers and workspace admins can change HuddleFM there.`,
+      ),
+    ];
+  const value = channelId;
+  const where = `<#${channelId}>`;
+  const defaults = channels.defaults;
+  return [
+    picker,
+    ...when(
+      channels.block,
+      ...channelBlockBlocks(value, channels.blocked, where),
+    ),
+    ...when(
+      channels.manage,
+      ...autoJoinBlocks(
+        value,
+        channels.autoJoin,
+        Boolean(channels.blocked),
+        where,
+      ),
+      { type: "header", text: plain("Channel defaults") },
+      context(
+        "channel_defaults_saved",
+        defaults
+          ? `Saved by <@${defaults.savedBy}> ${slackDate(defaults.savedAt)}. New sessions in ${where} start with them. To change them, save a session’s settings from Settings in that session.`
+          : `None saved. New sessions in ${where} start with the usual settings. To save some, use Settings in a session there.`,
+      ),
+      ...when(
+        defaults,
+        actions("channel_defaults_actions", [
+          button("clear_channel_defaults", plain("Clear"), {
+            value,
+            confirm: confirm(
+              "Clear channel defaults?",
+              "New sessions in this channel will start with the usual settings.",
+              "Clear",
+            ),
+          }),
+        ]),
+      ),
+    ),
+    ...channelSaveBlocks(channels.saves, where),
   ];
 }
 

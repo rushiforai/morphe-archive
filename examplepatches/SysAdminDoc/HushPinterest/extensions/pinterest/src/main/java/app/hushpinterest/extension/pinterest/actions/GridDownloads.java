@@ -685,7 +685,7 @@ final class GridDownloads {
             named[known + position] = named(pin);
             if (stopped || host == null || host.isFinishing() || host.isDestroyed()) {
                 result(id, PinDownloads.Result.SKIPPED, recordStops);
-            } else PinDownloads.start(pin, host, outcome -> result(id, outcome, true));
+            } else PinDownloads.startEvery(pin, host, outcome -> result(id, outcome, true));
         }
 
         void result(String id, PinDownloads.Result outcome, boolean record) {

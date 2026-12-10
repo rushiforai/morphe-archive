@@ -17,10 +17,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check the Apple scrape and upstream scrape code
+      - name: Check the Apple scrape and Morphe's catalog token methods
         id: check
         env:
-          GITHUB_TOKEN: ${{ github.token }} # the upstream commit lookups, past the anonymous rate limit
+          GITHUB_TOKEN: ${{ github.token }} # the Morphe source lookup, past the anonymous rate limit
         run: |
           set -o pipefail
           python watcher/apple_token_watch.py 2>&1 | tee report.txt

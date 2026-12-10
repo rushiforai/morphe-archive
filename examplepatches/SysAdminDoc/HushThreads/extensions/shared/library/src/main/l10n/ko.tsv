@@ -204,6 +204,10 @@ Full size profile pictures	프로필 사진 원본 크기로 보기
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	프로필에서 연 프로필 사진이 작은 원 대신 원본 크기로 표시되어 확대하고 저장할 수 있습니다.
 Close	닫기
 Couldn't load the picture. Try again in a moment.	사진을 불러오지 못했습니다. 잠시 후 다시 시도하세요.
+Copy username	사용자 이름 복사
+Copy bio	소개 복사
+Username copied	사용자 이름을 복사했습니다
+Bio copied	소개를 복사했습니다
 Turn features on or off	기능 켜기 또는 끄기
 # Fotos und Videos speichern
 %1$d saved in lower quality than on Threads.	%1$d개가 Threads보다 낮은 화질로 저장되었습니다.
@@ -285,8 +289,13 @@ The name under the app's icon.	앱 아이콘 아래에 표시되는 이름입니
 the new app name	새 앱 이름
 Hide screenshots from Threads	Threads에 스크린샷 숨기기
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	스크린샷을 찍어도 Threads에 알려지지 않으므로 기록하거나 반응할 수 없습니다.
+Remove location from photos	사진에서 위치 정보 제거
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	게시하는 사진이 사진에 저장된 GPS 위치와 카메라 정보 없이 업로드됩니다. 사진 자체는 바뀌지 않습니다.
 Spoof SIM region	SIM 지역 위장
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads가 SIM과 네트워크를 아래에서 고른 지역으로 인식합니다. Meta는 여전히 연결과 계정으로 위치를 판단할 수 있습니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	최근 검색 저장 안 함
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	검색한 계정과 단어가 검색과 메시지의 최근 검색 목록에 추가되지 않습니다. 이미 있는 검색 기록은 지울 때까지 남습니다.
 SIM region	SIM 지역
 Full size photos	원본 크기 사진
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	화면에 맞춘 크기가 아니라 Threads가 가진 가장 큰 크기로 사진을 불러옵니다. 더 선명하지만 데이터를 더 많이 사용합니다.
@@ -318,6 +327,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	텍스트 복사와 정확한 게시 시간
 Show the date and time	날짜와 시간 표시
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	게시물과 답글에 3시간이나 2일 대신 게시된 날짜와 시간이 휴대전화의 12시간 또는 24시간 형식으로 표시됩니다.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	3시간이나 2일도 함께 표시
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	위 스위치가 켜져 있으면 지난 일주일 동안의 게시물에 날짜와 시간 옆에 3시간이나 2일이 함께 표시됩니다. 그보다 오래된 게시물에는 날짜와 시간만 표시됩니다.
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	문제 신고하기
 Opens a GitHub report with your versions and settings filled in. Add what happened.	버전과 설정이 미리 채워진 GitHub 신고를 엽니다. 무슨 일이 있었는지 적어 주세요.
@@ -382,6 +394,9 @@ Hide the share button	공유 버튼 숨기기
 Takes the share button off posts and replies. Restart Threads to see the change.	게시물과 답글에서 공유 버튼을 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 Hide the save button	저장 버튼 숨기기
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	실수로 누르지 않도록 게시물과 답글에서 저장 버튼을 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	길게 눌러 리포스트
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	리포스트 버튼을 길게 누르면 인용을 시작하는 대신 바로 리포스트합니다. 탭하면 이전과 같이 작동합니다.
 # The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
 Use the HushThreads logo	HushThreads 로고 사용
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	피드 상단에 Threads 로고 대신 HushThreads 로고를 표시합니다. 피드를 새로고침하는 동안 회전하지 않습니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
@@ -393,13 +408,16 @@ Custom font	사용자 지정 글꼴
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Threads의 텍스트를 아래에서 선택한 글꼴 파일로 표시합니다. 아이콘은 원래 글꼴을 유지합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 Font file	글꼴 파일
 No font picked yet. Pick a .ttf or .otf file.	아직 선택한 글꼴이 없습니다. .ttf 또는 .otf 파일을 선택하세요.
-A font file is picked. Tap to pick another.	글꼴 파일이 선택되어 있습니다. 다른 파일을 선택하려면 탭하세요.
-%1$s is picked. Tap to pick another.	%1$s 파일이 선택되어 있습니다. 다른 파일을 선택하려면 탭하세요.
+A font file is picked. Tap to pick another, or hold to remove it.	글꼴 파일이 선택되어 있습니다. 다른 파일을 선택하려면 탭하고, 삭제하려면 길게 누르세요.
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$s 파일이 선택되어 있습니다. 다른 파일을 선택하려면 탭하고, 삭제하려면 길게 누르세요.
 Copying the font file	글꼴 파일을 복사하는 중
 Font file saved. Restart Threads to see it.	글꼴 파일을 저장했습니다. 적용하려면 Threads를 다시 시작하세요.
 Font file saved. Turn on Custom font to use it.	글꼴 파일을 저장했습니다. 사용하려면 사용자 지정 글꼴을 켜세요.
 That file is too large to be a font. Nothing was changed.	글꼴이라고 하기에는 파일이 너무 큽니다. 아무것도 변경되지 않았습니다.
 That isn't a font file Android can use. Nothing was changed.	Android에서 사용할 수 있는 글꼴 파일이 아닙니다. 아무것도 변경되지 않았습니다.
+Font file removed. Restart Threads to see the change.	글꼴 파일을 삭제했습니다. 적용하려면 Threads를 다시 시작하세요.
+Font file removed.	글꼴 파일을 삭제했습니다.
+Couldn't remove the font file. Try again.	글꼴 파일을 삭제하지 못했습니다. 다시 시도하세요.
 Hide interest prompts	관심 질문 숨기기
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	게시물에 관심이 있는지, 검색 결과가 관련 있었는지 묻는 카드를 제거합니다. 대신 답변되는 것은 없습니다.
 Hide the Activity badge	활동 배지 숨기기
@@ -437,3 +455,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	기다리는 동안 새 계정을 만들지 말고, 돈을 받고 계정을 되찾아 주겠다는 사람은 무시하세요.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	다시 로그인되면, 위험을 다시 감수하고 싶지 않을 경우 빨간 ! 표시가 있는 스위치를 끄세요.
 Open Threads' help page	Threads 고객 센터 열기
+Play videos once	동영상 한 번만 재생
+Videos stop at the end instead of starting over.	동영상이 처음부터 다시 재생되지 않고 끝에서 멈춥니다.
+Notification setup fix	알림 설정 수정
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads의 예전 알림 등록 방식은 Android 12 이상에서 앱을 멈추게 할 수 있었습니다. 이 수정으로 그 문제가 생기지 않습니다.
+the notification setup fix	알림 설정 수정

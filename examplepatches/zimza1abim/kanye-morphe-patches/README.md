@@ -31,7 +31,7 @@
 | 🧩 | **Anytype** | `io.anytype.app` | App-wide custom font |
 | 🌐 | **Bare Browser** | `org.barebrowser` | Custom webpage fonts · Auto-hiding address and bottom bars · Skip welcome screens |
 | 🔐 | **Bitwarden** | `com.x8bit.bitwarden` | Passphrase length · Custom special characters · Passkeys in patched browsers |
-| 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons |
+| 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons · Dark theme colors |
 | 🦁 | **Brave Nightly** | `com.brave.browser_nightly` | Custom webpage fonts · Auto-hiding address bar · Search engine icons |
 | 🗒️ | **Joplin** | `net.cozic.joplin` | Flash-free custom font · Blush Pink theme |
 | 📓 | **Notesnook** | `com.streetwriters.notesnook` | App-wide custom font |
@@ -103,6 +103,7 @@ Get the original APKs from each app's official GitHub releases.
 |---|---|---|
 | Auto-hiding address bar | Brave · Brave Nightly · Bare · Titanium | The address bar hides while scrolling **even when an accessibility service that performs gestures is enabled**. Bare hides its bottom bar too. It still stays put on `chrome://` pages, while an input is focused, and on error pages. |
 | Search engine icons | Brave · Brave Nightly | Shows the site icon in the address bar for search engines that have none, such as **Naver** and **Daum**. The icon is fetched once from the engine's site and kept on the device. |
+| Dark theme colors | Brave | In dark mode, paints Brave's backgrounds, menus and settings cards in black or a chosen dark color, with an optional accent color. Android 11 or later. |
 | Skip welcome screens | Bare | Stops the welcome and setup pages from appearing at startup. Existing settings are kept. |
 | No tab-close undo bar | Titanium | Removes the "Closed tab / Undo" bar shown after closing tabs. Closed tabs remain available in **Recent tabs**. |
 
@@ -135,7 +136,9 @@ flowchart LR
 
 | App | Location | Notes |
 |---|---|---|
-| Brave · Brave Nightly · Bare · Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
+| Brave · Brave Nightly | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd> | **Fully restart** the browser after changing fonts |
+| Brave | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Dark theme colors</kbd> | Dark mode only, Android 11 or later; tap <kbd>Apply and restart</kbd> |
+| Bare · Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Notesnook | <kbd>Settings</kbd> → <kbd>Customization</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd><br>or long-press the app icon → <kbd>Font</kbd> | Tap <kbd>Restart</kbd> to redraw open screens |
 | Joplin | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | Blush Pink is in the theme list |
 | Anytype | <kbd>Settings</kbd> → <kbd>Application</kbd> → <kbd>Font</kbd> → <kbd>Choose custom font…</kbd> | TTF or OTF files |
@@ -181,7 +184,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Anytype | `io.anytype.app` | `0.48.10` `0.49.0` `0.50.4` |
 | Bare Browser | `org.barebrowser` | `2.0.8` `2.0.9` `2.0.10` |
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` |
-| Brave Browser | `com.brave.browser` | `1.100.58` `1.100.59` `1.101.62` |
+| Brave Browser | `com.brave.browser` | `1.100.59` `1.101.62` `1.101.63` |
 | Brave Nightly | `com.brave.browser_nightly` | Any version |
 | Joplin | `net.cozic.joplin` | `3.7.10` `3.7.11` `3.7.12` |
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
@@ -196,7 +199,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.4.6](../../releases/tag/v0.4.6)**&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v0.5.2](../../releases/tag/v0.5.2)**&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -248,19 +251,20 @@ Each listed version passed patching and verification. Other versions may fail to
 </details>
 
 <details>
-<summary>📦 Brave Browser&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 Brave Browser&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 1.100.58 | 1.100.59 | 1.101.62 |
+| 1.100.59 | 1.101.62 | 1.101.63 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Brave auto-hide toolbar with accessibility services](#brave-auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
 | [Brave custom webpage fonts](#brave-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
-| [Brave font picker in settings](#brave-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |
+| [Brave dark theme colors](#brave-dark-theme-colors) | Adds Settings > Appearance > Dark theme colors: black or custom dark background and accent colors. Android 11 or later. |  |
+| [Brave font picker in settings](#brave-font-picker-in-settings) | Adds Settings > Appearance > Font. Use a font APK or a TTF, OTF or TTC file. |  |
 | [Brave search engine icons](#brave-search-engine-icons) | Shows site icons for search engines without one, such as Naver and Daum. |  |
 
 </details>
@@ -273,7 +277,7 @@ Each listed version passed patching and verification. Other versions may fail to
 |----------|----------------|-----------|
 | [Brave auto-hide toolbar with accessibility services](#brave-auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
 | [Brave custom webpage fonts](#brave-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
-| [Brave font picker in settings](#brave-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |
+| [Brave font picker in settings](#brave-font-picker-in-settings) | Adds Settings > Appearance > Font. Use a font APK or a TTF, OTF or TTC file. |  |
 | [Brave search engine icons](#brave-search-engine-icons) | Shows site icons for search engines without one, such as Naver and Daum. |  |
 
 </details>

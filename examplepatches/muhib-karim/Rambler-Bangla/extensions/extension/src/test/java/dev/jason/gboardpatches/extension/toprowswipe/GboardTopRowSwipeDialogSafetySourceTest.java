@@ -25,6 +25,7 @@ public final class GboardTopRowSwipeDialogSafetySourceTest {
     @Test
     public void snippetsSettingsListenersUseTheCrashBoundary() throws Exception {
         assertGuarded("GboardTopRowSwipeUiSafety.",
+                "toprowswipe/GboardScriptChoiceDialog.java",
                 "toprowswipe/GboardTopRowExamplesFeature.java",
                 "toprowswipe/GboardTopRowHostApiDocsFeature.java",
                 "toprowswipe/GboardTopRowSwipeActionsFeature.java",

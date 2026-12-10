@@ -100,6 +100,8 @@ public final class GboardHideLongPressAccentsRuntime {
                 }
                 PATCHED_BY_ORIGINAL.put(source, patched);
                 ORIGINAL_BY_PATCHED.put(patched, new WeakReference<>(source));
+                dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime
+                        .inheritPatchedMetadataForPatchInterop(source, patched);
                 return patched;
             }
         } catch (Throwable error) {

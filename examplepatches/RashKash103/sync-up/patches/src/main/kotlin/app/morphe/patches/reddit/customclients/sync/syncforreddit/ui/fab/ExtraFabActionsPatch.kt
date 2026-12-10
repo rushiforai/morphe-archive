@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.actions.syncUpActionsPatch
 import app.morphe.patcher.util.returnEarly
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -23,7 +24,7 @@ val extraFabActionsPatch = bytecodePatch(
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch, extraFabActionsSettingsPatch)
+    dependsOn(sharedExtensionPatch, extraFabActionsSettingsPatch, syncUpActionsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

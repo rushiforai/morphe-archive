@@ -61,7 +61,7 @@ public final class Stored {
     }
 
     /** Fills in every column the text of a post or a comment is kept across. */
-    static void into(ContentValues values, boolean isAComment, String title, String body) {
+    public static void into(ContentValues values, boolean isAComment, String title, String body) {
         if (body != null) {
             String drawn = d7.f.r(null, body);
             values.put(isAComment ? COMMENT_WRITTEN : POST_WRITTEN, body);

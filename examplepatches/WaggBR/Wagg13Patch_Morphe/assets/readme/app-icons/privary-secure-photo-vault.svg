@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="PRIVARY Secure Photo Vault icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#546E7A"/><stop offset="1" stop-color="#263238"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="17" y="32" width="38" height="28" rx="7" fill="white"/><path d="M25 32v-7a11 11 0 0 1 22 0v7" fill="none" stroke="white" stroke-width="6"/><circle cx="36" cy="44" r="4" fill="#37474F"/><rect x="34" y="46" width="4" height="8" rx="2" fill="#37474F"/>
+</svg>

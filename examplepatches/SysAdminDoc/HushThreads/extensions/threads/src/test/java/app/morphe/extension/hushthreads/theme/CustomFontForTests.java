@@ -6,7 +6,9 @@ package app.morphe.extension.hushthreads.theme;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.os.CancellationSignal;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -96,6 +98,15 @@ public final class CustomFontForTests {
             out.write(text.getBytes(StandardCharsets.US_ASCII));
         }
         return kept;
+    }
+
+    /** Keeps a font named [name] the way a pick does, with this loader in, for the settings page's tests. */
+    public static void keepNamed(Context context, String name) {
+        install();
+        InputStream font = new ByteArrayInputStream((FONT + " " + name).getBytes(StandardCharsets.US_ASCII));
+        if (CustomFont.keep(context, font, name, new CancellationSignal()) != CustomFont.Outcome.KEPT) {
+            throw new AssertionError("the font wasn't kept");
+        }
     }
 
     /** No font kept, Android's loader back, and nothing made. */

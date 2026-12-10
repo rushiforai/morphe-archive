@@ -201,7 +201,7 @@ public final class InstagramSavedTabFilter {
      * Overridden at patch time by {@code InstagramSavedTabPatch} from the Morphe patch option.
      */
     public static boolean defaultEnabled() {
-        return true;
+        return false;
     }
 
     /**
@@ -215,14 +215,14 @@ public final class InstagramSavedTabFilter {
      * Overridden at patch time by {@code InstagramSavedTabPatch} from the Morphe patch option.
      */
     public static boolean defaultSwapProfileIcon() {
-        return true;
+        return false;
     }
 
     /**
      * Overridden at patch time by {@code InstagramSavedTabPatch} from the Morphe patch option.
      */
     public static boolean defaultReelsHandleOnTop() {
-        return true;
+        return false;
     }
 
     /**

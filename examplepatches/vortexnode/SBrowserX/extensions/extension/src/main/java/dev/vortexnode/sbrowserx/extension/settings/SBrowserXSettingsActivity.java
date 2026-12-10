@@ -27,6 +27,7 @@ import java.util.List;
 import dev.vortexnode.sbrowserx.extension.SBrowserXCrxInstaller;
 import dev.vortexnode.sbrowserx.extension.SBrowserXGoogleTranslator;
 import dev.vortexnode.sbrowserx.extension.SBrowserXHooks;
+import dev.vortexnode.sbrowserx.extension.SBrowserXLogManager;
 import dev.vortexnode.sbrowserx.extension.SBrowserXRestartManager;
 import dev.vortexnode.sbrowserx.extension.SBrowserXPrefs;
 import dev.vortexnode.sbrowserx.extension.SBrowserXSearchEngineManager;
@@ -56,7 +57,7 @@ public final class SBrowserXSettingsActivity extends Activity {
     private LinearLayout moreMenuBlurLevelRow;
     private TextView extPopupBlurLevelValueView;
     private LinearLayout extPopupBlurLevelRow;
-    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot, moreMenuBlurDot, extPopupBlurDot, forceReaderDot, closeLastTabDot, perSiteZoomDot;
+    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot, moreMenuBlurDot, extPopupBlurDot, forceReaderDot, closeLastTabDot, perSiteZoomDot, debugLogsDot;
     private ScrollView mainScrollView;
 
     @Override
@@ -367,6 +368,38 @@ public final class SBrowserXSettingsActivity extends Activity {
                 });
         root.addView(highlightCard);
 
+        // --- Debug & Logs ---
+        root.addView(sectionHeader(isRuLang ? "Отладка и логи" : "Debug & Logs", textSecondary));
+        LinearLayout debugCard = card(cardColor);
+        debugLogsDot = createTealDot();
+        addSwitchRow(debugCard,
+                isRuLang ? "Запись подробных логов" : "Detailed patch logging",
+                isRuLang ? "Собирает события патчей и помогает при диагностике" : "Collects patch events for diagnostics",
+                SBrowserXPrefs.isDebugLoggingEnabled(this), night, textPrimary, textSecondary, debugLogsDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setDebugLoggingEnabled(this, checked);
+                    refreshDynamicViews();
+                });
+        debugCard.addView(divider(night));
+        addActionRow(debugCard,
+                isRuLang ? "Сохранить лог в Загрузки" : "Save log to Downloads",
+                isRuLang ? "Выгрузит logcat процесса и логи патчей в Download/SBrowserX-logs" : "Exports process logcat and patch logs to Download/SBrowserX-logs",
+                textPrimary, textSecondary, null,
+                v -> SBrowserXLogManager.saveLiveLogAsync(this));
+        debugCard.addView(divider(night));
+        addActionRow(debugCard,
+                isRuLang ? "Поделиться логом" : "Share log",
+                isRuLang ? "Отправить файл лога в Telegram или другое приложение" : "Send log file via system share sheet",
+                textPrimary, textSecondary, null,
+                v -> SBrowserXLogManager.shareLiveLogAsync(this));
+        debugCard.addView(divider(night));
+        addActionRow(debugCard,
+                isRuLang ? "Последний сбой" : "Last crash report",
+                isRuLang ? "Просмотреть, сохранить или отправить отчёт о вылете" : "View, save or share the last crash report",
+                textPrimary, textSecondary, null,
+                v -> SBrowserXLogManager.showLastCrashDialog(this));
+        root.addView(debugCard);
+
         // --- Restart ---
         LinearLayout restartCard = card(cardColor);
         LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) restartCard.getLayoutParams();
@@ -524,7 +557,8 @@ public final class SBrowserXSettingsActivity extends Activity {
         setDot(extDlDot, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER);
         if (startPageDot != null) {
             boolean spNew = SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS)
-                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_WEATHER_DYNAMIC_BG);
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_WEATHER_DYNAMIC_BG)
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
             startPageDot.setVisibility(spNew ? View.VISIBLE : View.GONE);
         }
         setDot(amoledDot, SBrowserXPrefs.FEATURE_AMOLED);
@@ -534,6 +568,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         setDot(forceReaderDot, SBrowserXPrefs.FEATURE_FORCE_READER_MODE);
         setDot(closeLastTabDot, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP);
         setDot(perSiteZoomDot, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM);
+        setDot(debugLogsDot, SBrowserXPrefs.FEATURE_DEBUG_LOGS);
         if (blurLevelValueView != null) {
             boolean blurOn = SBrowserXPrefs.isBottomBarBlurEnabled(this);
             int pct = SBrowserXPrefs.getBottomBarTransparency(this);

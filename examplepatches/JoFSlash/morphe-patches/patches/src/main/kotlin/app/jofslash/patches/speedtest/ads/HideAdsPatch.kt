@@ -1,9 +1,9 @@
 package app.jofslash.patches.speedtest.ads
 
 import app.jofslash.patches.speedtest.shared.Constants.COMPATIBILITY_SPEEDTEST
-import app.jofslash.patches.speedtest.shared.methodOf
-import app.jofslash.patches.speedtest.shared.returnEarly
-import app.jofslash.patches.speedtest.shared.returnInt
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnEarly
+import app.jofslash.patches.shared.returnInt
 import app.morphe.patcher.patch.bytecodePatch
 
 // The one class in com.ookla.speedtest.ads that implements the AdsManager interface (and

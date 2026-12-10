@@ -49,8 +49,8 @@ if os.path.exists("temp_smali"):
 run_cmd(f'java -jar "{APKTOOL_JAR}" d -f build_classes/dex.zip -o temp_smali', "Baksmaling classes.dex to Smali")
 
 # 6. Clean target extension smali directory and copy fresh smali
-src_smali = "temp_smali/smali/com/akshaykadam/pixelboard/extension"
-dst_smali = "temp_decompiled/smali/com/akshaykadam/pixelboard/extension"
+src_smali = "temp_smali/smali/com/smartworldarafath/gboardpro/extension"
+dst_smali = "temp_decompiled/smali/com/smartworldarafath/gboardpro/extension"
 
 if os.path.exists(dst_smali):
     shutil.rmtree(dst_smali)
@@ -97,6 +97,6 @@ run_cmd(f'"{APKSIGNER_BAT}" verify --verbose {final_apk}', "Verifying APK Signat
 
 apk_size = os.path.getsize(final_apk)
 print("\n==================================================")
-print("Gboard Pro v2.2.5 (Beta 3.2) BUILD SUCCESS!")
+print("Gboard Pro v2.3.5 (Beta 4.0) BUILD SUCCESS!")
 print(f"Final APK: {os.path.abspath(final_apk)} ({apk_size / (1024*1024):.2f} MB)")
 print("==================================================")

@@ -51,7 +51,6 @@ final class PlayerScreen {
     private static FrameLayout overlay;
     private static MeshView mesh;
     private static TextView stats;
-    private static Karaoke lyric;
     private static LinearLayout lyricRow, volRow;
     private static Glyph star, more;
     /** YT's title and artist max widths: they end before the star and "...". */
@@ -116,6 +115,7 @@ final class PlayerScreen {
             if (overlay != null && overlay.getVisibility() != View.GONE) {
                 overlay.setVisibility(View.GONE);
                 if (mesh != null) mesh.setVisibility(View.GONE);
+                returnStrip();
                 giveBack();
                 giveSheetBack();
                 giveColorsBack();
@@ -128,6 +128,7 @@ final class PlayerScreen {
         if (layer == null) return;
         if (overlay != null && (overlay.getContext() != a || overlay.getParent() != layer || mesh.getParent() != page)) {
             // a new activity or player page (rotation, theme change): build ours again there
+            returnStrip();
             for (View v : new View[]{overlay, mesh})
                 if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
             if (overlay.getContext() != a) letGo(); // the old activity's views would keep it alive
@@ -2416,22 +2417,9 @@ final class PlayerScreen {
         // the automix line opens the Automix overview (the extension's Automix toast does the same)
         stats.setOnClickListener(v -> MixOverview.show(a));
 
-        // lyric line (BitChord's strip): 16sp W600, its chevron drawn right after the words; opens YT's Lyrics tab
+        // the lyric line's place: Morphe's live lyrics strip (Morphe 2.5.0, under YT's title) is moved in here
         lyricRow = new LinearLayout(a);
         lyricRow.setGravity(Gravity.CENTER_VERTICAL);
-        lyric = new Karaoke(a);
-        lyric.setTextSize(16);
-        lyric.setTextColor(Color.WHITE);
-        lyric.setSingleLine(true);
-        lyric.setEllipsize(TextUtils.TruncateAt.END);
-        lyric.setIncludeFontPadding(false);
-        lyric.setLetterSpacing(0.05f / 16f);
-        lyric.setTypeface(android.os.Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.DEFAULT, 600, false)
-                : Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        lyric.setPadding(0, 0, dp(a, Karaoke.CHEVRON_ROOM), 0);
-        lyricRow.addView(lyric, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        lyricRow.setOnClickListener(v -> openLyrics(a));
-        lyricRow.setClickable(false);
         overlay.addView(lyricRow, at(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 32), side));
 
         // the automix band, drawn on YT's own seek bar
@@ -2490,7 +2478,6 @@ final class PlayerScreen {
                 overlay = null;
                 mesh = null;
                 stats = null;
-                lyric = null;
                 lyricRow = volRow = null;
                 star = more = null;
                 volume = null;
@@ -2540,7 +2527,7 @@ final class PlayerScreen {
             }
             AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
             volume.setValue(am.getStreamVolume(AudioManager.STREAM_MUSIC));
-            refreshLine(a);
+            adoptStrip(a);
             star.setLit(likeLit(a));
             String s = Features.currentStats(), mix = Features.currentAutomixStats();
             android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
@@ -2569,76 +2556,42 @@ final class PlayerScreen {
         }
     }
 
-    /** BitChord's lines while lyrics load, and before the first sung line (one per song). */
-    private static final String[] LOADING_LINES = {"Getting the lyrics", "Finding the words", "Fetching the verses",
-            "Lyrics are loading", "Checking the lyric sheet", "Searching the songbook", "Lining up the lyrics",
-            "Words are on the way", "Checking the archives", "Finding the right words", "Lyrics are coming together",
-            "Almost found the words"};
-    private static final String[] INTRO_LINES = {"The beat is landing", "The song is starting", "Warming up",
-            "Setting the mood", "Bass first, words later", "Wait for it", "Feel that build", "Just the groove for now",
-            "The hook is on the way", "Let it breathe", "Cue the vocals", "First notes in"};
-
-    private static String pick(String[] lines, String song) {
-        return lines[Math.floorMod(song.hashCode(), lines.length)];
-    }
+    /** Morphe's live lyrics strip while it sits in our lyric place, and where it came from in YT's title row. */
+    private static View strip;
+    private static ViewGroup stripHome;
+    private static int stripIndex;
+    private static ViewGroup.LayoutParams stripParams;
 
     /**
-     * The lyric line, as BitChord's strip: Morphe's line (word fill when timed), the intro and
-     * instrumental gaps with a note, a loading line, "Lyrics not available", or a note and "Lyrics"
-     * for lyrics without timing. The chevron and the tap only when there are lyrics.
+     * Morphe draws the lyric line (its live lyrics strip, under YT's title): it is moved into our lyric
+     * place between the title row and the seek bar, BitChord's order. Its clock follows our decks during
+     * a mix (LyricTiming.deckPositionMs). Morphe shows or hides it (its switch, no lyrics).
      */
-    static void refreshLine(Activity a) {
-        if (lyric == null) return;
-        if (tapPaused() && lyric.kind == Karaoke.LINE) {
-            // just paused: Morphe's line would run on for a second and come back
-            lyric.invalidate();
-            return;
+    private static void adoptStrip(Activity a) {
+        if (lyricRow == null) return;
+        View s = a.getWindow().getDecorView().findViewById(id(a, "morphe_music_player_live_lyrics"));
+        if (s == null || s.getParent() == lyricRow) return;
+        if (s.getParent() instanceof ViewGroup) {
+            stripHome = (ViewGroup) s.getParent();
+            stripIndex = stripHome.indexOfChild(s);
+            stripParams = s.getLayoutParams();
+            stripHome.removeView(s);
         }
-        Features.readLyricLine();
-        String line = Features.currentLyricLine();
-        boolean off = "0".equals(Features.props().getProperty("lyricLine"));
-        // No song on the page (YT's restored queue offline shows an empty title): no line either,
-        // or Morphe's last line from an earlier song would stay up.
-        View song = a.getWindow().getDecorView().findViewById(id(a, "current_song_view"));
-        View title = song == null ? null : song.findViewById(id(a, "title"));
-        String name = title instanceof TextView ? ((TextView) title).getText().toString().trim() : "";
-        String shown = line == null ? "" : line.trim();
-        // Morphe's line past its end (it fades out): the line due instead, as BitChord never leaves it blank
-        if (!Features.lyricHeld()) shown = LyricTiming.catchUp(shown);
-        // mid-mix, YT shows the incoming song but it plays on our deck: its line where the singing is
-        String deck = LyricTiming.deckLine();
-        if (deck != null) shown = deck;
-        int status = off || name.isEmpty() ? LyricTiming.NONE : LyricTiming.status();
-        String text = "";
-        int kind = Karaoke.INFO;
-        boolean lyrics = false;
-        if (off || name.isEmpty()) {
-            // nothing
-        } else if (!shown.isEmpty() || status == LyricTiming.TIMED) {
-            lyrics = true;
-            int phase = Features.lyricHeld() ? 0 : LyricTiming.phase(shown);
-            if (phase == 1) {
-                text = pick(INTRO_LINES, name);
-                kind = Karaoke.NOTE;
-            } else if (phase == 2 || LyricTiming.letters(shown).isEmpty()) {
-                text = "Instrumental";
-                kind = Karaoke.NOTE;
-            } else {
-                text = shown;
-                kind = Karaoke.LINE;
-            }
-        } else if (status == LyricTiming.LOADING) {
-            text = pick(LOADING_LINES, name);
-        } else if (status == LyricTiming.MISSING) {
-            text = "Lyrics not available";
-            kind = Karaoke.MISSING;
-        } else if (status == LyricTiming.PLAIN) {
-            lyrics = true;
-            text = "Lyrics";
-            kind = Karaoke.NOTE;
-        }
-        lyricRow.setClickable(lyrics);
-        lyric.show(text, kind, lyrics);
+        lyricRow.removeAllViews();
+        lyricRow.addView(s, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        strip = s;
+        Log.i(TAG, "lyric line: Morphe's live lyrics strip moved into our lyric place");
+    }
+
+    /** The strip goes back under YT's title (our screen switched off). */
+    private static void returnStrip() {
+        View s = strip;
+        strip = null;
+        if (s == null || stripHome == null || !(s.getParent() instanceof ViewGroup)) return;
+        ((ViewGroup) s.getParent()).removeView(s);
+        int at = Math.min(Math.max(stripIndex, 0), stripHome.getChildCount());
+        if (stripParams != null) stripHome.addView(s, at, stripParams);
+        else stripHome.addView(s, at);
     }
 
     // ---- the artwork mesh (BitChord ArtworkMeshBackdrop) ----
@@ -3264,242 +3217,6 @@ final class PlayerScreen {
         if (t.getMaxWidth() != w) t.setMaxWidth(w);
     }
 
-    /**
-     * The lyric line, BitChord's strip (PlayerLyrics.kt CurrentLyricStrip), all white:
-     * - a sung line at 78%; with Morphe's word timings the unsung part at 55% of that and the sung
-     *   part clipped on top in full (redrawn 25 times a second while singing, never laid out again);
-     * - each line fades out over the last 28% of its time (160-700 ms) before the next one starts;
-     * - a new line slides up from +35% of its height while the old one fades up to -35% (340 ms,
-     *   FastOutSlowIn);
-     * - the intro, instrumental gaps and plain lyrics with a 16dp note at 50%;
-     * - loading at 55%; "Lyrics not available" at 55%, held 5 s, then faded over 900 ms;
-     * - a 14dp chevron at 50% right after the words whenever there are lyrics.
-     */
-    private static final class Karaoke extends TextView {
-        static final int LINE = 0, NOTE = 1, INFO = 2, MISSING = 3;
-        static final int CHEVRON_ROOM = 22;
-        private static final long SLIDE_MS = 340, HOLD_MS = 5000, GONE_MS = 900;
-        private static final android.view.animation.Interpolator EASE =
-                new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f);
-
-        private final Activity a;
-        private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final int noteRoom;
-        private final Runnable lineEnd, lineNext;
-        private int kind = INFO;
-        private boolean chevron;
-        private long changedAt, shownAt;
-        private float alpha;
-        /** The line going out: its own copy of the text's layout, kind, chevron and alpha. */
-        private android.text.Layout old;
-        private String oldText = "";
-        private int oldKind;
-        private boolean oldChevron;
-        private float oldAlpha, oldChevronX = -1, chevronX = -1;
-
-        Karaoke(Activity a) {
-            super(a);
-            this.a = a;
-            noteRoom = dp(a, 22);
-            icon.setColor(Color.WHITE);
-            icon.setStrokeCap(Paint.Cap.ROUND);
-            icon.setStrokeJoin(Paint.Join.ROUND);
-            // the next line shows the moment this one ends, not at the next 500 ms poll
-            lineEnd = () -> {
-                if (isAttachedToWindow() && isShown()) refreshLine(a);
-            };
-            // the next sung line's own wake-up: redraws re-set it only while it is still ahead, so the
-            // fade's 40 ms redraws can't cancel it in its last moments (the next line came up late)
-            lineNext = () -> {
-                if (isAttachedToWindow() && isShown()) refreshLine(a);
-            };
-        }
-
-        void show(String text, int kind, boolean chevron) {
-            if (text.contentEquals(getText()) && kind == this.kind && chevron == this.chevron) {
-                invalidate(); // the word fill and the fade carry on after a pause
-                return;
-            }
-            long now = SystemClock.uptimeMillis();
-            android.text.Layout l = getLayout();
-            old = null;
-            if (l != null && getText().length() > 0 && getWidth() > 0) {
-                // the new line slides in even when the old one has already faded out
-                changedAt = now;
-                oldKind = this.kind;
-                oldChevron = this.chevron;
-                oldAlpha = alpha;
-                oldChevronX = chevronX;
-                if (alpha > 0.01f) {
-                    // a copy: TextView may reuse its own layout object for the new text
-                    CharSequence was = getText();
-                    // its own words, for the fill: a cut line's layout text reads back with the "â¦"
-                    oldText = was.toString();
-                    old = android.text.StaticLayout.Builder.obtain(was, 0, was.length(), new android.text.TextPaint(getPaint()), Math.max(1, l.getWidth()))
-                            .setMaxLines(1).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
-                }
-            }
-            if (kind != this.kind) shownAt = now;
-            this.kind = kind;
-            this.chevron = chevron;
-            int pad = kind == NOTE ? noteRoom : 0;
-            if (getPaddingLeft() != pad) setPadding(pad, 0, getPaddingRight(), 0);
-            setText(text);
-            invalidate();
-        }
-
-        private static int white(float alpha) {
-            return (Math.round(Math.max(0f, Math.min(1f, alpha)) * 255) << 24) | 0xFFFFFF;
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            android.text.Layout l = getLayout();
-            if (l == null) return;
-            long now = SystemClock.uptimeMillis();
-            String text = getText().toString();
-            boolean playing = LyricTiming.playing();
-            int h = getHeight();
-            float e = EASE.getInterpolation(Math.min(1f, (now - changedAt) / (float) SLIDE_MS));
-            boolean sliding = e < 1f;
-            if (!sliding) old = null;
-
-            float fill = -1;
-            switch (kind) {
-                case LINE:
-                    fill = LyricTiming.fill(text);
-                    alpha = 0.78f * LyricTiming.lineFade();
-                    break;
-                case NOTE:
-                    alpha = 0.5f;
-                    break;
-                case MISSING:
-                    alpha = 0.55f * (1f - Math.max(0f, Math.min(1f, (now - shownAt - HOLD_MS) / (float) GONE_MS)));
-                    break;
-                default:
-                    alpha = 0.55f;
-            }
-            float top = getExtendedPaddingTop();
-            c.save();
-            c.clipRect(0, 0, getWidth(), h);
-            if (old != null) {
-                c.save();
-                c.translate(0, -0.35f * h * e);
-                // a line moved off early while its last word is still sung keeps filling on the clock (lyrics.md Â§2.3)
-                float oldFill = oldKind == LINE ? LyricTiming.outgoingFill(oldText) : -1;
-                drawLine(c, old, oldKind, oldFill, oldAlpha * (1 - e), top);
-                c.restore();
-            }
-            c.save();
-            c.translate(0, 0.35f * h * (1 - e));
-            drawLine(c, l, kind, fill, alpha, top);
-            c.restore();
-            c.restore();
-
-            // the chevron stays put across a line change: it only slides to the new line's end
-            chevronX = text.isEmpty() ? -1 : getPaddingLeft() + l.getLineRight(0) + dp(a, 6);
-            float cx = chevronX, ca = chevron ? 0.5f : 0f;
-            if (sliding) {
-                float ox = oldChevronX < 0 ? cx : oldChevronX, oa = oldChevron ? 0.5f : 0f;
-                cx = cx < 0 ? ox : ox + (cx - ox) * e;
-                ca = oa + (ca - oa) * e;
-            }
-            if (ca > 0 && cx >= 0) drawChevron(c, cx, top + l.getHeight() / 2f, ca);
-
-            // redraws: only while something moves
-            if (sliding) postInvalidateOnAnimation();
-            else if (kind == MISSING && alpha > 0) postInvalidateDelayed(Math.max(16, shownAt + HOLD_MS - now));
-            else if (kind == LINE && playing) {
-                long toFade = LyricTiming.msToFade(), toEnd = LyricTiming.msToEnd();
-                if ((fill >= 0 && fill < text.length()) || (toFade <= 0 && toEnd > 0)) postInvalidateDelayed(40);
-                else if (toFade > 0) postInvalidateDelayed(toFade);
-                removeCallbacks(lineEnd);
-                // the next sung line comes up its slide early, to be in place when it is sung
-                long toNext = LyricTiming.msToNext();
-                if (toNext > 0) {
-                    removeCallbacks(lineNext);
-                    postDelayed(lineNext, toNext + 5);
-                }
-                if (toEnd >= 0) {
-                    postDelayed(lineEnd, toEnd + 30);
-                    // Morphe a little late: the line due is put up as soon as it counts as overdue
-                    postDelayed(lineEnd, toEnd + LyricTiming.CATCH_UP_MS + 20);
-                }
-            } else if (kind == NOTE && playing) {
-                // the intro or a gap: the first line after it comes up early too, not at the next poll
-                removeCallbacks(lineEnd);
-                long toNext = LyricTiming.msToNext();
-                if (toNext > 0) {
-                    removeCallbacks(lineNext);
-                    postDelayed(lineNext, toNext + 5);
-                }
-            }
-        }
-
-        private void drawLine(Canvas c, android.text.Layout l, int kind, float fill, float alpha, float top) {
-            if (alpha <= 0.004f || l.getText().length() == 0) return;
-            float mid = top + l.getHeight() / 2f;
-            if (kind == NOTE) drawNote(c, 0, mid, alpha);
-            // the layout's own paint: the outgoing line's copy has its own
-            android.text.TextPaint p = l.getPaint();
-            int was = p.getColor();
-            c.save();
-            c.translate(kind == NOTE ? noteRoom : 0, top);
-            if (fill < 0) {
-                p.setColor(white(alpha));
-                l.draw(c);
-            } else {
-                int n = l.getText().length(), i = Math.min(n, (int) fill);
-                float x = l.getPrimaryHorizontal(i);
-                if (i < n) x += (l.getPrimaryHorizontal(i + 1) - x) * (fill - i);
-                if (l.getEllipsisCount(0) > 0 && i >= l.getEllipsisStart(0)) x = l.getLineRight(0);
-                p.setColor(white(alpha * 0.55f));
-                l.draw(c);
-                c.clipRect(0, 0, x, l.getHeight());
-                p.setColor(white(alpha));
-                l.draw(c);
-            }
-            c.restore();
-            p.setColor(was);
-        }
-
-        /** A 16dp eighth note: a filled head, a stem and a flag. */
-        private void drawNote(Canvas c, float left, float mid, float alpha) {
-            float s = dp(a, 16) / 16f, y0 = mid - 8 * s;
-            icon.setColor(white(alpha));
-            icon.setStyle(Paint.Style.FILL);
-            c.drawOval(left + 2.5f * s, y0 + 10 * s, left + 7.5f * s, y0 + 14 * s, icon);
-            icon.setStyle(Paint.Style.STROKE);
-            icon.setStrokeWidth(1.6f * s);
-            path.reset();
-            path.moveTo(left + 7f * s, y0 + 12 * s);
-            path.lineTo(left + 7f * s, y0 + 2.5f * s);
-            path.quadTo(left + 9.5f * s, y0 + 5 * s, left + 12.5f * s, y0 + 5.5f * s);
-            c.drawPath(path, icon);
-        }
-
-        /** A 14dp chevron pointing right. */
-        private void drawChevron(Canvas c, float left, float mid, float alpha) {
-            float s = dp(a, 14) / 14f;
-            icon.setColor(white(alpha));
-            icon.setStyle(Paint.Style.STROKE);
-            icon.setStrokeWidth(1.8f * s);
-            path.reset();
-            path.moveTo(left + 5 * s, mid - 4.5f * s);
-            path.lineTo(left + 9.5f * s, mid);
-            path.lineTo(left + 5 * s, mid + 4.5f * s);
-            c.drawPath(path, icon);
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            removeCallbacks(lineEnd);
-            removeCallbacks(lineNext);
-            super.onDetachedFromWindow();
-        }
-    }
-
     /** YT's like chip: the first button of its chips row (its label is translated, its place is not). */
     private static View likeChip(Activity a) {
         View chips = a.getWindow().getDecorView().findViewById(id(a, "video_action_bar"));
@@ -3643,11 +3360,8 @@ final class PlayerScreen {
         boolean was = tapFresh(now) ? tappedTo : playingState(sessionState);
         tappedTo = !was;
         tappedAt = now;
-        // Morphe's lyric clock runs on until YT's session says paused: the line stops here instead
-        if (!tappedTo) LyricTiming.freeze();
         Log.i(TAG, "play button tapped: " + (tappedTo ? "playing" : "paused") + " (before YT's session says so)");
         FullArt.wake();
-        if (lyric != null) lyric.invalidate();
     }
 
     /** The play button was just tapped to pause, and YT's session has not said so yet. */
@@ -3851,26 +3565,6 @@ final class PlayerScreen {
             }
         });
         m.show();
-    }
-
-    /** The lyric line opens YT's own Lyrics tab. */
-    private static void openLyrics(Activity a) {
-        View wwl = a.findViewById(id(a, "watch_while_layout"));
-        if (landOn && onRya(wwl) && sheetTab(a, "lyrics") != null) {
-            // on its side: our sheet on its LYRICS tab, not YT's floating panel
-            openSheetOnTab(a, wwl, "lyrics");
-            return;
-        }
-        View tab = findLabel(a.getWindow().getDecorView(), "lyrics");
-        View chips = a.getWindow().getDecorView().findViewById(id(a, "video_action_bar"));
-        if (tab == null && chips != null) tab = findLabel(chips, "lyrics", true);
-        if (tab == null) {
-            Log.i(TAG, "lyrics tab: not found");
-            return;
-        }
-        View c = tab;
-        while (c != null && !c.isClickable()) c = c.getParent() instanceof View ? (View) c.getParent() : null;
-        Log.i(TAG, "lyrics tab: " + tab.getClass().getSimpleName() + " click=" + (c != null && c.performClick()));
     }
 
     private static View findLabel(View v, String label) {

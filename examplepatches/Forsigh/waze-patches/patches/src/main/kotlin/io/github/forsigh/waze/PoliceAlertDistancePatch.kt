@@ -49,7 +49,7 @@ private const val BANNER_SPEC = "Lcom/waze/ap/c/z;"
 val policeAlertDistancePatch = bytecodePatch(
     name = "Alert distances",
     description = "How early alerts sound, plus a speed-bump switch and per-alert distances. On 5.29 " +
-        "they can be changed inside Waze (Settings > Mod settings > Alert distances); the nearest " +
+        "they can be changed inside Waze (Settings > Forsigh Patches > Alert distances); the nearest " +
         "alert gets the banner, except a priority type (police by default), so early alerts do not " +
         "block each other, and the banner names the other alert; new reports arrive sooner (checked " +
         "every 30 s instead of 2 min). The options here are the starting values. On 5.28 the " +

@@ -15,7 +15,6 @@ public class SettingsBackupTest {
     @Test
     public void roundTripAllowlistedTypesAndFiltersPrivateOrDeviceLocalKeys() {
         Map<String, Object> input = new LinkedHashMap<>();
-        input.put(ZaxorPrefs.KEEP_RECALLED_MESSAGES, Boolean.TRUE);
         input.put(ZaxorPrefs.HIDE_READ_RECEIPTS, Boolean.FALSE);
         input.put(ZaxorPrefs.HIDE_VOICE_RECORDING, Boolean.TRUE);
         input.put(ZaxorPrefs.HIDE_FRIEND_SUGGESTIONS, Boolean.TRUE);
@@ -53,7 +52,6 @@ public class SettingsBackupTest {
         input.put(ZaxorPrefs.DISABLE_TIMELINE_PRECACHE_RELOAD, Boolean.TRUE);
         input.put(ZaxorPrefs.ENHANCE_VIDEO_CALLS, Boolean.TRUE);
         input.put(ZaxorPrefs.UNLOCK_MY_CLOUD_PINNING, Boolean.TRUE);
-        input.put(ZaxorPrefs.KEEP_DISAPPEARING_MESSAGES, Boolean.TRUE);
         input.put(ZaxorPrefs.ENABLE_E2EE_EVERYWHERE, Boolean.TRUE);
         input.put(ZaxorPrefs.SHARE_HIDDEN_STICKER_PACKS, Boolean.TRUE);
         input.put(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 1);
@@ -90,6 +88,15 @@ public class SettingsBackupTest {
         input.put(ZaxorPrefs.NAV_TAB_ORDER, "MESSAGE,ME,TIMELINE");
         input.put(ZaxorPrefs.NAV_START_TAB, "ME");
         input.put(ZaxorPrefs.SETTINGS_LABEL, "C\u00e0i \u0111\u1eb7t \"Zaxor\"\nVi\u1ec7t");
+        input.put(ZaxorPrefs.PHISHING_LINK_GUARD, Boolean.TRUE);
+        input.put(ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW, Boolean.FALSE);
+        input.put(ZaxorPrefs.CHAT_ENTITY_EXTRACTOR, Boolean.TRUE);
+        input.put(ZaxorPrefs.IMAGE_OCR_ENABLED, Boolean.TRUE);
+        input.put(ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON, Boolean.FALSE);
+        input.put(ZaxorPrefs.OLED_DIMMER_ENABLED, Boolean.TRUE);
+        input.put(ZaxorPrefs.OLED_DIMMER_INTENSITY, 50);
+        input.put(ZaxorPrefs.OLED_DIMMER_WARMTH, 30);
+        input.put(ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT, Boolean.TRUE);
 
         // Private / transient / device-local / unknown keys MUST be excluded by the allowlist.
         input.put("recalled_ids_abc123", new HashSet<>(Arrays.asList("secret")));
@@ -150,8 +157,7 @@ public class SettingsBackupTest {
         SettingsBackup.ParseResult parsed = SettingsBackup.parseBackupJson(json);
         assertTrue(parsed.isOk());
         assertEquals(0, parsed.skippedCount);
-        assertEquals(75, parsed.entries.size());
-        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.KEEP_RECALLED_MESSAGES));
+        assertEquals(82, parsed.entries.size());
         assertEquals(Boolean.FALSE, parsed.entries.get(ZaxorPrefs.HIDE_READ_RECEIPTS));
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.HIDE_VOICE_RECORDING));
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.HIDE_FRIEND_SUGGESTIONS));
@@ -189,7 +195,6 @@ public class SettingsBackupTest {
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.DISABLE_TIMELINE_PRECACHE_RELOAD));
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.ENHANCE_VIDEO_CALLS));
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.UNLOCK_MY_CLOUD_PINNING));
-        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.KEEP_DISAPPEARING_MESSAGES));
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.ENABLE_E2EE_EVERYWHERE));
         assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.SHARE_HIDDEN_STICKER_PACKS));
         assertEquals(1, parsed.entries.get(ZaxorPrefs.HIGH_REFRESH_RATE_MODE));
@@ -226,6 +231,15 @@ public class SettingsBackupTest {
         assertEquals("MESSAGE,ME,TIMELINE", parsed.entries.get(ZaxorPrefs.NAV_TAB_ORDER));
         assertEquals("ME", parsed.entries.get(ZaxorPrefs.NAV_START_TAB));
         assertEquals("C\u00e0i \u0111\u1eb7t \"Zaxor\"\nVi\u1ec7t", parsed.entries.get(ZaxorPrefs.SETTINGS_LABEL));
+        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.PHISHING_LINK_GUARD));
+        assertEquals(Boolean.FALSE, parsed.entries.get(ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW));
+        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.CHAT_ENTITY_EXTRACTOR));
+        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.IMAGE_OCR_ENABLED));
+        assertEquals(Boolean.FALSE, parsed.entries.get(ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON));
+        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.OLED_DIMMER_ENABLED));
+        assertEquals(50, parsed.entries.get(ZaxorPrefs.OLED_DIMMER_INTENSITY));
+        assertEquals(30, parsed.entries.get(ZaxorPrefs.OLED_DIMMER_WARMTH));
+        assertEquals(Boolean.TRUE, parsed.entries.get(ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT));
     }
 
     @Test
@@ -257,6 +271,8 @@ public class SettingsBackupTest {
             + "  \"accent_header_end\":{\"t\":\"i\",\"v\":0},"
             + "  \"settings_label\":{\"t\":\"s\",\"v\":\"Hi\\u202E!\\u0007\"},"
             + "  \"custom_ttl_seconds\":{\"t\":\"i\",\"v\":9999999},"
+            + "  \"oled_dimmer_intensity\":{\"t\":\"i\",\"v\":99},"
+            + "  \"oled_dimmer_warmth\":{\"t\":\"i\",\"v\":95},"
             + "  \"liquid_glass_refract_dp\":{\"t\":\"i\",\"v\":3000000000},"
             + "  \"biometric_lock_enabled\":{\"t\":\"b\",\"v\":false},"
             + "  \"biometric_lock_scope\":{\"t\":\"s\",\"v\":\"chat\"},"
@@ -295,6 +311,8 @@ public class SettingsBackupTest {
         assertEquals(0, parsed.entries.get(ZaxorPrefs.ACCENT_HEADER_END));
         assertEquals("Hi!", parsed.entries.get(ZaxorPrefs.SETTINGS_LABEL));
         assertEquals(2_592_000, parsed.entries.get(ZaxorPrefs.CUSTOM_TTL_SECONDS));
+        assertEquals(75, parsed.entries.get(ZaxorPrefs.OLED_DIMMER_INTENSITY));
+        assertEquals(60, parsed.entries.get(ZaxorPrefs.OLED_DIMMER_WARMTH));
         assertFalse(parsed.entries.containsKey(ZaxorPrefs.LIQUID_GLASS_REFRACT_DP));
         assertFalse(parsed.entries.containsKey(ZaxorPrefs.BIOMETRIC_LOCK_ENABLED));
         assertFalse(parsed.entries.containsKey(ZaxorPrefs.BIOMETRIC_LOCK_SCOPE));

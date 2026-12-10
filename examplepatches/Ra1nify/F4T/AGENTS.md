@@ -2,19 +2,21 @@
 
 This repository is a [Morphe](https://morphe.software) patch bundle. Read these first, in order:
 
-1. `docs/README.md` — documentation index
-2. `docs/development/development.md` — build, toolchain, release
-3. `docs/development/morphe-patch-authoring.md` — patch authoring rules
-4. `docs/keyboard/realos-backport-handoff.md` — current task handoff (realOS → Morphe keyboard backport)
+1. `docs/dev/README.md` — documentation index (also lists the verified host versions)
+2. `docs/dev/development.md` — build, toolchain, release
+3. `docs/dev/morphe-patch-authoring.md` — patch authoring rules
+4. `docs/dev/realos-backport-handoff.md` — current task handoff (realOS → Morphe keyboard backport)
 
 ## Hard rules
 
 - Code comments and log messages: **en-US only, concise**. Chinese is fine in docs and user-facing strings.
 - Every patch must be **fail-closed**: if an anchor/class/method is missing or its count differs, throw a
   `PatchException` instead of shipping a half-applied patch.
-- One feature per patch, explicit `dependsOn`; optional features default to `false`.
-- Only host versions declared in `patches/src/main/kotlin/app/ra1nify/f4t/shared/Compatibilities.kt`
-  are supported. New host versions are separate tasks.
+- One feature per patch, explicit `dependsOn`; optional features default to `false`. Dependency-only
+  patches that must always run (the three `Alert` patches) default to `true`.
+- Patches are host-version agnostic by design: locate targets by anchor strings, structural predicates
+  and exact counts — never by obfuscated names, hardcoded offsets or host versions. Verified host
+  versions are declared in the docs only (`docs/dev/README.md`), never pinned in code.
 - Extension code (`extensions/extension`) is **Java-only**: R8 minifies it and the Kotlin standard library
   is excluded on purpose.
 - Do not push, publish, or control the test device unless the user explicitly asks for that action in the

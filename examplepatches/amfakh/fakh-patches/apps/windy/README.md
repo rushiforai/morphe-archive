@@ -1,7 +1,7 @@
 # Windy
 
 Patches for **Windy** (`com.windyty.android`, "Windy.com - Weather Forecast" on APKMirror),
-versions `51.3.2` and `51.4.4`, as an APKM.
+versions `51.3.2`, `51.4.4` and `51.5.0`, as an APKM.
 
 ## Patches
 
@@ -41,5 +41,5 @@ java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<ver
 
 ## Getting the APK
 
-Download the `51.3.2` or `51.4.4` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
+Download the `51.3.2`, `51.4.4` or `51.5.0` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
 so it can take you to that page.

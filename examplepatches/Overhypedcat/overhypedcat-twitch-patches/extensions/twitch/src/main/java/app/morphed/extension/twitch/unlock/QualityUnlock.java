@@ -34,9 +34,10 @@ import app.morphed.extension.twitch.vpn.WgConfig;
  * through the user's WireGuard VPN; when that one offers more, the player gets it, and that stream's video then
  * comes through the same tunnel. Nothing else in the app goes through it.
  * <p>
- * Each stream is decided once, on its first playlist request: when nothing is locked, later requests for it (the
- * ad blocker's reloads, the mini player, picture in picture) go straight on; an unlocked stream keeps getting its
- * playlist through the VPN. A server that didn't answer is left alone for a while, so streams don't each wait for
+ * Each stream is decided on its first playlist request: when nothing is locked, later requests for it (the ad
+ * blocker's reloads, the mini player, picture in picture) go straight on for a while ({@link UnlockMemo}: five minutes,
+ * one after a failure), then it's asked again; an unlocked stream keeps getting its playlist through the VPN, a
+ * player reload too. A server that didn't answer is left alone for a while, so streams don't each wait for
  * it. An idle tunnel is closed.
  */
 public final class QualityUnlock {
@@ -69,8 +70,8 @@ public final class QualityUnlock {
         void changed(Status status);
     }
 
-    /** Each stream's decision: true when it plays through the VPN. */
-    private static final Map<String, Boolean> DECIDED = new ConcurrentHashMap<>();
+    /** Each stream's decision: through the VPN, or direct for a while. */
+    private static final UnlockMemo DECIDED = new UnlockMemo();
     /**
      * The unlocked stream's addresses: its playlists (kept for the whole stream: they're named once, by its master
      * playlist) and its video pieces (new ones every few seconds, so forgotten in batches).
@@ -183,6 +184,18 @@ public final class QualityUnlock {
         return current.web();
     }
 
+    /**
+     * The tunnel's HTTP client for the ad blocker's own requests for this stream (its ad-free copies), or null: the
+     * stream doesn't play through the VPN, or the tunnel is down.
+     */
+    public static Web tunnelWebFor(String channel) {
+        if (!Included.qualityUnlock() || !PatchSettings.qualityUnlock() || channel == null
+                || !channel.equals(lastChannel) || !Boolean.TRUE.equals(DECIDED.get(channel, System.currentTimeMillis()))) {
+            return null;
+        }
+        return tunnelWeb();
+    }
+
     /** The tunnel failed a routed request: the stream goes on over the normal connection, and that is told. */
     public static void tunnelFailed(String why) {
         DebugLog.log("Quality unlock: the VPN failed a request: " + why);
@@ -192,7 +205,7 @@ public final class QualityUnlock {
         // is decided afresh.
         forgetAddresses();
         String channel = lastChannel;
-        if (channel != null) DECIDED.remove(channel);
+        if (channel != null) DECIDED.forget(channel);
         BACKGROUND.execute(QualityUnlock::closeTunnel); // (closing sends packets: never on this thread)
         String text = "The VPN stopped answering, the stream plays without the unlock";
         publish(new Status(text, true));
@@ -250,13 +263,13 @@ public final class QualityUnlock {
         if (!channel.equals(lastChannel)) { // a new stream: the previous one's routing is done with
             lastChannel = channel;
             forgetAddresses();
-            for (String decided : new ArrayList<>(DECIDED.keySet())) if (!decided.equals(channel)) DECIDED.remove(decided);
+            DECIDED.keepOnly(channel);
         }
-        Boolean decision = DECIDED.get(channel);
-        if (decision != null && !decision) return direct;
         long now = System.currentTimeMillis();
+        Boolean decision = DECIDED.get(channel, now);
+        if (decision != null && !decision) return direct;
         if (decision == null && now - serversFailedAt < FAILED_SERVERS_REST_MS) {
-            DECIDED.put(channel, false);
+            DECIDED.directFor(channel, FAILED_SERVERS_REST_MS - (now - serversFailedAt), now);
             publish(new Status(serversFailure + ". Trying again in a few minutes", true));
             return direct;
         }
@@ -299,7 +312,7 @@ public final class QualityUnlock {
             }
         }
         if (result == null) {
-            DECIDED.put(channel, false);
+            DECIDED.direct(channel, true, System.currentTimeMillis());
             String why = failure != null ? failure : "No VPN server answered in time";
             if (!anyAnswered) { // no server came up: the next streams start at once instead of waiting again
                 serversFailedAt = System.currentTimeMillis();
@@ -311,12 +324,12 @@ public final class QualityUnlock {
         lastUsedAt = System.currentTimeMillis();
         List<String> extra = UnlockFetcher.unlockedOnly(UnlockFetcher.qualities(direct), result.qualities);
         if (extra.isEmpty()) {
-            DECIDED.put(channel, false);
+            DECIDED.direct(channel, false, System.currentTimeMillis());
             publish(new Status(channel + "'s stream has no higher quality to unlock", false));
             return direct;
         }
         VpnTunnel current = tunnel;
-        DECIDED.put(channel, true);
+        DECIDED.unlocked(channel);
         TUNNEL_FAILURE_TOLD.set(false); // a new unlocked stream: its failure is told again
         learnAddresses(result.master);
         publish(new Status("Unlocked " + String.join(", ", extra)
@@ -402,7 +415,7 @@ public final class QualityUnlock {
                 closeTunnel();
                 forgetAddresses();
                 // Only the streams that went through it are decided again; "nothing locked" stays decided.
-                DECIDED.values().removeIf(viaVpn -> viaVpn);
+                DECIDED.forgetUnlocked();
                 tunnelClosed(current.config.name);
             } else {
                 current.tidy();

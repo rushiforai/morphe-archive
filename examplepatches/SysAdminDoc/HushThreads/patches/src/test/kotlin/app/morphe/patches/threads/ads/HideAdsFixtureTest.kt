@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.threads.download.TreeModelFixtures
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -67,23 +68,24 @@ class HideAdsFixtureTest {
             assertEquals("$where: static boolean methods reading the injected hash", 1, checks.size)
             val injected = checks.single()
 
-            val classes = FixtureDex.classes(build, setOf(FEED_CACHE, MEDIA, injected.definingClass))
-            assertEquals("$where: the feed cache, Media and the injected check's class", 3, classes.size)
+            val classes = adClasses(build, injected)
+            assertTrue("$where: the feed cache, the post's model and the injected check's class",
+                classes.keys.containsAll(setOf(FEED_CACHE, media(build), injected.definingClass)))
             val cache = classes.getValue(FEED_CACHE)
             val merges = cache.methods.filter { it.isFeedMerge() }
             assertEquals("$where: the feed cache's page merges", 1, merges.size)
             val merge = merges.single()
 
-            val getters = merge.instructions().mapNotNull { it.mediaGetter() }.distinct()
+            val getters = merge.instructions().mapNotNull { it.mediaGetter(media(build)) }.distinct()
             assertEquals("$where: the merge has one distinct item getter: $getters", 1, getters.size)
             val getter = getters.single()
             val item = FixtureDex.classes(build, setOf(getter.definingClass))[getter.definingClass]
             assertNotNull("$where: the item class ${getter.definingClass} is in the build", item)
             assertTrue(
                 "$where: ${getter.definingClass} defines ${getter.name}()",
-                item!!.methods.any { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == MEDIA },
+                item!!.methods.any { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == media(build) },
             )
-            val askers = classes.getValue(MEDIA).methods.filter { method ->
+            val askers = classes.getValue(media(build)).methods.filter { method ->
                 method.returnType == "Z" && method.parameterTypes.isEmpty() &&
                     !AccessFlags.STATIC.isSet(method.accessFlags) &&
                     method.instructions().any { it.calls(injected.definingClass, injected.name) }
@@ -147,9 +149,10 @@ class HideAdsFixtureTest {
 
             // For You's other writes, each of the cache's writes taking one list and none of the
             // keys, offsets or counts its reads take, take their items through the filter first thing.
-            // The fifth, new in 456, is what the background prefetcher stores.
+            // 456 added what the background prefetcher stores, and 458 has four: one fewer than 457,
+            // and its write of a page cut to a limit takes an int it hands its done callback.
             val writes = cache.methods.filter { it.isListWrite() }
-            assertEquals("$where: For You's list writes besides the merge: ${writes.map { it.name }}", 5, writes.size)
+            assertEquals("$where: For You's list writes besides the merge: ${writes.map { it.name }}", 4, writes.size)
             for (write in writes) {
                 val hooked = context.mutableClassDefBy(FEED_CACHE).methods.single { it.sameSignatureAs(write) }.instructions()
                 assertTrue("$where: ${write.name} has no wide parameter", write.parameterTypes.none { it.toString() == "J" || it.toString() == "D" })
@@ -204,25 +207,25 @@ class HideAdsFixtureTest {
             val itemMedia = stubs.single { it.name == "itemMedia" }.instructions()
             assertEquals(getter.definingClass, itemMedia.first { it.opcode == Opcode.INSTANCE_OF }.typeText())
             assertEquals(
-                "${getter.definingClass}->${getter.name}()$MEDIA",
+                "${getter.definingClass}->${getter.name}()${media(build)}",
                 itemMedia.single { it.opcode == Opcode.INVOKE_VIRTUAL }.referenceText(),
             )
             val isAd = stubs.single { it.name == "isAd" }.instructions()
             assertEquals(
-                "$MEDIA->${askers.single().name}()Z",
+                "${media(build)}->${askers.single().name}()Z",
                 isAd.single { it.opcode == Opcode.INVOKE_VIRTUAL }.referenceText(),
             )
 
             // Read apart: the item's one "feedItemType" getter reads one field, whose enum names
-            // every ad kind the extension drops and the ordinary kinds it keeps.
+            // every ad kind the extension drops and the ordinary kinds it keeps. 458 no longer has
+            // the interests picker kind of the ads feedback prompt.
             val typeGetters = item.methods.filter { method -> method.instructions().any { it.stringText() == FEED_ITEM_TYPE } }
             assertEquals("$where: ${item.type}'s feedItemType getters", 1, typeGetters.size)
             val typeField = typeGetters.single().instructions()
                 .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.single()
             val unitEnum = enumsOf(build, item).single { it.type == typeField.type }
             val names = unitEnum.methods.single { it.name == "<clinit>" }.instructions().mapNotNull { it.stringText() }.toSet()
-            for (name in UNIT_TYPE_NAMES + listOf("ADS_FEEDBACK_INTERFACE_INTERESTS_PICKER", "ADS_FEEDBACK_INTERFACE_REPETITION",
-                "MEDIA", "STORIES_NETEGO", "CLIPS_NETEGO")) {
+            for (name in UNIT_TYPE_NAMES + listOf("ADS_FEEDBACK_INTERFACE_REPETITION", "MEDIA", "STORIES_NETEGO", "CLIPS_NETEGO")) {
                 assertTrue("$where: ${unitEnum.type} names $name", name in names)
             }
             val unitType = stubs.single { it.name == "itemUnitType" }.instructions()
@@ -245,9 +248,9 @@ class HideAdsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             clearMatches()
             val injected = FixtureDex.methodsWhere(build, { true }) { it.isInjectedCheck() }.single()
-            val classes = FixtureDex.classes(build, setOf(FEED_CACHE, MEDIA, injected.definingClass))
+            val classes = adClasses(build, injected)
             val merge = classes.getValue(FEED_CACHE).methods.single { it.isFeedMerge() }
-            val getter = merge.instructions().mapNotNull { it.mediaGetter() }.distinct().single()
+            val getter = merge.instructions().mapNotNull { it.mediaGetter(media(build)) }.distinct().single()
             val item = FixtureDex.classes(build, setOf(getter.definingClass)).getValue(getter.definingClass)
             val context = PatchContexts.of(ExtensionDex.classes() + classes.values + item + enumsOf(build, item) + doneHolders(build, classes))
             val mutable = context.mutableClassDefBy(FEED_CACHE).methods.single { it.sameSignatureAs(merge) }
@@ -255,7 +258,7 @@ class HideAdsFixtureTest {
                 0,
                 """
                     check-cast v0, ${getter.definingClass}
-                    invoke-virtual { v0 }, ${getter.definingClass}->decoyPost()$MEDIA
+                    invoke-virtual { v0 }, ${getter.definingClass}->decoyPost()${media(build)}
                 """,
             )
             val error = assertThrows(PatchException::class.java) { applyAds(context) }
@@ -267,15 +270,15 @@ class HideAdsFixtureTest {
     fun `repeated getters and unrelated prototypes do not create another target`() {
         for (build in Fixtures.declaredBuilds()) {
             val injected = FixtureDex.methodsWhere(build, { true }) { it.isInjectedCheck() }.single()
-            val classes = FixtureDex.classes(build, setOf(FEED_CACHE, MEDIA, injected.definingClass))
+            val classes = adClasses(build, injected)
             val inserts = insertClasses(build) + localSource(build)
             val merge = classes.getValue(FEED_CACHE).methods.single { it.isFeedMerge() }
-            val getter = merge.instructions().mapNotNull { it.mediaGetter() }.distinct().single()
+            val getter = merge.instructions().mapNotNull { it.mediaGetter(media(build)) }.distinct().single()
             val item = FixtureDex.classes(build, setOf(getter.definingClass)).getValue(getter.definingClass)
             for (code in listOf(
                 "invoke-virtual { v0 }, $getter",
                 "invoke-virtual/range { v0 .. v0 }, $getter",
-                "invoke-virtual { v0, v1 }, ${getter.definingClass}->decoyPost(Ljava/lang/String;)$MEDIA",
+                "invoke-virtual { v0, v1 }, ${getter.definingClass}->decoyPost(Ljava/lang/String;)${media(build)}",
             )) {
                 clearMatches()
                 val context = PatchContexts.of(ExtensionDex.classes() + classes.values + inserts + item + enumsOf(build, item) + doneHolders(build, classes))
@@ -292,12 +295,12 @@ class HideAdsFixtureTest {
     fun `discarding the injected result or bypassing it rejects the Media predicate`() {
         for (build in Fixtures.declaredBuilds()) {
             val injected = FixtureDex.methodsWhere(build, { true }) { it.isInjectedCheck() }.single()
-            val classes = FixtureDex.classes(build, setOf(FEED_CACHE, MEDIA, injected.definingClass))
+            val classes = adClasses(build, injected)
             val inserts = insertClasses(build) + localSource(build)
             val merge = classes.getValue(FEED_CACHE).methods.single { it.isFeedMerge() }
-            val getter = merge.instructions().mapNotNull { it.mediaGetter() }.distinct().single()
+            val getter = merge.instructions().mapNotNull { it.mediaGetter(media(build)) }.distinct().single()
             val item = FixtureDex.classes(build, setOf(getter.definingClass)).getValue(getter.definingClass)
-            val predicate = classes.getValue(MEDIA).methods.single { method ->
+            val predicate = classes.getValue(media(build)).methods.single { method ->
                 method.returnType == "Z" && method.parameterTypes.isEmpty() &&
                     !AccessFlags.STATIC.isSet(method.accessFlags) &&
                     method.instructions().any { it.calls(injected.definingClass, injected.name) }
@@ -305,7 +308,7 @@ class HideAdsFixtureTest {
             for (bypass in listOf(false, true)) {
                 clearMatches()
                 val context = PatchContexts.of(ExtensionDex.classes() + classes.values + inserts + item + enumsOf(build, item) + doneHolders(build, classes))
-                val mutable = context.mutableClassDefBy(MEDIA).methods.single { it.sameSignatureAs(predicate) }
+                val mutable = context.mutableClassDefBy(media(build)).methods.single { it.sameSignatureAs(predicate) }
                 val result = (predicate.instructions().last() as OneRegisterInstruction).registerA
                 if (bypass) mutable.addInstructions(0, "const/4 v$result, 0x0\nreturn v$result")
                 else mutable.addInstructions(predicate.instructions().lastIndex, "const/4 v$result, 0x0")
@@ -320,9 +323,9 @@ class HideAdsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             clearMatches()
             val injected = FixtureDex.methodsWhere(build, { true }) { it.isInjectedCheck() }.single()
-            val classes = FixtureDex.classes(build, setOf(FEED_CACHE, MEDIA, injected.definingClass))
+            val classes = adClasses(build, injected)
             val merge = classes.getValue(FEED_CACHE).methods.single { it.isFeedMerge() }
-            val getter = merge.instructions().mapNotNull { it.mediaGetter() }.distinct().single()
+            val getter = merge.instructions().mapNotNull { it.mediaGetter(media(build)) }.distinct().single()
             val item = FixtureDex.classes(build, setOf(getter.definingClass)).getValue(getter.definingClass)
             val itemWrites = classes.getValue(FEED_CACHE).methods.filter { it.isItemWrite(item.type) }
             val unit = unitOf(build, itemWrites)
@@ -344,9 +347,9 @@ class HideAdsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             clearMatches()
             val injected = FixtureDex.methodsWhere(build, { true }) { it.isInjectedCheck() }.single()
-            val classes = FixtureDex.classes(build, setOf(FEED_CACHE, MEDIA, injected.definingClass))
+            val classes = adClasses(build, injected)
             val merge = classes.getValue(FEED_CACHE).methods.single { it.isFeedMerge() }
-            val getter = merge.instructions().mapNotNull { it.mediaGetter() }.distinct().single()
+            val getter = merge.instructions().mapNotNull { it.mediaGetter(media(build)) }.distinct().single()
             val item = FixtureDex.classes(build, setOf(getter.definingClass)).getValue(getter.definingClass)
             val unitClass = unitOf(build, classes.getValue(FEED_CACHE).methods.filter { it.isItemWrite(item.type) }).substringBefore("->")
             assertTrue("$unitClass is among the done holders", doneHolders(build, classes).any { it.type == unitClass })
@@ -391,19 +394,22 @@ class HideAdsFixtureTest {
     }
 
     private fun Method.isFeedMerge(): Boolean =
-        returnType == "Ljava/lang/Object;" && parameterTypes.size == 10 &&
+        returnType == "Ljava/lang/Object;" && parameterTypes.size == 11 &&
             parameterTypes[4].toString() == "Ljava/util/List;" && parameterTypes[5].toString() == "Ljava/util/Set;" &&
-            parameterTypes[8].toString() == "Lkotlin/jvm/functions/Function3;" &&
+            parameterTypes[9].toString() == "Lkotlin/jvm/functions/Function3;" &&
             instructions().any {
                 it.calls(FEED_CACHE.removeSuffix(";") + "\$addAndSaveItemsFromFeedFetchSuccess\$2\$2;", "<init>")
             }
 
-    /** A cache write of a list, read by hand: one list, none of the counts, offsets, keys or sets the cache's reads and merge take. */
+    /**
+     * A cache write of a list, read by hand: one list, none of the timestamps, keys or sets the
+     * cache's reads and merge take, and at most one int, where a read takes an offset and a count.
+     */
     private fun Method.isListWrite(): Boolean {
         if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "Ljava/lang/Object;" || implementation == null) return false
         val types = parameterTypes.map { it.toString() }
         return types.count { it == "Ljava/util/List;" } == 1 &&
-            types.none { it in setOf("I", "J", "Ljava/lang/String;", "Ljava/util/Set;") }
+            types.none { it in setOf("J", "Ljava/lang/String;", "Ljava/util/Set;") } && types.count { it == "I" } <= 1
     }
 
     private fun Method.isItemWrite(item: String): Boolean = !AccessFlags.STATIC.isSet(accessFlags) &&
@@ -464,11 +470,18 @@ class HideAdsFixtureTest {
         ((this as? ReferenceInstruction)?.reference as? FieldReference)
             ?.takeIf { opcode == Opcode.SGET_OBJECT && it.type == "Ljava/lang/Integer;" }?.toString()
 
-    private fun Instruction.mediaGetter(): MethodReference? {
+    private fun Instruction.mediaGetter(post: String): MethodReference? {
         if (opcode != Opcode.INVOKE_VIRTUAL) return null
         val reference = (this as ReferenceInstruction).reference as? MethodReference ?: return null
-        return reference.takeIf { it.returnType == MEDIA && it.parameterTypes.isEmpty() && it.definingClass != MEDIA }
+        return reference.takeIf { it.returnType == post && it.parameterTypes.isEmpty() && it.definingClass != post }
     }
+
+    /** The post's live tree model, read apart from the patch. */
+    private fun media(build: File) = TreeModelFixtures.of(build).post
+
+    /** The feed cache, the injected check's class, and the tree models with their data's classes. */
+    private fun adClasses(build: File, injected: Method) =
+        FixtureDex.classes(build, setOf(FEED_CACHE, injected.definingClass)) + TreeModelFixtures.of(build).classes
 
     private fun Instruction.calls(definingClass: String, name: String): Boolean =
         ((this as? ReferenceInstruction)?.reference as? MethodReference)

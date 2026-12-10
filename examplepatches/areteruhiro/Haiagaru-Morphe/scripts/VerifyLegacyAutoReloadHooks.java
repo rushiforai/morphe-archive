@@ -66,6 +66,14 @@ public final class VerifyLegacyAutoReloadHooks {
             check(calls(longClick, EXT, "intervalForBoard") == 1, "Board timing branch protected");
             check(calls(longClick, v241 ? "Lo/getAvailableFeatures;" : "Lo/zzaeg;", "d", 1) == 0,
                     "Long-press must not start native tailing");
+            check(calls(longClick, EXT, "enabled242") == (v241 ? 0 : 1), "Only 242 uses the runtime switch");
+            if (!v241) {
+                String stockName = "haiagaruStockAutoScrollLongClick";
+                check(calls(longClick, fragment.getType(), stockName) == 1, "OFF delegates to stock long-press");
+                Method stock = method(fragment, stockName, List.of("Landroid/view/View;"));
+                check(calls(stock, "Lo/zzaeg;", "d", 1) == 2, "Both native tailing start sites preserved");
+                check(calls(stock, "Lo/zzcfo;", "b") >= 1, "Native board interval preserved");
+            }
             check(calls(method(fragment, "onPause", List.of()), EXT, "stop") == 1, "Pause stops timer");
             check(calls(method(fragment, "onDestroyView", List.of()), EXT, "stop") == 1, "Destroy stops timer");
             check(calls(method(fragment, v241 ? "a" : "e", List.of("Z")), EXT, "activeTab") == 1,

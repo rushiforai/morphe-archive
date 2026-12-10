@@ -4,24 +4,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.TelegramPrivacyAppCenterLogFingerprint
 import app.template.patches.telegram.TelegramPrivacyAppCenterStartFingerprint
-import app.template.patches.telegram.TelegramPrivacyCrashlyticsLogFingerprint
-import app.template.patches.telegram.TelegramPrivacyCrashlyticsSetCollectionFingerprint
-import app.template.patches.telegram.TelegramPrivacyCrashlyticsSetCustomKeyFingerprint
-import app.template.patches.telegram.TelegramPrivacyFirebaseLogEventFingerprint
-import app.template.patches.telegram.TelegramPrivacyFirebaseSetCollectionFingerprint
-import app.template.patches.telegram.TelegramPrivacyFirebaseSetCurrentScreenFingerprint
-import app.template.patches.telegram.TelegramPrivacyFirebaseSetUserPropertyFingerprint
 import org.w3c.dom.Element
 
 /**
- * Unified privacy patch audited against Telegram 13.1.1, Telegram Web 13.1.1 and Plus Messenger
- * 13.1.1.0. It disables Firebase Analytics collection/event forwarding and Crashlytics
- * collection/log APIs where those SDKs exist. Telegram/Web's App Center logging/start
- * methods are already no-op stubs in the audited APKs; they are kept as defensive hooks.
+ * Telegram/Web privacy patch. Their App Center logging/start methods are already
+ * no-op stubs in the audited APKs; keep them as defensive hooks.
  *
  * It deliberately does not alter Telegram's local StatsController (traffic counters),
  * push registration, Firebase Installations, Google sign-in, or Telegram protocol traffic.
@@ -82,7 +72,6 @@ val telegramDisableAnalyticsPatch = bytecodePatch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
     )
     dependsOn(telegramPrivacyManifestPatch)
 
@@ -96,41 +85,6 @@ val telegramDisableAnalyticsPatch = bytecodePatch(
             patchedTargets++
         }
         TelegramPrivacyAppCenterStartFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-
-        // Plus: suppress direct Analytics event, user-property and screen-name forwarding.
-        TelegramPrivacyFirebaseLogEventFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-        TelegramPrivacyFirebaseSetCollectionFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "const/4 p1, 0x0")
-            patchedTargets++
-        }
-        TelegramPrivacyFirebaseSetUserPropertyFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-        TelegramPrivacyFirebaseSetCurrentScreenFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-
-        // Older Plus builds expose these obfuscated Crashlytics wrapper methods.
-        // Plus 13.2.2.1 no longer contains these exact descriptors; its Crashlytics
-        // collection is disabled by the manifest metadata above. Keep the optional
-        // hooks for older Plus releases without broad-matching unrelated Firebase code.
-        TelegramPrivacyCrashlyticsSetCollectionFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "const/4 p1, 0x0")
-            patchedTargets++
-        }
-        TelegramPrivacyCrashlyticsSetCustomKeyFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-        TelegramPrivacyCrashlyticsLogFingerprint.methodOrNull?.let { method ->
             method.addInstructions(0, "return-void")
             patchedTargets++
         }

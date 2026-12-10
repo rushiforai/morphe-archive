@@ -778,10 +778,12 @@ public final class UiHooks {
 
     /**
      * The fields text Pinterest built for a request of [type], without the original size when the
-     * request writes a pin. Every other request keeps its text as built.
+     * request writes a pin. Every other request keeps its text as built, and so does every request
+     * while the switch is off or paused, since only [imageSizes] with the switch on puts orig there.
      */
     public static String requestFields(Object type, String fields) {
         if (!(type instanceof Enum<?>) || fields == null || !WRITE_FIELD_TYPES.contains(((Enum<?>) type).name())) return fields;
+        if (!originalImages()) return fields;
         try {
             String kept = withoutOriginalSize(fields);
             if (!kept.equals(fields)) HookStatus.counted(FamilyNames.ORIGINAL_IMAGES, "original left out of a pin write");

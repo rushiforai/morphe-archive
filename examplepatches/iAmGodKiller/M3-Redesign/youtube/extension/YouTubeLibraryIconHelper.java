@@ -32,6 +32,7 @@ final class YouTubeLibraryIconHelper {
 
     private static volatile String lastNavigationEnumName = null;
     private static volatile boolean homeTabSelected = true;
+    private static volatile boolean shortsTabSelected = false;
     private static final WeakHashMap<View, Boolean> YOU_TAB_VIEWS = new WeakHashMap<>();
     private static final WeakHashMap<View, String> TAB_ENUM_BY_VIEW = new WeakHashMap<>();
 
@@ -45,6 +46,10 @@ final class YouTubeLibraryIconHelper {
 
     static boolean isHomeTabSelected() {
         return homeTabSelected;
+    }
+
+    static boolean isShortsTabSelected() {
+        return shortsTabSelected;
     }
 
     static void onNavigationEnumLoaded(Enum<?> ytNavigationEnum) {
@@ -71,8 +76,9 @@ final class YouTubeLibraryIconHelper {
         try {
             if (enumName != null) {
                 TAB_ENUM_BY_VIEW.put(tabView, enumName);
-                if (isHomeTabEnum(enumName) && tabView.isSelected()) {
-                    homeTabSelected = true;
+                if (tabView.isSelected()) {
+                    homeTabSelected = isHomeTabEnum(enumName);
+                    shortsTabSelected = isShortsTabEnum(enumName, tabView);
                 }
             }
             if (enumName == null || isYouProfileTabEnum(enumName)) {
@@ -95,8 +101,9 @@ final class YouTubeLibraryIconHelper {
         try {
             if (enumName != null) {
                 TAB_ENUM_BY_VIEW.put(tabView, enumName);
-                if (isHomeTabEnum(enumName) && tabView.isSelected()) {
-                    homeTabSelected = true;
+                if (tabView.isSelected()) {
+                    homeTabSelected = isHomeTabEnum(enumName);
+                    shortsTabSelected = isShortsTabEnum(enumName, tabView);
                 }
             }
             if (isYouProfileTabEnum(enumName)) {
@@ -121,6 +128,16 @@ final class YouTubeLibraryIconHelper {
             String enumName = TAB_ENUM_BY_VIEW.get(tabView);
             if (enumName != null) {
                 homeTabSelected = isHomeTabEnum(enumName);
+                shortsTabSelected = isShortsTabEnum(enumName, tabView);
+            } else {
+                shortsTabSelected = isShortsTabEnum(null, tabView);
+            }
+            YouTubeTransparentStatusBarHelper.onShortsTabStateChanged(shortsTabSelected);
+        } else if (shortsTabSelected) {
+            String enumName = TAB_ENUM_BY_VIEW.get(tabView);
+            if (isShortsTabEnum(enumName, tabView)) {
+                shortsTabSelected = false;
+                YouTubeTransparentStatusBarHelper.onShortsTabStateChanged(false);
             }
         }
         if (isSwapActive() && Boolean.TRUE.equals(YOU_TAB_VIEWS.get(tabView))) {
@@ -220,6 +237,31 @@ final class YouTubeLibraryIconHelper {
                 || "TAB_HOME".equals(enumName)
                 || "HOME".equals(enumName)
                 || "HOME_CAIRO".equals(enumName);
+    }
+
+    private static boolean isShortsTabEnum(String enumName, View tabView) {
+        if (enumName != null) {
+            String upper = enumName.toUpperCase(java.util.Locale.US);
+            if (upper.contains("SHORTS") || upper.contains("REEL")) {
+                return true;
+            }
+        }
+        if (tabView != null) {
+            CharSequence cd = tabView.getContentDescription();
+            if (cd != null && cd.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+                return true;
+            }
+            if (YouTubeFullscreenFilter.tabLabelTextId != 0) {
+                View tv = tabView.findViewById(YouTubeFullscreenFilter.tabLabelTextId);
+                if (tv instanceof TextView) {
+                    CharSequence t = ((TextView) tv).getText();
+                    if (t != null && t.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isYouProfileTabEnum(String enumName) {

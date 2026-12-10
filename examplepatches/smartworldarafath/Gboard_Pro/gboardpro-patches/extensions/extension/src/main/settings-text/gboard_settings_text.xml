@@ -462,8 +462,8 @@
         <translation locale="ar">حزمة Gboard غير مدعومة</translation>
     </string>
     <string name="gboard_patches_developer_options_package_warning_message">
-        <translation locale="en">The current Gboard package is %1$s. Gboard_Pro Patches supports only the official package com.google.android.inputmethod.latin and com.akshaykadam.pixelboard. Mixing Gboard builds from multiple sources may cause instability.</translation>
-        <translation locale="ar">حزمة Gboard الحالية هي %1$s. تدعم ترقيعات Gboard_Pro الحزمة الرسمية com.google.android.inputmethod.latin وحزمة com.akshaykadam.pixelboard فقط. قد يؤدي خلط إصدارات Gboard من مصادر متعددة إلى عدم الاستقرار.</translation>
+        <translation locale="en">The current Gboard package is %1$s. Gboard_Pro Patches supports only the official package com.google.android.inputmethod.latin and com.gboardpro.app. Mixing Gboard builds from multiple sources may cause instability.</translation>
+        <translation locale="ar">حزمة Gboard الحالية هي %1$s. تدعم ترقيعات Gboard_Pro الحزمة الرسمية com.google.android.inputmethod.latin وحزمة com.gboardpro.app فقط. قد يؤدي خلط إصدارات Gboard من مصادر متعددة إلى عدم الاستقرار.</translation>
     </string>
     <string name="gboard_patches_developer_options_try_anyway">
         <translation locale="en">Try anyway</translation>

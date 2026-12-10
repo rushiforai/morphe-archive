@@ -468,6 +468,7 @@ public abstract class RedirectsScreen extends pa.d {
                 .setNegativeButton("Add…", null)
                 .create();
         showing.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(showing);
 
         Runnable drawEveryRow = () -> onTheScreen(() -> {
             for (Runnable each : redraw) {
@@ -520,7 +521,7 @@ public abstract class RedirectsScreen extends pa.d {
         into.addView(line);
 
         Runnable draw = () -> {
-            named.setText(RedirectSettings.hasCertificate(instance)
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.setText(named, RedirectSettings.hasCertificate(instance)
                     ? hostOf(instance) + "  (certificate)" : hostOf(instance));
             switch (RimgoInstances.healthOf(instance)) {
                 case WORKING:
@@ -571,7 +572,7 @@ public abstract class RedirectsScreen extends pa.d {
             choices.add("Remove this instance");
         }
 
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle(hostOf(instance))
                 .setItems(choices.toArray(new String[0]), (dialog, which) -> {
                     String chosen = choices.get(which);
@@ -590,7 +591,7 @@ public abstract class RedirectsScreen extends pa.d {
                             context, CertificateDialog.forInstance(instance), draw);
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     private void addAnInstance(Preference row) {
@@ -601,24 +602,24 @@ public abstract class RedirectsScreen extends pa.d {
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         typing.setSingleLine(true);
 
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Add a Rimgo instance")
                 .setMessage("The address it is at. It is added to the list and ticked.")
                 .setView(heldOffTheEdges(context, typing))
                 .setPositiveButton("Add", (dialog, which) -> {
                     String added = RimgoInstances.add(typing.getText().toString());
                     if (added == null) {
-                        new AlertDialog.Builder(context)
+                        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                                 .setMessage("That is not an address an instance could be at.")
                                 .setPositiveButton("Close", null)
-                                .show();
+                                );
                         return;
                     }
                     sayHowManyInstances(row);
                     chooseInstances(row);
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     // endregion
@@ -726,6 +727,10 @@ public abstract class RedirectsScreen extends pa.d {
 
     private void ask(Preference row, String key, String title, String hint, boolean overLines,
                      boolean secret) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(row.k())) {
+            return;
+        }
         Context context = row.k();
         EditText typing = new EditText(context);
         typing.setHint(hint);
@@ -767,7 +772,7 @@ public abstract class RedirectsScreen extends pa.d {
                 sayWhetherItIsSet(row, key, secret);
             });
         }
-        asking.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(asking);
     }
 
     /** Says whether there is something there; for a secret, never what it is. */

@@ -1,6 +1,6 @@
 # Fix reactions in History
 
-**Patch name:** `Fix reactions in History` · **Default:** `ON` · **In-App Settings:** Status indicator (always-on server bugfix; `keepReactionAnimations` configurable at patch time)
+**Patch name:** `History feed, timestamps & reactions` *(sub-feature: Fix reactions in History)* · **Default:** `ON` · **In-App Settings:** Status indicator (always-on server bugfix; `keepReactionAnimations` configurable at patch time)
 
 ## Target
 
@@ -13,6 +13,7 @@
 | Option | Key | Default | Description |
 |---|---|---|---|
 | **Keep reaction animations** | `keepReactionAnimations` | `true` | Keeps emoji reaction rain visible even when Android *"Remove animations"* (`animator_duration_scale = 0`) is enabled. |
+| **Double-tap reaction emoji** | `defaultDoubleTapEmoji` | `"❤️"` | Default emoji sent when double-tapping a History moment (enable **Double-tap to quick-react** in Akira Patches Settings). |
 
 ## Mechanism
 

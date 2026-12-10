@@ -1,6 +1,6 @@
 # Development and local validation
 
-Solo Patches targets only WebNovel `com.qidian.Int.reader` **8.24.2 APKM**. Public installation and safety limits are in the [README](../README.md); contribution rules are in [CONTRIBUTING](../CONTRIBUTING.md). This page preserves the existing local lab methods. Commands below are not evidence that a newly built bundle or a GitLab release has passed those checks.
+Solo Patches targets only WebNovel `com.qidian.Int.reader` **8.26.0 APKM**. Public installation and safety limits are in the [README](../README.md); contribution rules are in [CONTRIBUTING](../CONTRIBUTING.md). This page preserves the existing local lab methods. Commands below are not evidence that a newly built bundle or a GitLab release has passed those checks.
 
 ## Layout and prerequisites
 
@@ -9,7 +9,7 @@ Solo Patches targets only WebNovel `com.qidian.Int.reader` **8.24.2 APKM**. Publ
 - `scripts/`: offline regression checks, opt-in device probes, release preparation and the relocated `generate_patches_readme.py` catalog generator. The Kotlin patch-list generator lives under `patches/src/main/kotlin/util/`.
 - JDK 21, Android SDK with `ANDROID_HOME` configured, Python 3, and the pinned Morphe Desktop CLI 2.1.1 for the recorded patching flow. Gradle's upstream plugin needs GitHub Packages read access through `GITHUB_ACTOR` and `GITHUB_TOKEN`; supply them privately in the process environment, never in tracked files or reports.
 
-Run **one heavy job at a time**. Do not overlap Gradle, jadx or patching; the local workstation has previously exhausted memory. The current release version is `1.0.9` (the default in `build.gradle.kts`). A release tag must match the actual bundle manifest and generated patch list, not merely a renamed file.
+Run **one heavy job at a time**. Do not overlap Gradle, jadx or patching; the local workstation has previously exhausted memory. The current release version is `1.2.0` (the default in `build.gradle.kts`). A release tag must match the actual bundle manifest and generated patch list, not merely a renamed file.
 
 The historical lab has this repository inside a `morphe-work` directory, with sibling `tools/`, `apk/` and `out/` directories. Those paths below describe that layout, not files shipped by this repository. Configure Java and Android SDK in your shell; the private lab environment file is not a prerequisite to share or source from unreviewed instructions. Never check in app APK/APKM inputs, patched APKs, signing private keys, credentials or device/account dumps.
 
@@ -32,18 +32,19 @@ This single-bundle command selects the local controls and optional Firebase Anal
 ```sh
 tools/jdk21/bin/java -Xmx3g -XX:ActiveProcessorCount=2 \
   -jar tools/morphe-desktop-2.1.1-all.jar patch --validate --exclusive \
-  -p solo-patches-publish/patches/build/libs/patches-1.0.9.mpp \
+  -p solo-patches-publish/patches/build/libs/patches-1.2.0.mpp \
   -e 'Hide ads' -e 'Hide popups' -e 'WebNovel GmsCore compatibility' \
   -e 'Material You colors' -e 'AMOLED dark theme' -e 'Main navigation controls' \
   -e 'Disable reader reward timer' -e 'Disable Firebase Analytics' -e 'Copy and translate' \
   -e "Hide blocked authors' books" -e 'GIF search providers' \
-  -o out/webnovel-8.24.2-solo-integrated.apk \
-  -r out/solo-integrated-result.json apk/webnovel-8.24.2.apkm
+  -e 'Community themes' -e 'Library backup' \
+  -o out/webnovel-8.26.0-solo-integrated.apk \
+  -r out/solo-integrated-result.json apk/webnovel-8.26.0.apkm
 ```
 
-Each `-e` applies to the preceding `-p` bundle; each `-O` applies to the preceding `-e` patch. The included GmsCore patch defaults to `mainActivityName=/BaseSignInActivity;` and `gmsCoreVendor=app.revanced.android.gms`. Do not select duplicate upstream patches from another source. Start with the untouched publisher-signed **8.24.2 APKM**, never an earlier patched output. Keep the APK signing keystore private and backed up; an update needs the same package and signing key. Bundle signing and APK signing are distinct.
+Each `-e` applies to the preceding `-p` bundle; each `-O` applies to the preceding `-e` patch. The included GmsCore patch defaults to `mainActivityName=/BaseSignInActivity;` and `gmsCoreVendor=app.revanced.android.gms`. Do not select duplicate upstream patches from another source. Start with the untouched publisher-signed **8.26.0 APKM**, never an earlier patched output. Keep the APK signing keystore private and backed up; an update needs the same package and signing key. Bundle signing and APK signing are distinct.
 
-Only six upstream source files were imported from [rushiranpise v1.23.1, commit 92c0fca](https://github.com/rushiranpise/morphe-patches/tree/92c0fca0ae103a419c7fc61f9c5b8b38b7d6b82a): the certificate extractor, GmsCore patch/fingerprints, signature patch and two Java hooks. Original package names and attribution are retained. Local changes restrict compatibility to WebNovel 8.24.2, set its activity default and declare the finalizer's dependencies. No unrelated patch catalog or provider APK is included. [Credits](../README.md#credits) identifies direct imports separately from design references.
+Only six upstream source files were imported from [rushiranpise v1.23.1, commit 92c0fca](https://github.com/rushiranpise/morphe-patches/tree/92c0fca0ae103a419c7fc61f9c5b8b38b7d6b82a): the certificate extractor, GmsCore patch/fingerprints, signature patch and two Java hooks. Original package names and attribution are retained. Local changes restrict compatibility to WebNovel 8.26.0, set its activity default and declare the finalizer's dependencies. No unrelated patch catalog or provider APK is included. [Credits](../README.md#credits) identifies direct imports separately from design references.
 
 The integrated bundle built with Patcher 2.3.0 and patched the clean APKM with one source and automatic dependencies. That removes the earlier mixed-Patcher source requirement. Fresh device startup/login and Manager installation remain unverified for this integrated output. The previous signed two-source beta and recovery artifacts remain separate, valid evidence for their own builds, not proof for this output. A local build without the private bundle key is unsigned and must not be published as the signed release candidate.
 
@@ -176,7 +177,7 @@ The optional catalog command is `python3 scripts/generate_patches_readme.py solo
 The patch-list generator requires exactly one non-source/non-javadoc `.mpp` in `patches/build/libs/`, reads its real manifest, and rejects ambiguity or a missing `Version` before replacing metadata. After building, its isolated regression check needs the actual bundle, CLI and a Gson JAR on the JVM classpath:
 
 ```sh
-python3 scripts/check_patch_list_generator.py 'patches/build/libs/patches-1.0.9.mpp:../tools/morphe-desktop-2.1.1-all.jar:/path/to/gson.jar'
+python3 scripts/check_patch_list_generator.py 'patches/build/libs/patches-1.2.0.mpp:../tools/morphe-desktop-2.1.1-all.jar:/path/to/gson.jar'
 ```
 
 Both generator checks use temporary directories and neither publish nor modify the repository's generated metadata.

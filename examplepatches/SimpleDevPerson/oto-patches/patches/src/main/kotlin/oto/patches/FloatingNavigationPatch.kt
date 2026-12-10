@@ -104,25 +104,27 @@ val floatingNavigationPatch = patch(
 
         val createDialog = method("creazione del popup Layout", LAYOUT_CHOICE,
             "createLayoutDialog(Landroid/content/Context;Landroid/view/View;Landroid/graphics/drawable/Drawable;IF)Landroid/app/Dialog;")
-        createDialog.removeInstructions(0, createDialog.implementation!!.instructions.size)
+        val stubSize = createDialog.implementation!!.instructions.size
         // Use the same theme overlay and inset background as SelectNowPlayingThemeDialog.
+        // Let the patcher allocate a temporary that cannot overlap the Context parameter.
         createDialog.addInstructions(0, """
-            new-instance v0, $ELEVATION_OVERLAY
-            invoke-direct {v0, p0}, $ELEVATION_OVERLAY-><init>(Landroid/content/Context;)V
-            invoke-virtual {v0, p3, p4}, $APPLY_ELEVATION
+            new-instance t0, $ELEVATION_OVERLAY
+            invoke-direct {t0, p0}, $ELEVATION_OVERLAY-><init>(Landroid/content/Context;)V
+            invoke-virtual {t0, p3, p4}, $APPLY_ELEVATION
             move-result p3
             invoke-virtual {p2, p3}, Landroid/graphics/drawable/Drawable;->setTint(I)V
-            new-instance v0, $DIALOG_BUILDER
+            new-instance t0, $DIALOG_BUILDER
             const p3, 0x7f150260
-            invoke-direct {v0, p0, p3}, $DIALOG_BUILDER-><init>(Landroid/content/Context;I)V
-            iput-object p2, v0, $DIALOG_DRAWABLE
-            iget-object p2, v0, $DIALOG_BUILDER_CONTENT
+            invoke-direct {t0, p0, p3}, $DIALOG_BUILDER-><init>(Landroid/content/Context;I)V
+            iput-object p2, t0, $DIALOG_DRAWABLE
+            iget-object p2, t0, $DIALOG_BUILDER_CONTENT
             check-cast p2, La߬;
             iput-object p1, p2, $DIALOG_CONTENT
-            invoke-virtual {v0}, $CREATE_DIALOG
-            move-result-object v0
-            return-object v0
+            invoke-virtual {t0}, $CREATE_DIALOG
+            move-result-object t0
+            return-object t0
         """)
+        createDialog.removeInstructions(createDialog.implementation!!.instructions.size - stubSize, stubSize)
         val setStroke = method("contorno dell’anteprima del layout", LAYOUT_CHOICE, "setPreviewStroke(Landroid/view/View;II)V")
         setStroke.addInstructions(0, """
             check-cast p0, $MATERIAL_CARD

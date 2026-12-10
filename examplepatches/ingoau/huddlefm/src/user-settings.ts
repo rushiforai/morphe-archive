@@ -1,4 +1,5 @@
 import type { AuditLog } from "./audit-log.ts";
+import type { ChannelAccess } from "./channel-access.ts";
 import {
   actions,
   button,
@@ -27,15 +28,20 @@ import {
   listenBrainzTokenView,
   mergeForm,
   parseSettingsMetadata,
+  pickChannelAction,
   selected,
+  settingsTabFromAction,
   settingsView,
   submittedHuddleMixSources,
   submittedScrobbleServices,
   withoutUserForm,
   yourDataView,
+  type ChannelsView,
   type FormState,
+  type SettingsTab,
 } from "./settings-view.ts";
 import type { Interaction, SlackAppAdapter } from "./slack-app.ts";
+import { allowChannelAction } from "./session-limits.ts";
 import { scrobblingModes, type SessionSave, type Store } from "./store.ts";
 
 /**
@@ -241,7 +247,11 @@ const noAccess = {
   endSession: false,
   saveDefaults: false,
   autoJoin: false,
+  block: false,
 };
+
+// The tabs of Settings opened from a DM.
+const personalTabs: SettingsTab[] = ["you", "channels"];
 
 function parseMetadata(metadata: string | undefined): Record<string, unknown> {
   try {
@@ -265,10 +275,15 @@ export type SessionsHook = {
   changed(userId: string, change: { scrobblingEnabled: boolean }): void;
   /** The user's scrobbling default is about to change. */
   keepScrobbling(userId: string): void;
+  /** HuddleFM was turned off in a channel: its sessions end. */
+  channelBlocked?(channelId: string, userId: string): Promise<void>;
 };
 
 export class UserSettings {
   private jellyfinUi?: JellyfinUi;
+  // The channel last picked on each Settings' Channels tab, so the redraw
+  // for a pick whose role lookup was slower can't replace a later one's.
+  private picks = new Map<string, string>();
 
   constructor(
     private services: {
@@ -282,6 +297,8 @@ export class UserSettings {
       log: typeof logger;
       /** The sessions the user may be in while changing these. */
       sessions?: SessionsHook;
+      /** What the user may change about the channels they pick. */
+      channelAccess?: Pick<ChannelAccess, "roles">;
     },
   ) {
     const { slack, store, jellyfin, log, audit } = services;
@@ -298,12 +315,8 @@ export class UserSettings {
         // Nothing to queue onto outside a session; these dialogs only link.
         queue: async () => false,
         refreshSettings: async (userId, viewId, settings) => {
-          await slack
-            .updateModal(
-              viewId,
-              undefined,
-              this.view(userId, parseSettingsMetadata(settings)),
-            )
+          await this.view(userId, parseSettingsMetadata(settings))
+            .then((view) => slack.updateModal(viewId, undefined, view))
             .catch((error) =>
               log.debug(
                 { event: "settings_refresh_failed", err: error },
@@ -324,6 +337,7 @@ export class UserSettings {
   handles(interaction: Interaction) {
     return (
       interaction.actionId === openPersonalSettingsAction ||
+      interaction.actionId === allowChannelAction ||
       // Every dialog from it carries this in its metadata. A button's value
       // is no guide, as a value can be what someone typed in a session's.
       parseMetadata(interaction.metadata).sessionId === personalSettingsId
@@ -333,7 +347,10 @@ export class UserSettings {
   async action(interaction: Interaction) {
     if (this.jellyfinUi?.handles(interaction))
       return this.jellyfinUi.action(interaction);
-    if (interaction.type === "view_closed") return;
+    if (interaction.type === "view_closed") {
+      if (interaction.viewId) this.picks.delete(interaction.viewId);
+      return;
+    }
     if (interaction.type === "view_submission") {
       if (interaction.actionId === "listenbrainz_token")
         return this.listenBrainzTokenSubmission(interaction);
@@ -343,8 +360,20 @@ export class UserSettings {
     }
     const kind = deleteDataActions[interaction.actionId];
     if (kind) return this.deleteData(interaction, kind);
+    const tab = settingsTabFromAction(interaction.actionId);
+    if (tab) return this.switchTab(interaction, tab);
     const handlers: Record<string, () => Promise<void>> = {
       [openPersonalSettingsAction]: () => this.open(interaction),
+      [allowChannelAction]: () => this.allowChannel(interaction),
+      [pickChannelAction]: () => this.pickChannel(interaction),
+      block_channel: () => this.setChannelBlock(interaction, true),
+      unblock_channel: () => this.setChannelBlock(interaction, false),
+      enable_channel_auto_join: () =>
+        this.setChannelAutoJoin(interaction, true),
+      disable_channel_auto_join: () =>
+        this.setChannelAutoJoin(interaction, false),
+      clear_channel_defaults: () => this.clearChannelDefaults(interaction),
+      delete_channel_save: () => this.deleteChannelSave(interaction),
       connect_lastfm: () => this.lastFmModal(interaction),
       continue_lastfm: () => this.continueLastFm(interaction),
       disconnect_lastfm: () => this.disconnect(interaction, "lastfm"),
@@ -360,14 +389,16 @@ export class UserSettings {
     this.jellyfinUi?.close();
   }
 
-  private view(
+  private async view(
     userId: string,
     context: Partial<SettingsMetadata> & { notice?: string } = {},
   ) {
     const { scrobbling } = this.services;
+    const tab =
+      context.tab && personalTabs.includes(context.tab) ? context.tab : "you";
     return settingsView({
       sessionId: personalSettingsId,
-      tab: "you",
+      tab,
       integrationPage: 0,
       ...(context.revision === undefined ? {} : { revision: context.revision }),
       ...(context.draft ? { draft: context.draft } : {}),
@@ -378,8 +409,50 @@ export class UserSettings {
       ...(this.jellyfinUi ? { jellyfin: this.jellyfinUi.summary(userId) } : {}),
       yourData: true,
       channel: { saves: [] },
+      ...(this.services.channelAccess
+        ? { channels: await this.channelsView(userId, context.channelId) }
+        : {}),
       integrations: [],
     });
+  }
+
+  // The Channels tab's channel, with what the user may change there looked
+  // up afresh each time it is drawn.
+  private async channelsView(
+    userId: string,
+    channelId: string | undefined,
+  ): Promise<ChannelsView> {
+    const { store, channelAccess } = this.services;
+    if (!channelId || !channelAccess)
+      return { manage: false, block: false, saves: [] };
+    const roles = await channelAccess.roles(channelId, userId);
+    const blocked = roles.block ? store.channelBlock(channelId) : undefined;
+    const autoJoin = roles.manage
+      ? store.channelAutoJoin(channelId)
+      : undefined;
+    const defaults =
+      roles.manage && store.channelDefaults(channelId)
+        ? store.channelDefaultsSaved(channelId)
+        : undefined;
+    return {
+      channelId,
+      ...roles,
+      ...(blocked ? { blocked } : {}),
+      ...(autoJoin ? { autoJoin } : {}),
+      ...(defaults ? { defaults } : {}),
+      // A manager may delete any of the channel's saves, as in a session.
+      saves: roles.manage
+        ? store
+            .sessionSaves([{ type: "channel", id: channelId }])
+            .map((save) => ({
+              id: save.id,
+              name: save.name,
+              savedBy: save.savedBy,
+              savedAt: save.savedAt,
+              songs: save.tracks.length,
+            }))
+        : [],
+    };
   }
 
   // The Settings an interaction came from, with the inputs on screen laid
@@ -396,7 +469,8 @@ export class UserSettings {
     return {
       sessionId: personalSettingsId,
       hostId: "",
-      tab: "you" as const,
+      tab: context.tab ?? "you",
+      ...(context.channelId ? { channelId: context.channelId } : {}),
       integrationPage: 0,
       revision: context.revision,
       draft: context.draft,
@@ -406,16 +480,25 @@ export class UserSettings {
   private async redraw(
     interaction: Interaction,
     viewId: string | undefined,
-    change: { notice?: string; draft?: FormState } = {},
+    change: {
+      notice?: string;
+      draft?: FormState;
+      tab?: SettingsTab;
+      channelId?: string;
+    } = {},
+    // Whether the redraw is still wanted once it is drawn.
+    current: () => boolean = () => true,
   ) {
     if (!viewId) return;
+    const view = await this.view(interaction.userId, {
+      ...this.context(interaction),
+      ...change,
+    });
+    if (!current()) return;
     await this.services.slack.updateModal(
       viewId,
       viewId === interaction.viewId ? interaction.viewHash : undefined,
-      this.view(interaction.userId, {
-        ...this.context(interaction),
-        ...change,
-      }),
+      view,
     );
   }
 
@@ -433,9 +516,158 @@ export class UserSettings {
 
   private async open(interaction: Interaction) {
     if (!interaction.triggerId) return;
+    // Nothing to look up on the You tab, so it opens before the trigger ID
+    // expires.
     await this.services.slack.modal(
       interaction.triggerId,
-      this.view(interaction.userId),
+      await this.view(interaction.userId),
+    );
+  }
+
+  private async switchTab(interaction: Interaction, tab: SettingsTab) {
+    if (!personalTabs.includes(tab)) return;
+    await this.redraw(interaction, interaction.viewId, { tab });
+  }
+
+  private async pickChannel(interaction: Interaction) {
+    const channelId = interaction.value;
+    const { viewId } = interaction;
+    if (!viewId || !/^[CG][A-Z0-9]+$/.test(channelId)) return;
+    this.picks.delete(viewId);
+    this.picks.set(viewId, channelId);
+    // Settings closed without saying so leave theirs behind; the oldest go.
+    if (this.picks.size > 500)
+      this.picks.delete(this.picks.keys().next().value!);
+    await this.redraw(
+      interaction,
+      viewId,
+      { tab: "channels", channelId },
+      () => this.picks.get(viewId) === channelId,
+    );
+  }
+
+  // The channel the Channels tab has picked, if the user may still change
+  // what they pressed, saying why not otherwise.
+  private async pickedChannel(
+    interaction: Interaction,
+    role: "manage" | "block",
+  ) {
+    const { channelId } = this.context(interaction);
+    if (!channelId || !this.services.channelAccess) return undefined;
+    const roles = await this.services.channelAccess.roles(
+      channelId,
+      interaction.userId,
+    );
+    if (roles[role]) return channelId;
+    await this.redraw(interaction, interaction.viewId, {
+      notice:
+        role === "manage"
+          ? `Only <#${channelId}>’s channel managers can change that.`
+          : `Only <#${channelId}>’s channel managers and workspace admins can turn HuddleFM on or off there.`,
+    });
+    return undefined;
+  }
+
+  private async setChannelBlock(interaction: Interaction, on: boolean) {
+    const channelId = await this.pickedChannel(interaction, "block");
+    if (!channelId) return;
+    const { store, audit, sessions } = this.services;
+    store.setChannelBlock(channelId, on ? interaction.userId : undefined);
+    audit.record(
+      on ? "channel_block.enabled" : "channel_block.disabled",
+      interaction.userId,
+      { channelId, source: "personal_settings" },
+    );
+    if (on) await sessions?.channelBlocked?.(channelId, interaction.userId);
+    await this.redraw(interaction, interaction.viewId, {
+      notice: on
+        ? `HuddleFM is off in <#${channelId}>.`
+        : `HuddleFM is on in <#${channelId}> again.`,
+    });
+  }
+
+  private async setChannelAutoJoin(interaction: Interaction, on: boolean) {
+    const channelId = await this.pickedChannel(interaction, "manage");
+    if (!channelId) return;
+    this.services.store.setChannelAutoJoin(
+      channelId,
+      on ? interaction.userId : undefined,
+    );
+    this.services.audit.record(
+      on ? "channel_auto_join.enabled" : "channel_auto_join.disabled",
+      interaction.userId,
+      { channelId, source: "personal_settings" },
+    );
+    await this.redraw(interaction, interaction.viewId, {
+      notice: on
+        ? `Auto join is on. I’ll join every new huddle in <#${channelId}>.`
+        : `Auto join is off. I’ll join huddles in <#${channelId}> when invited.`,
+    });
+  }
+
+  private async clearChannelDefaults(interaction: Interaction) {
+    const channelId = await this.pickedChannel(interaction, "manage");
+    if (!channelId) return;
+    this.services.store.clearChannelDefaults(channelId);
+    this.services.audit.record("channel_defaults.cleared", interaction.userId, {
+      channelId,
+      source: "personal_settings",
+    });
+    await this.redraw(interaction, interaction.viewId, {
+      notice: `Cleared. New sessions in <#${channelId}> will start with the usual settings.`,
+    });
+  }
+
+  private async deleteChannelSave(interaction: Interaction) {
+    const channelId = await this.pickedChannel(interaction, "manage");
+    if (!channelId) return;
+    const { store, audit } = this.services;
+    const save = store
+      .sessionSaves([{ type: "channel", id: channelId }])
+      .find((save) => save.id === interaction.value);
+    if (save) {
+      store.deleteSessionSave(save.id);
+      audit.record("session.save_deleted", interaction.userId, {
+        ownerType: save.owner.type,
+        ownerId: save.owner.id,
+        saveId: save.id,
+        name: save.name,
+        songs: save.tracks.length,
+        source: "personal_settings",
+      });
+    }
+    await this.redraw(interaction, interaction.viewId, {
+      notice: save
+        ? `Deleted “${escape(save.name)}”.`
+        : "That saved session is no longer there.",
+    });
+  }
+
+  // The button on a refusal in a channel HuddleFM is off in, which turns it
+  // back on for whoever may.
+  private async allowChannel(interaction: Interaction) {
+    const { store, audit, channelAccess, slack, log } = this.services;
+    const channelId = interaction.value;
+    if (!channelAccess || !/^[CG][A-Z0-9]+$/.test(channelId)) return;
+    const roles = await channelAccess.roles(channelId, interaction.userId);
+    const text = !roles.block
+      ? `Only <#${channelId}>’s channel managers and workspace admins can turn HuddleFM back on there.`
+      : `HuddleFM is on in <#${channelId}> again. Invite me to the huddle, or mention me in its thread.`;
+    if (roles.block && store.channelBlock(channelId)) {
+      store.setChannelBlock(channelId, undefined);
+      audit.record("channel_block.disabled", interaction.userId, {
+        channelId,
+        source: "refusal",
+      });
+    }
+    const reply = interaction.responseUrl
+      ? slack.replaceOriginal(interaction.responseUrl, text)
+      : this.notice(interaction.userId, text);
+    await reply.catch((error) =>
+      log.warn(
+        { event: "allow_channel_reply_failed", channelId, err: error },
+        "Could not answer turning HuddleFM back on",
+      ),
     );
   }
 
@@ -678,7 +910,7 @@ export class UserSettings {
       await slack.updateModal(
         interaction.previousViewId,
         undefined,
-        this.view(userId, settings),
+        await this.view(userId, settings),
       );
   }
 }

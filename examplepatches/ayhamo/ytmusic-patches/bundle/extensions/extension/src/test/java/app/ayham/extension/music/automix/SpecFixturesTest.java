@@ -193,7 +193,7 @@ public class SpecFixturesTest {
     }
 
     /** The decoded song as the extension's loop search reads it (automix_fixtures.mjs bufferOf, automix.js rms). */
-    private static Planner.Audio audio(Map<String, Object> song) {
+    static Planner.Audio audio(Map<String, Object> song) {
         double[] loud = Json.nums(song.get("loudness20Hz"));
         double decoded = Json.num(song, "decodedSec");
         final int rate = 320;
@@ -219,7 +219,7 @@ public class SpecFixturesTest {
         };
     }
 
-    private static double[][] spans(Object o) {
+    static double[][] spans(Object o) {
         if (!(o instanceof List)) return null;
         List<Object> l = (List<Object>) o;
         double[][] r = new double[l.size()][];

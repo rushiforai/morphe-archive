@@ -32,6 +32,22 @@ public final class LocketPatchesRuntime {
         LocketJsChannel.emit("config", key, active ? 1.0d : 0.0d);
     }
 
+    /**
+     * Pushes a live double-tap quick-react emoji string update over {@link LocketJsChannel}
+     * ({@code type="reactionEmoji"}) so {@code globalThis["RNFBConfigModule"]["reactionEmoji"]}
+     * stays synced live when changed in Settings without restarting Locket.
+     */
+    public static void pushLiveReactionEmoji(String emoji) {
+        if (emoji == null) {
+            return;
+        }
+        String clean = emoji.trim();
+        if (clean.isEmpty()) {
+            return;
+        }
+        LocketJsChannel.emit("reactionEmoji", clean, 0.0d);
+    }
+
     public static void addConfigConstants(Map values) {
         if (values == null) {
             LocketPatchesLogger.warn("Runtime", "addConfigConstants called with null map");
@@ -48,6 +64,7 @@ public final class LocketPatchesRuntime {
             snapshot.append("paused=").append(paused);
         }
         StringBuilder detailBuf = detailed ? new StringBuilder(384) : null;
+        boolean publishedVipMap = false;
 
         for (LocketPatchFeature feature : LocketPatchFeature.values()) {
             boolean applied = LocketPatchesSettings.isApplied(feature);
@@ -90,6 +107,49 @@ public final class LocketPatchesRuntime {
                         detailBuf.append(", ");
                     }
                     detailBuf.append("weatherCaptionData=").append(showSpooferShortcut);
+                }
+            } else if (feature == LocketPatchFeature.REMEMBER_RECIPIENTS) {
+                String recipientPayload = LocketRecipientStore.exportActivePayloadJson(LocketPatchesSettings.getAppContext());
+                values.put("recipient", recipientPayload != null ? recipientPayload : "");
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("recipient=<len=").append(recipientPayload != null ? recipientPayload.length() : 0).append('>');
+                }
+            } else if (feature == LocketPatchFeature.CONFIRM_BEFORE_SEND && !active) {
+                // Publish saved confirmation scope even when CONFIRM_BEFORE_SEND boots OFF so
+                // enabling the LIVE toggle later immediately uses the user's configured scope
+                // without double-publishing or double-counting injectedKeys when active == true.
+                boolean everyoneOnly = "everyone_only".equals(
+                        LocketPatchesSettings.getOptionString(LocketPatchOption.CONFIRM_SEND_SCOPE)
+                );
+                if (LocketPatchOption.CONFIRM_SEND_SCOPE.valueKey != null) {
+                    values.put(LocketPatchOption.CONFIRM_SEND_SCOPE.valueKey, Boolean.valueOf(everyoneOnly));
+                    injectedKeys++;
+                    if (detailBuf != null) {
+                        if (detailBuf.length() > 0) {
+                            detailBuf.append(", ");
+                        }
+                        detailBuf.append("everyone=").append(everyoneOnly);
+                    }
+                }
+            } else if (feature == LocketPatchFeature.DOUBLE_TAP_QUICK_REACT && !active) {
+                // Publish default/saved reaction emoji even when DOUBLE_TAP_QUICK_REACT boots OFF so
+                // enabling the LIVE toggle later immediately uses the user's configured emoji without
+                // double-counting injectedKeys when active == true.
+                Object wireEmoji = resolveWireValue(LocketPatchOption.DOUBLE_TAP_REACT_EMOJI);
+                if (wireEmoji != null && LocketPatchOption.DOUBLE_TAP_REACT_EMOJI.valueKey != null) {
+                    values.put(LocketPatchOption.DOUBLE_TAP_REACT_EMOJI.valueKey, wireEmoji);
+                    injectedKeys++;
+                    if (detailBuf != null) {
+                        if (detailBuf.length() > 0) {
+                            detailBuf.append(", ");
+                        }
+                        detailBuf.append(LocketPatchOption.DOUBLE_TAP_REACT_EMOJI.valueKey)
+                                .append('=').append(wireEmoji);
+                    }
                 }
             }
 
@@ -163,6 +223,47 @@ public final class LocketPatchesRuntime {
                     detailBuf.append("RewindScheduleJsonCodec=<len=").append(rewindScheduleJson.length()).append('>');
                 }
             }
+            if (feature == LocketPatchFeature.BOOKMARKS_VAULT) {
+                android.content.Context appCtx = LocketPatchesSettings.getAppContext();
+                String bookmarksUidJson = LocketBookmarksStore.exportUidMapJson(appCtx);
+                String safeJson = bookmarksUidJson != null ? bookmarksUidJson : "{}";
+                values.put("bookmarks", safeJson);
+                injectedKeys++;
+
+                String snapshotsJson = LocketBookmarksStore.exportSnapshotsJson(appCtx);
+                String safeSnapshots = snapshotsJson != null ? snapshotsJson : "[]";
+                values.put("snapshots", safeSnapshots);
+                injectedKeys++;
+
+                String pillJson = LocketPatchesSettings.buildPillConfigJson();
+                String safePill = pillJson != null ? pillJson : "{}";
+                values.put("pill", safePill);
+                injectedKeys++;
+
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("bookmarks=<len=").append(safeJson.length()).append('>')
+                            .append(", snapshots=<len=").append(safeSnapshots.length()).append('>')
+                            .append(", pill=").append(safePill);
+                }
+            }
+            if ((feature == LocketPatchFeature.BOOKMARKS_VAULT
+                    || feature == LocketPatchFeature.BULK_SAVE_MOMENTS)
+                    && !publishedVipMap) {
+                publishedVipMap = true;
+                String vipMapJson = LocketVipStore.exportVipMapJson();
+                String safeVip = vipMapJson != null ? vipMapJson : "{}";
+                values.put(LocketVipStore.VIP_MAP_KEY, safeVip);
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append(LocketVipStore.VIP_MAP_KEY).append("=<len=").append(safeVip.length()).append('>');
+                }
+            }
             List<LocketPatchOption> options = LocketPatchOption.forFeature(feature);
             for (LocketPatchOption option : options) {
                 if (option.valueKey == null) {
@@ -231,6 +332,9 @@ public final class LocketPatchesRuntime {
                     );
                     return Integer.valueOf(mmdd);
                 }
+                if (option == LocketPatchOption.CONFIRM_SEND_SCOPE) {
+                    return Boolean.valueOf("everyone_only".equals(LocketPatchesSettings.getOptionString(option)));
+                }
                 // DEFAULT_START_TAB_TARGET and VIDEO_AUTOPLAY_MODE publish raw preset strings
                 // ("camera"/"history"/"chat", "always"/"wifi_only"/"off") directly.
                 return LocketPatchesSettings.getOptionString(option);
@@ -259,9 +363,9 @@ public final class LocketPatchesRuntime {
             case EMOJI_TEXT: {
                 String raw = LocketPatchesSettings.getOptionString(option);
                 try {
-                    return LocketEmojiParser.toWireString(raw);
+                    return LocketEmojiParser.toWireString(raw, option.minValue, option.maxValue);
                 } catch (IllegalArgumentException ignored) {
-                    return LocketEmojiParser.toWireString(option.defaultValue);
+                    return LocketEmojiParser.toWireString(option.defaultValue, option.minValue, option.maxValue);
                 }
             }
             case ZOOM_STOPS_TEXT: {

@@ -87,6 +87,20 @@ public final class StreamAdsPatch {
     /** Called as the first player HTTP client is made, so the label is ready before the first ad. */
     public static void prepare() {
         INDICATOR.prepare();
+        AdBlockStatus.keepCountIn(new AdBlockStatus.Store() {
+            @Override
+            public long load() {
+                android.content.Context context = app.morphed.extension.twitch.App.application();
+                if (context == null) throw new IllegalStateException("the app isn't there yet");
+                return PatchSettings.preferences(context).getLong(BREAKS_BLOCKED, 0);
+            }
+
+            @Override
+            public void save(long count) {
+                android.content.Context context = app.morphed.extension.twitch.App.application();
+                if (context != null) PatchSettings.preferences(context).edit().putLong(BREAKS_BLOCKED, count).apply();
+            }
+        });
     }
 
     /**
@@ -236,17 +250,66 @@ public final class StreamAdsPatch {
     private static volatile Method systemPropertyGet;
     private static volatile boolean fakeAdUnavailable;
 
+    private static final String BREAKS_BLOCKED = "ad_breaks_blocked";
+
+    /** The quality unlock's tunnel as the ad blocker's HTTP, for a channel that plays through it; else null. */
+    private static Http tunnelFor(String channel) {
+        app.morphed.extension.twitch.net.Web web = app.morphed.extension.twitch.unlock.QualityUnlock.tunnelWebFor(channel);
+        if (web == null) return null;
+        return new Http() {
+            @Override
+            public Response get(String url, java.util.Map<String, String> headers) throws java.io.IOException {
+                return send(app.morphed.extension.twitch.net.Web.Request.get(url), headers);
+            }
+
+            @Override
+            public Response post(String url, java.util.Map<String, String> headers, String body) throws java.io.IOException {
+                String type = headers.getOrDefault("Content-Type", "application/json");
+                return send(app.morphed.extension.twitch.net.Web.Request.post(url, body, type), headers);
+            }
+
+            private Response send(app.morphed.extension.twitch.net.Web.Request request,
+                                  java.util.Map<String, String> headers) throws java.io.IOException {
+                request.headers.putAll(headers);
+                request.timeoutMs = 4_000; // (as a direct ask: a break can't wait longer)
+                app.morphed.extension.twitch.net.Web.Response response = web.send(request);
+                return new Response(response.status, response.text());
+            }
+        };
+    }
+
     private static AdBlocker createAdBlocker() {
         DebugLog.offAtStart();
         Logger logger = LOGGER;
-        Http http = new LoggingHttp(new UrlConnectionHttp(), logger, System::currentTimeMillis);
+        // (a stream unlocked through the VPN has its ad-free copies asked for through it too)
+        Http http = new LoggingHttp(new app.morphed.extension.twitch.adblock.RoutedHttp(new UrlConnectionHttp(),
+                StreamAdsPatch::tunnelFor, logger), logger, System::currentTimeMillis);
         BackupStreamFinder backups = new BackupStreamFinder(
-                http, new AccessTokenClient(http), logger, System::currentTimeMillis, PROBLEMS);
+                http, new AccessTokenClient(http, app.morphed.extension.twitch.unlock.TwitchLogin::token, logger), logger,
+                System::currentTimeMillis, PROBLEMS);
         AdBlocker.BreakListener breaks = new AdBlocker.BreakListener() {
             @Override
             public void onBlocking(String quality) {
                 AdBlockStatus.blocking(quality);
                 INDICATOR.show(quality);
+            }
+
+            @Override
+            public void onWaiting(long adLeftMs, boolean searching) {
+                AdBlockStatus.blocking(null);
+                INDICATOR.waiting(adLeftMs, searching);
+            }
+
+            @Override
+            public void onAdPlaying(long adLeftMs) {
+                AdBlockStatus.adPlays();
+                INDICATOR.adPlaying(adLeftMs);
+            }
+
+            @Override
+            public void onHoldOver() {
+                AdBlockStatus.playingAgain();
+                INDICATOR.holdOver();
             }
 
             @Override

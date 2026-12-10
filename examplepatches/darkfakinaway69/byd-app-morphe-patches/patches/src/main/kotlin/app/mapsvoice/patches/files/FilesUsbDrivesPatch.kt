@@ -2,6 +2,7 @@ package app.mapsvoice.patches.files
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -14,6 +15,7 @@ import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -150,6 +152,64 @@ private fun addFallbackLookup(lookup: MutableMethod) {
 }
 
 private const val STRING_TYPE = "Ljava/lang/String;"
+private const val CONTEXT_TYPE = "Landroid/content/Context;"
+private const val USB_DRIVE_NAME = "Lapp/mapsvoice/extension/FilesUsb;->usbDriveName($CONTEXT_TYPE)$STRING_TYPE"
+
+/**
+ * Files shows its "USB storage" entry only when its own check (1.13298: qtz.aI(Context) -> Optional<String>) finds a
+ * mass storage device with a product name in Android's USB device list (UsbManager.getDeviceList()). On head units
+ * the drive is often behind the car's USB hub or listed without a name, so the entry stays hidden although the drive
+ * is mounted and Files' lookup found it. The check first asks FilesUsb.usbDriveName(): while a USB drive is mounted it
+ * returns the drive's name, wrapped in Files' "present" Optional; otherwise Files' own check runs.
+ */
+private fun addUsbDeviceFallback() {
+    val found = mutableListOf<Pair<String, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT_TYPE) &&
+                method.returnType.startsWith("L") &&
+                method.implementation?.instructions?.any {
+                    it.getReference<MethodReference>()?.let { call ->
+                        call.definingClass == "Landroid/hardware/usb/UsbManager;" && call.name == "getDeviceList"
+                    } == true
+                } == true &&
+                method.implementation?.instructions?.any {
+                    it.getReference<MethodReference>()?.name == "getInterfaceClass"
+                } == true
+        }.forEach { found += classDef.type to it }
+    }
+    val (type, check) = found.singleOrNull()
+        ?: throw PatchException("USB drives: ${found.size} USB device checks found, expected 1")
+    val method = mutableClassDefBy(type).methods.first {
+        it.name == check.name && it.returnType == check.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT_TYPE)
+    }
+    // Files' "present" Optional: the class the check creates with its result (new X(Object)).
+    val presentType = method.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
+        .mapNotNull { it.getReference<TypeReference>()?.type }
+        .firstOrNull { candidate ->
+            runCatching {
+                mutableClassDefBy(candidate).methods.any {
+                    it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+                }
+            }.getOrDefault(false)
+        } ?: throw PatchException("USB drives: no Optional in $method")
+    if (method.implementation!!.registerCount < 3) throw PatchException("USB drives: unexpected registers in $method")
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p0 }, $USB_DRIVE_NAME
+            move-result-object v0
+            if-eqz v0, :files
+            new-instance v1, $presentType
+            invoke-direct { v1, v0 }, $presentType-><init>(Ljava/lang/Object;)V
+            return-object v1
+        """,
+        ExternalLabel("files", method.getInstruction(0)),
+    )
+    usbLogger.info("USB drives: USB device check falls back to the mounted drive in $method")
+}
 
 @Suppress("unused")
 val filesUsbDrivesPatch = patch(
@@ -163,6 +223,7 @@ val filesUsbDrivesPatch = patch(
     execute {
         val lookup = UsbVolumeFingerprint.method
         addFallbackLookup(lookup)
+        addUsbDeviceFallback()
         val callers = mutableListOf<Pair<String, Method>>()
         classDefForEach { classDef ->
             classDef.methods.filter { it.callsMethod(lookup) }.forEach { callers += classDef.type to it }

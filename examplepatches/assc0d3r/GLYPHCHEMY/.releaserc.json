@@ -1,0 +1,57 @@
+{
+  "branches": ["main"],
+  "preset": "conventionalcommits",
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "conventionalcommits"
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits"
+      }
+    ],
+    [
+      "@semantic-release/changelog",
+      {
+        "changelogFile": "CHANGELOG.md",
+        "changelogTitle": "# Changelog"
+      }
+    ],
+    [
+      "./scripts/semantic-release-prepare.mjs",
+      {}
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "verifyConditionsCmd": "npm ci",
+        "prepareCmd": "next_release_version=<%= nextRelease.version %> ./scripts/semantic-release-prepare.mjs"
+      }
+    ],
+    [
+      "@semantic-release/git",
+      {
+        "assets": [
+          "patches-list.json",
+          "patches-bundle.json",
+          "CHANGELOG.md",
+          "gradle.properties",
+          "src/main/kotlin/dev/jason/gboardpatches/patches/shared/PatchBuildInfo.kt"
+        ],
+        "message": "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "successComment": false,
+        "assignees": [],
+        "labels": []
+      }
+    ]
+  ]
+}

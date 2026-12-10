@@ -24,3 +24,13 @@ internal val userEndpointFingerprints = listOf(
         }
     )
 )
+
+/**
+ * `OAuthHasGoldRequest`, which asks `user/<name>/about.json` whether the account has Premium.
+ * Matched on its own `"/about.json"` within the one class that asks the question.
+ */
+internal val hasGoldRequestFingerprint = Fingerprint(
+    name = "<init>",
+    strings = listOf("/about.json"),
+    custom = { _, classDef -> classDef.sourceFile == "OAuthHasGoldRequest.java" },
+)

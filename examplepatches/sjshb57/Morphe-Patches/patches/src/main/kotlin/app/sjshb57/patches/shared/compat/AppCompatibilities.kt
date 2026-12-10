@@ -31,4 +31,31 @@ internal object AppCompatibilities {
             AppTarget(version = "8.3.5", versionCode = 222),
         ),
     )
+
+    val BATTERY_GURU = Compatibility(
+        name = "Battery Guru",
+        packageName = "com.paget96.batteryguru",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "2.5.1.3", versionCode = 750),
+        ),
+    )
+
+    val VOMIC = Compatibility(
+        name = "vomic漫",
+        packageName = "vomic.v1",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "1.3.0", versionCode = 21),
+        ),
+    )
+
+    val PIXEL_STUDIO = Compatibility(
+        name = "Pixel Studio",
+        packageName = "com.PixelStudio",
+        apkFileType = ApkFileType.APKS,
+        targets = listOf(
+            AppTarget(version = "5.57", versionCode = 557),
+        ),
+    )
 }

@@ -51,8 +51,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 
 private const val PATCH = "Mute posts locally"
-internal const val ROOT_POST_WRAPPER = "Laf1;"
-internal const val ROOT_MENU_OWNER = "Lxuh;"
+internal const val ROOT_POST_WRAPPER = "Lgf1;"
+internal const val ROOT_MENU_OWNER = "Llxh;"
 internal const val ROOT_HEADER = "Lcom/tumblr/ui/widget/PostCardHeader;"
 internal const val ROOT_MENU_CALLBACK = "Lcom/tumblr/ui/fragment/TimelineFragment\$a;"
 internal const val ROOT_MENU = "$EXTENSION_PACKAGE/rootmute/RootPostMenu;"
@@ -72,9 +72,9 @@ internal const val BLOG_RULE = "$ROOT_MUTES->blogRule(Ljava/lang/String;Ljava/la
 internal const val WRAPPED_BLOG_RULE = "$ROOT_POST_WRAPPER->hushBlogRule:Ljava/lang/String;"
 private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
-private const val MODE = "Ljam;"
-private const val CALLBACK = "Lzl9;"
-private const val UNIT = "Lm5n;"
+private const val MODE = "Lzdm;"
+private const val CALLBACK = "Lcn9;"
+private const val UNIT = "Lf9n;"
 private const val MENU_BUILDER = "Lcom/tumblr/components/bottomsheet/b\$b;"
 private const val MENU_CONCRETE = "Lcom/tumblr/components/bottomsheet/b\$a;"
 
@@ -143,7 +143,7 @@ internal fun BytecodePatchContext.resolveRootPostMutes(): RootPostMutesPlan {
     requireLocalTimeline()
     val callback = classDefByOrNull(CALLBACK)
     requireShape(PATCH, callback != null && AccessFlags.PUBLIC.isSet(callback.accessFlags) && AccessFlags.INTERFACE.isSet(callback.accessFlags)
-        && callback.interfaces.toList() == listOf("Lbm9;") && callback.methods.count() == 1
+        && callback.interfaces.toList() == listOf("Len9;") && callback.methods.count() == 1
         && callback.methods.single().let { it.name == "invoke" && it.hasShape(emptyList(), "Ljava/lang/Object;")
             && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.ABSTRACT.isSet(it.accessFlags) },
         "the native menu callback is not Function0")
@@ -161,8 +161,8 @@ internal fun BytecodePatchContext.resolveRootPostMutes(): RootPostMutesPlan {
         val method = rootMethod(MENU_BUILDER, name, parameters, result)
         requireShape(PATCH, !method.isStatic() && AccessFlags.PUBLIC.isSet(method.accessFlags), "the native menu builder changed")
     }
-    val parameters = listOf("Lcom/tumblr/ui/fragment/c;", "Lcom/tumblr/rumblr/TumblrPostNotesService;", "Lxuh\$a;", "Lbvh;",
-        STRING, STRING, STRING, "Lgcg;", "Lu6c;", "Lcom/tumblr/analytics/ScreenType;", "Ld22;")
+    val parameters = listOf("Lcom/tumblr/ui/fragment/c;", "Lcom/tumblr/rumblr/TumblrPostNotesService;", "Llxh\$a;", "Lpxh;",
+        STRING, STRING, STRING, "Ljeg;", "Ll8c;", "Lcom/tumblr/analytics/ScreenType;", "Ll22;")
     val menu = rootMethod(ROOT_MENU_OWNER, "y", parameters, "V")
     val body = menu.instructionList()
     val at = 232
@@ -288,7 +288,7 @@ private fun BytecodePatchContext.requireRootMenuHost() {
             && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.ABSTRACT.isSet(it.accessFlags) },
         "the native menu owner interface changed")
     val owner = classDefByOrNull(ROOT_MENU_CALLBACK)
-    requireShape(PATCH, owner != null && "Lcte;" in owner.interfaces && HUSH_ROOT_MENU_HOST !in owner.interfaces
+    requireShape(PATCH, owner != null && "Leve;" in owner.interfaces && HUSH_ROOT_MENU_HOST !in owner.interfaces
         && owner.methods.none { it.name == "hushTimelineOwner" }
         && owner.fields.any { it.name == "a" && it.type == LOCAL_TIMELINE && AccessFlags.FINAL.isSet(it.accessFlags)
             && !AccessFlags.STATIC.isSet(it.accessFlags) }, "the native menu callback no longer retains its immutable timeline owner")
@@ -307,7 +307,7 @@ private fun BytecodePatchContext.requireRootMenuHost() {
 }
 
 private fun BytecodePatchContext.rootHeaderMenu(): RootMenuPlan {
-    val method = rootMethod(ROOT_HEADER, "H2", listOf("Lran;", "Lgcg;", "Lo5m;", "Lcte;", "Lcw2;", "Lram;", "Lu6c;", "Ld22;"), "V")
+    val method = rootMethod(ROOT_HEADER, "H2", listOf("Lken;", "Ljeg;", "Le9m;", "Leve;", "Llw2;", "Lhem;", "Ll8c;", "Ll22;"), "V")
     val body = method.instructionList()
     requireShape(PATCH, !method.isStatic() && AccessFlags.PRIVATE.isSet(method.accessFlags)
         && method.implementation!!.registerCount == 29 && body.size == 222
@@ -333,7 +333,7 @@ private fun BytecodePatchContext.rootHeaderMenu(): RootMenuPlan {
 }
 
 private fun BytecodePatchContext.rootOwnedMenu(): RootMenuPlan {
-    val method = rootMethod(ROOT_MENU_CALLBACK, "a", listOf("Lgcg;", "Z", "Z", "Z", STRING), "V")
+    val method = rootMethod(ROOT_MENU_CALLBACK, "a", listOf("Ljeg;", "Z", "Z", "Z", STRING), "V")
     val body = method.instructionList()
     val flow = ControlFlow.of(method)
     requireShape(PATCH, !method.isStatic() && AccessFlags.PUBLIC.isSet(method.accessFlags)
@@ -379,7 +379,7 @@ private fun requireMenuSources(method: MutableMethod, at: Int, sources: List<Int
 private fun BytecodePatchContext.rootGetter(key: String, result: String): String {
     val adapterType = POST.removeSuffix(";") + "JsonAdapter;"
     val adapter = classDefByOrNull(adapterType)?.methods?.filter {
-        it.name == "toJson" && it.hasShape(listOf("Lqib;", "Ljava/lang/Object;"), "V")
+        it.name == "toJson" && it.hasShape(listOf("Likb;", "Ljava/lang/Object;"), "V")
     }.orEmpty().only(PATCH, "Moshi Post writer").instructionList()
     val at = adapter.indices.filter { adapter[it].stringRef() == key }.only(PATCH, "Moshi $key binding")
     val call = adapter.drop(at + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull {

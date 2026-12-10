@@ -31,20 +31,15 @@ public final class NativeTabGroups implements InvocationHandler {
                 NativeThreadTabBridge bridge=NativeThreadTabBridge.read(host.activity);
                 int offset=bridge.relative?requested:requested-bridge.current;
                 if(bridge.owner!=owner||Math.abs(offset)!=1)continue;
-                int first=bridge.current+offset;
-                for(int next=first;;next+=offset){
-                    NativeThreadTabBridge.Tab target=null;
-                    for(NativeThreadTabBridge.Tab tab:bridge.tabs)if(tab.index==next){target=tab;break;}
-                    if(target==null)return next==first?requested:bridge.relative?0:bridge.current;
-                    ThreadTabGroups.Group group=host.state.owner(target.key);
-                    if(group==null||group.id.equals(host.adapter.expanded()))return bridge.relative?next-bridge.current:next;
-                }
+                int next=host.adapter.adjacentPage(bridge.pages,bridge.current,offset);
+                if(next<0)return requested;
+                return bridge.relative?next-bridge.current:next;
             }catch(Exception error){return requested;}
         }
         return requested;
     }
 
-    static boolean movePastCollapsed(Activity activity,int offset)throws Exception{
+    static boolean moveInDisplayOrder(Activity activity,int offset)throws Exception{
         NativeTabGroups host=null;
         for(java.lang.ref.WeakReference<NativeTabGroups> ref:HOSTS.values()){
             NativeTabGroups candidate=ref.get();
@@ -52,19 +47,10 @@ public final class NativeTabGroups implements InvocationHandler {
         }
         if(host==null)return false;
         NativeThreadTabBridge bridge=NativeThreadTabBridge.read(activity);
-        int next=bridge.current+offset;
-        boolean skipped=false;
-        for(;;next+=offset){
-            NativeThreadTabBridge.Tab target=null;
-            for(NativeThreadTabBridge.Tab tab:bridge.tabs)if(tab.index==next){target=tab;break;}
-            if(target==null)return skipped;
-            ThreadTabGroups.Group group=host.state.owner(target.key);
-            if(group==null||group.id.equals(host.adapter.expanded())){
-                if(skipped)bridge.select(target);
-                return skipped;
-            }
-            skipped=true;
-        }
+        int target=host.adapter.adjacentPage(bridge.pages,bridge.current,offset);
+        if(target<0)return false;
+        if(target!=bridge.current)bridge.selectIndex(target);
+        return true;
     }
     static ListAdapter tabAdapter(View view)throws Exception{
         view.getClass().getMethod("setAdapter",ListAdapter.class);

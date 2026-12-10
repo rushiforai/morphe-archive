@@ -77,7 +77,9 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
                     throw new IllegalArgumentException("Unknown keyword match mode");
                 if (!("COPY".equals(delivery) || "FORWARD".equals(delivery)))
                     throw new IllegalArgumentException("Unknown delivery mode");
-                if (!isBoolean(r, "enabled") || !isBoolean(r, "caseSensitive") || !isBoolean(r, "showSenderName"))
+                if (!isBoolean(r, "enabled")
+                        || (r.has("caseSensitive") && !isBoolean(r, "caseSensitive"))
+                        || (r.has("showSenderName") && !isBoolean(r, "showSenderName")))
                     throw new IllegalArgumentException("Invalid rule boolean setting");
                 JSONArray include = r.optJSONArray("include");
                 JSONArray exclude = r.optJSONArray("exclude");
@@ -121,8 +123,9 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
             while (metrics.hasNext()) {
                 String metric = metrics.next();
                 if (!("automation".equals(metric) || "forwardQueued".equals(metric)
-                        || "copyQueued".equals(metric) || "forwarded".equals(metric)
-                        || "copied".equals(metric) || "failed".equals(metric))) continue;
+                        || "copyQueued".equals(metric) || "copySkipped".equals(metric)
+                        || "forwarded".equals(metric) || "copied".equals(metric)
+                        || "failed".equals(metric))) continue;
                 Object raw = values.opt(metric);
                 if (!(raw instanceof Number)) throw new JSONException("Invalid counter " + metric + " for rule " + id);
                 double number = ((Number) raw).doubleValue();
@@ -204,6 +207,8 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
     public synchronized void recordForwardQueued(String ruleId) { increment(ruleId, "forwardQueued"); }
     /** Counts a native copy/send request accepted by Telegram's local send queue, not server delivery. */
     public synchronized void recordCopyQueued(String ruleId) { increment(ruleId, "copyQueued"); }
+    /** Counts media-only messages intentionally skipped because Copy mode cannot copy attachments. */
+    public synchronized void recordCopySkipped(String ruleId) { increment(ruleId, "copySkipped"); }
     /** Reserved for a future server-acknowledged result callback; not incremented on local enqueue. */
     public synchronized void recordForwarded(String ruleId) { increment(ruleId, "forwarded"); }
     public synchronized void recordCopied(String ruleId) { increment(ruleId, "copied"); }

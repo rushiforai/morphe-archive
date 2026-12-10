@@ -36,5 +36,19 @@ val useUserEndpointPatch = bytecodePatch(
                 )
             }
         }
+
+        // Sync's profile request and its Premium check now ask for the same address, and Volley
+        // hands one answer to every request waiting on an address — so whichever arrives second
+        // is given the other's parsed object and throws ClassCastException on the main thread.
+        // Stock Sync never met this, because the profile asked u/ and the check asked user/.
+        // raw_json only changes how text is escaped, which a yes-or-no does not have.
+        hasGoldRequestFingerprint.let { found ->
+            val index = found.stringMatches.first().index
+            val register = found.method.getInstruction<OneRegisterInstruction>(index).registerA
+            found.method.replaceInstruction(
+                index,
+                "const-string v$register, \"/about.json?raw_json=1\"",
+            )
+        }
     }
 }

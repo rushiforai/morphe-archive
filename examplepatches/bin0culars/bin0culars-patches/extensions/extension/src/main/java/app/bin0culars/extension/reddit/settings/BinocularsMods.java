@@ -43,6 +43,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 import app.bin0culars.extension.reddit.GlassTemplates;
 import app.bin0culars.extension.reddit.SettingsNamePatch;
 import java.util.ArrayList;
@@ -592,8 +593,11 @@ public final class BinocularsMods {
             String template,
             List<RowViewHolder> holders) {
         boolean reset = GlassTemplates.isReset(template);
-        Map<String, Object> values = reset ? null : GlassTemplates.values(template);
-        if (!reset && (values == null || values.isEmpty())) {
+        boolean isMine = GlassTemplates.MINE.equals(template);
+        Map<String, Object> values = reset
+                ? null
+                : (isMine ? GlassTemplates.mineValues(prefs) : GlassTemplates.values(template));
+        if (!reset && (values == null || (!isMine && values.isEmpty()))) {
             return;
         }
         if (prefs != null) {
@@ -612,6 +616,8 @@ public final class BinocularsMods {
                         editor.putString(key, (String) val);
                     } else if (val instanceof Integer) {
                         editor.putInt(key, (Integer) val);
+                    } else if (isMine) {
+                        editor.remove(key);
                     }
                 }
             }
@@ -1861,7 +1867,22 @@ public final class BinocularsMods {
             if (!row.isEnabled()) {
                 return;
             }
-            List<String> values = entry.choiceValues;
+            boolean isTemplateRow = GlassTemplates.KEY.equals(entry.key);
+            List<String> values;
+            if (isTemplateRow) {
+                boolean hasMine = GlassTemplates.hasMine(state.prefs);
+                values = new ArrayList<>(entry.choiceValues.size());
+                for (String val : entry.choiceValues) {
+                    if (!GlassTemplates.MINE.equals(val)) {
+                        values.add(val);
+                        if (hasMine && GlassTemplates.CUSTOM.equals(val)) {
+                            values.add(GlassTemplates.MINE);
+                        }
+                    }
+                }
+            } else {
+                values = entry.choiceValues;
+            }
             CharSequence[] items = new CharSequence[values.size()];
             for (int i = 0; i < values.size(); i++) {
                 String val = values.get(i);
@@ -1871,7 +1892,7 @@ public final class BinocularsMods {
             String currentVal = state.prefs != null ? state.prefs.getString(entry.key, def) : def;
             int checkedItem = values.indexOf(currentVal);
 
-            new AlertDialog.Builder(context)
+            AlertDialog.Builder builder = new AlertDialog.Builder(context)
                     .setTitle(title)
                     .setSingleChoiceItems(items, checkedItem, (d, which) -> {
                         if (which >= 0 && which < values.size()) {
@@ -1885,7 +1906,7 @@ public final class BinocularsMods {
                                 state.prefs.edit().putString(entry.key, selectedVal).apply();
                             }
                             choiceLabelView.setText(items[which]);
-                            if (GlassTemplates.KEY.equals(entry.key)) {
+                            if (isTemplateRow) {
                                 if (!GlassTemplates.CUSTOM.equals(selectedVal)) {
                                     applyGlassTemplate(context, state.prefs, selectedVal, state.viewHolders);
                                 }
@@ -1895,9 +1916,68 @@ public final class BinocularsMods {
                             markChanged(state, entry);
                         }
                         d.dismiss();
-                    })
-                    .show();
+                    });
+            if (isTemplateRow) {
+                boolean isMineSelected = GlassTemplates.MINE.equals(currentVal);
+                String buttonLabel = getString(
+                        context,
+                        isMineSelected
+                                ? "bin0culars_glass_navigation_template_remove"
+                                : "bin0culars_glass_navigation_template_save");
+                builder.setNeutralButton(buttonLabel, (d, which) -> {
+                    if (isMineSelected) {
+                        removeMyTemplate(state, entry, choiceLabelView);
+                    } else {
+                        saveMyTemplate(state, entry, choiceLabelView);
+                    }
+                    d.dismiss();
+                    markChanged(state, entry);
+                });
+            }
+            builder.show();
         });
+    }
+
+    private static void saveMyTemplate(
+            DialogState state, SettingEntry entry, TextView choiceLabelView) {
+        if (state.prefs == null) {
+            return;
+        }
+        Map<String, ?> all = state.prefs.getAll();
+        Map<String, Object> toSave = new LinkedHashMap<>();
+        for (String key : GlassTemplates.CONTROLLED_KEYS) {
+            if (findEntry(key) != null && state.prefs.contains(key)) {
+                Object val = all.get(key);
+                if (val instanceof Boolean || val instanceof Integer || val instanceof String) {
+                    toSave.put(key, val);
+                }
+            }
+        }
+        if (!GlassTemplates.saveMine(state.prefs, toSave)) {
+            return;
+        }
+        state.prefs.edit().putString(GlassTemplates.KEY, GlassTemplates.MINE).apply();
+        choiceLabelView.setText(
+                choiceRowLabel(state.context, state.prefs, entry, GlassTemplates.MINE));
+        showTemplateToast(state.context, "bin0culars_glass_navigation_template_saved");
+    }
+
+    private static void removeMyTemplate(
+            DialogState state, SettingEntry entry, TextView choiceLabelView) {
+        if (state.prefs != null) {
+            GlassTemplates.clearMine(state.prefs);
+            state.prefs.edit().putString(GlassTemplates.KEY, GlassTemplates.CUSTOM).apply();
+        }
+        choiceLabelView.setText(
+                choiceRowLabel(state.context, state.prefs, entry, GlassTemplates.CUSTOM));
+        showTemplateToast(state.context, "bin0culars_glass_navigation_template_removed");
+    }
+
+    private static void showTemplateToast(Context context, String stringName) {
+        String msg = getString(context, stringName);
+        if (!msg.isEmpty()) {
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static String choiceRowLabel(

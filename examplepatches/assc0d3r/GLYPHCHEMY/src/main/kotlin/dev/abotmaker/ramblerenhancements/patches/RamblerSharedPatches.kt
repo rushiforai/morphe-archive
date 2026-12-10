@@ -24,6 +24,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
+import dev.jason.gboardpatches.patches.gboard.shared.*
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.util.WeakHashMap
@@ -141,8 +143,6 @@ internal enum class RamblerFeature {
     CURSOR_EDITING,
     APP_CONTEXT,
     PRODUCTIVITY_TOOLS,
-    BANGLA_LITE_SCRIPT,
-    BANGLA_PHONETIC,
     RAMBLER_EXTRAS,
     HIDDEN_FLAGS,
     AT_MENTION_SUGGESTIONS,
@@ -211,8 +211,6 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 it == RamblerFeature.CURSOR_EDITING ||
                 it == RamblerFeature.APP_CONTEXT ||
                 it == RamblerFeature.PRODUCTIVITY_TOOLS ||
-                it == RamblerFeature.BANGLA_LITE_SCRIPT ||
-                it == RamblerFeature.BANGLA_PHONETIC ||
                 it == RamblerFeature.RAMBLER_EXTRAS ||
                 it == RamblerFeature.HIDDEN_FLAGS ||
                 it == RamblerFeature.AT_MENTION_SUGGESTIONS
@@ -275,8 +273,7 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
 
         val needsActivateHook =
             RamblerFeature.CUSTOM_INSTRUCTIONS in state.selectedFeatures ||
-                RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
-                RamblerFeature.BANGLA_PHONETIC in state.selectedFeatures
+                RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures
         if (needsActivateHook) {
             val agentic = state.agenticTargets ?: RamblerDynamicResolver.resolveAgenticExtension(this)
                 .also { state.agenticTargets = it }
@@ -286,8 +283,7 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
         }
 
         val needsCommitPipeline =
-            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures ||
-                RamblerFeature.BANGLA_PHONETIC in state.selectedFeatures
+            RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures
         if (needsCommitPipeline) {
             val agentic = state.agenticTargets ?: RamblerDynamicResolver.resolveAgenticExtension(this)
                 .also { state.agenticTargets = it }
@@ -634,7 +630,7 @@ internal fun installAtMentionLifecycleHooksOnClass(
     imeClass: MutableClass,
     inputViewFieldRef: String,
 ) {
-    val helperName = "ramblerBanglaAtMentionSelection"
+    val helperName = "ramblerAtMentionSelection"
     val helperRef = "${imeClass.type}->$helperName(II)V"
 
     // 1. Hook onStartInputView right after any leading invoke-static hooks (e.g. Manual Incognito)
@@ -1105,8 +1101,6 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_CURSOR_EDITING", RamblerFeature.CURSOR_EDITING in state.selectedFeatures)
     putBool("FEATURE_APP_CONTEXT", RamblerFeature.APP_CONTEXT in state.selectedFeatures)
     putBool("FEATURE_PRODUCTIVITY_TOOLS", RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures)
-    putBool("FEATURE_BANGLA_LITE_SCRIPT", RamblerFeature.BANGLA_LITE_SCRIPT in state.selectedFeatures)
-    putBool("FEATURE_BANGLA_PHONETIC", RamblerFeature.BANGLA_PHONETIC in state.selectedFeatures)
     putBool("FEATURE_RAMBLER_EXTRAS", RamblerFeature.RAMBLER_EXTRAS in state.selectedFeatures)
     putBool("FEATURE_HIDDEN_FLAGS", RamblerFeature.HIDDEN_FLAGS in state.selectedFeatures)
     putBool("FEATURE_AT_MENTION_SUGGESTIONS", RamblerFeature.AT_MENTION_SUGGESTIONS in state.selectedFeatures)
@@ -1281,7 +1275,7 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             else -> instructionCount++
         }
     }
-    val code = checkNotNull(implementation)
+    val code = checkNotNull(getMutableImplementation())
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }
@@ -1298,10 +1292,10 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
         }
         val exceptionType = match.groupValues[2].takeIf(String::isNotEmpty)
         code.addCatch(
-            exceptionType,
-            code.newLabelForIndex(start),
-            code.newLabelForIndex(end),
-            code.newLabelForIndex(handler),
+            ImmutableTypeReference(exceptionType!!),
+            code.instructions[start].location.addNewLabel(),
+            code.instructions[end].location.addNewLabel(),
+            code.instructions[handler].location.addNewLabel(),
         )
     }
 }
@@ -1345,7 +1339,7 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
             println(
                 "Rambler Enhancements: no Rambler feature selected - Hex waveform animations, " +
                     "settings and voice tools are inactive. Select at least 'Rambler Hex " +
-                    "Waveform' (or 'Rambler Bangla') in the patch list to expose them, then " +
+                    "Waveform' in the patch list to expose them, then " +
                     "pick a Listening style in Rambler Enhancements.",
             )
             return@finalize
@@ -1353,18 +1347,8 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
 
         // 1. Register Activity in AndroidManifest.xml with exported=false + internal action
         //    so Android resolves it inside this exact Gboard/GboardWu package even after Package Rename.
-        // The Bangla launcher icon assets are not shipped in the upstream repository (its
-        // resources/ tree is absent), so the override is applied only when every asset is
-        // actually on the bundle classpath. Without them Gboard keeps its own launcher icon
-        // instead of pointing the manifest at a @mipmap that does not exist.
-        val banglaSelected = RamblerFeature.BANGLA_LITE_SCRIPT in selected ||
-            RamblerFeature.BANGLA_PHONETIC in selected
-        val installBrandIcon = banglaSelected && copyRamblerBanglaLauncherIconAssets()
         document("AndroidManifest.xml").use { manifestDoc ->
             registerSettingsActivity(manifestDoc)
-            if (installBrandIcon) {
-                applyRamblerBanglaLauncherIconManifest(manifestDoc)
-            }
             if (RamblerFeature.CUSTOM_INSTRUCTIONS in selected ||
                 RamblerFeature.PRODUCTIVITY_TOOLS in selected
             ) {
@@ -1400,9 +1384,6 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
                 "rambler_enh_pref_backup_title" to "Backup & restore (.json)",
                 "rambler_enh_pref_backup_summary" to
                     "Export or import all Rambler settings, rules, snippets, and dictionary words",
-                "rambler_enh_pref_bangla_title" to "Rambler Bangla (phonetic & script)",
-                "rambler_enh_pref_bangla_summary" to
-                    "Bengali Unicode voice script policy, phonetic & multilingual engine, and diagnostics",
             ),
             "values-zh-rTW" to zhHantSettingsStrings(),
             "values-b+zh+Hant" to zhHantSettingsStrings(),
@@ -1487,14 +1468,6 @@ internal val ramblerProductivityToolsResourcePatch = ramblerFeatureSelectionReso
     RamblerFeature.PRODUCTIVITY_TOOLS,
     "Expose Hands-free voice actions, Snippets, Find/Replace, History, Auto retry, and Backup inside Gboard's Rambler voice typing screen.",
 )
-internal val ramblerBanglaLiteScriptResourcePatch = ramblerFeatureSelectionResourcePatch(
-    RamblerFeature.BANGLA_LITE_SCRIPT,
-    "Expose Rambler Bangla script policy controls inside Gboard's Rambler voice typing screen.",
-)
-internal val ramblerBanglaPhoneticResourcePatch = ramblerFeatureSelectionResourcePatch(
-    RamblerFeature.BANGLA_PHONETIC,
-    "Expose Rambler Bangla phonetic & multilingual engine controls inside Gboard's Rambler voice typing screen.",
-)
 
 private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(
     "rambler_enhancements_entry_title" to "Rambler 增強功能",
@@ -1513,8 +1486,6 @@ private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(
     "rambler_enh_pref_history_summary" to "裝置本機字數、語速 WPM、延遲與省時統計，以及最近 50 筆聽寫紀錄",
     "rambler_enh_pref_backup_title" to "備份與還原 (.json)",
     "rambler_enh_pref_backup_summary" to "匯出或匯入所有 Rambler 設定、規則、片語與語音辭典詞彙",
-    "rambler_enh_pref_bangla_title" to "Rambler Bangla（孟加拉語音與拼字）",
-    "rambler_enh_pref_bangla_summary" to "孟加拉文 Unicode 腳本保護、拼音與多語聽寫引擎與診斷開關",
 )
 
 internal fun addCustomInstructionPrefIdempotently(screenDoc: Document) {
@@ -1591,14 +1562,6 @@ internal fun injectExhaustiveJetsonVoicePreferences(
     if (screenDoc.hasPreferenceKey(categoryKey)) return
 
     val rows = mutableListOf<Element>()
-    if (RamblerFeature.BANGLA_LITE_SCRIPT in selected || RamblerFeature.BANGLA_PHONETIC in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_bangla_entry",
-            titleRes = "@string/rambler_enh_pref_bangla_title",
-            summaryRes = "@string/rambler_enh_pref_bangla_summary",
-            section = "bangla",
-        )?.let(rows::add)
-    }
     if (RamblerFeature.WAVEFORM in selected) {
         sectionIntentPreference(
             key = "rambler_enh_waveform_entry",
@@ -1693,52 +1656,6 @@ private fun Element.preferredCategoryTag(): String =
         .firstOrNull { it.tagName.endsWith("PreferenceCategory") }
         ?.tagName
         ?: "androidx.preference.PreferenceCategory"
-
-internal val RAMBLER_BANGLA_ICON_ASSET_PATHS = listOf(
-    "drawable/ic_rambler_bangla_bg.xml",
-    "drawable-nodpi/ic_rambler_bangla_fg.png",
-    "drawable-nodpi/ic_rambler_bangla_mono.png",
-    "mipmap-anydpi-v26/ic_rambler_bangla_launcher.xml",
-    "mipmap-mdpi/ic_rambler_bangla_launcher.png",
-    "mipmap-hdpi/ic_rambler_bangla_launcher.png",
-    "mipmap-xhdpi/ic_rambler_bangla_launcher.png",
-    "mipmap-xxhdpi/ic_rambler_bangla_launcher.png",
-    "mipmap-xxxhdpi/ic_rambler_bangla_launcher.png",
-)
-
-private const val RAMBLER_BANGLA_ICON_RESOURCE_ROOT = "rambler-bangla/icon"
-internal const val RAMBLER_BANGLA_LAUNCHER_ICON_REF = "@mipmap/ic_rambler_bangla_launcher"
-
-context(context: ResourcePatchContext)
-private fun copyRamblerBanglaLauncherIconAssets(): Boolean = with(context) {
-    val loader = object {}.javaClass.classLoader
-    val assets = RAMBLER_BANGLA_ICON_ASSET_PATHS.map { relPath ->
-        val resourcePath = "$RAMBLER_BANGLA_ICON_RESOURCE_ROOT/$relPath"
-        relPath to loader.getResourceAsStream(resourcePath)?.use { it.readBytes() }
-    }
-    val missing = assets.filter { it.second == null }.map { it.first }
-    if (missing.isNotEmpty()) {
-        println(
-            "Rambler Enhancements: Bangla launcher icon assets are not on the bundle " +
-                "classpath, keeping Gboard's launcher icon: " + missing.joinToString(", "),
-        )
-        return@with false
-    }
-    for ((relPath, bytes) in assets) {
-        val targetFile = this["res/$relPath", false]
-        targetFile.parentFile?.mkdirs()
-        targetFile.outputStream().use { it.write(bytes!!) }
-    }
-    return@with true
-}
-
-internal fun applyRamblerBanglaLauncherIconManifest(manifestDoc: Document) {
-    val manifest = manifestDoc.documentElement
-    val application = manifest.childElements("application").firstOrNull()
-        ?: throw PatchException("AndroidManifest.xml is missing <application>")
-    application.setAndroidAttr("icon", RAMBLER_BANGLA_LAUNCHER_ICON_REF)
-    application.setAndroidAttr("roundIcon", RAMBLER_BANGLA_LAUNCHER_ICON_REF)
-}
 
 internal fun registerSettingsActivity(manifestDoc: Document) {
     val manifest = manifestDoc.documentElement

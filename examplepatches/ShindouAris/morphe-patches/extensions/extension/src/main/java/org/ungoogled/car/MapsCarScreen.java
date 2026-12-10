@@ -102,6 +102,7 @@ final class MapsCarScreen extends Screen {
         guidance = new MapsCarNavigation(context, maps::stopNavigation);
         overspeedBorder = new OverspeedBorder(maps::redraw);
         settings = new OverlaySettings(context, this::onOverlaySettingsChanged);
+        maps.oledMode(settings.oledMode);
         overlay = new WazeOverlay(context.getAssets(), settings);
         maps.overlay((canvas, area, safe, density) -> {
             overspeedBorder.draw(canvas, area);
@@ -170,6 +171,10 @@ final class MapsCarScreen extends Screen {
         });
     }
 
+    void carConfigurationChanged() {
+        maps.carConfigurationChanged();
+    }
+
     void navigate(Intent destination) {
         getScreenManager().popToRoot();
         maps.navigate(destination);
@@ -184,6 +189,7 @@ final class MapsCarScreen extends Screen {
     }
 
     private void onOverlaySettingsChanged() {
+        maps.oledMode(settings.oledMode);
         updateOverspeedBorder();
         maps.redraw();
     }

@@ -1,10 +1,5 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenu1853Patch
-import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardAccessPointPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardModePatch
@@ -17,19 +12,8 @@ import org.junit.Test
 
 class GboardFiveFlagPatchesContractTest {
     @Test
-    fun activeFlagPatchesRemainIndependentAndExact1854Only() {
+    fun activeFlagPatchesRemainIndependentAndExact1883Only() {
         val expectedDependencies = mapOf(
-            gboardEmojiSizePatch to listOf(
-                gboardPatchesSettingsPatch,
-                gboardEmojiSizeFeatureMarkerPatch,
-                gboardEmojiSizeFlagValuePatch,
-            ),
-            gboardAccessPointsMenuStylePatch to listOf(
-                gboardPatchesSettingsPatch,
-                gboardAccessPointsMenuFeatureMarkerPatch,
-                gboardAccessPointsMenuFlagValuePatch,
-                gboardAccessPointsMenu1853Patch,
-            ),
             gboardSplitKeyboardPatch to listOf(
                 gboardPatchesSettingsPatch,
                 gboardSplitKeyboardFeatureMarkerPatch,
@@ -40,8 +24,6 @@ class GboardFiveFlagPatchesContractTest {
 
         assertEquals(
             listOf(
-                "Change emoji size",
-                "Access Points menu style",
                 "Enable split keyboard",
             ).toSet(),
             expectedDependencies.keys.map { it.name }.toSet(),
@@ -50,7 +32,7 @@ class GboardFiveFlagPatchesContractTest {
             assertTrue(patch.default)
             assertEquals(dependencies, patch.dependencies.toList())
             assertEquals(
-                "18.5.4.993608717-release-arm64-v8a",
+                "18.8.3.1022711984-release-arm64-v8a",
                 patch.compatibility!!.single().targets.single().version,
             )
         }
@@ -60,8 +42,6 @@ class GboardFiveFlagPatchesContractTest {
     fun generatedCatalogContainsExactlyOneRowForEachFeature() {
         val names = GboardPublishedPatchCatalog.morpheRegistrations.map { it.name }
         listOf(
-            "Change emoji size",
-            "Access Points menu style",
             "Enable split keyboard",
         ).forEach { expected ->
             assertEquals(1, names.count { it == expected })

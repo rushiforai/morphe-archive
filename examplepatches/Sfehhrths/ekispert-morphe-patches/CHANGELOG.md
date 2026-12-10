@@ -1,3 +1,9 @@
+## [1.1.3](https://github.com/Sfehhrths/ekispert-morphe-patches/compare/v1.1.2...v1.1.3) (2026-12-09)
+
+### 🚀 Updated App Support
+
+* 駅すぱあと 3.53.3 に対応 ([4e874cc](https://github.com/Sfehhrths/ekispert-morphe-patches/commit/4e874cc1f9b0b664ab6384d5e0b235e559d6a9d8))
+
 ## [1.1.2](https://github.com/Sfehhrths/ekispert-morphe-patches/compare/v1.1.1...v1.1.2) (2026-11-24)
 
 ### 🚀 Updated App Support

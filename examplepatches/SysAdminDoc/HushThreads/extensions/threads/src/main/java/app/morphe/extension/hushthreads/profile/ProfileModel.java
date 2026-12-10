@@ -49,6 +49,11 @@ public final class ProfileModel {
         return null;
     }
 
+    /** A User's {@code biography}: the bio on their profile, or null. */
+    public static String biography(Object user) {
+        return null;
+    }
+
     /** The address of an {@code hd_profile_pic_url_info}. */
     public static String hdUrl(Object info) {
         return null;

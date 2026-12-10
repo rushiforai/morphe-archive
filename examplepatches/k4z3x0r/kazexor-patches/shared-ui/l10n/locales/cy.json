@@ -190,5 +190,17 @@
   "support_safe_recovery": "Modd adfer diogel",
   "support_safe_recovery_desc": "Oedi clytiau dewisol ac adfer rhagosodiadau diogel y tro nesaf y bydd yn agor",
   "support_troubleshooting": "Canllaw datrys problemau",
-  "support_troubleshooting_desc": "Rhestr wirio ar gyfer cychwyn, gosod clôn, themâu a gwiriadau heb root"
+  "support_troubleshooting_desc": "Rhestr wirio ar gyfer cychwyn, gosod clôn, themâu a gwiriadau heb root",
+  "banner_style_title": "Cyflwyniad Baner Patch",
+  "banner_style_glass": "Gwydr Aurora",
+  "banner_style_compact": "Pill Compact",
+  "banner_style_minimal": "Llinell Leiaf",
+  "banner_glow_title": "Baner Patch Aurora Glow",
+  "banner_glow_desc": "Llewyrch amgylchynol animeiddiedig meddal y tu ôl i faner arwr y Patch Settings",
+  "lang_quick_switch": "Ieithoedd Cynradd (1-Tap)",
+  "lang_browse_all": "Pori Pob Iaith",
+  "lang_browse_all_desc": "Ieithoedd penodol %1$d • Amrywiadau rhanbarthol %2$d • 100% all-lein",
+  "lang_collapse_all": "Cuddio Rhestr Iaith Llawn",
+  "lang_recommended": "Argymhellir",
+  "lang_offline_badge": "100% All-lein"
 }

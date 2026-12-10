@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/NightBoostAndOpticalProPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / VisionCamera 5 Night Low-Light Boost, Smooth AF, Distortion Correction & Torch Dimmer
 
@@ -34,13 +42,13 @@ private val opticalControllerSetZoomFingerprint = Fingerprint(
 
 /**
  * Unlocks VisionCamera 5's hidden optical hardware controls via `HybridCameraControllerSpec`:
- * Night Low-Light Boost, Smooth Continuous Auto-Focus, Optical Lens Distortion Correction,
+ * Night Low-Light Boost (opt-in), Smooth Continuous Auto-Focus, Optical Lens Distortion Correction,
  * Android 13+ Dimmable LED Torch (10–100%), and live AE/AF Exposure+Focus Lock via Camera Hardware Pro Studio.
  */
 @Suppress("unused")
 val nightBoostAndOpticalProPatch = patch(
     name = "Night Low-Light Boost & optical pro controls",
-    description = "Unlocks VisionCamera 5 hardware Night Low-Light Boost, Smooth Auto-Focus, Lens Distortion Correction, adjustable LED Torch strength (10–100%), and live AE/AF Lock in Camera Hardware Pro Studio. [Toggle in Settings: Live]",
+    description = "Unlocks VisionCamera 5 hardware Night Low-Light Boost (opt-in), Smooth Auto-Focus, Lens Distortion Correction, adjustable LED Torch strength (10–100%), and live AE/AF Lock in Camera Hardware Pro Studio. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -50,9 +58,9 @@ val nightBoostAndOpticalProPatch = patch(
 
     val enableLowLightBoost by booleanOption(
         key = "enableLowLightBoost",
-        default = true,
-        title = "Enable Night Low-Light Boost",
-        description = "Activates hardware low-light camera boost in dim environments when supported by the sensor.",
+        default = false,
+        title = "Enable Night Low-Light Boost (opt-in)",
+        description = "Activates hardware low-light camera boost in dim environments when supported by the sensor. Off by default so Android 15–17 multi-lens HALs do not conflict with Photo-mode zoom.",
         required = false,
     )
 
@@ -87,7 +95,7 @@ val nightBoostAndOpticalProPatch = patch(
         val resolvedTorch = (torchStrengthPct ?: 100).coerceIn(10, 100)
         applyPatchDefaultInMainApplication(
             PatchOptionId.OPTICAL_LOW_LIGHT_BOOST,
-            (enableLowLightBoost ?: true).toString(),
+            (enableLowLightBoost ?: false).toString(),
         )
         applyPatchDefaultInMainApplication(
             PatchOptionId.OPTICAL_SMOOTH_AUTOFOCUS,

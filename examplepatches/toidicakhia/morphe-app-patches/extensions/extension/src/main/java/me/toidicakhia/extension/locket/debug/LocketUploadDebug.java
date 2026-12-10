@@ -27,8 +27,13 @@ public final class LocketUploadDebug {
     private LocketUploadDebug() {
     }
 
-    /** Called from ReactNativeFirebaseStorageModule.putFile(). */
+    /** Called from ReactNativeFirebaseStorageModule.putFile() (1.247.3). */
     public static void onPutFile(String appName, String storageUrl, String localPath) {
+        onPutFilePath(storageUrl, localPath);
+    }
+
+    /** Called from Firebase Storage's putFile entry point (2.2.0). */
+    public static void onPutFilePath(String storageUrl, String localPath) {
         if (!LocketSettings.isUploadDebugActive()) {
             return;
         }

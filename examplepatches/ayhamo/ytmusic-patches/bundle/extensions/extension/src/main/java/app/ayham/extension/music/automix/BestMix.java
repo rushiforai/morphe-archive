@@ -467,6 +467,64 @@ public final class BestMix {
         return r;
     }
 
+    /** Rule 9.2: the songs drawn at random for one block. */
+    public static final int DRAW = 100;
+
+    /** Rule 9.2: a block taken from the songs drawn, as indexes: [take] in order, [rest] back to the pool. */
+    public static final class Block {
+        public final int[] take, rest;
+
+        Block(List<Integer> take, List<Integer> rest) {
+            this.take = ints(take);
+            this.rest = ints(rest);
+        }
+
+        private static int[] ints(List<Integer> l) {
+            int[] a = new int[l.size()];
+            for (int i = 0; i < a.length; i++) a[i] = l.get(i);
+            return a;
+        }
+    }
+
+    /**
+     * Rule 9.2 (best-mix.js pickBlock): the drawn songs with no summary get their share of [n] (rounded);
+     * the rest of the block is the drawn songs with a summary chained from [before], each next one the
+     * cheapest left by rule 4 (too few of them: more songs with no summary). Drawn n or fewer: all.
+     */
+    public static Block pickBlock(List<Song> drawn, Song before, int n) {
+        List<Integer> blind = new ArrayList<>(), judged = new ArrayList<>();
+        for (int i = 0; i < drawn.size(); i++) (drawn.get(i).summary != null ? judged : blind).add(i);
+        if (drawn.size() <= n) {
+            List<Integer> all = new ArrayList<>(judged);
+            all.addAll(blind);
+            return new Block(all, new ArrayList<>());
+        }
+        int share = Math.min(blind.size(), (int) Math.round((double) n * blind.size() / drawn.size()));
+        int room = n - share;
+        List<Integer> take = new ArrayList<>(), left = new ArrayList<>(judged);
+        Song cur = before;
+        while (take.size() < room && !left.isEmpty()) {
+            int best = 0;
+            double bestCost = Double.POSITIVE_INFINITY;
+            for (int k = 0; k < left.size(); k++) {
+                Song s = drawn.get(left.get(k));
+                double c = same(cur, s) ? SAME_SONG : cur != null && cur.summary != null ? predict(cur.summary.tail, s.summary.head) : 0;
+                if (c < bestCost) {
+                    bestCost = c;
+                    best = k;
+                }
+            }
+            int i = left.remove(best);
+            take.add(i);
+            cur = drawn.get(i);
+        }
+        int blindTaken = Math.min(blind.size(), n - take.size());
+        List<Integer> rest = new ArrayList<>(left);
+        take.addAll(blind.subList(0, blindTaken));
+        rest.addAll(blind.subList(blindTaken, blind.size()));
+        return new Block(take, rest);
+    }
+
     /** Rule 4: two copies of one song (the same video id); a song never follows another copy of itself. */
     private static boolean same(Song a, Song b) {
         return a != null && b != null && a.key != null && a.key.equals(b.key);
@@ -545,211 +603,267 @@ public final class BestMix {
 
     public static final String ALREADY = "Best Mix: the queue is already in its best order";
 
-    // ---- rule 7: the rewrite, as moves ----
+    // ---- rule 9: it keeps going ----
+
+    /** Rule 9.4: the next block once this many songs or fewer are left after the playing one. */
+    public static final int LEFT = 5;
+    /** Rule 9.4: blocks of which no song landed, in a row, before it ends. */
+    public static final int MISSES = 3;
 
     /**
-     * Rule 7: the upcoming entries in the order of [ids] (the first entry of each id, taken in turn),
-     * the rest after them as they were. Entries are kept, only moved; an id not in the queue is left out.
+     * A run of Best Mix (rule 9, crossfade.js bmk): the playlist in its order, the pool not queued yet,
+     * the songs it wrote to the queue, the blocks so far. Pure: the queue reads and writes are QueueOrder's.
      */
-    public static <T> List<T> reordered(List<T> upcoming, List<String> ids, java.util.function.Function<T, String> idOf) {
-        List<T> pool = new ArrayList<>(upcoming), moved = new ArrayList<>();
-        for (String id : ids) {
-            for (int k = 0; k < pool.size(); k++) {
-                if (id.equals(idOf.apply(pool.get(k)))) {
-                    moved.add(pool.remove(k));
-                    break;
+    public static final class Run {
+        public final List<String> playlist;
+        public final List<String> pool = new ArrayList<>();
+        public final java.util.Set<String> written = new java.util.LinkedHashSet<>();
+        public final int total;
+        public int block, misses;
+        /** Just written: the first check takes out everything YouTube Music has after it (rule 9.3). */
+        public boolean fresh = true;
+        /** The playlist's songs (rule 9.5: what YouTube Music loads again of it is not the listener's). */
+        private final java.util.Set<String> listed;
+        /** The songs after the playing one at the last check, YT's own taken out (rule 9.6: still the queue it wrote). */
+        private java.util.Set<String> ahead = new java.util.HashSet<>();
+        /** Songs that joined [written] as another version of an entry: not in the written order (rule 9.6, Shuffle). */
+        private final java.util.Set<String> versions = new java.util.HashSet<>();
+
+        /** Rule 9.1: every song of the playlist but the playing one, each once. */
+        public Run(List<String> playlist, String current) {
+            this.playlist = new ArrayList<>(playlist);
+            this.listed = new java.util.HashSet<>(playlist);
+            java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+            for (String id : playlist) if (id != null && !id.isEmpty() && !id.equals(current)) seen.add(id);
+            pool.addAll(seen);
+            total = pool.size();
+        }
+
+        public int queued() {
+            return total - pool.size();
+        }
+
+        /** Rule 9.2: up to DRAW songs of the pool at random (partial Fisher-Yates, as bmNextBlock); they stay in the pool. */
+        public List<String> draw(java.util.Random rnd) {
+            int k = Math.min(DRAW, pool.size());
+            for (int i = 0; i < k; i++) {
+                int j = i + rnd.nextInt(pool.size() - i);
+                String t = pool.get(i);
+                pool.set(i, pool.get(j));
+                pool.set(j, t);
+            }
+            return new ArrayList<>(pool.subList(0, k));
+        }
+
+        /** The block's songs leave the pool (rule 9.2: no song queued twice). */
+        public void taken(List<String> ids) {
+            pool.removeAll(new java.util.HashSet<>(ids));
+        }
+
+        /**
+         * Rule 9.4, after an append: the block's songs found in the queue count as written, the rest go
+         * back to the pool. False when none landed (a miss).
+         */
+        public boolean landed(List<String> ids, java.util.Collection<String> inQueue) {
+            java.util.Set<String> in = new java.util.HashSet<>(inQueue);
+            int n = 0;
+            for (String id : ids) {
+                if (in.contains(id)) {
+                    written.add(id);
+                    n++;
+                } else if (!pool.contains(id)) pool.add(id);
+            }
+            if (n == 0) {
+                misses++;
+                return false;
+            }
+            misses = 0;
+            block++;
+            return true;
+        }
+
+        /** The songs after the last one it wrote that the listener added themselves (rule 9.4: they stay). */
+        public final java.util.Set<String> kept = new java.util.HashSet<>();
+        private java.util.Set<String> lone = new java.util.HashSet<>();
+
+        /**
+         * Rule 9.5 (the queue is ours): of [after] (the queue after the playing song), the places of the songs
+         * YouTube Music added itself, to be taken out. [all] (the first check after the write, rule 9.3): every
+         * song it didn't write. Otherwise each run of 3 or more neighbouring songs it didn't write, most of them
+         * songs of the playlist: YT loads the old playlist's next part that way, after ours or right after the
+         * playing song (seen 2026-12-08: 8 songs at once, 21 s after the write). A run of other songs is the
+         * listener's (an album added to the queue), and a song on its own is the listener's Add to queue or Play
+         * next, or a song version YT lists in place of ours: kept from then on.
+         */
+        public List<Integer> foreignTail(List<String> after, boolean all) {
+            List<Integer> out = new ArrayList<>();
+            if (all) {
+                for (int i = 0; i < after.size(); i++) if (!written.contains(after.get(i)) && !kept.contains(after.get(i))) out.add(i);
+                lone = new java.util.HashSet<>();
+                seen(after, out);
+                return out;
+            }
+            List<Integer> runOf = new ArrayList<>();
+            java.util.Set<String> loneNow = new java.util.HashSet<>();
+            for (int i = 0; i <= after.size(); i++) {
+                boolean theirs = i < after.size() && !written.contains(after.get(i)) && !kept.contains(after.get(i));
+                if (theirs) {
+                    runOf.add(i);
+                    continue;
                 }
-            }
-        }
-        moved.addAll(pool);
-        return moved;
-    }
-
-    /**
-     * The single-entry moves {from, to} (list-move semantics: the entry ends at [to]) that turn [now]
-     * into [want], the same entries by identity. Front to back, so each entry is moved at most once.
-     */
-    public static <T> List<int[]> moves(List<T> now, List<T> want) {
-        List<T> cur = new ArrayList<>(now);
-        List<int[]> out = new ArrayList<>();
-        for (int k = 0; k < want.size() && k < cur.size(); k++) {
-            if (cur.get(k) == want.get(k)) continue;
-            int j = -1;
-            for (int i = k + 1; i < cur.size(); i++) {
-                if (cur.get(i) == want.get(k)) {
-                    j = i;
-                    break;
+                if (runOf.size() >= 3) {
+                    int ofList = 0;
+                    for (int k : runOf) if (listed.contains(after.get(k))) ofList++;
+                    if (ofList * 2 >= runOf.size()) out.addAll(runOf);
+                    else for (int k : runOf) kept.add(after.get(k));
+                } else for (int k : runOf) {
+                    // alone at two checks in a row: a burst still landing (a song every ~0.3 s) is not the listener's
+                    if (lone.contains(after.get(k))) kept.add(after.get(k));
+                    else loneNow.add(after.get(k));
                 }
+                runOf.clear();
             }
-            if (j < 0) throw new IllegalArgumentException("not the same entries");
-            cur.add(k, cur.remove(j));
-            out.add(new int[]{j, k});
-        }
-        return out;
-    }
-
-    /** One queue move {from, to} as YT's queue makes it. */
-    public interface Mover {
-        void move(int from, int to) throws Exception;
-    }
-
-    /**
-     * Rule 7: the moves made in turn, [before] run first: the undo is saved before the first move, so
-     * a move failing partway leaves Restore to put back what had moved. Answers how many were made.
-     */
-    public static int play(List<int[]> moves, Runnable before, Mover mover) throws Exception {
-        if (moves.isEmpty()) return 0;
-        if (before != null) before.run();
-        for (int[] m : moves) mover.move(m[0], m[1]);
-        return moves.size();
-    }
-
-    // ---- rule 1: Restore ----
-
-    /**
-     * What Restore puts back: the playing song, and the upcoming songs and queue entries as they were
-     * before Best Mix moved them. The entries are held weakly: YT drops them when the queue is replaced.
-     */
-    public static final class Undo {
-        public final String current;
-        public final List<String> ids;
-        /** The ids of the queue's songs up to the playing one: going back a song still plays this queue. */
-        public final java.util.Set<String> earlier = new java.util.HashSet<>();
-        private final List<java.lang.ref.WeakReference<Object>> entries = new ArrayList<>();
-        /** The playing song's entry: after going back a song it is upcoming, and leads the restored songs. */
-        private final java.lang.ref.WeakReference<Object> currentEntry;
-
-        public Undo(String current, List<String> ids, List<?> upcoming, Object currentEntry, java.util.Collection<String> earlier) {
-            this.current = current;
-            this.ids = new ArrayList<>(ids);
-            for (Object o : upcoming) entries.add(new java.lang.ref.WeakReference<>(o));
-            this.currentEntry = currentEntry == null ? null : new java.lang.ref.WeakReference<>(currentEntry);
-            if (earlier != null) this.earlier.addAll(earlier);
-        }
-
-        /** [kept] with [moreIds]/[more] after its own entries (a new object: the old one may be read meanwhile). */
-        private Undo(Undo kept, List<String> moreIds, List<?> more) {
-            this.current = kept.current;
-            this.ids = new ArrayList<>(kept.ids);
-            this.ids.addAll(moreIds);
-            this.entries.addAll(kept.entries);
-            for (Object o : more) entries.add(new java.lang.ref.WeakReference<>(o));
-            this.currentEntry = kept.currentEntry;
-            this.earlier.addAll(kept.earlier);
-        }
-
-        /** Its entries YT still holds, in their old order. */
-        public List<Object> alive() {
-            List<Object> out = new ArrayList<>();
-            for (java.lang.ref.WeakReference<Object> r : entries) {
-                Object o = r.get();
-                if (o != null) out.add(o);
-            }
+            lone = loneNow;
+            seen(after, out);
             return out;
         }
 
-        /** How many entries it saved (the songs it would move back). */
-        public int size() {
-            return entries.size();
+        /** The songs after the playing one that stay (all of [after] but the places [out]). */
+        private void seen(List<String> after, List<Integer> out) {
+            java.util.Set<Integer> gone = new java.util.HashSet<>(out);
+            java.util.Set<String> now = new java.util.HashSet<>();
+            for (int i = 0; i < after.size(); i++) if (!gone.contains(i)) now.add(after.get(i));
+            ahead = now;
         }
 
-        /** The playing song's entry then, null when not kept or YT dropped it. */
-        public Object currentEntry() {
-            return currentEntry == null ? null : currentEntry.get();
+        /**
+         * Rule 9.6, Shuffle: the songs it wrote still waiting in [after] are no longer in the order it wrote
+         * them. Shuffle keeps the playing song first and reorders the rest, so the order says it even when
+         * no song before the playing one changed. A song the listener moved breaks it in one or two places:
+         * Shuffle in about half of them.
+         */
+        public boolean outOfOrder(List<String> after) {
+            int[] d = descents(after);
+            return d[1] >= 3 && d[1] * 4 >= d[0];
         }
-    }
 
-    /**
-     * Rule 1: the queue was replaced (a new playlist, a radio) once fewer than half of the songs the
-     * undo would move are still in it. A few left over (a song queued again by hand) don't keep it.
-     */
-    public static boolean replaced(Undo u, List<?> items) {
-        return u == null || stillIn(items, u.alive()) * 2 < u.size();
-    }
-
-    /** How many of [saved] are in [items], the same entries (by identity). */
-    public static int stillIn(List<?> items, List<?> saved) {
-        java.util.Set<Object> in = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        in.addAll(items);
-        int n = 0;
-        for (Object o : saved) if (in.contains(o)) n++;
-        return n;
-    }
-
-    /**
-     * Rule 1: the undo for a sort about to move songs. A second sort keeps the first one's while its
-     * queue has not been replaced: Restore goes back to the order before Best Mix, not to the order
-     * the first sort made. It is kept only while one of its songs is still to come: once they have all
-     * played it would restore nothing. The upcoming songs it doesn't know (added since) are added after
-     * its own, in their order before this sort. A replaced queue starts a new one. [ids] are
-     * [upcoming]'s ids (the order before this sort), [currentEntry] the playing song's entry and
-     * [earlier] the ids of the songs up to it (see Undo).
-     */
-    public static Undo undoFor(Undo kept, List<?> items, String current, List<String> ids, List<?> upcoming,
-                               Object currentEntry, java.util.Collection<String> earlier) {
-        if (kept != null && kept.size() > 0 && !replaced(kept, items) && stillIn(upcoming, kept.alive()) > 0) {
-            java.util.Set<Object> known = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            known.addAll(kept.alive());
-            if (kept.currentEntry() != null) known.add(kept.currentEntry());
-            List<String> moreIds = new ArrayList<>();
-            List<Object> more = new ArrayList<>();
-            for (int i = 0; i < upcoming.size(); i++) {
-                Object o = upcoming.get(i);
-                if (known.add(o)) {
-                    more.add(o);
-                    moreIds.add(ids.get(i));
+        /** {neighbouring pairs of the songs it wrote in [after], how many of them are in the wrong order}. */
+        public int[] descents(List<String> after) {
+            java.util.Map<String, Integer> at = new java.util.HashMap<>();
+            int n = 0;
+            for (String id : written) if (!versions.contains(id)) at.put(id, n++);
+            int prev = -1, pairs = 0, down = 0;
+            for (String id : after) {
+                Integer p = at.get(id);
+                if (p == null) continue;
+                if (prev >= 0) {
+                    pairs++;
+                    if (p < prev) down++;
                 }
+                prev = p;
             }
-            return more.isEmpty() ? kept : new Undo(kept, moreIds, more);
+            return new int[]{pairs, down};
         }
-        return new Undo(current, ids, upcoming, currentEntry, earlier);
-    }
 
-    /** Restore's answer: the new upcoming order, or why not and whether the undo is spent. */
-    public static final class Restore {
-        public List<Object> want;
-        public String refused;
-        public boolean spent;
+        /**
+         * Rule 9.6: a queue entry's song version playing in place of its video (music-only) is that entry:
+         * [current] (not one it wrote) with the title and artist of a song it wrote joins the written ones.
+         * [names]: id to {title, artist}.
+         */
+        public boolean versionOfOurs(String current, String title, String artist, java.util.Map<String, String[]> names) {
+            if (current == null || title == null || written.contains(current)) return false;
+            for (String id : written) {
+                String[] n = names.get(id);
+                if (n == null || n[0] == null || !n[0].trim().equalsIgnoreCase(title.trim())) continue;
+                if (artist != null && n[1] != null && !sameArtist(n[1], artist)) continue;
+                written.add(current);
+                versions.add(current);
+                return true;
+            }
+            return false;
+        }
+
+        private static boolean sameArtist(String a, String b) {
+            String x = a.trim().toLowerCase(java.util.Locale.ROOT), y = b.trim().toLowerCase(java.util.Locale.ROOT);
+            return x.equals(y) || x.startsWith(y) || y.startsWith(x);
+        }
+
+        /**
+         * Rule 9.6: why it ends now, or null. [shuffled]: YouTube Music's Shuffle reordered the queue. A song
+         * the listener added (kept, or after the playing one at the last check) is still the queue it wrote
+         * (rule 9.4: they stay).
+         */
+        public String ended(String current, boolean shuffled) {
+            return ended(current, shuffled, java.util.Collections.emptyList());
+        }
+
+        /**
+         * [after]: the queue after the playing song. A song it didn't write playing while songs it wrote still wait
+         * after it is the listener's Play next (pressed and skipped to before any check saw it, 2026-12-09); a new
+         * playlist, radio or song picked elsewhere leaves none of them.
+         */
+        public String ended(String current, boolean shuffled, List<String> after) {
+            if (shuffled) return "Shuffle is on";
+            if (current == null) return "the queue was replaced";
+            if (!(written.contains(current) || kept.contains(current) || ahead.contains(current))) {
+                boolean oursWait = false;
+                for (String id : after) if (written.contains(id)) { oursWait = true; break; }
+                if (!oursWait) return "the queue was replaced";
+            }
+            // the listener's song, now playing, is no longer after the playing one at the next check: kept from now on
+            if (!written.contains(current)) kept.add(current);
+            return null;
+        }
+
+        /**
+         * Rule 9.4, the queue not read again after an append: the block counts as written, none of it back to the
+         * pool (a song back in the pool that did land would be queued twice, rule 9.1).
+         */
+        public void unread(List<String> ids) {
+            written.addAll(ids);
+            pool.removeAll(new java.util.HashSet<>(ids));
+            misses = 0;
+            block++;
+        }
+
+        /** Rule 9.4: the next block is due with [after] songs left after the playing one. */
+        public static boolean due(int after) {
+            return after <= LEFT;
+        }
+
+        /**
+         * Rule 9.6, Restore: the pool and the songs queued but not played yet in the playlist's order;
+         * the songs the listener added after them as they are ([after]: the queue after the playing song).
+         */
+        public List<String> restore(String current, List<String> after) {
+            java.util.Set<String> keep = new java.util.HashSet<>(pool);
+            List<String> theirs = new ArrayList<>();
+            for (String id : after) {
+                if (written.contains(id)) keep.add(id);
+                else theirs.add(id);
+            }
+            List<String> out = new ArrayList<>();
+            java.util.Set<String> once = new java.util.HashSet<>();
+            for (String id : playlist) if (keep.contains(id) && !id.equals(current) && once.add(id)) out.add(id);
+            out.addAll(theirs);
+            return out;
+        }
+
+        /** Rule 9.7. */
+        public String said() {
+            return "Best Mix keeps going: block " + block + ", " + queued() + " of " + total + " songs queued";
+        }
     }
 
     /**
-     * Rule 1: the undo's entries still coming up, back in their old order, the others (songs added
-     * since) after them as they are. The song that played then leads them: after going back a song
-     * it is upcoming again, and is not left at the end. The upcoming songs before the first of these
-     * (going back two songs or more) stay at the front. Refused when fewer than half of its entries
-     * are in the queue any more (it was replaced: a new playlist, a radio) or none is still to come
-     * (they have played).
+     * Shuffle turned on (rule 9.6): YT's Shuffle reorders the whole queue, the songs already played
+     * too, so the ones before the playing song are no longer the ones that were. Read on each check:
+     * [before] the ids up to the playing one last time, [now] this time, the same song playing.
      */
-    public static Restore restore(Undo u, List<?> items, List<?> upcoming) {
-        Restore r = new Restore();
-        List<Object> saved = u == null ? new ArrayList<>() : u.alive();
-        if (u == null || replaced(u, items)) {
-            r.refused = u == null ? "nothing to restore" : "the queue was replaced";
-            r.spent = true;
-            return r;
-        }
-        if (stillIn(upcoming, saved) == 0) {
-            r.refused = "nothing to restore (the songs Best Mix moved have played)";
-            r.spent = true;
-            return r;
-        }
-        java.util.Set<Object> up = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        up.addAll(upcoming);
-        List<Object> want = new ArrayList<>();
-        java.util.Set<Object> taken = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        Object played = u.currentEntry();
-        // after going back two songs or more, the songs before the restored ones stay before them
-        java.util.Set<Object> ours = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        ours.addAll(saved);
-        if (played != null) ours.add(played);
-        for (Object o : upcoming) {
-            if (ours.contains(o)) break;
-            if (taken.add(o)) want.add(o);
-        }
-        if (played != null && up.contains(played) && taken.add(played)) want.add(played);
-        for (Object o : saved) if (up.contains(o) && taken.add(o)) want.add(o);
-        for (Object o : upcoming) if (!taken.contains(o)) want.add(o);
-        r.want = want;
-        return r;
+    public static boolean shuffled(List<String> before, List<String> now) {
+        if (before == null || now == null || before.isEmpty() || now.isEmpty()) return false;
+        String cur = before.get(before.size() - 1);
+        if (!cur.equals(now.get(now.size() - 1))) return false;   // another song: not this check's
+        return !before.equals(now);
     }
 }

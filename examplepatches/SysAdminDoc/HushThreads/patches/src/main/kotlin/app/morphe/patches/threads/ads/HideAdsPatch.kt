@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.feed.reaching
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
@@ -57,8 +58,8 @@ internal const val FEED_ITEM_TYPE = "feedItemType"
  * Each page Threads fetches for the feed goes to the extension before the feed cache merges it,
  * and comes back without the items whose post Threads itself would call an ad. Two of the
  * extension's methods are written in here, since what they call has a new name in every build:
- * the feed item's getter for its post, which the merge itself calls, and Media's own ad check,
- * the one method of Media that asks the "injected" check.
+ * the feed item's getter for its post, which the merge itself calls, and the post's own ad check,
+ * the one method of the post's model that asks the "injected" check.
  *
  * Found by reading 449 (2026-09-29). A thread unit's own ad check asks its first post's, so an
  * item counts by the post the feed shows.
@@ -94,9 +95,10 @@ val hideAdsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("hideAds")
-        // Media's own ad check directly returns the injected check, without an alternate exit.
+        // The post's own ad check directly returns the injected check, without an alternate exit.
         val injected = InjectedAdCheckFingerprint.method
-        val isAd = mutableClassDefBy(MEDIA).methods.filter { method ->
+        val post = postModel(PATCH).type
+        val isAd = mutableClassDefBy(post).methods.filter { method ->
             if (method.returnType != "Z" || method.parameterTypes.isNotEmpty() || AccessFlags.STATIC.isSet(method.accessFlags)) {
                 return@filter false
             }
@@ -114,19 +116,19 @@ val hideAdsPatch = bytecodePatch(
                 (body[body.size - 2] as OneRegisterInstruction).registerA == (body.last() as OneRegisterInstruction).registerA &&
                 method.implementation!!.tryBlocks.isEmpty() &&
                 body.dropLast(1).all { it.opcode.canContinue() && it !is OffsetInstruction }
-        }.singleOrPatchException("$PATCH: Media's own boolean method that directly returns the injected check")
+        }.singleOrPatchException("$PATCH: the post's own boolean method that directly returns the injected check")
 
         writeStub(
             FEED_ADS, "isAd", 2,
             """
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${isAd.name}()Z
+                check-cast p0, $post
+                invoke-virtual { p0 }, $post->${isAd.name}()Z
                 move-result v0
                 return v0
             """,
         )
 
-        val item = FeedPageMergeFingerprint.method.itemMediaGetter().definingClass
+        val item = FeedPageMergeFingerprint.method.itemMediaGetter(post).definingClass
         hookAdInserts(item)
         val unitType = feedUnitTypeField(item)
         writeStub(

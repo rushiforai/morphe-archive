@@ -33,8 +33,15 @@ public class DrawEditTest {
 
     @Test
     public void heightsAndValuesAsThePc() {
-        assertEquals(1, DrawEdit.norm("bassDb", 0), 1e-9);
-        assertEquals(0, DrawEdit.norm("bassDb", -18), 1e-9);
+        // the bass on Spotify's knob (editor.md §3 "The bass band"): flat in the middle, out at the bottom, +6.02 dB at the top
+        assertEquals(0.5, DrawEdit.norm("bassDb", 0), 1e-9);
+        assertEquals(0, DrawEdit.norm("bassDb", -54), 1e-9);
+        assertEquals(1, DrawEdit.norm("bassDb", MixOverride.BASS_BOOST_DB), 1e-9);
+        assertEquals(-9.031, DrawEdit.value("bassDb", 0.25), 1e-9);
+        assertEquals(6.021, DrawEdit.value("bassDb", 1), 1e-9);
+        assertEquals(-54, DrawEdit.value("bassDb", 0), 1e-9);
+        assertEquals(1, DrawEdit.norm("midDb", 0), 1e-9);
+        assertEquals(0, DrawEdit.norm("highDb", -18), 1e-9);
         assertEquals(-9, DrawEdit.value("highDb", 0.5), 1e-9);
         assertEquals(20000, DrawEdit.value("lowpassHz", 1), 0);
         assertEquals(20, DrawEdit.value("highpassHz", 1), 0);

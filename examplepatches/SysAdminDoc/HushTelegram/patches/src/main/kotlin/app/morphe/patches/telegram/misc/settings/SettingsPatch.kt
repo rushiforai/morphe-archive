@@ -169,6 +169,10 @@ internal val settingsManifestPatch = resourcePatch {
 
 internal const val NATIVE_ROW_BRIDGE = "hushTelegramAddSettingsRow"
 internal const val NATIVE_ROW_ID = 0x48544753
+// Float constants as their bit patterns: nothing here converts a float while patching, since Morphe
+// Manager's 32-bit ARM JVM gets floating-point intrinsics wrong (PatchTimeFloatCallsTest).
+private const val TITLE_TEXT_SIZE = 0x41800000 // 16f
+private const val SUBTITLE_TEXT_SIZE = 0x41500000 // 13f
 private const val NATIVE_LIST = "Ljava/util/ArrayList;"
 private const val NATIVE_APPEND = "$NATIVE_LIST->add(Ljava/lang/Object;)Z"
 private const val NATIVE_LOCALE = "Lorg/telegram/messenger/LocaleController;"
@@ -546,8 +550,8 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
         ) && built[column + 2].nativeRef() == "Landroid/widget/TextView;" &&
         built[column + 3].nativeRef() == "Landroid/widget/TextView;-><init>(Landroid/content/Context;)V" &&
         listOf(6, 19, 29).all { built[column + it].nativeRef() == "Landroid/widget/TextView;->setTextSize(IF)V" } &&
-        built[column + 5].nativeInt() == java.lang.Float.floatToIntBits(16f) &&
-        built[column + 18].nativeInt() == java.lang.Float.floatToIntBits(13f) &&
+        built[column + 5].nativeInt() == TITLE_TEXT_SIZE &&
+        built[column + 18].nativeInt() == SUBTITLE_TEXT_SIZE &&
         built[column + 15].nativeRef() == built[column + 26].nativeRef(),
         "cell title and subtitle construction changed")
     val constructionFlow = constructor.nativeFlow()

@@ -44,7 +44,7 @@ public class EditorCasesTest {
     public void presetAndLaneCurvesMatchTheCases() throws Exception {
         List<String> diffs = new ArrayList<>();
         List<Object> cases = (List<Object>) cases().get("curves");
-        assertEquals(27, cases.size());
+        assertEquals(30, cases.size());
         for (Object o : cases) {
             Map<String, Object> c = (Map<String, Object>) o;
             MixOverride ov = MixOverride.fromJson(c.get("override"));
@@ -113,7 +113,7 @@ public class EditorCasesTest {
     public void overridesPlayTheWindowsTheCasesSay() throws Exception {
         List<String> diffs = new ArrayList<>();
         List<Object> cases = (List<Object>) cases().get("plans");
-        assertEquals(11, cases.size());
+        assertEquals(13, cases.size());
         for (Object o : cases) {
             Map<String, Object> c = (Map<String, Object>) o;
             int engine = ((Number) c.get("engine")).intValue();
@@ -440,9 +440,18 @@ public class EditorCasesTest {
         Planner.Plan sync = plan(s, a, b, ov("{\"beatMatch\":\"sync\"}"));
         assertNull(sync.glide);
         assertEquals("blend", sync.style);
-        // tempo only moves up: the next song faster, so the playing one is brought up to it
-        assertEquals(1, sync.rate, 1e-9);
-        assertTrue(sync.outRate > 1.05);
+        // Spotify's way (editor.md §4, ruled 2026-12-08 [all]): A held at its own tempo, B slowed to it,
+        // then B back to its own at 0.5% a second; no ramp of A before the window
+        assertEquals(120 / 127.2, sync.rate, 1e-9);
+        assertEquals(1, sync.outRate, 1e-9);
+        assertEquals(0, sync.rampBeats);
+        assertEquals(0.005, sync.glideBackPerSec, 1e-12);
+        // Auto's own blend keeps tempo moving only up, and Mix's 1% glide back
+        Planner.Plan auto = plan(s, a, PlannerTest.song("b", 123, 180, 0.9), null);
+        assertNull(auto.glide);
+        assertEquals(1, auto.rate, 1e-9);
+        assertTrue(auto.outRate > 1.02);
+        assertEquals(0, auto.glideBackPerSec, 0);
         Planner.Plan glide = plan(s, a, PlannerTest.song("b", 121.2, 180, 0.9), ov("{\"beatMatch\":\"glide\"}"));
         assertNotNull("Glide asks for the glide even under 4%", glide.glide);
     }
@@ -456,7 +465,8 @@ public class EditorCasesTest {
         Planner.Plan p = plan(s, a, b, ov("{\"beatMatch\":\"sync\",\"bars\":8}"));
         assertEquals("blend", p.style);
         assertEquals(8, p.bars);
-        assertEquals(133.2 / 120, p.outRate, 1e-9);
+        assertEquals(1, p.outRate, 1e-9);
+        assertEquals(120 / 133.2, p.rate, 1e-9);
         if (p.warnings != null) for (String w : p.warnings) assertFalse(w, w.contains("stretches at most"));
         Planner.Plan g = plan(s, a, PlannerTest.song("b", 160, 180, 0.9), ov("{\"beatMatch\":\"glide\",\"bars\":8}"));
         assertEquals("blend", g.style);
@@ -485,12 +495,18 @@ public class EditorCasesTest {
         Planner.Settings s = new Planner.Settings();
         s.version = 3;
         Analysis a = PlannerTest.song("a", 120, 200, 0.9), b = PlannerTest.song("b", 120, 180, 0.9);
-        // A's mix-out asked at bar 97 (194.5 s): an 8 s window has to start by 191.7 s to end by 199.7 s,
-        // so it moves back onto the last downbeat that fits (bar 95, 190.5 s)
-        MixOverride o = ov("{\"window\":{\"out\":{\"bar\":97,\"sec\":194.5},\"in\":{\"bar\":4,\"sec\":8.5}}}");
+        // A's mix-out asked at bar 99 (198.5 s): A must still play a bar of the window (2 s) by 199.7 s, so
+        // it moves back onto the last downbeat that fits (bar 98, 196.5 s); the window runs on past A's end
+        MixOverride o = ov("{\"window\":{\"out\":{\"bar\":99,\"sec\":198.5},\"in\":{\"bar\":4,\"sec\":8.5}}}");
         Planner.Plan p = plan(s, a, b, o);
         assertEquals("blend", p.style);
-        assertEquals(190.5, p.mixOutTrackTime, 1e-9);
+        assertEquals(196.5, p.mixOutTrackTime, 1e-9);
+        assertTrue(p.mixOutTrackTime + p.durationSec > 200);
+        // bar 97 (194.5 s), its window 6 s past A's end: played as placed (editor.md §6, ruled 2026-12-08 [all])
+        Planner.Plan past = plan(s, a, b, ov("{\"window\":{\"out\":{\"bar\":97,\"sec\":194.5},\"in\":{\"bar\":4,\"sec\":8.5}}}"));
+        assertEquals("blend", past.style);
+        assertEquals(194.5, past.mixOutTrackTime, 1e-9);
+        assertNull(past.warnings);
         assertNotNull(p.warnings);
         assertTrue(String.join("; ", p.warnings), p.warnings.get(0).startsWith("the mix-out moved to"));
         assertEquals(8.5, p.mixInTrackTime, 1e-9);
@@ -522,8 +538,10 @@ public class EditorCasesTest {
         assertEquals(20, m.in.hpHz.at(m.t0 + m.D / 2 + 0.1), 1e-6);
         // the playing song's bass goes at the centre, the next song's comes in
         assertEquals(0, m.out.lowDb.at(m.t0 + 0.1), 1e-9);
-        assertEquals(MixOverride.CUT_DB, m.out.lowDb.at(m.t0 + m.D - 0.1), 1e-9);
-        assertEquals(MixOverride.CUT_DB, m.in.lowDb.at(m.t0 + 0.1), 1e-9);
+        // (the band out, editor.md §3 "The bass band", on the shelf and its two peaks; Auto's own swap on the shelf alone)
+        assertEquals(MixOverride.BASS_KILL_DB, m.out.lowDb.at(m.t0 + m.D - 0.1), 1e-9);
+        assertEquals(MixOverride.BASS_KILL_DB, m.in.lowDb.at(m.t0 + 0.1), 1e-9);
         assertEquals(0, m.in.lowDb.at(m.t0 + m.D - 0.1), 1e-9);
+        assertTrue(m.out.bassBand && m.in.bassBand);
     }
 }

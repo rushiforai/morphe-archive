@@ -13,7 +13,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -40,9 +42,9 @@ internal fun MutableClass.addFieldIfMissing(
     fieldType: String,
     accessFlags: Int,
 ) {
-    if (fields.any { it.name == fieldName && it.type == fieldType }) return
+    if (getMutableFields().any { it.name == fieldName && it.type == fieldType }) return
 
-    fields.add(
+    getMutableFields().add(
         ImmutableField(
             type,
             fieldName,
@@ -62,7 +64,7 @@ internal fun BytecodePatchContext.findMutableMethodOrThrow(
     parameterTypes: List<String>
 ): MutableMethod {
     val mutableClass = mutableClass(classType)
-    return mutableClass.methods.firstOrNull {
+    return mutableClass.getMutableMethods().firstOrNull {
         it.name == name && it.returnType == returnType && it.parameterTypes == parameterTypes
     } ?: error("Could not find $classType->$name(${parameterTypes.joinToString("")})$returnType")
 }
@@ -74,7 +76,7 @@ internal fun BytecodePatchContext.findMutableMethodOrNull(
     parameterTypes: List<String>,
 ): MutableMethod? = runCatching {
     val mutableClass = mutableClassDefByOrNull(classType) ?: return null
-    mutableClass.methods.firstOrNull {
+    mutableClass.getMutableMethods().firstOrNull {
         it.name == name && it.returnType == returnType && it.parameterTypes == parameterTypes
     }
 }.getOrNull()
@@ -122,13 +124,13 @@ internal fun MutableClass.addHelperMethodIfMissing(
     registerCount: Int,
     body: String,
 ) {
-    if (methods.any {
+    if (getMutableMethods().any {
             it.name == name && it.returnType == returnType && it.parameterTypes == parameterTypes
         }) {
         return
     }
 
-    methods.add(
+    getMutableMethods().add(
         ImmutableMethod(
             type,
             name,
@@ -170,7 +172,7 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             else -> instructionCount++
         }
     }
-    val code = checkNotNull(implementation)
+    val code = checkNotNull(getMutableImplementation())
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }
@@ -186,8 +188,20 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             "Invalid helper exception range: $definingClass->$name"
         }
         val exceptionType = match.groupValues[2].takeIf(String::isNotEmpty)
-        code.addCatch(exceptionType, code.newLabelForIndex(start), code.newLabelForIndex(end),
-            code.newLabelForIndex(handler))
+        if (exceptionType != null) {
+            code.addCatch(
+                ImmutableTypeReference(exceptionType),
+                code.instructions[start].location.addNewLabel(),
+                code.instructions[end].location.addNewLabel(),
+                code.instructions[handler].location.addNewLabel(),
+            )
+        } else {
+            code.addCatch(
+                code.instructions[start].location.addNewLabel(),
+                code.instructions[end].location.addNewLabel(),
+                code.instructions[handler].location.addNewLabel(),
+            )
+        }
     }
 }
 

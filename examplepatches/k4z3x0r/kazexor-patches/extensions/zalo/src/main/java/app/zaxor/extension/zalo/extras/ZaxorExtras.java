@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.extras;
 
 import android.content.Context;
@@ -682,12 +690,6 @@ public final class ZaxorExtras {
     /** Pure helper for unit tests. */
     public static int unlockMyCloudMaxPinOther(int original, boolean unlocked) {
         return unlocked ? Math.max(original, 10) : original;
-    }
-
-    /** Keep self-destructing (TTL) messages locally by returning 0 TTL; opt-in default off. */
-    public static boolean isDisappearingMessagesKept() {
-        Context context = ZaloEnv.appContext(Patch.KEEP_DISAPPEARING_MESSAGES);
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.KEEP_DISAPPEARING_MESSAGES, false);
     }
 
     /** Unlock End-to-End Encryption entry points for groups and stranger conversations; opt-in default off. */

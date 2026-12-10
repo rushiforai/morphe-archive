@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Plants vs. Zombies FREE icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8BC34A"/><stop offset="1" stop-color="#33691E"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<path fill-rule="evenodd" d="M36 12c14 0 24 10 24 24S50 60 36 60 12 50 12 36 22 12 36 12zm-7 17a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm14 0a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" fill="white"/><path d="M24 49c7 4 17 4 24 0" fill="none" stroke="#33691E" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -11,7 +11,6 @@ public final class GboardAdvancedVoiceStockPolicyTest {
                 GboardAdvancedVoiceStockPolicy.ENABLE_ADVANCED_FEATURES_FLAG,
                 GboardAdvancedVoiceStockPolicy.ENABLE_DICTATION_SPLIT_INSTALL_FLAG,
                 GboardAdvancedVoiceStockPolicy.HANDLE_FALLBACK_INSIDE_SD_STACK_FLAG,
-                GboardAdvancedVoiceStockPolicy.ENABLE_STICKY_MIC_BACKGROUND_FLAG,
                 GboardAdvancedVoiceStockPolicy.ENABLE_SODA_LONGFORM_EXPERIMENT_FLAG
         };
         for (String flag : flags) {

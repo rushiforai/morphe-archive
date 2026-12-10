@@ -22,7 +22,7 @@ Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya012
 ### インストール
 
 1. **Morphe Manager 2.7.1以降**を用意します。Android端末でこのページの **Add to Morphe Manager** をタップし、安定版のパッチソースを追加します。
-2. Google **17.72.17.ve.arm64** と Gemini **1.0.995038376** の元APKを用意し、両方を **標準のパッチ選択** で処理します。Android 12では、GoogleはAndroid 11以降向け、GeminiはAndroid 10以降向けのバリアントを選びます。[対応APKとバリアント](docs/setup-en.md#input-versions-and-variants)
+2. Google **17.82.15.ve.arm64** と Gemini **1.0.1029085851** の元APKを用意し、両方を **標準のパッチ選択** で処理します。Android 12では、GoogleはAndroid 11以降向け、GeminiはAndroid 9以降向けのバリアントを選びます。[対応APKとバリアント](docs/setup-en.md#input-versions-and-variants)
 3. 端末標準のGoogleアプリを残した状態で、使用するプロファイルにmicroG、パッチ済みGoogle、パッチ済みGeminiをインストールします。セキュアフォルダで使う場合は、3つともフォルダ内にインストールします。microGにアカウントを追加してからGemini (Morphe)を開き、案内に沿ってアカウントへのアクセスを許可します。
 
 ミラーを使う場合は、上のGitLabまたはForgejoのJSON URLを **Sources → Remote** に入力してください。MPPを手動で追加する場合は、リリースから `.mpp` を取得して **Sources → Local** で開けます。 [GitHubの安定版](https://github.com/ryuya0124/gemini-microg-patches/releases/latest) · [GitLabのリリース](https://gitlab.com/ryuya0124/gemini-microg-patches/-/releases) · [Forgejoのリリース](https://forgejo.ryuya-dev.net/ryuya0124/gemini-microg-patches/releases)
@@ -45,7 +45,7 @@ Gemini’s work-profile restrictions limit use of the official app inside Samsun
 ### Installation
 
 1. Use **Morphe Manager 2.7.1 or newer**. Tap **Add to Morphe Manager** at the top of this page on your Android device to add the stable patch source.
-2. Get the original APKs for Google **17.72.17.ve.arm64** and Gemini **1.0.995038376**. Patch both using the **default patch selection**. On Android 12, choose the Google variant for Android 11+ and the Gemini variant for Android 10+. [Supported APK variants](docs/setup-en.md#input-versions-and-variants)
+2. Get the original APKs for Google **17.82.15.ve.arm64** and Gemini **1.0.1029085851**. Patch both using the **default patch selection**. On Android 12, choose the Google variant for Android 11+ and the Gemini variant for Android 9+. [Supported APK variants](docs/setup-en.md#input-versions-and-variants)
 3. Keep the system Google app installed. Install microG and both patched apps in the profile you want to use. For Secure Folder, install all three inside the folder. Add your account to microG, open Gemini (Morphe), and follow the prompts to grant account access.
 
 To use a mirror, paste the GitLab or Forgejo JSON URL above into **Sources → Remote**. To add an MPP manually, download the `.mpp` from a release and open it via **Sources → Local**. [Stable release on GitHub](https://github.com/ryuya0124/gemini-microg-patches/releases/latest) · [GitLab releases](https://gitlab.com/ryuya0124/gemini-microg-patches/-/releases) · [Forgejo releases](https://forgejo.ryuya-dev.net/ryuya0124/gemini-microg-patches/releases)

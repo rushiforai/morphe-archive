@@ -1,13 +1,13 @@
 # Monthly Rewind 24/7
 
-**Patch name:** `Monthly Rewind 24/7` · **Default:** `ON` · **In-App Settings:** `Restart` (under **FEED & PRIVACY**)
+**Patch name:** `History feed, timestamps & reactions` *(sub-feature: Monthly Rewind 24/7)* · **Default:** `ON` · **In-App Settings:** `Restart` (under **FEED & PRIVACY**)
 
 Unlocks Locket's time-gated Monthly Rewind video recap generator and Journal banner every day of the month instead of only during the brief end-of-month window.
 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`: `androidWidgetRewindMonthlySchedule`) + `LocketPatchesRuntime`
 
 ## How it works

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Varni obnovitveni način",
   "support_safe_recovery_desc": "Začasno ustavi izbirne popravke in ob naslednjem odprtju obnovi varne privzete nastavitve",
   "support_troubleshooting": "Vodnik za odpravljanje težav",
-  "support_troubleshooting_desc": "Kontrolni seznam za zagon, namestitev klona, teme in preverjanja brez roota"
+  "support_troubleshooting_desc": "Kontrolni seznam za zagon, namestitev klona, teme in preverjanja brez roota",
+  "banner_style_title": "Patch Banner Predstavitev",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Soft animated ambient glow behind the Patch Settings hero banner",
+  "lang_quick_switch": "Primarni jeziki (1-dotik)",
+  "lang_browse_all": "Browse All Languages",
+  "lang_browse_all_desc": "%1$d distinct languages • %2$d regional variants • 100% offline",
+  "lang_collapse_all": "Hide Full Language List",
+  "lang_recommended": "Priporočeno",
+  "lang_offline_badge": "100% Offline"
 }

@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-ADB = r"D:\LDPlayer\LDPlayer14\adb.exe"
+ADB = r"D:\Programs\LDPlayer\LDPlayer14\adb.exe"
 SERIAL = "emulator-5558"
 WD_SCRIPT = "/data/local/tmp/ayham_wd.sh"
 WD_PID = "/data/local/tmp/ayham_wd.pid"

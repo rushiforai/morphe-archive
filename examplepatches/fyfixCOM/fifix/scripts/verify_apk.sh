@@ -7,6 +7,8 @@
 # Needs python3 scripts/build.py first. Patching a 400 MB APKM needs about 1.5 GB of RAM (MORPHE_HEAP, default 1g).
 set -e
 cd "$(dirname "$0")/.."
+# Java joins a classpath with ";" under Git Bash, MSYS and Cygwin on Windows, and with ":" everywhere else.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; *) SEP=":" ;; esac
 APKM="${1:-$(python3 scripts/hbc/find_apkm.py)}"
 [ -f "$APKM" ] || { echo "usage: sh scripts/verify_apk.sh Discord.apkm" >&2; exit 2; }
 MPP=$(ls patches/build/libs/*.mpp 2>/dev/null | head -1)
@@ -46,8 +48,8 @@ if missing or extra:
 print(f"All {len(listed)} patches applied")
 PY
 work/tools/kotlinc/bin/kotlinc -no-stdlib -no-reflect -Xfriend-paths=patches/build/classes.jar \
-  -cp patches/build/classes.jar:work/tools/morphe.jar tests/native/VerifyApk.kt -d "$OUT/verify.jar" 2>&1 | grep -v "^warning" || true
-java -Xmx700m -cp "$OUT/verify.jar:patches/build/classes.jar:work/tools/morphe.jar" VerifyApkKt "$OUT/patched.apk" $([ -n "$UNSIGNED" ] || echo signed)
+  -cp "patches/build/classes.jar${SEP}work/tools/morphe.jar" tests/native/VerifyApk.kt -d "$OUT/verify.jar" 2>&1 | grep -v "^warning" || true
+java -Xmx700m -cp "$OUT/verify.jar${SEP}patches/build/classes.jar${SEP}work/tools/morphe.jar" VerifyApkKt "$OUT/patched.apk" $([ -n "$UNSIGNED" ] || echo signed)
 # Dalvik verifier sweep over the patched dex (scripts/verify_methods.py): the class of bug VerifyApk.kt's targeted
 # guards can't see, because the patcher writes the code and dalvik is the one that rejects it.
 python3 scripts/verify_methods.py "$OUT/patched.apk"

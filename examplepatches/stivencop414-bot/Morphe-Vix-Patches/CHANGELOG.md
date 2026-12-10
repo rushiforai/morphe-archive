@@ -1,3 +1,30 @@
+## [0.30.1](https://github.com/stivencop-lab/PatchLab/compare/v0.30.0...v0.30.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **youtube:** pass the videoId (p1) to DownloadsEngine.show, not the controller (p0) ([2bcf2ba](https://github.com/stivencop-lab/PatchLab/commit/2bcf2bac3ac8114afaafffdc92721b5f10348bd7))
+
+## [0.30.0](https://github.com/stivencop-lab/PatchLab/compare/v0.29.0...v0.30.0) (2026-12-10)
+
+### ✨ New Features
+
+* **adguardvpn:** remove the AdGuard VPN unlock patch (did not work in testing) ([e3ee505](https://github.com/stivencop-lab/PatchLab/commit/e3ee505be18c77b53beb12ee86a1f9856bba732f))
+* **adguardvpn:** remove the AdGuard VPN unlock patch (did not work in testing) ([cc5c84e](https://github.com/stivencop-lab/PatchLab/commit/cc5c84e0d93d9932091ed647d1504343ff40f155))
+
+## [0.29.0](https://github.com/stivencop-lab/PatchLab/compare/v0.28.1...v0.29.0) (2026-12-10)
+
+### ✨ New Features
+
+* **adguard-vpn:** add AdGuard VPN compatibility target ([9d0cc91](https://github.com/stivencop-lab/PatchLab/commit/9d0cc916aae0440158529c1c42260ae43858b009))
+* **adguard-vpn:** unlock Unlimited (VIP) state without subscription ([cd2464b](https://github.com/stivencop-lab/PatchLab/commit/cd2464bb0cf25b7c379b58cd16a84264f23a3abf))
+* **youtube:** in-app downloads with a quality sheet ([5902f1c](https://github.com/stivencop-lab/PatchLab/commit/5902f1c6f0179e2e7fe91c9161e4624551d71776))
+
+### 🐛 Bug Fixes
+
+* **adguard-vpn:** escape dollar signs in descriptors; use move/from16 for p4 register ([a054861](https://github.com/stivencop-lab/PatchLab/commit/a054861ac3db00820984a5cbf06f3220b77ba8b1))
+* **adguardvpn:** use a 0xRRGGBB app icon color so generatePatchesList and the release build pass ([c8479bc](https://github.com/stivencop-lab/PatchLab/commit/c8479bc775d6a6e47c9c19dee0d473c3f7536c9b))
+* **adguardvpn:** write the file as plain text (previous commit stored base64) and keep the 0xRRGGBB icon color ([4b16565](https://github.com/stivencop-lab/PatchLab/commit/4b16565e93591aed8c373cd63635bdadae1ee7c8))
+
 ## [0.28.1](https://github.com/stivencop-lab/PatchLab/compare/v0.28.0...v0.28.1) (2026-12-08)
 
 ### 🐛 Bug Fixes

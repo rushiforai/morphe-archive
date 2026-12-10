@@ -22,6 +22,18 @@ public final class PatchSettings {
     static final String SONG_REMOVAL_STREAMS = "song_removal_streams";
     public static final String QUALITY_UNLOCK = "quality_unlock";
     public static final String HIGHEST_QUALITY = "highest_quality";
+    /** The Ear condom (a loudness limit on every stream's sound) and its limit in dB of full scale. */
+    public static final String EAR_CONDOM = "ear_condom";
+    static final String EAR_CONDOM_DB = "ear_condom_db";
+    public static final int EAR_CONDOM_DEFAULT_DB = -20;
+    /** The Interface page's changes to Twitch's own screens, each off until switched on. */
+    public static final String HIDE_STORIES = "hide_stories";
+    public static final String OPEN_FOLLOWING = "open_following";
+    public static final String HIDE_PLAYER_GIFTS = "hide_player_gifts";
+    public static final String HIDE_CHAT_TOP = "hide_chat_top";
+    public static final String HIDE_CELEBRATIONS = "hide_celebrations";
+    public static final java.util.List<String> INTERFACE = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
+            HIDE_STORIES, OPEN_FOLLOWING, HIDE_PLAYER_GIFTS, HIDE_CHAT_TOP, HIDE_CELEBRATIONS));
 
     public interface Listener {
         void changed(String key, boolean on);
@@ -33,6 +45,9 @@ public final class PatchSettings {
     private static volatile String watching; // the stream being watched: "channel:name" or "vod:id"
     private static volatile boolean qualityUnlock = false; // on once a VPN server is added
     private static volatile boolean highestQuality = false;
+    private static volatile boolean earCondom = false;
+    private static volatile int earCondomDb = EAR_CONDOM_DEFAULT_DB;
+    private static volatile Set<String> interfaceOn = new HashSet<>(); // copied on change
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
 
     private PatchSettings() {
@@ -50,6 +65,13 @@ public final class PatchSettings {
             if (saved != null) songStreams = new HashSet<>(saved);
             qualityUnlock = preferences.getBoolean(QUALITY_UNLOCK, false);
             highestQuality = preferences.getBoolean(HIGHEST_QUALITY, false);
+            earCondom = preferences.getBoolean(EAR_CONDOM, false);
+            earCondomDb = preferences.getInt(EAR_CONDOM_DB, EAR_CONDOM_DEFAULT_DB);
+            Set<String> on = new HashSet<>();
+            for (String key : INTERFACE) {
+                if (preferences.getBoolean(key, false)) on.add(key);
+            }
+            interfaceOn = on;
             loaded = true;
         }
     }
@@ -105,13 +127,37 @@ public final class PatchSettings {
         return highestQuality;
     }
 
+    public static boolean earCondom() {
+        load();
+        return earCondom;
+    }
+
+    /** The Ear condom's limit, dB of full scale. */
+    public static int earCondomDb() {
+        load();
+        return earCondomDb;
+    }
+
+    /** The limit moved (the slider): kept, and used from the next sound buffer on. */
+    public static void setEarCondomDb(int db) {
+        load();
+        if (db == earCondomDb) return;
+        earCondomDb = db;
+        Context context = App.application();
+        if (context != null) preferences(context).edit().putInt(EAR_CONDOM_DB, db).apply();
+    }
+
     public static boolean get(String key) {
         switch (key) {
             case AD_BLOCK: return adBlock();
             case SONG_REMOVAL: return songRemoval();
             case QUALITY_UNLOCK: return qualityUnlock();
             case HIGHEST_QUALITY: return highestQuality();
-            default: throw new IllegalArgumentException(key);
+            case EAR_CONDOM: return earCondom();
+            default:
+                if (!INTERFACE.contains(key)) throw new IllegalArgumentException(key);
+                load();
+                return interfaceOn.contains(key);
         }
     }
 
@@ -143,7 +189,15 @@ public final class PatchSettings {
             }
             case QUALITY_UNLOCK: qualityUnlock = on; break;
             case HIGHEST_QUALITY: highestQuality = on; break;
-            default: throw new IllegalArgumentException(key);
+            case EAR_CONDOM: earCondom = on; break;
+            default: {
+                if (!INTERFACE.contains(key)) throw new IllegalArgumentException(key);
+                Set<String> next = new HashSet<>(interfaceOn);
+                if (on) next.add(key);
+                else next.remove(key);
+                interfaceOn = next;
+                break;
+            }
         }
         Context context = App.application();
         if (context != null) preferences(context).edit().putBoolean(key, on).apply();
@@ -174,6 +228,9 @@ public final class PatchSettings {
         qualityUnlock = unlock;
         songStreams = new HashSet<>();
         watching = null;
+        earCondom = false;
+        earCondomDb = EAR_CONDOM_DEFAULT_DB;
+        interfaceOn = new HashSet<>();
         loaded = true;
     }
 }

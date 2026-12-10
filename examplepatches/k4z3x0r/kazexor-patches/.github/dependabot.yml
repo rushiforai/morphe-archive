@@ -4,9 +4,9 @@ updates:
     labels: []
     directory: /
     target-branch: dev
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 10
     schedule:
-      interval: monthly
+      interval: weekly
     groups:
       github-actions:
         patterns:
@@ -16,9 +16,9 @@ updates:
     labels: []
     directory: /
     target-branch: dev
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 10
     schedule:
-      interval: monthly
+      interval: weekly
     groups:
       release-tooling:
         dependency-type: "development"

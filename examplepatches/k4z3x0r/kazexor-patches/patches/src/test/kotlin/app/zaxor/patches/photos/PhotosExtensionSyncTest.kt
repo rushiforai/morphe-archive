@@ -38,7 +38,6 @@ import app.zaxor.patches.photos.system.photosGmsCoreSupportPatch
 import app.zaxor.patches.photos.system.photosHeadphoneAutopausePatch
 import app.zaxor.patches.photos.system.photosMeteredBackupReminderPatch
 import app.zaxor.patches.photos.system.photosPhenotypeFlagManagerPatch
-import app.zaxor.patches.photos.system.photosSpoofFeaturesPatch
 import app.zaxor.patches.photos.system.photosThermalBatteryGovernorPatch
 import app.zaxor.patches.photos.system.photosToolkitPatch
 import app.zaxor.patches.photos.viewer.photosAmoledDarkThemePatch
@@ -131,7 +130,6 @@ class PhotosExtensionSyncTest {
         photosCrashHandlerLogsPatch,
         photosToolkitPatch,
         photosPhenotypeFlagManagerPatch,
-        photosSpoofFeaturesPatch,
         photosHeadphoneAutopausePatch,
         photosMeteredBackupReminderPatch,
         photosThermalBatteryGovernorPatch,
@@ -167,7 +165,6 @@ class PhotosExtensionSyncTest {
         photosCustomAppNamePatch,
         photosDisablePlayAutoUpdatesPatch,
         photosPhenotypeFlagManagerPatch,
-        photosSpoofFeaturesPatch,
         photosMonochromeViewingPatch,
         photosCustomUiFontScalePatch,
         photosViewerSessionTimerPatch,
@@ -197,8 +194,8 @@ class PhotosExtensionSyncTest {
             PhotosConstants.CATEGORY_PRIVACY,
             PhotosConstants.CATEGORY_SYSTEM,
         )
-        assertEquals(60, allPatches.size, "Expected 60 Google Photos patches (1 base + 59 features).")
-        assertEquals(60, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
+        assertEquals(59, allPatches.size, "Expected 59 Google Photos patches (1 base + 58 features).")
+        assertEquals(59, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
 
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
@@ -234,7 +231,7 @@ class PhotosExtensionSyncTest {
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureIds = enumEntryRegex.findAll(featureJava).map { it.groupValues[1] }.toSet()
-        assertEquals(59, javaFeatureIds.size, "Expected 59 enum entries in PhotosPatchFeature.java.")
+        assertEquals(58, javaFeatureIds.size, "Expected 58 enum entries in PhotosPatchFeature.java.")
 
         val kotlinFeatureIds = setOf(
             PhotosFeatureId.HIDE_AI_TOOLS,
@@ -286,7 +283,6 @@ class PhotosExtensionSyncTest {
             PhotosFeatureId.CRASH_HANDLER_LOGS,
             PhotosFeatureId.PHOTOS_TOOLKIT,
             PhotosFeatureId.PHENOTYPE_FLAG_MANAGER,
-            PhotosFeatureId.SPOOF_FEATURES,
             PhotosFeatureId.HEADPHONE_AUTOPAUSE,
             PhotosFeatureId.METERED_BACKUP_REMINDER,
             PhotosFeatureId.THERMAL_BATTERY_GOVERNOR,
@@ -304,7 +300,7 @@ class PhotosExtensionSyncTest {
             .joinToString("\n") { it.readText() }
         val markRegex = Regex("""markPhotosFeatureApplied\(PhotosFeatureId\.([A-Z0-9_]+)\)""")
         val markedConsts = markRegex.findAll(combinedKotlin).map { it.groupValues[1] }.toSet()
-        assertEquals(59, markedConsts.size, "All 59 feature patches must call markPhotosFeatureApplied(...).")
+        assertEquals(58, markedConsts.size, "All 58 feature patches must call markPhotosFeatureApplied(...).")
     }
 
     @Test
@@ -324,6 +320,11 @@ class PhotosExtensionSyncTest {
             "QUERY_ALL_PACKAGES",
             "MANAGE_EXTERNAL_STORAGE",
             "de.robv.android.xposed",
+            "NEXUS_PRELOAD",
+            "PIXEL_2016_PRELOAD",
+            "PIXEL_2020_MIDYEAR_EXPERIENCE",
+            "spoofBuildField",
+            "photosSpoofFeaturesPatch",
         )
         val r8DescriptorRe = Regex("""["']L[a-z][a-z0-9]{1,4};["']""")
         val hexResIdRe = Regex("""0x7f[0-9a-fA-F]{6}""")

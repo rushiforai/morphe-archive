@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.provider.Settings.System;
 import android.text.format.DateUtils;
 
@@ -53,7 +54,16 @@ public class PostTimeTest {
     @After public void restore() {
         PauseForTests.resume();
         Settings.EXACT_POST_TIMES.resetToDefault();
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.resetToDefault();
         HookStatus.clear();
+    }
+
+    private static final char NO_BREAK_SPACE = (char) 0x00A0;
+    private static final char MIDDLE_DOT = (char) 0x00B7;
+
+    /** Seconds since 1970 for [hours] before now. */
+    private static double hoursAgo(int hours) {
+        return java.lang.System.currentTimeMillis() / 1000d - hours * 3600d;
     }
 
     /** Seconds since 1970 for 3:30 in the afternoon on a day of [year], in the phone's time zone. */
@@ -193,5 +203,122 @@ public class PostTimeTest {
     /** A header Threads already drew keeps its text until it's drawn again, so no restart is asked for. */
     @Test public void aChangeNeedsNoRestart() {
         assertFalse(Settings.EXACT_POST_TIMES.rebootApp);
+        assertFalse(Settings.EXACT_POST_TIMES_KEEP_SHORT.rebootApp);
+    }
+
+    /**
+     * With the second switch on, a recent post keeps Threads' own short time in front of the date
+     * and time. Threads writes its text first, so the hook at the start hands nothing back, and
+     * each half stays in one piece: a line can break only after the dot between them.
+     */
+    @Test public void keepingTheShortTimePutsItBesideTheDateAndTime() {
+        assertFalse("the second switch starts on", Settings.EXACT_POST_TIMES_KEEP_SHORT.defaultValue);
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        for (String clock : new String[]{"12", "24"}) {
+            System.putString(context.getContentResolver(), System.TIME_12_24, clock);
+            double seconds = hoursAgo(3);
+            assertNull("Threads writes its own text first", PostTime.exact(context, seconds));
+            String exact = PostTime.unbroken(DateUtils.formatDateTime(context, Math.round(seconds * 1000d), PostTime.FLAGS));
+            // Threads' text can hold a space of its own ("3 h" in some languages); it doesn't split either.
+            String shown = PostTime.recent("3 h");
+            assertEquals("3" + NO_BREAK_SPACE + "h" + NO_BREAK_SPACE + MIDDLE_DOT + " " + exact, shown);
+            int between = shown.indexOf(MIDDLE_DOT) + 1;
+            assertEquals(clock + "-hour " + shown, between, breakableSpace(shown));
+            assertEquals(clock + "-hour " + shown, -1, breakableSpace(shown.substring(between + 1)));
+            assertEquals("each answer is used once", "3h", PostTime.recent("3h"));
+        }
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(FamilyNames.EXACT_POST_TIMES + ": invoked 2"));
+        assertTrue(report, report.contains(PostTime.BESIDE + " 2"));
+        assertFalse(report, report.contains(PostTime.SHOWN));
+    }
+
+    /** An older post already has a date, so with the second switch on it shows the date and time once. */
+    @Test public void anOlderPostShowsTheDateAndTimeOnce() {
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        double seconds = afternoon(2020);
+        assertNull(PostTime.exact(context, seconds));
+        assertEquals(android(seconds, 0), PostTime.older("3/4/20"));
+        assertEquals("3/4/20", PostTime.older("3/4/20"));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(PostTime.SHOWN + " 1"));
+        assertFalse(report, report.contains(PostTime.BESIDE));
+    }
+
+    /** Each post's time comes from its own call: one left over from a call that never finished is dropped. */
+    @Test public void aLeftoverTimeIsNeverShownOnAnotherPost() {
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        assertNull(PostTime.exact(context, afternoon(2020)));
+        double seconds = hoursAgo(5);
+        assertNull(PostTime.exact(context, seconds));
+        String shown = PostTime.recent("5h");
+        assertTrue(shown, shown.endsWith(android(seconds, 0)));
+
+        assertNull(PostTime.exact(context, afternoon(2021)));
+        Settings.EXACT_POST_TIMES.save(false);
+        assertNull(PostTime.exact(context, hoursAgo(1)));
+        assertEquals("1h", PostTime.recent("1h"));
+    }
+
+    /**
+     * The second switch does nothing on its own: with the date and time off, paused or in safe
+     * mode, Threads writes its own text everywhere, TalkBack included.
+     */
+    @Test public void theSecondSwitchNeedsTheFirst() {
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        Settings.EXACT_POST_TIMES.save(false);
+        double seconds = hoursAgo(3);
+        assertNull(PostTime.exact(context, seconds));
+        assertEquals("3h", PostTime.recent("3h"));
+        assertEquals("3/4/20", PostTime.older("3/4/20"));
+        assertEquals("3 hours ago", PostTime.spoken("3 hours ago", context, seconds));
+        Settings.EXACT_POST_TIMES.save(true);
+
+        PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
+        assertNull(PostTime.exact(context, seconds));
+        assertEquals("3h", PostTime.recent("3h"));
+        assertEquals("3 hours ago", PostTime.spoken("3 hours ago", context, seconds));
+        assertTrue(Settings.EXACT_POST_TIMES_KEEP_SHORT.savedValue());
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(PostTime.LEFT_TO_THREADS + "switch off 1"));
+        assertTrue(report, report.contains(PostTime.LEFT_TO_THREADS + "HushThreads paused 1"));
+        assertFalse(report, report.contains(PostTime.SHOWN));
+        assertFalse(report, report.contains(PostTime.BESIDE));
+    }
+
+    /** With only the first switch on, a recent post shows the date and time alone, as before. */
+    @Test public void withoutTheSecondSwitchTheShortTimeGoes() {
+        double seconds = hoursAgo(3);
+        String shown = PostTime.exact(context, seconds);
+        assertEquals(android(seconds, 0), shown);
+        assertEquals("3h", PostTime.recent("3h"));
+        assertEquals(shown, PostTime.spoken("3 hours ago", context, seconds));
+    }
+
+    /** A failure while writing the date leaves Threads' own text and names the hook on the diagnostics. */
+    @Test public void aFailureLeavesTheTimeToThreads() {
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        Context broken = new ContextWrapper(null);
+        assertNull(PostTime.exact(broken, hoursAgo(3)));
+        assertEquals("3h", PostTime.recent("3h"));
+        assertEquals("3/4/20", PostTime.older("3/4/20"));
+        assertEquals("3 hours ago", PostTime.spoken("3 hours ago", broken, hoursAgo(3)));
+        assertNull(PostTime.recent(null));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("'post header time'"));
+        assertFalse(report, report.contains(PostTime.BESIDE));
+    }
+
+    /** TalkBack reads Threads' own description of a recent post's time, then the date and time. */
+    @Test public void talkBackReadsBothWhenBothShow() {
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        double seconds = hoursAgo(3);
+        String exact = android(seconds, 0);
+        assertEquals("3 hours ago, " + exact, PostTime.spoken("3 hours ago", context, seconds));
+        assertEquals(exact, PostTime.spoken(null, context, seconds));
+        assertEquals(exact, PostTime.spoken("", context, seconds));
+        assertEquals("Threads' own", PostTime.spoken("Threads' own", context, Double.NaN));
+        String report = String.join("\n", HookStatus.report());
+        assertFalse(report, report.contains(FamilyNames.EXACT_POST_TIMES + ": invoked"));
     }
 }

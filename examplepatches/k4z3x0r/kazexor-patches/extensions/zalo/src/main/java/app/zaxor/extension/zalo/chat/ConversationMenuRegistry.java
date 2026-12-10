@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.chat;
 
 import android.content.Context;
@@ -188,6 +196,16 @@ public final class ConversationMenuRegistry {
         return false;
     }
 
+    /** Baked to {@code true} by {@code ChatEntityExtractorPatch} when applied. */
+    public static boolean isChatEntityExtractorPatchApplied() {
+        return false;
+    }
+
+    /** Baked to {@code true} by {@code InboxFilterChipsPatch} when applied. */
+    public static boolean isChatTagsPatchApplied() {
+        return false;
+    }
+
     private static volatile boolean defaultsRegistered;
 
     /** Best-effort display title extractor from a Zalo conversation row model, falling back to convId. */
@@ -222,6 +240,8 @@ public final class ConversationMenuRegistry {
                 if (isSendGuardPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ConfirmSendGuard", "registerConversationMenu");
                 if (isPerContactSoundPatchApplied()) tryRegister("app.zaxor.extension.zalo.sound.PerContactSounds", "registerConversationMenu");
                 if (isRemindersPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.MessageReminders", "registerConversationMenu");
+                if (isChatEntityExtractorPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ChatEntityExtractor", "registerConversationMenu");
+                if (isChatTagsPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.ChatTags", "registerMenuContributor");
             } finally {
                 defaultsRegistered = true;
             }

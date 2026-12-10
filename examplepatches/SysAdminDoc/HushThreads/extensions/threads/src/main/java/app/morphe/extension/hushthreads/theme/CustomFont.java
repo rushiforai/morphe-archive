@@ -404,6 +404,23 @@ public final class CustomFont {
         return Outcome.KEPT;
     }
 
+    /**
+     * Lets go of the kept font and its name, so Threads keeps its own font from the next start.
+     * Answers false when the kept copy couldn't be deleted, and then nothing changed. Every read of
+     * the file closes it before returning, so nothing here still holds it open.
+     */
+    public static boolean remove(Context context) {
+        File folder = context.getFilesDir();
+        File kept = new File(folder, KEPT);
+        if (kept.exists() && !kept.delete()) return false;
+        //noinspection ResultOfMethodCallIgnored
+        new File(folder, KEPT_NAME).delete();
+        made.clear();
+        unusable = false;
+        Logger.printDebug(() -> "Custom font: the kept font file is removed");
+        return true;
+    }
+
     private static Outcome dropped(File part, Outcome outcome) {
         //noinspection ResultOfMethodCallIgnored
         part.delete();

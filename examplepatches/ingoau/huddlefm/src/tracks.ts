@@ -657,6 +657,8 @@ const loudnessRangeTarget = 11;
 const levelingWaitMs = 3_000;
 /** The longest a streamed video's download into the cache may take. */
 const cachingDeadlineMs = 15 * 60_000;
+// Below any song a session has queued, which all come first.
+export const warmingPriority = -1_000_000;
 const stillMeasuring = Symbol("still measuring");
 
 /**
@@ -814,6 +816,8 @@ export class TrackCatalog {
   private videoCache: MediaCache;
   /** Where streamed videos' sound and cache downloads are fetched to. */
   private videoStaging: string;
+  // Where songs are downloaded to warm the media cache, and then dropped.
+  private warmingDirectory = "data/media/warming";
   /** Loudness being measured, by source, so each is measured once. */
   private measuring = new Map<string, Promise<number | undefined>>();
   /** Streamed videos downloading into the video cache, by cache key. */
@@ -905,6 +909,7 @@ export class TrackCatalog {
         ),
       // What a restart interrupted is never finished.
       rm(this.videoStaging, { recursive: true, force: true }),
+      rm(this.warmingDirectory, { recursive: true, force: true }),
       PublicNetworkProxy.start().then((proxy) => {
         this.proxy = proxy;
         // Extractions run without tokens until the server is up.
@@ -1682,6 +1687,30 @@ export class TrackCatalog {
   }
 
   /**
+   * Downloads a song into the media cache before anyone asks for it, so it is
+   * only linked into place when they do. No copy is kept anywhere else, and
+   * without a cache it does nothing. Says whether the song is cached now: a
+   * download the cache turned down still checked that it plays.
+   */
+  async warm(
+    track: TrackMetadata,
+    signal?: AbortSignal,
+    priority: PreparationPriority = warmingPriority,
+  ) {
+    const key = this.cacheKey(track);
+    if (!this.cache.enabled) return false;
+    if (this.cache.has(key)) return true;
+    const directory = `${this.warmingDirectory}/${crypto.randomUUID()}`;
+    try {
+      await this.prepare(track, directory, "warm", signal, priority);
+    } finally {
+      forgetPreparedMedia(directory);
+      await rm(directory, { recursive: true, force: true });
+    }
+    return this.cache.has(key);
+  }
+
+  /**
    * Prepares a track's audio. `video` says it is for video mode, where songs
    * may run as long as videos.
    */
@@ -2229,8 +2258,20 @@ export class TrackCatalog {
     });
   }
 
+  /**
+   * A queued preparation's priority rose, such as a warm someone now waits
+   * for, which may let it start in a slot warming was kept out of.
+   */
+  prioritiesChanged() {
+    this.startPreparations();
+  }
+
   /** The queued preparation the next free slot goes to, taken off the queue. */
   private nextPreparation() {
+    // Warming the cache never takes the last free slot, so a song someone
+    // queued can always start. One someone is waiting for is not warming.
+    const warming =
+      this.activePreparations + 1 < (this.limits.preparationConcurrency ?? 2);
     let next:
       { preparation: Preparation; urgency: number; served: number } | undefined;
     for (const preparation of this.preparationQueue) {
@@ -2239,6 +2280,7 @@ export class TrackCatalog {
         urgency: urgency(preparation.priority),
         served: this.served.get(preparation.group) ?? -1,
       };
+      if (!warming && candidate.urgency <= warmingPriority) continue;
       if (
         !next ||
         candidate.urgency > next.urgency ||

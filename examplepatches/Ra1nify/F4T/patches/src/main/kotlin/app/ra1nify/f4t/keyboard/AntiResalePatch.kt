@@ -7,7 +7,7 @@ import app.ra1nify.f4t.shared.installAntiResaleAlert
 @Suppress("unused")
 val keyboardAntiResalePatch = bytecodePatch(
     name = "Alert",
-    default = false,
+    default = true,
 ) {
     compatibleWith(OPLUS_KEYBOARD)
 

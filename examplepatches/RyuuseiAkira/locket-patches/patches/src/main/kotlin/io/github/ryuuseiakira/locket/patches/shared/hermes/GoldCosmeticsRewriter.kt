@@ -124,14 +124,10 @@ internal object GoldCosmeticsRewriter {
 
         // Jump back into shifted YELLOW branch or original JmpTrue instruction.
         asm.bind(lblGold)
-        val goldJmpOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(shiftedYellowTarget - goldJmpOff)
+        asm.jmpAbsolute(shiftedYellowTarget)
 
         asm.bind(lblFallback)
-        val fallJmpOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(shiftedOrigJmp - fallJmpOff)
+        asm.jmpAbsolute(shiftedOrigJmp)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,

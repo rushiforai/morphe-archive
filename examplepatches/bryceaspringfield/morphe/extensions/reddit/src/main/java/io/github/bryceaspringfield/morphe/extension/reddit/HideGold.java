@@ -43,4 +43,12 @@ public final class HideGold {
             android.util.Log.e(FilterSettings.TAG, "Could not filter the post menu", ex);
         }
     }
+
+    public static java.util.List<?> awardsList(java.util.List<?> list) {
+        return hidden() ? java.util.Collections.emptyList() : list;
+    }
+
+    public static boolean flag(boolean value) {
+        return !hidden() && value;
+    }
 }

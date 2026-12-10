@@ -1,0 +1,42 @@
+Morphe crash log
+
+Time: 2026-12-09 09:56:46.183 UTC
+App: app.morphe.android.youtube 21.49.124 (1561319576, sig: 8702fe3725f635a2)
+Patches: 2.6.0-dev.7
+Manager: 2.10.2 (39948237, sig: 0b6c9515afb195fa)
+MicroG: 7.4.0 (255070319, sig: 0b6c9515afb195fa)
+Device: samsung SM-M356B (m35x)
+Android: 17 (SDK 37)
+ABIs: [arm64-v8a, armeabi-v7a, armeabi]
+Process: 64-bit
+RAM: 2487 MB available / 7435 MB
+Heap: 24 MB used / 512 MB
+Thread: main
+
+Stack trace:
+java.lang.VerifyError: Verifier rejected class avdr: byte[] avdr.patch_parseNewElement(bdci) failed to verify: byte[] avdr.patch_parseNewElement(bdci): [0x20] 'this' argument 'Reference java.lang.Object' not instance of 'Reference: bdci' (declaration of 'avdr' appears in /data/app/~~hXT6EMc-_Jr5yg8qXI2KCA==/app.morphe.android.youtube-oWozzAygg6KbQFKY5Ir3RA==/base.apk!9)
+	at avex.w(PG:3)
+	at avex.s(PG:1100)
+	at avex.a(PG:738)
+	at aqxk.ag(PG:104)
+	at joz.i(PG:24)
+	at evg.invoke(PG:251)
+	at jow.c(PG:185)
+	at cef.ht(PG:329)
+	at bxus.gA(PG:12)
+	at bybu.run(PG:107)
+	at ashs.run(PG:29)
+	at ashs.run(PG:941)
+	at vqw.run(PG:7)
+	at bbip.run(PG:44)
+	at vaq.run(PG:329)
+	at fkt.run(PG:1001)
+	at java.lang.Thread.run(Thread.java:1571)
+	at vru.run(PG:61)
+
+Morphe logs:
+Utils: Set context: android.app.ContextImpl@35ab333
+Utils: Set context: com.google.android.apps.youtube.app.YouTubeTikTokRoot_Application@5fa8cdd [x2]
+Utils: Set context: com.google.android.apps.youtube.app.watchwhile.MainActivity@e0f6491
+Utils: Set activity: com.google.android.apps.youtube.app.watchwhile.MainActivity@e0f6491
+CustomBrandingPatch: Enabling:  app.morphe.android.youtube.morphe_original_1

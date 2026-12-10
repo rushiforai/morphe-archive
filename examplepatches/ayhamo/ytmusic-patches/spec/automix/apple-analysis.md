@@ -84,7 +84,12 @@ Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automi
       within 0.1 beat of that line. The bar phase is the beat index (mod 4) most of Apple's bars fall
       on (each bar taken to the nearest grid index); `firstDownbeatSec` is the first grid beat at or
       after the first beat with that phase.
-      `tailGrid`: the same, over the beats of the last 59 s (16 at least, else null).
+      A grid under 0.6 (a tempo that moves: I Like To Move It, 127.4 BPM at the start and 130 at the
+      end, fits no one grid at 0.14) gives way to the same fit over the first 59 s, the grid the next
+      song comes in on; under 0.6 that too, the grid and `headBeats` stay none and the beat model gives
+      them (rule 5.8).
+      `tailGrid`: the same, over the beats of the last 59 s (16 at least, else null); under 0.6 it and
+      `tailBeats` stay none.
    2. **The beat tracks** (`headBeats`, `tailBeats`): Apple's beats over the first 59 s and the last
       59 s (the beat model's two windows; no `tailBeats` for a song of 59 s or less), each bar moved
       onto its nearest beat for `downbeats` when that beat is within half a beat of it (a bar outside
@@ -114,8 +119,10 @@ Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automi
       59 s or less). `appleAnalysis` is kept: the grid is Apple's.
 
 6. **[all] Saved like any analysis.** Under the song's video id, with the app's analysis version
-   plus `+apple2` (extension `bc8.v1+apple2`; `+apple1` before rule 5.8). A later change to rule 3, 4 or 5 raises that number,
-   which redoes only the songs Apple's analysis made.
+   plus `+apple3` (extension `bc8.v1+apple3`; `+apple1` before rule 5.8, `+apple2` before the 0.6
+   floor of rule 5.1). A later change to rule 3, 4 or 5 raises that number, which redoes only the
+   songs Apple's analysis made; an `+apple2` analysis whose grids are both 0.6 or more is kept, as
+   the floor changes nothing in it.
 
 7. **[all] Failures are quiet.** No token, no network, a song not found, no analysis, a refused
    offset: the app's own analysis, and one log line saying why. A song is never left without an

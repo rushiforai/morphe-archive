@@ -52,7 +52,7 @@ private val spoofNativeCertificateDigestPatch = rawResourcePatch {
 @Suppress("unused")
 val spoofSignaturePatch = bytecodePatch(
     name = "Spoof Telegraph signature",
-    description = "Restores original signature verification so the app can open after being patched.",
+    description = "Makes the patched app open normally instead of closing because it looks modified.",
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)

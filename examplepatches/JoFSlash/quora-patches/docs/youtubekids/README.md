@@ -45,7 +45,7 @@ YouTube Premium features (background play, downloads) are not part of these patc
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.14.0, 7 patches. Supported YouTube Kids versions: 11.47.542, 11.47.541.
+Version 1.15.0, 11 patches. Supported YouTube Kids versions: 11.47.542, 11.47.541.
 
 <details>
 <summary><b>Ads</b> (1)</summary>
@@ -55,6 +55,20 @@ The ads YouTube Kids plays before and during videos.
 | Patch | Default | What it does |
 | --- | --- | --- |
 | Hide video ads | on | Stops the ads YouTube Kids plays before and during videos: no ad slot is entered and no player ad is built. |
+
+</details>
+
+<details>
+<summary><b>Parents</b> (4)</summary>
+
+Words to filter, categories, suggested videos and the Cast button. Blocking a video or a channel is in the app already: More options > Block.
+
+| Patch | Default | What it does |
+| --- | --- | --- |
+| Filter keywords | on | Hides the videos whose title has one of the words set in the patch's options, on the home screen, in search, on channels and under the player. Blocking a single video or channel is in the app already: More options > Block. Options: Words. |
+| Hide Cast button | off | Hides the Cast button on the home screen, the player and in search. |
+| Hide categories | off | Hides categories at the top of the home screen, such as Explore, Music and Shows. Which ones is set in the patch's options, by the names the app shows. Options: Categories. |
+| Hide suggested videos | off | Hides "Watch next" and the row of suggested videos under the player, so a video doesn't lead to the next one. The parental controls button stays. |
 
 </details>
 

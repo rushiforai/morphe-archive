@@ -3,6 +3,9 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.Arrays
 
@@ -75,6 +78,15 @@ internal class ByteArrayList(initialCapacity: Int = 256) {
     }
 
     fun copySlice(offset: Int, length: Int): ByteArray = data.copyOfRange(offset, offset + length)
+
+    fun writeTo(out: OutputStream) {
+        if (size > 0) {
+            out.write(data, 0, size)
+        }
+    }
+
+    fun containsAllStringRefs(requiredIds: List<Int>, startOff: Int, endOff: Int): Boolean =
+        HbcDecoder.containsAllStringRefs(data, requiredIds, startOff, endOff)
 
     fun toByteArray(): ByteArray = data.copyOf(size)
 
@@ -208,6 +220,20 @@ internal class HbcDocument private constructor(
         val tailPart = tail.copySlice(0, length - firstLen)
         System.arraycopy(tailPart, 0, out, firstLen, tailPart.size)
         return out
+    }
+
+    /** Zero-copy instruction scan for [requiredIds] over [fn] in `base` or relocated `tail`. */
+    fun containsAllStringRefs(fn: FunctionMeta, requiredIds: List<Int>): Boolean {
+        if (requiredIds.isEmpty()) return true
+        val start = fn.codeOffset
+        val end = start + fn.codeSize
+        if (end <= origContentEnd) {
+            return HbcDecoder.containsAllStringRefs(base, requiredIds, start, end)
+        }
+        if (start >= origContentEnd) {
+            return tail.containsAllStringRefs(requiredIds, start - origContentEnd, end - origContentEnd)
+        }
+        return HbcDecoder.containsAllStringRefs(copySlice(start, fn.codeSize), requiredIds)
     }
 
     fun u16Le(offset: Int): Int =
@@ -460,30 +486,15 @@ internal class HbcDocument private constructor(
         val resolved = HashMap<String, Int>(targets.size)
         var identResolvedCount = 0
         for (index in 0 until stringCount) {
-            val entry = HbcOpcodes.readI32Le(base, smallStrOff + index * 4)
-            val isUtf16 = (entry and 1) != 0
-            var off = (entry ushr 1) and 0x7fffff
-            var len = (entry ushr 24) and 0xff
-            if (len == 0xff) {
-                require(off < overflowStringCount) {
-                    "Overflow string index $off out of bounds ($overflowStringCount)."
-                }
-                val ovfPos = ovfStrOff + off * OVERFLOW_STRING_ENTRY_SIZE
-                off = HbcOpcodes.readU32Le(base, ovfPos).toInt()
-                len = HbcOpcodes.readU32Le(base, ovfPos + 4).toInt()
-            }
-
+            val span = readStringEntry(index)
+            val len = if (span.isUtf16) span.byteLength ushr 1 else span.byteLength
             val candidates = byLength[len] ?: continue
-            val byteLen = if (isUtf16) len * 2 else len
-            require(off >= 0 && off.toLong() + byteLen.toLong() <= stringStorageSize.toLong()) {
-                "String #$index storage span out of bounds."
-            }
-            val start = strStorageOff + off
+            val start = strStorageOff + span.byteOffset
             val curIsIdent = isIdentifier(index)
             for (name in candidates) {
                 val prev = resolved[name]
                 if ((prev == null || (!isIdentifier(prev) && curIsIdent)) &&
-                    matchesCodeUnits(start, isUtf16, name)
+                    matchesCodeUnits(start, span.isUtf16, name)
                 ) {
                     if (curIsIdent) identResolvedCount++
                     resolved[name] = index
@@ -503,25 +514,11 @@ internal class HbcDocument private constructor(
         var foundId = -1
         var foundStr: String? = null
         for (index in 0 until stringCount) {
-            val entry = HbcOpcodes.readI32Le(base, smallStrOff + index * 4)
-            val isUtf16 = (entry and 1) != 0
-            var off = (entry ushr 1) and 0x7fffff
-            var len = (entry ushr 24) and 0xff
-            if (len == 0xff) {
-                require(off < overflowStringCount) {
-                    "Overflow string index $off out of bounds ($overflowStringCount)."
-                }
-                val ovfPos = ovfStrOff + off * OVERFLOW_STRING_ENTRY_SIZE
-                off = HbcOpcodes.readU32Le(base, ovfPos).toInt()
-                len = HbcOpcodes.readU32Le(base, ovfPos + 4).toInt()
-            }
+            val span = readStringEntry(index)
+            val len = if (span.isUtf16) span.byteLength ushr 1 else span.byteLength
             if (len < needle.length) continue
-            val byteLen = if (isUtf16) len * 2 else len
-            require(off >= 0 && off.toLong() + byteLen.toLong() <= stringStorageSize.toLong()) {
-                "String #$index storage span out of bounds."
-            }
-            val start = strStorageOff + off
-            val decoded = if (!isUtf16) {
+            val start = strStorageOff + span.byteOffset
+            val decoded = if (!span.isUtf16) {
                 val chars = CharArray(len) { i -> (base[start + i].toInt() and 0xff).toChar() }
                 String(chars)
             } else {
@@ -752,19 +749,25 @@ internal class HbcDocument private constructor(
         return lo
     }
 
+    /** Streams the final HBC v96 bundle bytes with updated `fileLength` and trailing SHA-1 footer to [out]. */
+    fun writeFinalTo(out: OutputStream) {
+        val totalSize = contentEnd + SHA1_SIZE
+        HbcOpcodes.writeU32Le(base, OFF_FILE_LENGTH, totalSize.toLong())
+        val md = MessageDigest.getInstance("SHA-1")
+        val digestOut = DigestOutputStream(out, md)
+        digestOut.write(base, 0, origContentEnd)
+        if (tail.size > 0) {
+            tail.writeTo(digestOut)
+        }
+        digestOut.flush()
+        out.write(md.digest())
+    }
+
     /** Materializes the final HBC v96 bundle bytes with updated `fileLength` and trailing SHA-1 footer. */
     fun toFinalBytes(): ByteArray {
-        val finalContentEnd = contentEnd
-        val totalSize = finalContentEnd + SHA1_SIZE
-        val out = ByteArray(totalSize)
-        System.arraycopy(base, 0, out, 0, origContentEnd)
-        if (tail.size > 0) {
-            tail.copyInto(out, origContentEnd)
-        }
-        HbcOpcodes.writeU32Le(out, OFF_FILE_LENGTH, totalSize.toLong())
-        val digest = sha1(out, finalContentEnd)
-        System.arraycopy(digest, 0, out, finalContentEnd, SHA1_SIZE)
-        return out
+        val out = ByteArrayOutputStream(contentEnd + SHA1_SIZE)
+        writeFinalTo(out)
+        return out.toByteArray()
     }
 
     private fun matchesCodeUnits(start: Int, isUtf16: Boolean, target: String): Boolean {
@@ -823,7 +826,8 @@ internal class HbcDocument private constructor(
         const val OFF_OBJ_KEY_BUFFER_SIZE: Int = 0x54
         const val OFF_OBJ_VALUE_BUFFER_SIZE: Int = 0x58
 
-        fun parse(bundle: ByteArray): HbcDocument {
+        @JvmOverloads
+        fun parse(bundle: ByteArray, takeOwnership: Boolean = false): HbcDocument {
             require(bundle.size >= HEADER_SIZE + SHA1_SIZE) {
                 "Hermes bundle too small (${bundle.size} bytes)."
             }
@@ -890,7 +894,7 @@ internal class HbcDocument private constructor(
             }
 
             return HbcDocument(
-                base = bundle.copyOf(contentEnd),
+                base = if (takeOwnership) bundle else bundle.copyOf(contentEnd),
                 origContentEnd = contentEnd,
                 functionCount = functionCount,
                 stringKindCount = stringKindCount,

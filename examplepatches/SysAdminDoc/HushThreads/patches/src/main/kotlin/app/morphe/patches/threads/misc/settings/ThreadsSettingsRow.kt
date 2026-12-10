@@ -57,9 +57,9 @@ internal const val LIST_NOTE = "com.instagram.barcelona.settings.SettingsScreen.
 internal const val MORE_ENTRY = "MORE"
 
 /**
- * Where the row goes: the list lambda, the index of the goto that ends its More settings case, the
- * composer's register there, the row Threads draws Accounts Center with, and the modifier the
- * shared run passes Threads' settings row.
+ * Where the row goes: the list lambda, the index of the goto that ends its More settings case (or,
+ * where the case draws its own row, of that call), the composer's register there, the row Threads
+ * draws Accounts Center with, and the modifier Threads' settings row is passed.
  */
 internal data class SettingsRowSite(
     val list: Method,
@@ -136,7 +136,9 @@ internal fun BytecodePatchContext.implementFunction0(type: String, patch: String
  * int, int, boolean); one list lambda that switches on its entry enum's ordinal and draws More
  * settings with a case that starts the entry's group on the composer, sets its click, label and
  * icon and goes to a straight run, shared with other entries, that loads the modifier and two
- * literals and calls the settings row.
+ * literals and calls the settings row. 458's ARMv7 build has the case load the modifier itself and
+ * call a shortened overload of the row that only copies its five parameters into the row's call
+ * beside literals; the hook goes in front of that call instead of at the goto.
  */
 internal fun BytecodePatchContext.settingsRowSite(): SettingsRowSite {
     val row = classesNoted(ROW_NOTE).flatMap { it.methods }
@@ -195,25 +197,49 @@ internal fun BytecodePatchContext.settingsRowSite(): SettingsRowSite {
     if (targets.any { it in caseAt + 1..gotoAt }) {
         throw PatchException("$PATCH: Threads' settings list branches into its $MORE_ENTRY case")
     }
-    val tailAt = indexAt(address, address[gotoAt] + (body[gotoAt] as OffsetInstruction).codeOffset)
-    val callAt = (tailAt until body.size).first { body[it].isBranchOrExit() || body[it].method()?.signature() == rowSignature }
-    val call = body[callAt] as? RegisterRangeInstruction
-    if (call == null || body[callAt].opcode != Opcode.INVOKE_STATIC_RANGE) {
-        throw PatchException("$PATCH: Threads' $MORE_ENTRY case reaches ${body[callAt].opcode.name} before the settings row")
+    val case = (caseAt until gotoAt).toList()
+    // 458's ARMv7 build draws the case's row with a shortened overload of the row, called from the
+    // case itself, which passes the two literals the shared run passed before. The hook goes in
+    // front of that call, since nothing after the case's goto draws the row.
+    val shortened = case.filter {
+        body[it].method()?.let { method -> method.definingClass == row.definingClass && method.signature() != rowSignature } == true
+    }
+    if (shortened.size > 1) {
+        throw PatchException("$PATCH: Threads' $MORE_ENTRY case calls ${shortened.size} other methods of the settings row's class")
+    }
+    val shortAt = shortened.singleOrNull()
+    val tail: List<Int>
+    val path: List<Int>
+    // The register each of the row's arguments is in at the call that draws the case's row.
+    val arguments: Map<Int, Int>
+    if (shortAt == null) {
+        val tailAt = indexAt(address, address[gotoAt] + (body[gotoAt] as OffsetInstruction).codeOffset)
+        val callAt = (tailAt until body.size).first { body[it].isBranchOrExit() || body[it].method()?.signature() == rowSignature }
+        val call = body[callAt] as? RegisterRangeInstruction
+        if (call == null || body[callAt].opcode != Opcode.INVOKE_STATIC_RANGE) {
+            throw PatchException("$PATCH: Threads' $MORE_ENTRY case reaches ${body[callAt].opcode.name} before the settings row") // opcode-name-ok
+        }
+        tail = (tailAt until callAt).toList()
+        path = case + tail
+        arguments = params.indices.associateWith { call.startRegister + it }
+    } else {
+        requireShortenedRow(row, body[shortAt].method()!!)
+        val registers = body[shortAt].argumentRegisters()
+        tail = emptyList()
+        path = (caseAt until shortAt).toList()
+        arguments = SHORTENED_ROW_ARGUMENTS.mapValues { registers[it.value] }
     }
 
-    val case = (caseAt until gotoAt).toList()
-    val tail = (tailAt until callAt).toList()
     val composerType = params[0]
     val starts = case.filter { body[it].opcode == Opcode.INVOKE_INTERFACE && body[it].method()?.definingClass == composerType }
     val startAt = starts.singleOrNull()
         ?: throw PatchException("$PATCH: Threads' $MORE_ENTRY case calls its composer ${starts.size} times, not once")
     val composer = (body[startAt] as FiveRegisterInstruction).registerC
+    if (startAt !in path) throw PatchException("$PATCH: Threads' $MORE_ENTRY case draws its row before it starts its group")
 
     // Each of the row's arguments, by the last instruction on the case's path that writes it.
-    val path = case + tail
     fun writer(register: Int, before: Int): Int? = path.subList(0, before).lastOrNull { body[it].writes(register) }
-    fun source(argument: Int): Int = writer(call.startRegister + argument, path.size)
+    fun source(argument: Int): Int = writer(arguments.getValue(argument), path.size)
         ?: throw PatchException("$PATCH: Threads' $MORE_ENTRY case doesn't set argument $argument of the settings row")
     // The same, followed back through the copies the shared run makes.
     fun origin(argument: Int): Int {
@@ -226,8 +252,8 @@ internal fun BytecodePatchContext.settingsRowSite(): SettingsRowSite {
     }
     // Up to 455 the shared run copies the composer into the call's first register. 456 keeps it there
     // the whole way. The hook reads it at the case's goto, so nothing after the group starts may change it.
-    val composerCopy = if (call.startRegister == composer) path.size else {
-        val composerAt = writer(call.startRegister, path.size)
+    val composerCopy = if (arguments.getValue(0) == composer) path.size else {
+        val composerAt = writer(arguments.getValue(0), path.size)
         val composerMove = composerAt?.let { body[it] }
         if (composerMove !is TwoRegisterInstruction || composerMove.opcode !in OBJECT_MOVES ||
             composerMove.registerB != composer
@@ -239,9 +265,9 @@ internal fun BytecodePatchContext.settingsRowSite(): SettingsRowSite {
     }
     val modifierAt = origin(1)
     // Compose's Modifier companion, whose own type Threads' code passes as the modifier, so the
-    // stub's call verifies as the shared run's does.
+    // stub's call verifies as the shared run's does. A case that draws its own row reads it itself.
     val modifier = body[modifierAt].takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()
-        ?.takeIf { modifierAt in tail }
+        ?.takeIf { modifierAt in (if (shortAt == null) tail else case) }
         ?: throw PatchException("$PATCH: Threads' settings row isn't passed a modifier from a static field")
     for ((argument, what) in listOf(3 to "click", 4 to "label", 5 to "icon")) {
         if (origin(argument) !in case) throw PatchException("$PATCH: Threads' $MORE_ENTRY case doesn't set its own $what")
@@ -249,10 +275,69 @@ internal fun BytecodePatchContext.settingsRowSite(): SettingsRowSite {
     for (argument in listOf(4, 5)) {
         if (body[origin(argument)].literal() == null) throw PatchException("$PATCH: Threads' $MORE_ENTRY case sets argument $argument from no literal")
     }
-    if (listOf(6, 7).any { body[origin(it)].literal() == null || origin(it) !in tail }) {
+    // The shortened overload's own literals were read above.
+    if (shortAt == null && listOf(6, 7).any { body[origin(it)].literal() == null || origin(it) !in tail }) {
         throw PatchException("$PATCH: Threads' settings row isn't passed two literals by the run its entries share")
     }
-    return SettingsRowSite(list, gotoAt, composer, accountsRow, modifier)
+    return SettingsRowSite(list, shortAt ?: gotoAt, composer, accountsRow, modifier)
+}
+
+/** The parameter of a shortened overload that it hands the settings row as each argument: composer, modifier, click, label and icon. */
+private val SHORTENED_ROW_ARGUMENTS = mapOf(0 to 0, 1 to 1, 3 to 2, 4 to 3, 5 to 4)
+
+/**
+ * Refuses [reference] unless it is a shortened overload of the settings row [row]: a static method
+ * of the row's class taking the composer, the modifier, the click, the label and the icon, whose
+ * whole body copies those into the row's call as [SHORTENED_ROW_ARGUMENTS] says, with literals for
+ * the rest (no Integer, the two words the shared run passed before, and no badge), then returns.
+ */
+private fun BytecodePatchContext.requireShortenedRow(row: Method, reference: MethodReference) {
+    val params = row.parameterTypes.map { it.toString() }
+    val what = reference.signature()
+    val overload = classDefBy(row.definingClass).methods.singleOrNull { it.signature() == what }
+        ?: throw PatchException("$PATCH: Threads' $MORE_ENTRY case calls $what, which the settings row's class doesn't declare")
+    if (!AccessFlags.STATIC.isSet(overload.accessFlags) || overload.returnType != "V" ||
+        overload.parameterTypes.map { it.toString() } != listOf(params[0], params[1], FUNCTION0, "I", "I")
+    ) throw PatchException("$PATCH: Threads' $MORE_ENTRY case calls $what, which isn't a shortened settings row")
+    val body = overload.body().filter { it.opcode != Opcode.NOP }
+    val callAt = body.size - 2
+    val call = body.getOrNull(callAt) as? RegisterRangeInstruction
+    if (call == null || body.last().opcode != Opcode.RETURN_VOID || body[callAt].opcode != Opcode.INVOKE_STATIC_RANGE ||
+        body[callAt].method()?.signature() != row.signature() ||
+        body.subList(0, callAt).any { it.isBranchOrExit() || it.method() != null }
+    ) throw PatchException("$PATCH: $what doesn't just call the settings row")
+    val first = overload.implementation!!.registerCount - SHORTENED_ROW_ARGUMENTS.size
+    // Where each of the row's arguments comes from, through the overload's copies: the index of the
+    // parameter it holds on entry, or the instruction that wrote it.
+    fun origin(argument: Int): Pair<Int?, Instruction?> {
+        var register = call.startRegister + argument
+        var before = callAt
+        while (true) {
+            val at = lastWrite(body, before, register)
+            if (at < 0) return (register - first).takeIf { it in SHORTENED_ROW_ARGUMENTS.values } to null
+            if (body[at].opcode !in MOVES) return null to body[at]
+            register = (body[at] as TwoRegisterInstruction).registerB
+            before = at
+        }
+    }
+    for ((argument, parameter) in SHORTENED_ROW_ARGUMENTS) {
+        if (origin(argument).first != parameter) {
+            throw PatchException("$PATCH: $what doesn't hand the settings row its parameter $parameter as argument $argument")
+        }
+    }
+    if (listOf(6, 7).any { origin(it).second?.literal() == null }) {
+        throw PatchException("$PATCH: Threads' settings row isn't passed two literals by $what")
+    }
+    if (listOf(2, 8).any { origin(it).second?.literal() == null }) {
+        throw PatchException("$PATCH: $what passes the settings row its Integer or its badge from no literal")
+    }
+}
+
+/** The registers a call passes its arguments in, one per word. */
+private fun Instruction.argumentRegisters(): List<Int> = when (this) {
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    else -> emptyList()
 }
 
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)

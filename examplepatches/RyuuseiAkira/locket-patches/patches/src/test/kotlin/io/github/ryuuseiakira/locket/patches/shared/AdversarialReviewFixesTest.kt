@@ -3,6 +3,15 @@
 
 package io.github.ryuuseiakira.locket.patches.shared
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.buildBundle
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDecoder
@@ -458,7 +467,7 @@ class AdversarialReviewFixesTest {
     }
 
     @Test
-    fun `P1-23 Wave6HermesRewriter synthetic bundle covers ShowEmailLogin AlwaysShowZoomButton and SpoofZodiacSeason in CI`() {
+    fun `P1-23 domain rewriters synthetic bundle covers ShowEmailLogin AlwaysShowZoomButton and SpoofZodiacSeason in CI`() {
         val bundledEmailAuthJson = """{"sign_in_auth_type_config": "email_primary_phone_secondary"}"""
         val strings = listOf(
             "androidAuthConfig",
@@ -874,6 +883,45 @@ class AdversarialReviewFixesTest {
                 exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, meta),
                 highestWriteCacheIndex = meta.highestWriteCacheIndex,
             )
+        }
+    }
+
+    @Test
+    fun `isParamIntact and hookBeforeAllReturns block clobbered p0 return-void hooks`() {
+        fun buildFixture(regCount: Int, smali: String): MutableMethod = ImmutableMethod(
+            "Ltest/Fixture;",
+            "m",
+            emptyList<ImmutableMethodParameter>(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(regCount),
+        ).toMutable().apply { addInstructions(0, smali) }
+
+        val intact = buildFixture(2, "const/4 v0, 0x1\nreturn-void")
+        assertTrue(intact.isParamIntact(0))
+        intact.hookBeforeAllReturns(Opcode.RETURN_VOID) { _, _ ->
+            "invoke-static/range {p0 .. p0}, Ltest/Hook;->onDone(Ljava/lang/Object;)V"
+        }
+
+        val narrowClobbered = buildFixture(2, "const/4 p0, 0x0\nreturn-void")
+        assertFalse(narrowClobbered.isParamIntact(0))
+        assertFailsWith<PatchException> {
+            narrowClobbered.hookBeforeAllReturns(Opcode.RETURN_VOID) { _, _ ->
+                "invoke-static/range {p0 .. p0}, Ltest/Hook;->onDone(Ljava/lang/Object;)V"
+            }
+        }
+        narrowClobbered.hookBeforeAllReturns(Opcode.RETURN_VOID) { _, _ ->
+            "invoke-static {}, Ltest/Hook;->clear()V"
+        }
+
+        val wideClobbered = buildFixture(2, "const-wide/16 v0, 0x1\nreturn-void")
+        assertFalse(wideClobbered.isParamIntact(0), "Wide write to v0..v1 must flag clobbered high-half p0")
+        assertFailsWith<PatchException> {
+            wideClobbered.hookBeforeAllReturns(Opcode.RETURN_VOID) { _, _ ->
+                "invoke-static {p0}, Ltest/Hook;->onDone(Ljava/lang/Object;)V"
+            }
         }
     }
 }

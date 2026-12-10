@@ -2,7 +2,7 @@ package app.jofslash.patches.booking.reviews
 
 import app.jofslash.patches.booking.shared.Constants.COMPATIBILITY_BOOKING
 import app.jofslash.patches.booking.shared.callAfter
-import app.jofslash.patches.booking.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException

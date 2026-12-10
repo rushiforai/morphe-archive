@@ -389,10 +389,32 @@ public final class SwipeFullscreenPatch {
     /** Set when the viewer's controls were hidden at swipe start: X then needs two Back presses. */
     private static volatile boolean needDoubleBack;
 
+    /**
+     * Set for a tall (vertical) video: the bottom of the screen is video there, so the "controls hidden"
+     * probe cannot be trusted. After the first Back we check whether the viewer is still on screen (X
+     * only brought its controls back) and press Back once more.
+     */
+    private static volatile boolean needVerifyBack;
+
     private static void closeViewer(final Activity a) {
         final boolean twice = needDoubleBack;
+        final boolean verify = needVerifyBack && !twice;
         needDoubleBack = false;
+        needVerifyBack = false;
         try { a.onBackPressed(); } catch (Throwable ignored) { }
+        if (verify) {
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (findViewerSurfaces(a.getWindow().getDecorView()) != null) {
+                            dbg("close: viewer still open after Back (controls were hidden), pressing Back again");
+                            a.onBackPressed();
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            }, 350);
+            return;
+        }
         if (!twice) return;
         MAIN.postDelayed(new Runnable() {
             @Override public void run() {
@@ -411,6 +433,7 @@ public final class SwipeFullscreenPatch {
                     .setInterpolator(new AccelerateInterpolator())
                     .withEndAction(last ? new Runnable() {
                         @Override public void run() {
+                            g.set(0f, 1f, 0f);
                             closeViewer(a);
                             haptic(a, H_HEAVY);
                             MAIN.postDelayed(new Runnable() {
@@ -774,7 +797,13 @@ public final class SwipeFullscreenPatch {
             else passed = !canceled && (dy >= need || vy >= 1200f);
 
             if (mode == DISMISS) {
-                if (passed) { needDoubleBack = controlsHidden; closeQuickly(a, g, height); }
+                if (passed) {
+                    // tall video: the probe cannot see the controls through the video, so verify after Back
+                    boolean tall = g.primary.getHeight() >= a.getWindow().getDecorView().getHeight() * 0.40f;
+                    needDoubleBack = controlsHidden && !tall;
+                    needVerifyBack = tall;
+                    closeQuickly(a, g, height);
+                }
                 else g.animateBack(200);
                 return;
             }

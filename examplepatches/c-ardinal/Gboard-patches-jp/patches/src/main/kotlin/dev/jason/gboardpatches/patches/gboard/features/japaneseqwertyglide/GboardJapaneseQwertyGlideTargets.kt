@@ -9,30 +9,30 @@ internal object GboardJapaneseQwertyGlideTargets {
 
     const val HANDLER_INFO_ARRAY = "[$METADATA/KeyboardViewDef\$MotionEventHandlerInfo;"
     const val VIEW_DEF_HANDLER_INFOS_FIELD = "$METADATA/KeyboardViewDef;->i:$HANDLER_INFO_ARRAY"
-    const val MANAGER_HANDLER_INFOS_FIELD = "Lpmm;->h:$HANDLER_INFO_ARRAY"
-    const val HANDLER_CONTEXT_MANAGER_FIELD = "Lpml;->b:Lpmm;"
-    const val MANAGER_DELEGATE_FIELD = "Lpmm;->b:Lpkz;"
-    const val MANAGER_SEND = "Lpkz;->N(Lohe;)V"
+    const val MANAGER_HANDLER_INFOS_FIELD = "Lppe;->h:$HANDLER_INFO_ARRAY"
+    const val HANDLER_CONTEXT_MANAGER_FIELD = "Lppd;->b:Lppe;"
+    const val MANAGER_DELEGATE_FIELD = "Lppe;->b:Lpnq;"
+    const val MANAGER_SEND = "Lpnq;->O(Lojj;)V"
     const val KEYBOARD = "Lcom/google/android/libraries/inputmethod/keyboard/impl/Keyboard;"
     const val DELIGHT5_FIELD =
         "$GESTURE_HANDLER->m:Lcom/google/android/apps/inputmethod/libs/delight5/Delight5Facilitator;"
     const val FIND_VIEW_BY_ID = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
 
     val managerInit = GboardMethodTarget(
-        classType = "Lpmm;",
+        classType = "Lppe;",
         name = "<init>",
         parameterTypes = listOf(
             "Landroid/content/Context;",
-            "Lpkz;",
+            "Lpnq;",
             "$METADATA/KeyboardDef;",
             "$METADATA/KeyboardViewDef;",
-            "Lpky;",
+            "Lpnp;",
         ),
         returnType = "V",
     )
     val gestureReady = GboardMethodTarget(
         classType = GESTURE_HANDLER,
-        name = "r",
+        name = "s",
         parameterTypes = emptyList(),
         returnType = "Z",
     )
@@ -43,9 +43,9 @@ internal object GboardJapaneseQwertyGlideTargets {
         returnType = "Landroid/view/ViewGroup;",
     )
     val handlerContextSend = GboardMethodTarget(
-        classType = "Lpml;",
-        name = "n",
-        parameterTypes = listOf("Lohe;"),
+        classType = "Lppd;",
+        name = "o",
+        parameterTypes = listOf("Lojj;"),
         returnType = "V",
     )
     val keyboardActivate = GboardMethodTarget(
@@ -57,18 +57,18 @@ internal object GboardJapaneseQwertyGlideTargets {
     val japaneseImeEvent = GboardMethodTarget(
         classType = "Lcom/google/android/apps/inputmethod/libs/mozc/ime/SimpleJapaneseIme;",
         name = "p",
-        parameterTypes = listOf("Lohe;"),
+        parameterTypes = listOf("Lojj;"),
         returnType = "Z",
     )
     val mozcCommit = GboardMethodTarget(
-        classType = "Liia;",
+        classType = "Liko;",
         name = "b",
-        parameterTypes = listOf("Lmiz;", "Z", "Landroid/view/inputmethod/EditorInfo;"),
+        parameterTypes = listOf("Lmli;", "Z", "Landroid/view/inputmethod/EditorInfo;"),
         returnType = "Ljava/lang/String;",
     )
     val keyboardDeactivate = GboardMethodTarget(
         classType = KEYBOARD,
-        name = "h",
+        name = "f",
         parameterTypes = emptyList(),
         returnType = "V",
     )

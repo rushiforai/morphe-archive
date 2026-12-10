@@ -1,13 +1,13 @@
 # Force camera roll home preview
 
-**Patch name:** `Force camera roll home preview` · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
+**Patch name:** `Camera viewfinder & orientation` *(sub-feature: Force camera roll home preview)* · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
 
 Forces the live thumbnail preview of the latest photo in your Camera Roll directly on Locket's home camera screen, even if Firebase Remote Config disables `android_camera_roll_home_preview` for your account/cohort.
 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`: `androidCameraRollHomePreviewEnabled`)
 
 ## How it works

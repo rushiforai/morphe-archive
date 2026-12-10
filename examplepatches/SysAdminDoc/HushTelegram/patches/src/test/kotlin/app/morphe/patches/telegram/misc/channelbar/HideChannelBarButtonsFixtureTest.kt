@@ -78,7 +78,7 @@ class HideChannelBarButtonsFixtureTest {
             assertEquals("$name: finish follows the last button", SET_BUTTON, afterAll[finishAt - 1].controlRef())
             assertEquals("$name: finish gets the bar the last button was set on", afterAll[finishAt - 1].namedRegisters().first(), afterAll[finishAt].namedRegisters().single())
             for (labelled in afterAll.indices.filter { afterAll[it].controlRef() == MUTE_LABELLED }) {
-                assertTrue("$name: $labelled follows the text call", afterAll[labelled - 1].controlRef()!!.endsWith("(Ljava/lang/String;Z)V"))
+                assertTrue("$name: $labelled follows the text call", SET_TEXT.any(afterAll[labelled - 1].controlRef()!!::endsWith))
             }
             val visible = mutableListOf<Method>()
             context.classDefForEach { cls ->

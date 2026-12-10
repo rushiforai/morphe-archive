@@ -8,11 +8,14 @@ import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.interceptHttpRequests
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.links.websitePreviewsPatch
+import app.morphe.patches.util.requireExtensionMethods
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -24,7 +27,22 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 
 private const val YES_METHOD = "yes()Z"
 
+private const val NO_METHOD = "no()Z"
+
 private const val WEBSITE_PREVIEW_METHOD = "websitePreviewFor(Ljava/lang/String;)Z"
+
+private const val SHOW_ROOT_ROW_METHOD =
+    "showRootRow(Landroidx/preference/Preference; Z)V"
+
+/** The main settings screen's own fragment, which decides what it shows. */
+private const val THE_MAIN_SCREEN = "Lpa/u0;"
+
+private const val BUILDS_THE_MAIN_SCREEN = "C3"
+
+/** `Preference.setVisible`, which that fragment calls on five of the rows it has just loaded. */
+private const val SHOWS_A_ROW = "Landroidx/preference/Preference;"
+
+private const val SHOWS_A_ROW_METHOD = "H0"
 
 
 /** Whether the copy is paid for. Asked in more than forty places, and answered in six. */
@@ -60,13 +78,53 @@ private const val DECIDES_A_PREVIEW = "Lwc/q;"
 private val KEPT_BACK_FROM_EVERYONE = listOf(
     // Reading text out of an image, which a library on the device does.
     "Lcom/laurencedawson/reddit_sync/ui/fragments/ImageViewerFragment;" to "o2",
-    // Tagging a user, which is written down on this device. What carries tags to Sync's own
-    // servers is left alone, since those no longer answer.
+    // Painting a user, which `Ld8/z;` writes into the per-account settings under
+    // `user_paint_ultra` — on the device, the same way `Ld8/m;` keeps tags. What carries
+    // either to Sync's own servers is left alone, since those no longer answer.
+    //
+    // Note that it is *painting* and not tagging: `Tag user` is added to that menu
+    // unconditionally a few instructions earlier, with only its wording ("Remove tag") turning
+    // on whether a tag is already set. Tagging was never behind the subscription at all.
     "Lt9/s;" to "A4",
+    // And whether a user *has* a paint, which is what decides it is drawn. Without this the
+    // colour is chosen, stored and never shown: `Lq8/e;` asks this before it lays the span
+    // over the name, so painting answers "Painted!" and nothing changes.
+    //
+    // **This one bites back if it is answered the wrong way round.** Where the flag answers
+    // yes and the stored purchase token is not a developer's, the method does not merely say
+    // no — it calls `clear()` on the whole paint map first, so every colour the reader has
+    // chosen is thrown away. Answering the flag *no*, which is what `no()` is for, jumps past
+    // the clear to the local lookup.
+    "Ld8/z;" to "r",
+    // And the paint chip on a profile's own toolbar, which is the other way in to the same
+    // picker: `onPaintClicked` calls `Ld8/z;->F`, which jumps past its own token check where
+    // the flag is off and shows the colours. Without this the chip is simply never made
+    // visible, so a profile offers `Tag user` and nothing to paint with, while a comment's
+    // menu offers both.
+    "Lcom/laurencedawson/reddit_sync/sections/posts/toolbar/chip_groups/ProfileChipGroup;" to "y",
 )
 
 /**
  * Features behind the subscription alone, each asked about once where it is offered.
+ *
+ * <p><b>Read what the answer is used for before adding a pair here.</b> The question is asked at
+ * forty-three sites and only a handful of them are a feature being withheld. Two must never be
+ * answered:
+ *
+ * <ul>
+ *   <li>`Lpa/o1;->C3` closes the settings screen — `if (t7.d0.d()) if (uc.b.j()) if (the account
+ *       is not a ".AO-" one) getActivity().finish()`. It is an anti-tamper check, inert only
+ *       because the flag beside it is off for everyone. Answering it would take Settings away
+ *       the moment that changed. Note that `N3` on the same class <em>is</em> answered below;
+ *       the pair is named by method for exactly this reason.
+ *   <li>`EditorView.onInfoClicked` prints the answer as `Ultra user: ` into the device
+ *       information block a reader pastes into a bug report. Answering it would make every
+ *       report from a patched copy claim a subscription.
+ * </ul>
+ *
+ * <p>The rest are left because they need Sync's own servers, which no longer answer — paints,
+ * tags, cloud backup — or because they are developer-only paths, or because `translatePatch`
+ * already covers them. `CLAUDE.md` carries the whole sweep.
  */
 private val BEHIND_THE_SUBSCRIPTION = listOf(
     // Following a link past Google's copy of a page to the page itself.
@@ -78,7 +136,33 @@ private val BEHIND_THE_SUBSCRIPTION = listOf(
     // The offer to buy it, shown to anyone without it — which is everyone, and it cannot be
     // bought through the app any more. Answering yes is what takes the offer away.
     "Lcom/laurencedawson/reddit_sync/ui/fragment_dialogs/AccountPickerFragment;" to "o2",
+    // The same offer again, as a row in the navigation drawer. It is a second place entirely:
+    // the drawer is only built where the reader has chosen drawer navigation, which is off by
+    // default, so a build tested with the bottom bar shows the offer gone everywhere it was
+    // looked for and still carries it here. Reported as issue #58.
+    "Lcom/laurencedawson/reddit_sync/ui/viewholders/drawer/DrawerHeaderHolder;" to "<init>",
 )
+
+/**
+ * **The question the search asks is never answered as a blanket, and the reasoning is worth
+ * keeping.**
+ *
+ * <p>`Lpa/o1;->N3` filters what goes into the search index and drops every key beginning
+ * `ultra_` unless the copy is paid for, which reads exactly like a thing to answer with
+ * `uc.b.j()` alongside the rest. It is not. With it answered, searching `cloud` offered *Cloud
+ * backup now*, *Restore from cloud backup* and *Remove cloud backup* — three rows taken out of
+ * the screen on purpose, because the servers behind them are gone — handed straight back by the
+ * search. It was tried and reverted.
+ *
+ * <p>What is answered instead is that one filter, for the handful of `ultra_` keys this bundle
+ * is the reason a reader can reach, and for no others. That is `settingsSearchPatch`, which
+ * reads them off what each patch declared it unlocks rather than from a list written down
+ * twice.
+ *
+ * <p>Note also that the filter was never the whole of why *Log out on exit* could not be found.
+ * The screens indexed at all are a fixed list of twenty-five, and `cat_analytics` is not among
+ * them, so the row was unreachable by search on two counts. That patch answers both.
+ */
 
 @Suppress("unused")
 val unlockUltraPatch = bytecodePatch(
@@ -89,12 +173,24 @@ val unlockUltraPatch = bytecodePatch(
 ) {
     category("1. Essentials")
 
-    dependsOn(sharedExtensionPatch, ultraSettingsPatch, interceptHttpRequests)
+    dependsOn(
+        sharedExtensionPatch,
+        ultraSettingsPatch,
+        websitePreviewsPatch,
+        interceptHttpRequests,
+    )
 
     compatibleWith(*SyncForRedditCompatible)
 
     execute {
+        requireExtensionMethods(
+            "$EXTENSION_CLASS_DESCRIPTOR->$YES_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$NO_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$SHOW_ROOT_ROW_METHOD",
+        )
+
         val yes = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->$YES_METHOD"
+        val no = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->$NO_METHOD"
 
         fun asked(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction,
                   where: String, named: String): Boolean {
@@ -130,21 +226,41 @@ val unlockUltraPatch = bytecodePatch(
                         answered++
 
                         if (flag == null) return@forEachIndexed
-                        method.replaceInstruction(flag, yes)
+
+                        // **The flag is answered no, not yes.** It does not gate the feature:
+                        // it arms the check after it, and `if-eqz` on a false flag jumps
+                        // straight past that check to the branch that turns the feature on —
+                        // which is how a real subscriber gets it today, since the flag is off
+                        // for everyone. What follows a true flag is `isEmpty(the stored
+                        // purchase token)`, and a patched copy has no token, so answering yes
+                        // sends it to the branch that leaves the feature off. That is what hid
+                        // `Select text from images` and `Paint user` in every release up to
+                        // this one: the patch applied, reported success, and changed nothing a
+                        // reader could see.
+                        method.replaceInstruction(flag, no)
                         answered++
 
-                        (flag + 1 until minOf(flag + AND_THE_ACCOUNT_WITHIN, instructions.size))
-                            .firstOrNull { about ->
-                                instructions[about].getReference<MethodReference>()?.name ==
-                                        ASKS_ABOUT_THE_ACCOUNT &&
-                                        about > 0 &&
-                                        instructions[about - 1].getReference<StringReference>()
-                                            ?.string == A_DEVELOPER_ACCOUNT
-                            }
-                            ?.let { about ->
-                                method.replaceInstruction(about, yes)
-                                answered++
-                            }
+                        // The developer-account check after it is deliberately left alone: it
+                        // is unreachable once the flag answers no, and pinning the flag is what
+                        // keeps it unreachable even if Sync ever turns the flag on. It is still
+                        // looked for, because its being there is what says the shape read out
+                        // of the bytecode is the shape in front of us.
+                        val theAccount =
+                            (flag + 1 until minOf(flag + AND_THE_ACCOUNT_WITHIN, instructions.size))
+                                .firstOrNull { about ->
+                                    instructions[about].getReference<MethodReference>()?.name ==
+                                            ASKS_ABOUT_THE_ACCOUNT &&
+                                            about > 0 &&
+                                            instructions[about - 1].getReference<StringReference>()
+                                                ?.string == A_DEVELOPER_ACCOUNT
+                                }
+                        if (theAccount == null) {
+                            throw PatchException(
+                                "$where->$named asks the flag without asking about the " +
+                                        "account after it, so what the flag means here is not " +
+                                        "what this patch was written against",
+                            )
+                        }
                     }
                 }
 
@@ -170,6 +286,37 @@ val unlockUltraPatch = bytecodePatch(
             name = "isPatchIncluded",
         ).method.returnEarly(true)
 
+
+        // *Restore purchases* is shown by the main screen's own fragment whatever the XML says,
+        // so hiding it there is undone a moment later. Every one of that fragment's five
+        // visibility calls is sent through a static of ours instead, which hides that row and
+        // passes the rest through — the same shape and the same two registers, so no branch in
+        // the method moves and nothing has to be worked out about what they hold.
+        var sentThrough = 0
+        mutableClassDefBy(THE_MAIN_SCREEN).methods
+            .filter { it.name == BUILDS_THE_MAIN_SCREEN && it.implementation != null }
+            .forEach { method ->
+                method.implementation!!.instructions.toList().forEachIndexed { at, instruction ->
+                    val called = instruction.getReference<MethodReference>()
+                        ?: return@forEachIndexed
+                    if (called.definingClass != SHOWS_A_ROW ||
+                        called.name != SHOWS_A_ROW_METHOD
+                    ) {
+                        return@forEachIndexed
+                    }
+                    val call = instruction as FiveRegisterInstruction
+                    method.replaceInstruction(
+                        at,
+                        "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                                "$EXTENSION_CLASS_DESCRIPTOR->$SHOW_ROOT_ROW_METHOD",
+                    )
+                    sentThrough++
+                }
+            }
+
+        if (sentThrough == 0) {
+            throw PatchException("The main settings screen shows none of its own rows")
+        }
 
         // Showing a preview of a website asks all three and then asks the setting for it. Only
         // the setting is worth asking, so it is asked on its own.

@@ -3852,7 +3852,6 @@ These settings are locked. Tap to unlock them with your PIN.	Bu ayarlar kilitli.
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	HushGram ayarlarının kilidini aç
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Liquid Glass hapının arkasında görünen içeriği, Reels dahil, bulanıklaştırır. Net kalması için kapatın.
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Instagram'ın id_name_mapping JSON dosyasını seçin. Adların MetaConfig'de görünmesi için yükledikten sonra Instagram'ı yeniden başlatın.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	Hayalet mod düğmesinin rengini seçin. Değişikliği görmek için Instagram'ı yeniden başlatın.
 Continue through liked Reels	Beğenilen Reels'te devam et
@@ -3864,7 +3863,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	%1$d eşleme girdisi içe aktarıldı. Adların MetaConfig'de görünmesi için Instagram'ı yeniden başlatın.
 Instagram	Instagram
 Invisible Share touch area	Görünmez Paylaş dokunma alanı
-Liquid Glass navigation bar	Liquid Glass gezinme çubuğu
 No app can translate this	Bunu çevirebilecek uygulama yok
 Open MetaConfig directly when long pressing Home.	Ana Sayfa'ya uzun basınca MetaConfig'i doğrudan açar.
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Hareketlerin > Beğeniler'den bir reel açın; yukarı kaydırınca Reels akışı yerine beğendiğiniz reel'ler arasında devam edersiniz. Bir değişiklikten sonra reel'i yeniden açın.
@@ -3876,5 +3874,24 @@ There's no file picker. Try again.	Dosya seçici yok. Tekrar deneyin.
 Translate chat messages	Sohbet mesajlarını çevir
 Unlocks Instagram's developer options by long pressing the Home tab.	Ana Sayfa sekmesine uzun basarak Instagram'ın geliştirici seçeneklerinin kilidini açar.
 Upload developer names mapping	Geliştirici adları eşlemesini yükle
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	Kaydırırken küçülen ve sürüklenerek sekme seçilebilen Liquid Glass çubuğunu kullanır. Stilini, camını, şeklini ve seçimini özelleştirmek için profilinizdeki kaydırıcılar düğmesini açın.
 White text over dark chat themes	Koyu sohbet temalarında beyaz metin
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Vurgu bir sekmenin üzerinden her geçtiğinde hafif bir titreşim verir; ekranlar arasında dokunurken veya kaydırırken çubuğu takip eder.
+Slide across the tabs	Sekmeler arasında kaydır
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Parmağını sekme çubuğuna koyup yana kaydır. Bir vurgu parmağını takip eder ve bıraktığında altındaki sekme açılır. Sekmeye dokunmak ve basılı tutmak eskisi gibi çalışır. Cam sekme çubuğu açık da kapalı da çalışır. Değiştirdikten sonra Instagram'ı yeniden başlatın.
+Haptics on the tab bar	Sekme çubuğunda titreşim
+Hide the tab bar as you scroll	Kaydırırken sekme çubuğunu gizle
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	Bir listeyi aşağı kaydırmak sekme çubuğunu yoldan çeker. Yukarı kaydırmak, en üste ulaşmak veya sekme değiştirmek onu geri getirir. Cam sekme çubuğu açık da kapalı da çalışır. Değiştirdikten sonra Instagram'ı yeniden başlatın.
+Tap sound on the tab bar	Sekme çubuğunda dokunma sesi
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Vurgu başka bir sekmeye geçtiğinde bir tık sesi çalar, telefonun dokunma sesleri kapalı olsa bile. Sessiz ve titreşim modunda çalmaz.
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	Bildirimler sekme çubuğunun üstünde
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGram'ın "Kaydedilenler" gibi kendi kısa mesajları sekme çubuğunun hemen üstünde ve onun görünümünde çıkar. "Cam sekme çubuğu" açıkken cam gibi olur, kapalıyken çubuğun renklerini alır. Sekme çubuğu olmayan ekranlar ve Instagram'ın kendi mesajları her zamanki yerinde kalır.
+Developer option names	Geliştirici seçeneği adları
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	Bu Instagram sürümü için eşleme dosyası eksik. Ayar adlarını MetaConfig'de göstermek için indirilsin mi?
+Couldn't download the mapping for this Instagram version. Try again later.	Bu Instagram sürümü için eşleme indirilemedi. Daha sonra tekrar dene.
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	Eşleme indirildi. Adları MetaConfig'de görmek için Instagram'ı yeniden başlat.
+Restart	Yeniden başlat
+Later	Sonra
+Red dot for new hidden messages	Yeni gizli mesajlar için kırmızı nokta
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	Gizli bir sohbete mesaj geldiğinde Mesajlar düğmesinde kırmızı bir nokta görünür. Gizli sohbetlerini gösterdiğinde kaybolur.

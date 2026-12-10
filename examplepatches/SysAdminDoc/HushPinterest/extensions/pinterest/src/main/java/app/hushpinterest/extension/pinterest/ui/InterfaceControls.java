@@ -50,7 +50,13 @@ public final class InterfaceControls {
     private static final String HOME_TABS_LOADING = "home_feed_tabs_placeholder_loading_layout";
     private static volatile int homeTabsId = View.NO_ID;
 
-    private static final String SEARCH_HEADER = "header_bar";
+    /**
+     * What the Search page's header goes by. 14.46.0 puts its search field in header_bar on most
+     * phones, and in static_search_bar, a sibling of the results with no header_bar, on a Galaxy S22
+     * (#63), where a header_bar-only lookup left the page whole and never found the field.
+     */
+    private static final Set<String> SEARCH_HEADERS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("header_bar", "static_search_bar")));
     private static final String SEARCH_BACK = "slp_back_button_container";
     private static final Map<View, Boolean> searchPages = new WeakHashMap<>();
     private static final Map<View, Boolean> pinSheets = new WeakHashMap<>();
@@ -375,7 +381,7 @@ public final class InterfaceControls {
         for (int index = 0; index < root.getChildCount(); index++) {
             View child = root.getChildAt(index);
             String name = resourceName(child);
-            collapse(child, fold && !SEARCH_HEADER.equals(name) && !SEARCH_BACK.equals(name));
+            collapse(child, fold && !SEARCH_HEADERS.contains(name) && !SEARCH_BACK.equals(name));
         }
     }
 
@@ -383,7 +389,7 @@ public final class InterfaceControls {
     private static boolean searchFieldOnTop(ViewGroup page) {
         for (int index = 0; index < page.getChildCount(); index++) {
             View child = page.getChildAt(index);
-            if (child != null && SEARCH_HEADER.equals(resourceName(child)) && showsSearchField(child)) return true;
+            if (child != null && SEARCH_HEADERS.contains(resourceName(child)) && showsSearchField(child)) return true;
         }
         return false;
     }
@@ -813,7 +819,7 @@ public final class InterfaceControls {
 
     private static ViewGroup searchHeader(View field) {
         for (ViewParent parent = field.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
-            if (SEARCH_HEADER.equals(resourceName((View) parent))) return (ViewGroup) parent;
+            if (SEARCH_HEADERS.contains(resourceName((View) parent))) return (ViewGroup) parent;
         }
         return null;
     }

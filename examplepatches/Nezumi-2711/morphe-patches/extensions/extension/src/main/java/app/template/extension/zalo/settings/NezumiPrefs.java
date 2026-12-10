@@ -30,6 +30,10 @@ public final class NezumiPrefs {
     public static final String MUTE_ALL_IN_MUTED_GROUPS = "mute_mention_all_muted_groups";
     /** Prefix of a per-group override, followed by "account:group_id"; value "block" or "allow". Local only. */
     public static final String MUTE_ALL_GROUP_OVERRIDE = "mute_all_override:";
+    /** Notification keyword filter master switch; default on (the patch itself is opt-in). */
+    public static final String NOTIFICATION_KEYWORD_FILTER = "notification_keyword_filter";
+    /** Notification keyword filter keywords, one per line (trimmed, no empty or 1-character lines). */
+    public static final String NOTIFICATION_KEYWORDS = "notification_keywords";
     public static final String HIDE_MESSAGE_ADS = "hide_message_ads";
     public static final String HIDE_FEED_ADS = "hide_feed_ads";
     /** Hide Zalo Video ads; default on. */
@@ -129,6 +133,12 @@ public final class NezumiPrefs {
     public static final String UPDATE_LAST_CHECK = "update_last_check";
     /** Version the user chose to skip; the automatic check does not offer it again. */
     public static final String UPDATE_SKIPPED_VERSION = "update_skipped_version";
+    /** Wall-clock millis of the first launch with the patch (set once); the star prompt is due 14 days after it. */
+    public static final String STAR_FIRST_LAUNCH = "star_first_launch";
+    /** Wall-clock millis after which the star prompt may show again. */
+    public static final String STAR_NEXT_DUE = "star_next_due";
+    /** Set once the user starred or chose "Don't ask again"; the star prompt never shows again. */
+    public static final String STAR_DONE = "star_done";
     /** Custom name of the Nezumi's Settings entry and page title; absent means the default. See {@link SettingsLabel}. */
     public static final String SETTINGS_LABEL = "settings_label";
     static final String SAVED_ONLINE_SHARING = "saved_online_sharing";

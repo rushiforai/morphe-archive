@@ -69,9 +69,9 @@ public final class LocketMediaListenerService extends NotificationListenerServic
 
     private final List<MediaController> trackedControllers = new ArrayList<>();
     private final List<MediaController.Callback> trackedCallbacks = new ArrayList<>();
-    private MediaSessionManager sessionManager;
+    private volatile MediaSessionManager sessionManager;
     private volatile MediaSessionManager.OnActiveSessionsChangedListener sessionsListener;
-    private long lastFallbackRefreshMs;
+    private final java.util.concurrent.atomic.AtomicLong lastFallbackRefreshMs = new java.util.concurrent.atomic.AtomicLong(0L);
 
     /** Returns {@code true} when Android Notification Access is granted for this service. */
     public static boolean isPermissionGranted(Context context) {
@@ -170,8 +170,9 @@ public final class LocketMediaListenerService extends NotificationListenerServic
                 && LocketPatchesSettings.isActive(LocketPatchFeature.MUSIC_CAPTION_SPOOFER)
                 && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.MUSIC_AUTO_SYNC_LIVE)) {
             long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastFallbackRefreshMs >= FALLBACK_REFRESH_MIN_INTERVAL_MS) {
-                lastFallbackRefreshMs = now;
+            long prev = lastFallbackRefreshMs.get();
+            if (now - prev >= FALLBACK_REFRESH_MIN_INTERVAL_MS
+                    && lastFallbackRefreshMs.compareAndSet(prev, now)) {
                 refreshTrackedSessions();
             }
         }

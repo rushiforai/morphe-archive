@@ -30,24 +30,24 @@
       "attribution": "ENABLE2K via dolph/dictionary; Wordnik open word list; lorenbrichter/Words en.txt (Letterpress)",
       "file": "wordlists/en-intl/words.txt.gz",
       "license": "Public domain (ENABLE), MIT (Wordnik, Copyright (c) 2020 Wordnik), CC0 1.0 (Letterpress, as published)",
-      "removed": 13,
-      "sha256": "e7dd58b3ef3abaa3b8f9e15425178f5d2db28c147fee5e42d75d5f5deaee5eb8",
-      "size": 713701,
+      "removed": 17,
+      "sha256": "041a2e3c3a116f7f5d17ea9142b93eb5fb9ac19156b35f11ce9d3d15950e9ada",
+      "size": 713692,
       "source_words": 275412,
-      "version": 15,
-      "words": 275399
+      "version": 19,
+      "words": 275395
     },
     "en-us": {
       "added": 0,
       "attribution": "ENABLE2K word list via dolph/dictionary; Wordnik open word list (wordnik/wordlist)",
       "file": "wordlists/en-us/words.txt.gz",
       "license": "Public domain (ENABLE) and MIT (Wordnik, Copyright (c) 2020 Wordnik)",
-      "removed": 13,
-      "sha256": "5203d0f7309d9d3b4c6284ab96b41fc28086d8d405f7bc90fbd36edf1fd1db8e",
-      "size": 502699,
+      "removed": 16,
+      "sha256": "936d66ba2a70e5ccb5c1400c579f46ef02b09152e809199ca15dab049d9efc91",
+      "size": 502692,
       "source_words": 194220,
-      "version": 13,
-      "words": 194207
+      "version": 16,
+      "words": 194204
     },
     "es": {
       "added": 0,
@@ -98,16 +98,16 @@
       "words": 126426
     },
     "nl": {
-      "added": 67,
+      "added": 163,
       "attribution": "OpenTaal word list, via jensanjo/wordfeud-wordlists",
       "file": "wordlists/nl/words.txt.gz",
       "license": "Revised BSD and/or CC BY 3.0 (OpenTaal)",
-      "removed": 10,
-      "sha256": "88092be6114e62a1f99b0a6e19ab829a14c63b973e812495900a4e7da511bfc0",
-      "size": 1018442,
+      "removed": 23,
+      "sha256": "f6d44466d0130992463c3fe1568227a83b8b9aed77cc3371e8961269c82ced58",
+      "size": 1018594,
       "source_words": 340672,
-      "version": 51,
-      "words": 340729
+      "version": 130,
+      "words": 340812
     },
     "nn": {
       "added": 12,

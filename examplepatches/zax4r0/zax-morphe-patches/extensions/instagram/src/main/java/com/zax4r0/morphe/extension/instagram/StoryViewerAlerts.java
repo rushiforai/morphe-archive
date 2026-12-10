@@ -61,6 +61,7 @@ public final class StoryViewerAlerts {
     private static String getTargetUsernames() { return ""; }
 
     // Patch-time resolved Instagram symbol names (overridden via returnEarly by StoryViewerAlertsPatch).
+    private static String getViewerUserFieldName() { return ""; }
     private static String getUserInfoFieldName() { return ""; }
     private static String getUserIdGetterName() { return "getId"; }
     private static String getUsernameGetterName() { return ""; }
@@ -70,9 +71,10 @@ public final class StoryViewerAlerts {
     private static String getFriendshipStatusClassName() { return ""; }
 
     /** Called at the beginning of Instagram's successful reel-dashboard callback. */
-    public static void onViewerResponse(Object callback, Object response) {
-        if (callback == null || response == null) return;
-        EXECUTOR.execute(() -> collect(callback, response));
+    public static void onViewerResponse(String storyId, List<?> viewers) {
+        if (storyId == null || storyId.isEmpty() || viewers == null) return;
+        List<?> snapshot = new ArrayList<>(viewers);
+        EXECUTOR.execute(() -> collect(storyId, snapshot));
     }
 
     private static Context getAppContext() {
@@ -89,18 +91,23 @@ public final class StoryViewerAlerts {
         return null;
     }
 
-    private static void collect(Object callback, Object response) {
+    private static void collect(String storyId, List<?> nativeViewers) {
         try {
-            String storyId = findStoryId(callback);
-            if (storyId == null) return;
-            List<?> nativeViewers = findViewerList(response);
-            if (nativeViewers == null) return;
-
             Map<String, Viewer> batch = PENDING.computeIfAbsent(
                     storyId, ignored -> new LinkedHashMap<>());
             for (Object nativeViewer : nativeViewers) {
                 Viewer viewer = decodeViewer(nativeViewer);
                 if (viewer != null) batch.put(viewer.id, viewer);
+            }
+            if (batch.isEmpty()) {
+                if (nativeViewers.isEmpty()) {
+                    // Record an empty baseline before a subsequent viewer can join the batch.
+                    finishBatch(storyId);
+                } else {
+                    PENDING.remove(storyId);
+                    Log.w(TAG, "Could not decode any Instagram story viewers");
+                }
+                return;
             }
 
             ScheduledFuture<?> previous = TASKS.remove(storyId);
@@ -168,9 +175,11 @@ public final class StoryViewerAlerts {
         return m.invoke(target);
     }
 
-    private static Viewer decodeViewer(Object value) {
-        if (value == null) return null;
+    private static Viewer decodeViewer(Object record) {
+        if (record == null) return null;
         try {
+            Object value = getFieldValue(record, getViewerUserFieldName());
+            if (value == null) return null;
             Object idObj = invokeNoArg(value, getUserIdGetterName());
             String id = idObj instanceof String ? (String) idObj : null;
 
@@ -212,46 +221,6 @@ public final class StoryViewerAlerts {
         } catch (Exception ignored) {
             return null;
         }
-    }
-
-    /** Finds the response list whose elements decode as Instagram users. */
-    private static List<?> findViewerList(Object response) throws IllegalAccessException {
-        List<?> best = null;
-        int bestScore = 0;
-        for (Class<?> type = response.getClass(); type != null; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (!List.class.isAssignableFrom(field.getType())) continue;
-                field.setAccessible(true);
-                Object value = field.get(response);
-                if (!(value instanceof List)) continue;
-                List<?> candidate = (List<?>) value;
-                int score = 0;
-                for (Object item : candidate) {
-                    if (decodeViewer(item) != null) score++;
-                    if (score >= 3) break;
-                }
-                if (score > bestScore) {
-                    best = candidate;
-                    bestScore = score;
-                }
-            }
-        }
-        return bestScore == 0 ? null : best;
-    }
-
-    private static String findStoryId(Object callback) throws IllegalAccessException {
-        String fallback = null;
-        for (Class<?> type = callback.getClass(); type != null; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (field.getType() != String.class) continue;
-                field.setAccessible(true);
-                String value = (String) field.get(callback);
-                if (value == null || value.isEmpty()) continue;
-                if (value.matches("[0-9]{5,}(_[0-9]+)?")) return value;
-                if (fallback == null) fallback = value;
-            }
-        }
-        return fallback;
     }
 
     private static Set<String> targetUsernames() {

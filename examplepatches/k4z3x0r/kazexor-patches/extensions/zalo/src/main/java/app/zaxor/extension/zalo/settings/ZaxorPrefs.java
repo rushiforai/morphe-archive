@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.settings;
 
 import android.content.Context;
@@ -8,7 +16,6 @@ public final class ZaxorPrefs {
     private ZaxorPrefs() { }
 
     private static final String NAME = "zaxor_settings";
-    public static final String REACTION = "unlock_icon_react";
     public static final String HIDE_TYPING = "hide_text_typing";
     /** Hide outgoing voice recording ("Recording voice...") indicator; default off. */
     public static final String HIDE_VOICE_RECORDING = "hide_voice_recording";
@@ -16,7 +23,6 @@ public final class ZaxorPrefs {
     /** Child of {@link #HIDE_READ_RECEIPTS}: whether the chat toolbar shows the Mark as read button. */
     public static final String SHOW_MARK_AS_READ_BUTTON = "show_mark_as_read_button";
     public static final String HIDE_DELIVERY_RECEIPTS = "hide_delivery_receipts";
-    public static final String BYPASS_CONVERSATION_PROTECTION = "bypass_conversation_protection";
     public static final String RICH_TEXT = "rich_text_toolbar";
     /** Whether the formatting toolbar above the composer is open; global, remembered across chats. */
     public static final String RICH_TEXT_TOOLBAR_OPEN = "rich_text_toolbar_open";
@@ -36,7 +42,6 @@ public final class ZaxorPrefs {
     public static final String HIDE_FEED_ADS = "hide_feed_ads";
     /** Hide Zalo Video ads; default on. */
     public static final String HIDE_ZALO_VIDEO_ADS = "hide_zalo_video_ads";
-    public static final String KEEP_RECALLED_MESSAGES = "keep_recalled_messages";
     public static final String HIDE_ONLINE_STATUS = "hide_online_status";
     /* Customize navigation tabs: which hideable tabs are hidden and the tab order. Applied on Settings dismiss. */
     /** Hide the Contacts (PHONEBOOK) tab; default off. */
@@ -161,6 +166,20 @@ public final class ZaxorPrefs {
     public static final String SETTINGS_LABEL = "settings_label";
     /** Show horizontal filter chips bar at top of Messages tab; default on. */
     public static final String INBOX_FILTER_CHIPS = "inbox_filter_chips";
+    /** Show live unread counters on Inbox filter chips & custom tag tabs; default on. */
+    public static final String INBOX_FILTER_SHOW_COUNTS = "inbox_filter_show_counts";
+    /** Apply Liquid Glass lens/blur styling to the Inbox filter bar when Liquid Glass is active; default on. */
+    public static final String INBOX_FILTER_GLASS = "inbox_filter_glass";
+    /** Comma-separated visible built-in Inbox filter modes (or "NONE"); default "PRIORITY,OTHER". */
+    public static final String INBOX_FILTER_VISIBLE_MODES = "inbox_filter_visible_modes";
+    /** Enable local custom Chat Tags ("Tem chat") in filter tabs, long-press menu, and chat list; default on. */
+    public static final String CHAT_TAGS_ENABLED = "chat_tags_enabled";
+    /** Show colored Tem chat pill badges directly on conversation rows in Messages list; default on. */
+    public static final String CHAT_TAGS_SHOW_ROW_BADGE = "chat_tags_show_row_badge";
+    /** Portable JSON array of user-defined custom chat tags (id, name, color). */
+    public static final String CHAT_TAGS_DEFINITIONS_JSON = "chat_tags_definitions_json";
+    /** Per-account prefix storing conversation -> tag-id list mappings (device-local, excluded from backup). */
+    public static final String CHAT_TAGS_ASSIGNMENTS_PREFIX = "chat_tags_assign:";
     /** Hide QR Wallet row in Personal tab (TabMeView); default off. */
     public static final String HIDE_ME_QR_WALLET = "hide_me_qr_wallet";
     /** Hide zCloud row in Personal tab (TabMeView); default off. */
@@ -169,8 +188,6 @@ public final class ZaxorPrefs {
     public static final String HIDE_ME_BUSINESS_TOOLS = "hide_me_business_tools";
     /** Suppress Zalo's native in-app update reminders and red warning dots; default on. */
     public static final String HIDE_ZALO_UPDATE_PROMPTS = "hide_zalo_update_prompts";
-    /** Strip FLAG_SECURE globally across Zalo windows, media viewers, and chat heads; default on. */
-    public static final String BYPASS_GLOBAL_FLAG_SECURE = "bypass_global_flag_secure";
     /** Show native confirmation dialog before placing outgoing voice/video/group calls; default on. */
     public static final String CONFIRM_BEFORE_CALL = "confirm_before_call";
     /** Strip tracking parameters (utm_*, fbclid, gclid, zarsrc...) from opened links; default on. */
@@ -269,8 +286,6 @@ public final class ZaxorPrefs {
     public static final String ENHANCE_VIDEO_CALLS = "enhance_video_calls";
     /** Unlock hiding My Cloud chat behind PIN and extra OA/stranger pinning gates (opt-in); default off. */
     public static final String UNLOCK_MY_CLOUD_PINNING = "unlock_my_cloud_pinning";
-    /** Prevent self-destructing (TTL) messages from expiring locally by returning 0 TTL (opt-in); default off. */
-    public static final String KEEP_DISAPPEARING_MESSAGES = "keep_disappearing_messages";
     /** Unlock End-to-End Encryption entry points for groups and stranger conversations (opt-in); default off. */
     public static final String ENABLE_E2EE_EVERYWHERE = "enable_e2ee_everywhere";
     /** Allow sharing hidden/event sticker packs by bypassing the is_hidden share gate (opt-in); default off. */
@@ -342,8 +357,16 @@ public final class ZaxorPrefs {
     public static final String INSTANT_DELETE_FOR_ME = "instant_delete_for_me";
     /** Play Thanos dust particle disintegration effect when deleting chat messages; opt-in default off. */
     public static final String THANOS_DELETE_EFFECT = "thanos_delete_effect";
-    /** Apply Liquid Glass lens to Chat header/composer & Global Search screens; opt-in default off. */
+    /** Apply Liquid Glass lens to Chat header/composer & Global Search screens; default on when Liquid Glass is enabled. */
     public static final String CHAT_SCREEN_GLASS = "chat_screen_glass";
+    /** Elastic touch-stretch capsule on the Liquid Glass navigation dock (icons stay sharp); default on. */
+    public static final String LIQUID_GLASS_DOCK_STRETCH = "liquid_glass_dock_stretch";
+    /** Translucent frosted-glass message bubbles over custom chat wallpapers; opt-in default off. */
+    public static final String CHAT_BUBBLE_GLASS = "chat_bubble_glass";
+    /** Transparent edge-to-edge status bar synced to Light/Dark icons when Liquid Glass is active; default on. */
+    public static final String LIQUID_GLASS_STATUS_BAR = "liquid_glass_status_bar";
+    /** Offline Vietnamese Lunar Calendar display & modal toggle; default on in Vietnamese locale. */
+    public static final String VIETNAMESE_LUNAR_CALENDAR = "vietnamese_lunar_calendar";
     /** Soft blur preset ("Blur nhẹ") for Liquid Glass bars; opt-in default off. */
     public static final String LIQUID_GLASS_SOFT_BLUR = "liquid_glass_soft_blur";
     /** Pulsing radial glow halo behind unread tab badges in Liquid Glass dock; opt-in default off. */
@@ -434,6 +457,24 @@ public final class ZaxorPrefs {
     public static final String WAVE_V_HIGH_CONTRAST_TIMESTAMPS = "wave_v_high_contrast_timestamps";
     /** Wave V: Clamp floating Mini Chat coordinates inside display bounds after rotation; default on. */
     public static final String WAVE_V_MINICHAT_BOUNDS_GUARD = "wave_v_minichat_bounds_guard";
+    /** Phishing & Punycode link guard master toggle; default on. */
+    public static final String PHISHING_LINK_GUARD = "phishing_link_guard";
+    /** Child of {@link #PHISHING_LINK_GUARD}: resolve shortened URLs via SSRF-hardened HEAD-only check; default on. */
+    public static final String PHISHING_UNSHORTEN_PREVIEW = "phishing_unshorten_preview";
+    /** Offline chat entity extractor (Bank STK, Phone, Links, Tracking) in Chat Info & Conversation menu; default on. */
+    public static final String CHAT_ENTITY_EXTRACTOR = "chat_entity_extractor";
+    /** On-device Image OCR & VietQR decoder in message menu & full-screen viewer; default on. */
+    public static final String IMAGE_OCR_ENABLED = "image_ocr_enabled";
+    /** Child of {@link #IMAGE_OCR_ENABLED}: show quick OCR pill inside full-screen image viewer; default on. */
+    public static final String IMAGE_OCR_VIEWER_BUTTON = "image_ocr_viewer_button";
+    /** Per-app OLED night dimmer & warm amber blue-light filter (opt-in); default off. */
+    public static final String OLED_DIMMER_ENABLED = "oled_dimmer_enabled";
+    /** OLED dimmer black-veil opacity percentage (0-75); default 35. */
+    public static final String OLED_DIMMER_INTENSITY = "oled_dimmer_intensity";
+    /** OLED dimmer warm amber blue-light filter percentage (0-60); default 20. */
+    public static final String OLED_DIMMER_WARMTH = "oled_dimmer_warmth";
+    /** Optional auto-night schedule (22:00-06:00) for OLED night dimmer; default off. */
+    public static final String OLED_DIMMER_AUTO_NIGHT = "oled_dimmer_auto_night";
     /** Global Master Pause: temporarily pauses non-security Zalo X0R tweaks (Biometric Lock stays immune). */
     public static final String MASTER_PAUSE = "zaxor_master_pause";
     /** In-app UI language override for Zalo X0R: "" (Auto), "vi" (Tiếng Việt), "tr" (Türkçe), or "en" (English). */
@@ -472,6 +513,18 @@ public final class ZaxorPrefs {
         } catch (Throwable ignored) { }
         try {
             app.zaxor.extension.zalo.messages.CleanChatList.invalidateCache();
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.ui.OledNightDimmer.refreshAll();
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.messages.ChatTags.invalidateCache();
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.navigation.ChatScreenGlass.refreshAll(context);
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.messages.InboxFilter.refreshGlassTheme(context);
         } catch (Throwable ignored) { }
     }
 

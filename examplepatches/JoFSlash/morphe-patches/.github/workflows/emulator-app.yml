@@ -206,8 +206,14 @@ jobs:
           channel: ${{ matrix.channel }}
 
       - name: Patch, install and start
+        id: check
         if: steps.token.outputs.skip != 'true'
+        # A failure is decided in the last step, so the check can run once more on a new emulator.
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          EMULATOR_LOST: ${{ runner.temp }}/emulator-lost.txt
+          EMULATOR_STARTED: ${{ runner.temp }}/emulator-started
         with:
           api-level: ${{ matrix.api }}
           channel: ${{ matrix.channel }}
@@ -220,6 +226,37 @@ jobs:
           # Waits until Android has started, runs the app's check commands, and runs one again when
           # the emulator (not the app) fails.
           script: python3 .github/scripts/emulator_run.py "$APP"
+
+      # emulator_run.py writes emulator-lost.txt when the emulator failed twice (it went away), not the
+      # patches or the app, and emulator-started when it runs at all (no file: the emulator never
+      # started). Either way the check runs once more on a new emulator.
+      - name: Look at why the check failed
+        id: lost
+        if: steps.check.outcome == 'failure'
+        run: |
+          if [ -f "$RUNNER_TEMP/emulator-lost.txt" ] || [ ! -f "$RUNNER_TEMP/emulator-started" ]; then
+            echo "::warning::The emulator failed, not the app: trying once more on a new emulator."
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Patch, install and start on a new emulator
+        id: again
+        if: steps.lost.outputs.retry == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          channel: ${{ matrix.channel }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
+          script: python3 .github/scripts/emulator_run.py "$APP"
+
+      - name: Fail when the check failed
+        if: steps.check.outcome == 'failure' && steps.lost.outputs.retry != 'true'
+        run: |
+          echo "::error::The patched app failed the check; see \"Patch, install and start\"."
+          exit 1
 
   # Remembers that this app passed with exactly this code, so the release and the next test runs
   # skip it until its code changes (see .github/scripts/tested.py).

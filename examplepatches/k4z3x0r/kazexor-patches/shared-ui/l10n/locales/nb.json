@@ -190,5 +190,17 @@
   "support_safe_recovery": "Sikker gjenopprettingsmodus",
   "support_safe_recovery_desc": "Sett valgfrie patcher på pause og gjenopprett trygge standarder",
   "support_troubleshooting": "Feilsøkingsveiledning",
-  "support_troubleshooting_desc": "Sjekkliste for oppstart, kloning, temaer og uten root"
+  "support_troubleshooting_desc": "Sjekkliste for oppstart, kloning, temaer og uten root",
+  "banner_style_title": "Patch Banner Presentasjon",
+  "banner_style_glass": "Aurora glass",
+  "banner_style_compact": "Kompakt pille",
+  "banner_style_minimal": "Minimal linje",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Myk animert ambient glød bak Patch Settings-heltebanneret",
+  "lang_quick_switch": "Primærspråk (1-trykk)",
+  "lang_browse_all": "Bla gjennom alle språk",
+  "lang_browse_all_desc": "%1$d distinkte språk • %2$d regionale varianter • 100 % offline",
+  "lang_collapse_all": "Skjul hele språklisten",
+  "lang_recommended": "Anbefalt",
+  "lang_offline_badge": "100 % offline"
 }

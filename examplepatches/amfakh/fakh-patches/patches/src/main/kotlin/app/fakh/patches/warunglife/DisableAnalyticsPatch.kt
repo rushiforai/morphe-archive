@@ -24,6 +24,7 @@ import org.w3c.dom.Element
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 
 private const val SUPABASE_RPC_URL = "https://vfeihrxdwynivqcksxwl.supabase.co/rest/v1/rpc/"
 private const val SUPABASE_HMAC_SECRET = "286783789c42ce2d58436f6a42b7ea87f3eaa6ace75a188f"
@@ -39,6 +40,13 @@ private const val SKIPPABLE_MAGIC = 0x184D2A50
  */
 private fun clearScriptStrings(file: File, vararg targets: String) {
     val script = file.readBytes()
+    // libzstd packs a script tighter than aircompressor, so a script that does not fit again after the edit ships
+    // pre-edited, named by the hash of the stock file.
+    val digest = MessageDigest.getInstance("SHA-256").digest(script).take(6).joinToString("") { "%02x".format(it) }
+    object {}.javaClass.getResourceAsStream("/warunglife/${file.nameWithoutExtension}-$digest.gdc")?.use {
+        file.writeBytes(it.readBytes())
+        return
+    }
     val header = ByteBuffer.wrap(script).order(ByteOrder.LITTLE_ENDIAN)
     if (script.size < 21 || String(script, 0, 4, Charsets.US_ASCII) != "GDSC" || header.getInt(4) != 101 || header.getInt(8) == 0) {
         throw PatchException("Warung Life: ${file.name} is not a compressed version 101 GDScript.")

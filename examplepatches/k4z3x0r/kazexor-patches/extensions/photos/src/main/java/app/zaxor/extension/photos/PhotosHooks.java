@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java
 // Java / Android API 26+ / Runtime-toggleable bytecode hook entrypoints & live telemetry counters for Photos X0R
 
@@ -406,107 +414,6 @@ public final class PhotosHooks {
 
     public static String filterPhenotypeString(String flagName, String original) {
         return PhotosPhenotypeManager.resolveStringFlag(flagName, original);
-    }
-
-    // ---- Spoof Features (Pixel XL / Pixel 5 / Pixel 9 Pro XL / Auto) ----
-
-    public static String resolveEffectiveSpoofProfile() {
-        String profile = PhotosSettings.getSpoofProfile();
-        if ("auto".equals(profile)) {
-            return "pixel_xl";
-        }
-        return profile;
-    }
-
-    public static String spoofBuildManufacturer(String original) { return spoofBuildField("MANUFACTURER", original); }
-    public static String spoofBuildBrand(String original) { return spoofBuildField("BRAND", original); }
-    public static String spoofBuildModel(String original) { return spoofBuildField("MODEL", original); }
-    public static String spoofBuildDevice(String original) { return spoofBuildField("DEVICE", original); }
-    public static String spoofBuildProduct(String original) { return spoofBuildField("PRODUCT", original); }
-    public static String spoofBuildFingerprint(String original) { return spoofBuildField("FINGERPRINT", original); }
-
-    public static String spoofBuildField(String fieldName, String original) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SPOOF_FEATURES) || fieldName == null) {
-            return original;
-        }
-        String profile = resolveEffectiveSpoofProfile();
-        recordHit("spoof_build_" + profile);
-        if ("MANUFACTURER".equals(fieldName) || "BRAND".equals(fieldName)) {
-            return "Google";
-        }
-        if ("pixel_5".equals(profile)) {
-            switch (fieldName) {
-                case "MODEL": return "Pixel 5";
-                case "DEVICE":
-                case "PRODUCT": return "redfin";
-                case "FINGERPRINT": return "google/redfin/redfin:14/UP1A.231105.001/10817346:user/release-keys";
-                default: return original;
-            }
-        } else if ("pixel_9_pro_xl".equals(profile)) {
-            switch (fieldName) {
-                case "MODEL": return "Pixel 9 Pro XL";
-                case "DEVICE":
-                case "PRODUCT": return "komodo";
-                case "FINGERPRINT": return "google/komodo/komodo:15/AP3A.241005.015/12366759:user/release-keys";
-                default: return original;
-            }
-        } else {
-            switch (fieldName) {
-                case "MODEL": return "Pixel XL";
-                case "DEVICE":
-                case "PRODUCT": return "marlin";
-                case "FINGERPRINT": return "google/marlin/marlin:10/QP1A.191005.007.A3/5972272:user/release-keys";
-                default: return original;
-            }
-        }
-    }
-
-    public static Boolean checkSpoofedSystemFeature(String featureName) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SPOOF_FEATURES) || featureName == null) {
-            return null;
-        }
-        String profile = resolveEffectiveSpoofProfile();
-        if ("com.google.android.feature.PIXEL_EXPERIENCE".equals(featureName)) {
-            recordHit("spoof_feature_hit");
-            return Boolean.TRUE;
-        }
-        if ("pixel_xl".equals(profile)) {
-            if ("com.google.android.apps.photos.NEXUS_PRELOAD".equals(featureName)
-                    || "com.google.android.apps.photos.PIXEL_2016_PRELOAD".equals(featureName)) {
-                recordHit("spoof_feature_hit");
-                return Boolean.TRUE;
-            }
-        } else if ("pixel_5".equals(profile)) {
-            if ("com.google.android.apps.photos.PIXEL_2020_MIDYEAR_EXPERIENCE".equals(featureName)
-                    || "com.google.android.apps.photos.PIXEL_2020_EXPERIENCE".equals(featureName)) {
-                recordHit("spoof_feature_hit");
-                return Boolean.TRUE;
-            }
-            if (featureName.startsWith("com.google.android.apps.photos.PIXEL_2021")
-                    || featureName.startsWith("com.google.android.apps.photos.PIXEL_2022")
-                    || featureName.startsWith("com.google.android.apps.photos.PIXEL_2023")
-                    || featureName.startsWith("com.google.android.apps.photos.PIXEL_2024")) {
-                return Boolean.FALSE;
-            }
-        } else if ("pixel_9_pro_xl".equals(profile)) {
-            if ("com.google.android.apps.photos.PIXEL_2024_EXPERIENCE".equals(featureName)) {
-                recordHit("spoof_feature_hit");
-                return Boolean.TRUE;
-            }
-        }
-        return null;
-    }
-
-    public static boolean filterHasSystemFeature(PackageManager pm, String featureName) {
-        Boolean override = checkSpoofedSystemFeature(featureName);
-        if (override != null) return override;
-        return pm != null && featureName != null && pm.hasSystemFeature(featureName);
-    }
-
-    public static boolean filterHasSystemFeature(PackageManager pm, String featureName, int version) {
-        Boolean override = checkSpoofedSystemFeature(featureName);
-        if (override != null) return override;
-        return pm != null && featureName != null && pm.hasSystemFeature(featureName, version);
     }
 
     public static boolean shouldFixSelectedAccount() {

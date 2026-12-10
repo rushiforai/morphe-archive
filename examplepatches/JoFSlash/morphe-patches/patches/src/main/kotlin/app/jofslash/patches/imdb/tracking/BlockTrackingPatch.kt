@@ -1,10 +1,10 @@
 package app.jofslash.patches.imdb.tracking
 
 import app.jofslash.patches.imdb.shared.Constants.COMPATIBILITY_IMDB
-import app.jofslash.patches.imdb.shared.methodOf
-import app.jofslash.patches.imdb.shared.returnBoolean
-import app.jofslash.patches.imdb.shared.returnEarly
-import app.jofslash.patches.imdb.shared.returnUnit
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnBoolean
+import app.jofslash.patches.shared.returnEarly
+import app.jofslash.patches.shared.returnUnit
 import app.morphe.patcher.patch.bytecodePatch
 
 // comScore audience measurement: notifyStart() builds the PublisherConfiguration and calls

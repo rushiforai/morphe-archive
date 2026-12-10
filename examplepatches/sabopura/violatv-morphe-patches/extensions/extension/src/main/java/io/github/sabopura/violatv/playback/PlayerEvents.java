@@ -32,6 +32,10 @@ public final class PlayerEvents {
             if (applied(Features.ADS_COVER)) StreamAds.loading(player);
             if (applied(Features.PLAYBACK_NORMAL_LATENCY)) NormalLatency.loading(player);
             if (applied(Features.PLAYBACK_KEEP_LATENCY)) KeepLatency.loading(player);
+            if (applied(Features.PLAYBACK_AUDIO_ONLY)) AudioOnly.loading(player);
+            if (applied(Features.PLAYBACK_KEEP_PLACE)) KeepPlace.loading(player);
+            if (applied(Features.PLAYBACK_CHANNEL_MEMORY)) ChannelMemory.loading(player);
+            if (applied(Features.PLAYBACK_WEAK_NETWORK)) WeakNetwork.loading(player);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }

@@ -27,7 +27,7 @@ scores every app; the other apps only analyse and plan (rules 4 and 5).
    the key file and the reports stay in the bench folder, outside the repos.
 
 2. **[all] The songs:** every track of `spotify-analysis.json` with `beats`, joined by `uri` to the
-   four exports (`research/spotify-mixes/*.json`), which give its `youtubeVideoId`, title and
+   four exports (`research/spotify-mixes/sources/*.json`), which give its `youtubeVideoId`, title and
    `durationMs`. A track with no YouTube id is left out and counted.
 
 3. **[all] Lining up (the PC does it once, every app reads it).** A YouTube copy can start earlier or

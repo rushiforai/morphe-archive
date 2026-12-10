@@ -190,5 +190,17 @@
   "support_safe_recovery": "सुरक्षित रिकवरी मोड",
   "support_safe_recovery_desc": "वैकल्पिक पैच रोकें और सुरक्षित डिफ़ॉल्ट बहाल करें",
   "support_troubleshooting": "समस्या निवारण मार्गदर्शिका",
-  "support_troubleshooting_desc": "स्टार्टअप, क्लोन, थीम और नॉन-रूट जाँच सूची"
+  "support_troubleshooting_desc": "स्टार्टअप, क्लोन, थीम और नॉन-रूट जाँच सूची",
+  "banner_style_title": "पैच बैनर प्रस्तुति",
+  "banner_style_glass": "अरोरा ग्लास",
+  "banner_style_compact": "कॉम्पैक्ट गोली",
+  "banner_style_minimal": "न्यूनतम रेखा",
+  "banner_glow_title": "पैच बैनर अरोड़ा चमक",
+  "banner_glow_desc": "पैच सेटिंग्स हीरो बैनर के पीछे नरम एनिमेटेड परिवेश चमक",
+  "lang_quick_switch": "प्राथमिक भाषाएँ (1-टैप)",
+  "lang_browse_all": "सभी भाषाएँ ब्राउज़ करें",
+  "lang_browse_all_desc": "%1$d विशिष्ट भाषाएँ • %2$d क्षेत्रीय संस्करण • 100% ऑफ़लाइन",
+  "lang_collapse_all": "पूर्ण भाषा सूची छिपाएँ",
+  "lang_recommended": "अनुशंसित",
+  "lang_offline_badge": "100% ऑफ़लाइन"
 }

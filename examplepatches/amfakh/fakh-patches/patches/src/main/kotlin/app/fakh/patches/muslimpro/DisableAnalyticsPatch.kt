@@ -9,6 +9,8 @@ import app.fakh.patches.muslimpro.shared.Constants.COMPATIBILITY_MUSLIMPRO
 import app.fakh.patches.muslimpro.shared.duplicateApplicationNamePatch
 import app.fakh.patches.shared.facebookAppEventsPatch
 import app.fakh.patches.shared.firebase.firebaseManifestPatch
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
@@ -31,6 +33,18 @@ private val facebookManifestPatch = patch {
     }
 }
 
+/** Purchasely's one event transport (the paywall SDK keeps its names): the periodic flush and every immediate send go through it, and it returns whether anything was uploaded. */
+private object PurchaselySendEventsFingerprint : Fingerprint(
+    definingClass = "Lio/purchasely/managers/PLYEventManager;",
+    name = "sendEventsBatch\$core",
+)
+
+/** The app's startup initializer of the Alipay+ marketing SDK behind the Rewards card, which logs in and fetches config at launch. */
+private object AliPayInitializerFingerprint : Fingerprint(
+    definingClass = "Lcom/bitsmedia/android/muslimpro/application/AliPayInitializer;",
+    name = "create",
+)
+
 @Suppress("unused")
 val disableAnalyticsPatch = patch(
     name = "Disable analytics",
@@ -40,4 +54,21 @@ val disableAnalyticsPatch = patch(
     compatibleWith(COMPATIBILITY_MUSLIMPRO)
     category("Privacy")
     dependsOn(duplicateApplicationNamePatch, firebaseManifestPatch(), facebookManifestPatch, facebookAppEventsPatch)
+
+    execute {
+        PurchaselySendEventsFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                return-object v0
+            """,
+        )
+        AliPayInitializerFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                return-object v0
+            """,
+        )
+    }
 }

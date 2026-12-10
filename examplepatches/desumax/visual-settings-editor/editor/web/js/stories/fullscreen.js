@@ -231,7 +231,7 @@ function diffFlash(box) {
 // A small part the story brings in later by fading it up from nothing (a voice line, a label) flashes as
 // it appears, like a part added later; messages and taps are left out.
 function revealFlash(e) {
-  const d = e.closest(".dev"); if (!d || e.closest(".toastin") || e.matches(".tap7, .rip7, [class*='tap'], [class*='finger'], [class*='ripple']")) return;
+  const d = e.closest(".dev"); if (!d || e.closest(".toastin") || e.matches("[class*='tap'], [class*='finger'], [class*='ripple']")) return;
   const dr = d.getBoundingClientRect();
   if (!smallPart(e, d, dr.width * dr.height)) return;
   flash7(e);

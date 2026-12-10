@@ -75,7 +75,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerCustomInstructionsPatch = bytecodePatch(
     name = "Rambler Custom Instructions",
-    description = "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides.",
+    description = "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides. Includes an opt-in native Indic script preference for online and on-device dictation.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

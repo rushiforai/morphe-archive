@@ -2073,6 +2073,9 @@
       "target_family_ids": [
         "accesspoint.1803",
         "editingaccesspoints",
+        "gesture.dispatch",
+        "pointer.lifecycle",
+        "softkey.bind",
         "toprowswipe"
       ],
       "migration_scope": "version-sensitive",
@@ -2080,11 +2083,78 @@
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/editingaccesspoints/GboardEditingAccessPointsTargets.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/toprowswipe/GboardTopRowPanelLifecyclePatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/toprowswipe/GboardTopRowSwipeFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/toprowswipe/GboardTopRowSwipeGesturePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/toprowswipe/GboardTopRowSwipePointerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/toprowswipe/GboardTopRowSwipeSoftKeyPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardGestureFamilyComposer.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardPointerOwnerTransformation.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardSoftKeyFamilyComposer.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/accesspoint/GboardAccessPointContributionsPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/accesspoint/GboardAccessPointContributionsTargets.kt"
       ],
       "contributions": [
+        {
+          "contribution_id": "swipeable_custom_top_row.soft_key_before",
+          "anchor_family_id": "soft_key_bind",
+          "phase": "before_stock",
+          "order": 200,
+          "required_bindings": [
+            "soft_key_bind",
+            "soft_key_metadata_type"
+          ],
+          "runtime_calls": [
+            "TOP_ROW_SWIPE_RUNTIME_PATCH_INCOMING_SOFT_KEY_METADATA"
+          ]
+        },
+        {
+          "contribution_id": "swipeable_custom_top_row.soft_key_after",
+          "anchor_family_id": "soft_key_bind",
+          "phase": "after_stock",
+          "order": 200,
+          "required_bindings": [
+            "soft_key_bind"
+          ],
+          "runtime_calls": [
+            "TOP_ROW_SWIPE_RUNTIME_AFTER_SOFT_KEY_BOUND"
+          ]
+        },
+        {
+          "contribution_id": "swipeable_custom_top_row.pointer",
+          "anchor_family_id": "pointer_lifecycle",
+          "phase": "before_stock",
+          "order": 300,
+          "required_bindings": [
+            "pointer_owner",
+            "pointer_cancel",
+            "pointer_reset",
+            "pointer_owner_type",
+            "pointer_finish",
+            "pointer_pre_reset",
+            "soft_key_view_type"
+          ],
+          "runtime_calls": [
+            "TOP_ROW_SWIPE_RUNTIME_MAYBE_ARM_AND_RESOLVE_TOP_ROW_OWNER",
+            "TOP_ROW_SWIPE_RUNTIME_FINISH_SWIPE_SESSION",
+            "TOP_ROW_SWIPE_RUNTIME_CLEAR_SWIPE_SESSION"
+          ]
+        },
+        {
+          "contribution_id": "swipeable_custom_top_row.gesture",
+          "anchor_family_id": "gesture_dispatch",
+          "phase": "before_stock",
+          "order": 100,
+          "required_bindings": [
+            "gesture_dispatch",
+            "gesture_dispatcher_type",
+            "gesture_stock_delegate_field",
+            "gesture_stock_dispatch"
+          ],
+          "runtime_calls": [
+            "TOP_ROW_SWIPE_RUNTIME_MAYBE_CONSUME_TOP_ROW_SWIPE",
+            "TOP_ROW_SWIPE_RUNTIME_MAYBE_CONSUME_QUICK_JS_TOP_ROW_PRESS"
+          ]
+        },
         {
           "contribution_id": "swipeable_custom_top_row.runtime",
           "anchor_family_id": "dedicated_bytecode",

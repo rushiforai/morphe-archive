@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesDialog.java
 // Java / Android API 26+ / Data-driven Locket-native bottom-sheet Settings GUI
 
@@ -131,7 +139,6 @@ final class LocketPatchesDialog extends Dialog {
     private TextView headerPausedPill;
     private TextView logModeChip;
     private TextView rcExplorerSubtitle;
-    private TextView clearUnsentSubtitle;
     private TextView friendMuteSubtitle;
     private TextView bulkSaveSubtitle;
     private TextView chatExportSubtitle;
@@ -550,9 +557,6 @@ final class LocketPatchesDialog extends Dialog {
                                                         chipRef[0].setText(LocketPatchesSettings.formatOptionValue(option));
                                                     }
                                                     createdGroup.refreshSummary(LocketPatchesSettings.formatFeatureOptionsSummary(currentFeature));
-                                                    if (currentFeature == LocketPatchFeature.ANTI_UNSEND && clearUnsentSubtitle != null) {
-                                                        clearUnsentSubtitle.setText(buildClearUnsentSubtitle());
-                                                    }
                                                     if (restartHook != null) {
                                                         restartHook.run();
                                                     }
@@ -635,25 +639,6 @@ final class LocketPatchesDialog extends Dialog {
                             LocketI18n.sectionHeader(section) + " " + featTitle + " studio the chu thich tu tao custom caption card gradient emoji overlay",
                             "",
                             this::isCustomCaptionsLauncherActive
-                    );
-                }
-                if (feature == LocketPatchFeature.ANTI_UNSEND) {
-                    clearUnsentSubtitle = ui.addActionRow(
-                            card,
-                            "ic_delete",
-                            LocketTheme.COLOR_WHITE,
-                            LocketTheme.COLOR_WHITE_08,
-                            LocketI18n.tr("Xóa tin nhắn thu hồi đã lưu", "Clear saved unsent messages"),
-                            buildClearUnsentSubtitle(),
-                            LocketTheme.COLOR_WHITE,
-                            this::confirmClearSavedUnsent
-                    );
-                    View clearUnsentRow = (View) clearUnsentSubtitle.getParent().getParent();
-                    registerSearchEntry(
-                            clearUnsentRow,
-                            null,
-                            LocketI18n.sectionHeader(section) + " " + featTitle + " xoa tin nhan thu hoi clear saved unsent messages erase disk vault",
-                            ""
                     );
                 }
                 if (feature == friendMuteAnchor) {
@@ -2573,83 +2558,6 @@ final class LocketPatchesDialog extends Dialog {
                 || feature == LocketPatchFeature.APP_CHAT_LOCK
                 || LocketPatchesSettings.isEnabled(feature)));
         group.setActive(active);
-    }
-
-    private String buildClearUnsentSubtitle() {
-        LocketUnsentStore.Stats stats = LocketUnsentStore.getStats();
-        if (stats.unsentCount == 0 && stats.cachedCount == 0) {
-            return LocketI18n.tr(
-                    "Chưa có tin nhắn thu hồi 1-1 nào được lưu trên máy",
-                    "No saved 1-on-1 unsent messages on disk"
-            );
-        }
-        String sizeStr;
-        if (stats.fileBytes < 1024L) {
-            sizeStr = stats.fileBytes + " B";
-        } else {
-            sizeStr = String.format(java.util.Locale.US, "%.1f KB", stats.fileBytes / 1024.0);
-        }
-        if (LocketI18n.isVietnamese()) {
-            StringBuilder sb = new StringBuilder();
-            sb.append(stats.unsentCount).append(" tin thu hồi");
-            if (stats.convCount > 0) {
-                sb.append(" trong ").append(stats.convCount).append(" cuộc trò chuyện");
-            }
-            if (stats.cachedCount > 0) {
-                sb.append(" · ").append(stats.cachedCount).append(" bộ đệm");
-            }
-            sb.append(" (").append(sizeStr).append(") — chạm để xóa");
-            return sb.toString();
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(stats.unsentCount).append(" unsent");
-        if (stats.convCount > 0) {
-            sb.append(" across ").append(stats.convCount)
-                    .append(stats.convCount == 1 ? " chat" : " chats");
-        }
-        if (stats.cachedCount > 0) {
-            sb.append(" · ").append(stats.cachedCount).append(" cached");
-        }
-        sb.append(" (").append(sizeStr).append(") — tap to erase");
-        return sb.toString();
-    }
-
-    private void confirmClearSavedUnsent() {
-        LocketUnsentStore.Stats stats = LocketUnsentStore.getStats();
-        if (stats.unsentCount == 0 && stats.cachedCount == 0) {
-            Toast.makeText(
-                    hostActivity,
-                    LocketI18n.tr("Không có tin nhắn thu hồi nào để xóa", "No saved unsent messages to clear"),
-                    Toast.LENGTH_SHORT
-            ).show();
-            return;
-        }
-        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(LocketI18n.tr("Xóa tin nhắn thu hồi đã lưu?", "Clear saved unsent messages?"))
-                .setMessage(LocketI18n.tr(
-                        "Thao tác này sẽ xóa toàn bộ tin nhắn thu hồi 1-1 và kho lưu tạm trên máy. Lịch sử nhóm không bị ảnh hưởng.",
-                        "This erases all locally saved 1-on-1 DM unsent messages and vault cache from disk. Group chat history is unaffected."
-                ))
-                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
-                .setPositiveButton(LocketI18n.tr("Xóa", "Clear"), (d, which) -> LocketAppLock.authenticateAction(
-                        hostActivity,
-                        LocketI18n.tr("Xác thực để xóa kho tin thu hồi", "Authenticate to clear unsent vault"),
-                        LocketI18n.tr("Xác nhận chủ thiết bị trước khi xóa vĩnh viễn", "Confirm identity before permanent deletion"),
-                        () -> {
-                            LocketUnsentStore.clearAll();
-                            if (clearUnsentSubtitle != null) {
-                                clearUnsentSubtitle.setText(buildClearUnsentSubtitle());
-                            }
-                            showRestartBanner();
-                            Toast.makeText(
-                                    hostActivity,
-                                    LocketI18n.tr("Đã xóa tin nhắn thu hồi đã lưu", "Cleared saved unsent messages"),
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        },
-                        null
-                ))
-                .show();
     }
 
     private String buildCustomCaptionsSubtitle() {

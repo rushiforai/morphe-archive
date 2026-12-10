@@ -97,6 +97,17 @@ public final class Rhythm {
         }
     }
 
+    /** The usual length in minutes, from the streams before the one on now; -1 with fewer than FEWEST. */
+    public int usualMinutes() {
+        List<Integer> finished = new ArrayList<>();
+        for (int i = 0; i < starts.length; i++) {
+            if (live == 0 || starts[i] < live - SAME_STREAM_MILLIS) finished.add(lengths[i] / 60);
+        }
+        if (finished.size() < FEWEST) return -1;
+        finished.sort(null);
+        return finished.get(finished.size() / 2);
+    }
+
     /**
      * The usual start on [day]'s day of the week, in [day]'s time zone: {minute of the day, how many starts it is
      * from}, or null when that weekday has no usual time.
@@ -136,6 +147,35 @@ public final class Rhythm {
             first.add(starts[i]);
         }
         return first;
+    }
+
+    /**
+     * What goes after Twitch's time live while the stream is live at [now]: how long the channel usually streams, or
+     * that this one runs longer than usual; null without a usual length. [narrow] says it in fewer letters
+     * ("· ~4.5h", "・ 長め"), for a screen where the long one would reach the buttons on the right.
+     */
+    public String after(long now, boolean japanese, boolean narrow) {
+        int usual = usualMinutes();
+        if (usual < 0) return null;
+        int on = (int) Math.max(0, (now - live) / 60_000);
+        if (on > usual + 15) {
+            if (narrow) return japanese ? " ・ 長め" : " · longer";
+            return japanese ? " ・ いつもより長め" : " · longer than usual";
+        }
+        if (narrow) return (japanese ? " ・ いつも " : " · ~") + shortSpan(roughly(usual), japanese);
+        return (japanese ? " ・ いつもは " : " · usually ") + span(roughly(usual), japanese);
+    }
+
+    /** [minutes], a multiple of half an hour, in few letters: "4.5h" or "4.5 時間", "3h", "30m". */
+    static String shortSpan(int minutes, boolean japanese) {
+        if (minutes < 60) return minutes + (japanese ? " 分" : "m");
+        String hours = minutes % 60 == 0 ? String.valueOf(minutes / 60) : minutes / 60 + ".5";
+        return hours + (japanese ? " 時間" : "h");
+    }
+
+    /** [minutes] to the nearest half hour, half an hour at least. */
+    static int roughly(int minutes) {
+        return Math.max(30, Math.round(minutes / 30f) * 30);
     }
 
     /** "2 時間 10 分" or "2h 10m"; "45 分" or "45m" under an hour; "3 時間" or "3h" on the hour. */

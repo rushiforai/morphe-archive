@@ -14,9 +14,9 @@ Uninstall the Play Store version of Waze first. The patched build is signed with
 For Android Auto visibility, install with Morphe Manager's **Install as Play Store** option (or
 KingInstaller as a fallback).
 
-> **Channels.** The last stable bundle is `0.30.74.1` - that is what everyone gets by default. The
-> build documented below, `0.30.75-dev.28`, is a **pre-release** on the `dev` branch: it shows up in
-> Morphe Manager once *Pre-release patches* is on.
+> **Channels.** `0.30.75` is the current stable bundle - that is what everyone gets by default.
+> Pre-release builds cut from the `dev` branch appear in Morphe Manager only when *Pre-release patches*
+> is on.
 
 > GPLv3 · Not affiliated with Waze. Targets the Waze versions in the patch list below.
 > Thirty rows are **off by default** - *Allow high refresh rate*, *Disable Play Store updates*,
@@ -38,24 +38,24 @@ After a clean install 5.28 runs fine with the patches, and the settings panel is
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.75-dev.28](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.75-dev.28)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev` · pre-release&nbsp;&nbsp;•&nbsp;&nbsp;41 patches total
+> **[v0.30.76](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.76)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;41 patches total
 <details open>
 <summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;41 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.29.0.0 | 5.28.4.900 |
-| :---: | :---: |
+| 5.29.5.0 | 5.29.0.0 | 5.28.4.900 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | **Accept AARE as car host** | Lets AARE and other non-Google hosts show Waze's car screen. |  |
-| **Alert distances** | How early alerts sound, plus a speed-bump switch and per-alert distances. On 5.29 they can be changed inside Waze (Settings > Mod settings > Alert distances); the nearest alert gets the banner, except a priority type (police by default), so early alerts do not block each other, and the banner names the other alert; new reports arrive sooner (checked every 30 s instead of 2 min). The options here are the starting values. On 5.28 the options are applied as they are; Standard changes nothing. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Enforcement zones |
+| **Alert distances** | How early alerts sound, plus a speed-bump switch and per-alert distances. On 5.29 they can be changed inside Waze (Settings > Forsigh Patches > Alert distances); the nearest alert gets the banner, except a priority type (police by default), so early alerts do not block each other, and the banner names the other alert; new reports arrive sooner (checked every 30 s instead of 2 min). The options here are the starting values. On 5.28 the options are applied as they are; Standard changes nothing. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Enforcement zones |
 | **Allow high refresh rate** | Runs above 60 Hz, up to your screen's limit. | • Target refresh rate (Hz) |
 | **Any audio app as a Waze audio partner** | Lets you add any music app to Waze's audio player from inside Waze: an "Add app" tile in the player opens a list of the media apps on your phone. The app only needs a media browser service, like Android Auto. |  |
 | **Auto zoom** | Keeps your auto-zoom choice from being reset. | • Auto-zoom mode |
-| **Bigger alert pins** | Grows the alert pins on the map, phone and car screen alike. | • Pin size |
+| **Bigger alert pins** | Grows the alert pins on the map, phone and car screen alike, and the Speed cameras map icons with them. | • Pin size |
 | **Brief voice guidance** | Shorter spoken directions. |  |
 | **Cameras & hazards** | Shows every camera and road hazard, with switches for the extra kinds. | • Average-speed zones<br>• Camera chime below the limit<br>• The other camera types<br>• Crosswalk hazards |
 | **Car alerts as notifications** | Shows car alerts as notifications. |  |
@@ -64,8 +64,8 @@ After a clean install 5.28 runs fine with the patches, and the settings panel is
 | **Change Waze icon** | Reaper artwork, the stock ghost in any colour, or your own image (square PNG/JPG/WebP, 432x432 recommended, 192x192 minimum). | • Icon<br>• Ghost background<br>• Custom image |
 | **Disable Play Store updates** | Stops the Play Store updating Waze. |  |
 | **Enable police & enforcement alerts** | Turns police and enforcement alerts on. |  |
-| **Extra map info** | Compass always shown and toll price on routes. | • Always show compass<br>• Toll price on route |
-| **Forsigh Waze Settings** | Adds a Forsigh Waze Settings row under Waze's own settings list, with switches for the patch behaviours that can be changed without re-patching. |  |
+| **Extra map info** | Compass always shown on the phone map and toll price on routes. | • Always show compass<br>• Toll price on route |
+| **Forsigh Waze Settings** | Adds a Forsigh Patches entry to Waze's Settings, below Voice & sound, with switches for the patch behaviours that can be changed without re-patching. |  |
 | **Hide recent destinations** | Keeps the places you navigated to out of every recent list. Waze still stores them. |  |
 | **Instrument cluster support** | Shows the map and alerts on the car's cluster screen. | • Light-commercial-vehicle mode (LCV) |
 | **Keep Waze alive** | Stops Waze closing when you leave it. | • Where<br>• Minutes alive |
@@ -80,10 +80,10 @@ After a clean install 5.28 runs fine with the patches, and the settings panel is
 | **Remove telemetry** | Stops crash reports, usage analytics and performance data leaving the app. Traffic reporting and alerts keep working. |  |
 | **Rename app** | Stock name by default. Type your own to replace what the launcher shows. The package stays com.waze. | • App name |
 | **Resume drive prompt** | Stops Waze asking to resume the last trip. | • When Waze offers to resume the last trip |
-| **Show FPS counter** | Shows the frame-rate counter. |  |
+| **Show FPS counter** | Shows the map's frame rate, phone and Android Auto map, in a small box at the top middle of the phone screen. Switch in Settings > Forsigh Patches. |  |
 | **Skip sign-in** | Starts as a guest, straight to the map. |  |
 | **Smoother Android Auto map** | Smooths map movement on Android Auto. |  |
-| **Speed cameras** | Radarbot's fixed cameras, about a kilometre ahead, as a card on the phone and as an Android Auto alert: type, your speed against the limit, position precision and distance. Country databases are fetched at runtime and refreshed weekly; the switch and the units live in Forsigh Patches. |  |
+| **Speed cameras** | Radarbot's fixed cameras, about a kilometre ahead, as a card on the phone and as an Android Auto alert: type, your speed against the limit, position precision and distance. Cameras Waze does not show itself get a limit-sign icon on the map, phone and car alike. Country databases are fetched at runtime and refreshed weekly; the switch and the units live in Forsigh Patches. |  |
 | **Speed limits** | Sign always shown, limit-drop warnings, reporting and sign style. | • Sign always shown<br>• Limit-drop warnings<br>• Report the speed limit<br>• Sign style |
 | **Speedometer & limit sign** | Size of the speedometer and limit sign, and keeps them on screen. | • Always show speedometer<br>• Speedometer size<br>• Speed limit sign size |
 | **Theme** | Picks the map theme for day and night. | • Day theme<br>• Night theme |
@@ -110,9 +110,10 @@ After a clean install 5.28 runs fine with the patches, and the settings panel is
 - **Morphe YouTube Music as a Waze audio partner**: ported from [Loupric/morphe-waze-music-patch](https://github.com/Loupric/morphe-waze-music-patch) (GPLv3), extended here to force Waze's audio-extension switches, so the partner does not depend on Waze's server flags.
 - **Unlock driver moods** and the resource refresh: ported from [aaayd/waze-custom-patches](https://github.com/aaayd/waze-custom-patches) (GPLv3).
 - **Disable Play Store updates**: adapted from [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) (GPLv3).
-- **Alert distances sheet**, and the **Speed cameras** feed with its Android Auto card: built from
-  pull requests by [@Raitofod](https://github.com/Raitofod) ([#38](https://github.com/Forsigh/waze-patches/pull/38),
-  [#39](https://github.com/Forsigh/waze-patches/pull/39)), then ported onto the in-app panel in place of
+- **In-app settings panel, audio apps, alert distances, speed cameras and the map camera icons**:
+  pull requests by [@Raitofod](https://github.com/Raitofod) ([#30](https://github.com/Forsigh/waze-patches/pull/30),
+  [#38](https://github.com/Forsigh/waze-patches/pull/38), [#39](https://github.com/Forsigh/waze-patches/pull/39),
+  [#41](https://github.com/Forsigh/waze-patches/pull/41)), ported onto the in-app panel in place of
   their Mod settings page.
 - **Speed-limit sign style**, **Report speed limit**, the phone side of **Keep Waze alive**, and the extra keys in **Remove ads**, **Enable police & enforcement alerts** and **Alert distances**: ported from [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches) (GPLv3).
 

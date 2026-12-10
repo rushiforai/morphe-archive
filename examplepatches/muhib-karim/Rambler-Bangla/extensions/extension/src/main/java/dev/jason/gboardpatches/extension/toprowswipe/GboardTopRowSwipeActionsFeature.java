@@ -95,9 +95,17 @@ public final class GboardTopRowSwipeActionsFeature
                     GboardTopRowSwipeSettings.readGroups(preferences);
             List<GboardTopRowSwipeSettings.SlotText> allActions =
                     GboardTopRowSwipeSettings.readActions(preferences);
+            boolean swipeGestureEnabled =
+                    GboardTopRowSwipeSettings.readSwipeGestureEnabled(preferences);
+            String swipeGroupId =
+                    GboardTopRowSwipeSettings.readSwipeGroupId(preferences);
 
             GboardTopRowSwipeSettings.ActionGroup activeGroup = resolveActiveGroup(groups);
             selectedGroupId = activeGroup.id;
+            boolean allGroupsSwipe =
+                    GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(swipeGroupId);
+            boolean activeGroupIsSwipeGroup = swipeGestureEnabled
+                    && (allGroupsSwipe || activeGroup.id.equals(swipeGroupId));
 
             List<IndexedAction> groupActions = new ArrayList<IndexedAction>();
             for (int globalIndex = 0; globalIndex < allActions.size(); globalIndex++) {
@@ -149,10 +157,12 @@ public final class GboardTopRowSwipeActionsFeature
             } else {
                 for (int localIndex = 0; localIndex < groupActions.size(); localIndex++) {
                     IndexedAction entry = groupActions.get(localIndex);
+                    int topRowSlotIndex = allGroupsSwipe ? entry.globalIndex : localIndex;
                     String title = strings.actionRowTitle(
                             localIndex,
                             entry.slot.displayText,
-                            entry.globalIndex);
+                            topRowSlotIndex,
+                            activeGroupIsSwipeGroup);
                     actionRows.add(new GboardPatchesSettingsContract.CommandRow(
                             title,
                             strings.slotSummary(entry.slot),

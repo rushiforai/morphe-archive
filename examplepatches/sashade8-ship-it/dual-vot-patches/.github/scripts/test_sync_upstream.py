@@ -1400,7 +1400,32 @@ class SyncUpstreamTests(unittest.TestCase):
             )
             self.assertIn(spacing_count + "(source)", source)
             self.assertIn(spacing_count + "(controlsViewGroup)", source)
-            self.assertIn(spacing_index + "(source)", source)
+            fullscreen_offset = " + (HIDE_FULLSCREEN_BUTTON_ENABLED ? 0 : 1)"
+            if "MUTE_BUTTON_SLOT" in source or "updateMuteButtonPosition" in source:
+                self.assertIn("private static final int MUTE_BUTTON_SLOT = 1;", source)
+                self.assertRegex(
+                    source,
+                    r"int buttonNumber = getEnabledButtonIndex\(source\)"
+                    + re.escape(fullscreen_offset) + r";\s*(?://[^\n]*\n\s*)*"
+                    r"if \(muteButton != null && buttonNumber >= MUTE_BUTTON_SLOT\) \{\s*"
+                    r"buttonNumber\+\+;\s*\}\s*"
+                    r"final float xOffset = \(int\) \(source\.getX\(\) - "
+                    r"buttonNumber \* spacingPercentage \* source\.getWidth\(\)\);",
+                )
+                self.assertRegex(
+                    source,
+                    r"if \(muteButton != null\) \{\s*"
+                    r"updateMuteButtonPosition\(controlsViewGroup, muteButton, spacingPercentage\);",
+                )
+                self.assertIn(
+                    "getNumberOfEnabledButtons(source) > 0 && source.getWidth() > 0", source
+                )
+                self.assertIn(
+                    "source.getX() - MUTE_BUTTON_SLOT * spacingPercentage * source.getWidth()", source
+                )
+                self.assertIn("muteButton.setTranslationX(translationX);", source)
+            else:
+                self.assertIn(spacing_index + "(source)" + fullscreen_offset + ";", source)
             self.assertNotIn("getNumberOfEnabledButtons()", source)
             self.assertNotIn("getEnabledButtonIndex()", source)
         else:

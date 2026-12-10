@@ -1,3 +1,13 @@
+## [1.6.0](https://github.com/V4n1X/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **release:** restore automatic releases with semantic-release 26 ([1366711](https://github.com/V4n1X/morphe-patches/commit/1366711c86959f3328225ae09cbd9818a62dc651))
+
+### ✨ New Features
+
+* **rawcam:** add Native Camera Pro patch for 1.4.8 ([93506ad](https://github.com/V4n1X/morphe-patches/commit/93506adebda303319bb5845ed6fedd1841d6e6d0))
+
 ## [1.5.0](https://github.com/V4n1X/morphe-patches/compare/v1.4.1...v1.5.0) (2026-11-24)
 
 ### ✨ New Features

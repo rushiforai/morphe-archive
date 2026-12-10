@@ -4,17 +4,28 @@ import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
 import app.mapsvoice.patches.addSettingsRow
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.string
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import java.util.logging.Logger
 
 // "Now playing card": Google Maps Automotive shows a card with the song YouTube Music is playing: its picture, title
 // and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
@@ -25,11 +36,27 @@ import com.android.tools.smali.dexlib2.AccessFlags
 // - YouTube Music: its player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts Maps. Google's
 //   Maps is on the list by Google's signature, which a patched Maps no longer has. Once Maps connects, the line being
 //   sung is copied from Morphe's "Third-party lyrics" patch (its LyricsManager) into the session's extras.
+// - Maps: the map centre. Maps centres the map (and the car, while navigating) in its "safe area", the part of the
+//   screen no panel covers (26.10: SafeArea, lfh; its bounds lfi: the primary bounds for Maps' buttons, the route view
+//   bounds for the map's viewport). SafeArea's constructor first passes the route view's left and right edges
+//   through MapCentre.mapLeft / mapRight, which leave out the open card (Settings → Now playing card → Map centre),
+//   so the card no longer covers the car. Maps' buttons keep their places.
 
 private const val EXTENSION = "app.mapsvoice.extension.nowplaying"
 private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlaying;"
 private const val SETTINGS_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlayingSettings;"
 private const val ACCESS_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlayingAccess;"
+private const val MAP_CENTRE_CLASS = "Lapp/mapsvoice/extension/nowplaying/MapCentre;"
+private val nowPlayingLogger = Logger.getLogger("app.mapsvoice.patches.nowplaying.NowPlayingCardPatch")
+
+/** Maps' SafeArea.toString(): the class Maps centres the map in. */
+internal object SafeAreaToStringFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    filters = listOf(
+        string("SafeArea(safeAreaBounds="),
+    ),
+)
 private const val BROWSER_SERVICE_ACTION = "android.media.browse.MediaBrowserService"
 private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 private val POSITIONS = listOf("top-right", "top-left", "bottom-right", "bottom-left")
@@ -47,13 +74,13 @@ private val lyricsOption = booleanOption(
 private val positionOption = stringOption(
     key = "position",
     default = "top-right",
-    // The card is always at the right; "-left" values from older versions still work (as right).
+    // The card's side keeps away from Maps' own controls (measured on screen); "-left" values from older versions still work.
     values = mapOf(
         "Top" to "top-right",
         "Bottom" to "bottom-right",
     ),
     title = "Card position",
-    description = "Where the card starts at the right of Maps' screen: top or bottom (Maps). Drag it up or down to move it.",
+    description = "Where the card starts: top or bottom (Maps). Drag it up or down to move it. Its side is away from Maps' own controls (navigation card, search box, buttons).",
     required = true,
 ) { it != null && it.trim() in POSITIONS }
 
@@ -106,6 +133,7 @@ val nowPlayingCardPatch = patch(
         when {
             "android.apps.maps" in packageName -> {
                 applyOptions()
+                keepMapCentreClear()
                 // Settings → Now playing card: which card styles a tap on the card goes through.
                 addSettingsRow(SETTINGS_CLASS, "Now playing card")
             }
@@ -131,6 +159,84 @@ private fun applyOptions() {
     val app = musicAppOption.value?.trim().orEmpty()
     if (app.isNotEmpty()) {
         method("musicApp").addInstructions(0, "const-string v0, \"$app\"\nreturn-object v0")
+    }
+}
+
+/**
+ * Maps: SafeArea(bounds, size) first replaces its bounds with ones whose route view (the map's viewport) leaves out
+ * the open card: new Bounds(primary, new Rect(MapCentre.mapLeft(l, r), top, MapCentre.mapRight(l, r), bottom)), only
+ * when that changes anything. The bounds class and its rectangle class are found from SafeArea's constructor.
+ */
+private fun keepMapCentreClear() {
+    val safeAreaType = SafeAreaToStringFingerprint.method.definingClass
+    val init = mutableClassDefBy(safeAreaType).methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.size == 2
+    } ?: throw PatchException("Now playing card: no SafeArea constructor in $safeAreaType")
+    val boundsType = init.parameterTypes[0].toString()
+
+    // Bounds(primary, routeView): which field each parameter goes to.
+    val boundsInit = mutableClassDefBy(boundsType).methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.size == 2 &&
+            it.parameterTypes[0].toString() == it.parameterTypes[1].toString()
+    } ?: throw PatchException("Now playing card: no safe area bounds constructor in $boundsType")
+    val rectType = boundsInit.parameterTypes[0].toString()
+    val (primary, route) = storedParameters(boundsInit, 2, rectType)
+
+    // Rect(left, top, right, bottom).
+    val rectInit = mutableClassDefBy(rectType).methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I", "I", "I")
+    } ?: throw PatchException("Now playing card: no $rectType(int, int, int, int)")
+    val (left, top, right, bottom) = storedParameters(rectInit, 4, "I")
+
+    // Right after super(): v0..v4 are free (the constructor sets them before use), p1 is the bounds.
+    val registers = init.implementation!!.registerCount
+    if (AccessFlags.STATIC.isSet(init.accessFlags) || registers - 3 < 5) {
+        throw PatchException("Now playing card: unexpected registers in $init")
+    }
+    val superCall = init.instructions.indexOfFirst {
+        it.opcode == Opcode.INVOKE_DIRECT && it.getReference<MethodReference>()?.name == "<init>"
+    }
+    if (superCall < 0) throw PatchException("Now playing card: no super() in $init")
+    init.addInstructionsWithLabels(
+        superCall + 1,
+        """
+            iget-object v0, p1, $route
+            iget v1, v0, $left
+            iget v2, v0, $right
+            invoke-static { v1, v2 }, $MAP_CENTRE_CLASS->mapLeft(II)I
+            move-result v3
+            invoke-static { v1, v2 }, $MAP_CENTRE_CLASS->mapRight(II)I
+            move-result v4
+            if-ne v3, v1, :adjust
+            if-eq v4, v2, :keep
+            :adjust
+            iget v1, v0, $top
+            iget v2, v0, $bottom
+            new-instance v0, $rectType
+            invoke-direct { v0, v3, v1, v4, v2 }, $rectType-><init>(IIII)V
+            iget-object v1, p1, $primary
+            new-instance p1, $boundsType
+            invoke-direct { p1, v1, v0 }, $boundsType-><init>($rectType$rectType)V
+            :keep
+            nop
+        """,
+    )
+    nowPlayingLogger.info("Now playing card: map centre kept clear of the card in $init")
+}
+
+/** The fields a constructor stores its first [count] parameters in (`iput pN, this, field`), in parameter order. */
+private fun storedParameters(init: Method, count: Int, type: String): List<FieldReference> {
+    val code = init.implementation!!
+    val firstParameter = code.registerCount - count   // p1 (p0 is this)
+    return (0 until count).map { n ->
+        code.instructions.firstNotNullOfOrNull { ins ->
+            val field = ins.getReference<FieldReference>() ?: return@firstNotNullOfOrNull null
+            val opcode = ins.opcode
+            val store = opcode == Opcode.IPUT || opcode == Opcode.IPUT_OBJECT
+            if (store && field.type == type && field.definingClass == init.definingClass &&
+                (ins as TwoRegisterInstruction).registerA == firstParameter + n
+            ) field else null
+        } ?: throw PatchException("Now playing card: ${init.definingClass} doesn't store parameter ${n + 1}")
     }
 }
 

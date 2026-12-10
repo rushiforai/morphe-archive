@@ -1,0 +1,45 @@
+name: Canary & Rollback Artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build a canary candidate or a rollback candidate from a known-good ref
+        required: true
+        type: choice
+        options: [canary, rollback]
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-disabled: true
+      - name: Build and record candidate provenance
+        env:
+          BUILD_MODE: ${{ inputs.mode }}
+        run: |
+          ./gradlew :patches:buildAndroid --no-daemon --console=plain
+          mkdir -p candidate
+          cp patches/build/libs/patches-*.mpp candidate/
+          git rev-parse HEAD > candidate/source-commit.txt
+          printf '%s\n' "$BUILD_MODE" > candidate/mode.txt
+          sha256sum candidate/*.mpp > candidate/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.mode }}-${{ github.run_id }}
+          path: candidate/
+          retention-days: 30

@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Native Android bottom-sheet `Dialog` extension (`extensions/extension.mpe`) + Hermes HBC v96 (`assets/index.android.bundle`) + Dalvik entry hooks
 
 ## Options
@@ -21,8 +21,8 @@
    - `MainActivity.onResume` and `MainActivity.onNewIntent` intercept `com.locket.locket://x/extras` before React Native `Linking` processes it, opening `LocketPatchesDialog` (also reachable via the long-press **Akira Patches** launcher shortcut).
    - Driven declaratively by the `LocketPatchFeature` enum and rendered in clean English with `LocketTheme` + `LocketSheetComponents` (`#171717` / `#242326` / `#FFB800`, bundled `ProximaSoft` fonts, `ic_*` drawables, pinned diacritic-insensitive multi-keyword search bar that auto-expands matching sub-option trays and synchronizes sub-group headers and card dividers, animated `LocketToggleView`, and `LIVE` / `RESTART` / `PATCH-TIME` pills).
    - Sections are organized cleanly from top to bottom:
-     - **TOOLS** *(first, right under the search bar)* — split into 4 labeled sub-groups (**Captions & Overlays**: Custom caption presets, Weather & Location spoofer; **Moments & Media**: Bulk save moments, Manage VIP auto-save friends; **Friends & Chats**: Export chat conversations, Manage muted friends, Clear saved unsent messages; **Storage & Backup**: versioned JSON **Backup & restore settings** via SAF `LocketResultActivity` / share sheet / clipboard, **Manage cache & storage** via `LocketCacheDialog` / `LocketCacheManager`), with zero diagnostic clutter.
-     - **MASTER** — **Pause all patches** switch and **Viewfinder icons** toggle with an expandable sub-option tray controlling each applied viewfinder drawer button independently (**Grid**, **Self-timer**, **Microphone**, **Exposure (EV)**).
+     - **TOOLS** *(first, right under the search bar)* — split into 4 labeled sub-groups (**Captions & Overlays**: Custom caption presets, Weather & Location spoofer, Now Playing Music & Auto-Sync, Custom font; **Moments & Media**: Saved drafts, Recipient presets, Bulk save moments, Manage VIP auto-save friends, Search & Filter History, Bookmarks Vault; **Friends & Chats**: Export chat conversations, Manage muted friends, Clear saved unsent messages; **Storage & Backup**: versioned JSON **Backup & restore settings** via SAF `LocketResultActivity` / share sheet / clipboard, **Manage cache & storage** via `LocketCacheDialog` / `LocketCacheManager`), with zero diagnostic clutter.
+     - **MASTER** — **Pause all patches** switch, **Viewfinder icons** toggle with an expandable sub-option tray controlling each applied viewfinder drawer button independently (**Grid**, **Self-timer**, **Microphone**, **Exposure (EV)**, **Saved drafts**), and **Quick-action pill** toggle with an expandable sub-option tray controlling the History & Viewfinder pill icons (**Bookmark** tap-to-save / hold-for-feed, **Search**, **Add to VIP**).
      - **5 aligned feature sections**: **APPEARANCE**, **CAPTIONS**, **CAMERA & MEDIA**, **FEED & PRIVACY**, and **WIDGETS & SYSTEM**.
      - **DIAGNOSTICS** — **Diagnostic logging**, async **Export log**, **Clear saved logs**, **Copy debug info**, and **Remote Config explorer**.
      - **ACTIONS** — **Restart Locket**, **Reset to defaults**.

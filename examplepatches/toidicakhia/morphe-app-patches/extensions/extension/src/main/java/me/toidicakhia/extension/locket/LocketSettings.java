@@ -11,6 +11,10 @@ public final class LocketSettings {
     private static final String PREFERENCES_NAME = "morphe_extra";
 
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
+    public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
+    public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
+    public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
+    public static final String KEY_REMOVE_SHARE_WATERMARKS = "locket_extra_remove_share_watermarks";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
@@ -45,6 +49,10 @@ public final class LocketSettings {
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
+    private static volatile boolean keepScreenAwakePatchApplied;
+    private static volatile boolean cameraBrightnessBoostPatchApplied;
+    private static volatile boolean cameraGridOverlayPatchApplied;
+    private static volatile boolean removeShareWatermarksPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
@@ -61,6 +69,16 @@ public final class LocketSettings {
     private static volatile boolean customFontPatchApplied;
     private static volatile boolean defaultReactionPatchApplied;
     private static volatile boolean mirrorFrontPatchApplied;
+    private static volatile boolean silentShutterPatchApplied;
+    private static volatile boolean photoResolutionPatchApplied;
+    private static volatile boolean musicCaptionPatchApplied;
+    private static volatile boolean unsendAnyMessagePatchApplied;
+    private static volatile boolean emailLoginPatchApplied;
+    private static volatile boolean presetCaptionsPatchApplied;
+    private static volatile boolean keepHolidayCaptionsPatchApplied;
+    private static volatile boolean historyReactionPatchApplied;
+    private static volatile boolean historyReactionPending;
+    private static volatile boolean goldBadgePatchApplied;
 
     private LocketSettings() {
     }
@@ -96,6 +114,46 @@ public final class LocketSettings {
         return fastCameraPatchApplied;
     }
 
+    /** Called only by the Keep screen awake patch. */
+    public static void markKeepScreenAwakePatchApplied() {
+        keepScreenAwakePatchApplied = true;
+    }
+
+    /** Whether the keep-screen-awake hook exists in this APK. */
+    public static boolean isKeepScreenAwakePatchApplied() {
+        return keepScreenAwakePatchApplied;
+    }
+
+    /** Called only by the Camera brightness boost patch. */
+    public static void markCameraBrightnessBoostPatchApplied() {
+        cameraBrightnessBoostPatchApplied = true;
+    }
+
+    /** Whether the brightness-boost hook exists in this APK. */
+    public static boolean isCameraBrightnessBoostPatchApplied() {
+        return cameraBrightnessBoostPatchApplied;
+    }
+
+    /** Called only by the Camera grid overlay patch. */
+    public static void markCameraGridOverlayPatchApplied() {
+        cameraGridOverlayPatchApplied = true;
+    }
+
+    /** Whether the grid-overlay hook exists in this APK. */
+    public static boolean isCameraGridOverlayPatchApplied() {
+        return cameraGridOverlayPatchApplied;
+    }
+
+    /** Called only by the Remove share watermarks patch. */
+    public static void markRemoveShareWatermarksPatchApplied() {
+        removeShareWatermarksPatchApplied = true;
+    }
+
+    /** Whether the watermark getter hook exists in this APK. */
+    public static boolean isRemoveShareWatermarksPatchApplied() {
+        return removeShareWatermarksPatchApplied;
+    }
+
     /** Called only by the Default to back camera patch. */
     public static void markBackCameraPatchApplied() {
         backCameraPatchApplied = true;
@@ -124,6 +182,140 @@ public final class LocketSettings {
     /** Whether the photo-quality hook exists in this APK. */
     public static boolean isPhotoQualityPatchApplied() {
         return photoQualityPatchApplied;
+    }
+
+    /** Called only by the Force-silent shutter patch. */
+    public static void markSilentShutterPatchApplied() {
+        silentShutterPatchApplied = true;
+    }
+
+    /** Whether the silent-shutter hook exists in this APK. */
+    public static boolean isSilentShutterPatchApplied() {
+        return silentShutterPatchApplied;
+    }
+
+    /** Called only by the Cap camera photo resolution patch. */
+    public static void markPhotoResolutionPatchApplied() {
+        photoResolutionPatchApplied = true;
+    }
+
+    /** Whether the photo-resolution cap hook exists in this APK. */
+    public static boolean isPhotoResolutionPatchApplied() {
+        return photoResolutionPatchApplied;
+    }
+
+    /** Called only by the Music caption patch. */
+    public static void markMusicCaptionPatchApplied() {
+        musicCaptionPatchApplied = true;
+    }
+
+    /** Whether the Music caption patch exists in this APK. */
+    public static boolean isMusicCaptionPatchApplied() {
+        return musicCaptionPatchApplied;
+    }
+
+    /** Called only by the Unsend any message patch. */
+    public static void markUnsendAnyMessagePatchApplied() {
+        unsendAnyMessagePatchApplied = true;
+    }
+
+    /** Whether the Unsend any message patch exists in this APK. */
+    public static boolean isUnsendAnyMessagePatchApplied() {
+        return unsendAnyMessagePatchApplied;
+    }
+
+    /**
+     * Native (2.2.0) 24-hour-window override: while the Unsend any message
+     * patch is applied, eligibility is just message ownership (sender field
+     * `b` equals the current uid), ignoring the timestamp window. Returns
+     * null when the stock window check should run.
+     */
+    public static Boolean unsendAnyOwnOnly(Object message, String uid) {
+        if (!unsendAnyMessagePatchApplied || message == null || uid == null) {
+            return null;
+        }
+        try {
+            Object sender = message.getClass().getDeclaredField("b").get(message);
+            return Boolean.valueOf(uid.equals(sender));
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Called only by the Show email login patch. */
+    public static void markEmailLoginPatchApplied() {
+        emailLoginPatchApplied = true;
+    }
+
+    /** Whether the Show email login patch exists in this APK. */
+    public static boolean isEmailLoginPatchApplied() {
+        return emailLoginPatchApplied;
+    }
+
+    /** Called only by the Extra caption presets patch. */
+    public static void markPresetCaptionsPatchApplied() {
+        presetCaptionsPatchApplied = true;
+    }
+
+    /** Whether the Extra caption presets patch exists in this APK. */
+    public static boolean isPresetCaptionsPatchApplied() {
+        return presetCaptionsPatchApplied;
+    }
+
+    /** Called only by the Keep holiday captions patch. */
+    public static void markKeepHolidayCaptionsPatchApplied() {
+        keepHolidayCaptionsPatchApplied = true;
+    }
+
+    /** Whether the Keep holiday captions patch exists in this APK. */
+    public static boolean isKeepHolidayCaptionsPatchApplied() {
+        return keepHolidayCaptionsPatchApplied;
+    }
+
+    /** Called only by the Fix reactions in History patch. */
+    public static void markHistoryReactionPatchApplied() {
+        historyReactionPatchApplied = true;
+    }
+
+    /** Whether the History-reaction hook exists in this APK. */
+    public static boolean isHistoryReactionPatchApplied() {
+        return historyReactionPatchApplied;
+    }
+
+    /** Marks the next reactToMoment request as originating from History. */
+    public static void markHistoryReactionContext() {
+        if (historyReactionPatchApplied) {
+            historyReactionPending = true;
+        }
+    }
+
+    /** Consumes the History-origin mark for the next reactToMoment request. */
+    public static boolean consumeHistoryReaction() {
+        boolean pending = historyReactionPending;
+        historyReactionPending = false;
+        return pending;
+    }
+
+    /** Called only by the Keep Gold badge toggle state local patch. */
+    public static void markGoldBadgePatchApplied() {
+        goldBadgePatchApplied = true;
+    }
+
+    /** Whether the Gold badge local-state hook exists in this APK. */
+    public static boolean isGoldBadgePatchApplied() {
+        return goldBadgePatchApplied;
+    }
+
+    /**
+     * Native (2.2.0) Gold badge state: while the local toggle is pending,
+     * the server value must not overwrite it, so the badge keeps showing
+     * the locally chosen state (which also works without a subscription).
+     */
+    public static Boolean goldBadgeServerValue(Boolean server, Boolean pending) {
+        if (goldBadgePatchApplied && pending != null) {
+            return pending;
+        }
+        return server;
     }
 
     /** Called only by the Disable all telemetry patch. */
@@ -328,6 +520,57 @@ public final class LocketSettings {
         setBoolean(context, KEY_UNLOCK_GOLD, enabled);
     }
 
+    public static boolean isKeepScreenAwakeEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_KEEP_SCREEN_AWAKE, true);
+    }
+
+    public static void setKeepScreenAwakeEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_KEEP_SCREEN_AWAKE, enabled);
+    }
+
+    public static boolean isCameraBrightnessBoostEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_CAMERA_BRIGHTNESS_BOOST, false);
+    }
+
+    public static void setCameraBrightnessBoostEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CAMERA_BRIGHTNESS_BOOST, enabled);
+    }
+
+    public static boolean isCameraGridOverlayEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_CAMERA_GRID_OVERLAY, false);
+    }
+
+    public static void setCameraGridOverlayEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CAMERA_GRID_OVERLAY, enabled);
+    }
+
+    /**
+     * Native (2.2.0) share-watermark gate: swaps the watermark bitmap for a
+     * 1x1 transparent bitmap while the switch is on, so the stock
+     * drawBitmap call draws nothing. Pausing Extra restores the watermark.
+     */
+    public static android.graphics.Bitmap applyShareWatermarkSetting(android.graphics.Bitmap bitmap) {
+        if (bitmap == null
+                || !removeShareWatermarksPatchApplied
+                || isPaused()
+                || !isRemoveShareWatermarksEnabled()) {
+            return bitmap;
+        }
+        return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+    }
+
+    public static boolean isRemoveShareWatermarksEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_REMOVE_SHARE_WATERMARKS, true);
+    }
+
+    public static void setRemoveShareWatermarksEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_REMOVE_SHARE_WATERMARKS, enabled);
+    }
+
     public static boolean isForceFeatureGates() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_FEATURE_GATES, true);
@@ -372,6 +615,19 @@ public final class LocketSettings {
      * lens so re-renders cannot flip the camera back. Once Locket asks for the
      * configured lens, later flips are left untouched.
      */
+    /**
+     * Applies the default facing to the first native camera state created
+     * after launch (2.2.0). The override is consumed by that first state, so
+     * later camera flips by the user are left untouched.
+     */
+    public static boolean applyDefaultFacing(boolean frontFacing) {
+        if (defaultCameraHandled || !isBackCameraActive()) {
+            return frontFacing;
+        }
+        defaultCameraHandled = true;
+        return false;
+    }
+
     public static Object applyDefaultCameraPosition(Object position) {
         if (position == null || defaultCameraHandled || !backCameraPatchApplied) {
             return position;
@@ -478,6 +734,17 @@ public final class LocketSettings {
         return getPhotoQualityPercent() / 100.0d;
     }
 
+    /**
+     * JPEG quality to write into the capture config: the Extra percentage when
+     * the user override is active, otherwise Locket's stock value.
+     */
+    public static int effectiveJpegQuality(int stock) {
+        if (isPhotoQualityPatchApplied() && isPhotoQualityOverridden()) {
+            return getPhotoQualityPercent();
+        }
+        return stock;
+    }
+
     public static boolean isTelemetryDisabled(Context context) {
         init(context);
         return isTelemetryDisabled();
@@ -532,6 +799,18 @@ public final class LocketSettings {
      */
     public static boolean isUnsendMessageActive() {
         return isPaused() || isUnsendMessageEnabled();
+    }
+
+    /**
+     * Native (2.2.0) gate for chat message actions: the Undo Send action
+     * ("unsend" id) follows the Extra switch while every other action keeps
+     * its stock enabled state.
+     */
+    public static boolean applyUnsendGate(String actionId, boolean enabled) {
+        if (!unsendMessagePatchApplied || !"unsend".equals(actionId)) {
+            return enabled;
+        }
+        return isUnsendMessageActive();
     }
 
     /** Whether chat read receipts should be suppressed. */

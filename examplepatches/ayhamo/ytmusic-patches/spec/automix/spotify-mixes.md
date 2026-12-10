@@ -85,8 +85,15 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "Spotify mix exports" tes
      Four points: a cubic Bézier, sampled at 9 points (t = 0, ⅛ … 1). x = fraction × the
      drawing's length (beats or seconds).
    - `volume.curve`: the gain, y as is (0..1).
-   - `eq.low` → `bass`, `eq.mid` → `mid`, `eq.high` → `high`: y 0.5 or above is 0 dB; below, linear
-     down to -18 dB at 0. A band that never goes below 0 dB is left out.
+   - `eq.low` → `bass`: `bassDbOfY(y)` (editor.md §3 "The bass band", measured on Spotify's own
+     playback 2026-12-08): the band out (−54 dB) at 0, `30·log10(y / 0.5)` below 0.5, 0 dB at 0.5, a
+     boost `20·log10(y / 0.5)` above (+6.02 dB at 1). Each sloped part of a line is sampled at 8 steps
+     (the value is not a line in y); a flat part stays its two ends. A bass curve that is 0 dB all
+     through is left out.
+   - `eq.mid` → `mid`, `eq.high` → `high`: y 0.5 or above is 0 dB; below, linear down to -18 dB at 0.
+     A band that never goes below 0 dB is left out.
+   - A mix imported before 2026-12-08 keeps its bass at the old −18 dB scale (the drawing is saved in
+     dB); importing the file again gives Spotify's.
    - `filter.cutoff`, y 0.5 open: above, a high-pass of 20 × 50^((y − 0.5) / 0.5) Hz (1 kHz at 1);
      below, a low-pass of 20000 × 0.02^((0.5 − y) / 0.5) Hz (400 Hz at 0). A two-point line is
      sampled at 5 points, so the cutoff glides on the same log scale. `lp` and `hp` are drawn only

@@ -610,6 +610,8 @@ class LocalControlsFixtureTest {
             val mutations: List<Pair<String, (BytecodePatchContext, LocalIdsPlan) -> Unit>> = listOf(
                 "user argument renamed" to { c, _ -> val init = c.tgMutableClassDefBy(PROFILE).methods.single { it.origName == "onFragmentCreate" }; init.replaceInstruction(init.controlBody().indexOfFirst { it.controlString() == "user_id" }, "const-string v1, \"access_hash\"") },
                 "local ID read removed" to { c, _ -> val init = c.tgMutableClassDefBy(PROFILE).methods.single { it.origName == "onFragmentCreate" }; init.replaceInstruction(init.controlBody().indexOfFirst { it.call()?.origName == "getLong" }, "nop") },
+                // 13.4.6's Play build reads the arguments through an entry copy of this; the others through this.
+                "overwritten ID receiver" to { c, _ -> val init = c.tgMutableClassDefBy(PROFILE).methods.single { it.origName == "onFragmentCreate" }; val body = init.controlBody(); val read = body.indexOfFirst { it.controlString() == "user_id" } - 1; init.addInstruction(read, "const/16 v${body[read].namedRegisters()[1]}, 0x0") },
                 "static user ID field" to { c, p -> val f = c.tgMutableClassDefBy(PROFILE).fields.single { it.origName == p.user.origName }; f.accessFlags = f.accessFlags or AccessFlags.STATIC.value },
                 "static menu field" to { c, p -> val f = c.tgMutableClassDefBy(PROFILE).fields.single { it.origName == p.menu.origName }; f.accessFlags = f.accessFlags or AccessFlags.STATIC.value },
                 // The menu store right after the maker's result (13.2 makes the item through a menu helper).

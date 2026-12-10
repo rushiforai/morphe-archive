@@ -40,7 +40,7 @@ import java.util.Locale;
  * <i>Unmute all</i>.
  */
 @SuppressWarnings("unused")
-public final class LocketFriendMuteDialog extends Dialog {
+public final class LocketFriendMuteDialog extends LocketBaseSheetDialog {
 
     private enum FilterMode {
         ALL("All"),
@@ -55,13 +55,8 @@ public final class LocketFriendMuteDialog extends Dialog {
         }
     }
 
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final Runnable onChanged;
 
-    private View backdropView;
-    private View sheetContainer;
     private LinearLayout listCard;
     private LinearLayout chipsRow;
     private TextView countSummary;
@@ -69,8 +64,6 @@ public final class LocketFriendMuteDialog extends Dialog {
     private FilterMode activeFilter = FilterMode.ALL;
     private String searchQuery = "";
     private List<LocketFriendMuteStore.FriendEntry> allFriends = new ArrayList<>();
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
 
     public static void show(Activity hostActivity, Runnable onChanged) {
         if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
@@ -80,50 +73,21 @@ public final class LocketFriendMuteDialog extends Dialog {
     }
 
     public LocketFriendMuteDialog(Activity hostActivity, LocketTheme theme, Runnable onChanged) {
-        super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = hostActivity;
-        this.theme = theme != null ? theme : new LocketTheme(hostActivity);
-        this.ui = new LocketSheetComponents(this.theme);
+        super(hostActivity, theme);
         this.onChanged = onChanged;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         LocketFriendMuteStore.init(hostActivity);
         buildUi();
         reloadEntries();
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException t) {
-            LocketLifecycle.unregisterDialog(this);
-            LocketPatchesLogger.warn("Dialog", "LocketFriendMuteDialog show failed: " + t.getClass().getSimpleName());
-        }
+    protected float getEntranceOffsetPx() {
+        return theme.dp(56);
     }
 
     @Override
-    public void dismiss() {
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                backdropView, sheetContainer, theme.dp(24), 0, true);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(56), 200L);
+    protected long getEntranceDurationMs() {
+        return 200L;
     }
 
     private void buildUi() {
@@ -919,42 +883,5 @@ public final class LocketFriendMuteDialog extends Dialog {
         if (onChanged != null) {
             onChanged.run();
         }
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = true;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    sheetContainer.setTranslationY(dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    isDraggingSheet = false;
-                    float dragged = sheetContainer.getTranslationY();
-                    if (dragged >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                default:
-                    return false;
-            }
-        });
     }
 }

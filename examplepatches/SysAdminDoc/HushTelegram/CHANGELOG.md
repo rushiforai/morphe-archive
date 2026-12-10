@@ -2,14 +2,14 @@
 
 Every HushTelegram release, newest first.
 
-## Unreleased
+## 0.0.29 (2026-12-09)
 
 ### Added
 
 * **Telegram:** New **Without sender name** and **Without caption** choices for each auto-forwarding rule, off by default. Tap a rule to change them, and forwards go out the way Telegram's own Forward options send them. (#115)
 * **Telegram:** New **ClearURLs rules file** row on the Links page lets you pick a ClearURLs data.min.json from your phone to clean links with. Patterns that could run slow are skipped and counted, and **Use the built-in list** goes back. Nothing is downloaded. (#142)
 * **Telegram:** New **Double tap skips** row on the Playback page picks how far a double tap skips a playing video: 3, 5, 10 or 30 seconds. 10 seconds is Telegram's own and stays the default. It works in the full screen viewer and in the floating player. (#160)
-* **Telegram:** New **Add View Thread to replies in every group** switch on the Conversations page, off by default. In a group with no linked channel, every reply in a thread gets Telegram's own View Thread in its menu, not only the message that started it. (#161)
+* **Telegram:** New **Add View Thread to replies in every group** switch on the Conversations page, off by default. In a group with no linked channel, every reply in a thread gets Telegram's own View Thread in its menu, where before only the message that started it had one. (#161)
 * **Telegram:** New **Floating Search button in chats** and **Floating Media button in chats** switches on the Conversations page, off by default. Each puts a small round button on the right, above the message field, that opens Telegram's search for the chat or its shared media. They step aside while you type or select messages. (#161)
 * **Telegram:** New **Turn off the proxy while a VPN is on** and **Check all now on the proxy screen** switches under Free proxies on the Chat list page, off by default. The first turns your proxy off while a VPN carries Telegram's connection and turns it back on once the VPN is gone. The second adds a button to Telegram's proxy list that checks every saved proxy again at once. (#163)
 * **Telegram:** New **Keep the search field showing** switch on the Chat list page, off by default. The search field and the folder tabs under it stay in place while you scroll your chats, and the story bar still folds away. (#147)
@@ -21,13 +21,16 @@ Every HushTelegram release, newest first.
 
 ### Fixed
 
+* **Telegram:** HushTelegram now patches Telegram 13.4.6, telegram.org's build (`org.telegram.messenger.web`, version code 74219) and the Google Play build (`org.telegram.messenger`, version code 74211). Plus Messenger stays on 13.4.3.0 (version code 22790). 13.4.4 isn't offered anymore, so patch 13.4.6.
+* **Telegram:** **Keep voice messages quiet while locked** works now. Telegram resumes a full screen video when you turn the phone upright, and the patch mistook that for a way around its locked phone guard, so it left the guard out of every build without saying so.
+* **Telegram:** Patching on a phone with a 32-bit Morphe Manager no longer depends on float math that its Java runtime can get wrong. Two patches compared a number from Telegram's code against a float, and they now compare its exact bits instead.
 * **Telegram:** Translate this chat, Translate into, My messages and the other HushTelegram items in a chat's menu work again on Telegram 13.4, and a tap that can't start now says so. (#162)
 * **Telegram:** Expand all quotes no longer crashes Telegram, and Show all spoilers no longer brings up the delete prompt. (#156)
 * **Telegram:** Forwarding from a protected chat by reference no longer moves the rest of the forward to downloads after one post is turned down. A stale file reference gets refreshed and sent again, albums included, and a short flood wait is waited out. (#84)
-
 * **Telegram:** With **Always show Downloads button** on and nothing downloading, the button's arrow doesn't keep playing its download animation anymore. It sits still on Telegram's usual Downloads picture, and a real download still animates it the way Telegram always has. (#113)
 * **Tooling:** The whole-app walk reads the screen dump as UTF-8 and ignores the dot a settings section gets when something in it is new since you last looked. It used to read the dot as three stray characters, so a dotted section looked missing and the one above it looked stuck open. The first walk after 0.0.27 failed on settings that worked fine.
 * **Tooling:** The build moved to Gradle 9.9.3, the Morphe settings plugin 2.2.0 with AGP 9.5.3 and Kotlin 2.4.21, and newer annotation, gson and Bouncy Castle libraries. The advisory check now covers Gradle's advisories published since October.
+* **Tooling:** The Morphe settings plugin moved to 2.3.0 from the Gradle Plugin Portal, and the patcher now comes from Maven Central, so building from source no longer needs a GitHub token.
 
 ## 0.0.28 (2026-12-06)
 

@@ -159,7 +159,7 @@ def main():
             raise ValueError("Release notes must not be empty")
         description = (
             f"# Solo Patches {args.tag}\n\n"
-            "WebNovel com.qidian.Int.reader 8.24.2 APKM only. Patch bundles and source only; no app APKs.\n\n"
+            "WebNovel com.qidian.Int.reader 8.26.0 APKM only. Patch bundles and source only; no app APKs.\n\n"
             "Required signature, original-certificate and GmsCore patches from rushiranpise v1.23.1 "
             "are included in this bundle. Select WebNovel GmsCore compatibility to include its dependencies. "
             "An installed trusted app.revanced.android.gms provider remains required. Manager installation "

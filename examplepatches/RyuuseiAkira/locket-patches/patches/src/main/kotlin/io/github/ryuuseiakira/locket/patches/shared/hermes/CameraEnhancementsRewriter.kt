@@ -159,9 +159,7 @@ internal object CameraEnhancementsRewriter {
         asm.loadConstOp(OP_LOAD_CONST_FALSE, cmpReg)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -299,9 +297,7 @@ internal object CameraEnhancementsRewriter {
         asm.call2(dstReg, calleeReg, thisReg, argReg)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumeAfterCallPc - backOff)
+        asm.jmpAbsolute(resumeAfterCallPc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -475,15 +471,11 @@ internal object CameraEnhancementsRewriter {
         if (rOuter != rInner) {
             asm.mov(rOuter, rInner)
         }
-        val toOuterOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(outerBodyPc - toOuterOff)
+        asm.jmpAbsolute(outerBodyPc)
 
         // Stock fallback path (rInner already populated by Catch at filterPc).
         asm.bind(lblRunFallback)
-        val toInnerOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(origInnerBodyPc - toInnerOff)
+        asm.jmpAbsolute(origInnerBodyPc)
 
         val updatedHandlers = excHandlers.mapIndexed { idx, triple ->
             if (idx == innerIdx) Triple(triple.first, triple.second, filterPc) else triple

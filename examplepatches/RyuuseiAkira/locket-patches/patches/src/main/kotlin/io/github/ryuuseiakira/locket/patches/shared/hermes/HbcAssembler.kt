@@ -172,12 +172,6 @@ internal class HbcAssembler(
         buf.addByte(src)
     }
 
-    fun reifyArguments(dst: Int) {
-        checkReg8(dst, "dst")
-        buf.addByte(OP_REIFY_ARGUMENTS)
-        buf.addByte(dst)
-    }
-
     fun newObject(dst: Int) {
         checkReg8(dst, "dst")
         buf.addByte(OP_NEW_OBJECT)
@@ -498,6 +492,9 @@ internal class HbcAssembler(
         onError: Label,
     ): Triple<Int, Int, Int> {
         require(rTmp0 != rTmp1) { "emitSafeJsonParse requires distinct scratch registers (got r$rTmp0)." }
+        require(rInput != rTmp0 && rInput != rTmp1) {
+            "emitSafeJsonParse requires input r$rInput distinct from scratch registers r$rTmp0, r$rTmp1."
+        }
         val lblOk = createLabel("safeJsonParseOk")
         getGlobalObject(rTmp0)
         getProp(rTmp0, rTmp0, rTmp1, jsonStrId)
@@ -519,6 +516,13 @@ internal class HbcAssembler(
         val instrOff = buf.size
         buf.addByte(OP_JMP_LONG)
         buf.addI32Le(resolveOrDefer(target, instrOff))
+    }
+
+    /** Emits `JmpLong` directly to an already-known byte offset [targetPc] within this assembler buffer. */
+    fun jmpAbsolute(targetPc: Int) {
+        val instrOff = buf.size
+        buf.addByte(OP_JMP_LONG)
+        buf.addI32Le(targetPc - instrOff)
     }
 
     fun jmpTrue(reg: Int, target: Label) {

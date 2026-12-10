@@ -58,7 +58,7 @@ import dev.jason.gboardpatches.extension.R;
  * previous versions block with per-release rows, and a purple "From the author" card.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.22.0";
+    static final String CURRENT_PATCHES_VERSION = "4.23.0";
 
     static final class ReleaseEntry {
         final String version;
@@ -76,8 +76,16 @@ final class GboardWhatsNewSheet {
 
     private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
             new ReleaseEntry(
-                    "4.22.0",
+                    "4.23.0",
                     0,
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v423_item_1,
+                            R.string.gboard_patches_whats_new_v423_item_2
+                    },
+                    false),
+            new ReleaseEntry(
+                    "4.22.0",
+                    R.string.gboard_patches_whats_new_v422_summary,
                     new int[] {
                             R.string.gboard_patches_whats_new_v422_item_1,
                             R.string.gboard_patches_whats_new_v422_item_2,

@@ -190,5 +190,17 @@
   "support_safe_recovery": "सुरक्षित पुनर्प्राप्ती मोड",
   "support_safe_recovery_desc": "पर्यायी पॅच तात्पुरते थांबवा आणि पुढील वेळी सुरक्षित डिफॉल्ट पुनर्संचयित करा",
   "support_troubleshooting": "समस्या निवारण मार्गदर्शिका",
-  "support_troubleshooting_desc": "प्रारंभ, क्लोन स्थापना, थीम आणि रूटशिवाय तपासणी यादी"
+  "support_troubleshooting_desc": "प्रारंभ, क्लोन स्थापना, थीम आणि रूटशिवाय तपासणी यादी",
+  "banner_style_title": "पॅच बॅनर सादरीकरण",
+  "banner_style_glass": "अरोरा ग्लास",
+  "banner_style_compact": "कॉम्पॅक्ट गोळी",
+  "banner_style_minimal": "किमान ओळ",
+  "banner_glow_title": "पॅच बॅनर अरोरा ग्लो",
+  "banner_glow_desc": "पॅच सेटिंग्ज हिरो बॅनरच्या मागे सॉफ्ट ॲनिमेटेड सभोवतालची चमक",
+  "lang_quick_switch": "प्राथमिक भाषा (1-टॅप)",
+  "lang_browse_all": "सर्व भाषा ब्राउझ करा",
+  "lang_browse_all_desc": "%1$d वेगळ्या भाषा • %2$d प्रादेशिक रूपे • 100% ऑफलाइन",
+  "lang_collapse_all": "संपूर्ण भाषा सूची लपवा",
+  "lang_recommended": "शिफारस केली",
+  "lang_offline_badge": "100% ऑफलाइन"
 }

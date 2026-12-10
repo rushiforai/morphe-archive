@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/variablenine/morphe-patches/compare/v2.0.3...v2.1.0) (2026-12-10)
+
+### ✨ New Features
+
+* **Reddit - Profile archive:** Show a profile's posts and comments from the Arctic Shift archive ([4f3b545](https://github.com/variablenine/morphe-patches/commit/4f3b545b412c20ee739a79ffb121c295ebbdd022))
+
 ## [2.0.3](https://github.com/variablenine/morphe-patches/compare/v2.0.2...v2.0.3) (2026-12-04)
 
 ### 🐛 Bug Fixes

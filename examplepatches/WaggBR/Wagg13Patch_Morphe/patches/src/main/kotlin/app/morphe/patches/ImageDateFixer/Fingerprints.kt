@@ -6,7 +6,7 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Premium helper class (obfuscated: `gc.c0` in 3.7.1, `nb.c0` in 3.10.1), method
+ * Premium helper class (obfuscated: `gc.c0` in 3.7.1, `nb.c0` in 3.10.1 and 3.11.0), method
  * `d(Context)Z` — reads the `ispremium_lifetime_v5` flag from SharedPreferences.
  *
  * Anchored on the string literal + SharedPreferences.getBoolean instead of the
@@ -17,7 +17,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * The patch also uses this fingerprint's `classDef` to locate the master gate
  * `g(Context)Z` in the same class.
  *
- * Verified against 3.10.1 (versionCode 31000010), classes.dex.
+ * Verified against 3.10.1 (versionCode 31000010) and 3.11.0 (versionCode 31100000),
+ * classes.dex — exactly one match in 3.11.0.
  */
 object IsLifetimeV5Fingerprint : Fingerprint(
     returnType = "Z",

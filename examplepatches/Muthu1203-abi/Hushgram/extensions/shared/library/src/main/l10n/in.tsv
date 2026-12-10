@@ -3852,7 +3852,6 @@ These settings are locked. Tap to unlock them with your PIN.	Pengaturan ini terk
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	Buka kunci pengaturan HushGram
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Memburamkan konten yang terlihat melalui pil Liquid Glass, termasuk Reels. Nonaktifkan agar tetap jernih.
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Pilih JSON id_name_mapping Instagram. Mulai ulang Instagram setelah mengunggah untuk menampilkan nama di MetaConfig.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	Pilih warna tombol mode hantu. Mulai ulang Instagram untuk melihat perubahannya.
 Continue through liked Reels	Lanjut melalui Reels yang disukai
@@ -3864,7 +3863,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	%1$d entri pemetaan diimpor. Mulai ulang Instagram untuk menampilkan nama di MetaConfig.
 Instagram	Instagram
 Invisible Share touch area	Area sentuh Bagikan yang tak terlihat
-Liquid Glass navigation bar	Bilah navigasi Liquid Glass
 No app can translate this	Tidak ada aplikasi yang bisa menerjemahkan ini
 Open MetaConfig directly when long pressing Home.	Buka MetaConfig langsung saat menekan lama Beranda.
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Buka reel dari Aktivitas Anda > Suka, dan menggeser ke atas berlanjut melalui reel yang Anda sukai, bukan feed Reels. Buka lagi reel setelah ada perubahan.
@@ -3876,5 +3874,24 @@ There's no file picker. Try again.	Tidak ada pemilih file. Coba lagi.
 Translate chat messages	Terjemahkan pesan obrolan
 Unlocks Instagram's developer options by long pressing the Home tab.	Membuka opsi pengembang Instagram dengan menekan lama tab Beranda.
 Upload developer names mapping	Unggah pemetaan nama pengembang
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	Menggunakan bilah Liquid Glass yang mengecil saat menggulir dan bisa diseret untuk memilih tab. Buka tombol penggeser di profil Anda untuk menyesuaikan gaya, kaca, bentuk, dan pilihannya.
 White text over dark chat themes	Teks putih di atas tema obrolan gelap
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Getaran halus setiap kali sorotan melewati sebuah tab, jadi mengikuti bilah saat kamu mengetuk atau menggeser antar layar.
+Slide across the tabs	Geser di antara tab
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Letakkan jari di bilah tab lalu geser ke samping. Sorotan mengikuti jarimu, dan saat dilepas tab di bawahnya terbuka. Ketuk dan tekan lama pada tab tetap seperti biasa. Bisa dipakai dengan atau tanpa Bilah tab kaca. Mulai ulang Instagram setelah mengubahnya.
+Haptics on the tab bar	Getaran pada bilah tab
+Hide the tab bar as you scroll	Sembunyikan bilah tab saat menggulir
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	Menggulir daftar ke bawah menggeser bilah tab keluar dari jalan. Menggulir ke atas, mencapai bagian atas, atau berpindah tab akan memunculkannya lagi. Bisa dipakai dengan atau tanpa Bilah tab kaca. Mulai ulang Instagram setelah mengubahnya.
+Tap sound on the tab bar	Suara ketuk pada bilah tab
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Bunyi klik setiap kali sorotan pindah ke tab lain, bahkan saat suara sentuh ponsel mati. Mode senyap dan getar membuatnya tidak berbunyi.
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	Notifikasi singkat di atas bilah tab
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Pesan singkat HushGram sendiri, seperti "Tersimpan", muncul tepat di atas bilah tab dan tampil seperti bilah itu. Dengan "Bilah tab kaca" aktif, pesannya berupa kaca, dan saat nonaktif memakai warna bilah. Layar tanpa bilah tab dan pesan Instagram sendiri tetap di tempat biasanya.
+Developer option names	Nama opsi pengembang
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	File pemetaan untuk versi Instagram ini tidak ada. Unduh untuk menampilkan nama pengaturan di MetaConfig?
+Couldn't download the mapping for this Instagram version. Try again later.	Tidak dapat mengunduh pemetaan untuk versi Instagram ini. Coba lagi nanti.
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	Pemetaan diunduh. Mulai ulang Instagram untuk menampilkan nama di MetaConfig.
+Restart	Mulai ulang
+Later	Nanti
+Red dot for new hidden messages	Titik merah untuk pesan tersembunyi baru
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	Titik merah di tombol Pesan saat chat tersembunyi menerima pesan. Titik hilang saat kamu menampilkan chat tersembunyi.

@@ -119,8 +119,9 @@ internal class TranslateBarSite(val method: MutableMethod, val index: Int) {
 /**
  * TranslateController.isTranslateDialogHidden answers both the chat screen, which shows the bar when
  * it's false and the menu's Translate when it's true, and message translation, which stops when it's
- * true. Only the chat screen's reads change: every caller outside the controller and MessageObject
- * is one screen, and each reads the answer.
+ * true. Only the chat screen's reads change: every caller outside the controller, MessageObject and
+ * methods handed a message (13.4.6's channel feed translating its posts) is one screen, and each
+ * reads the answer.
  */
 internal fun BytecodePatchContext.resolveTranslateBar(): List<TranslateBarSite> {
     requireStatusMethod("hideTranslateBar")
@@ -140,6 +141,9 @@ internal fun BytecodePatchContext.resolveTranslateBar(): List<TranslateBarSite> 
     forEachClassMentioning(Mention.reference(BAR_HIDDEN)) { cls ->
         if (cls.origType.startsWith("Lapp/hushtelegram/") || cls.origType == TRANSLATE_CONTROLLER || cls.origType == MESSAGE_OBJECT) return@forEachClassMentioning
         cls.methods.forEach { method ->
+            // 13.4.6's channel feed (Play's Lni7, web's Lui7) asks about each post it's handed before it
+            // translates that post, the way the controller does: message translation, which stays Telegram's.
+            if (MESSAGE_OBJECT in method.origDescriptor.substringBefore(')')) return@forEach
             method.controlBody().forEachIndexed { index, instruction ->
                 if (instruction.controlRef() == BAR_HIDDEN) found += cls.type to ("${method.origName}${method.origDescriptor}" to index)
             }

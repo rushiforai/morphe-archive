@@ -10,48 +10,14 @@
 package app.morphe.patches.instagram.storylikehistory
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patches.instagram.common.COMPATIBILITY_INSTAGRAM_452
+import app.morphe.patches.instagram.common.EXTENSION_FILE
+import app.morphe.patches.instagram.common.hookStoryMenu
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.SupportedAbi.ARM64_V8A
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-private const val EXTENSION_CLASS = "Lapp/morphe/extension/instagram/patches/story/StoryLikeHistoryActivity;"
-private const val RECORDER_CLASS = "Lapp/morphe/extension/instagram/patches/story/StoryLikeHistoryRecorder;"
-
-/**
- * Builders of the `CharSequence[]` shown by the story "..." bottom sheet. 452 splits it into
- * three methods that each build a list and return the same CharSequence[]:
- * - `A0r` is the overflow sheet (it also carries the `[INTERNAL] Pause Playback` debug entry),
- * - `A0s` is the regular story action sheet,
- * - `A0t` is the story-highlight action sheet.
- *
- * The caller `LX/0ASJ` (methods A06/A0X) dispatches to exactly one of them per open, so every
- * one must carry our entry. Anchored on the stable class + method name (both Redex names for the
- * single supported version), the same way the like hook anchors `LX/0ATY.FhI`.
- */
-internal val storyMenuBuilders = listOf(
-    Fingerprint(definingClass = "LX/0YmS;", name = "A0r"),
-    Fingerprint(definingClass = "LX/0YmS;", name = "A0s"),
-    Fingerprint(definingClass = "LX/0YmS;", name = "A0t"),
-)
-
-/**
- * Handles a tap on an entry of that dialog (452: LX/0YmS.A0I). Anchored on the same strings the
- * 439 implementation used; the clicked label is its last parameter.
- */
-internal object StoryOptionsClickFingerprint : Fingerprint(
-    returnType = "V",
-    strings = listOf("explore_viewer", "friendships/mute_friend_reel/%s/", "[INTERNAL] Pause Playback"),
-    custom = { method, _ -> method.parameterTypes.lastOrNull() == "Ljava/lang/CharSequence;" },
-)
+private const val EXTENSION_CLASS = "Lapp/morphe/extension/wagg13/stories/StoryLikeHistoryActivity;"
+private const val RECORDER_CLASS = "Lapp/morphe/extension/wagg13/stories/StoryLikeHistoryRecorder;"
 
 /**
  * Story viewer's like-state setters (452). One of the viewer's click listeners
@@ -126,67 +92,17 @@ val storyLikeHistoryPatch = bytecodePatch(
     name = "Story like history",
     description = "Keeps a local history of the stories you liked in the last 24 hours and shows it " +
         "in a native grid, opened from the story \"...\" menu.",
+    // 452-only layout: keep it opt-in so a newer-target run never aborts on it.
+    default = false,
 ) {
-    compatibleWith(
-        Compatibility(
-            name = "Instagram",
-            packageName = "com.instagram.android",
-            apkFileType = ApkFileType.APKM,
-            appIconColor = 0xFC483C,
-            targets = listOf(
-                AppTarget(
-                    version = "452.1.0.53.64",
-                    versionCodes = mapOf(ARM64_V8A to 385811006),
-                ),
-            ),
-        ),
-    )
+    compatibleWith(COMPATIBILITY_INSTAGRAM_452)
 
     dependsOn(storyLikeHistoryManifestPatch)
-    extendWith("extensions/extension.mpe")
+    extendWith(EXTENSION_FILE)
 
     execute {
-        // "..." menu: append our label to the array each builder returns. All three converge on a
-        // single `return-object` (after their `toArray`), so hooking that point covers every path.
-        storyMenuBuilders.forEach { fingerprint ->
-            fingerprint.method.apply {
-                val returnIndex = implementation!!.instructions.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
-                if (returnIndex < 0) throw PatchException("Story options builder has no return-object")
-                val arrayRegister = getInstruction<OneRegisterInstruction>(returnIndex).registerA
-
-                addInstructions(
-                    returnIndex,
-                    """
-                    invoke-static {v$arrayRegister}, $EXTENSION_CLASS->addButtons([Ljava/lang/CharSequence;)[Ljava/lang/CharSequence;
-                    move-result-object v$arrayRegister
-                    """.trimIndent(),
-                )
-            }
-        }
-
-        // "..." menu click: intercept our label before Instagram's own handling.
-        StoryOptionsClickFingerprint.method.apply {
-            val classDef = StoryOptionsClickFingerprint.classDef
-            val activityField = classDef.fields.firstOrNull { it.type == "Landroid/app/Activity;" }
-                ?: throw PatchException("Story options handler has no Activity field")
-            val textIndex = parameters.indexOfLast { it.type == "Ljava/lang/CharSequence;" }
-            val helperIndex = parameters.indexOfLast { it.type == classDef.type }
-            if (textIndex < 0 || helperIndex < 0) throw PatchException("Unexpected story options click signature")
-
-            addInstructionsWithLabels(
-                0,
-                """
-                move-object/from16 v0, p$textIndex
-                move-object/from16 v1, p$helperIndex
-                iget-object v2, v1, $activityField
-                invoke-static {v0, v2}, $EXTENSION_CLASS->buttonAction(Ljava/lang/CharSequence;Landroid/content/Context;)Z
-                move-result v0
-                if-eqz v0, :wagg13_story_like_history_original
-                return-void
-                """.trimIndent(),
-                ExternalLabel("wagg13_story_like_history_original", getInstruction(0)),
-            )
-        }
+        // "..." menu entry + tap handling (shared with the other story-menu patches).
+        hookStoryMenu(EXTENSION_CLASS)
 
         // Heart tap: record the like before Instagram applies it. Both FhI shapes are
         // hooked (real handler + no-op singleton); the recorder filters non-LIKED and is

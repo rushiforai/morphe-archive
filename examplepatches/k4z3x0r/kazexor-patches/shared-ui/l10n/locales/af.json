@@ -190,5 +190,17 @@
   "support_safe_recovery": "Veilige Herstelmodus",
   "support_safe_recovery_desc": "Onderbreek opsionele regstellings en herstel veilige verstekwaardes by volgende oopmaak",
   "support_troubleshooting": "Foutsporingsgids",
-  "support_troubleshooting_desc": "Kontrolelys vir opstart, klooninstallasie, temas en sonder-root kontroles"
+  "support_troubleshooting_desc": "Kontrolelys vir opstart, klooninstallasie, temas en sonder-root kontroles",
+  "banner_style_title": "Patch Banner Aanbieding",
+  "banner_style_glass": "Aurora Glas",
+  "banner_style_compact": "Kompakte pil",
+  "banner_style_minimal": "Minimale lyn",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Sagte geanimeerde omringende gloed agter die Patch Settings-heldbanier",
+  "lang_quick_switch": "Primêre tale (1-tik)",
+  "lang_browse_all": "Blaai deur alle tale",
+  "lang_browse_all_desc": "%1$d afsonderlike tale • %2$d streeksvariante • 100% vanlyn",
+  "lang_collapse_all": "Versteek volledige taallys",
+  "lang_recommended": "Aanbeveel",
+  "lang_offline_badge": "100% vanlyn"
 }

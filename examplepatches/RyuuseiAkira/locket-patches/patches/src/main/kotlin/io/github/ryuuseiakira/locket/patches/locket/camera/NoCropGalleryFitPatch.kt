@@ -67,7 +67,7 @@ val noCropGalleryFitPatch = patch(
         title = "No-Crop gallery photos",
         description = "Fits portrait and landscape gallery photos uncropped inside a 1:1 frame instead of center-cropping (live toggleable in Akira Patches Settings).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val frameStyle by stringOption(
         key = "frameStyle",
@@ -90,7 +90,7 @@ val noCropGalleryFitPatch = patch(
         title = "No-Crop videos",
         description = "Fits portrait and landscape uploaded videos uncropped inside a 1:1 square instead of center-cropping (live toggleable in Akira Patches Settings).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.NO_CROP_GALLERY_FIT)

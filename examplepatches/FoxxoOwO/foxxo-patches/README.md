@@ -15,14 +15,14 @@ Or add manually in Morphe Manager:
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.1](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.12.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.13.1](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.13.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>Instagram&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **Supported versions:**
 
-| 447.0.0.55.81 |
+| 458.0.0.58.163 |
 | :---: |
 
 | Patch | Description | Options |

@@ -87,7 +87,7 @@ private fun patchFooterTabClick() = with(context) {
     val mutableMethod = findMutableMethodOrThrow(footerClick)
     validateFooterTabClickConsumerOrThrow(
         consumerClassType = footerClick.ownerDescriptor,
-        fieldTypes = consumerClass.fields.map { it.type },
+        fieldTypes = consumerClass.getFields().map { it.getType() },
         method = mutableMethod
     )
     mutableMethod.addInstructions(0, FOOTER_TAB_CLICK_DELEGATE)

@@ -535,14 +535,20 @@ public final class GlassNavPatch {
             float screenWidthDp = Resources.getSystem().getDisplayMetrics().widthPixels / density;
             float pad = (width == 100 ? 0f : screenWidthDp * (100 - width) / 200f)
                     + capsuleInsetDp(width);
+            float startPad = pad;
             float endPad = pad;
             if (GlassSearch.isSearchButtonActive() && !GlassSearch.isSearchInBar()) {
-                endPad += GlassSearch.buttonDiameterDp() + GlassSearch.BUTTON_GAP_DP;
+                float reserve = GlassSearch.buttonDiameterDp() + GlassSearch.BUTTON_GAP_DP;
+                if (GlassSearch.isButtonOnLeft()) {
+                    startPad += reserve;
+                } else {
+                    endPad += reserve;
+                }
             }
-            if (pad <= 0f && endPad <= 0f) {
+            if (startPad <= 0f && endPad <= 0f) {
                 return modifier;
             }
-            return padding(modifier, pad, 0f, endPad, 0f, 0);
+            return padding(modifier, startPad, 0f, endPad, 0f, 0);
         } catch (Throwable ignored) {
             return modifier;
         }
@@ -662,7 +668,11 @@ public final class GlassNavPatch {
         float left = capsuleSideGapPx(width);
         float capsuleWidth = width - (2f * left);
         if (GlassSearch.isSearchButtonActive() && !GlassSearch.isSearchInBar()) {
-            capsuleWidth -= (GlassSearch.buttonDiameterDp() + GlassSearch.BUTTON_GAP_DP) * density;
+            float reserve = (GlassSearch.buttonDiameterDp() + GlassSearch.BUTTON_GAP_DP) * density;
+            capsuleWidth -= reserve;
+            if (GlassSearch.isButtonOnLeft()) {
+                left += reserve;
+            }
         }
 
         float capsuleHeight = capsuleHeightPx();

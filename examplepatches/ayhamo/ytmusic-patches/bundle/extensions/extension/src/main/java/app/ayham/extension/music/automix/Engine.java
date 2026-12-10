@@ -39,7 +39,7 @@ final class Engine {
     private static final String TAG = Automix.TAG;
     static final int SR = 48000;
     private static final Handler main = new Handler(Looper.getMainLooper());
-    private static final int BLOCK = 512, CONTROL = 64;
+    static final int BLOCK = 512, CONTROL = 64;
 
     // ---- the volume gate (patched into ExoPlayer.setVolume) ----
     static volatile boolean holding;
@@ -199,11 +199,25 @@ final class Engine {
     /** The next song plays from an addon: its player takes the handover. */
     private boolean addonIn;
 
-    /** A deck's chain: bass shelf, high shelf, high-pass, low-pass, and the 1 kHz band (editor.md §12, run only when a curve moves it). */
-    private static Biquad[] chain() {
+    /**
+     * A deck's chain: bass shelf, high shelf, high-pass, low-pass, the 1 kHz band (editor.md §12, run
+     * only when a curve moves it), and the bass band's two peaks at 309 and 1475 Hz (editor.md §3 "The
+     * bass band", run after the shelf only when a preset's or drawing's bass moves it).
+     */
+    static Biquad[] chain() {
         return new Biquad[]{new Biquad(Biquad.LOWSHELF, SR, 250), new Biquad(Biquad.HIGHSHELF, SR, 4000),
-                new Biquad(Biquad.HIGHPASS, SR, 0), new Biquad(Biquad.LOWPASS, SR, 0), new Biquad(Biquad.PEAKING, SR, 1000, 0.7)};
+                new Biquad(Biquad.HIGHPASS, SR, 0), new Biquad(Biquad.LOWPASS, SR, 0), new Biquad(Biquad.PEAKING, SR, 1000, 0.7),
+                new Biquad(Biquad.PEAKING, SR, MixOverride.BASS_PEAK_HZ, MixOverride.BASS_PEAK_Q),
+                new Biquad(Biquad.PEAKING, SR, MixOverride.BASS_DIP_HZ, MixOverride.BASS_DIP_Q)};
     }
+
+    /**
+     * Each deck's bass band as last set by the render thread: [bassDb, shelf, peak 309, peak 1475 (dB),
+     * the mix second it changed]; the stages are worked out again only when the bassDb moves. Read by
+     * control() for the log only.
+     */
+    private final double[] bandOut = {Double.NaN, 0, 0, 0, 0}, bandIn = {Double.NaN, 0, 0, 0, 0};
+    private double bandOutLogged = Double.NaN, bandInLogged = Double.NaN;
 
     private Engine(Mix m, Listener listener) {
         this.m = m;
@@ -721,9 +735,9 @@ final class Engine {
                 bi[2 * i + 1] *= g;
             }
         }
-        shape(m.out, fOut, bo, f, m.mid);
+        shape(m.out, fOut, bo, f, m.mid, bandOut);
         if (echo != null) echo.run(bo, f);
-        shape(m.in, fIn, bi, f, m.mid);
+        shape(m.in, fIn, bi, f, m.mid, bandIn);
         // after the filters: even at rest the 20 Hz high-pass and 20 kHz low-pass push a peak over 1
         clamp(bo);
         clamp(bi);
@@ -751,15 +765,37 @@ final class Engine {
         }
     }
 
-    private static void shape(Mix.Deck d, Biquad[] f, float[] buf, long frame, boolean mid) {
+    static void shape(Mix.Deck d, Biquad[] f, float[] buf, long frame, boolean mid, double[] band) {
         for (int at = 0; at < BLOCK; at += CONTROL) {
             double t0 = (frame + at) / (double) SR, t1 = (frame + at + CONTROL) / (double) SR, tm = (t0 + t1) / 2;
-            f[0].setValue(d.lowDb.at(tm));
+            double low = d.lowDb.at(tm);
+            if (d.bassBand) {
+                // the bass band (editor.md §3): its dB as the shelf's and the two peaks' gains, looked up
+                // in the fitted table on every control step (so the ramps follow the fit), and only
+                // when it moves; a biquad's coefficients change only with its gain
+                if (low != band[0]) {
+                    double[] s = MixOverride.bassStages(low);
+                    band[0] = low;
+                    band[1] = s[0];
+                    band[2] = s[1];
+                    band[3] = s[2];
+                    band[4] = tm;
+                }
+                f[0].setValue(band[1]);
+                f[5].setValue(band[2]);
+                f[6].setValue(band[3]);
+            } else {
+                f[0].setValue(low);
+            }
             f[1].setValue(d.highDb.at(tm));
             f[2].setValue(d.hpHz.at(tm));
             f[3].setValue(d.lpHz.at(tm));
-            // bass, mid, high, high-pass, low-pass: the PC's chain (fx-plus.js)
+            // bass (shelf, two peaks), mid, high, high-pass, low-pass: the PC's chain (fx-plus.js)
             f[0].process(buf, at, at + CONTROL);
+            if (d.bassBand) {
+                f[5].process(buf, at, at + CONTROL);
+                f[6].process(buf, at, at + CONTROL);
+            }
             if (mid) {
                 f[4].setValue(d.midDb.at(tm));
                 f[4].process(buf, at, at + CONTROL);
@@ -828,12 +864,28 @@ final class Engine {
         return ts.framePosition + (System.nanoTime() - ts.nanoTime) * SR / 1e9;
     }
 
+    /**
+     * The deck's bass band as the render thread last set it, logged when it reached its rest (0 dB) or
+     * the band out (BASS_KILL_DB), or moved 6 dB or more since the last line; returns the dB logged.
+     */
+    private static double logBand(String side, double[] band, double logged) {
+        double v = band[0];
+        if (Double.isNaN(v) || v == logged) return logged;
+        boolean end = v == 0 || v <= MixOverride.BASS_KILL_DB;
+        if (!end && !Double.isNaN(logged) && Math.abs(v - logged) < 6) return logged;
+        Log.i(TAG, String.format(Locale.US, "bass band %s at mix %.2f s: %.1f dB (shelf %+.2f, peak 309 Hz %+.2f, peak 1475 Hz %+.2f)",
+                side, band[4], v, band[1], band[2], band[3]));
+        return v;
+    }
+
     /** Main thread, every 5 ms. */
     private void control() {
         if (renderDone) {
             finish(false, null);
             return;
         }
+        if (m.out.bassBand) bandOutLogged = logBand("out", bandOut, bandOutLogged);
+        if (m.in.bassBand) bandInLogged = logBand("in", bandIn, bandInLogged);
         // a fade that never plays out (the track's clock stopped, a write stuck): the mix still ends,
         // so automix isn't left running with YT's players let go
         if (!Double.isNaN(fadeFrom) && SystemClock.uptimeMillis() - fadeSetAt > Math.round(fadeLen * 1000) + 3000) {
@@ -863,8 +915,9 @@ final class Engine {
         // side (an echo out's tail, a blend's second half), recorded on the phone 2026-11-24
         if (outPlayer != null && !asked && inPlayer == null) levelOutTarget = ytVolume(outPlayer);
         if (inPlayer != null) {
-            // not YT's start-up ramp on it: the deck is playing that song already
-            float v = inFade.follow(SystemClock.uptimeMillis(), ytVolume(inPlayer));
+            // not YT's start-up ramp on it: the deck is playing that song already. Silence is judged
+            // against the outgoing song's YT level, so a low level (3 %) is followed, not held for 3 s
+            float v = inFade.follow(SystemClock.uptimeMillis(), ytVolume(inPlayer), levelOutTarget);
             if (Float.isNaN(v)) v = levelInTarget;
             else if (Math.abs(v - levelInTarget) > 0.001f)
                 Log.i(TAG, String.format(Locale.US, "next song at YT's volume %.3f (%.1f dB): the incoming deck follows", v, 20 * Math.log10(Math.max(v, 1e-6))));

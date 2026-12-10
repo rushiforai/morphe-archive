@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "reviewPolicy": "catalog-sha256-native-review",
+  "policy": "A locale counts as human-reviewed only when a reviewer records the SHA-256 of the exact catalog they reviewed. Missing records are unreviewed.",
+  "locales": []
+}

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.patches.zalo
 
 // Smali descriptors of the extension classes (extensions/zalo, package app.zaxor.extension.zalo).
@@ -16,7 +24,6 @@ internal const val MUTE_MENTION_ALL = "$EXTENSION/chat/MuteMentionAll;"
 internal const val MARK_AS_READ = "$EXTENSION/chat/MarkAsRead;"
 internal const val NOTIFICATION_MARK_AS_READ = "$EXTENSION/chat/NotificationMarkAsRead;"
 internal const val ONLINE_STATUS = "$EXTENSION/chat/OnlineStatus;"
-internal const val RECALLED_MESSAGES = "$EXTENSION/chat/RecalledMessages;"
 internal const val EXTERNAL_LINKS = "$EXTENSION/chat/ExternalLinks;"
 internal const val MESSAGE_INPUT_LINES = "$EXTENSION/chat/MessageInputLines;"
 internal const val RICH_TEXT_SEND = "$EXTENSION/chat/richtext/RichTextSend;"
@@ -106,6 +113,10 @@ internal const val REMINDER_RECEIVER_CLASS = "app.zaxor.extension.zalo.chat.Remi
 internal const val MEDIA_INFO_INSPECTOR = "$EXTENSION/media/MediaInfoInspector;"
 internal const val CHAT_FOCUS_READER = "$EXTENSION/ui/ChatFocusReader;"
 internal const val WAVE_V_ZALO_SUITE = "$EXTENSION/chat/WaveVZaloSuite;"
+internal const val PHISHING_LINK_GUARD = "$EXTENSION/chat/PhishingLinkGuard;"
+internal const val CHAT_ENTITY_EXTRACTOR = "$EXTENSION/chat/ChatEntityExtractor;"
+internal const val IMAGE_OCR_TOOL = "$EXTENSION/media/ImageOcrTool;"
+internal const val OLED_NIGHT_DIMMER = "$EXTENSION/ui/OledNightDimmer;"
 
 /** Descriptor prefix of every extension class; methods under it are Zaxor code, not Zalo code. */
 internal const val EXTENSION_DESCRIPTOR_PREFIX = "$EXTENSION/"

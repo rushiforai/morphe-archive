@@ -2,7 +2,7 @@
 
 **Patch name:** `Video autoplay & data saver` · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
 
-Unmutes full-screen video moments by default across History, Catch Up, Pager, and Rewind with a top-right frosted speaker toggle (auto-hidden on silent videos with no audio track, plus an optional **Start videos muted** setting), fixes History video audio bleeding onto adjacent image moments or Camera/Chat, controls when video moments download and play automatically (**Always**, **Wi-Fi / unmetered only**, or **Tap to play**), blocks background `.mp4` cellular prefetching until you tap a video, adds 1-tap play/pause toggling on full-screen cards, and displays a frosted bottom-right play indicator badge whenever a video is paused.
+Unmutes full-screen video moments by default across History, Catch Up, Pager, and Rewind with a bottom-right frosted mute toggle (`right: 16, bottom: 16`, auto-hidden on silent videos with no audio track, plus an optional **Start videos muted** setting), fixes History video audio bleeding onto adjacent image moments or Camera/Chat, controls when video moments download and play automatically (**Always**, **Wi-Fi / unmetered only**, or **Tap to play**), blocks background `.mp4` cellular prefetching until you tap a video, adds 1-tap play/pause toggling on full-screen cards, and displays a matched frosted bottom-left play indicator badge (`left: 16, bottom: 16`, `rgba(0, 0, 0, 0.25)` fill with `rgba(255, 255, 255, 0.2)` border) whenever a video is paused.
 
 ## How it works
 
@@ -17,16 +17,16 @@ Unmutes full-screen video moments by default across History, Catch Up, Pager, an
    - Stock `RewindVideoCard` hardcodes `muted: true` on `<Video>`. When **Video autoplay & data saver** is active, a relocated trampoline overwrites `props["muted"]` to `paused || Boolean(RNFBConfigModule["VOLUME_MUTED"])` so Rewind videos also play with sound (while respecting **Start videos muted** and paused state).
 4. **Live metered network tracking (`LocketNetworkMonitor` + `CommandChannel` `"cellular"`):**
    - Publishes initial metered/cellular state on `RNFBConfigModule["cellular"]` at startup and registers a lightweight `ConnectivityManager.NetworkCallback` on `LocketLifecycle.onActivityResumed` that pushes live Wi-Fi ↔ cellular changes to `globalThis.cellular`.
-5. **Fabric-safe touch-catcher, independent `<TouchableOpacity>` speaker mute toggle & bottom-right paused badge (`fn#33297`, `fn#33312` & `fn#33307`):**
+5. **Fabric-safe touch-catcher, bottom-right `<TouchableOpacity>` mute toggle & bottom-left paused badge (`fn#33297`, `fn#33312` & `fn#33307`):**
    - Places a transparent full-card touch-catcher `<View collapsable={false} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} onTouchStart={fn#33297} onTouchEnd={fn#33312} />` directly above `<Video>` (child `[2]`) so React Native Fabric's `TouchTargetHelper` stops on a real `RCTView` and never descends into Media3 `PlayerView`'s inflated `R.id.exo_content_frame` (`0x7f0a00f6`). Short taps (`< 20 dp` drag, `< 400 ms` duration) on full-size cards (`resolvedSize >= 200 dp`) cleanly toggle play ↔ pause without stealing vertical `PagerView` swipes (leaving 3-column History grid thumbnails untouched).
-   - Promotes the top-right frosted circular `36×36 dp` speaker badge (`right: 16, top: 16`) to an interactive sibling `<TouchableOpacity>` (child `[4]`, `activeOpacity={0.7}`, `hitSlop={16}`, `onPress={fn#33307}` — no `pointerEvents="none"`), rendered only when the video has an audio track (`audioVideoUrl === videoUrl`):
+   - Anchors the frosted circular `36×36 dp` speaker mute badge at bottom-right (`right: 16, bottom: 16`, `rgba(0, 0, 0, 0.25)` background with `rgba(255, 255, 255, 0.2)` border) as an interactive sibling `<TouchableOpacity>` (child `[4]`, `activeOpacity={0.7}`, `hitSlop={16}`, `onPress={fn#33307}` — no `pointerEvents="none"`), rendered only when the video has an audio track (`audioVideoUrl === videoUrl`):
      - **Videos with an audio track:** tapping the speaker pill invokes `fn#33307` directly via React Native's ResponderEventPlugin to toggle `setMutedState(!mutedState)` — updating both ExoPlayer's `muted` prop and the speaker icon immediately without triggering play/pause.
      - **Silent videos (no audio track):** the speaker `<TouchableOpacity>` is not rendered (never flashing on load), so taps anywhere on the card route to play/pause.
-   - Renders a non-interactive (`pointerEvents="none"`) frosted circular `36×36 dp` play triangle (`▶`) badge at bottom-right (`right: 20, bottom: 20`, child `[3]`) visible only when the video is paused.
+   - Renders a non-interactive (`pointerEvents="none"`) matched frosted circular `36×36 dp` play triangle (`▶`) badge at bottom-left (`left: 16, bottom: 16`, `rgba(0, 0, 0, 0.25)` background with `rgba(255, 255, 255, 0.2)` border, child `[3]`) visible only when the video is paused.
 
 ## Options
 
 | Option | Type | Default | Apply | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `autoplayMode` / **Video autoplay** | `Choice` | `Always autoplay (Stock)` | Restart | `Always autoplay (Stock)`, `Wi-Fi / unmetered only`, or `Tap to play (Off)` |
-| `startMuted` / **Start videos muted** | `Boolean` | `false` (`OFF`) | Restart | Mute full-screen video moments initially until you tap the top-right speaker icon (`OFF` = play with sound; chat video replies always start muted) |
+| `startMuted` / **Start videos muted** | `Boolean` | `false` (`OFF`) | Restart | Mute full-screen video moments initially until you tap the bottom-right mute icon (`OFF` = play with sound; chat video replies always start muted) |

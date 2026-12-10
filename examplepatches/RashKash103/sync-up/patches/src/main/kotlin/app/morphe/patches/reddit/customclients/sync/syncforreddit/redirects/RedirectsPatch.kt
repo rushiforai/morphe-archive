@@ -1,5 +1,6 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.redirects
 
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.privateSettingsPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -128,6 +129,7 @@ val redirectsPatch = bytecodePatch(
 
     dependsOn(
         sharedExtensionPatch,
+        privateSettingsPatch,
         interceptHttpRequests,
         redirectsSettingsPatch,
         fadeDisabledRowsPatch,

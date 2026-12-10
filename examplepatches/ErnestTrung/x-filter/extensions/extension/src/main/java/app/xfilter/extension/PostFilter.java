@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
 @SuppressWarnings("unused")
 public final class PostFilter {
     static final String PREFS = "xfilter";
-    private static final String TAG = "XFilter";
+    static final String TAG = "XFilter";
     private static final byte[] GRAPHQL_PREFIX = "{\"data\":{".getBytes(StandardCharsets.US_ASCII);
     private static final Set<String> ENTRY_ARRAYS = new HashSet<>(Arrays.asList("entries", "moduleItems", "items"));
 
@@ -95,7 +95,7 @@ public final class PostFilter {
         return out.toByteArray();
     }
 
-    private static Map<String, ?> loadPrefs() throws Exception {
+    static Map<String, ?> loadPrefs() throws Exception {
         Context ctx = (Context) Class.forName("android.app.ActivityThread")
                 .getMethod("currentApplication").invoke(null);
         return ctx == null ? Collections.<String, Object>emptyMap()

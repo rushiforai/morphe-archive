@@ -1,8 +1,8 @@
 package app.jofslash.patches.booking.tracking
 
 import app.jofslash.patches.booking.shared.Constants.COMPATIBILITY_BOOKING
-import app.jofslash.patches.booking.shared.methodOf
-import app.jofslash.patches.booking.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch

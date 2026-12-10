@@ -183,8 +183,8 @@ internal fun BytecodePatchContext.resolveOwnPostFlame(): BlazeSite {
  * Blazed and adds the item, labeled [BLAZE_MENU_LABEL], only when it can: a no-argument boolean
  * getter, its answer and an `if-eqz` on it right before the label is read. Every builder asks the
  * same getter, which reads the post's field and returns it, and the hook goes in front of that
- * return. In 47.4.1.100 that's `gcg.J()`, asked by the post header's menu (`PostCardHeader.H2`) and
- * the notes screen's (`xuh.y`). The other readers of the label draw the flame and the blog
+ * return. In 47.5.0.107 that's `jeg.J()`, asked by the post header's menu (`PostCardHeader.H2`) and
+ * the notes screen's (`lxh.y`). The other readers of the label draw the flame and the blog
  * header's Blaze entry, which aren't asked that way.
  */
 internal fun BytecodePatchContext.resolvePostMenuBlaze(): BlazeSite {

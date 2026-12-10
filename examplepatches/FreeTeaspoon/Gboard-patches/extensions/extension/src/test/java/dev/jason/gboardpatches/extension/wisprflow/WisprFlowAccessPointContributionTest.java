@@ -42,7 +42,7 @@ public final class WisprFlowAccessPointContributionTest {
     @Test public void catalogRetainsNativeImmutableSetAndOrdering() throws Exception {
         Object stock = catalog("clipboard", "translate");
         Object actual = CONTRIBUTION.extendOrderCatalog(context, stock);
-        assertTrue(Class.forName("wpa").isInstance(actual));
+        assertTrue(Class.forName("xaf").isInstance(actual));
         assertEquals(Arrays.asList("clipboard", "translate", "wispr_flow"),
                 new ArrayList<>((Collection<?>) actual));
         assertEquals(Arrays.asList("clipboard", "translate"),
@@ -74,7 +74,7 @@ public final class WisprFlowAccessPointContributionTest {
         assertEquals(ICON, ((Number) field(descriptor, "c")).intValue());
         assertEquals("Wispr Flow", field(descriptor, "f"));
         Object actions = field(descriptor, "j");
-        assertTrue(Class.forName("wnz").isInstance(actions));
+        assertTrue(Class.forName("wze").isInstance(actions));
         Object press = ((Map<?, ?>) actions).get("PRESS");
         assertTrue(field(press, "payload") instanceof Runnable);
         assertEquals(Arrays.asList("translate", "wispr_flow", "clipboard"),
@@ -89,12 +89,12 @@ public final class WisprFlowAccessPointContributionTest {
     }
 
     private static Object catalog(String... tokens) throws Exception {
-        return Class.forName("wpa").getDeclaredMethod("n", Collection.class)
+        return Class.forName("xaf").getDeclaredMethod("n", Collection.class)
                 .invoke(null, Arrays.asList(tokens));
     }
 
     private static Object controller() throws Exception {
-        return Class.forName("mwv").getConstructor().newInstance();
+        return Class.forName("myf").getConstructor().newInstance();
     }
 
     private static Object field(Object owner, String name) throws Exception {

@@ -65,7 +65,8 @@ public final class MasterPlaylist {
 
     /**
      * The variant that best matches the quality the player is on: same resolution and frame rate,
-     * then same resolution, then the closest pixel count.
+     * then same resolution, then the closest pixel count; among equals, one in the player's own video codec
+     * family (H.264, HEVC, AV1): the player's decoder goes on as it is, without starting over for another codec.
      */
     public Variant closestTo(Variant target) {
         if (target.resolution == null) {
@@ -75,6 +76,8 @@ public final class MasterPlaylist {
             return null;
         }
 
+        String family = videoCodec(target.codecs);
+        Variant exact = null;
         Variant sameResolution = null;
         Variant closest = null;
         long closestDifference = Long.MAX_VALUE;
@@ -82,16 +85,37 @@ public final class MasterPlaylist {
         for (Variant variant : variants) {
             if (variant.resolution == null) continue;
             if (variant.resolution.equals(target.resolution)) {
-                if (equalFrameRate(variant.frameRate, target.frameRate)) return variant;
-                if (sameResolution == null) sameResolution = variant;
+                if (equalFrameRate(variant.frameRate, target.frameRate)) {
+                    if (better(variant, exact, family)) exact = variant;
+                } else if (better(variant, sameResolution, family)) {
+                    sameResolution = variant;
+                }
             }
             long difference = Math.abs(variant.area() - targetArea);
-            if (difference < closestDifference) {
+            if (difference < closestDifference || (difference == closestDifference && better(variant, closest, family))) {
                 closestDifference = difference;
                 closest = variant;
             }
         }
-        return sameResolution != null ? sameResolution : closest;
+        return exact != null ? exact : sameResolution != null ? sameResolution : closest;
+    }
+
+    /** Whether variant beats held (null: nothing held yet): only by being of the player's codec family when held isn't. */
+    private static boolean better(Variant variant, Variant held, String family) {
+        return held == null || (family != null && family.equals(videoCodec(variant.codecs))
+                && !family.equals(videoCodec(held.codecs)));
+    }
+
+    /** A variant's video codec family ("avc1", "hvc1", "av01") from its CODECS, or null. */
+    static String videoCodec(String codecs) {
+        if (codecs == null) return null;
+        for (String codec : codecs.split(",")) {
+            String name = codec.trim().split("\\.")[0].toLowerCase(java.util.Locale.ROOT);
+            if (name.equals("avc1") || name.equals("avc3")) return "avc1";
+            if (name.equals("hvc1") || name.equals("hev1")) return "hvc1";
+            if (name.equals("av01")) return "av01";
+        }
+        return null;
     }
 
     private static boolean equalFrameRate(String a, String b) {

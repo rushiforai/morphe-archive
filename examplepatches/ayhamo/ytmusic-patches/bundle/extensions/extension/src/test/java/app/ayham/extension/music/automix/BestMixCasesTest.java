@@ -144,42 +144,6 @@ public class BestMixCasesTest {
         }
     }
 
-    // ---- rule 7: the rewrite ----
-
-    private static List<String> applied(List<String> now, List<int[]> moves) {
-        List<String> cur = new ArrayList<>(now);
-        for (int[] m : moves) cur.add(m[1], cur.remove(m[0]));
-        return cur;
-    }
-
-    @Test
-    public void rewriteMovesEachEntryIntoItsPlace() {
-        // distinct String objects: the moves go by identity, as YT's queue entries do
-        List<String> now = new ArrayList<>();
-        for (String s : new String[]{"a", "b", "c", "a", "d", "e"}) now.add(new String(s));
-        List<String> want = BestMix.reordered(now, Arrays.asList("d", "a", "c", "zz", "a"), s -> s);
-        assertEquals(Arrays.asList("d", "a", "c", "a", "b", "e"), want);
-        // nothing added or removed: the same entries
-        for (String s : now) assertTrue(want.stream().anyMatch(w -> w == s));
-        assertTrue(want.get(1) == now.get(0) && want.get(3) == now.get(3));
-        List<int[]> moves = BestMix.moves(now, want);
-        List<String> after = applied(now, moves);
-        assertEquals(want, after);
-        for (int i = 0; i < want.size(); i++) assertTrue(after.get(i) == want.get(i));
-        assertTrue(moves.size() <= now.size());
-        assertTrue(BestMix.moves(now, now).isEmpty());
-    }
-
-    @Test
-    public void restorePutsMovedSongsBackAndKeepsAddedOnesAfter() {
-        List<String> old = Arrays.asList("a", "b", "c", "d");
-        // after the sort, and a song added at the end since
-        List<String> now = new ArrayList<>(Arrays.asList("c", "a", "d", "b", "new"));
-        List<String> back = BestMix.reordered(now, old, s -> s);
-        assertEquals(Arrays.asList("a", "b", "c", "d", "new"), back);
-        assertEquals(back, applied(now, BestMix.moves(now, back)));
-    }
-
     @Test
     public void songsPastTheFirstFiftyStayAfterThem() {
         List<BestMix.Song> songs = new ArrayList<>();

@@ -240,7 +240,7 @@ public final class ClientCertificate {
 
     /** @return What the device itself trusts, which is what we go on trusting. */
     @Nullable
-    static X509TrustManager platformTrust() throws Exception {
+    public static X509TrustManager platformTrust() throws Exception {
         TrustManagerFactory factory =
                 TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         factory.init((KeyStore) null);

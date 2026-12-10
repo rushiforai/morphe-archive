@@ -146,6 +146,16 @@ public final class Block {
         return drop ? INVALID_FEED_TYPE : key;
     }
 
+    /**
+     * Inbox-search hook: invoked from the Direct search request builders around each
+     * result-count parameter. Returns 0 to ask the server for no global accounts
+     * (both builders skip a limit that is not above 0), or the limit unchanged.
+     * Thread search is governed by {@code show_threads}, which is left alone.
+     */
+    public static int limitInboxSearchResults(int limit) {
+        return Config.isInboxSearchRecsBlocked() ? 0 : limit;
+    }
+
     private static boolean equalsAny(String value, String[] options) {
         for (String option : options) {
             if (option.equals(value)) return true;

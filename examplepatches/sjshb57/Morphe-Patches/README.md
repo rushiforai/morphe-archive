@@ -15,13 +15,16 @@
 ## 补丁列表
 
 <!-- PATCHES_START -->
-> **[v1.4.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**50 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.7.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.7.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**83 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Neat Reader**](PATCHES.md#neat-reader-comgzhineatreaderr2main) | 10 | `8.3.5` | [`com.gzhi.neatreader.r2.main`](https://play.google.com/store/apps/details?id=com.gzhi.neatreader.r2.main) |
-| 2 | [**小米音乐**](PATCHES.md#小米音乐-commiuiplayer) | 17 | `4.41.1.23-R` | [`com.miui.player`](https://play.google.com/store/apps/details?id=com.miui.player) |
-| 3 | [**微博国际版**](PATCHES.md#微博国际版-comweicointernational) | 23 | `7.0.0` | [`com.weico.international`](https://play.google.com/store/apps/details?id=com.weico.international) |
+| 1 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 11 | `2.5.1.3` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
+| 2 | [**Neat Reader**](PATCHES.md#neat-reader-comgzhineatreaderr2main) | 10 | `8.3.5` | [`com.gzhi.neatreader.r2.main`](https://play.google.com/store/apps/details?id=com.gzhi.neatreader.r2.main) |
+| 3 | [**Pixel Studio**](PATCHES.md#pixel-studio-compixelstudio) | 10 | `5.57` | [`com.PixelStudio`](https://play.google.com/store/apps/details?id=com.PixelStudio) |
+| 4 | [**vomic漫**](PATCHES.md#vomic漫-vomicv1) | 12 | `1.3.0` | [`vomic.v1`](https://play.google.com/store/apps/details?id=vomic.v1) |
+| 5 | [**小米音乐**](PATCHES.md#小米音乐-commiuiplayer) | 17 | `4.41.1.23-R` | [`com.miui.player`](https://play.google.com/store/apps/details?id=com.miui.player) |
+| 6 | [**微博国际版**](PATCHES.md#微博国际版-comweicointernational) | 23 | `7.0.0` | [`com.weico.international`](https://play.google.com/store/apps/details?id=com.weico.international) |
 <!-- PATCHES_END -->
 
 ## 本地构建

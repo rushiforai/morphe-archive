@@ -18,10 +18,21 @@ import java.util.Map;
  */
 public class SignatureHookApp extends Application {
 
-    static {
+    private static volatile boolean packageManagerSpoofInitialized = false;
+
+    /**
+     * Run the PackageManager/Parcel hook only after Application.attachBaseContext()
+     * has completed. Performing these framework mutations from a superclass static
+     * initializer runs before the Application instance is attached to its Context.
+     */
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        if (packageManagerSpoofInitialized) return;
+        packageManagerSpoofInitialized = true;
+
         String packageName = "<package-name>";
         String signature = "<signature>";
-
         killPackageManager(packageName, signature);
     }
 

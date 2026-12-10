@@ -1,10 +1,10 @@
 ![HushThreads. Keep the thread. Cut the noise.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="https://github.com/SysAdminDoc/HushThreads"><img src="https://img.shields.io/badge/version-0.0.19-000000" alt="Version 0.0.19"></a>
+  <a href="https://github.com/SysAdminDoc/HushThreads"><img src="https://img.shields.io/badge/version-0.0.20-000000" alt="Version 0.0.20"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
-  <img src="https://img.shields.io/badge/Threads-457.0.0.57.74-000000" alt="Threads 457.0.0.57.74">
+  <img src="https://img.shields.io/badge/Threads-458.0.0.54.164-000000" alt="Threads 458.0.0.54.164">
   <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
 </p>
 
@@ -24,7 +24,7 @@ HushThreads is a Morphe patch bundle for Android that takes the ads out of Threa
 
 Sponsored posts and suggested-account cards leave your feed before Threads shows them. Shared links lose their tracking tags, and a short `/share/` link becomes the post's own link. Web links open in your browser instead of Threads' own, with its click tracker skipped. You can also save photos and videos, keep your place in the feed, stop autoplay and make dark mode pure black.
 
-The latest release is [v0.0.19](https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.19), with 34 patches. It's for Threads 457.0.0.57.74 on all ten APKMirror variants. What changed in each version is in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.20](https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20), with 39 patches. It's for Threads 458.0.0.54.164 on all ten APKMirror variants. What changed in each version is in the [changelog](CHANGELOG.md).
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads) | [Download a release](https://github.com/SysAdminDoc/HushThreads/releases/latest) | [Browse the patches](#patches)
 
@@ -34,13 +34,13 @@ HushThreads only comes from this repo, github.com/SysAdminDoc/HushThreads, and y
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.2 or newer.
 2. Add HushThreads as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads
-3. Get Threads 457.0.0.57.74 (`com.instagram.barcelona`) for any architecture and screen density in the [table below](#supported-threads-build), on Android 9 or newer. If you're on an older Threads, update it to 457 before you patch.
+3. Get Threads 458.0.0.54.164 (`com.instagram.barcelona`) for any architecture and screen density in the [table below](#supported-threads-build), on Android 9 or newer. If you're on an older Threads, update it to 458 before you patch.
 4. Uninstall the stock Threads. A patched Threads can't install over Meta's signed copy. If you'd rather keep it, add `Change package name` (and `Change app name`, so you can tell them apart) and the patched one installs beside it as a second app with its own sign-in.
 5. In Morphe Manager, pick that file and patch. The default selection has every patch except the six the [Patches](#patches) section names, so you don't need Expert mode.
 
 To add one of those six, turn on **Settings → Advanced → Expert mode** in Manager before you pick the file. If you saved your own selection in Expert mode before, Manager may keep using it, so look over the list once.
 
-HushThreads patches Threads 457 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79 and v0.0.18 the last for 455.0.0.55.72. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
+HushThreads patches Threads 458 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79, v0.0.18 the last for 455.0.0.55.72 and v0.0.19 the last for 457.0.0.57.74. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
 
 In 2027 Android developer verification reaches every certified phone (it started on 2026-09-30 in Brazil, Indonesia, Singapore and Thailand), and a patched Threads signed with your own key counts as an app from an unverified developer. You can still install it over ADB, or through Android's advanced install flow, which is a one-time setting with a one-day wait.
 
@@ -48,33 +48,33 @@ In 2027 Android developer verification reaches every certified phone (it started
 
 | Threads version | Version code | Android floor |
 |---|---|---|
-| 457.0.0.57.74 | 512708483 (arm64-v8a, 640dpi) | Android 9 |
-| 457.0.0.57.74 | 512708484 (x86, 480dpi) | Android 9 |
-| 457.0.0.57.74 | 512708486 (armeabi-v7a, 480dpi) | Android 9 |
-| 457.0.0.57.74 | 512708487 (arm64-v8a, 640dpi) | Android 9 |
-| 457.0.0.57.74 | 512708497 (armeabi-v7a, 480dpi) | Android 9 |
-| 457.0.0.57.74 | 512708498 (arm64-v8a, 480dpi) | Android 9 |
-| 457.0.0.57.74 | 512708507 (armeabi-v7a, 480dpi) | Android 9 |
-| 457.0.0.57.74 | 512708508 (arm64-v8a, 480-640dpi) | Android 9 |
-| 457.0.0.57.74 | 512708509 (x86, 480dpi) | Android 9 |
-| 457.0.0.57.74 | 512708510 (x86_64, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814857 (armeabi-v7a, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814858 (arm64-v8a, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814859 (x86, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814862 (arm64-v8a, 640dpi) | Android 9 |
+| 458.0.0.54.164 | 512814863 (x86, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814873 (arm64-v8a, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814875 (x86_64, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814882 (armeabi-v7a, 480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814883 (arm64-v8a, 160-480dpi) | Android 9 |
+| 458.0.0.54.164 | 512814884 (x86, 480dpi) | Android 9 |
 
 Release checks run on these stock bundles:
 
 ```text
-695166bc43776546bfe8fb403285d44529e44e87ef933821037774429e64958c  threads-457.0.0.57.74-512708483.apkm
-c5d25a047e7280b99b76db3844bb93c42b1349fdddff542bd2921f27c29059b9  threads-457.0.0.57.74-512708484.apkm
-fcdfced7b819c268d4e30c2c601867b94ece21a448403d2f6bdd7c1549b33840  threads-457.0.0.57.74-512708486.apkm
-1d12be49ddd3abbeb695cf78eef86facedcdccc9386e7ea5905f5dff8deec952  threads-457.0.0.57.74-512708487.apkm
-399b27483524280fecb16ac5ae24c30959c8d142cefd21dbf4a08620ade3d120  threads-457.0.0.57.74-512708497.apkm
-9d39581a097683a2f975c9d91bb31d2ccc94a3fc640db6fb8b9484e6b9ddc264  threads-457.0.0.57.74-512708498.apkm
-8358697dea470af58a956d0be173fea4d46d956b9e577db16688598a5dff7374  threads-457.0.0.57.74-512708507.apkm
-b8618882aeaf4a80dc2abfe7d8a92ced0e0aa4151b66065fe27ed77165a0b591  threads-457.0.0.57.74-512708508.apkm
-170d1b269edaf5109c8829b65f3bab3ac176559d976613e9c91396f4a41c8e38  threads-457.0.0.57.74-512708509.apkm
-2f25a7ec9c9846f59aff143ce8c48ef19af3ee1527513bce07ce838e56a6bdab  threads-457.0.0.57.74-512708510.apkm
+f730bd9dc22f66399a04c6637b5041e943fc1f6825304d30f567672a96b7ec04  threads-458.0.0.54.164-512814857.apkm
+576c6a9eaa6a2e03dec2d58502a17f6fa83100fb236cdf71ab3fd39e3961581c  threads-458.0.0.54.164-512814858.apkm
+227a9692ce9265fce735e8477d38ee5113193775b3c2a4cc9d11748e5e29e076  threads-458.0.0.54.164-512814859.apkm
+14927415ab7e9e8175fd9ca2217d37a10843085608f258f17ce049ea655a3cb7  threads-458.0.0.54.164-512814862.apkm
+1731f127307ba3884f79f5fe3f6effca827d4bf13843d707a2d96042ca1a98df  threads-458.0.0.54.164-512814863.apkm
+343f74e044f2ac08dd40f17c45fbc68b3faa194335c318c5f1f67f0ff8a45f31  threads-458.0.0.54.164-512814873.apkm
+e00d40645b64f9ae16e70beb6ec79e4ad7923b1c4383e17f9bf05b2087f353d6  threads-458.0.0.54.164-512814875.apkm
+4025e73fbe3ee57a774f21220146ff54c80567ee5dd1d29099cb8a470b9432ea  threads-458.0.0.54.164-512814882.apkm
+7d4f818bfb5c6ae8148a288f598ffa3b57fac54fe44f50c966c74ebb1423fa79  threads-458.0.0.54.164-512814883.apkm
+37966fe94556ce8d8a7b9b121e1b207b4329d21652541178d6310940658244fa  threads-458.0.0.54.164-512814884.apkm
 ```
 
-A copy from another site may be packed differently and have another hash. HushThreads matches the Threads version name, so any 457.0.0.57.74 build works. The table lists the ten APKMirror variants checked here. Threads' own armeabi-v7a and x86 builds of 457 install on Android 8, but HushThreads needs Android 9.
+A copy from another site may be packed differently and have another hash. HushThreads matches the Threads version name, so any 458.0.0.54.164 build works. The table lists the ten APKMirror variants checked here. Threads' own armeabi-v7a and x86 builds of 458 install on Android 8, but HushThreads needs Android 9.
 
 ## Keep your signing key
 
@@ -84,7 +84,7 @@ On a new phone, import the key before you patch anything. Reinstalling Manager o
 
 ## Patches
 
-HushThreads has 34 patches. Morphe Manager's default selection has all but six: `Change app name`, `Change package name`, `Change version code`, `Custom launcher icon`, `Remove share targets` and `Trust user-added certificates`. Those six change Threads when you patch and have no switch to undo them. The first two make a second app you install beside Threads, with its own sign-in. Most of the others have a switch in HushThreads settings, and each row below says where it is and how it starts.
+HushThreads has 39 patches. Morphe Manager's default selection has all but six: `Change app name`, `Change package name`, `Change version code`, `Custom launcher icon`, `Remove share targets` and `Trust user-added certificates`. Those six change Threads when you patch and have no switch to undo them. The first two make a second app you install beside Threads, with its own sign-in. Most of the others have a switch in HushThreads settings, and each row below says where it is and how it starts.
 
 | Patch | What it does |
 |---|---|
@@ -98,7 +98,10 @@ HushThreads has 34 patches. Morphe Manager's default selection has all but six: 
 | `Disable screenshot detection` | Threads isn't told when you take a screenshot. It stops watching your photos for new screenshots. Good if you want to screenshot without Threads noticing. Starts off. Turn it on in HushThreads settings > Privacy. |
 | `Disable swipe to Search` | Stops a sideways swipe on your feed from sliding into Search. The Search button still opens Search. Threads only has the swipe on some accounts. Good if you keep landing in Search while you scroll. Starts off. Turn it on in HushThreads settings > Feed. |
 | `Disable video autoplay` | Videos in your feed wait for a tap instead of playing as you scroll. Good for a calmer feed and less data use. Starts off. Turn it on in HushThreads settings > Feed. |
+| `Disable video looping` | Videos play once and stop at the end instead of starting over, which saves data and battery on long ones. Starts off. Turn it on in HushThreads settings > Feed. |
+| `Don't save recent searches` | Accounts and words you search for stay out of your Recent list, in Search and in messages, and Threads stops telling Meta which results you open. Searches already there stay until you clear them. Good if you share your phone or would rather not keep a search history. Starts off. Turn it on in HushThreads settings > Privacy. |
 | `Filter comments` | Leaves out the replies to a post that match words or domains you list, such as the shop link a spam reply ends with, before Threads shows them. A second switch under it also hides any reply with a web link. The replies that stay keep their order. Starts off. Turn it on and add your list in HushThreads settings > Comments. |
+| `Fix notification setup crash` | Stops a crash Threads can hit on Android 12 and later when it signs up for notifications the old way, which it only does when Google Play services is very old or turns down the newer way. Notifications work as before. Works as soon as you patch it in, with no switch. |
 | `Floating tab bar` | Turns the tab bar at the bottom into a rounded, see-through bar that floats over your feed, with a soft shadow and a highlight behind the tab you're on. It slides away as you scroll down and comes back when you scroll up. Its colors follow light mode, dark mode and `Pure black dark mode`. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `Full size profile pictures` | Opens a profile picture full size when you tap it on a profile, so you can zoom in and save it, instead of Threads' small circle. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `Hide ads` | Removes sponsored posts from your feed and from under the posts you open before Threads shows them, so they leave no gap. On by default. Turn it off in HushThreads settings > Feed. |
@@ -109,6 +112,7 @@ HushThreads has 34 patches. Morphe Manager's default selection has all but six: 
 | `Hide the Activity badge` | Takes the red dot or number off the Activity (heart) tab, so new replies and likes don't nag you every time you open Threads. Messages keep their badge, and Activity still lists everything when you open it. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `Hide the Create group button` | Takes the Create group button off the share sheet, so picking two people or more only offers Send separately. You can still start a group from your messages. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `Hide the Instagram button` | Takes the Instagram button off the top of profiles, yours and other people's. The other buttons stay. Good for a tidier profile. Starts off. Turn it on in HushThreads settings > Appearance. |
+| `Hold to repost` | Holding the repost button under a post reposts it right away, the way Repost in the repost menu does, instead of starting a quote. A tap still opens the menu, and so does a hold on a post you've already reposted. Starts off. Turn it on in HushThreads settings > Posts. |
 | `HushThreads header logo` | Shows the HushThreads logo at the top of your feed instead of the Threads logo. It stays still while the feed refreshes, where Threads' logo spins. Starts off. Turn it on in HushThreads settings > Appearance. |
 | `HushThreads settings` | Adds a HushThreads page to Threads where you turn features on or off, pause HushThreads, back up your settings and read the licenses. Open it from Threads' own settings, or long-press the Threads logo at the top of your feed. Works as soon as you patch it in. Each way in has its own switch under Pause, backup and diagnostics, and the last one that's on stays on. |
 | `Max image quality` | Loads photos at the largest size Threads has, instead of one picked for your screen. Photos look sharper but use more data. Starts off. Turn it on in HushThreads settings > Feed. |
@@ -120,7 +124,8 @@ HushThreads has 34 patches. Morphe Manager's default selection has all but six: 
 | `Sanitize sharing links` | Removes tracking tags from links you copy or share from Threads, and turns short share links into the post's own link. The link still opens the same post. On by default. Turn it off in HushThreads settings > Privacy. |
 | `Spoof SIM region` | Threads sees a SIM and network from a country you pick, with one of that country's real carriers, instead of your own. Meta can still go by your connection and your account. Starts off. Turn it on in HushThreads settings > Privacy. |
 | `Save photos and videos` | Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Good for keeping posts you like. On by default. Turn it off in HushThreads settings > Downloads. |
-| `Show exact post times` | Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format. Good if you want to know exactly when something was posted. Starts off. Turn it on in HushThreads settings > Posts. |
+| `Show exact post times` | Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format. A second switch keeps 3h or 2d next to it for posts from the past week. Good if you want to know exactly when something was posted. Both start off. Turn them on in HushThreads settings > Posts. |
+| `Strip photo location and camera data` | Photos you post go up without the GPS location and camera details saved in them, such as the phone's model and when the photo was taken. Threads uploads a copy of each JPEG without them, still turned the right way up, and the picture itself doesn't change. Videos and other files go up as they are. Starts off. Turn it on in HushThreads settings > Privacy. |
 | `Trust user-added certificates` | Lets Threads accept security certificates you installed yourself, such as for a work network or a debugging proxy. Meta's own checks stay, so a proxy can't read most traffic. It isn't selected by default. Works as soon as you patch it in, with no switch. |
 
 The switches in the Appearance section and the post button switches under Posts take effect after you restart Threads, except `Full size profile pictures` and `Hide the Create group button`, which apply the next time you open a picture or the share sheet. A green Tap to apply changes bar shows at the bottom of HushThreads settings when you flip one. Tap it and Threads restarts and opens HushThreads settings again on the page you were on.
@@ -188,7 +193,7 @@ Use [Issues](https://github.com/SysAdminDoc/HushThreads/issues) for bugs and [Di
 
 ## Building and checking
 
-You need JDK 21, the Android SDK and PowerShell 7.5 or newer (Windows PowerShell 5.1 works too). Set `JAVA_HOME` and `ANDROID_HOME`, or set the SDK in `local.properties`. GitHub Packages needs `GITHUB_ACTOR` and `GITHUB_TOKEN` with `read:packages`.
+You need JDK 21, the Android SDK and PowerShell 7.5 or newer (Windows PowerShell 5.1 works too). Set `JAVA_HOME` and `ANDROID_HOME`, or set the SDK in `local.properties`. No GitHub token is needed, since everything comes from Maven Central, Google, the Gradle Plugin Portal and JitPack.
 
 The checked-in wrapper uses Gradle 9.8.1. Release checks examine that build-tool version separately from the libraries carried in the bundle.
 
@@ -221,7 +226,7 @@ Where things live:
 
 HushThreads' build, settings, diagnostics and safety checks came from [Hushfacebook](https://github.com/SysAdminDoc/Hushfacebook) at `c15d4f79`. That code carries the notices from [Hushfeed](https://github.com/SysAdminDoc/hushfeed), [Andrew Liang's patches](https://github.com/andrewliang25/morphe-patches), [FroggoMorphePatches](https://github.com/SapitoSucio/FroggoMorphePatches) and the Morphe/ReVanced chain recorded in [NOTICE](NOTICE) and [provenance.json](provenance.json).
 
-The Threads patches are written here, and no outside Threads code is used. Hide ads hooks the feed-cache merge point that [zeldrisho](https://github.com/zeldrisho/morphe-patches) identified, with its own implementation. [sources/threads-sources.json](sources/threads-sources.json) records the 12 other Threads patch sources that were looked at and what each one allows.
+The Threads patches are written here, apart from `Disable video looping`, which is forked from [KazeXor Patches](https://github.com/k4z3x0r/kazexor-patches)' Threads patch of the same name. Hide ads hooks the feed-cache merge point that [zeldrisho](https://github.com/zeldrisho/morphe-patches) identified, with its own implementation. `Don't save recent searches` is ported from [HushGram](https://github.com/SysAdminDoc/HushGram)'s Instagram patch of the same name, since Threads runs Instagram's search code. [sources/threads-sources.json](sources/threads-sources.json) records the 17 other Threads patch sources that were looked at and what each one allows. It also lists HushGram, the Instagram sibling whose save engine, crash report, version code patch and settings screens HushThreads reuses.
 
 Copied code keeps its copyright, author, license and source notices, and gets a `Forked from` line naming the repository and commit. A notice only goes when the code it covers is gone. Outside code ships only after its source is marked adopted in the ledger with its exact commit, a compatible license, a NOTICE entry and a provenance rule, and `ProvenanceTest` checks the headers.
 

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettings.java
 // Java / Android API 26+ / Thread-safe preferences, strict typed JSON backup allowlist, Quick Profiles & Undo
 
@@ -40,7 +48,6 @@ public final class PhotosSettings {
     public static final String KEY_FLOATING_TAB_BAR_STYLE = "photos_floating_tab_bar_style";
     public static final String KEY_AI_MODELS_BYPASS_MODE = "photos_ai_models_bypass_mode";
     public static final String KEY_BRANDING_STYLE = "photos_branding_style";
-    public static final String KEY_SPOOF_PROFILE = "photos_spoof_profile";
     public static final String KEY_VIEWER_ORIENTATION = "photos_viewer_orientation"; // 0=Auto, 1=Portrait, 2=Landscape, 3=SensorLandscape
     public static final String KEY_VIDEO_LOUDNESS_MB = "photos_video_loudness_mb"; // 0..800 mB
     public static final String KEY_SESSION_REMINDER_MIN = "photos_session_reminder_min"; // 15..180 min
@@ -80,7 +87,6 @@ public final class PhotosSettings {
             KEY_FLOATING_TAB_BAR_STYLE,
             KEY_AI_MODELS_BYPASS_MODE,
             KEY_BRANDING_STYLE,
-            KEY_SPOOF_PROFILE,
             KEY_ORIENTATION_MODE,
             PhotosTimelineFilter.KEY_MODE,
             PhotosTimelineFilter.KEY_FOLDERS,
@@ -400,32 +406,6 @@ public final class PhotosSettings {
         return val != null ? val.trim().toLowerCase(java.util.Locale.ROOT) : "stock";
     }
 
-    public static String getSpoofProfile() {
-        SharedPreferences sp = prefs;
-        String def = BUILD_DEFAULTS.getOrDefault(KEY_SPOOF_PROFILE, "auto");
-        String val = sp != null ? sp.getString(KEY_SPOOF_PROFILE, def) : def;
-        if (val == null) return "auto";
-        String norm = val.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("pixel_xl".equals(norm) || "pixel_5".equals(norm) || "pixel_9_pro_xl".equals(norm)) {
-            return norm;
-        }
-        return "auto";
-    }
-
-    public static void setSpoofProfile(String profile) {
-        String norm = "auto";
-        if (profile != null) {
-            String s = profile.trim().toLowerCase(java.util.Locale.ROOT);
-            if ("pixel_xl".equals(s) || "pixel_5".equals(s) || "pixel_9_pro_xl".equals(s)) {
-                norm = s;
-            }
-        }
-        SharedPreferences sp = prefs;
-        if (sp != null) {
-            sp.edit().putString(KEY_SPOOF_PROFILE, norm).apply();
-        }
-    }
-
     public static int getViewerOrientationMode() {
         SharedPreferences sp = prefs;
         return clamp(sp != null ? sp.getInt(KEY_VIEWER_ORIENTATION, 0) : 0, 0, 3);
@@ -670,12 +650,6 @@ public final class PhotosSettings {
                                 }
                             } else if (KEY_BRANDING_STYLE.equals(k)) {
                                 ed.putString(k, sv.trim().toLowerCase(java.util.Locale.ROOT));
-                            } else if (KEY_SPOOF_PROFILE.equals(k)) {
-                                String np = sv.trim().toLowerCase(java.util.Locale.ROOT);
-                                if ("auto".equals(np) || "pixel_xl".equals(np)
-                                        || "pixel_5".equals(np) || "pixel_9_pro_xl".equals(np)) {
-                                    ed.putString(k, np);
-                                }
                             } else if (PhotosTimelineFilter.KEY_MODE.equals(k)) {
                                 String fm = sv.trim().toLowerCase(java.util.Locale.ROOT);
                                 ed.putString(k, PhotosTimelineFilter.MODE_ALLOWLIST.equals(fm)

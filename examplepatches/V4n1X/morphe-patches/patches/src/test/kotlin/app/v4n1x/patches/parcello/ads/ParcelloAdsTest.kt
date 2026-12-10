@@ -120,7 +120,7 @@ private fun testOriginalApk(apk: File) = runBlocking {
     val bundle = File(checkNotNull(System.getProperty("parcelloPatchBundle")))
     check(bundle.isFile) { "Built patch bundle not found: $bundle" }
     val loaded = loadPatchesFromJar(setOf(bundle))
-    check(loaded.count { it.name != null } == 6) { "Bundle must contain all five SoundCloud patches and the Parcello patch." }
+    check(loaded.count { it.name != null } == 7) { "Bundle must contain all five SoundCloud patches, the Parcello patch and the Native Camera patch." }
     val parcelloPatch = loaded.single { it.name == "Disable ads" }
     check(parcelloPatch.compatibility?.single()?.packageName == "org.parcello")
     val selectedPatch = parcelloPatch as ResourcePatch

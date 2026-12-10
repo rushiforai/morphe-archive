@@ -202,6 +202,10 @@ Full size profile pictures	Фото профиля в полном размер�
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Открытое в профиле фото показывается в полном размере вместо маленького кружка, и его можно увеличить и сохранить.
 Close	Закрыть
 Couldn't load the picture. Try again in a moment.	Не удалось загрузить фото. Попробуйте чуть позже.
+Copy username	Копировать имя пользователя
+Copy bio	Копировать описание
+Username copied	Имя пользователя скопировано
+Bio copied	Описание скопировано
 Turn features on or off	Включение и отключение функций
 %1$d saved in lower quality than on Threads.	Сохранено в качестве ниже, чем в Threads: %1$d.
 %1$d saves stopped. Reopen the post and save again.	Остановлено сохранений: %1$d. Откройте публикацию и повторите.
@@ -282,8 +286,13 @@ The name under the app's icon.	Название под значком прило
 the new app name	новое название приложения
 Hide screenshots from Threads	Скрывать скриншоты от Threads
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	Threads не узнает, когда вы делаете скриншот, поэтому не может его записать или на него отреагировать.
+Remove location from photos	Убирать местоположение из фото
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	Фото, которые вы публикуете, загружаются без сохранённых в них GPS-координат и данных о камере. Само изображение не меняется.
 Spoof SIM region	Подмена региона SIM
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads видит SIM-карту и сеть как регион, выбранный ниже. Meta все равно может ориентироваться на подключение и аккаунт. Перезапустите Threads, чтобы увидеть изменение.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	Не сохранять недавние запросы
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Аккаунты и слова, которые вы ищете, не попадают в список недавних запросов ни в поиске, ни в сообщениях. Запросы, которые там уже есть, остаются, пока вы их не очистите.
 SIM region	Регион SIM
 Full size photos	Фото в полном размере
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Фото загружаются в самом большом размере, который есть у Threads, а не в подобранном под экран. Они четче, но расходуют больше трафика.
@@ -304,6 +313,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Копирование текста и точное время публикаций
 Show the date and time	Показывать дату и время
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Публикации и ответы показывают дату и время появления вместо «3 ч» или «2 д», в 12-часовом или 24-часовом формате телефона.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	Оставлять и «3 ч» или «2 д»
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	Если включен переключатель выше, у публикаций за последнюю неделю рядом с датой и временем остается «3 ч» или «2 д». У более старых публикаций показываются только дата и время.
 Report a problem	Сообщить о проблеме
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Открывает форму сообщения об ошибке на GitHub с уже заполненными версиями и настройками. Опишите, что произошло.
 Instagram won't open posts here	Instagram не открывает публикации здесь
@@ -353,6 +365,9 @@ Hide the share button	Скрывать кнопку «Поделиться»
 Takes the share button off posts and replies. Restart Threads to see the change.	Убирает кнопку «Поделиться» с публикаций и ответов. Перезапустите Threads, чтобы увидеть изменение.
 Hide the save button	Скрывать кнопку сохранения
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Убирает кнопку сохранения с публикаций и ответов, чтобы не нажать ее случайно. Перезапустите Threads, чтобы увидеть изменение.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	Репост долгим нажатием
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	Долгое нажатие на кнопку репоста сразу делает репост вместо цитаты. Обычное нажатие работает как раньше.
 Use the HushThreads logo	Использовать логотип HushThreads
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Показывает логотип HushThreads вверху ленты вместо логотипа Threads. Он не вращается при обновлении ленты. Перезапустите Threads, чтобы увидеть изменение.
 HushThreads icon	Значок HushThreads
@@ -362,13 +377,16 @@ Custom font	Свой шрифт
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Показывает текст Threads шрифтом из файла, выбранного ниже. Значки сохраняют свой шрифт. Перезапустите Threads, чтобы увидеть изменение.
 Font file	Файл шрифта
 No font picked yet. Pick a .ttf or .otf file.	Шрифт еще не выбран. Выберите файл .ttf или .otf.
-A font file is picked. Tap to pick another.	Файл шрифта выбран. Нажмите, чтобы выбрать другой.
-%1$s is picked. Tap to pick another.	Выбран %1$s. Нажмите, чтобы выбрать другой.
+A font file is picked. Tap to pick another, or hold to remove it.	Файл шрифта выбран. Нажмите, чтобы выбрать другой, или удерживайте, чтобы удалить.
+%1$s is picked. Tap to pick another, or hold to remove it.	Выбран %1$s. Нажмите, чтобы выбрать другой, или удерживайте, чтобы удалить.
 Copying the font file	Копирование файла шрифта
 Font file saved. Restart Threads to see it.	Файл шрифта сохранен. Перезапустите Threads, чтобы его увидеть.
 Font file saved. Turn on Custom font to use it.	Файл шрифта сохранен. Включите «Свой шрифт», чтобы использовать его.
 That file is too large to be a font. Nothing was changed.	Файл слишком большой для шрифта. Ничего не изменено.
 That isn't a font file Android can use. Nothing was changed.	Это не файл шрифта, который может использовать Android. Ничего не изменено.
+Font file removed. Restart Threads to see the change.	Файл шрифта удален. Перезапустите Threads, чтобы увидеть изменения.
+Font file removed.	Файл шрифта удален.
+Couldn't remove the font file. Try again.	Не удалось удалить файл шрифта. Попробуйте еще раз.
 Hide interest prompts	Скрывать вопросы об интересе
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Убирает карточки с вопросом, интересна ли вам публикация или подошли ли результаты поиска. За вас ничего не отвечается.
 Hide the Activity badge	Скрыть значок «Активность»
@@ -406,3 +424,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Не создавайте новый аккаунт, пока ждёте, и не слушайте тех, кто предлагает вернуть аккаунт за деньги.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Когда вернётесь в аккаунт, выключите переключатели с красным !, если не хотите рисковать снова.
 Open Threads' help page	Открыть справку Threads
+Play videos once	Воспроизводить видео один раз
+Videos stop at the end instead of starting over.	Видео останавливается в конце, а не начинается заново.
+Notification setup fix	Исправление настройки уведомлений
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Старый способ, которым Threads подписывается на уведомления, мог приводить к сбою на Android 12 и новее. Это исправление устраняет сбой.
+the notification setup fix	исправление настройки уведомлений

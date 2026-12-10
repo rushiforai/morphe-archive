@@ -1,6 +1,6 @@
 /* Shared motion and the scenario kit: glides, paint() passes, caption pills, reset prompt, search folding, flashes.
    Part of index.html's styles; files load in the order index.html lists them, and later files win. */
-.themerow.uirow { padding: 8px 8px 6px 10px !important; column-gap: 6px !important; } /* room for "Settings design" on one line beside its toggle in the web view's phone too (Nov 30); a narrower phone wraps it */
+.themerow.uirow { padding: 8px 8px 6px 10px; column-gap: 6px; } /* room for "Settings design" on one line beside its toggle in the web view's phone too (Nov 30); a narrower phone wraps it */
 .uirow .tt { min-width: 0; }
 .uirow .tt small { display: block; }
 .uirow .seg3 { margin-left: auto; }
@@ -86,11 +86,11 @@
 .dev.pe7 .toastin, .dev.pe7 .check7 { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
 .dev .pl7 { display: inline-block; line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap; } /* a story's chip or pill: its words in the middle (kit-more.js chip7) */
 .side > .t7u svg { display: inline-block; width: 1.15em !important; height: 1.15em !important; margin: 0 .3em 0 0; vertical-align: -.12em; }
-.dev .toastin { white-space: normal; width: max-content; max-width: 88%; text-align: center; padding: .28em .8em; }
+.dev .toastin { white-space: normal; width: max-content; max-width: 88%; text-align: center; }
 /* a message's lines share its words evenly: never one word alone on the last line (Autoplay control's
    On pill took three lines, the last a single word; the engine's pill-lines check finds the rest) */
 .dev .toastin, .side > .t7u { text-wrap: balance; }
-.dev .toastin svg, .dev .badge7 svg { width: 1.15em !important; height: 1.15em !important; vertical-align: -.2em; }
+.dev .toastin svg, .dev .badge7 svg { width: 1.15em !important; height: 1.15em !important; }
 /* an icon in a pill sits on its own line (icons are display:block): centred over the text, not at its left.
    The .1em above it evens the pill out: the text line is trimmed to its capitals below the icon, so without it
    the space over the icon was a pixel short of the space under the text (Battery saver, Muted badges). */
@@ -100,7 +100,7 @@
 .dev.land .toastin svg { display: inline-block; margin: 0 .3em 0 0; }
 /* the smaller readouts in a corner of a video (Loop 2, 1.5×): one size for all of them too */
 .dev .badge7:empty, .dev .toastin:empty { display: none; }
-.dev .badge7 { position: absolute; font-size: calc(var(--pill7) * .9 / var(--dsc, 1.7)); padding: .05em .45em; white-space: nowrap; pointer-events: none; z-index: 31; }
+.dev .badge7 { position: absolute; font-size: calc(var(--pill7) * .9 / var(--dsc, 1.7)); white-space: nowrap; pointer-events: none; z-index: 31; }
 /* Text centred top to bottom in every black pill (corner readouts, messages) and the Off / On labels: the
    line box is trimmed to the capital letters and the baseline (text-box), so equal padding above and below
    centres the letters themselves. A plain line box keeps the font's taller ascent above the letters, which

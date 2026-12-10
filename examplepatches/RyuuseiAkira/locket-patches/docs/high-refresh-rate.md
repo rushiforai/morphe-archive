@@ -1,13 +1,13 @@
 # High refresh rate & fast gallery
 
-**Patch name:** `High refresh rate & fast gallery` · **Default:** `ON` · **In-App Settings:** `Live` / `Restart` for FlashList (under **APPEARANCE**)
+**Patch name:** `Display, blur & haptics` *(sub-feature: High refresh rate & fast gallery)* · **Default:** `ON` · **In-App Settings:** `Live` / `Restart` for FlashList (under **APPEARANCE**)
 
 Locks Locket's display window to your screen's highest supported refresh rate (or a chosen target cap) to prevent OEM skins such as HyperOS, MIUI, and OneUI from throttling React Native surfaces down to 60 Hz, and enables Locket's high-performance FlashList gallery grid recycler for smoother History scrolling.
 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`LocketLifecycle` + `LocketDisplayRefresh.applyTo(Activity)`) + Hermes HBC v96 (`androidGalleryFlashListEnabled` guarded by `RNFBConfigModule["android_gallery_flash_list_enabled"]`)
 
 ## Options

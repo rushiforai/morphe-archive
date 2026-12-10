@@ -1,6 +1,26 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **50 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **83 patches** across **6 apps** · back to [README](README.md)
+
+---
+
+## Battery Guru (com.paget96.batteryguru)
+
+**Supported versions:** `2.5.1.3`
+
+| Patch | Details |
+|---|---|
+| **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
+| **Clean Manifest** | Removes selected advertising, telemetry, billing and CrashGuard declarations. May affect purchases and integrations. |
+| **Disable Ad Consent** | Disables the UMP advertising consent processing entry points. |
+| **Disable Ads** | Disables selected RTB ad loading entry points and the Google Play services availability check. |
+| **Disable Analytics** | Disables Firebase Analytics collection and selected analytics initialization and reporting methods. |
+| **Disable Crash Reporting** | Disables Firebase Crashlytics automatic collection and explicit exception reporting. |
+| **Disable CrashGuard** | Disables CrashGuard native library loading, native calls and startup, and removes its native library. |
+| **Disable Update Check** | Disables the in-app update check and download prompt. |
+| **Hide Premium Icon** | Hides the Premium icon without changing subscription status or click actions. |
+| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Unlock Premium** | Changes local subscription plan flags and subscription state. |
 
 ---
 
@@ -18,8 +38,48 @@
 | **Hide Bottom Navigation Items** | Hides the selected cloud and membership tabs from the bottom navigation bar.<br><sub>Options: Hide cloud tab, Hide premium tab</sub> |
 | **Hide Membership Promotions** | Hides membership upgrade controls on the account page. |
 | **Remove Split Resources** | Removes splits0.xml and split and distribution stamp metadata. |
-| **Remove Unused Languages** | Keeps default resources and Chinese (zh, zh-CN, zh-TW) values, removing other translations. |
+| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
 | **Remove pairip protection** | Removes Pairip classes and unused constant holder, and restores the original Application. |
+
+---
+
+## Pixel Studio (com.PixelStudio)
+
+**Supported versions:** `5.57`
+
+| Patch | Details |
+|---|---|
+| **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
+| **Clean Manifest** | Removes selected advertising, analytics, billing and unused integration declarations. May affect related features. |
+| **Disable AppCenter** | Skips AppCenter initialization and event reporting while preserving startup callbacks. |
+| **Disable IronSource** | Disables selected IronSource calls to prevent errors when opening the About page. |
+| **Disable Unity Ads** | Uses the unsupported platform implementation instead of initializing the Android ads SDK. |
+| **Disable Yandex Metrica** | Uses the dummy Metrica implementation instead of the Android SDK. |
+| **Enable Pro** | Unlocks Pro features. |
+| **Remove Split Resources** | Removes splits0.xml and split and distribution stamp metadata. |
+| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused SDKs** | Removes advertising, Firebase and selected analytics SDKs after repairing shared DEX dependencies. May affect related integrations. |
+
+---
+
+## vomic漫 (vomic.v1)
+
+**Supported versions:** `1.3.0`
+
+| Patch | Details |
+|---|---|
+| **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
+| **Clean Manifest** | Removes selected advertising, analytics, advertising ID and Weibo declarations. May affect related integrations. |
+| **Disable Ads** | Disables the Pangle Flutter advertising plugin. |
+| **Disable Advertising ID** | Disables Huawei and Honor advertising ID access while preserving the original error callbacks. |
+| **Disable Analytics** | Disables the Umeng Flutter plugin. |
+| **Disable Reading Ad Dialog** | Disables the automatic reading ad promotion dialog without changing membership status. |
+| **Disable Weibo Integration** | Disables the Weibo Flutter plugin. Weibo login and sharing may be unavailable. |
+| **Hide Profile Ad Entry** | Hides the advertising entry in the profile toolbar. |
+| **Hide Reading Ads** | Hides chapter advertising areas and the reward-ad promotion entry without changing membership status. |
+| **Hide Screenshot Feedback** | Hides the feedback overlay shown after taking a screenshot. |
+| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
+| **Remove Unused SDKs** | Removes the disabled advertising, analytics, advertising ID and Weibo SDK classes and selected files. May affect related integrations. |
 
 ---
 
@@ -45,7 +105,7 @@
 | **Hide Recent Songs Promotion** | Hides the membership promotion based on recently played VIP songs. |
 | **Hide Subscription Promotions** | Hides membership subscription and renewal prompts on the My page. |
 | **Hide Vocal Accompaniment Badge** | Hides the vocal accompaniment badge in the player. |
-| **Remove Unused Languages** | Keeps default resources and Chinese (zh, zh-CN, zh-TW) values, removing other translations. |
+| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
 
 ---
 
@@ -76,7 +136,7 @@
 | **Hide Search Hot Icons** | Hides icons next to hot search entries. |
 | **Hide Settings Promotions** | Hides Recommend to friends and Rate us from the settings page. |
 | **Hide VIP Settings** | Filters the VIP-exclusive settings entry from the profile list. |
-| **Remove Unused Languages** | Keeps default resources and Chinese (zh, zh-CN, zh-TW) values, removing other translations. |
+| **Remove Unused Languages** | Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations. |
 | **Rename App** | Replaces Weibo Lite branding in string resources with Weibo. |
 
 ---

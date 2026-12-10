@@ -41,14 +41,15 @@ public class SpotifyStylesTest {
 
     @Test
     public void bassFadeOutIsAnSCurveToTheCutAtTheMiddle() {
-        double D = 16, C = MixOverride.CUT_DB;
+        double D = 16;
         Curves c = MixOverride.presetCurves(lanes("crossfade", "bassFadeOut"), D, 0.5);
         double[][] bass = c.out.get("bassDb");
         assertEquals(17, bass.length);
         for (int i = 0; i <= 16; i++) {
             double t = i / 16.0;
             assertEquals(t / 2 * D, bass[i][0], 1e-6);
-            assertEquals(C * (1 - Math.cos(t * Math.PI)) / 2, bass[i][1], 1e-6);
+            // (the S-curve on the EQ knob, y 0.5 to 0: editor.md §3 "The bass band")
+            assertEquals(MixOverride.bassDbOfY(0.25 * (1 + Math.cos(t * Math.PI))), bass[i][1], 1e-6);
         }
         assertNull(c.in.get("bassDb"));
     }

@@ -16,10 +16,10 @@
 .ringlayer > i.ghost { border-style: dashed; border-color: var(--yt-red); }
 /* the glow of a flashing part that touches what clips it is drawn here, uncut (its own ::after is hidden) */
 .ringlayer > i.bare { border-color: transparent; }
-.ringlayer > i.flash::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(76,199,100,.5); animation: cflash 480ms var(--ease) forwards; }
+.ringlayer > i.flash::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(76,199,100,.5); animation: cflash var(--flash-ms) var(--ease) forwards; }
 .ringlayer > i.flash.red::after { background: rgba(255,0,51,.5); }
 .ringlayer > i.flash.twice::after { animation-iteration-count: 2; animation-fill-mode: none; opacity: 0; }
-.stage .c.selx.flash::after { display: none !important; }
+.stage .c.selx.flash::after { display: none; }
 .c.shade.sel { outline-offset: -3px; border-radius: 0; z-index: 0; }
 .c.off { opacity: 0; }
 .stage .c.dzt { transition: opacity .22s var(--ease) !important; }
@@ -67,10 +67,10 @@
 .c.fit.flash::after { left: calc(var(--fl) - 2px); top: calc(var(--ft) - 2px); right: calc(var(--fr) - 2px); bottom: calc(var(--fb) - 2px); }
 .c.fit.pressing::after { left: calc(var(--fl) - 4px); top: calc(var(--ft) - 4px); right: calc(var(--fr) - 4px); bottom: calc(var(--fb) - 4px); }
 .c.flash.flat { animation: none; }
-.c.flash.twice:not(.flat) { animation: flash 480ms var(--ease) 2; }
+.c.flash.twice:not(.flat) { animation: flash var(--flash-ms) var(--ease) 2; }
 @keyframes flash { 0% { scale: 1; } 40% { scale: 1.12; } 100% { scale: 1; } } /* scale, not transform: a part centred with an inline translate (Paused overlay buttons, Gesture hints) jumped sideways */
 /* list rows sit in clipped groups, so the ring is drawn inside the row: it shows on all four sides */
-.attn { animation: attn 480ms var(--ease) 2; }
+.attn { animation: attn var(--flash-ms) var(--ease) 2; }
 @keyframes attn { from { box-shadow: inset 0 0 0 2px rgba(62,166,255,.95); background-color: rgba(62,166,255,.22); } to { box-shadow: inset 0 0 0 2px rgba(62,166,255,0); background-color: transparent; } }
 .traypill { display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 8px 0 4px; border-radius: 13px; border: 1.5px dashed rgba(255,255,255,.55); background: rgba(0,0,0,.45); color: #fff; font-size: calc(12px * var(--tx, 1)); font-weight: 600; cursor: pointer; pointer-events: auto; margin-right: 4px; }
 .traypill svg { width: 16px; height: 16px; fill: #fff; }
@@ -160,11 +160,11 @@
 /* The faded half phone (device() with a crop, CROP7 in stories/kit.js): the phone keeps its whole drawing,
    and --cut7 of it at one end takes no room (a negative margin) and is faded out (a mask, which covers the
    frame too). Turned on its side the phone is whole again: the cut slides to 0 with the turn.
-   --cut7 and --fade7 match CROP_CUT and CROP_FADE in stories/kit.js. */
+   --cut7 and --fade7 take --crop-cut and --crop-fade (base.css), which CROP_CUT and CROP_FADE in stories/kit.js read. */
 @property --cut7 { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fade7 { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .dev.crop7 { transition: width .5s var(--ease), height .5s var(--ease), transform .5s var(--ease), scale .5s var(--ease), --cut7 .5s var(--ease), --fade7 .5s var(--ease); }
-.dev.crop7.port { --cut7: 44px; --fade7: 12px; }
+.dev.crop7.port { --cut7: var(--crop-cut); --fade7: var(--crop-fade); }
 .dev.crop7.land { --fade7: 10px; } /* a landscape phone zoomed on its lower half (SEEK_ZOOM in stories/kit.js) */
 .dev.ctop7 { margin-bottom: calc(-1 * var(--cut7)); -webkit-mask-image: linear-gradient(#000 calc(100% - var(--cut7) - var(--fade7)), transparent calc(100% - var(--cut7))); mask-image: linear-gradient(#000 calc(100% - var(--cut7) - var(--fade7)), transparent calc(100% - var(--cut7))); }
 .dev.cbot7 { margin-top: calc(-1 * var(--cut7)); -webkit-mask-image: linear-gradient(transparent var(--cut7), #000 calc(var(--cut7) + var(--fade7))); mask-image: linear-gradient(transparent var(--cut7), #000 calc(var(--cut7) + var(--fade7))); }
@@ -186,7 +186,7 @@
 /* the Off / On labels over a pair: one size on screen for every comparison (--duopill), whatever the pair's
    scale (--dsc), so a pair without captions grows its phones, not its labels */
 :root { --duopill: 12px; }
-.dl7 > span { font-size: calc(var(--duopill) / var(--dsc, 1.7)); font-weight: 600; color: #fff; background: #3a3a3a; border-radius: .7em; padding: 0 .75em; line-height: 1.55; }
+.dl7 > span { font-size: calc(var(--duopill) / var(--dsc, 1.7)); font-weight: 600; color: #fff; background: #3a3a3a; border-radius: .7em; line-height: 1.55; }
 .dl7 > span.on { background: var(--on-green); color: var(--on-green-ink); } /* the same colours as the list toggles */
 .dl7 > span.neg { background: #5c2b2b; color: #ffd9d6; }
 /* the invisible copy fitDev measures: final sizes, no transitions, never painted */
@@ -207,13 +207,13 @@
    phone. Centred on the phone. The height labels took above the phones goes to the phones. */
 /* labels beside the phones sit close to them: the gaps are a few screen pixels (divided by the pair's
    scale), and a caption spans under label and phone so its width never pushes them apart */
-.duo7.gen.labout { flex-direction: row !important; align-items: center; gap: calc(8px / var(--dsc, 1.7)); }
+.duo7.gen.labout { flex-direction: row; align-items: center; gap: calc(8px / var(--dsc, 1.7)); }
 .duo7.gen.labout .dl7 { width: max-content; column-gap: calc(5px / var(--dsc, 1.7)); align-items: center; }
 .duo7.gen.labout .dl7:first-child { grid-template-columns: auto min-content; grid-template-areas: "pill dev" "cap cap"; }
 .duo7.gen.labout .dl7 + .dl7 { grid-template-columns: min-content auto; grid-template-areas: "dev pill" "cap cap"; } /* not :last-child: a gliding caption copy may follow */
 .duo7.gen.labout .dl7:first-child > span { justify-self: end; }
 .duo7.gen.labout .dl7 + .dl7 > span { justify-self: start; }
-.duo7.gen.labright { flex-direction: column !important; align-items: stretch; }
+.duo7.gen.labright { flex-direction: column; align-items: stretch; }
 .duo7.gen.labright .dl7 { width: max-content; grid-template-columns: min-content auto; grid-template-areas: "dev pill" "cap cap"; column-gap: calc(5px / var(--dsc, 1.7)); align-items: center; justify-content: start; }
 .duo7.gen.labright .dl7 > span { justify-self: start; }
 .duo7.gen.labout .dl7 > span, .duo7.gen.labright .dl7 > span { grid-area: pill; }
@@ -226,7 +226,7 @@
    (Auto captions style: "the spacing there is larger than for example the top margin") */
 .duo7.gen.labout .dl7:not(:has(> .sf7:not(:empty))), .duo7.gen.labright .dl7:not(:has(> .sf7:not(:empty))) { row-gap: 0; }
 /* captions beside the phones (portrait pairs): on the outer side, under the label, both centred on the phone */
-.duo7.gen.capside { flex-direction: row !important; align-items: stretch; gap: 6px; }
+.duo7.gen.capside { flex-direction: row; align-items: stretch; gap: 6px; }
 /* the label sits on the phone's middle line and its caption hangs under it, so the Off and On labels line
    up whatever the length of either caption (centring label and caption together put the label with the
    longer caption higher: Fix transcript) */
@@ -242,6 +242,18 @@
    below, so smaller text made a shorter box; these paddings make up the difference in the regular size. */
 .duo7.gen .dl7 > span.long { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); padding-block: calc(var(--duopill) / var(--dsc, 1.7) * .4556); }
 .duo7.gen .dl7 > span.xlong { font-size: calc(var(--duopill) * .8 / var(--dsc, 1.7)); padding-block: calc(var(--duopill) / var(--dsc, 1.7) * .4911); }
+/* a list setting's label keeps the room of its longest choice, unseen (section-order.js duoSizer): the pair keeps one size
+   whatever choice is compared */
+/* (the unseen longest choice is the span's own content, so the span wraps and sizes as with that label in every layout;
+   the label shown lies over it, centred, with the span's padding) */
+.duo7.gen .dl7 > span[data-sz] { position: relative; }
+.duo7.gen .dl7 > span[data-sz]::before { content: attr(data-sz); visibility: hidden; }
+.duo7.gen .dl7 > span[data-sz] > .dlx7 { position: absolute; inset: 0; padding: inherit; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; font-size: calc(100% * var(--fit7, 1)); overflow-wrap: normal; }
+/* beside the phones a list setting's label room is as narrow as its longest word and takes more lines instead: the
+   phones get the width (Max, Dec 9, Show SponsorBlock chapters: "maximize the phone sizes. work on reducing pill
+   size/width"; section-order.js duoSizer) */
+.duo7.gen.labout .dl7 > span[data-sz]:not(.ask), .duo7.gen.labright .dl7 > span[data-sz]:not(.ask) { width: min-content; max-width: none; overflow-wrap: normal; font-size: calc(var(--duopill) * .7 * var(--labk, 1) / var(--dsc, 1.7)); padding-inline: .5em; } /* --labk: kit.js growLabels */
+.duo7.gen .dl7 > span[data-sz] > .dlx7.brk7 { overflow-wrap: anywhere; } /* (kit.js fitDuoText) */
 .duo7.gen .dl7 > span.ask { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); line-height: 1.55; white-space: nowrap; overflow: visible; max-width: none; background: #1a73e8; }
 .ask7 { box-sizing: border-box; border-radius: 12px; border: 2px dashed #555; background: rgba(255,255,255,.03); display: grid; place-items: center; padding: 6px; }
 /* the outline of a faded half phone fades at the same end, over the same length (--fade7) */
@@ -299,3 +311,5 @@
    it shows only while its own setting is selected (its demo, or its ghost), never over the other seekbar
    settings' demos, where it stood still (stuck in Slide to seek, Precise seeking gesture). */
 #stage .c[data-k="morphe_hide_player_gesture_hints"]:not(.sel, .selx, .ghost, .dzt) { visibility: hidden; }
+/* a story's page copy leaving (kit-more.js pageTurn7) shows the page as it was: its parts don't play their entry animations again */
+.dev.pt7 *, .pt7 * { animation: none !important; }

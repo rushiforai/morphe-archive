@@ -89,6 +89,10 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_dictation_sounds_volume";
     public static final String PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY =
             "pref_rambler_dictation_sounds_headphones_only";
+    public static final String PREF_KEY_MINIMIZE_KEYBOARD_BUTTON =
+            "pref_rambler_minimize_keyboard_button";
+    private static final String PREF_KEY_PREFER_NATIVE_INDIC_SCRIPT =
+            "pref_rambler_prefer_native_indic_script";
     public static final String PREF_KEY_AUTO_LEARN_FIXES =
             "pref_rambler_auto_learn_fixes";
     public static final String PREF_KEY_AUTO_LEARN_TOAST =
@@ -151,6 +155,7 @@ public final class RamblerEnhancementsSettings {
     public static final String SOUND_VOLUME_LOUD = "loud";
     public static final String DEFAULT_DICTATION_SOUNDS_VOLUME = SOUND_VOLUME_SUBTLE;
     public static final boolean DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY = false;
+    public static final boolean DEFAULT_MINIMIZE_KEYBOARD_BUTTON = true;
     public static final boolean DEFAULT_AUTO_LEARN_FIXES = false;
     public static final boolean DEFAULT_AUTO_LEARN_TOAST = true;
 
@@ -499,6 +504,10 @@ public final class RamblerEnhancementsSettings {
                 DEFAULT_SPACEBAR_LONG_PRESS_MODE));
     }
 
+    public static boolean readPreferNativeIndicScript(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_PREFER_NATIVE_INDIC_SCRIPT, false);
+    }
+
     public static boolean readDictationHapticsEnabled(Context context) {
         return readDedicatedBoolean(
                 context, PREF_KEY_DICTATION_HAPTICS_ENABLED, DEFAULT_DICTATION_HAPTICS_ENABLED);
@@ -550,6 +559,21 @@ public final class RamblerEnhancementsSettings {
                 context,
                 PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY,
                 DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY);
+    }
+
+    public static boolean readMinimizeKeyboardButtonEnabled(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_MINIMIZE_KEYBOARD_BUTTON,
+                DEFAULT_MINIMIZE_KEYBOARD_BUTTON);
+    }
+
+    public static boolean readSurviveScreenRotation(Context context) {
+        return readDedicatedBoolean(context, "pref_rambler_survive_screen_rotation", false);
+    }
+
+    public static boolean readRescueDetachedTranscript(Context context) {
+        return readDedicatedBoolean(context, "pref_rambler_rescue_detached_transcript", false);
     }
 
     public static boolean readAutoLearnFixesEnabled(Context context) {
@@ -766,6 +790,10 @@ public final class RamblerEnhancementsSettings {
                 normalizeSpacebarLongPressMode(mode));
     }
 
+    public static boolean writePreferNativeIndicScript(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PREFER_NATIVE_INDIC_SCRIPT, enabled);
+    }
+
     public static boolean writeDictationHapticsEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_DICTATION_HAPTICS_ENABLED, enabled);
     }
@@ -794,6 +822,22 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeDictationSoundsHeadphonesOnly(Context context, boolean enabled) {
         return writeDedicatedBoolean(
                 context, PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY, enabled);
+    }
+
+    public static boolean writeMinimizeKeyboardButtonEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        boolean ok = writeDedicatedBoolean(
+                context, PREF_KEY_MINIMIZE_KEYBOARD_BUTTON, enabled);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static boolean writeSurviveScreenRotation(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, "pref_rambler_survive_screen_rotation", enabled);
+    }
+
+    public static boolean writeRescueDetachedTranscript(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, "pref_rambler_rescue_detached_transcript", enabled);
     }
 
     public static boolean writeAutoLearnFixesEnabled(Context context, boolean enabled) {

@@ -5,7 +5,7 @@ import "./app-pre.js"; import "./boot.js"; // run first: the files keep their ol
 import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
-import { motion } from "./motion.js";
+import { cssNum, motion } from "./motion.js";
 import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, V, parentsOk,
   classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
@@ -14,7 +14,7 @@ import { sectionOf } from "./stories/members.js";
 import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
-import { searching, openResult, commit, commitAnswer } from "./list-search.js";
+import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
   pendingDialog } from "./list-popups.js";
 import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
@@ -395,7 +395,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; growRelease();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; growRelease(true);
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };
@@ -417,7 +417,7 @@ if (INAPP) {
   // closing), linearly. The editor keeps its own shape (it grows from 90% with round corners, shrinks back on
   // leaving) on those clocks. Leaving hands over to the app once it has faded out: Android then closes the settings
   // screen with that same close motion. (Before: 170 ms both ways.)
-  const MOVE_MS = 450, FADE_IN = { delay: 50, duration: 83 }, FADE_OUT = { delay: 35, duration: 83 };
+  const MOVE_MS = cssNum("--enter-ms"), FADE_IN = { delay: 50, duration: 83 }, FADE_OUT = { delay: 35, duration: 83 };
   // fast_out_extra_slow_in (Android's path interpolator, two cubic curves) as a CSS linear() curve, sampled
   const EXTRA_SLOW_IN = (() => {
     const segs = [[[0, 0], [.05, 0], [.133333, .06], [.166666, .4]], [[.166666, .4], [.208333, .82], [.25, 1], [1, 1]]], pts = [];
@@ -450,6 +450,7 @@ if (INAPP) {
     motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
     a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; drawBehindSoon(); };
+    a.addEventListener("finish", () => { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }); // (the app settles its window now; its timer is the fallback)
   };
   // The screen behind the menu (its preview and list, boot.js) is drawn once the editor has grown in, never during
   // the growth: drawn 400 ms after ready it landed in the growth's last frames as one 66-100 ms frame (phone rounds
@@ -461,7 +462,7 @@ if (INAPP) {
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };
-  $("btnBack").onclick = () => (nav.menu ? leave() : setMenu(true, $("btnBack")));
+  $("btnBack").onclick = () => (nav.menu ? leave() : backToResults() || setMenu(true, $("btnBack"))); // (a setting opened from the search results goes back to them, list-search.js)
   $("btnBack").setAttribute("aria-label", "Back");
   // The phone's Back key: close what is open first, then go back like the arrow.
   window.morpheBack = () => {
@@ -696,6 +697,7 @@ if (INAPP) {
       lp = { edge: edge === 1 ? 1 : 0, x: typeof x === "number" && isFinite(x) ? x : (edge === 1 ? peekW() : 0), f: 0 };
       nav.go("exitPeek", "a Back swipe on the menu"); phone.style.transition = "none"; lpDraw(0); return;
     }
+    if (resultsBack()) return; // a setting opened from the search results: no menu behind it, Back returns to the results (morpheBack, the arrow)
     if (peek) { clearTimeout(peek.timer); peekEnd(true); } // (a new swipe over one still on the screen)
     const w = ed.offsetWidth || innerWidth;
     peek = { edge: edge === 1 ? 1 : 0, key: edge === 2, w, x: typeof x === "number" && isFinite(x) ? x : (edge === 1 ? w : 0), f: 0 };

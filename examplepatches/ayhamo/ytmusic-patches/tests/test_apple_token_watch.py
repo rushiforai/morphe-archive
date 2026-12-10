@@ -201,17 +201,30 @@ class GetTest(unittest.TestCase):
         self.assertEqual(h["origin"], "https://music.apple.com")
 
 
-def commit(sha):
-    return [{"sha": sha, "commit": {"committer": {"date": "2026-11-01T00:00:00Z"}, "message": "subject\n\nbody"}}]
+CATALOG_SRC = """
+public final class AppleMusicCatalog {
+    private static synchronized String getToken() throws IOException {
+        return token;
+    }
+
+    private static synchronized void clearToken(String expiredToken) {
+        if (expiredToken.equals(token)) token = null;
+    }
+}
+"""
 
 
-class UpstreamTest(unittest.TestCase):
+def contents(source):
+    return {"content": base64.b64encode(source.encode()).decode()}
+
+
+class CatalogTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        self.path = Path(self.dir.name) / "upstream.json"
-        # two files of its own, so the logic is tested whatever the real list holds (it is one file now)
-        patches = [mock.patch.object(w, "UPSTREAM", self.path), mock.patch.object(w, "check_scrape", lambda report: report.append("scrape ok")),
-                   mock.patch.object(w, "UPSTREAM_FILES", [("owner/one", "src/One.kt"), ("owner/two", "src/two.js")])]
+        ps1 = Path(self.dir.name) / "patch.ps1"
+        ps1.write_text('[string]$MorpheBundle = "patches-2.5.0.mpp",\n', encoding="utf-8")
+        patches = [mock.patch.object(w, "PATCH_PS1", ps1),
+                   mock.patch.object(w, "check_scrape", lambda report: report.append("scrape ok"))]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
@@ -219,83 +232,80 @@ class UpstreamTest(unittest.TestCase):
     def tearDown(self):
         self.dir.cleanup()
 
-    def run_main(self, answers, *args):
+    def run_main(self, answer):
+        urls = []
+
         def get(url, bearer=None):
-            for (repo, path), body in zip(w.UPSTREAM_FILES, answers):
-                if f"/repos/{repo}/commits" in url:
-                    self.assertIn("per_page=1", url)
-                    if isinstance(body, Exception):
-                        raise body
-                    return json.dumps(body)
-            raise AssertionError(url)
+            urls.append(url)
+            if isinstance(answer, Exception):
+                raise answer
+            return json.dumps(answer)
 
         out = io.StringIO()
         code = 0
-        with mock.patch.object(w, "get", get), mock.patch.object(sys, "argv", ["x", *args]), redirect_stdout(out):
+        with mock.patch.object(w, "get", get), mock.patch.object(sys, "argv", ["x"]), redirect_stdout(out):
             try:
                 w.main()
             except SystemExit as e:
                 code = e.code
-        return code, out.getvalue()
+        return code, out.getvalue(), urls
 
-    def names(self):
-        return [f"{repo}/{path}" for repo, path in w.UPSTREAM_FILES]
+    def test_version_from_patch_ps1(self):
+        self.assertEqual(w.morphe_version(), "2.5.0")
 
-    def test_accept_then_unchanged(self):
-        code, out = self.run_main([commit("a1"), commit("b1")], "--accept")
+    def test_real_patch_ps1_names_a_version(self):
+        with mock.patch.object(w, "PATCH_PS1", ROOT / "scripts" / "patch.ps1"):
+            self.assertRegex(w.morphe_version(), r"^\d+\.\d+\.\d+$")
+
+    def test_both_methods_there(self):
+        code, out, urls = self.run_main(contents(CATALOG_SRC))
         self.assertEqual(code, 0)
-        self.assertIn("recorded as seen", out)
-        saved = json.loads(self.path.read_text(encoding="utf-8"))
-        self.assertEqual([saved[n]["sha"] for n in self.names()], ["a1", "b1"])
-        self.assertEqual(saved[self.names()[0]]["message"], "subject")
-        self.assertNotIn(b"\r\n", self.path.read_bytes())
-        code, out = self.run_main([commit("a1"), commit("b1")])
-        self.assertEqual(code, 0)
+        self.assertIn("Morphe v2.5.0: AppleMusicCatalog has getToken(), clearToken(String)", out)
+        self.assertIn("/repos/MorpheApp/morphe-patches/contents/", urls[0])
+        self.assertTrue(urls[0].endswith("AppleMusicCatalog.java?ref=v2.5.0"))
         self.assertIn("all good", out)
 
-    def test_changed(self):
-        self.run_main([commit("a1"), commit("b1")], "--accept")
-        code, out = self.run_main([commit("a1"), commit("b2")])
-        self.assertEqual(code, 1)
-        self.assertIn("upstream scrape code changed: " + self.names()[1], out)
-        self.assertNotIn(self.names()[0] + " (", out)
+    def test_other_forms_still_match(self):
+        src = "static String getToken() {}\nprivate static void clearToken(final String t) {}"
+        code, out, _ = self.run_main(contents(src))
+        self.assertEqual(code, 0)
 
-    def test_nothing_seen_yet(self):
-        code, out = self.run_main([commit("a1"), commit("b1")])
+    def test_signature_changed_fails(self):
+        src = CATALOG_SRC.replace("String getToken()", "String getToken(boolean force)")
+        code, out, _ = self.run_main(contents(src))
         self.assertEqual(code, 1)
-        self.assertEqual(out.count("upstream scrape code changed"), 2)
+        self.assertIn("has no getToken() any more", out)
+        self.assertNotIn("clearToken(String) any more", out)
 
-    def test_file_gone_upstream(self):
-        self.run_main([commit("a1"), commit("b1")], "--accept")
-        code, out = self.run_main([commit("a1"), []])
+    def test_method_gone_fails(self):
+        src = CATALOG_SRC.replace("clearToken(String expiredToken)", "dropToken()")
+        code, out, _ = self.run_main(contents(src))
         self.assertEqual(code, 1)
-        self.assertIn("upstream scrape code not found: " + self.names()[1], out)
+        self.assertIn("has no clearToken(String) any more", out)
+
+    def test_not_static_fails(self):
+        src = CATALOG_SRC.replace("private static synchronized String getToken", "private String getToken")
+        code, out, _ = self.run_main(contents(src))
+        self.assertEqual(code, 1)
 
     def test_github_error_is_not_a_failure(self):
-        code, out = self.run_main([RuntimeError("HTTP Error 403: rate limit exceeded"), commit("b1")])
+        code, out, _ = self.run_main(RuntimeError("HTTP Error 403: rate limit exceeded"))
         self.assertEqual(code, 0)
-        self.assertIn("upstream: could not check (HTTP Error 403", out)
+        self.assertIn("Morphe catalog: could not check (HTTP Error 403", out)
 
-    def test_accept_fails_when_github_fails(self):
-        code, out = self.run_main([RuntimeError("HTTP Error 403: rate limit exceeded"), commit("b1")], "--accept")
-        self.assertEqual(code, 1)
-        self.assertIn("upstream: could not record", out)
-        self.assertFalse(self.path.exists())
-
-    def test_unreadable_repository_fails(self):
+    def test_file_or_tag_gone_fails(self):
         import urllib.error
         gone = urllib.error.HTTPError("https://api.github.com/x", 404, "Not Found", None, None)
-        code, out = self.run_main([gone, commit("b1")])
+        code, out, _ = self.run_main(gone)
         self.assertEqual(code, 1)
-        self.assertIn("upstream scrape code unreadable", out)
+        self.assertIn("AppleMusicCatalog unreadable", out)
 
     def test_scrape_failure_fails(self):
         def broken(report):
             raise RuntimeError("no token")
 
-        self.run_main([commit("a1"), commit("b1")], "--accept")
         with mock.patch.object(w, "check_scrape", broken):
-            code, out = self.run_main([commit("a1"), commit("b1")])
+            code, out, _ = self.run_main(contents(CATALOG_SRC))
         self.assertEqual(code, 1)
         self.assertIn("Apple scrape broken: no token", out)
 

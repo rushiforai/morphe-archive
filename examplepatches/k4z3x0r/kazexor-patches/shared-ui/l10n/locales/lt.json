@@ -190,5 +190,17 @@
   "support_safe_recovery": "Saugus atkūrimo režimas",
   "support_safe_recovery_desc": "Pristabdyti papildomas pataisas ir kitą kartą atidarius atkurti saugius nustatymus",
   "support_troubleshooting": "Trikčių šalinimo vadovas",
-  "support_troubleshooting_desc": "Kontrolinis sąrašas paleidimui, klono diegimui, temoms ir patikroms be root"
+  "support_troubleshooting_desc": "Kontrolinis sąrašas paleidimui, klono diegimui, temoms ir patikroms be root",
+  "banner_style_title": "Patch reklamjuostės pristatymas",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Švelnus animuotas aplinkos švytėjimas už Patch Settings herojaus reklamjuostės",
+  "lang_quick_switch": "Pagrindinės kalbos (1 paspaudimas)",
+  "lang_browse_all": "Browse All Languages",
+  "lang_browse_all_desc": "%1$d skirtingos kalbos • %2$d regioniniai variantai • 100 % neprisijungus",
+  "lang_collapse_all": "Hide Full Language List",
+  "lang_recommended": "Rekomenduojama",
+  "lang_offline_badge": "100% Offline"
 }

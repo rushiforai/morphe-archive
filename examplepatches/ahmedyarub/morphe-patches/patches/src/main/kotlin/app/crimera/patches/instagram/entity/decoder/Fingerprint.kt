@@ -6,15 +6,16 @@
 
 package app.crimera.patches.instagram.entity.decoder
 
+import app.crimera.patches.instagram.utils.Constants
 import app.morphe.patcher.Fingerprint
 
-internal object UserTagInfoDictInitFingerprint : Fingerprint(
-    definingClass = "Lcom/instagram/api/schemas/UserTagInfoDict;",
-    name = "<init>",
+/** The extension's by-key reader of a Pando model, which calls the accessor this patch names. */
+internal object EntityByHashExtensionFingerprint : Fingerprint(
+    definingClass = "${Constants.ENTITY_CLASS}/Entity;",
+    name = "byHash",
 )
 
-/**
- * The media helper class. R8 renamed it on earlier releases, and piko found it by a survey key
- * one of its methods read; 449 keeps the Kotlin name and no longer has that key.
- */
-internal const val MEDIA_EXT_CLASS = "Lcom/instagram/feed/media/MediaExtKt;"
+/** Media's name up to 457. 458 renamed it, so it is found by its fields instead. */
+internal const val MEDIA_CLASS = "Lcom/instagram/feed/media/Media;"
+internal const val LIVE_TREE_CLASS = "Lcom/instagram/pando/livetree/LiveTreeJNI;"
+internal const val EXTENDED_IMAGE_URL_CLASS = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"

@@ -27,8 +27,10 @@ public final class ThreadTitleActions {
     private static final class MenuThread {
         final Object info;
         final ThreadWatchRules.Target target;
-        final String reporterId;
-        MenuThread(Object info,ThreadWatchRules.Target target,String reporterId){this.info=info;this.target=target;this.reporterId=reporterId;}
+        final String reporterId, reporterBoard;
+        MenuThread(Object info,ThreadWatchRules.Target target,String reporterId,String reporterBoard){
+            this.info=info;this.target=target;this.reporterId=reporterId;this.reporterBoard=reporterBoard;
+        }
     }
     private static MenuThread thread(Object fragment,Activity a)throws Exception{
         String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
@@ -44,8 +46,18 @@ public final class ThreadTitleActions {
         String title=args.getString("threadTitle");if(title==null)title=DisplayNames.nativeThreadTitle(fragment);
         ReporterArchiveLookup.request(a,server,board,id,title);
         String reporter=EdgeReporterId.reporterId(EdgeReporterHistory.resolveTitle(info,title));
-        return new MenuThread(info,ThreadWatchRules.fromParts(server,board,id),reporter);
+        String reporterBoard=null;
+        if(reporter!=null&&EdgeReporterOptions.menu()&&(old||middle||"0.8.10.242 dev".equals(version))) {
+            Object nativeBoard=RefreshTargets.nativeBoard(info,version);
+            if(EdgeReporterId.isBoard(nativeBoard))reporterBoard=nativeBoard.toString();
+        }
+        return new MenuThread(info,ThreadWatchRules.fromParts(server,board,id),reporter,reporterBoard);
     }
+    private static void reporterNg(Activity activity, MenuThread menu) {
+        if (!EdgeReporterId.isBoard(menu.reporterBoard)) return;
+        EdgeReporterHistory.confirm(activity, "[" + menu.reporterId + "★]", menu.reporterBoard, 0, menu.target, () -> {});
+    }
+
     private static void copyReporterId(Activity activity,String reporter){
         try{
             android.content.ClipboardManager clipboard=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
@@ -126,6 +138,7 @@ public final class ThreadTitleActions {
                 labels.add("エッヂの閲覧認証");actions.add(()->ReadingAuth.open(a,target.url));
             }
             if(menu.reporterId!=null&&FeatureSwitches.enabled(SHOW_REPORTER,true)){labels.add("記者IDをコピー");actions.add(()->copyReporterId(a,menu.reporterId));}
+            if(menu.reporterBoard!=null&&menu.target!=null){labels.add("記者IDをNGにする");actions.add(()->reporterNg(a,menu));}
             if(labels.isEmpty())return middle?twoNativeColumns(original):original;
             ClassLoader loader=fragment.getClass().getClassLoader();
             Class<?> row=loader.loadClass(middle?"o.getTtAdContainer$IconCompatParcelizer":"o.zzbbs$RemoteActionCompatParcelizer");
@@ -252,6 +265,8 @@ public final class ThreadTitleActions {
             entries.add(legacyItem(template,"エッヂの閲覧認証",()->ReadingAuth.open(a,t.url)));
         if(menu.reporterId!=null&&FeatureSwitches.enabled(SHOW_REPORTER,true))
             entries.add(legacyItem(template,"記者IDをコピー",()->copyReporterId(a,menu.reporterId)));
+        if(menu.reporterBoard!=null&&menu.target!=null)
+            entries.add(legacyItem(template,"記者IDをNGにする",()->reporterNg(a,menu)));
         int leftCount=visibleItems(left),rightCount=visibleItems(right);
         for(Button entry:entries){
             LinearLayout column=leftCount<=rightCount?left:right;

@@ -19,6 +19,10 @@ object Constants {
             ),
             AppTarget(
                 version = "31.8.0"
+            ),
+            // Needs Android 12L (API 32) or newer.
+            AppTarget(
+                version = "32.4.0"
             )
         )
     )

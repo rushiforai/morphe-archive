@@ -88,7 +88,7 @@
       ],
       [
        8.25,
-       -18
+       -54
       ]
      ]
     },
@@ -166,11 +166,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        7.75,
-       -18
+       -54
       ],
       [
        8.25,
@@ -206,12 +206,12 @@
      ],
      "bassDb": [
       [
-       13.75,
+       15.5,
        0
       ],
       [
-       14.25,
-       -18
+       16,
+       -54
       ]
      ],
      "highpassHz": [
@@ -239,14 +239,14 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
-       13.75,
-       -18
+       15.5,
+       -54
       ],
       [
-       14.25,
+       16,
        0
       ]
      ],
@@ -294,7 +294,7 @@
       ],
       [
        8.25,
-       -18
+       -54
       ]
      ],
      "highDb": [
@@ -322,11 +322,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        7.75,
-       -18
+       -54
       ],
       [
        8.25,
@@ -377,7 +377,7 @@
       ],
       [
        8.25,
-       -18
+       -54
       ]
      ],
      "lowpassHz": [
@@ -405,11 +405,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        7.75,
-       -18
+       -54
       ],
       [
        8.25,
@@ -460,7 +460,7 @@
       ],
       [
        8.25,
-       -18
+       -54
       ]
      ],
      "highpassHz": [
@@ -488,11 +488,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        7.75,
-       -18
+       -54
       ],
       [
        8.25,
@@ -963,7 +963,7 @@
       ],
       [
        8.25,
-       -18
+       -54
       ]
      ]
     },
@@ -981,11 +981,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        7.75,
-       -18
+       -54
       ],
       [
        8.25,
@@ -1022,12 +1022,12 @@
      ],
      "bassDb": [
       [
-       13.75,
+       15.5,
        0
       ],
       [
-       14.25,
-       -18
+       16,
+       -54
       ]
      ]
     },
@@ -1045,14 +1045,14 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
-       13.75,
-       -18
+       15.5,
+       -54
       ],
       [
-       14.25,
+       16,
        0
       ]
      ]
@@ -1091,7 +1091,7 @@
       ],
       [
        8.25,
-       -18
+       -54
       ]
      ],
      "highDb": [
@@ -1119,11 +1119,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        7.75,
-       -18
+       -54
       ],
       [
        8.25,
@@ -1175,7 +1175,227 @@
       ],
       [
        0.5,
-       -18
+       -54
+      ]
+     ]
+    },
+    "in": {
+     "gain": [
+      [
+       0,
+       0
+      ],
+      [
+       16,
+       1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "name": "eq startBassSwap",
+   "override": {
+    "preset": "custom",
+    "lanes": {
+     "volume": "crossfade",
+     "eq": "startBassSwap",
+     "effect": "none"
+    }
+   },
+   "D": 16,
+   "beatSec": 0.5,
+   "expect": {
+    "durationSec": 16,
+    "out": {
+     "gain": [
+      [
+       0,
+       1
+      ],
+      [
+       16,
+       0
+      ]
+     ],
+     "bassDb": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       -54
+      ]
+     ]
+    },
+    "in": {
+     "gain": [
+      [
+       0,
+       0
+      ],
+      [
+       16,
+       1
+      ]
+     ],
+     "bassDb": [
+      [
+       0,
+       -54
+      ],
+      [
+       0.5,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "name": "eq longBassCut",
+   "override": {
+    "preset": "custom",
+    "lanes": {
+     "volume": "crossfade",
+     "eq": "longBassCut",
+     "effect": "none"
+    }
+   },
+   "D": 16,
+   "beatSec": 0.5,
+   "expect": {
+    "durationSec": 16,
+    "out": {
+     "gain": [
+      [
+       0,
+       1
+      ],
+      [
+       16,
+       0
+      ]
+     ],
+     "bassDb": [
+      [
+       0,
+       0
+      ],
+      [
+       8,
+       -54
+      ]
+     ]
+    },
+    "in": {
+     "gain": [
+      [
+       0,
+       0
+      ],
+      [
+       16,
+       1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "name": "eq bassFadeOut",
+   "override": {
+    "preset": "custom",
+    "lanes": {
+     "volume": "crossfade",
+     "eq": "bassFadeOut",
+     "effect": "none"
+    }
+   },
+   "D": 16,
+   "beatSec": 0.5,
+   "expect": {
+    "durationSec": 16,
+    "out": {
+     "gain": [
+      [
+       0,
+       1
+      ],
+      [
+       16,
+       0
+      ]
+     ],
+     "bassDb": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       -0.125778
+      ],
+      [
+       1,
+       -0.505564
+      ],
+      [
+       1.5,
+       -1.146908
+      ],
+      [
+       2,
+       -2.063079
+      ],
+      [
+       2.5,
+       -3.274211
+      ],
+      [
+       3,
+       -4.809217
+      ],
+      [
+       3.5,
+       -6.708878
+      ],
+      [
+       4,
+       -9.0309
+      ],
+      [
+       4.5,
+       -11.858485
+      ],
+      [
+       5,
+       -15.315662
+      ],
+      [
+       5.5,
+       -19.596806
+      ],
+      [
+       6,
+       -25.02962
+      ],
+      [
+       6.5,
+       -32.230553
+      ],
+      [
+       7,
+       -42.585856
+      ],
+      [
+       7.5,
+       -54
+      ],
+      [
+       8,
+       -54
       ]
      ]
     },
@@ -1603,7 +1823,7 @@
       ],
       [
        5.2,
-       -18
+       -54
       ]
      ]
     },
@@ -1681,11 +1901,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        4.8,
-       -18
+       -54
       ],
       [
        5.2,
@@ -2005,7 +2225,7 @@
    }
   },
   {
-   "name": "a saved mix-out past the end: back onto the last downbeat that fits",
+   "name": "a saved mix-out whose window runs past A's end: as placed, A plays out inside the mix (Spotify's Sorry -> One Dance, 2026-12-08)",
    "engine": 3,
    "out": {
     "bpm": 120,
@@ -2037,13 +2257,94 @@
     "style": "blend",
     "bars": 8,
     "durationSec": 16,
-    "mixOutTrackTime": 182.4,
+    "mixOutTrackTime": 190.4,
+    "mixInTrackTime": 16.4,
+    "glide": false,
+    "kickLock": false,
+    "warnings": []
+   }
+  },
+  {
+   "name": "a saved mix-out in A's last bar: back onto the last downbeat a bar before A's end",
+   "engine": 3,
+   "out": {
+    "bpm": 120,
+    "sec": 200,
+    "downbeatSec": 0.4
+   },
+   "in": {
+    "bpm": 120,
+    "sec": 200,
+    "downbeatSec": 0.4
+   },
+   "pos": 20,
+   "override": {
+    "v": 1,
+    "preset": "blend",
+    "bars": 8,
+    "window": {
+     "out": {
+      "bar": 99,
+      "sec": 198.4
+     },
+     "in": {
+      "bar": 8,
+      "sec": 16.4
+     }
+    }
+   },
+   "expect": {
+    "style": "blend",
+    "bars": 8,
+    "durationSec": 16,
+    "mixOutTrackTime": 196.4,
     "mixInTrackTime": 16.4,
     "glide": false,
     "kickLock": false,
     "warnings": [
-     "the mix-out moved to 182.4 s (too close to the end)"
+     "the mix-out moved to 196.4 s (too close to the end)"
     ]
+   }
+  },
+  {
+   "name": "Sync, B faster (Sorry -> One Dance, 2026-12-08): A at its own tempo, B slowed to it, 8 bars at A's tempo",
+   "engine": 3,
+   "out": {
+    "bpm": 100,
+    "sec": 240,
+    "downbeatSec": 0.4
+   },
+   "in": {
+    "bpm": 104,
+    "sec": 220,
+    "downbeatSec": 0.4
+   },
+   "pos": 20,
+   "override": {
+    "v": 1,
+    "preset": "blend",
+    "bars": 8,
+    "beatMatch": "sync",
+    "window": {
+     "out": {
+      "bar": 80,
+      "sec": 192.4
+     },
+     "in": {
+      "bar": 4,
+      "sec": 9.630769
+     }
+    }
+   },
+   "expect": {
+    "style": "blend",
+    "bars": 8,
+    "durationSec": 19.2,
+    "mixOutTrackTime": 192.4,
+    "mixInTrackTime": 9.630769,
+    "glide": false,
+    "kickLock": false,
+    "warnings": []
    }
   },
   {
@@ -2814,7 +3115,7 @@
       ],
       [
        4.25,
-       -18
+       -54
       ]
      ]
     },
@@ -2836,11 +3137,11 @@
      "bassDb": [
       [
        0,
-       -18
+       -54
       ],
       [
        3.75,
-       -18
+       -54
       ],
       [
        4.25,
@@ -3686,7 +3987,7 @@
         ],
         [
          4,
-         -18
+         -30
         ]
        ]
       },

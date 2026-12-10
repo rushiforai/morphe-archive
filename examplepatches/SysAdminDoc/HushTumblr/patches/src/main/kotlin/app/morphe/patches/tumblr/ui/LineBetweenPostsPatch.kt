@@ -87,8 +87,8 @@ internal class PostGapPlan(
  *
  * The spacing leaves the same gap above a heading, a carousel or a button between posts, and a line
  * there doesn't divide two posts (#15). The spacing's getItemOffsets (`bam.d`) reads the timeline
- * item above a row and the row's own (`m9a.G0`) to pick the gap's size (`aam.b`); the extension gets
- * the row first and then both items' payloads (`nek.l`), and the draw says which row it's on before
+ * item above a row and the row's own (`paa.G0`) to pick the gap's size (`aam.b`); the extension gets
+ * the row first and then both items' payloads (`ihk.l`), and the draw says which row it's on before
  * each gap, so the line goes only where a post sits on both sides.
  */
 @Suppress("unused")

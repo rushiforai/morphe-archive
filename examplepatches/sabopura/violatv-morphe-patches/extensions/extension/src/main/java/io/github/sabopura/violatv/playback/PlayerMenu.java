@@ -76,6 +76,9 @@ final class PlayerMenu {
             rows.add(new Row(() -> Notice.text("Reload the stream", "配信を読み込み直す"), Reload::fromMenu, true, Reload::shown));
         }
         if (PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on()) rows.add(new Row(Speed::label, Speed::choose, true));
+        if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY) && ChannelMemory.on()) {
+            rows.add(new Row(ChannelMemory::label, ChannelMemory::choose, true, ChannelMemory::shown));
+        }
         if (PlayerEvents.applied(Features.PLAYBACK_VOD_CHAPTERS) && VodChapters.shown()) rows.add(new Row(VodChapters::label, VodChapters::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_SLEEP_TIMER) && Sleep.on()) rows.add(new Row(Sleep::label, Sleep::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_MUTE_LOCK) && TouchLock.on()) {

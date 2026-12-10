@@ -61,6 +61,26 @@ private object GoogleSignInResultFingerprint : Fingerprint(
     filters = listOf(methodCall(definingClass = SIGN_IN_ACTIVITY, parameters = listOf("I"), returnType = "Z")),
 )
 
+/**
+ * Since 8.26, sign-in first asks Android's Credential Manager for a Google ID token. Only real
+ * Google Play services provides that, and it rejects the re-signed app. A LegacyFallback result
+ * makes the caller start the classic GoogleSignInClient flow, which GmsCore serves.
+ */
+private object CredentialSignInFingerprint : Fingerprint(
+    definingClass = "Lcom/qidian/Int/reader/manager/GoogleCredentialSignIn;",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Landroid/app/Activity;", "Ljava/lang/String;", "Lkotlin/coroutines/Continuation;"),
+    strings = listOf("google_client_id_missing"),
+)
+
+/** The Credential Manager result that asks for the classic Google sign-in flow. */
+private object LegacyFallbackResultFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("LegacyFallback"),
+)
+
 @Suppress("unused")
 val gmsCoreCompatibilityPatch = patch(
     name = "WebNovel GmsCore compatibility",
@@ -92,6 +112,20 @@ val gmsCoreCompatibilityPatch = patch(
                 "invoke-static { p0, v$status }, $SIGN_IN_HOOKS->signInFailed(Landroid/app/Activity;I)V",
             )
         }
+
+        // Skip the Credential Manager attempt; the classic flow still sends a real server auth code.
+        val fallback = LegacyFallbackResultFingerprint.classDef
+        val instance = fallback.fields.single { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == fallback.type }
+        CredentialSignInFingerprint.method.apply {
+            check(implementation!!.registerCount > parameterTypes.size + 1)
+            addInstructions(
+                0,
+                """
+                    sget-object v0, ${fallback.type}->${instance.name}:${fallback.type}
+                    return-object v0
+                """,
+            )
+        }
     }
 
     finalize {
@@ -110,9 +144,26 @@ val gmsCoreCompatibilityPatch = patch(
         // Authentication and the backend authorization-code exchange still run normally.
         GoogleServicesAvailabilityFingerprint.method.returnEarly(0)
 
-        // Protected onCreate builds its Google-targeted intent in native code.
-        // Route only that outbound sign-in intent at the virtual Activity boundary.
+        // Native onCreate passes that inbound action to a DEX helper, which targets Google's package
+        // only when the action matches its own constants. Restore Google's constants there so the
+        // outbound intent stays Google's, then route it at the virtual Activity boundary below.
         val hub = mutableClassDefBy("Lcom/google/android/gms/auth/api/signin/internal/SignInHubActivity;")
+        val restored = mapOf(
+            "app.revanced.android.gms.auth.GOOGLE_SIGN_IN" to "com.google.android.gms.auth.GOOGLE_SIGN_IN",
+            "app.revanced.android.gms" to "com.google.android.gms",
+        )
+        val outbound = hub.methods.filter { method ->
+            method.implementation?.instructions.orEmpty().any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "app.revanced.android.gms.auth.GOOGLE_SIGN_IN"
+            }
+        }
+        check(outbound.size == 1) { "Expected one sign-in intent builder in SignInHubActivity, found ${outbound.size}" }
+        outbound.single().apply {
+            implementation!!.instructions.withIndex().mapNotNull { (index, instruction) ->
+                val string = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                restored[string]?.let { Triple(index, (instruction as OneRegisterInstruction).registerA, it) }
+            }.forEach { (index, register, original) -> replaceInstruction(index, "const-string v$register, \"$original\"") }
+        }
         val parameters = listOf("Landroid/content/Intent;", "I", "Landroid/os/Bundle;")
         check(hub.methods.none { it.name == "startActivityForResult" && it.parameterTypes == parameters })
         val superclass = checkNotNull(hub.superclass)

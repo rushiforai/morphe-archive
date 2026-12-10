@@ -14,7 +14,7 @@ import { sameVal } from "./list-controls.js";
 import { unmetClauses } from "./list-needs.js";
 import { rowHTML, renderList } from "./list-render.js";
 import { glideNow, fillPaint, glideStop, glideRun, optSnap, optGlide, unlockFx, ulkMust } from "./list-glide.js";
-import { searching, renderInspector, commit } from "./list-search.js";
+import { searching, backToResults, renderInspector, commit } from "./list-search.js";
 import { pendingRestart, DLG_CLOSE_MS, dlgOnClose, setDlgOnClose, openDialog, closeDialog, webLeave, restartDialog,
   DESIGN_SAMPLE, LIST_DESIGNS, SEG3_KEEP } from "./list-popups.js";
 import { snack, scrollRowIntoView } from "./interactions.js";
@@ -62,6 +62,10 @@ function placeSeg3(root = $("pickGrid")) {
     twins.forEach(t => { t.style.width = ""; });
     const w = Math.max(Math.round(seg3KeepWidth(twins[0])), ...twins.map(t => t.offsetWidth));
     twins.forEach(t => { t.style.width = Math.ceil(w) + "px"; });
+    // measured before the buttons' font was in (the catalogue loading early can win that race): the text was measured in
+    // the fallback font (a pixel off), so the toggles are placed again once the fonts are ready
+    const b = twins[0].querySelector("button");
+    if (b && document.fonts && !document.fonts.check(getComputedStyle(b).font)) document.fonts.ready.then(() => { if (root.isConnected) placeSeg3(root); });
   }
   root.querySelectorAll(".seg3").forEach(seg => {
     const th = seg.querySelector(".seg3-th"), on = seg.querySelector('[aria-checked="true"]');
@@ -82,6 +86,7 @@ $("btnBack").onclick = () => {
   // web frame: the menu's bar has no room for the screen pill beside Disable redesign (base.css), so the
   // arrow puts the menu away first, as the pill did; the app's menu is its own page and Back leaves it
   if (pickerOpen && !document.documentElement.classList.contains("inapp")) return setPicker(false);
+  if (backToResults()) return; // a setting opened from the search results: back to them (list-search.js)
   if (pendingRestart().length) return restartDialog();
   webLeave("Back to Morphe settings");
 };

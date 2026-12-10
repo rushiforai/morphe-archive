@@ -46,7 +46,7 @@ jobs:
       - name: Test
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :extensions:nudge:testDebugUnitTest :patches:test --no-daemon
+        run: ./gradlew :extensions:nudge:testDebugUnitTest :extensions:archive:testDebugUnitTest :patches:test --no-daemon
 
       # semantic-release decides from the commit subjects whether there is anything to
       # release, runs the Gradle build itself, and commits the generated files.

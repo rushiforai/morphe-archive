@@ -43,16 +43,22 @@ import android.widget.TextView
 import android.widget.Toast
 import com.facebook.react.bridge.Promise
 import org.json.JSONObject
+import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.net.URL
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -60,6 +66,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Crash screen and troubleshooting logs.
@@ -110,6 +119,20 @@ object Diagnostics {
     @Volatile private var showing = false
     @Volatile private var current: WeakReference<Activity>? = null
     private val main = Handler(Looper.getMainLooper())
+    private const val TEST_PORT = 19876
+    @Volatile private var testBridgeStarted = false
+    @Volatile private var jsBridgeLastPoll = 0L
+    private val testSeq = AtomicLong(1L)
+    private val testLock = Any()
+    private val testQueue = java.util.LinkedList<TestCmd>()
+    private val testPending = java.util.HashMap<Long, TestCmd>()
+
+    private class TestCmd(
+        val id: Long,
+        val json: String,
+        val latch: CountDownLatch,
+        @Volatile var reply: String? = null
+    )
 
     /** Right after Application.onCreate's super call. Any problem here leaves Discord exactly as it was. */
     @JvmStatic
@@ -118,6 +141,7 @@ object Diagnostics {
             val c = context?.applicationContext ?: context ?: return
             if (app != null) return
             app = c
+            ScrollPerf.init(c)
             startedAt = System.currentTimeMillis()
             screenOn = crashScreenSetting(c)
             safeMode = try { File(folder(c), SAFE_MODE).isFile } catch (_: Throwable) { false }
@@ -130,6 +154,7 @@ object Diagnostics {
             } }, BOOT_STABLE_MS)
             // Android 11+ remembers why the last process ended: native crashes and ANRs never reach a Java handler.
             if (Build.VERSION.SDK_INT >= 30) Thread(object : Runnable { override fun run() { checkExitReasons(c) } }, "bettercord-exit-reasons").start()
+            if (isEmulator()) startTestBridge(c)
         } catch (_: Throwable) { }
     }
 
@@ -165,7 +190,8 @@ object Diagnostics {
                 val part = (lines[i] as java.lang.String).trim()
                 if (part.length > 0) {
                     val ts = try { java.lang.Long.parseLong(part) } catch (_: Throwable) { 0L }
-                    if (ts > 0L && now - ts in 0L..CRASH_WINDOW_MS) {
+                    val elapsed = now - ts
+                    if (ts > 0L && elapsed >= 0L && elapsed <= CRASH_WINDOW_MS) {
                         sb.append(ts).append('\n')
                         count++
                     }
@@ -1014,6 +1040,24 @@ object Diagnostics {
             "screenshare" -> {
                 try { promise.resolve(screenshareState(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             }
+            "editImage" -> {
+                val act = current?.get()
+                if (act == null || act.isFinishing || act.isDestroyed) {
+                    promise.reject("BETTERCORD_IMGEDIT", "No active screen")
+                } else {
+                    main.post(object : Runnable {
+                        override fun run() {
+                            try {
+                                ImageEditorDialog.open(act, argument ?: "", object : ImageEditorDialog.Callback {
+                                    override fun onResult(json: String) { promise.resolve(json) }
+                                })
+                            } catch (error: Throwable) {
+                                promise.reject("BETTERCORD_IMGEDIT", error.message ?: error.toString())
+                            }
+                        }
+                    })
+                }
+            }
             "safemode" -> {
                 try { promise.resolve(JSONObject().put("active", safeMode).toString()) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             }
@@ -1028,6 +1072,30 @@ object Diagnostics {
                 try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
                 safeMode = false
                 promise.resolve("ok")
+            }
+            "test:enabled" -> {
+                promise.resolve(if (isEmulator()) "1" else "0")
+            }
+            "test:poll" -> {
+                if (!isEmulator()) { promise.reject("BETTERCORD_DIAG", "Emulator only"); return true }
+                jsBridgeLastPoll = System.currentTimeMillis()
+                val next = synchronized(testLock) { if (testQueue.isEmpty()) null else testQueue.removeFirst() }
+                promise.resolve(if (next != null) next.json else "")
+            }
+            "test:reply" -> {
+                if (!isEmulator()) { promise.reject("BETTERCORD_DIAG", "Emulator only"); return true }
+                try {
+                    val obj = JSONObject(argument ?: "{}")
+                    val id = obj.optLong("id", -1L)
+                    val cmd = synchronized(testLock) { testPending.remove(id) }
+                    if (cmd != null) {
+                        cmd.reply = argument ?: "{}"
+                        cmd.latch.countDown()
+                    }
+                    promise.resolve("ok")
+                } catch (error: Throwable) {
+                    promise.reject("BETTERCORD_DIAG", error.toString())
+                }
             }
             else -> promise.reject("BETTERCORD_DIAG", "Unknown request")
         }
@@ -1359,5 +1427,176 @@ object Diagnostics {
         }
 
         throw IllegalStateException(errs.toString())
+    }
+
+    private fun isEmulator(): Boolean {
+        val hw = (Build.HARDWARE ?: "") as java.lang.String
+        val fp = (Build.FINGERPRINT ?: "") as java.lang.String
+        val model = (Build.MODEL ?: "") as java.lang.String
+        val prod = (Build.PRODUCT ?: "") as java.lang.String
+        return hw.contains("ranchu") || hw.contains("goldfish") ||
+            fp.startsWith("generic") || fp.contains("emulator") ||
+            model.contains("Emulator") || model.contains("Android SDK built for") ||
+            prod.contains("sdk_gphone") || prod.contains("emulator")
+    }
+
+    private fun startTestBridge(c: Context) {
+        if (testBridgeStarted) return
+        testBridgeStarted = true
+        val t = Thread(object : Runnable {
+            override fun run() {
+                var server: ServerSocket? = null
+                try {
+                    server = ServerSocket(TEST_PORT, 8, InetAddress.getByName("127.0.0.1"))
+                    server.reuseAddress = true
+                    while (true) {
+                        val sock = server.accept()
+                        Thread(object : Runnable {
+                            override fun run() { handleTestHttp(c, sock) }
+                        }, "bettercord-test-req").start()
+                    }
+                } catch (_: Throwable) {
+                    if (server != null) try { server.close() } catch (_: Throwable) { }
+                }
+            }
+        }, "bettercord-test-bridge")
+        t.isDaemon = true
+        t.start()
+    }
+
+    private fun handleTestHttp(c: Context, sock: Socket) {
+        try {
+            sock.soTimeout = 10000
+            val inp = BufferedInputStream(sock.getInputStream())
+            val out = sock.getOutputStream()
+            val headerBytes = ByteArrayOutputStream()
+            var prev3 = 0; var prev2 = 0; var prev1 = 0
+            while (headerBytes.size() < 16384) {
+                val b = inp.read()
+                if (b < 0) break
+                headerBytes.write(b)
+                if (prev3 == 13 && prev2 == 10 && prev1 == 13 && b == 10) break
+                prev3 = prev2; prev2 = prev1; prev1 = b
+            }
+            val headerText = String(headerBytes.toByteArray(), StandardCharsets.UTF_8)
+            val lines = (headerText as java.lang.String).split("\\r?\\n")
+            if (lines.isEmpty()) return
+            val firstParts = (lines[0] as java.lang.String).split(" ")
+            val method = if (firstParts.size > 0) firstParts[0] else "GET"
+            val path = if (firstParts.size > 1) firstParts[1] else "/"
+            var contentLen = 0
+            var i = 1
+            while (i < lines.size) {
+                val ln = lines[i] as java.lang.String
+                val lower = ln.toLowerCase(Locale.US) as java.lang.String
+                if (lower.startsWith("content-length:")) {
+                    contentLen = try { java.lang.Integer.parseInt((ln.substring(15) as java.lang.String).trim()) } catch (_: Throwable) { 0 }
+                }
+                i++
+            }
+            val bodyBuf = if (contentLen > 0 && contentLen <= 256 * 1024) {
+                val buf = ByteArray(contentLen)
+                var off = 0
+                while (off < contentLen) {
+                    val n = inp.read(buf, off, contentLen - off)
+                    if (n <= 0) break
+                    off += n
+                }
+                String(buf, 0, off, StandardCharsets.UTF_8)
+            } else ""
+
+            var status = 200
+            var respBody: String
+            if (method == "GET" && path == "/health") {
+                val now = System.currentTimeMillis()
+                val jsAge = if (jsBridgeLastPoll > 0L) now - jsBridgeLastPoll else -1L
+                val act = current?.get()
+                respBody = JSONObject()
+                    .put("ok", true)
+                    .put("pid", Process.myPid())
+                    .put("emulator", true)
+                    .put("uptimeMs", if (startedAt > 0L) now - startedAt else 0L)
+                    .put("jsConnected", jsAge >= 0L && jsAge <= 5000L)
+                    .put("jsLastPollMsAgo", jsAge)
+                    .put("activity", if (act != null) act.javaClass.simpleName else "")
+                    .toString()
+            } else if (method == "GET" && (path as java.lang.String).startsWith("/logs")) {
+                var tail = 80
+                val idx = (path as java.lang.String).indexOf("tail=")
+                if (idx >= 0) {
+                    tail = try { java.lang.Integer.parseInt((path.substring(idx + 5) as java.lang.String).split("&")[0]) } catch (_: Throwable) { 80 }
+                }
+                respBody = readBridgeLogs(c, tail)
+            } else if (method == "POST" && path == "/js") {
+                val res = enqueueJsCmd(bodyBuf)
+                if (res == null) {
+                    status = 504
+                    respBody = JSONObject().put("ok", false).put("error", "JS bridge timeout (is Discord foregrounded?)").toString()
+                } else {
+                    respBody = res
+                }
+            } else {
+                status = 404
+                respBody = JSONObject().put("ok", false).put("error", "Not found").toString()
+            }
+
+            val payload = (respBody as java.lang.String).getBytes(StandardCharsets.UTF_8)
+            val statusText = if (status == 200) "OK" else if (status == 404) "Not Found" else "Gateway Timeout"
+            val hdr = "HTTP/1.1 $status $statusText\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
+            out.write((hdr as java.lang.String).getBytes(StandardCharsets.UTF_8))
+            out.write(payload)
+            out.flush()
+        } catch (_: Throwable) {
+        } finally {
+            try { sock.close() } catch (_: Throwable) { }
+        }
+    }
+
+    private fun enqueueJsCmd(rawJson: String): String? {
+        val req = try { JSONObject(if (rawJson.length > 0) rawJson else "{}") } catch (_: Throwable) { JSONObject() }
+        val id = testSeq.getAndIncrement()
+        req.put("id", id)
+        val cmd = TestCmd(id, req.toString(), CountDownLatch(1))
+        synchronized(testLock) {
+            testPending.put(id, cmd)
+            testQueue.addLast(cmd)
+            0
+        }
+        val ok = try { cmd.latch.await(8000L, TimeUnit.MILLISECONDS) } catch (_: Throwable) { false }
+        if (!ok) {
+            synchronized(testLock) {
+                testPending.remove(id)
+                testQueue.remove(cmd)
+                0
+            }
+            return null
+        }
+        return cmd.reply
+    }
+
+    private fun readBridgeLogs(c: Context, tail: Int): String {
+        val obj = JSONObject()
+        try {
+            val f = File(c.filesDir, JS_LOG)
+            if (f.isFile) {
+                val raw = read(f)
+                val arr = (raw as java.lang.String).split("\\n")
+                val start = if (arr.size > tail) arr.size - tail else 0
+                val sb = java.lang.StringBuilder()
+                var i = start
+                while (i < arr.size) {
+                    sb.append(arr[i]).append('\n')
+                    i++
+                }
+                obj.put("jsLog", sb.toString())
+            } else {
+                obj.put("jsLog", "")
+            }
+        } catch (_: Throwable) { obj.put("jsLog", "") }
+        try {
+            val last = File(folder(c), LAST)
+            obj.put("lastCrash", if (last.isFile) read(last) else "")
+        } catch (_: Throwable) { obj.put("lastCrash", "") }
+        return obj.put("ok", true).toString()
     }
 }

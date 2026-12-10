@@ -1,0 +1,255 @@
+{
+ "data": {
+  "user_result": {
+   "result": {
+    "__typename": "User",
+    "timeline_response": {
+     "timeline": {
+      "instructions": [
+       {
+        "__typename": "TimelineAddEntries",
+        "entries": [
+         {
+          "entryId": "tweet-20",
+          "content": {
+           "__typename": "TimelineTimelineItem",
+           "itemContent": {
+            "__typename": "TimelineTweet",
+            "tweet_results": {
+             "result": {
+              "__typename": "Tweet",
+              "rest_id": "20",
+              "core": {
+               "user_results": {
+                "result": {
+                 "__typename": "User",
+                 "rest_id": "12",
+                 "is_blue_verified": true,
+                 "core": {
+                  "screen_name": "jack",
+                  "name": "jack"
+                 },
+                 "avatar": {
+                  "image_url": "https://pbs.twimg.com/profile_images/1/jack_normal.jpg"
+                 },
+                 "legacy": {
+                  "screen_name": "jack",
+                  "name": "jack",
+                  "description": "Testing a mirrored tweet.",
+                  "location": "",
+                  "profile_image_url_https": "https://pbs.twimg.com/profile_images/1/jack_normal.jpg",
+                  "friends_count": 12,
+                  "followers_count": 6543210,
+                  "statuses_count": 1234,
+                  "favourites_count": 10,
+                  "media_count": 3,
+                  "created_at": "Tue Mar 21 20:50:14 +0000 2006"
+                 }
+                }
+               }
+              },
+              "details": {
+               "full_text": "just setting up my twttr",
+               "created_at_ms": 1143862487000,
+               "display_text_range": [
+                0,
+                24
+               ],
+               "text": "just setting up my twttr",
+               "created_at": "Tue Mar 21 20:50:14 +0000 2006"
+              },
+              "counts": {
+               "reply_count": 2,
+               "retweet_count": 190000,
+               "favorite_count": 180000
+              },
+              "views": {
+               "count": "98765"
+              },
+              "media_entities": [
+               {
+                "media_results": {
+                 "result": {
+                  "media_info": {
+                   "__typename": "ApiImage",
+                   "original_img_url": "https://pbs.twimg.com/media/ONE.jpg",
+                   "alt_text": "A photograph of the first tweet."
+                  }
+                 }
+                }
+               },
+               {
+                "media_results": {
+                 "result": {
+                  "media_availability_v2": {
+                   "status": "Available"
+                  },
+                  "media_info": {
+                   "__typename": "ApiVideo",
+                   "preview_image": {
+                    "original_img_url": "https://pbs.twimg.com/media/THUMB.jpg"
+                   },
+                   "alt_text": "A short clip.",
+                   "duration_millis": 31000,
+                   "variants": [
+                    {
+                     "content_type": "video/mp4",
+                     "bitrate": 832000,
+                     "url": "https://video.twimg.com/ext_tw_video/1/pu/vid/640x360/A.mp4"
+                    },
+                    {
+                     "content_type": "application/x-mpegURL",
+                     "url": "https://video.twimg.com/ext_tw_video/1/pu/pl/A.m3u8"
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         {
+          "entryId": "tweet-1700000000000000001",
+          "content": {
+           "__typename": "TimelineTimelineItem",
+           "itemContent": {
+            "__typename": "TimelineTweet",
+            "tweet_results": {
+             "result": {
+              "__typename": "Tweet",
+              "rest_id": "1700000000000000001",
+              "core": {
+               "user_results": {
+                "result": {
+                 "__typename": "User",
+                 "rest_id": "12",
+                 "is_blue_verified": true,
+                 "core": {
+                  "screen_name": "jack",
+                  "name": "jack"
+                 },
+                 "avatar": {
+                  "image_url": "https://pbs.twimg.com/profile_images/1/jack_normal.jpg"
+                 },
+                 "legacy": {
+                  "screen_name": "jack",
+                  "name": "jack",
+                  "description": "Testing a mirrored tweet.",
+                  "location": "",
+                  "profile_image_url_https": "https://pbs.twimg.com/profile_images/1/jack_normal.jpg",
+                  "friends_count": 12,
+                  "followers_count": 6543210,
+                  "statuses_count": 1234,
+                  "favourites_count": 10,
+                  "media_count": 3,
+                  "created_at": "Tue Mar 21 20:50:14 +0000 2006"
+                 }
+                }
+               }
+              },
+              "details": {
+               "full_text": "just setting up my twttr",
+               "created_at_ms": 1143862487000,
+               "display_text_range": [
+                0,
+                24
+               ],
+               "text": "a second post, with no picture on it at all",
+               "created_at": "Mon Sep 25 12:00:00 +0000 2023"
+              },
+              "counts": {
+               "reply_count": 3,
+               "retweet_count": 7,
+               "favorite_count": 42
+              },
+              "views": {
+               "count": "98765"
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "entryId": "tweet-1700000000000000002",
+          "content": {
+           "__typename": "TimelineTimelineItem",
+           "itemContent": {
+            "__typename": "TimelineTweet",
+            "tweet_results": {
+             "result": {
+              "__typename": "Tweet",
+              "rest_id": "1700000000000000002",
+              "core": {
+               "user_results": {
+                "result": {
+                 "__typename": "User",
+                 "rest_id": "12",
+                 "is_blue_verified": true,
+                 "core": {
+                  "screen_name": "jack",
+                  "name": "jack"
+                 },
+                 "avatar": {
+                  "image_url": "https://pbs.twimg.com/profile_images/1/jack_normal.jpg"
+                 },
+                 "legacy": {
+                  "screen_name": "jack",
+                  "name": "jack",
+                  "description": "Testing a mirrored tweet.",
+                  "location": "",
+                  "profile_image_url_https": "https://pbs.twimg.com/profile_images/1/jack_normal.jpg",
+                  "friends_count": 12,
+                  "followers_count": 6543210,
+                  "statuses_count": 1234,
+                  "favourites_count": 10,
+                  "media_count": 3,
+                  "created_at": "Tue Mar 21 20:50:14 +0000 2006"
+                 }
+                }
+               }
+              },
+              "details": {
+               "full_text": "just setting up my twttr",
+               "created_at_ms": 1143862487000,
+               "display_text_range": [
+                0,
+                24
+               ],
+               "text": "a third, so that paging has something to page",
+               "created_at": "Tue Sep 26 09:30:00 +0000 2023"
+              },
+              "counts": {
+               "reply_count": 15,
+               "retweet_count": 96,
+               "favorite_count": 1200
+              },
+              "views": {
+               "count": "98765"
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "entryId": "cursor-bottom-0",
+          "content": {
+           "__typename": "TimelineTimelineCursor",
+           "cursorType": "Bottom",
+           "value": "NEXTPAGE"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

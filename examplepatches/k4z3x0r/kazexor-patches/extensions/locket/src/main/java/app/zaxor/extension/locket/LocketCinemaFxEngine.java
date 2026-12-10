@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCinemaFxEngine.java
 // Java / Android API 26+ / Optical Film Physics Engine: CineStill 800T Red Halation, Light Leak & RGB Chromatic Aberration
 
@@ -24,6 +32,7 @@ public final class LocketCinemaFxEngine {
     public static final String FX_LIGHT_LEAK_WARM = "light_leak_warm";
     public static final String FX_RGB_PRISM = "rgb_prism";
     public static final String FX_CINESTILL_PACK = "cinestill_pack";
+    public static final String FX_SNOWFALL = "snowfall";
 
     private LocketCinemaFxEngine() {
     }
@@ -78,6 +87,9 @@ public final class LocketCinemaFxEngine {
             }
             if (doLeak) {
                 applyWarmLightLeak(px, w, h, strength * (FX_CINESTILL_PACK.equals(preset) ? 0.65f : 1.0f));
+            }
+            if (FX_SNOWFALL.equals(preset)) {
+                applyWinterSnowfall(px, w, h, strength);
             }
 
             out.setPixels(px, 0, w, 0, 0, w, h);
@@ -213,9 +225,59 @@ public final class LocketCinemaFxEngine {
     // Pure-JVM normalization helpers (unit-tested without Android runtime)
     // =========================================================================
 
+    private static void applyWinterSnowfall(int[] px, int w, int h, float strength) {
+        // Cool winter tint + deterministic soft radial snowflakes (zero allocations per flake)
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int r = (c >> 16) & 0xFF;
+            int g = (c >> 8) & 0xFF;
+            int b = c & 0xFF;
+            int nr = Math.max(0, Math.round(r * (1f - 0.06f * strength)));
+            int ng = Math.min(255, Math.round(g * (1f + 0.02f * strength)));
+            int nb = Math.min(255, Math.round(b + (255 - b) * (0.09f * strength)));
+            px[i] = (c & 0xFF000000) | (nr << 16) | (ng << 8) | nb;
+        }
+        int flakeCount = Math.max(24, Math.min(90, Math.round(55 * strength)));
+        int seed = 0x5A7831;
+        for (int f = 0; f < flakeCount; f++) {
+            seed = seed * 1664525 + 1013904223;
+            int cx = Math.abs(seed) % w;
+            seed = seed * 1664525 + 1013904223;
+            int cy = Math.abs(seed) % h;
+            seed = seed * 1664525 + 1013904223;
+            int radius = Math.max(2, Math.round((w * 0.003f) + (Math.abs(seed) % Math.max(2, Math.round(w * 0.008f)))));
+            int r2 = radius * radius;
+            int y0 = Math.max(0, cy - radius);
+            int y1 = Math.min(h - 1, cy + radius);
+            int x0 = Math.max(0, cx - radius);
+            int x1 = Math.min(w - 1, cx + radius);
+            for (int y = y0; y <= y1; y++) {
+                int dy = y - cy;
+                int row = y * w;
+                for (int x = x0; x <= x1; x++) {
+                    int dx = x - cx;
+                    int d2 = dx * dx + dy * dy;
+                    if (d2 <= r2) {
+                        float falloff = 1.0f - (d2 / (float) Math.max(1, r2));
+                        float alpha = falloff * falloff * (0.75f * strength);
+                        int c = px[row + x];
+                        int r = (c >> 16) & 0xFF;
+                        int g = (c >> 8) & 0xFF;
+                        int b = c & 0xFF;
+                        int nr = Math.min(255, r + Math.round((255 - r) * alpha));
+                        int ng = Math.min(255, g + Math.round((255 - g) * alpha));
+                        int nb = Math.min(255, b + Math.round((255 - b) * alpha));
+                        px[row + x] = (c & 0xFF000000) | (nr << 16) | (ng << 8) | nb;
+                    }
+                }
+            }
+        }
+    }
+
     public static String normalizePreset(String raw) {
         if (FX_HALATION_800T.equals(raw) || FX_LIGHT_LEAK_WARM.equals(raw)
-                || FX_RGB_PRISM.equals(raw) || FX_CINESTILL_PACK.equals(raw)) {
+                || FX_RGB_PRISM.equals(raw) || FX_CINESTILL_PACK.equals(raw)
+                || FX_SNOWFALL.equals(raw)) {
             return raw;
         }
         return FX_OFF;

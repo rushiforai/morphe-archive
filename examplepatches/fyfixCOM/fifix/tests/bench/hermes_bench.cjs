@@ -109,7 +109,7 @@ async function startup() {
     const variants = old ? [["old", old], ["new", current]] : [["current", current]];
     let source = "";
     for (const [name, file] of variants)
-        source += `var SRC_${name} = ${JSON.stringify((await compact(file)).replace("/*__FEATURES__*/", features))};\n`;
+        source += `var SRC_${name} = ${JSON.stringify((await compact(file)).replace("/*__FEATURES__*/{}", features))};\n`;
     source += `var V = [${variants.map(([name]) => `{name:${JSON.stringify(name)}, src:SRC_${name}, e:[], d:[]}`).join(",")}];
 var ids = []; for (var i = 0; i < 17700; i++) ids.push(i * 7 % 18000);
 function factory() {}

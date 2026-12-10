@@ -14,45 +14,45 @@ public final class GboardLongPressQuickActionsPolicyTest {
 
     @Test
     public void mapsAllEnglishLowerAndUppercaseTargetKeysToExactActions() throws Exception {
-        assertPlan(0x7f0b18d4, "a", -0x2766, 0x7f0804c1,
+        assertPlan(0x7f0b18d4, "a", -0x2766, 0x102001f, "ic_menu_selectall",
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b17f7, "A", -0x2766, 0x7f0804c1,
+        assertPlan(0x7f0b17f7, "A", -0x2766, 0x102001f, "ic_menu_selectall",
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b1a0d, "z", -0x273d, 0x7f0804fd,
+        assertPlan(0x7f0b1a0d, "z", -0x273d, 0, "ic_undo",
                 "Undo", 0);
-        assertPlan(0x7f0b18ad, "Z", -0x273d, 0x7f0804fd,
+        assertPlan(0x7f0b18ad, "Z", -0x273d, 0, "ic_undo",
                 "Undo", 0);
-        assertPlan(0x7f0b18e9, "c", -0x2767, 0x7f08042b,
+        assertPlan(0x7f0b18e9, "c", -0x2767, 0x1020021, "ic_copy",
                 "Copy", 0x1020021);
-        assertPlan(0x7f0b1808, "C", -0x2767, 0x7f08042b,
+        assertPlan(0x7f0b1808, "C", -0x2767, 0x1020021, "ic_copy",
                 "Copy", 0x1020021);
-        assertPlan(0x7f0b1a03, "x", -0x2769, 0x7f08042c,
+        assertPlan(0x7f0b1a03, "x", -0x2769, 0x1020020, "ic_cut",
                 "Cut", 0x1020020);
-        assertPlan(0x7f0b18a8, "X", -0x2769, 0x7f08042c,
+        assertPlan(0x7f0b18a8, "X", -0x2769, 0x1020020, "ic_cut",
                 "Cut", 0x1020020);
-        assertPlan(0x7f0b19fb, "v", -0x2768, 0x7f08042e,
+        assertPlan(0x7f0b19fb, "v", -0x2768, 0x1020022, "ic_paste",
                 "Paste", 0x1020022);
-        assertPlan(0x7f0b18a3, "V", -0x2768, 0x7f08042e,
+        assertPlan(0x7f0b18a3, "V", -0x2768, 0x1020022, "ic_paste",
                 "Paste", 0x1020022);
-        assertPlan(0x7f0b1a06, "y", -0x27a3, 0x7f0804bd,
+        assertPlan(0x7f0b1a06, "y", -0x27a3, 0, "ic_redo",
                 "Redo", 0);
-        assertPlan(0x7f0b18a9, "Y", -0x27a3, 0x7f0804bd,
+        assertPlan(0x7f0b18a9, "Y", -0x27a3, 0, "ic_redo",
                 "Redo", 0);
     }
 
     @Test
     public void mapsExactZhuyinTargetKeysToActions() throws Exception {
-        assertPlan(0x7f0b28d1, "a", -0x2766, 0x7f0804c1,
+        assertPlan(0x7f0b28d1, "a", -0x2766, 0x102001f, "ic_menu_selectall",
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b28c8, "z", -0x273d, 0x7f0804fd,
+        assertPlan(0x7f0b28c8, "z", -0x273d, 0, "ic_undo",
                 "Undo", 0);
-        assertPlan(0x7f0b28cb, "c", -0x2767, 0x7f08042b,
+        assertPlan(0x7f0b28cb, "c", -0x2767, 0x1020021, "ic_copy",
                 "Copy", 0x1020021);
-        assertPlan(0x7f0b28d0, "x", -0x2769, 0x7f08042c,
+        assertPlan(0x7f0b28d0, "x", -0x2769, 0x1020020, "ic_cut",
                 "Cut", 0x1020020);
-        assertPlan(0x7f0b28e2, "v", -0x2768, 0x7f08042e,
+        assertPlan(0x7f0b28e2, "v", -0x2768, 0x1020022, "ic_paste",
                 "Paste", 0x1020022);
-        assertPlan(0x7f0b28e4, "y", -0x27a3, 0x7f0804bd,
+        assertPlan(0x7f0b28e4, "y", -0x27a3, 0, "ic_redo",
                 "Redo", 0);
     }
 
@@ -163,12 +163,112 @@ public final class GboardLongPressQuickActionsPolicyTest {
         Assert.assertFalse(GboardLongPressQuickActionsPolicy.isZhuyinKeyId(0x7f0b298b));
     }
 
+    @Test
+    public void routingBitmasksClassifyDispatchModes() {
+        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isRawKeyEventDispatch(0x4000006f));
+        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isRawKeyEventDispatch(0x40000070));
+        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isRawKeyEventDispatch(0x102001f));
+        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isRawKeyEventDispatch(0));
+
+        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isShortcutHelperAction(0x20000001));
+        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isShortcutHelperAction(0x20000017));
+        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isShortcutHelperAction(0x40000001));
+        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isShortcutHelperAction(0x102001f));
+
+        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isSnippetSlot(0x20000100));
+        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isSnippetSlot(0x20000109));
+        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isSnippetSlot(0x20000001));
+        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isSnippetSlot(0x102001f));
+
+        Assert.assertEquals(111, GboardLongPressQuickActionsPolicy.keyCodeFromRawRoute(0x4000006f));
+        Assert.assertEquals(112, GboardLongPressQuickActionsPolicy.keyCodeFromRawRoute(0x40000070));
+        Assert.assertEquals(1, GboardLongPressQuickActionsPolicy.ordinalFromHelperRoute(0x20000001));
+        Assert.assertEquals(0x17, GboardLongPressQuickActionsPolicy.ordinalFromHelperRoute(0x20000017));
+        Assert.assertEquals(0, GboardLongPressQuickActionsPolicy.digitFromSnippetRoute(0x20000100));
+        Assert.assertEquals(9, GboardLongPressQuickActionsPolicy.digitFromSnippetRoute(0x20000109));
+        Assert.assertEquals(-1, GboardLongPressQuickActionsPolicy.digitFromSnippetRoute(0x20000001));
+    }
+
+    @Test
+    public void expandedShortcutEnumCoversFullEditingSuite() throws Exception {
+        // A–Z editing suite shortcuts are all present and uniquely keyed by letter.
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_ALL,
+                GboardEditingShortcutPolicy.resolveLatinKey("a"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UNINDENT,
+                GboardEditingShortcutPolicy.resolveLatinKey("b"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.COPY,
+                GboardEditingShortcutPolicy.resolveLatinKey("c"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.DOC_START,
+                GboardEditingShortcutPolicy.resolveLatinKey("d"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.LINE_END,
+                GboardEditingShortcutPolicy.resolveLatinKey("e"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.FIND_NEXT,
+                GboardEditingShortcutPolicy.resolveLatinKey("f"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CLEAR_ALL,
+                GboardEditingShortcutPolicy.resolveLatinKey("g"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.LINE_START,
+                GboardEditingShortcutPolicy.resolveLatinKey("h"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.INDENT,
+                GboardEditingShortcutPolicy.resolveLatinKey("i"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.JOIN_LINES,
+                GboardEditingShortcutPolicy.resolveLatinKey("j"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_WORD,
+                GboardEditingShortcutPolicy.resolveLatinKey("k"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.LOWERCASE,
+                GboardEditingShortcutPolicy.resolveLatinKey("l"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CAPITALIZE,
+                GboardEditingShortcutPolicy.resolveLatinKey("m"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.FIND_PREV,
+                GboardEditingShortcutPolicy.resolveLatinKey("n"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.DOC_END,
+                GboardEditingShortcutPolicy.resolveLatinKey("o"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.PASTE_PLAIN,
+                GboardEditingShortcutPolicy.resolveLatinKey("p"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.TOGGLE_COMMENT,
+                GboardEditingShortcutPolicy.resolveLatinKey("q"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.REPLACE_ALL,
+                GboardEditingShortcutPolicy.resolveLatinKey("r"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_LINE,
+                GboardEditingShortcutPolicy.resolveLatinKey("s"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.TOGGLE_CASE,
+                GboardEditingShortcutPolicy.resolveLatinKey("t"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UPPERCASE,
+                GboardEditingShortcutPolicy.resolveLatinKey("u"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.PASTE,
+                GboardEditingShortcutPolicy.resolveLatinKey("v"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CASUAL_MSG,
+                GboardEditingShortcutPolicy.resolveLatinKey("w"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CUT,
+                GboardEditingShortcutPolicy.resolveLatinKey("x"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.REDO,
+                GboardEditingShortcutPolicy.resolveLatinKey("y"));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UNDO,
+                GboardEditingShortcutPolicy.resolveLatinKey("z"));
+        Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinKey("1"));
+        Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinKey(""));
+        Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinKey(null));
+    }
+
+    @Test
+    public void snippetSlotsMapDigitsToShortcuts() {
+        for (char d = '0'; d <= '9'; d++) {
+            GboardEditingShortcutPolicy.Shortcut s =
+                    GboardEditingShortcutPolicy.snippetForDigit(d);
+            Assert.assertNotNull("snippet slot for digit " + d, s);
+            Assert.assertEquals("Snippet " + d, s.debugName);
+        }
+        Assert.assertNull(GboardEditingShortcutPolicy.snippetForDigit('a'));
+        Assert.assertNull(GboardEditingShortcutPolicy.snippetForDigit('?'));
+    }
+
     private static void assertPlan(int keyId, String pressText, int actionCode,
-            int iconResId, String debugName, int contextMenuActionId) throws Exception {
+            int routeCode, String iconResName, String debugName, int contextMenuActionId)
+            throws Exception {
         Object plan = invokePlan(keyId, pressText, new int[0]);
         Assert.assertNotNull("missing plan for key id 0x" + Integer.toHexString(keyId), plan);
         Assert.assertEquals(actionCode, intField(plan, "actionCode"));
-        Assert.assertEquals(iconResId, intField(plan, "iconResId"));
+        Assert.assertEquals(routeCode, intField(plan, "routeCode"));
+        Assert.assertEquals(iconResName, objectField(plan, "iconResName"));
         Assert.assertEquals(debugName, objectField(plan, "debugName"));
         Assert.assertEquals(contextMenuActionId, intField(plan, "contextMenuActionId"));
         assertMissingField(plan, "labelResId");

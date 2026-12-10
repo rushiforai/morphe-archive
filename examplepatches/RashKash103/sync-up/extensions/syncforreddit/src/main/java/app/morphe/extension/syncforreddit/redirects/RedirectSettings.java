@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.settings.PrivateSettings;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 
@@ -224,6 +225,21 @@ public final class RedirectSettings {
         mark(instance, false);
     }
 
+    /** @return Whether any Rimgo instance has a certificate attached on this device. */
+    public static boolean anyInstanceHasACertificate() {
+        for (String instance : lines(RIMGO_CERTIFIED)) {
+            if (hasCertificate(instance)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return Whether the proxy is reached with a username or a password on this device. */
+    public static boolean proxySignsIn() {
+        return isSet(PROXY_USER) || isSet(PROXY_PASSWORD);
+    }
+
     /** @return Whether a certificate was attached to this instance at some point. */
     public static boolean wasCertified(String instance) {
         return lines(RIMGO_CERTIFIED).contains(instance);
@@ -285,6 +301,12 @@ public final class RedirectSettings {
 
     /** @return A setting Sync keeps as text, which is how its own list rows are written. */
     public static String text(String key, String fallback) {
+        if (PrivateSettings.isPrivate(key)) {
+            // An instance typed in here may be the reader's own server, which a backup must not
+            // carry, so these are kept in our own file rather than beside Sync's settings.
+            String held = PrivateSettings.text(Utils.getContext(), key);
+            return held.isEmpty() ? fallback : held;
+        }
         SharedPreferences settings = SyncUpSettings.store();
         if (settings == null) {
             return fallback;
@@ -299,6 +321,10 @@ public final class RedirectSettings {
     }
 
     public static void put(String key, String value) {
+        if (PrivateSettings.isPrivate(key)) {
+            PrivateSettings.put(Utils.getContext(), key, value);
+            return;
+        }
         SharedPreferences settings = SyncUpSettings.store();
         if (settings == null) {
             return;

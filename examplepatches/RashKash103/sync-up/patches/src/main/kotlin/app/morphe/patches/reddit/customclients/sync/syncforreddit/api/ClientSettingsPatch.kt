@@ -2,6 +2,8 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.api
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
 import app.morphe.patches.util.drawableNamed
 import org.w3c.dom.Element
 
@@ -10,6 +12,9 @@ private const val PREFERENCES = "com.laurencedawson.reddit_sync.ui.preferences"
 private const val CATEGORY_HEADER = "$PREFERENCES.defaults.CategoryHeaderPreference"
 private const val ROW = "$PREFERENCES.defaults.SyncPreference"
 private const val ROOT_ROW = "$PREFERENCES.custom.RootPreference"
+
+/** What draws a screen's own title, and so has to stay at the top of it. */
+private const val HEADER = "$PREFERENCES.HeaderPreference"
 
 /** The way in to the screen these rows are added to, as the main settings screen names it. */
 private const val THE_WAY_IN = "Everything else"
@@ -26,7 +31,33 @@ private const val CREDITS = "Credits"
 internal val clientSettingsPatch = resourcePatch(
     description = "Adds the rows for the client id, redirect URI, and user agent to the settings.",
 ) {
+    dependsOn(settingsSearchPatch)
+
     execute {
+        // *Everything else* is not one of the screens Sync searches, and this is where the
+        // client credentials go -- so searching for the one row a reader is most likely to have
+        // been told to go and set found nothing at all. Measured on a device.
+        GatheredSettings.searchOn(
+            "cat_other",
+            "Everything else",
+            "outline_info_24",
+            reference = "OTHER",
+        )
+
+        // The credits are something to read where they stand rather than a setting.
+        GatheredSettings.notGathered("sync_up_credit", "sync_up_repository")
+        GatheredSettings.gather(
+            "Reddit client",
+            "What Sync signs in to Reddit and Imgur as",
+            ours = listOf(
+                "sync_up_client_id",
+                "sync_up_redirect_uri",
+                "sync_up_user_agent",
+                "sync_up_imgur_client_id",
+            ),
+            icon = "outline_account_circle_24",
+        )
+
         document("res/xml/cat_other.xml").use { document ->
             val screen = document.getElementsByTagName("PreferenceScreen").item(0) as? Element
                 ?: throw PatchException("The Other settings screen is not a screen")
@@ -74,8 +105,16 @@ internal val clientSettingsPatch = resourcePatch(
                 "outline_image_24",
             )
 
-            // First, since signing in is what the rest of the app waits on.
-            screen.insertBefore(category, screen.firstChild)
+            // First among the screen's own sections, since signing in is what the rest of the
+            // app waits on — but **after** the HeaderPreference, which is what draws the
+            // screen's title. Put in front of that instead, the section sat above the title,
+            // and scrolling took the title off the screen and left a gap where it had been.
+            val title = document.getElementsByTagName(HEADER).item(0)
+            if (title == null) {
+                screen.insertBefore(category, screen.firstChild)
+            } else {
+                screen.insertBefore(category, title.nextSibling)
+            }
 
             // Beside the people Sync credits. This is the one place in the app that says the
             // app has been patched at all; everywhere else reads as Sync's own.

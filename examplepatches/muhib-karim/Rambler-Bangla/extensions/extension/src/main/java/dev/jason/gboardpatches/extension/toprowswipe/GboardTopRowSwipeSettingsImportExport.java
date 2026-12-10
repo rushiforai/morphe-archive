@@ -24,6 +24,7 @@ final class GboardTopRowSwipeSettingsImportExport {
     static final int LEGACY_EXPORT_VERSION_VALUE = 3;
     private static final String EXPORT_GLOBAL_JAVA_SCRIPT_KEY = "globalJavaScript";
     private static final String EXPORT_PANEL_COLUMNS_KEY = "panelColumns";
+    private static final String EXPORT_SWIPE_GROUP_ID_KEY = "swipeGroupId";
     private static final String EXPORT_GROUPS_KEY = "groups";
     private static final String EXPORT_GROUP_ID_KEY = "id";
     private static final String EXPORT_GROUP_NAME_KEY = "name";
@@ -75,6 +76,10 @@ final class GboardTopRowSwipeSettingsImportExport {
                 GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(
                         importedSettings.panelColumns));
         editor.putString(
+                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
+                GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
+                        importedSettings.swipeGroupId, groups));
+        editor.putString(
                 GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
                 GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(groups));
         editor.putString(
@@ -98,6 +103,7 @@ final class GboardTopRowSwipeSettingsImportExport {
                 javaScriptRuntimeLimits.storageLimitBytes);
         GboardTopRowSwipeSettingsStore.removeLegacyKeys(preferences, editor);
         editor.apply();
+        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
     static void writeImportedSettings(Context context, ExportedSettings importedSettings) {
@@ -137,6 +143,21 @@ final class GboardTopRowSwipeSettingsImportExport {
             List<ActionGroup> groups,
             int panelColumns,
             List<SlotText> slots) {
+        return exportSettings(
+                globalJavaScript,
+                javaScriptRuntimeLimits,
+                groups,
+                panelColumns,
+                GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID,
+                slots);
+    }
+
+    static String exportSettings(String globalJavaScript,
+            JavaScriptRuntimeLimits javaScriptRuntimeLimits,
+            List<ActionGroup> groups,
+            int panelColumns,
+            String swipeGroupId,
+            List<SlotText> slots) {
         JavaScriptRuntimeLimits sanitizedRuntimeLimits =
                 GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
                         javaScriptRuntimeLimits);
@@ -144,6 +165,8 @@ final class GboardTopRowSwipeSettingsImportExport {
                 GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
         int sanitizedColumns = GboardTopRowSwipeSettingsPreviewData
                 .sanitizePanelColumns(panelColumns);
+        String sanitizedSwipeGroupId = GboardTopRowSwipeSettingsPreviewData
+                .sanitizeSwipeGroupId(swipeGroupId, sanitizedGroups);
         List<SlotText> sanitized = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
                 slots,
                 sanitizedGroups,
@@ -166,6 +189,11 @@ final class GboardTopRowSwipeSettingsImportExport {
                 .append("\": ")
                 .append(sanitizedColumns)
                 .append(",\n");
+        builder.append("  \"")
+                .append(EXPORT_SWIPE_GROUP_ID_KEY)
+                .append("\": \"")
+                .append(escapeJsonString(sanitizedSwipeGroupId))
+                .append("\",\n");
         builder.append("  \"")
                 .append(EXPORT_GLOBAL_JAVA_SCRIPT_KEY)
                 .append("\": \"")
@@ -320,7 +348,13 @@ final class GboardTopRowSwipeSettingsImportExport {
                 rawPanelColumns != null
                         ? rawPanelColumns.intValue()
                         : GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
-        List<ActionGroup> groups = parseExportedGroups(rawObject);
+        Map<String, String> remappedGroupIds = new HashMap<String, String>();
+        List<ActionGroup> groups = parseExportedGroups(rawObject, remappedGroupIds);
+        String rawSwipeGroupId = optionalJsonStringField(rawObject,
+                EXPORT_SWIPE_GROUP_ID_KEY,
+                "Field '" + EXPORT_SWIPE_GROUP_ID_KEY + "'");
+        String swipeGroupId = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
+                rawSwipeGroupId, groups);
         JavaScriptRuntimeLimits javaScriptRuntimeLimits =
                 parseExportedJavaScriptRuntimeLimits(rawObject);
         Object rawSlots = isNewFormat
@@ -385,9 +419,14 @@ final class GboardTopRowSwipeSettingsImportExport {
             boolean safeAutoUseAllInput = jsFlag
                     && autoUseAllInput != null && autoUseAllInput.booleanValue();
             boolean safeShowInToolbar = showInToolbar != null && showInToolbar.booleanValue();
+            String effectiveGroupId = groupId != null ? groupId.trim() : "";
+            if (remappedGroupIds.containsKey(effectiveGroupId)) {
+                effectiveGroupId = remappedGroupIds.get(effectiveGroupId);
+            }
             parsedSlots.add(new SlotText(
                     id != null ? id : "",
-                    groupId != null ? groupId : GboardTopRowSwipeSettings.DEFAULT_GROUP_ID,
+                    !effectiveGroupId.isEmpty()
+                            ? effectiveGroupId : GboardTopRowSwipeSettings.DEFAULT_GROUP_ID,
                     safeDisplay,
                     safeCommit,
                     jsFlag,
@@ -404,10 +443,12 @@ final class GboardTopRowSwipeSettingsImportExport {
                 GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
                         parsedSlots, groups, javaScriptRuntimeLimits.timeoutMaxMs),
                 groups,
-                panelColumns);
+                panelColumns,
+                swipeGroupId);
     }
 
-    private static List<ActionGroup> parseExportedGroups(Map<?, ?> rawObject) {
+    private static List<ActionGroup> parseExportedGroups(
+            Map<?, ?> rawObject, Map<String, String> remappedGroupIds) {
         if (rawObject == null || !rawObject.containsKey(EXPORT_GROUPS_KEY)) {
             return GboardTopRowSwipeSettingsPreviewData.defaultGroups();
         }
@@ -416,7 +457,7 @@ final class GboardTopRowSwipeSettingsImportExport {
             throw new IllegalArgumentException(
                     "Field '" + EXPORT_GROUPS_KEY + "' must be a JSON array when present.");
         }
-        List<ActionGroup> groups = new ArrayList<ActionGroup>(groupObjects.size());
+        List<ActionGroup> parsedRaw = new ArrayList<ActionGroup>(groupObjects.size());
         for (int index = 0; index < groupObjects.size(); index++) {
             Object rawGroup = groupObjects.get(index);
             if (!(rawGroup instanceof Map<?, ?> groupObject)) {
@@ -426,7 +467,24 @@ final class GboardTopRowSwipeSettingsImportExport {
                     "Group " + (index + 1) + " field '" + EXPORT_GROUP_ID_KEY + "'");
             String name = optionalJsonStringField(groupObject, EXPORT_GROUP_NAME_KEY,
                     "Group " + (index + 1) + " field '" + EXPORT_GROUP_NAME_KEY + "'");
-            groups.add(new ActionGroup(id, name != null ? name : ""));
+            parsedRaw.add(new ActionGroup(id, name != null ? name : ""));
+        }
+        List<ActionGroup> groups = new ArrayList<ActionGroup>(parsedRaw.size());
+        for (ActionGroup group : parsedRaw) {
+            if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(group.id)) {
+                if (!group.name.isEmpty()) {
+                    List<ActionGroup> occupied = new ArrayList<ActionGroup>(parsedRaw.size() + groups.size());
+                    occupied.addAll(parsedRaw);
+                    occupied.addAll(groups);
+                    String migratedId = GboardTopRowSwipeSettingsPreviewData.nextGroupId(occupied);
+                    if (remappedGroupIds != null && !remappedGroupIds.containsKey(group.id)) {
+                        remappedGroupIds.put(group.id, migratedId);
+                    }
+                    groups.add(new ActionGroup(migratedId, group.name));
+                }
+            } else {
+                groups.add(group);
+            }
         }
         return GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
     }

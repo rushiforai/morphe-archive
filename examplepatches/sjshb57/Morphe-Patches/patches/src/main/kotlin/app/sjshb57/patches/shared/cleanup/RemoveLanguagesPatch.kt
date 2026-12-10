@@ -9,15 +9,20 @@ private val localePattern = Regex(
     """^values-(?:mcc\d+-)?(?:mnc\d+-)?(b\+[a-z]{2,3}(?:\+[A-Za-z0-9]{2,8})*|[a-z]{2,3}(?:-r[A-Z]{2})?)(?:-|$)"""
 )
 
-private val keptLocales = setOf("zh", "zh-rCN", "zh-rTW", "b+zh", "b+zh+CN", "b+zh+TW")
+private val keptLocales = setOf(
+    "zh", "zh-rCN", "zh-rTW",
+    "b+zh", "b+zh+CN", "b+zh+TW",
+    "b+zh+Hans", "b+zh+Hans+CN", "b+zh+Hans+TW",
+    "b+zh+Hant", "b+zh+Hant+CN", "b+zh+Hant+TW"
+)
 
 @Suppress("unused")
 val removeLanguagesPatch = patch(
     name = "Remove Unused Languages",
-    description = "Keeps default resources and Chinese (zh, zh-CN, zh-TW) values, removing other translations.",
+    description = "Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations.",
     default = true
 ) {
-    compatibleWith(AppCompatibilities.MI_MUSIC, AppCompatibilities.WEIBO_INTL, AppCompatibilities.NEAT_READER)
+    compatibleWith(AppCompatibilities.MI_MUSIC, AppCompatibilities.WEIBO_INTL, AppCompatibilities.NEAT_READER, AppCompatibilities.BATTERY_GURU, AppCompatibilities.VOMIC, AppCompatibilities.PIXEL_STUDIO)
     category("Cleanup")
 
     finalize {

@@ -1,24 +1,23 @@
 package me.toidicakhia.patches.locket.friends
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val LOOKUP =
     "Lme/toidicakhia/extension/locket/friends/LocketUsernameLookup;"
 
 /**
  * Locket's `getUserByUsername` callable is App Check gated. On a modified
- * build Play Integrity cannot issue a token, so the stock callable sends the
- * request without `X-Firebase-AppCheck` and the server answers 401. The
- * public profile page and `fetchUserV2` do not require App Check, so this
- * patch resolves the same username through those two paths and returns the
- * stock callable's response shape.
- *
- * The hook only runs when the Functions dispatcher has no App Check token;
- * a genuine build keeps using the original callable. It does not make the
+ * build Play Integrity cannot issue a token, so the stock callable fails.
+ * The public profile page and `fetchUserV2` do not require App Check, so
+ * this patch resolves the same username through those two paths when no App
+ * Check token can be issued, returning the stock callable's response shape.
+ * A genuine build keeps using the original callable. It does not make the
  * write endpoints (add friend, username change, uploads) pass App Check.
  */
 @Suppress("unused")
@@ -35,22 +34,28 @@ val locketUsernameLookupPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketFunctionsCallFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                invoke-virtual {p3}, LCd/q;->a()Ljava/lang/String;
-                move-result-object v0
-                invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
-                move-result v0
-                if-eqz v0, :morphe_locket_username_original
-                invoke-virtual {p3}, LCd/q;->b()Ljava/lang/String;
-                move-result-object v0
-                invoke-static {p1, p2, v0}, $LOOKUP->lookup(Ljava/net/URL;Ljava/lang/Object;Ljava/lang/String;)Lcom/google/android/gms/tasks/Task;
-                move-result-object v0
-                if-eqz v0, :morphe_locket_username_original
-                return-object v0
-                :morphe_locket_username_original
-            """.trimIndent()
-        )
+        // Warm the Firebase ID token cache on a background thread at process
+        // start; the callable hook runs on the main thread and cannot wait
+        // for the token task (which needs the main thread to complete).
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $LOOKUP->warmUp()V")
+        }
+
+        // p1 = callable name, p2 = serialized JSON payload (contiguous top
+        // registers, so the range form works regardless of their indices).
+        LocketCallableInvokeFingerprint.matchSingle().method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static/range {p1 .. p2}, $LOOKUP->lookupUsernameJson(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v0
+                    if-eqz v0, :stock
+                    return-object v0
+                    :stock
+                    nop
+                """.trimIndent()
+            )
+        }
     }
 }

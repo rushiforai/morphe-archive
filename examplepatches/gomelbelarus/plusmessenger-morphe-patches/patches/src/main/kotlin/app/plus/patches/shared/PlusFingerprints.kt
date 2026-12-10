@@ -10,7 +10,7 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 
 // ════════════════════════════════════════════════════════════════════════════════
-// Фингерпринты Plus Messenger 13.4.3.0 (22791), R8-обфускованная сборка.
+// Фингерпринты Plus Messenger 13.4.6.0 (22828), R8-обфускованная сборка.
 // Якоря проверены непосредственно в DEX 13.4.3.0 (classes*.dex) с помощью
 // сканера ссылок. Классы MessagesController/MessagesStorage/MessageObject
 // обфускованы: Lco8 (MessagesController), Lqq8 (MessagesStorage),
@@ -22,10 +22,10 @@ import com.android.tools.smali.dexlib2.Opcode
 // Lwzb.l0 — обработка действий сообщений; в ветке TL_messageActionScreenshotTaken
 // строит запрос TL_messages_sendScreenshotNotification (уведомление о снимке).
 internal object ScreenshotNotificationSenderFingerprint : Fingerprint(
-    definingClass = "Lyzb;",
+    definingClass = "Lw1c;",
     name = "l0",
     returnType = "Z",
-    parameters = listOf("J", "Lff8;", "Z"),
+    parameters = listOf("J", "Lcg8;", "Z"),
     filters = listOf(
         methodCall(
             definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_messages_sendScreenshotNotification;",
@@ -38,7 +38,7 @@ internal object ScreenshotNotificationSenderFingerprint : Fingerprint(
 // ─── Bypass integrity check ─────────────────────────────────────────────────
 // Lfhd.c(File)Z — проверка подписи APK (SHA-256 сертификата, «APK has more than one signature»).
 internal object ApkSignatureVerificationFingerprint : Fingerprint(
-    definingClass = "Lhhd;",
+    definingClass = "Ljjd;",
     name = "a",
     returnType = "Z",
     parameters = listOf("Ljava/io/File;"),
@@ -50,7 +50,7 @@ internal object ApkSignatureVerificationFingerprint : Fingerprint(
 
 // Lfo7.u1 — SafetyNet: JSONObject.optBoolean("basicIntegrity"/"ctsProfileMatch").
 internal object SafetyNetCheckFingerprint : Fingerprint(
-    definingClass = "Lyn7;",
+    definingClass = "Lto7;",
     name = "u1",
     returnType = "V",
     filters = listOf(
@@ -67,7 +67,7 @@ internal object SafetyNetCheckFingerprint : Fingerprint(
 // ─── Remove ads ───────────────────────────────────────────────────────────
 // Lco8.c3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
 internal object IsSponsoredDisabledFingerprint : Fingerprint(
-    definingClass = "Lzn8;",
+    definingClass = "Lvo8;",
     name = "d3",
     returnType = "Z",
     filters = listOf(
@@ -81,9 +81,9 @@ internal object IsSponsoredDisabledFingerprint : Fingerprint(
 
 // Lco8.f2(J) — getSponsoredMessages (создает TL_messages_getSponsoredMessages).
 internal object GetSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Lzn8;",
+    definingClass = "Lvo8;",
     name = "f2",
-    returnType = "Lwn8;",
+    returnType = "Lso8;",
     parameters = listOf("J"),
     filters = listOf(
         methodCall(
@@ -96,7 +96,7 @@ internal object GetSponsoredMessagesFingerprint : Fingerprint(
 
 // Lco8.W(Z)V — загрузка «промо» (TL_help_getPromoData).
 internal object GetPromoDataFingerprint : Fingerprint(
-    definingClass = "Lzn8;",
+    definingClass = "Lvo8;",
     name = "W",
     returnType = "V",
     parameters = listOf("Z"),
@@ -111,8 +111,8 @@ internal object GetPromoDataFingerprint : Fingerprint(
 
 // Lsz8.e1(V) — реклама в ленте/поиске (TL_feed_getSponsoredMessages).
 internal object GetFeedSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Loc8;",
-    name = "i1",
+    definingClass = "Lq09;",
+    name = "G1",
     returnType = "V",
     filters = listOf(
         methodCall(

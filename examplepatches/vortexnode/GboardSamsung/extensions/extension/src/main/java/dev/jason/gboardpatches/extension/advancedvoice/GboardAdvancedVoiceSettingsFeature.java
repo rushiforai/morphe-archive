@@ -23,9 +23,7 @@ public final class GboardAdvancedVoiceSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
     private static final String APKMIRROR_DOWNLOAD_URL =
-            "https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-5-4-993608717-release/gboard-the-google-keyboard-18-5-4-993608717-release-arm64-v8a-2-android-apk-download/";
-    private static final String ADVANCED_VOICE_GITHUB_URL =
-            "https://github.com/vortexnode/GboardSamsung";
+            "https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/";
 
     private final String entryTitle;
     private final String entrySummary;
@@ -45,8 +43,6 @@ public final class GboardAdvancedVoiceSettingsFeature
     private final String sectionSupportedLanguages;
     private final String supportedLanguagesTitle;
     private final String supportedLanguagesSummary;
-    private final String githubStarTitle;
-    private final String githubStarSummary;
     private final String speechServicesPresentTitle;
     private final String speechServicesAbsentTitle;
     private final String speechServicesUnknownTitle;
@@ -112,10 +108,6 @@ public final class GboardAdvancedVoiceSettingsFeature
                 R.string.gboard_patches_advanced_voice_supported_languages_title);
         supportedLanguagesSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_advanced_voice_supported_languages_summary);
-        githubStarTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_advanced_voice_github_star_title);
-        githubStarSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_advanced_voice_github_star_summary);
         speechServicesPresentTitle = GboardSettingsText.get(context,
                 R.string.gboard_patches_advanced_voice_speech_services_present_title);
         speechServicesAbsentTitle = GboardSettingsText.get(context,
@@ -302,12 +294,6 @@ public final class GboardAdvancedVoiceSettingsFeature
                             supportedLanguagesTitle,
                             supportedLanguagesSummary,
                             true));
-            List<GboardPatchesSettingsContract.Row> githubStarRows =
-                    Collections.singletonList(new GboardPatchesSettingsContract.CommandRow(
-                            githubStarTitle,
-                            githubStarSummary,
-                            true,
-                            () -> GboardPatchesSettingsContract.openExternalUrl(host, ADVANCED_VOICE_GITHUB_URL)));
 
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
@@ -327,10 +313,7 @@ public final class GboardAdvancedVoiceSettingsFeature
                                     offlineSpeechModelRows),
                             new GboardPatchesSettingsContract.Section(
                                     sectionSupportedLanguages,
-                                    supportedLocalesRows),
-                            new GboardPatchesSettingsContract.Section(
-                                    null,
-                                    githubStarRows)),
+                                    supportedLocalesRows)),
                     GboardPatchesSettingsContract.RefreshPolicy.none(),
                     GboardPatchesSettingsContract.PanelStyle.FLAT);
         } catch (Throwable throwable) {

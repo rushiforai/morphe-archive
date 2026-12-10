@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Xiaomi Notes icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7043"/><stop offset="1" stop-color="#BF360C"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="14" y="12" width="34" height="48" rx="6" fill="white"/><rect x="21" y="24" width="20" height="4" rx="2" fill="#BF360C"/><rect x="21" y="33" width="20" height="4" rx="2" fill="#BF360C" opacity=".75"/><rect x="21" y="42" width="13" height="4" rx="2" fill="#BF360C" opacity=".55"/><path d="M50 36l10 10-8 8-10-10z" fill="white" stroke="#BF360C" stroke-width="2"/>
+</svg>

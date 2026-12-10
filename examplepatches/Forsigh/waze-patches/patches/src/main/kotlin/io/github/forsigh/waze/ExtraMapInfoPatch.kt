@@ -9,7 +9,9 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  *
  * Two display switches that Waze hides behind plain Boolean configs with no Settings entry:
  *
- *   MAP_ICONS_SHOW_COMPASS - keeps the compass on the map instead of only while turning
+ *   MAP_ICONS_SHOW_COMPASS - keeps the compass on the map instead of only while turning. Waze 5.29
+ *     shows it only when this is on AND MAP_ICONS_SHOW_ON_SCREEN_ON_TAP is off (that one is Waze's
+ *     own "Show compass" switch in Map display, inverted), so the option forces both.
  *   ROUTING_SHOW_TOLL_PRICE - shows the toll cost on route alternatives
  *
  * Both default ON when the row is selected; turning one off leaves Waze's own behaviour.
@@ -17,7 +19,7 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 @Suppress("unused")
 val extraMapInfoPatch = bytecodePatch(
     name = "Extra map info",
-    description = "Compass always shown and toll price on routes.",
+    description = "Compass always shown on the phone map and toll price on routes.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
@@ -28,7 +30,7 @@ val extraMapInfoPatch = bytecodePatch(
     val compass by booleanOption(
         "compass", true,
         title = "Always show compass",
-        description = "Keeps the compass on the map. Stock: only while turning.",
+        description = "Keeps the compass on the phone map (Waze has no compass on Android Auto). Stock: hidden.",
     )
 
     val tolls by booleanOption(
@@ -39,7 +41,10 @@ val extraMapInfoPatch = bytecodePatch(
 
     execute {
     markPresent("extra-map-info")
-        if (compass == true) recordBoolean("emi", true, "CONFIG_VALUE_MAP_ICONS_SHOW_COMPASS")
+        if (compass == true) {
+            recordBoolean("emi", true, "CONFIG_VALUE_MAP_ICONS_SHOW_COMPASS")
+            recordBoolean("emi", false, "CONFIG_VALUE_MAP_ICONS_SHOW_ON_SCREEN_ON_TAP")
+        }
         if (tolls == true) recordBoolean("emi", true, "CONFIG_VALUE_ROUTING_SHOW_TOLL_PRICE")
         println("extraMapInfoPatch: compass = ${if (compass == true) "on" else "stock"}, tolls = ${if (tolls == true) "on" else "stock"}")
     }

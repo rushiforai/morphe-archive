@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "source": "public-app-listings",
+  "country": "us",
+  "language": "en",
+  "packageChannels": [
+    {
+      "packageName": "com.google.android.apps.photos",
+      "appName": "Google Photos",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.photos&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.locket.Locket",
+      "appName": "Locket Widget",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.locket.Locket&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.netflix.mediaclient",
+      "appName": "Netflix",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.netflix.mediaclient&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.zing.zalo",
+      "appName": "Zalo",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.zing.zalo&hl=en&gl=us"
+    }
+  ]
+}

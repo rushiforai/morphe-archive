@@ -1,6 +1,7 @@
 package app.ayham.extension.music.automix;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,8 +12,19 @@ import java.util.Map;
  * on both. A missing value is NaN ("null" in the JSON).
  */
 public final class Analysis {
-    /** Bumped whenever the analysis changes: a saved one of another version is redone. */
-    public static final String VERSION = "ayham.4";
+    /**
+     * Bumped whenever the analysis changes: a saved one of another version is redone. ayham.5
+     * (2026-12-09, analysis-cases.md "A beat window kept"): an ayham.4 one is kept unless a beat window
+     * of it came out empty, which ayham.5 may fill ({@link #keptOld}).
+     */
+    public static final String VERSION = "ayham.5";
+    static final String OLD_VERSION = "ayham.4";
+
+    /** analysis-cases.md "A beat window kept" rule 3: an ayham.4 analysis with both beat windows. */
+    static boolean keptOld(Analysis a) {
+        return OLD_VERSION.equals(a.analysisVersion) && a.headBeats != null
+                && (!(a.durationSec > Analyzer.BEAT_WINDOW_SEC) || a.tailBeats != null);
+    }
 
     public String fileKey;
     public double durationSec = Double.NaN;
@@ -306,9 +318,93 @@ public final class Analysis {
      * downbeats in its window vote, 0-3 beats after its first downbeat. The PC's withBarPhase.
      */
     static void barPhase(Analysis a) {
+        refitWeakGrid(a);
         a.firstDownbeatSec = votedDownbeat(a.beatIntervalSec, a.firstDownbeatSec, a.headBeats == null ? null : a.headBeats.downbeats);
         if (a.tailGrid != null)
             a.tailGrid.firstDownbeatSec = votedDownbeat(a.tailGrid.beatIntervalSec, a.tailGrid.firstDownbeatSec, a.tailBeats == null ? null : a.tailBeats.downbeats);
+    }
+
+    // analysis-cases.md "A weak grid at the other end's tempo" [all] (the PC's refitWeakGrid): a grid
+    // under REFIT_WEAK whose song's other grid is REFIT_WEAK or more is fitted again on its own model
+    // beats at the other grid's beat length (within 1 %, 201 steps, the steadiest by phase coherence).
+    // Kept when its hit share is REFIT_WEAK or more and above its own grid's; that share is its new
+    // confidence. The models' analyses only (Apple's grids are Apple's); a second pass changes nothing.
+    static final double REFIT_WEAK = 0.6, REFIT_TOL = 0.07, REFIT_SPAN = 0.01;
+    static final int REFIT_STEPS = 200;
+
+    static void refitWeakGrid(Analysis a) {
+        if (a.appleAnalysis != null || a.headBeats == null || a.tailBeats == null || a.tailGrid == null) return;
+        double head = Double.isNaN(a.gridConfidence) ? 0 : a.gridConfidence;
+        double tail = Double.isNaN(a.tailGrid.gridConfidence) ? 0 : a.tailGrid.gridConfidence;
+        if (head < REFIT_WEAK && tail >= REFIT_WEAK) {
+            double[] g = refitGrid(a.headBeats, a.beatIntervalSec, a.firstDownbeatSec, a.tailGrid.beatIntervalSec);
+            if (g != null) {
+                a.bpm = g[0];
+                a.beatIntervalSec = g[1];
+                a.firstDownbeatSec = g[2];
+                a.gridConfidence = g[3];
+            }
+        } else if (tail < REFIT_WEAK && head >= REFIT_WEAK) {
+            double[] g = refitGrid(a.tailBeats, a.tailGrid.beatIntervalSec, a.tailGrid.firstDownbeatSec, a.beatIntervalSec);
+            if (g != null) {
+                a.tailGrid.bpm = g[0];
+                a.tailGrid.beatIntervalSec = g[1];
+                a.tailGrid.firstDownbeatSec = g[2];
+                a.tailGrid.gridConfidence = g[3];
+            }
+        }
+    }
+
+    /** {bpm, beatIntervalSec, firstDownbeatSec, gridConfidence} of the refit, or null when it isn't kept. */
+    static double[] refitGrid(BeatSide track, double ownBeat, double ownFirst, double otherBeat) {
+        double[] beats = track.beats;
+        if (beats == null || beats.length < 8 || !(ownBeat > 0) || Double.isNaN(ownFirst) || !(otherBeat > 0)) return null;
+        double bestR = -1, bestIv = 0, bestPhase = 0;
+        for (int k = 0; k <= REFIT_STEPS; k++) {
+            double iv = otherBeat * (1 - REFIT_SPAN + (2 * REFIT_SPAN * k) / REFIT_STEPS);
+            double c = 0, s = 0;
+            for (double t : beats) {
+                double ph = (2 * Math.PI * t) / iv;
+                c += Math.cos(ph);
+                s += Math.sin(ph);
+            }
+            double r = Math.hypot(c, s) / beats.length;
+            if (r > bestR) {
+                bestR = r;
+                bestIv = iv;
+                bestPhase = Math.atan2(s, c);
+            }
+        }
+        double d0 = track.downbeats != null && track.downbeats.length > 0 ? track.downbeats[0] : beats[0];
+        double off = ((((bestPhase / (2 * Math.PI)) % 1) + 1) % 1) * bestIv;
+        double fd0 = off + Math.round((d0 - off) / bestIv) * bestIv;
+        // (stray beats pull the coherent phase: moved by the median offset of the beats it hits)
+        double fd = fd0 + gridHits(beats, fd0, bestIv)[1];
+        double share = gridHits(beats, fd, bestIv)[0];
+        if (share < REFIT_WEAK || share <= gridHits(beats, ownFirst, ownBeat)[0]) return null;
+        return new double[]{60 / bestIv, bestIv, fd, share};
+    }
+
+    /**
+     * {the share of grid beats (over the window's beats, REFIT_TOL either side) with a model beat
+     * within REFIT_TOL, the median offset of those nearest model beats}.
+     */
+    static double[] gridHits(double[] beats, double fd, double beatSec) {
+        double lo = beats[0] - REFIT_TOL, hi = beats[beats.length - 1] + REFIT_TOL;
+        List<Double> offs = new ArrayList<>();
+        int j = 0, n = 0;
+        for (long k = (long) Math.ceil((lo - fd) / beatSec); ; k++) {
+            double t = fd + k * beatSec;
+            if (t > hi) break;
+            n++;
+            while (j < beats.length && beats[j] < t - REFIT_TOL) j++;
+            Double best = null;
+            for (int i = j; i < beats.length && beats[i] <= t + REFIT_TOL; i++)
+                if (best == null || Math.abs(beats[i] - t) < Math.abs(best)) best = beats[i] - t;
+            if (best != null) offs.add(best);
+        }
+        Collections.sort(offs);
+        return new double[]{n > 0 ? (double) offs.size() / n : 0, offs.isEmpty() ? 0 : offs.get(offs.size() >> 1)};
     }
 
     /** Each downbeat within a quarter beat of the grid votes for its place k mod 4; a tie keeps place 0. */

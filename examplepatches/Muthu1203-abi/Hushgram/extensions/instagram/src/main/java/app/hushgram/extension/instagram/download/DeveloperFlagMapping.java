@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 
 /** Prompts for the version-matched Instagram ID-to-name map used by MetaConfig. */
@@ -93,10 +94,10 @@ public final class DeveloperFlagMapping {
         activity.runOnUiThread(() -> {
             try {
                 new AlertDialog.Builder(activity)
-                        .setTitle("Developer option names")
-                        .setMessage("The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?")
-                        .setNegativeButton("Later", (dialog, which) -> { })
-                        .setPositiveButton("Download", (dialog, which) -> download(activity))
+                        .setTitle(L10n.t("Developer option names"))
+                        .setMessage(L10n.t("The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?"))
+                        .setNegativeButton(L10n.t("Later"), (dialog, which) -> { })
+                        .setPositiveButton(L10n.t("Download"), (dialog, which) -> download(activity))
                         .setOnDismissListener(dialog -> promptOpen = false)
                         .show();
             } catch (RuntimeException failure) {
@@ -144,7 +145,7 @@ public final class DeveloperFlagMapping {
                 temporary.delete();
                 MAIN.post(() -> {
                     if (!activity.isFinishing()) new AlertDialog.Builder(activity)
-                            .setMessage("Couldn't download the mapping for this Instagram version. Try again later.")
+                            .setMessage(L10n.t("Couldn't download the mapping for this Instagram version. Try again later."))
                             .setPositiveButton(android.R.string.ok, null).show();
                 });
             } finally {
@@ -156,9 +157,9 @@ public final class DeveloperFlagMapping {
     private static void restart(Activity activity) {
         if (activity.isFinishing()) return;
         new AlertDialog.Builder(activity)
-                .setMessage("Mapping downloaded. Restart Instagram to show the names in MetaConfig.")
+                .setMessage(L10n.t("Mapping downloaded. Restart Instagram to show the names in MetaConfig."))
                 .setCancelable(false)
-                .setPositiveButton("Restart", (dialog, which) -> {
+                .setPositiveButton(L10n.t("Restart"), (dialog, which) -> {
                     android.content.Intent intent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
                     if (intent != null) {
                         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -166,7 +167,7 @@ public final class DeveloperFlagMapping {
                         Process.killProcess(Process.myPid());
                     }
                 })
-                .setNegativeButton("Later", null)
+                .setNegativeButton(L10n.t("Later"), null)
                 .show();
     }
 }

@@ -26,7 +26,9 @@ jar cf "$extension_dir/runtime-flags.jar" -C "$extension_dir/classes-flags" .
 cp "$extension_dir/dex-flags/classes.dex" "$extension_dir/resources/extensions/mendel-flag-overrides.bin"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android_jar" \
   -d "$extension_dir/classes-loc" \
-  "$ROOT/extensions/src/main/java/app/geminipatch/extension/LocationFallback.java"
+  "$ROOT/extensions/src/main/java/app/geminipatch/extension/LocationFallback.java" \
+  "$ROOT/extensions/src/main/java/app/geminipatch/extension/DrivePickerStrings.java" \
+  "$ROOT/extensions/src/main/java/app/geminipatch/extension/DriveFilePickerActivity.java"
 jar cf "$extension_dir/runtime-loc.jar" -C "$extension_dir/classes-loc" .
 "$JAVA" -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$android_jar" \
   --output "$extension_dir/dex-loc" "$extension_dir/runtime-loc.jar"

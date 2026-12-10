@@ -82,6 +82,15 @@ public final class RamblerRowSwipeRuntime {
     private static volatile long cachedLongPressTimeout =
             RamblerRowSwipeGesture.DEFAULT_LONG_PRESS_TIMEOUT_MS;
 
+    private static final String TOP_ROW_SWIPE_RUNTIME_CLASS =
+            "dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime";
+    private static final int TOP_ROW_SWIPE_SWALLOW = 1;
+    private static final int TOP_ROW_SWIPE_TRIGGER_FLIP = 2;
+    private static final Object TOP_ROW_BRIDGE_LOCK = new Object();
+    private static volatile boolean topRowBridgeResolved;
+    private static volatile Method topRowTouchMethod;
+    private static volatile Method topRowCommitMethod;
+
     private static volatile long lastSettingsReadMs = -SETTINGS_CACHE_TTL_MS;
     private static volatile boolean cachedEnabled;
     private static volatile String cachedMode =
@@ -232,15 +241,29 @@ public final class RamblerRowSwipeRuntime {
         if (keyboardView == null || event == null) {
             return false;
         }
-        if (!RamblerDynamicConfig.FEATURE_ROW_SWIPE_UNDO
-                && !RamblerDynamicConfig.FEATURE_VOICE_ORB
-                && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
-            return false;
-        }
         if (Boolean.TRUE.equals(CANCELLING.get())) {
             return false;
         }
         if (isDisallowedKeyboardSurface(keyboardView)) {
+            return false;
+        }
+        int topRowOutcome = invokeTopRowTouch(keyboardView, event);
+        if (topRowOutcome == TOP_ROW_SWIPE_SWALLOW) {
+            return true;
+        }
+        if (topRowOutcome == TOP_ROW_SWIPE_TRIGGER_FLIP) {
+            RamblerRowSwipeGesture existing = GESTURES.get(keyboardView);
+            if (existing != null) {
+                existing.reset();
+            }
+            dispatchSyntheticCancel(keyboardView, event);
+            invokeTopRowCommitFlip(keyboardView);
+            performSubtleHaptic(keyboardView);
+            return true;
+        }
+        if (!RamblerDynamicConfig.FEATURE_ROW_SWIPE_UNDO
+                && !RamblerDynamicConfig.FEATURE_VOICE_ORB
+                && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             return false;
         }
 
@@ -1175,6 +1198,60 @@ public final class RamblerRowSwipeRuntime {
             Log.w(TAG, message, err);
         } catch (Throwable ignored) {
             // Never propagate logging errors into Gboard.
+        }
+    }
+
+    private static void ensureTopRowBridgeResolved(View keyboardView) {
+        if (topRowBridgeResolved) {
+            return;
+        }
+        synchronized (TOP_ROW_BRIDGE_LOCK) {
+            if (topRowBridgeResolved) {
+                return;
+            }
+            try {
+                ClassLoader loader = RamblerRowSwipeRuntime.class.getClassLoader();
+                Class<?> cls = loader != null
+                        ? Class.forName(TOP_ROW_SWIPE_RUNTIME_CLASS, false, loader)
+                        : Class.forName(TOP_ROW_SWIPE_RUNTIME_CLASS);
+                Method touch = cls.getMethod("handleKeyboardTouchEvent", View.class, MotionEvent.class);
+                Method commit = cls.getMethod("commitPendingTouchSwipe", View.class);
+                topRowTouchMethod = touch;
+                topRowCommitMethod = commit;
+            } catch (Throwable ignored) {
+                topRowTouchMethod = null;
+                topRowCommitMethod = null;
+            } finally {
+                topRowBridgeResolved = true;
+            }
+        }
+    }
+
+    private static int invokeTopRowTouch(View keyboardView, MotionEvent event) {
+        if (!topRowBridgeResolved) {
+            ensureTopRowBridgeResolved(keyboardView);
+        }
+        Method touch = topRowTouchMethod;
+        if (touch == null) {
+            return 0;
+        }
+        try {
+            Object res = touch.invoke(null, keyboardView, event);
+            return res instanceof Integer ? ((Integer) res).intValue() : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static void invokeTopRowCommitFlip(View keyboardView) {
+        Method commit = topRowCommitMethod;
+        if (commit == null) {
+            return;
+        }
+        try {
+            commit.invoke(null, keyboardView);
+        } catch (Throwable ignored) {
+            // Never propagate reflection failures into Gboard touch dispatch.
         }
     }
 }

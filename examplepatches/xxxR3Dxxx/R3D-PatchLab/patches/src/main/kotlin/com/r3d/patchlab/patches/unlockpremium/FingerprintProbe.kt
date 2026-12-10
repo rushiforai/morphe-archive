@@ -27,7 +27,7 @@ val fingerprintProbePatch = bytecodePatch(
             apkFileType = ApkFileType.APKM,
             targets = listOf(
                 AppTarget(
-                    version = "2.1.28.567"
+                    version = "2.4.2.587"
                 ),
                 AppTarget(
                     version = null,

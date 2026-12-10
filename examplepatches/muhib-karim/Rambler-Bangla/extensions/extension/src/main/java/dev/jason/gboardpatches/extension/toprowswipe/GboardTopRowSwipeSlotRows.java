@@ -14,6 +14,7 @@ import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotAction
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotActions.ShowJavaScriptRuntimeLimitsAction;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotActions.ShowJavaScriptStorageDialogAction;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotActions.ShowPanelColumnsSelectorAction;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotActions.ShowSwipeGroupSelectorAction;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 final class GboardTopRowSwipeSlotRows {
@@ -87,6 +88,46 @@ final class GboardTopRowSwipeSlotRows {
                 enabled && toolbarPanelEnabled,
                 new ShowPanelColumnsSelectorAction(host, panelColumns, strings)));
         return panelRows;
+    }
+
+    static List<GboardPatchesSettingsContract.Row> buildTopRowSwipeRows(
+            Context context,
+            GboardPatchesSettingsContract.FeatureHost host,
+            GboardTopRowSwipeStrings strings,
+            boolean enabled,
+            boolean swipeGestureEnabled,
+            String swipeGroupId,
+            List<GboardTopRowSwipeSettings.ActionGroup> groups,
+            List<GboardTopRowSwipeSettings.SlotText> actions,
+            boolean englishQwertyEnabled,
+            boolean zhuyinEnabled) {
+        List<GboardPatchesSettingsContract.Row> swipeRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        swipeRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                strings.swipeGestureTitle,
+                strings.swipeGestureSummary,
+                enabled,
+                swipeGestureEnabled,
+                value -> GboardTopRowSwipeSettings.writeSwipeGestureEnabled(context, value)));
+        swipeRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                strings.swipeGroupTitle,
+                strings.swipeGroupSummary,
+                strings.swipeGroupDisplayName(groups, swipeGroupId),
+                enabled && swipeGestureEnabled,
+                new ShowSwipeGroupSelectorAction(host, groups, actions, swipeGroupId, strings)));
+        swipeRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                strings.englishQwertyLayoutTitle,
+                strings.englishQwertyLayoutSummary,
+                enabled && swipeGestureEnabled,
+                englishQwertyEnabled,
+                value -> GboardTopRowSwipeSettings.writeEnglishQwertyEnabled(context, value)));
+        swipeRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                strings.zhuyinLayoutTitle,
+                strings.zhuyinLayoutSummary,
+                enabled && swipeGestureEnabled,
+                zhuyinEnabled,
+                value -> GboardTopRowSwipeSettings.writeZhuyinEnabled(context, value)));
+        return swipeRows;
     }
 
     static List<GboardPatchesSettingsContract.Row> buildJavaScriptRows(

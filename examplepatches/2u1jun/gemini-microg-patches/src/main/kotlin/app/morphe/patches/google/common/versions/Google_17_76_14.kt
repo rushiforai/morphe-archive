@@ -20,7 +20,8 @@ val google177614 = AppVersionProfile(
         "2026-12-04: live-verified v0.4.1 on Android User 0 with microG (Task-mode / Remy Agent thread list persistence across cold restart via ListRemyGoals merge)",
         "2026-12-04: live-verified v0.4.2 on Android User 0 with microG (chat send fix with Location permission granted via LocationFallback / GMS_LOCATION_FALLBACK on Ldiur;)",
         "2026-12-07: live-verified v0.4.3 on Android User 0 with microG RE 7.5.0 (uppercase SPOOFED_PACKAGE_SIGNATURE workaround for MicroG-RE 7.5.0 OAuth RESTRICTED_CLIENT regression)",
-        "2026-12-08: live-verified v0.4.4 on Android User 0 with microG RE 7.5.0 (multi-account switching via requestGoogleAccountsAccess visibility sync in MicrogPermissions)"
+        "2026-12-08: live-verified v0.4.4 on Android User 0 with microG RE 7.5.0 (multi-account switching via requestGoogleAccountsAccess visibility sync in MicrogPermissions)",
+        "2026-12-09: live-verified v0.4.5 on Android User 0 with microG RE 7.5.0 (hybrid stock Google Drive + 20-language microG fallback Drive picker via DriveFilePickerActivity)"
     ),
     hooks = mapOf(
         HookId.DEVICE_COMPLIANCE_FEATURE to TargetSpec(

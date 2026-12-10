@@ -162,12 +162,27 @@ final class SpotifyMixes {
         default boolean linear() {
             return true;
         }
+
+        /** A line in y that is not a line in the value: each sloped part taken in 8 steps. */
+        default boolean dense() {
+            return false;
+        }
     }
 
     private static final Y GAIN = y -> clamp(y, 0, 1);
     /** noiseColor: 0.5 or below is no noise; above, the noise's level up to 1 (rule 5). */
     private static final Y ABOVE = y -> clamp((y - 0.5) / 0.5, 0, 1);
     private static final Y DB = y -> y >= 0.5 ? 0 : MixOverride.CUT_DB * (0.5 - y) / 0.5;
+    /** The low band as Spotify plays it (editor.md §3 "The bass band"): the band out at 0, a boost above 0.5. */
+    private static final Y BASS = new Y() {
+        public double at(double y) {
+            return MixOverride.bassDbOfY(clamp(y, 0, 1));
+        }
+
+        public boolean dense() {
+            return true;
+        }
+    };
     private static final Y RAW = new Y() {
         public double at(double y) {
             return y;
@@ -211,6 +226,16 @@ final class SpotifyMixes {
                         }
                         pts.add(new double[]{at.applyAsDouble(x), f.at(y)});
                     }
+                } else if (f.dense()) {
+                    pts.add(new double[]{at.applyAsDouble(P.get(0)[0]), f.at(P.get(0)[1])});
+                    for (int i = 1; i < P.size(); i++) {
+                        double[] a = P.get(i - 1), b = P.get(i);
+                        int n = b[1] == a[1] ? 1 : 8;
+                        for (int k = 1; k <= n; k++) {
+                            double t = k / (double) n;
+                            pts.add(new double[]{at.applyAsDouble(a[0] + t * (b[0] - a[0])), f.at(a[1] + t * (b[1] - a[1]))});
+                        }
+                    }
                 } else if (f.linear()) {
                     for (double[] p : P) pts.add(new double[]{at.applyAsDouble(p[0]), f.at(p[1])});
                 } else {
@@ -228,7 +253,15 @@ final class SpotifyMixes {
         for (int i = 0; i < r.size(); i++) {
             if (i == 0 || r.get(i)[0] != r.get(i - 1)[0] || r.get(i)[1] != r.get(i - 1)[1]) out.add(r.get(i));
         }
-        return out;
+        // points at one x (a segment with start == end, Spotify's instant jump, or steps closer than the
+        // rounding): the first and the last, a jump from the value before to the value after (a drawing
+        // keeps two points at one x, editor.md §10 rule 2; its third was dropped and the jump lost)
+        List<double[]> jumps = new ArrayList<>();
+        for (int i = 0; i < out.size(); i++) {
+            if (i > 0 && i < out.size() - 1 && out.get(i - 1)[0] == out.get(i)[0] && out.get(i + 1)[0] == out.get(i)[0]) continue;
+            jumps.add(out.get(i));
+        }
+        return jumps;
     }
 
     private static List<Object> json(List<double[]> pts) {
@@ -319,9 +352,11 @@ final class SpotifyMixes {
                     String[][] bands = {{"low", "bass"}, {"mid", "mid"}, {"high", "high"}};
                     for (String[] band : bands) {
                         if (!truthy(e.get(band[0]))) continue;
-                        List<double[]> pts = points(e.get(band[0]), DB, N);
+                        boolean low = band[0].equals("low");
+                        List<double[]> pts = points(e.get(band[0]), low ? BASS : DB, N);
+                        // (the bass: kept unless 0 dB all through, a boost-only curve too)
                         boolean cut = false;
-                        for (double[] p : pts) cut |= p[1] < 0;
+                        for (double[] p : pts) cut |= low ? p[1] != 0 : p[1] < 0;
                         if (cut) out.put(band[1], json(pts));
                     }
                     res = out;

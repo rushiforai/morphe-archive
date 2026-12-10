@@ -190,5 +190,17 @@
   "support_safe_recovery": "Անվտանգ վերականգնման ռեժիմ",
   "support_safe_recovery_desc": "Դադարեցնել լրացուցիչ պատչերը և հաջորդ բացմանը վերականգնել անվտանգ լռելյայն կարգավորումները",
   "support_troubleshooting": "Խնդիրների լուծման ուղեցույց",
-  "support_troubleshooting_desc": "Ստուգաթերթիկ գործարկման, կլոնի տեղադրման, թեմաների և առանց Root ստուգումների համար"
+  "support_troubleshooting_desc": "Ստուգաթերթիկ գործարկման, կլոնի տեղադրման, թեմաների և առանց Root ստուգումների համար",
+  "banner_style_title": "Patch Banner-ի ներկայացում",
+  "banner_style_glass": "Ավրորա ապակի",
+  "banner_style_compact": "Կոմպակտ հաբ",
+  "banner_style_minimal": "Նվազագույն գիծ",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Փափուկ անիմացիոն միջավայրի փայլը Patch Settings հերոսի դրոշի հետևում",
+  "lang_quick_switch": "Հիմնական լեզուներ (1-հպում)",
+  "lang_browse_all": "Թերթիր բոլոր լեզուները",
+  "lang_browse_all_desc": "%1$d տարբեր լեզուներ • %2$d տարածաշրջանային տարբերակներ • 100% անցանց",
+  "lang_collapse_all": "Թաքցնել ամբողջական լեզուների ցանկը",
+  "lang_recommended": "Առաջարկվում է",
+  "lang_offline_badge": "100% անցանց"
 }

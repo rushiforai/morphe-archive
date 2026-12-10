@@ -25,8 +25,15 @@ final class ControlsUi {
         background = color("neutral_surface", dark ? 0xff0d0d10 : 0xfff4f5f7);
         surface = color("neutral_surface_medium", dark ? 0xff19191e : Color.WHITE);
         text = color("neutral_content", dark ? 0xfff5f5f7 : 0xff1c1c20);
-        muted = dark ? 0xffb3b3bf : 0xff595963;
-        border = dark ? 0xff33333c : 0xffdedee5;
+        int defaultMuted = dark ? 0xffb3b3bf : 0xff595963;
+        int defaultBorder = dark ? 0xff33333c : 0xffdedee5;
+        if (PatchSettings.communityTheme() == null) {
+            muted = defaultMuted;
+            border = defaultBorder;
+        } else {
+            muted = color("neutral_content_medium", defaultMuted);
+            border = color("neutral_opaque_border", defaultBorder);
+        }
         accent = color("primary_content", dark ? 0xff28fff2 : 0xff006a62);
         accentSurface = blend(surface, accent, dark ? 0.14f : 0.08f);
     }

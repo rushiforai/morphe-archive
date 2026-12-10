@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 
 import app.patchlab.youtube.audio.AudioEngine;
+import app.patchlab.youtube.downloads.DownloadsEngine;
 import app.patchlab.youtube.diag.PatchLabDiagnostics;
 import app.patchlab.youtube.feed.SmartFeedEngine;
 import app.patchlab.youtube.perf.PerformanceEngine;
@@ -48,7 +49,7 @@ import app.patchlab.youtube.ryd.RydEngine;
  * - Roboto typography, #1D1D1D dark / #000000 AMOLED / #FFFFFF light surface
  * - Rounded #252930 section headers with #A8C7FA (or custom) accent
  * - Consistent vector iconography via PatchLabIcons
- * - Live accent-insensitive search bar across all 14 categories
+ * - Live accent-insensitive search bar across all 16 categories
  * - Shows only options belonging to installed patches
  * - Complete subdialogs + About PatchLab & Diagnostics screen
  */
@@ -246,7 +247,7 @@ public final class PatchLabMenu {
         searchRow.addView(searchBox);
         container.addView(searchRow);
 
-        // ---- Scrollable 15-Category List ----
+        // ---- Scrollable 16-Category List ----
         ScrollView scroll = new ScrollView(ctx);
         scroll.setVerticalScrollBarEnabled(true);
         final LinearLayout listHost = new LinearLayout(ctx);
@@ -439,6 +440,24 @@ public final class PatchLabMenu {
                 .action("spoof_streams", "layers", "Cliente preferido",
                         PatchLabPrefs.spoofClientLabel(PatchLabPrefs.getSpoofClient()),
                         new Runnable() { @Override public void run() { showSpoofClientDialog(ctx, refresh); } })
+        );
+
+        // 3b. Descargas
+        groups.add(new SettingGroup(PatchLabPrefs.tr("Descargas"), "download")
+                .toggle("downloads", "download", "Descargas en la app",
+                        "El botón Descargar abre un menú de calidades (video, música y más)",
+                        "downloads_enabled", true)
+                .toggle("downloads", "download", "Solo Wi-Fi",
+                        "Pide confirmación para descargar con datos móviles",
+                        "downloads_wifi_only", false)
+                .action("downloads", "download", "Calidad predeterminada",
+                        PatchLabPrefs.downloadsQualityLabel(PatchLabPrefs.getDownloadsDefaultQuality()),
+                        new Runnable() { @Override public void run() { showDownloadsQualityDialog(ctx, refresh); } })
+                .action("downloads", "download", "Descargar video actual",
+                        "Descarga el video que estés viendo con el menú de calidades",
+                        new Runnable() { @Override public void run() {
+                            DownloadsEngine.showForCurrentVideo(AdvancedPlayerController.getActiveActivity());
+                        } })
         );
 
         // 4. Audio y ecualizador
@@ -903,6 +922,20 @@ public final class PatchLabMenu {
                         PatchLabPrefs.setInt("buf_wifi_max_ms", vals[w][1]);
                         PatchLabPrefs.setInt("buf_mobile_min_ms", vals[w][2]);
                         PatchLabPrefs.setInt("buf_mobile_max_ms", vals[w][3]);
+                        refresh.run();
+                    }
+                }).show();
+    }
+
+    private static void showDownloadsQualityDialog(final Context ctx, final Runnable refresh) {
+        final String[] labels = new String[]{
+                PatchLabPrefs.tr("Mejor disponible"), "2160p (4K)", "1440p", "1080p", "720p", "480p", "360p"};
+        final int[] heights = new int[]{0, 2160, 1440, 1080, 720, 480, 360};
+        new AlertDialog.Builder(ctx)
+                .setTitle(PatchLabPrefs.tr("Calidad predeterminada"))
+                .setItems(labels, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        PatchLabPrefs.setDownloadsDefaultQuality(heights[w]);
                         refresh.run();
                     }
                 }).show();

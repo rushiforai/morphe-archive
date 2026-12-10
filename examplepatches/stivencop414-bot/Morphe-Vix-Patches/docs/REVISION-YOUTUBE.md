@@ -85,6 +85,46 @@ idéntico al del bundle anterior, y se siguen aplicando los 19 parches.
    reescribir ~7 500 líneas de smali es un proyecto propio con alto riesgo de regresión, que debe ir con pruebas en
    dispositivo.
 
+## 5. Ronda 4 — Descargas dentro de la app (diciembre 2026)
+
+1. **Parche nuevo "Download videos & music"** (categoría *Downloads*,
+   `youtube/downloads/DownloadPatch.kt`): engancha
+   `MainOfflineVideoActionsController.r` (`Lnyp;->r(String, blwm, nqq, aohm, blrh)`) —
+   el único punto de entrada al que llegan todos los clics de "Descargar" (el botón de la
+   fila de acciones y los menús de lista), verificado con REA/JADX sobre 21.49.124 — y lo
+   redirige a `DownloadsEngine.show(activity, videoId)`. Si el motor declina (sin activity
+   o desactivado en los ajustes), el flujo nativo de YouTube continúa intacto.
+2. **`DownloadsEngine`** (`extensions/.../youtube/downloads/`): pide la respuesta del
+   reproductor a `youtubei/v1/player` como JSON a través de `PatchLabHttp` (Cronet de la
+   app cuando está capturado). Cadena de clientes ANDROID_VR → ANDROID_CREATOR → ANDROID →
+   IOS → WEB: **ANDROID_VR es el único que devuelve el catálogo completo sin cuenta**
+   (verificado contra la API real: itag 18 progresivo 360p, 137/271/313/401 vídeo hasta
+   2160p, 140/249/251 audio). La hoja de calidad lista vídeo+audio (MP4), sólo vídeo
+   (VP9/AV1) y sólo audio (M4A/Opus) con tamaño y códec, ordenados de mejor a peor, con
+   tope de 4 opciones por tipo. Guarda en `Download/PatchLab` vía MediaStore con
+   notificación de progreso, puerta de solo-Wi-Fi y calidad predeterminada en ajustes.
+3. **Ajustes**: nuevo grupo "Descargas" en PatchLabMenu (activar, solo Wi-Fi, calidad
+   predeterminada, descargar el video actual), icono `download` en PatchLabIcons y
+   entradas ES/EN en `PatchLabPrefs.tr()` para todas las cadenas nuevas.
+4. **Hook del aplanador de ajustes** (`PatchLabSettingsPatch`): en 21.49.124 el fragmento
+   de ajustes aplana el árbol de preferencias y sólo re-agrega las claves que conoce
+   (`poh.bg`), descartando "Opciones de PatchLab". Un nuevo hook re-agrega la preferencia
+   dentro de `bg`. La entrada sigue sin renderizarse en 21.49 (el listado visible viene
+   del modelo `be()`, no de la pantalla: comportamiento previo a este parche); el hook
+   deja la preferencia en la lista aplanada para las versiones cuyo render la consume.
+5. **`adguardvpn`**: el WIP no compilaba (descripciones obfuscadas con `$b` sin escapar
+   en cadenas crudas de K2, import de `instructions`, color de icono con alfa). Arreglos
+   mínimos en dos archivos; sin cambios de comportamiento.
+6. **Validación**: toolchain local completa (morphe-patcher 2.4.0 y el plugin 2.1.1
+   compilados desde fuente a `~/.m2`, Android SDK 35, JDK 21);
+   `buildAndroid` + `checkExtensionSmali` + `generatePatchesList` en verde (123
+   parches / 7 apps); morphe-desktop 2.6.3 parchea 21.49.124 con 0 fallos; hook presente
+   en el bytecode (`Lnyp;->r` y `Lpoh;->bg` verificados con dexlib2). En Limrun Android
+   15: arranque, reproducción, RYD, reanudación y menú del reproductor correctos. Las
+   hojas de consentimientos y el chequeo de bot de la imagen limitaron la prueba visual de
+   la hoja de calidad en el emulador; el motor quedó validado por la respuesta ANDROID_VR
+   de la API y por el toast del propio motor en el dispositivo.
+
 ## Fuentes
 
 - [yt-dlp #17456](https://github.com/yt-dlp/yt-dlp/issues/17456), [guía 403/SABR](https://ytdlp.org/guides/fix-403-sabr),

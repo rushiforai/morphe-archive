@@ -12,6 +12,7 @@ import java.lang.ref.WeakReference;
 
 import app.morphed.extension.twitch.App;
 import app.morphed.extension.twitch.patches.DebugLog;
+import app.morphed.extension.twitch.settings.PatchSettings;
 import app.morphed.extension.twitch.settings.PlayerOptionsSection;
 
 /**
@@ -155,6 +156,35 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
             }, wait);
         };
         root.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+        if (main) {
+            try {
+                // (before Home shows; only for those who want the tap)
+                if (PatchSettings.get(PatchSettings.OPEN_FOLLOWING)) InterfaceTweaks.watchFinger(activity);
+            } catch (Throwable t) {
+                Log.e(App.TAG, "Touches couldn't be followed", t);
+                DebugLog.log("Interface: touches couldn't be followed: " + t);
+            }
+            // Focus can come with no layout after it (back from Settings): a pass then too, for the Following tap.
+            root.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+                if (focused) root.post(() -> {
+                    try {
+                        InterfaceTweaks.apply(activity, root);
+                    } catch (Throwable t) {
+                        Log.e(App.TAG, "Interface changes failed", t);
+                        DebugLog.log("Interface changes failed: " + t);
+                    }
+                });
+            });
+            // (every pass, not at most every SCAN_GAP_MS: what's hidden mustn't show before it goes)
+            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                try {
+                    InterfaceTweaks.apply(activity, root);
+                } catch (Throwable t) {
+                    Log.e(App.TAG, "Interface changes failed", t);
+                    DebugLog.log("Interface changes failed: " + t);
+                }
+            });
+        }
         root.setTag(TAG_KEY, listener);
     }
 

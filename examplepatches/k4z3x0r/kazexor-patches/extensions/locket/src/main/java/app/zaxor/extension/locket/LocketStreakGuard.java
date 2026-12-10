@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketStreakGuard.java
 // Java / Android API 26+ / Offline Streak Analyzer & Local Non-Root Streak Guard Notification Reminder
 
@@ -93,27 +101,58 @@ public final class LocketStreakGuard {
         return new StreakStatus(postedToday, streak, todayCount);
     }
 
-    /** Persists today's local date whenever the user sends a Moment so closed-app alarms never nag after posting. */
+    /** Computes updated streak count when the user posts a Moment today (pure-JVM helper). */
+    static int computeNextStreakAfterSelfPost(String prevPostDay, int prevStreak, LocalDate today) {
+        if (today == null) {
+            return Math.max(1, prevStreak);
+        }
+        String todayKey = today.toString();
+        String yesterdayKey = today.minusDays(1).toString();
+        String normPrevDay = prevPostDay != null ? prevPostDay.trim() : "";
+        int safePrev = Math.max(0, prevStreak);
+        if (todayKey.equals(normPrevDay)) {
+            return Math.max(1, safePrev);
+        }
+        if (yesterdayKey.equals(normPrevDay)) {
+            return Math.max(1, safePrev) + 1;
+        }
+        return 1;
+    }
+
+    /** Persists today's local date and updates cached streak count whenever the user sends a Moment. */
     public static void recordSelfPostNow(Context context) {
         if (context == null) {
             return;
         }
         try {
-            String todayKey = LocalDate.now().toString();
-            LocketPatchesSettings.setExtraString(context, PREF_LAST_SELF_POST_DAY, todayKey);
+            LocalDate today = LocalDate.now();
+            String prevDay = LocketPatchesSettings.getExtraString(PREF_LAST_SELF_POST_DAY, "");
+            int prevStreak = 0;
+            try {
+                prevStreak = Integer.parseInt(LocketPatchesSettings.getExtraString(PREF_LAST_STREAK_DAYS, "0"));
+            } catch (NumberFormatException ignored) {
+            }
+            int nextStreak = computeNextStreakAfterSelfPost(prevDay, prevStreak, today);
+            LocketPatchesSettings.setExtraString(context, PREF_LAST_SELF_POST_DAY, today.toString());
+            LocketPatchesSettings.setExtraString(context, PREF_LAST_STREAK_DAYS, Integer.toString(nextStreak));
         } catch (Throwable ignored) {
         }
     }
 
     /** Syncs cached own-streak count and self-post day from freshly indexed JS moments. */
     public static void syncFromOwnMoments(Context context, List<LocketBulkSaveManager.MomentItem> moments, String authUid) {
-        if (context == null || moments == null || moments.isEmpty() || authUid == null || authUid.trim().isEmpty()) {
+        if (context == null || moments == null || moments.isEmpty()) {
             return;
         }
         try {
             LocalDate today = LocalDate.now();
             StreakStatus status = computeStreakStatus(moments, today, ZoneId.systemDefault(), authUid);
-            LocketPatchesSettings.setExtraString(context, PREF_LAST_STREAK_DAYS, Integer.toString(status.currentStreakDays));
+            int streakDays = status.currentStreakDays;
+            String recordedDay = LocketPatchesSettings.getExtraString(PREF_LAST_SELF_POST_DAY, "");
+            if (streakDays <= 0 && today.toString().equals(recordedDay)) {
+                streakDays = 1;
+            }
+            LocketPatchesSettings.setExtraString(context, PREF_LAST_STREAK_DAYS, Integer.toString(streakDays));
             if (status.postedToday) {
                 LocketPatchesSettings.setExtraString(context, PREF_LAST_SELF_POST_DAY, today.toString());
             }

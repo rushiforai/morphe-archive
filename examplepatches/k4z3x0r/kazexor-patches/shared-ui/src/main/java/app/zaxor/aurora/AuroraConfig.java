@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.aurora;
 
 import android.app.ActivityManager;
@@ -89,6 +97,11 @@ public final class AuroraConfig {
     public static final int MOTION_SUBTLE = 1;
     public static final int MOTION_EXPRESSIVE = 2;
 
+    // Patch Banner presentation styles (§14.2).
+    public static final int BANNER_STYLE_GLASS = 0;
+    public static final int BANNER_STYLE_COMPACT = 1;
+    public static final int BANNER_STYLE_MINIMAL = 2;
+
     // Preference keys.
     public static final String KEY_PERF_MODE = "aurora_perf_mode";
     public static final String KEY_THEME_PRESET = "aurora_theme_preset";
@@ -117,6 +130,8 @@ public final class AuroraConfig {
     public static final String KEY_FAVORITE_LANGUAGES = "aurora_favorite_languages";
     public static final String KEY_RECENT_LANGUAGES = "aurora_recent_languages";
     public static final String KEY_SAFE_RECOVERY = "aurora_safe_recovery";
+    public static final String KEY_BANNER_STYLE = "aurora_banner_style";
+    public static final String KEY_BANNER_GLOW = "aurora_banner_glow";
 
     private static final Object STATE_LOCK = new Object();
     private static final ConcurrentHashMap<String, Object> MEM = new ConcurrentHashMap<>();
@@ -143,6 +158,8 @@ public final class AuroraConfig {
     public boolean ambientEffects = true;
     public boolean haptics = true;
     public boolean highRefreshRate = true;
+    public int bannerStyle = BANNER_STYLE_GLASS;
+    public boolean bannerGlow = true;
 
     public AuroraConfig() { }
 
@@ -169,6 +186,8 @@ public final class AuroraConfig {
         c.ambientEffects = ambientEffects;
         c.haptics = haptics;
         c.highRefreshRate = highRefreshRate;
+        c.bannerStyle = bannerStyle;
+        c.bannerGlow = bannerGlow;
         return c;
     }
 
@@ -326,6 +345,8 @@ public final class AuroraConfig {
         c.ambientEffects = getBool(KEY_AMBIENT_EFFECTS, true);
         c.haptics = getBool(KEY_HAPTICS, true);
         c.highRefreshRate = getBool(KEY_HIGH_REFRESH, true);
+        c.bannerStyle = clamp(getInt(KEY_BANNER_STYLE, BANNER_STYLE_GLASS), BANNER_STYLE_GLASS, BANNER_STYLE_MINIMAL);
+        c.bannerGlow = getBool(KEY_BANNER_GLOW, true);
         return c;
     }
 
@@ -343,6 +364,7 @@ public final class AuroraConfig {
         final int cIcon = clamp(iconStyle, ICON_SQUIRCLE_GLOW, ICON_HOLOGRAPHIC);
         final int cMotionSpd = normalizeMotionSpeed(motionSpeedPct);
         final int cMotionInt = clamp(motionIntensity, MOTION_OFF, MOTION_EXPRESSIVE);
+        final int cBannerStyle = clamp(bannerStyle, BANNER_STYLE_GLASS, BANNER_STYLE_MINIMAL);
         synchronized (STATE_LOCK) {
             MEM.put(KEY_PERF_MODE, cPerf);
             MEM.put(KEY_THEME_PRESET, cTheme);
@@ -365,6 +387,8 @@ public final class AuroraConfig {
             MEM.put(KEY_AMBIENT_EFFECTS, ambientEffects);
             MEM.put(KEY_HAPTICS, haptics);
             MEM.put(KEY_HIGH_REFRESH, highRefreshRate);
+            MEM.put(KEY_BANNER_STYLE, cBannerStyle);
+            MEM.put(KEY_BANNER_GLOW, bannerGlow);
             SharedPreferences sp = prefs(context);
             if (sp != null) {
                 sp.edit()
@@ -389,6 +413,8 @@ public final class AuroraConfig {
                     .putBoolean(KEY_AMBIENT_EFFECTS, ambientEffects)
                     .putBoolean(KEY_HAPTICS, haptics)
                     .putBoolean(KEY_HIGH_REFRESH, highRefreshRate)
+                    .putInt(KEY_BANNER_STYLE, cBannerStyle)
+                    .putBoolean(KEY_BANNER_GLOW, bannerGlow)
                     .apply();
             }
         }
@@ -522,6 +548,8 @@ public final class AuroraConfig {
         appendBool(sb, KEY_AMBIENT_EFFECTS, ambientEffects);
         appendBool(sb, KEY_HAPTICS, haptics);
         appendBool(sb, KEY_HIGH_REFRESH, highRefreshRate);
+        appendInt(sb, KEY_BANNER_STYLE, clamp(bannerStyle, BANNER_STYLE_GLASS, BANNER_STYLE_MINIMAL));
+        appendBool(sb, KEY_BANNER_GLOW, bannerGlow);
         sb.append('}');
         return sb.toString();
     }
@@ -563,7 +591,8 @@ public final class AuroraConfig {
             | (customSurface != 0 ? 8 : 0);
         buf[p++] = (byte) colorPresence;
         buf[p++] = (byte) (normalizeMotionSpeed(motionSpeedPct) & 0xFF);
-        buf[p++] = 0;
+        buf[p++] = (byte) ((clamp(bannerStyle, BANNER_STYLE_GLASS, BANNER_STYLE_MINIMAL) & 0x03)
+            | (bannerGlow ? 0 : 4));
         buf[p++] = 0;
         CRC32 crc = new CRC32();
         crc.update(buf, 0, SHARE_CODE_PAYLOAD_BYTES);
@@ -616,6 +645,9 @@ public final class AuroraConfig {
         c.customBg = (colorPresence & 4) != 0 ? readRgb24Opaque(buf, 18) : 0;
         c.customSurface = (colorPresence & 8) != 0 ? readRgb24Opaque(buf, 21) : 0;
         c.motionSpeedPct = normalizeMotionSpeed(buf[25] & 0xFF);
+        int bannerPacked = buf[26] & 0xFF;
+        c.bannerStyle = clamp(bannerPacked & 0x03, BANNER_STYLE_GLASS, BANNER_STYLE_MINIMAL);
+        c.bannerGlow = (bannerPacked & 4) == 0;
         return c;
     }
 
@@ -722,6 +754,8 @@ public final class AuroraConfig {
         c.ambientEffects = parseBool(flat.get(KEY_AMBIENT_EFFECTS), true);
         c.haptics = parseBool(flat.get(KEY_HAPTICS), true);
         c.highRefreshRate = parseBool(flat.get(KEY_HIGH_REFRESH), true);
+        c.bannerStyle = clamp(parseInt(flat.get(KEY_BANNER_STYLE), BANNER_STYLE_GLASS), BANNER_STYLE_GLASS, BANNER_STYLE_MINIMAL);
+        c.bannerGlow = parseBool(flat.get(KEY_BANNER_GLOW), true);
         return c;
     }
 

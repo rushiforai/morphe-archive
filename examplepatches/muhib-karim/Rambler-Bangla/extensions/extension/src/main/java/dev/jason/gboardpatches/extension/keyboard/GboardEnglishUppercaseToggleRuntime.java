@@ -116,6 +116,8 @@ public final class GboardEnglishUppercaseToggleRuntime {
                 patchedMetadataByOriginal.put(originalMetadata, patchedMetadata);
             }
             patchedMetadataMarkers.put(canonical, Boolean.TRUE);
+            dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime
+                    .inheritPatchedMetadataForPatchInterop(originalMetadata, canonical);
             return canonical;
         }
     }

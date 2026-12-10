@@ -40,9 +40,9 @@ internal val gboardWisprFlowLifecyclePatch = bytecodePatch(
         findMutableMethodOrThrow(targets.startView).applyVoidExitLifecycleDelegate(
             RuntimeCallId.WISPR_FLOW_INPUT_VIEW_STARTED, "p0 .. p0",
         )
-        findMutableMethodOrThrow(GboardMethodTarget("Lflb;", "G", emptyList(), "Lmtr;"))
+        findMutableMethodOrThrow(GboardMethodTarget("Lfmo;", "L", emptyList(), "Lmvd;"))
             .wireWisprFinishAction()
-        findMutableMethodOrThrow(GboardMethodTarget("Lflz;", "D", emptyList(), "Lmtr;"))
+        findMutableMethodOrThrow(GboardMethodTarget("Lfnm;", "I", emptyList(), "Lmvd;"))
             .selectWisprCloseAction()
     }
 }
@@ -50,9 +50,9 @@ internal val gboardWisprFlowLifecyclePatch = bytecodePatch(
 private fun MutableMethod.wireWisprFinishAction() {
     val body = checkNotNull(implementation)
     val instructions = body.instructions.toList()
-    val stockAction = instructions.indexOfFirst { it.isMethodReference("Lvec;->aT(Lmtm;)V") }
+    val stockAction = instructions.indexOfFirst { it.isMethodReference("Lvki;->aK(Lmuy;)V") }
     check(stockAction > 0 && body.registerCount == 5 &&
-        instructions[stockAction + 1].isMethodReference("Lvec;->aM(Lmtm;)Lmtm;"))
+        instructions[stockAction + 1].isMethodReference("Lvki;->aD(Lmuy;)Lmuy;"))
     val originalResult = instructions[stockAction - 1]
     check(originalResult.opcode == Opcode.MOVE_RESULT_OBJECT &&
         (originalResult as OneRegisterInstruction).registerA == 4 &&
@@ -66,7 +66,7 @@ private fun MutableMethod.wireWisprFinishAction() {
             move-result-object v2
             move-object v4, v1
             if-eqz v2, :stock_action
-            invoke-virtual {v4, v2}, Lmtm;->q(Ljava/lang/Runnable;)V
+            invoke-virtual {v4, v2}, Lmuy;->q(Ljava/lang/Runnable;)V
             goto :configure_button
         """.trimIndent(),
         ExternalLabel("stock_action", instructions[stockAction]),
@@ -76,7 +76,7 @@ private fun MutableMethod.wireWisprFinishAction() {
 
 private fun MutableMethod.selectWisprCloseAction() {
     val instructions = checkNotNull(implementation).instructions.toList()
-    val close = instructions.single { it.isMethodReference("Lflb;->u()I") }
+    val close = instructions.single { it.isMethodReference("Lfmo;->w()I") }
     addInstructionsWithLabels(
         0,
         """

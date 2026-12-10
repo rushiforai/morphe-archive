@@ -4,8 +4,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -70,4 +72,32 @@ internal fun BytecodePatchContext.patchNativeUiTheme(version: String) {
     bridge.methods.remove(original)
     bridge.methods.add(replacement)
     println("$version Haiagaru UI: validated native theme palette (${fields.size} colors)")
+}
+
+
+/** Substitute the effective theme in both the native cache comparison and palette loader. */
+internal fun BytecodePatchContext.patchDeviceThemeSelection(version: String) {
+    val (owner, names, preference) = when (version) {
+        "0.8.10.191 dev" -> Triple("Lo/lo;", setOf("D", "H"), "Ljp/syoboi/a2chMate/Prefs;->b(Lo/m1b\$ActivityResult;)Ljava/lang/String;")
+        "0.8.10.226 dev" -> Triple("Ljp/syoboi/a2chMate/RoidonApp;", setOf("H"), "Ljp/syoboi/a2chMate/Prefs;->d(Lo/readToken\$suggest;)Ljava/lang/String;")
+        "0.8.10.242 dev" -> Triple("Ljp/syoboi/a2chMate/RoidonApp;", setOf("B"), "Ljp/syoboi/a2chMate/prefs/Prefs;->a(Lo/ApiAnyClient\$r8lambda7IJBVrN0sHyidCAZufWEJFc7yY;)Ljava/lang/String;")
+        else -> return
+    }
+    var found = 0
+    mutableClassDefBy(owner).methods.filter { it.name in names && it.parameterTypes.isEmpty() }.forEach { method ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        for (index in instructions.indices.reversed()) {
+            val ref = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+            if (ref?.toString() != preference) continue
+            val result = instructions[index + 1]
+            check(result.opcode == Opcode.MOVE_RESULT_OBJECT)
+            val register = (result as OneRegisterInstruction).registerA
+            method.addInstructions(index + 2, """
+                invoke-static/range {v$register .. v$register}, Lapp/morphe/extension/chmate/NativeThemeSync;->selected(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$register
+            """.trimIndent())
+            found++
+        }
+    }
+    check(found >= 2) { "$version native theme selection read sites changed" }
 }

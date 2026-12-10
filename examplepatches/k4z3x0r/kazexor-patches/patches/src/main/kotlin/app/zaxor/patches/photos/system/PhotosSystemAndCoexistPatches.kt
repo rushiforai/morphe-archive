@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/photos/system/PhotosSystemAndCoexistPatches.kt
 // Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 7 Coexistence, MicroG-RE, Account Persistence & System patches
 
@@ -679,137 +687,7 @@ val photosPhenotypeFlagManagerPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 10. Spoof features (Pixel XL / Pixel 5 / Pixel 9 Pro XL / Auto)
-// ---------------------------------------------------------------------------
-private val photosSpoofProfileOption = stringOption(
-    key = "spoofProfile",
-    default = "auto",
-    values = mapOf(
-        "Auto (Pixel XL Unlimited Original)" to "auto",
-        "Pixel XL (Unlimited Original Quality)" to "pixel_xl",
-        "Pixel 5 (Unlimited Storage Saver)" to "pixel_5",
-        "Pixel 9 Pro XL (Latest Pixel Features)" to "pixel_9_pro_xl",
-    ),
-    title = "Pixel spoof profile",
-    description = "Device profile spoofed for Google Photos backup & Pixel features (also switchable live in Photos X0R).",
-    required = true,
-) { it in setOf("auto", "pixel_xl", "pixel_5", "pixel_9_pro_xl") }
-
-private val SPOOFED_BUILD_FIELD_HELPERS = mapOf(
-    "MANUFACTURER" to "spoofBuildManufacturer",
-    "BRAND" to "spoofBuildBrand",
-    "MODEL" to "spoofBuildModel",
-    "DEVICE" to "spoofBuildDevice",
-    "PRODUCT" to "spoofBuildProduct",
-    "FINGERPRINT" to "spoofBuildFingerprint",
-)
-
-@Suppress("unused")
-val photosSpoofFeaturesPatch = patch(
-    name = "Spoof features",
-    description = "Spoofs a Pixel XL / Pixel 5 / Auto device identity and system features for unlimited Google Photos backup, working standalone with Auto profile selection.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_SYSTEM)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-    photosSpoofProfileOption()
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.SPOOF_FEATURES)
-        applyPhotosDefault("photos_spoof_profile", photosSpoofProfileOption.value ?: "auto")
-
-        // 10a. Hook PackageManager.hasSystemFeature(String) & (String, int)
-        val pmClasses = mutableListOf<String>()
-        classDefForEach { cls ->
-            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            val hit = cls.methods.any { m ->
-                m.implementation?.instructions?.any { insn ->
-                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
-                    val r = insn.photosMethodRef() ?: return@any false
-                    r.name == "hasSystemFeature" && r.returnType == "Z" &&
-                        isPhotosSubtypeOf(r.definingClass, "Landroid/content/pm/PackageManager;")
-                } == true
-            }
-            if (hit) pmClasses += cls.type
-        }
-        for (clsType in pmClasses) {
-            val mutCls = mutableClassDefBy(clsType)
-            for (m in mutCls.methods) {
-                val insns = m.implementation?.instructions?.toList() ?: continue
-                for (i in insns.indices.reversed()) {
-                    val insn = insns[i]
-                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
-                    val r = insn.photosMethodRef() ?: continue
-                    if (r.name != "hasSystemFeature" || r.returnType != "Z") continue
-                    if (!isPhotosSubtypeOf(r.definingClass, "Landroid/content/pm/PackageManager;")) continue
-                    val params = r.parameterTypes.map(CharSequence::toString)
-                    val sig = when (params) {
-                        listOf("Ljava/lang/String;") ->
-                            "$HOOKS_CLASS->filterHasSystemFeature(Landroid/content/pm/PackageManager;Ljava/lang/String;)Z"
-                        listOf("Ljava/lang/String;", "I") ->
-                            "$HOOKS_CLASS->filterHasSystemFeature(Landroid/content/pm/PackageManager;Ljava/lang/String;I)Z"
-                        else -> null
-                    } ?: continue
-                    val op = if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) "invoke-static/range" else "invoke-static"
-                    val regs = when (insn) {
-                        is FiveRegisterInstruction -> {
-                            val list = listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-                                .take(insn.registerCount)
-                            "{ ${list.joinToString(", ") { "v$it" }} }"
-                        }
-                        is RegisterRangeInstruction -> {
-                            val start = insn.startRegister
-                            "{ v$start .. v${start + insn.registerCount - 1} }"
-                        }
-                        else -> continue
-                    }
-                    m.replaceInstruction(i, "$op $regs, $sig")
-                }
-            }
-        }
-
-        // 10b. Hook android.os.Build field reads (MANUFACTURER, BRAND, MODEL, DEVICE, PRODUCT, FINGERPRINT)
-        val buildClasses = mutableListOf<String>()
-        classDefForEach { cls ->
-            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            val hit = cls.methods.any { m ->
-                m.implementation?.instructions?.any { insn ->
-                    if (insn.opcode != Opcode.SGET_OBJECT) return@any false
-                    val f = insn.photosFieldRef() ?: return@any false
-                    f.definingClass == "Landroid/os/Build;" && f.name in SPOOFED_BUILD_FIELD_HELPERS
-                } == true
-            }
-            if (hit) buildClasses += cls.type
-        }
-        for (clsType in buildClasses) {
-            val mutCls = mutableClassDefBy(clsType)
-            for (m in mutCls.methods) {
-                val insns = m.implementation?.instructions?.toList() ?: continue
-                for (i in insns.indices.reversed()) {
-                    val insn = insns[i]
-                    if (insn.opcode != Opcode.SGET_OBJECT) continue
-                    val f = insn.photosFieldRef() ?: continue
-                    if (f.definingClass != "Landroid/os/Build;") continue
-                    val helper = SPOOFED_BUILD_FIELD_HELPERS[f.name] ?: continue
-                    val reg = (insn as? OneRegisterInstruction)?.registerA ?: continue
-                    // Zero-scratch 1-arg call: never clobbers live local registers (fixes ART VerifyError in aab.r / bxiy.a)
-                    m.addInstructions(
-                        i + 1,
-                        """
-                            invoke-static/range { v$reg .. v$reg }, $HOOKS_CLASS->$helper(Ljava/lang/String;)Ljava/lang/String;
-                            move-result-object v$reg
-                        """.trimIndent(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 11-13. Wave P Headphone Auto-Pause, Metered Backup Reminder & Thermal Governor
+// 10-12. Wave P Headphone Auto-Pause, Metered Backup Reminder & Thermal Governor
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosHeadphoneAutopausePatch = patch(

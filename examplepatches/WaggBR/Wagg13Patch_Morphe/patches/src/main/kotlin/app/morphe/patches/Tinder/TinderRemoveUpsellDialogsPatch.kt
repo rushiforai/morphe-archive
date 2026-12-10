@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 // ============================================================================
 // VERSÃO SUPORTADA: 17.41.0 (travada via TinderCompatibility)
@@ -97,10 +98,11 @@ private const val RETURN_UNIT = """
 @Suppress("unused")
 val tinderRemoveUpsellDialogsPatch = bytecodePatch(
     name = "Tinder Remove Upsell Dialogs",
-    description = "Removes upsell pop-ups such as Platinum Likes, Boost, and Secret Admirer.",
+    description = "Removes pop-ups pushing paid features such as Platinum Likes, Boost and Secret Admirer.",
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         MyLikesUpsellFingerprint.method.addInstructions(0, DISMISS_DIALOG_FRAGMENT)

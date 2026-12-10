@@ -11,13 +11,13 @@ import app.morphed.extension.twitch.ui.Screens;
 import app.morphed.extension.twitch.unlock.QualityUnlock;
 
 /**
- * The "Patch settings" group on the app's Settings page: VPN servers and Debug mode. The rows are built by the
+ * The "Patch settings" group on the app's Settings page: VPN servers, Debug mode and Interface. The rows are built by the
  * app's own Settings code (the patch calls its row there); this class gives their texts and handles taps. Each
  * instance is one row's tap handler: the patch makes this class implement the app's click type.
  */
 @SuppressWarnings("unused")
 public final class PatchSettingsRows {
-    public static final int VPN = 0, DEBUG = 1;
+    public static final int VPN = 0, DEBUG = 1, INTERFACE = 2;
 
     private final int row;
 
@@ -33,7 +33,7 @@ public final class PatchSettingsRows {
     /** Injected: a row's title. */
     public static String title(int row) {
         Screens.noteSettings();
-        return row == VPN ? "VPN servers" : "Debug mode";
+        return row == VPN ? "VPN servers" : row == INTERFACE ? "Interface" : "Debug mode";
     }
 
     /** Injected: a row's second line, what it's set to now. */
@@ -44,6 +44,7 @@ public final class PatchSettingsRows {
                 int count = QualityUnlock.servers().names().size();
                 return count == 0 ? "None" : count == 1 ? "1 server" : count + " servers";
             }
+            if (row == INTERFACE) return InterfacePage.summary();
             return context == null ? "" : DebugMode.rowText(DebugMode.isOn(context), DebugMode.windowClosed(context));
         } catch (Throwable t) {
             Log.e(App.TAG, "Settings row text failed", t);
@@ -57,12 +58,14 @@ public final class PatchSettingsRows {
         try {
             if (activity == null) throw new IllegalStateException("no screen to open it on");
             if (row == VPN) VpnServersPage.show(activity);
+            else if (row == INTERFACE) InterfacePage.show(activity);
             else DebugMode.set(activity, !DebugMode.isOn(activity));
         } catch (Throwable t) {
             Log.e(App.TAG, "Settings row failed", t);
             Context context = App.application();
             if (context != null) {
-                String what = row == VPN ? "VPN servers couldn't be opened: " : "Debug mode couldn't be switched: ";
+                String what = row == VPN ? "VPN servers couldn't be opened: "
+                        : row == INTERFACE ? "Interface couldn't be opened: " : "Debug mode couldn't be switched: ";
                 Toast.makeText(context, what + app.morphed.extension.twitch.Messages.of(t), Toast.LENGTH_LONG).show();
             }
         }

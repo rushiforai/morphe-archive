@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Initial native review rollout queue; not ranked by product usage or locale demand.",
+  "reviewPolicy": "Assign a qualified native reviewer before recording status=reviewed. Review records must match the locale catalog SHA-256.",
+  "phases": [
+    {
+      "id": "phase-1",
+      "name": "Initial script and region coverage",
+      "locales": ["vi", "es", "pt-BR", "fr", "de", "id", "tr", "ja", "ko", "zh-CN", "ar"]
+    }
+  ],
+  "completionSource": "docs/l10n/translation-review-status.json"
+}

@@ -162,6 +162,12 @@ public final class Config {
     public static boolean isAdsBlocked()       { return getBlocked("block_ads", true); }
 
     /**
+     * Whether the Direct inbox search bar returns only your chats, without the
+     * global accounts it otherwise suggests.
+     */
+    public static boolean isInboxSearchRecsBlocked() { return getBlocked("block_inbox_search_recs", true); }
+
+    /**
      * Whether the notifications ("heart") button in the feed header is hidden.
      */
     public static boolean isNotificationsButtonBlocked() { return getBlocked("block_notifications", true); }
@@ -241,6 +247,7 @@ public final class Config {
         baseline.put("block_notes", isNotesBlocked());
         baseline.put("block_suggested", isSuggestedBlocked());
         baseline.put("block_ads", isAdsBlocked());
+        baseline.put("block_inbox_search_recs", isInboxSearchRecsBlocked());
         for (String key : NAV_KEYS) {
             baseline.put(key, getBlocked(key, navDefault(key)));
         }

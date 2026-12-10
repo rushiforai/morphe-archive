@@ -190,5 +190,17 @@
   "support_safe_recovery": "సురక్షిత రికవరీ మోడ్",
   "support_safe_recovery_desc": "ఐచ్ఛిక ప్యాచ్‌లను నిలిపివేసి తదుపరి ప్రారంభంలో సురక్షిత డిఫాల్ట్‌లను పునరుద్ధరించండి",
   "support_troubleshooting": "సమస్య పరిష్కార మార్గదర్శి",
-  "support_troubleshooting_desc": "ప్రారంభం, క్లోన్ ఇన్‌స్టాల్, థీమ్‌లు మరియు రూట్ లేని తనిఖీల జాబితా"
+  "support_troubleshooting_desc": "ప్రారంభం, క్లోన్ ఇన్‌స్టాల్, థీమ్‌లు మరియు రూట్ లేని తనిఖీల జాబితా",
+  "banner_style_title": "ప్యాచ్ బ్యానర్ ప్రెజెంటేషన్",
+  "banner_style_glass": "అరోరా గ్లాస్",
+  "banner_style_compact": "కాంపాక్ట్ పిల్",
+  "banner_style_minimal": "కనిష్ట రేఖ",
+  "banner_glow_title": "ప్యాచ్ బ్యానర్ అరోరా గ్లో",
+  "banner_glow_desc": "ప్యాచ్ సెట్టింగ్‌ల హీరో బ్యానర్ వెనుక మృదువైన యానిమేటెడ్ యాంబియంట్ గ్లో",
+  "lang_quick_switch": "ప్రాథమిక భాషలు (1-ట్యాప్)",
+  "lang_browse_all": "అన్ని భాషలను బ్రౌజ్ చేయండి",
+  "lang_browse_all_desc": "%1$d విభిన్న భాషలు • %2$d ప్రాంతీయ రూపాంతరాలు • 100% ఆఫ్‌లైన్",
+  "lang_collapse_all": "పూర్తి భాషా జాబితాను దాచండి",
+  "lang_recommended": "సిఫార్సు చేయబడింది",
+  "lang_offline_badge": "100% ఆఫ్‌లైన్"
 }

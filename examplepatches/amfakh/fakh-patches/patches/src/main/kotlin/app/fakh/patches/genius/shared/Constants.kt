@@ -5,6 +5,7 @@
 
 package app.fakh.patches.genius.shared
 
+import app.fakh.patches.shared.Feature
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -18,4 +19,6 @@ object Constants {
         appIconColor = 0xFFFF64,
         targets = listOf(AppTarget(version = "8.2.3.5414", versionCode = 80230)),
     )
+
+    val MATERIAL_YOU = Feature("fakh_material_you", "Material You", "Appearance")
 }

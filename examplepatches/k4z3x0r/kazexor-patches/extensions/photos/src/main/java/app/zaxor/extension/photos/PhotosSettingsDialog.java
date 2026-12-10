@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettingsDialog.java
 // Java / Android API 26+ / Bilingual (VI/EN) Aurora X0R v2 Pinwheel Prism Control Hub for Photos X0R
 
@@ -76,7 +84,7 @@ public final class PhotosSettingsDialog extends Dialog {
                 ACCENT_AMBER,
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
-                        "Aurora X0R v3.6 UI Engine (14 Themes, 0.25x AGSL, Bento Ring Gauge, 80 Languages + 8 RTL & Adaptive 120Hz)",
+                        "Aurora X0R v3.6 UI Engine (14 Themes, 0.25x AGSL, Bento Ring Gauge, 222 Languages + 26 Variants, 17 RTL & Adaptive 120Hz)",
                         "50 non-root patches for Google Photos 8.3.0 with Viewer EXIF HUD, Orientation Lock, Video Loudness, Notes Vault, .nomedia Shield, Hide AI/Promos, DCIM, Phenotype, Toolkit & App Lock",
                         "GPL-3.0 credits: bearinmindcat, lokesh-sparrow, rushiforai, RookieEnough/De-Vanced, hmy0901 & MorpheApp"
                 }
@@ -319,8 +327,6 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosSettings.getFloatingTabBarStyle()},
                 {"notes", PhotosI18n.t("Photo Notes Vault", "Sổ ghi chú ảnh"),
                         PhotosNotesVault.listNotes().size() + PhotosI18n.t(" offline notes", " ghi chú offline")},
-                {"spoof", PhotosI18n.t("Pixel Spoof Profile", "Giả lập thiết bị Pixel"),
-                        PhotosSettings.getSpoofProfile()},
                 {"journal", PhotosI18n.t("Photo Journal Vault", "Sổ tay ghi chú ảnh"),
                         PhotosJournalVault.listNotes().size() + " " + PhotosI18n.t("offline notes", "ghi chú nội bộ")},
                 {"proxy", PhotosI18n.t("Per-App Proxy Router", "Proxy riêng HTTP/SOCKS5"),
@@ -670,8 +676,6 @@ public final class PhotosSettingsDialog extends Dialog {
             showFloatingTabBarDialog();
         } else if ("notes".equals(id)) {
             showPhotoNotesVaultDialog();
-        } else if ("spoof".equals(id)) {
-            showSpoofProfileDialog();
         } else if ("journal".equals(id)) {
             showJournalVaultDialog();
         } else if ("proxy".equals(id)) {
@@ -1225,30 +1229,6 @@ public final class PhotosSettingsDialog extends Dialog {
                     PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.FLOATING_TAB_BAR, !"stock".equals(styles[which]));
                     rebuildUi();
                     PhotosRuntime.refreshActiveWindow();
-                })
-                .setNegativeButton(PhotosI18n.t("Close", "Đóng"), null)
-                .create();
-        PhotosAppLock.secureDialog(dlg);
-        PhotosAppLock.trackOwnedDialog(dlg);
-        dlg.show();
-    }
-
-    private void showSpoofProfileDialog() {
-        String[] profiles = {"auto", "pixel_xl", "pixel_5", "pixel_9_pro_xl"};
-        String[] labels = {
-                PhotosI18n.t("Auto (Pixel XL Unlimited Original)", "Tự động (Pixel XL gốc không giới hạn)"),
-                PhotosI18n.t("Pixel XL (Unlimited Original Quality)", "Pixel XL (Chất lượng gốc không giới hạn)"),
-                PhotosI18n.t("Pixel 5 (Unlimited Storage Saver)", "Pixel 5 (Tiết kiệm dung lượng không giới hạn)"),
-                PhotosI18n.t("Pixel 9 Pro XL (Latest Pixel Features)", "Pixel 9 Pro XL (Tính năng Pixel mới nhất)")
-        };
-        AlertDialog dlg = new AlertDialog.Builder(host)
-                .setTitle(PhotosI18n.t("Pixel Spoof Profile", "Hồ sơ giả lập Pixel"))
-                .setItems(labels, (d, which) -> {
-                    PhotosSettings.setSpoofProfile(profiles[which]);
-                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.SPOOF_FEATURES, true);
-                    rebuildUi();
-                    Toast.makeText(host, PhotosI18n.t("Spoof profile: " + profiles[which], "Đã chọn hồ sơ: " + profiles[which]),
-                            Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(PhotosI18n.t("Close", "Đóng"), null)
                 .create();

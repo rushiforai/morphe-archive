@@ -9,7 +9,8 @@ public final class StatusWords {
     public static final String SEPARATOR = " | ";
 
     public static final String WAITING = "Waiting for sound"; // no sound heard yet
-    public static final String LISTENING = "Listening"; // collecting sound, or waiting between tries
+    public static final String LISTENING = "Listening"; // while the clip Shazam is asked about next is heard
+    public static final String WAITING_TO_LISTEN = "Listening in"; // (counting down) before that clip starts
     public static final String CHECKING = "Checking known songs"; // the songs heard before, looked through
     public static final String ASKING = "Asking Shazam";
     public static final String FINDING = "Finding a copy"; // YouTube searched

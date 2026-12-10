@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mode sa Luwas nga Pagbawi",
   "support_safe_recovery_desc": "Ihupot una ang opsyonal nga mga patch ug ibalik ang luwas nga kinaiya sa sunod abli",
   "support_troubleshooting": "Giya sa Pagsulbad sa Problema",
-  "support_troubleshooting_desc": "Listahan para sa pagsugod, pag-install og clone, mga tema, ug pagsusi nga walay root"
+  "support_troubleshooting_desc": "Listahan para sa pagsugod, pag-install og clone, mga tema, ug pagsusi nga walay root",
+  "banner_style_title": "Pagpresentar sa Patch Banner",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact nga Pill",
+  "banner_style_minimal": "Minimal nga Linya",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Ang humok nga animated ambient glow luyo sa bandila sa bayani sa Patch Settings",
+  "lang_quick_switch": "Panguna nga Pinulongan (1-Tap)",
+  "lang_browse_all": "Pag-browse sa Tanang Pinulongan",
+  "lang_browse_all_desc": "%1$d lahi nga mga pinulongan • %2$d rehiyonal nga mga variant • 100% offline",
+  "lang_collapse_all": "Tagoa ang Tibuok nga Listahan sa Pinulongan",
+  "lang_recommended": "Girekomenda",
+  "lang_offline_badge": "100% Offline"
 }

@@ -89,8 +89,8 @@ public class LocketAudit126ExtensionRegressionTest {
         // No features marked applied in fresh JVM state -> overlay_items must NOT be forced true!
         assertFalse(Boolean.TRUE.equals(values.get("overlay_items")));
         assertNull(values.get("Invalid JSON in overlay_items"));
-        // Screenshot privacy configKey must be published and false when unapplied.
-        assertEquals(Boolean.FALSE, values.get("captureScreenshot"));
+        // Removed Section 19 policy feature (Screenshot & recording privacy) must stay absent.
+        assertNull(values.get("captureScreenshot"));
     }
 
     @Test

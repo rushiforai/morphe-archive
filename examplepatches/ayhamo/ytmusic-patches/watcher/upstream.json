@@ -1,7 +1,0 @@
-{
-  "kushagrasinghx/BitChord/app/src/main/java/com/music/bitchord/data/canvas/AppleMusicCanvas.kt": {
-    "sha": "f694bba922b9afe5ef8dc21eb1e6190d50c439d3",
-    "date": "2026-11-11T16:31:52Z",
-    "message": "fix(player): fade Apple Music animated cover into static cover during swipe gestures"
-  }
-}

@@ -25,10 +25,12 @@ import androidx.annotation.Nullable;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -153,7 +155,7 @@ public final class PinDownloads {
         try {
             Object pin = sheet ? sheetPin(controller) : menuPin(controller);
             ViewGroup layout = sheet ? sheetView(controller) : menuView(controller);
-            PinMedia.Resolution media = PinMedia.resolve(pin);
+            PinMedia.Resolution media = PinMedia.onScreen(pin);
             if (layout == null || layout.findViewWithTag(ROW_TAG) != null || media == null) return;
             boolean supported = media.source != null;
             String title = supported ? L10n.t("Download pin") : L10n.t("Download unavailable");
@@ -477,7 +479,7 @@ public final class PinDownloads {
     static boolean copyLink(Object pin, Context context) {
         if (!active()) return false;
         try {
-            PinMedia.Resolution media = PinMedia.resolve(pin);
+            PinMedia.Resolution media = PinMedia.onScreen(pin);
             if (media == null || context == null) return false;
             if (media.source == null) {
                 Utils.showToastLong(refusalMessage(media.refusal));
@@ -559,7 +561,7 @@ public final class PinDownloads {
         };
         if (!active()) { report(after, Result.SKIPPED); return false; }
         try {
-            PinMedia.Resolution media = PinMedia.resolve(pin);
+            PinMedia.Resolution media = PinMedia.onScreen(pin);
             if (media == null || context == null) { report(after, Result.SKIPPED); return false; }
             PinMedia.Source source = media.source;
             if (source == null) {
@@ -588,7 +590,7 @@ public final class PinDownloads {
                             report(after, Result.FAILED);
                             return;
                         }
-                        if (!InAppDownloads.stream(app, id, chosen, folder, after == null)) {
+                        if (!InAppDownloads.stream(app, id, fileName(id, media.slide, media.slides, chosen), chosen, folder, after == null)) {
                             throw new IllegalStateException("Download history unavailable");
                         }
                         HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "stream download started");
@@ -596,7 +598,7 @@ public final class PinDownloads {
                         if (after == null) started(true, folder);
                         return;
                     }
-                    long request = manager.enqueue(request(chosen, fileName(id, chosen), folder));
+                    long request = manager.enqueue(request(chosen, fileName(id, media.slide, media.slides, chosen), folder));
                     if (request < 0) throw new IllegalStateException("Download service rejected pin");
                     boolean tracked = DownloadLedger.record(app, request, id, folder);
                     HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "pin queued in Downloads");
@@ -621,6 +623,56 @@ public final class PinDownloads {
 
     static String fileName(String id, PinMedia.Source source) {
         return "Pinterest_" + id + "_" + Long.toUnsignedString(System.nanoTime()) + source.suffix;
+    }
+
+    /**
+     * A carousel slide's name carries its number, padded to the width of the slide count so a folder
+     * sorts slide 10 after slide 9. Slide 0 is a pin's one media, named as before.
+     */
+    static String fileName(String id, int slide, int slides, PinMedia.Source source) {
+        if (slide <= 0) return fileName(id, source);
+        StringBuilder number = new StringBuilder(Integer.toString(slide));
+        int width = Integer.toString(Math.max(slide, slides)).length();
+        while (number.length() < width) number.insert(0, '0');
+        return "Pinterest_" + id + "_slide" + number + "_" + Long.toUnsignedString(System.nanoTime()) + source.suffix;
+    }
+
+    /**
+     * A batch's download of one pin: every slide of a carousel, each under its own number, else what
+     * {@link #start} saves. [listener] hears one result for the pin once each slide has its own.
+     */
+    static boolean startEvery(Object pin, Context context, Consumer<Result> listener) {
+        if (listener == null || !active()) return start(pin, context, listener);
+        List<PinMedia.Resolution> parts = PinMedia.every(pin);
+        if (parts.size() < 2) return start(pin, context, listener);
+        Result[] results = new Result[parts.size()];
+        AtomicInteger waiting = new AtomicInteger(parts.size());
+        boolean any = false;
+        for (int at = 0; at < parts.size(); at++) {
+            int slot = at;
+            any |= start(parts.get(at), context, result -> {
+                results[slot] = result;
+                if (waiting.decrementAndGet() == 0) listener.accept(combined(results));
+            });
+        }
+        return any;
+    }
+
+    /**
+     * One result for a pin from its slides' own: queued when any slide queued (untracked when any went
+     * untracked), else the worst of the rest. A batch counts a pin, not its slides.
+     */
+    static Result combined(Result[] results) {
+        Result worst = null;
+        boolean queued = false;
+        for (Result result : results) {
+            if (result == null) continue;
+            if (result == Result.QUEUED_UNTRACKED) return result;
+            if (result == Result.QUEUED) queued = true;
+            else if (worst == null || result.ordinal() > worst.ordinal()) worst = result;
+        }
+        if (queued) return Result.QUEUED;
+        return worst == null ? Result.SKIPPED : worst;
     }
 
     private static void report(Consumer<Result> after, Result result) {

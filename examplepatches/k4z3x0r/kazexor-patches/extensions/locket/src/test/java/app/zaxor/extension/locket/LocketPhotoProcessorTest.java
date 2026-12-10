@@ -95,4 +95,23 @@ public class LocketPhotoProcessorTest {
         assertEquals("ios_vivid@100", LocketPhotoProcessor.buildLiveFilterKey("IOS_VIVID", 140));
         assertEquals("cpm35@75", LocketPhotoProcessor.buildLiveFilterKey("cpm35", 75));
     }
+
+    @Test
+    public void issue32CompatiblePreviewModeStaysPerformanceWhenNoLiveFilterIsSelected() {
+        // Default CAMERA_FILTER_PRESET is "none" -> must NOT force TextureView (COMPATIBLE)
+        // when no live filter/tone/LUT is active, avoiding Android 15-17 black-camera / zoom freezes.
+        LocketPatchesSettings.markApplied(LocketPatchFeature.LIVE_CAMERA_FILTERS.id);
+        assertFalse(LocketPhotoProcessor.hasActiveLivePreviewEffect());
+        assertFalse(LocketPhotoProcessor.shouldUseCompatiblePreviewMode());
+
+        // Switching CAMERA_FILTER_PRESET to an active filter via patch default enables COMPATIBLE mode
+        LocketPatchesSettings.applyPatchDefault(LocketPatchOption.CAMERA_FILTER_PRESET.id + "=ios_vivid");
+        try {
+            assertTrue(LocketPhotoProcessor.hasActiveLivePreviewEffect());
+            assertTrue(LocketPhotoProcessor.shouldUseCompatiblePreviewMode());
+        } finally {
+            LocketPatchesSettings.applyPatchDefault(LocketPatchOption.CAMERA_FILTER_PRESET.id + "=none");
+        }
+        assertFalse(LocketPhotoProcessor.shouldUseCompatiblePreviewMode());
+    }
 }

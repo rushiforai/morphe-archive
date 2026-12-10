@@ -123,6 +123,8 @@ val saveInstantsToGalleryPatch = bytecodePatch(
     name = "Save Instants to gallery",
     description = "Adds a \"Save to gallery\" option to the Instants menu, so you can keep the photo " +
         "or video you are viewing.",
+    // 452-only layout: keep it opt-in so a newer-target run never aborts on it.
+    default = false,
 ) {
     compatibleWith(
         Compatibility(

@@ -3,29 +3,50 @@
 
 package io.github.ryuuseiakira.locket.patches.locket.privacy
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIVACY
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.guardBooleanReturnEarly
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
+private val groupsRichNotificationsFingerprint = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("android_groups_rich_notifications_enabled"),
+)
+
+private val rollcallNotificationsV2Fingerprint = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("android_rollcall_notifications_v2_enabled"),
+)
+
 /**
- * Attachment: 8 Remote Config feature getters in `assets/index.android.bundle` (HBC v96):
- * `groupsFeatureMode`, `groupsUserLimit`, `androidRollcallEnabled`,
- * `androidRollcallNotificationsV2Enabled`, `androidPrivacyChoicesSettingEnabled`,
- * `androidUploadFailureNotificationEnabled`, `maxFriendsCount`, and `getBirthdayFeatureConfig`.
- * Mechanism: Guards all 8 staged/region-gated social & quality-of-life getters behind
- * `RNFBConfigModule["android_rollcall_enabled"]`, reading live-configurable caps for
- * `groups_user_limit` (10..100), `max_friends_count` (20..100), and `birthday_feature_config`
- * from Akira Patches Settings.
+ * Attachment:
+ * - HBC v96 (`assets/index.android.bundle`): 8 Remote Config feature getters: `groupsFeatureMode`,
+ *   `groupsUserLimit`, `androidRollcallEnabled`, `androidRollcallNotificationsV2Enabled`,
+ *   `androidPrivacyChoicesSettingEnabled`, `androidUploadFailureNotificationEnabled`,
+ *   `maxFriendsCount`, and `getBirthdayFeatureConfig`.
+ * - DEX (`classes2.dex`): Native Remote Config boolean getters for
+ *   `"android_groups_rich_notifications_enabled"` and `"android_rollcall_notifications_v2_enabled"`.
+ * Mechanism: Guards all 8 staged/region-gated Hermes getters behind
+ * `RNFBConfigModule["android_rollcall_enabled"]` (reading live-configurable caps for
+ * `groups_user_limit` 10..100, `max_friends_count` 20..100, and `birthday_feature_config` from
+ * Akira Patches Settings) and guards both native DEX rich-notification flags behind
+ * `LocketPatchesSettings.isActive(UNLOCK_GROUPS_ROLLCALL)`.
  * Constraint: Restart required after toggling in Akira Patches Settings; does not collide with
  * `HideUiClutterPatch` (`android_rollcall_banner_config`) or `StreakNudgeSilencerPatch`.
  */
@@ -74,7 +95,7 @@ val unlockGroupsAndRollcallPatch = patch(
         title = "Unlock Birthday frames & profile menu",
         description = "Enables Locket's Birthday profile menu entry and birthday frame overlay when available.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.UNLOCK_GROUPS_ROLLCALL)
@@ -86,6 +107,15 @@ val unlockGroupsAndRollcallPatch = patch(
         applyPatchDefaultInMainApplication(PatchOptionId.GROUPS_USER_LIMIT_CAP, resolvedGroupCap.toString())
         applyPatchDefaultInMainApplication(PatchOptionId.CLIENT_MAX_FRIENDS_CAP, resolvedFriendsCap.toString())
         applyPatchDefaultInMainApplication(PatchOptionId.UNLOCK_BIRTHDAY_CONFIG, resolvedBirthday.toString())
+
+        groupsRichNotificationsFingerprint.method.guardBooleanReturnEarly(
+            PatchFeatureId.UNLOCK_GROUPS_ROLLCALL,
+            returnValue = true,
+        )
+        rollcallNotificationsV2Fingerprint.method.guardBooleanReturnEarly(
+            PatchFeatureId.UNLOCK_GROUPS_ROLLCALL,
+            returnValue = true,
+        )
 
         queueBundleMutations(
             "Unlock Groups, Rollcall & Birthday",

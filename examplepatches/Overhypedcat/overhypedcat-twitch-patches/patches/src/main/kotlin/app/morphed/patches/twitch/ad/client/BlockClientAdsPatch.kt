@@ -10,15 +10,38 @@ import app.morphed.patches.twitch.shared.markIncluded
 import app.morphed.patches.twitch.shared.addInstructionsBeforeReturn
 import app.morphed.patches.twitch.shared.indicesOf
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphed.patches.twitch.settings.addresses
 import app.morphed.patches.twitch.settings.checkRegistersFree
 import app.morphed.patches.twitch.settings.reads
 
 private const val CLIENT_ADS_CLASS = "Lapp/morphed/extension/twitch/patches/ClientAdsPatch;"
+/** The reason the extension adds (ClientAdsPatch.TURBO). */
+private const val TURBO_REASON = "VAST_AD_INELIGIBLE_TURBO"
+
+/**
+ * The index where the ad trigger's decline path starts: right after the last check between the "received" and
+ * "declined" strings that jumps past the declined log call (to the request path). Checks inside the decline path
+ * itself (32.x builds the declined reasons' JSON in a loop there) jump within it and are skipped: a jump into
+ * that loop would crash the app. Null if there is no such check.
+ */
+internal fun declinePathStart(instructions: List<Instruction>, received: Int, declined: Int): Int? {
+    val address = addresses(instructions)
+    val declinedLog = (declined + 1 until instructions.size).firstOrNull {
+        instructions[it].opcode.name.startsWith("invoke", ignoreCase = true)
+    } ?: return null
+    return (declined downTo received).firstOrNull { index ->
+        val check = instructions[index]
+        check.opcode.name.startsWith("if-", ignoreCase = true) && check is OffsetInstruction &&
+            address[index] + check.codeOffset > address[declinedLog]
+    }?.plus(1)
+}
 
 @Suppress("unused")
 val blockClientAdsPatch = bytecodePatch(
@@ -45,10 +68,8 @@ val blockClientAdsPatch = bytecodePatch(
             val received = stringIndex("ad_request_client_trigger_received")
             val declined = stringIndex("ad_request_client_trigger_declined")
             check(received in 0 until declined) { "Ad trigger messages not in order in $definingClass->$name" }
-            // The decline path starts right after the last check before it.
-            val declineStart = (declined downTo received).firstOrNull {
-                instructions[it].opcode.name.startsWith("if-", ignoreCase = true)
-            }?.plus(1) ?: error("No decline path found in $definingClass->$name")
+            val declineStart = declinePathStart(instructions, received, declined)
+                ?: error("No decline path found in $definingClass->$name")
             // Right after the "received" event is logged; the next instruction writes the register used here.
             val logged = (received until declineStart).firstOrNull { instructions[it].opcode == Opcode.INVOKE_STATIC }
                 ?: error("No ad trigger log call in $definingClass->$name")
@@ -74,17 +95,23 @@ val blockClientAdsPatch = bytecodePatch(
 
         val reasonsMethod = AdIneligibilityReasonsFingerprint.method
         reasonsMethod.apply {
-            // The reasons enum is obfuscated, field names included. It is the enum whose own constants
-            // the method reads (a static field of its own type); the extension finds the Turbo reason
-            // in it by the constant's name, which the enum keeps.
-            val reasonClass = implementation!!.instructions.firstNotNullOfOrNull { instruction ->
-                if (instruction.opcode != Opcode.SGET_OBJECT) return@firstNotNullOfOrNull null
+            // The reasons enum's class name is obfuscated. It is an enum whose own constants the method reads
+            // (a static field of its own type); the extension finds the Turbo reason in it by the constant's
+            // name, which the enum keeps.
+            val enums = implementation!!.instructions.mapNotNull { instruction ->
+                if (instruction.opcode != Opcode.SGET_OBJECT) return@mapNotNull null
                 instruction.getReference<FieldReference>()
                     ?.takeIf { it.type == it.definingClass }
                     ?.definingClass
                     // A Kotlin object's INSTANCE field (a logger, say) has its own type too: only an enum will do.
-                    ?.takeIf { classDefByOrNull(it)?.superclass == "Ljava/lang/Enum;" }
-            } ?: error("Ad ineligibility reasons enum not found in $definingClass->$name")
+                    ?.let { classDefByOrNull(it) }
+                    ?.takeIf { it.superclass == "Ljava/lang/Enum;" }
+            }.distinctBy { it.type }
+            // 32.x also reads another enum here (the picture-in-picture mode): the reasons enum is the one with
+            // the Turbo constant, while its field names say so; the first enum read otherwise.
+            val reasonClass = (enums.firstOrNull { reasons -> reasons.fields.any { it.name == TURBO_REASON } }
+                ?: enums.firstOrNull())?.type
+                ?: error("Ad ineligibility reasons enum not found in $definingClass->$name")
 
             indicesOf(Opcode.RETURN_OBJECT).forEach { returnIndex ->
                 val set = getInstruction<OneRegisterInstruction>(returnIndex).registerA

@@ -9,13 +9,15 @@ package app.morphe.patches.threads.misc.sharelinks
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.literal
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.patches.threads.ads.MEDIA
+import app.morphe.patches.threads.download.TreeModel
+import app.morphe.patches.threads.download.modelField
+import app.morphe.patches.threads.download.postModel
+import app.morphe.patches.threads.download.userModel
 import app.morphe.patches.threads.feed.reaching
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.freeLocalsAt
@@ -62,53 +64,53 @@ internal const val REMEMBER_POST =
 internal const val REMEMBERED_POST =
     "Lapp/morphe/extension/hushthreads/misc/LinkCleaner;->rememberedPost(Ljava/lang/Object;)Ljava/lang/Object;"
 
-/** The share sheet's repository of post links. A kept class. */
-internal const val PERMALINK_REPOSITORY = "Lcom/instagram/barcelona/share/permalink/data/PermalinkRepository;"
-
-/** A user. A kept class, whose methods Redex renames. */
-internal const val USER = "Lcom/instagram/user/model/User;"
+/** The share sheet's repository of post links. A kept class, renamed in 458. */
+internal const val PERMALINK_REPOSITORY = "Lcom/instagram/barcelona/share/permalink/data/PermalinkUrlRepository;"
 
 /**
- * The share sheet's fetch of a post's link: a suspend function taking the post, which reads the
- * link out of the server's answer and hands it on with the post. It names "itas-android", the
+ * The share sheet's fetch of a post's link: a suspend function taking the post second, which reads
+ * the link out of the server's answer and hands it on with the post. It names "itas-android", the
  * label it asks the post for to put the post's text before the link, and stores the post in its
- * result. Since 451 the plain network fetch names the same label, but never stores the post.
+ * result. Since 451 the plain network fetch names the same label, but never stores the post. The
+ * post's model is checked against [postModel] where the fetch is used.
  */
 internal object PostLinkFetchFingerprint : Fingerprint(
     definingClass = PERMALINK_REPOSITORY,
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("L", MEDIA, "L", "L"),
+    parameters = listOf("L", "L", "L", "L"),
     filters = listOf(string("itas-android")),
     custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            it.opcode == Opcode.IPUT_OBJECT && it.getReference<FieldReference>()?.type == MEDIA
+        val post = method.parameterTypes.getOrNull(1)?.toString()
+        post != null && method.implementation?.instructions?.any {
+            it.opcode == Opcode.IPUT_OBJECT && it.getReference<FieldReference>()?.type == post
         } == true
     },
 )
 
-/** A post's code, the last part of its own link. Pando reads a field by its name's hash. */
-internal object PostCodeFingerprint : Fingerprint(
-    definingClass = MEDIA,
-    returnType = "Ljava/lang/String;",
-    parameters = listOf(),
-    filters = listOf(literal("code".hashCode())),
+/**
+ * What the hook reads off a post: the model's code and author, and the author's username. 458's
+ * models have no getters left, so these are the fields the models' own readers hand out by the
+ * hash of each name.
+ */
+private class PostReads(
+    val post: TreeModel,
+    val code: FieldReference,
+    val author: FieldReference,
+    val user: TreeModel,
+    val username: FieldReference,
 )
 
-/** A post's author, or null when the post doesn't carry one. */
-internal object PostAuthorFingerprint : Fingerprint(
-    definingClass = MEDIA,
-    returnType = USER,
-    parameters = listOf(),
-    filters = listOf(literal("user".hashCode())),
-)
-
-/** A user's username, or null. The name is an encoded string here, the hash is not. */
-internal object UsernameFingerprint : Fingerprint(
-    definingClass = USER,
-    returnType = "Ljava/lang/String;",
-    parameters = listOf(),
-    filters = listOf(literal("username".hashCode())),
-)
+private fun BytecodePatchContext.postReads(): PostReads {
+    val post = postModel(PATCH)
+    val user = userModel(PATCH)
+    return PostReads(
+        post,
+        modelField(PATCH, post, "code", "Ljava/lang/String;"),
+        modelField(PATCH, post, "user", user.type),
+        user,
+        modelField(PATCH, user, "username", "Ljava/lang/String;"),
+    )
+}
 
 /**
  * The parser of the server's answer to `media/<id>/permalink/`, the one request behind every link
@@ -249,9 +251,14 @@ val sanitizeSharingLinksPatch = bytecodePatch(
  * and once for the link it keeps, and stores the post with both.
  */
 private fun BytecodePatchContext.replaceShortLinks(link: FieldReference) {
+    val reads = postReads()
+    val postType = reads.post.type
     val method = PostLinkFetchFingerprint.matchAllOrNull().orEmpty()
         .singleOrPatchException("$PATCH: the fetch that stores the post with its links").method
     val where = "${method.definingClass}->${method.name}"
+    if (method.parameterTypes[1].toString() != postType) {
+        throw PatchException("$PATCH: $where takes ${method.parameterTypes[1]}, not the post's model $postType")
+    }
     val body = method.implementation!!.instructions.toList()
 
     val owners = superclassChain(link.definingClass).toList()
@@ -260,15 +267,15 @@ private fun BytecodePatchContext.replaceShortLinks(link: FieldReference) {
         getter.parameterTypes.isEmpty() && getter.returnType == "Ljava/lang/String;" &&
             getter.implementation?.instructions?.any { it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>() == link } == true
     }.map { it.name }.toSet()
-    val reads = body.linkReads(types, getters)
-    if (reads.isEmpty()) throw PatchException("$PATCH: $where never reads ${link.definingClass}'s link")
+    val linkReads = body.linkReads(types, getters)
+    if (linkReads.isEmpty()) throw PatchException("$PATCH: $where never reads ${link.definingClass}'s link")
 
     val post = body.withIndex().filter { (index, instruction) ->
-        index > reads.last() && instruction.opcode == Opcode.IPUT_OBJECT && instruction.getReference<FieldReference>()!!.type == MEDIA
+        index > linkReads.last() && instruction.opcode == Opcode.IPUT_OBJECT && instruction.getReference<FieldReference>()!!.type == postType
     }.singleOrPatchException("$PATCH: the post $where stores with the link").index
     val media = (body[post] as TwoRegisterInstruction).registerA
 
-    val sites = reads.map { read ->
+    val sites = linkReads.map { read ->
         val after = read + 2
         val value = (body[read + 1] as OneRegisterInstruction).registerA
         for (index in after until post) {
@@ -292,11 +299,11 @@ private fun BytecodePatchContext.replaceShortLinks(link: FieldReference) {
         // The hook's getters name 4-bit registers too, so a post above v15 goes through a copy.
         val held = if (media > 15) extra.next() else media
         val copy = if (held == media) "" else "move-object/from16 v$held, v$media\n"
-        method.addInstructionsWithLabels(after, throughLowLink(value, link, copy + postLinkHook(link, held, scratch[0], scratch[1])))
+        method.addInstructionsWithLabels(after, throughLowLink(value, link, copy + postLinkHook(reads, link, held, scratch[0], scratch[1])))
     }
 
-    val hooked = replaceShortLinksInHolders(types, getters)
-    replaceShortLinksAfterResume(types, getters, hooked, method)
+    val hooked = replaceShortLinksInHolders(reads, types, getters)
+    replaceShortLinksAfterResume(reads, types, getters, hooked, method)
 }
 
 /**
@@ -311,24 +318,25 @@ private fun BytecodePatchContext.replaceShortLinks(link: FieldReference) {
  * hold no post by the time they read the link, so [replaceShortLinksAfterResume] takes those.
  * Answers the methods it hooked.
  */
-private fun BytecodePatchContext.replaceShortLinksInHolders(types: Set<String>, getters: Set<String>): Set<String> {
+private fun BytecodePatchContext.replaceShortLinksInHolders(reads: PostReads, types: Set<String>, getters: Set<String>): Set<String> {
+    val postType = reads.post.type
     val holders = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT) || classDef.type == PERMALINK_REPOSITORY) return@classDefForEach
-        if (classDef.instanceFields.none { it.type == MEDIA }) return@classDefForEach
+        if (classDef.instanceFields.none { it.type == postType }) return@classDefForEach
         if (classDef.methods.any { it.readsLinkAsInstance(types, getters) }) holders += classDef.type
     }
     val hooked = mutableSetOf<String>()
     for (type in holders) {
         val holder = mutableClassDefBy(type)
         // Two posts and either could be the one the link is for.
-        val post = holder.instanceFields.filter { it.type == MEDIA }.singleOrNull() ?: continue
+        val post = holder.instanceFields.filter { it.type == postType }.singleOrNull() ?: continue
         for (method in holder.methods.filter { it.readsLinkAsInstance(types, getters) }) {
             val body = method.implementation!!.instructions.toList()
-            val reads = body.linkReads(types, getters)
-            method.requireThisIntact(PATCH, reads.map { it + 2 })
+            val linkReads = body.linkReads(types, getters)
+            method.requireThisIntact(PATCH, linkReads.map { it + 2 })
             val self = method.localRegisterCount()
-            val sites = reads.map { read ->
+            val sites = linkReads.map { read ->
                 val value = (body[read + 1] as OneRegisterInstruction).registerA
                 Pair(read + 2, value) to method.freeLocalsAt(PATCH, read + 2, if (value > 15) 4 else 3)
             }
@@ -338,8 +346,8 @@ private fun BytecodePatchContext.replaceShortLinksInHolders(types: Set<String>, 
                 val link = scratch.getOrElse(3) { value }
                 val hook = """
                     move-object/from16 v$media, v$self
-                    iget-object v$media, v$media, $type->${post.name}:$MEDIA
-                """ + postLinkHook(link, media, postCode, name)
+                    iget-object v$media, v$media, $type->${post.name}:$postType
+                """ + postLinkHook(reads, link, media, postCode, name)
                 method.addInstructionsWithLabels(after, throughLowLink(value, link, hook))
             }
             hooked += method.key()
@@ -367,11 +375,13 @@ private fun BytecodePatchContext.replaceShortLinksInHolders(types: Set<String>, 
  * no quick sends link to read, so a build without quick sends is fine. Answers how many reads it hooked.
  */
 private fun BytecodePatchContext.replaceShortLinksAfterResume(
+    reads: PostReads,
     types: Set<String>,
     getters: Set<String>,
     hooked: Set<String>,
     ownFetch: Method,
 ): Int {
+    val postType = reads.post.type
     val fetchers = mutableListOf<Pair<String, String>>()
     val coroutines = mutableListOf<Pair<String, String>>()
     classDefForEach { classDef ->
@@ -379,9 +389,9 @@ private fun BytecodePatchContext.replaceShortLinksAfterResume(
         for (method in classDef.methods) {
             val body = method.implementation?.instructions?.toList() ?: continue
             if (method.key() in hooked || body.linkReads(types, getters).isEmpty()) continue
-            if (body.any { it.isPlainFetch(ownFetch) }) {
+            if (body.any { it.isPlainFetch(ownFetch, postType) }) {
                 fetchers += classDef.type to method.key()
-            } else if (method.isCoroutineBody() && !body.handsLinkStraightBack(classDef.type, types, getters)) {
+            } else if (method.isCoroutineBody() && !body.handsLinkStraightBack(classDef.type, postType, types, getters)) {
                 coroutines += classDef.type to method.key()
             }
         }
@@ -390,8 +400,8 @@ private fun BytecodePatchContext.replaceShortLinksAfterResume(
         throw PatchException("$PATCH: nothing outside a holder hands the plain fetch a post and reads its link, so Send would keep short links")
     }
     fun mutable(type: String, key: String) = mutableClassDefBy(type).methods.single { it.key() == key }
-    return fetchers.sumOf { (type, key) -> rememberAtFetch(mutable(type, key), types, getters, ownFetch) } +
-        coroutines.sumOf { (type, key) -> rememberAtCast(mutable(type, key), types, getters) }
+    return fetchers.sumOf { (type, key) -> rememberAtFetch(reads, mutable(type, key), types, getters, ownFetch) } +
+        coroutines.sumOf { (type, key) -> rememberAtCast(reads, mutable(type, key), types, getters) }
 }
 
 /** Code to put in front of an instruction, by that instruction's index before any of it goes in. */
@@ -402,6 +412,7 @@ private fun Edits.applyLastFirst() = sortedByDescending { it.first }.forEach { i
 
 /** [replaceShortLinksAfterResume] for a method that hands the plain fetch its post. */
 private fun BytecodePatchContext.rememberAtFetch(
+    postReads: PostReads,
     method: MutableMethod,
     types: Set<String>,
     getters: Set<String>,
@@ -410,7 +421,7 @@ private fun BytecodePatchContext.rememberAtFetch(
     val where = "$definingClass->$name"
     val body = implementation!!.instructions.toList()
     val reads = body.linkReads(types, getters)
-    val calls = body.indices.filter { body[it].isPlainFetch(ownFetch) }
+    val calls = body.indices.filter { body[it].isPlainFetch(ownFetch, postReads.post.type) }
     // The receiver, then the four arguments: the post is the second and the continuation the last.
     val arguments = calls.map { body[it].namedRegisters() }
     val coroutine = arguments.map { it[4] }.distinct().singleOrNull()
@@ -427,13 +438,18 @@ private fun BytecodePatchContext.rememberAtFetch(
         val remember = invokeStaticAt(PATCH, call, REMEMBER_POST, listOf(coroutine, registers[2]))
         edits += call to { addInstructionsAtControlFlowLabel(call, remember) }
     }
-    recallAfter(this, edits, where, body, reads, coroutine)
+    recallAfter(postReads, this, edits, where, body, reads, coroutine)
     edits.applyLastFirst()
     reads.size
 }
 
 /** [replaceShortLinksAfterResume] for a coroutine body that reads the link without fetching it. */
-private fun BytecodePatchContext.rememberAtCast(method: MutableMethod, types: Set<String>, getters: Set<String>): Int = with(method) {
+private fun BytecodePatchContext.rememberAtCast(
+    postReads: PostReads,
+    method: MutableMethod,
+    types: Set<String>,
+    getters: Set<String>,
+): Int = with(method) {
     val where = "$definingClass->$name"
     val body = implementation!!.instructions.toList()
     val reads = body.linkReads(types, getters)
@@ -442,7 +458,7 @@ private fun BytecodePatchContext.rememberAtCast(method: MutableMethod, types: Se
     val flow = ControlFlow.of(this)
     val casts = body.indices.filter { cast ->
         val load = body.getOrNull(cast - 1) as? TwoRegisterInstruction ?: return@filter false
-        body[cast].opcode == Opcode.CHECK_CAST && body[cast].getReference<TypeReference>()!!.type == MEDIA &&
+        body[cast].opcode == Opcode.CHECK_CAST && body[cast].getReference<TypeReference>()!!.type == postReads.post.type &&
             load.opcode == Opcode.IGET_OBJECT && load.getReference<FieldReference>()!!.definingClass == definingClass &&
             isParameterAliasBefore(cast - 1, load.registerB, owner) && load.registerA == (body[cast] as OneRegisterInstruction).registerA &&
             flow.normal.indices.none { from -> (from != cast - 1 && cast in flow.normal[from]) || cast in flow.exceptional[from] }
@@ -467,7 +483,7 @@ private fun BytecodePatchContext.rememberAtCast(method: MutableMethod, types: Se
     }
     // The read finds the post through this, which requireThisIntact keeps to every read. 452 reuses
     // the alias for an instance-of between the cast and the read.
-    recallAfter(this, edits, where, body, reads, owner)
+    recallAfter(postReads, this, edits, where, body, reads, owner)
     edits.applyLastFirst()
     reads.size
 }
@@ -478,6 +494,7 @@ private fun BytecodePatchContext.rememberAtCast(method: MutableMethod, types: Se
  * hook's own registers is written, and stays out of them so a later read still finds it.
  */
 private fun BytecodePatchContext.recallAfter(
+    postReads: PostReads,
     method: MutableMethod,
     edits: Edits,
     where: String,
@@ -495,8 +512,8 @@ private fun BytecodePatchContext.recallAfter(
         val hook = """
             ${if (key > 15) "invoke-static/range { v$key .. v$key }" else "invoke-static { v$key }"}, $REMEMBERED_POST
             move-result-object v$post
-            check-cast v$post, $MEDIA
-        """ + postLinkHook(link, post, postCode, name)
+            check-cast v$post, ${postReads.post.type}
+        """ + postLinkHook(postReads, link, post, postCode, name)
         edits += after to { method.addInstructionsWithLabels(after, throughLowLink(value, link, hook)) }
     }
 }
@@ -600,13 +617,13 @@ private fun ControlFlow.dominates(through: Int, to: Int): Boolean {
     return true
 }
 
-/** A call to the repository's plain fetch: a post in, the answer out, and not [ownFetch], which hooks itself. */
-private fun Instruction.isPlainFetch(ownFetch: Method): Boolean {
+/** A call to the repository's plain fetch: a [post] in, the answer out, and not [ownFetch], which hooks itself. */
+private fun Instruction.isPlainFetch(ownFetch: Method, post: String): Boolean {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
     val call = getReference<MethodReference>()!!
     val parameters = call.parameterTypes.map { it.toString() }
     return call.definingClass == PERMALINK_REPOSITORY && call.returnType == "Ljava/lang/Object;" &&
-        parameters.size == 4 && parameters[1] == MEDIA &&
+        parameters.size == 4 && parameters[1] == post &&
         !(call.name == ownFetch.name && parameters == ownFetch.parameterTypes.map { it.toString() })
 }
 
@@ -627,27 +644,22 @@ private fun throughLowLink(value: Int, link: Int, hook: String): String =
 /**
  * Null code and name, the post's code and its author's username when there is a post and an
  * author, then the extension with the link, the name and the code, its answer replacing the link.
+ * Each value is two reads, the model's data then the field on it (see [PostReads]); a model always
+ * holds its data, so only the post and the author are checked for null. The name register holds
+ * the author before its username, so the extension takes it as an Object.
  */
-private fun BytecodePatchContext.postLinkHook(value: Int, media: Int, postCode: Int, name: Int): String {
-    val code = PostCodeFingerprint.method
-    val author = PostAuthorFingerprint.method
-    val username = UsernameFingerprint.method
-    return """
-        const/4 v$postCode, 0x0
-        const/4 v$name, 0x0
-        if-eqz v$media, :link
-        invoke-virtual { v$media }, ${code.definingClass}->${code.name}()Ljava/lang/String;
-        move-result-object v$postCode
-        invoke-virtual { v$media }, ${author.definingClass}->${author.name}()$USER
-        move-result-object v$name
-        if-eqz v$name, :link
-        invoke-virtual { v$name }, ${username.definingClass}->${username.name}()Ljava/lang/String;
-        move-result-object v$name
-        :link
-        invoke-static { v$value, v$name, v$postCode }, $POST_LINK
-        move-result-object v$value
-    """
-}
+private fun postLinkHook(reads: PostReads, value: Int, media: Int, postCode: Int, name: Int): String = """
+    const/4 v$postCode, 0x0
+    const/4 v$name, 0x0
+    if-eqz v$media, :link
+    ${reads.post.read(reads.code, "v$postCode", "v$media")}
+    ${reads.post.read(reads.author, "v$name", "v$media")}
+    if-eqz v$name, :link
+    ${reads.user.read(reads.username, "v$name")}
+    :link
+    invoke-static { v$value, v$name, v$postCode }, $POST_LINK
+    move-result-object v$value
+"""
 
 /** The reads of the answer's link getter in [this] body: a call to one of [getters] on [types] and its result. */
 private fun List<Instruction>.linkReads(types: Set<String>, getters: Set<String>): List<Int> = indices.filter { index ->
@@ -665,8 +677,8 @@ private fun List<Instruction>.linkReads(types: Set<String>, getters: Set<String>
  * Quick send's body looks the same once its cast to a post is gone, so every field of its own that
  * such a body holds has to be cast to something on the spot.
  */
-private fun List<Instruction>.handsLinkStraightBack(owner: String, types: Set<String>, getters: Set<String>): Boolean =
-    none { it.opcode == Opcode.CHECK_CAST && it.getReference<TypeReference>()!!.type == MEDIA } &&
+private fun List<Instruction>.handsLinkStraightBack(owner: String, post: String, types: Set<String>, getters: Set<String>): Boolean =
+    none { it.opcode == Opcode.CHECK_CAST && it.getReference<TypeReference>()!!.type == post } &&
         linkReads(types, getters).all { read ->
             val answer = getOrNull(read + 2)
             answer?.opcode == Opcode.RETURN_OBJECT &&

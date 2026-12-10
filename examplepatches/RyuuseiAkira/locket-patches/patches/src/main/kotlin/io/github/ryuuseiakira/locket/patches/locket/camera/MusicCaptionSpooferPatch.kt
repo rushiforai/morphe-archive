@@ -6,10 +6,8 @@
 
 package io.github.ryuuseiakira.locket.patches.locket.camera
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
@@ -24,6 +22,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.installOverlayFallbackCallableHook
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
+import io.github.ryuuseiakira.locket.patches.shared.withManifestApplication
 
 private val ALLOWED_MUSIC_PROVIDERS = setOf("spotify", "apple_music", "youtube_music")
 
@@ -49,7 +48,7 @@ val musicCaptionSpooferPatch = patch(
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAPTIONS)
 
-    dependsOn(spoofSignaturePatch, locketSettingsMenuPatch, unlockOverlaysPatch)
+    dependsOn(spoofSignaturePatch, locketSettingsMenuPatch, captionOverlaysAndCopyPatch)
 
     val autoSyncLiveMusic by booleanOption(
         key = "autoSyncLiveMusic",
@@ -57,7 +56,7 @@ val musicCaptionSpooferPatch = patch(
         title = "Auto-sync live playing music",
         description = "Reads the active song from YouTube Music, ReVanced YT Music, Spotify, SoundCloud & Apple Music via non-root MediaSession before falling back to custom tracks.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val musicSpoofProvider by stringOption(
         key = "musicSpoofProvider",
@@ -82,10 +81,8 @@ val musicCaptionSpooferPatch = patch(
 
         installOverlayFallbackCallableHook()
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val application = manifest.elements("application").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
-            application.ensureNotificationListenerService(
+        withManifestApplication {
+            ensureNotificationListenerService(
                 serviceName = LOCKET_MEDIA_LISTENER_SERVICE_NAME,
                 label = "Locket Now Playing Sync",
             )

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.chat;
 
 import android.app.Activity;
@@ -67,6 +75,9 @@ public final class ExternalLinks {
             Activity activity = ZaloEnv.activityOf(contextOf(host));
             if (activity == null) return false;
             String target = UrlCleaner.cleanIfEnabled(activity, trimmed);
+            if (PhishingLinkGuard.isPatchApplied() && PhishingLinkGuard.shouldInterceptLink(activity, target)) {
+                return true;
+            }
             // Handled even when every opener fails: Browser.open then copies the link and says so,
             // which beats silently falling back to Zalo's in-app browser.
             Browser.open(activity, target, Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER);

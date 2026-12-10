@@ -190,5 +190,17 @@
   "support_safe_recovery": "محفوظ بحالي موڊ",
   "support_safe_recovery_desc": "اختياري پيچ روڪيو ۽ ايندڙ ڀيري محفوظ اصل سيٽنگون بحال ڪريو",
   "support_troubleshooting": "مسئلن جي حل جو رهنما",
-  "support_troubleshooting_desc": "شروعات، ڪلون انسٽال، ٿيمز ۽ بغير روٽ چيڪ لاءِ فهرست"
+  "support_troubleshooting_desc": "شروعات، ڪلون انسٽال، ٿيمز ۽ بغير روٽ چيڪ لاءِ فهرست",
+  "banner_style_title": "پيچ بينر پريزنٽيشن",
+  "banner_style_glass": "اورورا گلاس",
+  "banner_style_compact": "ڪمپيڪٽ گولي",
+  "banner_style_minimal": "گھٽ ۾ گھٽ لائن",
+  "banner_glow_title": "پيچ بينر اورورا گلو",
+  "banner_glow_desc": "پيچ سيٽنگون هيرو بينر جي پويان نرم متحرڪ محيطي چمڪ",
+  "lang_quick_switch": "پرائمري ٻوليون (1-ٽيپ)",
+  "lang_browse_all": "سڀ ٻوليون براؤز ڪريو",
+  "lang_browse_all_desc": "%1$d الڳ ٻوليون • %2$d علائقائي مختلف قسمون • 100% آف لائن",
+  "lang_collapse_all": "لڪايو مڪمل ٻولي لسٽ",
+  "lang_recommended": "تجويز ڪيل",
+  "lang_offline_badge": "100% آف لائن"
 }

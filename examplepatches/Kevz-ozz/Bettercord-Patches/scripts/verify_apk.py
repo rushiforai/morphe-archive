@@ -73,6 +73,17 @@ def main():
         cmd.append(str(input_apkm))
 
         res = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        if res.returncode != 0 and not os.environ.get("MORPHE_CLI") and re.search(r"ClassNotFoundException|NoClassDefFoundError", res.stdout):
+            cached_jars = sorted((TOOLS / "morphe-cli").glob("*-all.jar"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for alt in cached_jars:
+                if alt.resolve() == cli_path.resolve():
+                    continue
+                print(f"WARN: {cli_path.name} failed to load ({alt.name} fallback)...", flush=True)
+                shutil.rmtree(OUT / "tmp", ignore_errors=True)
+                alt_cmd = [str(alt) if x == str(cli_path) else x for x in cmd]
+                res = subprocess.run(alt_cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                if res.returncode == 0:
+                    break
         patch_log.write_text(res.stdout, encoding="utf-8")
         for line in res.stdout.splitlines():
             if re.search(r"SEVERE|WARNING|failed", line):

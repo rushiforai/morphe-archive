@@ -6,6 +6,8 @@ package app.morphe.extension.hushthreads.profile;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -26,6 +28,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -43,9 +46,10 @@ import app.morphe.extension.shared.Utils;
 
 /**
  * A profile picture full screen on black: pinch or double tap to zoom, drag to look around a
- * zoomed picture, tap to hide or show the bar. The bar has Close, the account's name, and Save when
- * the Save media switch is on. Back closes it too. The picture is fetched off the main thread
- * through the same address rules as a save, and decoded no bigger than {@link #MAX_SIDE}.
+ * zoomed picture, tap to hide or show the bars. The top bar has Close, the account's name, and Save
+ * when the Save media switch is on. The bottom bar has Copy username, and Copy bio when the profile
+ * has a bio. Back closes it too. The picture is fetched off the main thread through the same
+ * address rules as a save, and decoded no bigger than {@link #MAX_SIDE}.
  */
 final class PictureViewer {
     /** The longest side a decoded picture keeps. A profile picture's largest size is far under it. */
@@ -54,6 +58,8 @@ final class PictureViewer {
     private final Activity activity;
     private final String url;
     private final String username;
+    /** The bio on the profile, or null. */
+    private final String bio;
     private final ProfilePicture.Source source;
     private final Runnable onClosed;
     private volatile boolean closed;
@@ -61,10 +67,12 @@ final class PictureViewer {
     private boolean settled;
     Dialog dialog;
 
-    PictureViewer(Activity activity, String url, String username, ProfilePicture.Source source, Runnable onClosed) {
+    PictureViewer(Activity activity, String url, String username, String bio, ProfilePicture.Source source,
+                  Runnable onClosed) {
         this.activity = activity;
         this.url = url;
         this.username = username;
+        this.bio = bio;
         this.source = source;
         this.onClosed = onClosed;
     }
@@ -171,34 +179,55 @@ final class PictureViewer {
         root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
-        // Threads targets a recent API, so the window is edge to edge: keep the bar off the
-        // status bar and a cutout. The picture itself fills the screen.
+        // The profile's own text to copy, at the bottom. With nothing to copy there's no bar.
+        LinearLayout actions = new LinearLayout(context);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+        actions.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+            new int[] {0x99000000, Color.TRANSPARENT}));
+        actions.setPaddingRelative(dp(12), dp(16), dp(12), dp(12));
+        if (username != null && !username.isEmpty()) {
+            actions.addView(copy(context, L10n.t(context, "Copy username"), username, L10n.t(context, "Username copied")));
+        }
+        if (bio != null && !bio.trim().isEmpty()) {
+            actions.addView(copy(context, L10n.t(context, "Copy bio"), bio, L10n.t(context, "Bio copied")));
+        }
+        if (actions.getChildCount() > 0) {
+            root.addView(actions, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        }
+
+        // Threads targets a recent API, so the window is edge to edge: keep the bars off the
+        // status bar, the navigation bar and a cutout. The picture itself fills the screen.
         int barTop = bar.getPaddingTop();
+        int actionsBottom = actions.getPaddingBottom();
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             int top;
             int left;
             int right;
+            int bottom;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout());
                 top = bars.top;
                 left = bars.left;
                 right = bars.right;
+                bottom = bars.bottom;
             } else {
                 top = insets.getSystemWindowInsetTop();
                 left = insets.getSystemWindowInsetLeft();
                 right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
             }
             bar.setPadding(dp(4) + left, barTop + top, dp(4) + right, bar.getPaddingBottom());
+            actions.setPadding(dp(12) + left, actions.getPaddingTop(), dp(12) + right, actionsBottom + bottom);
             return insets;
         });
 
         image.onTap = () -> {
             boolean hide = bar.getAlpha() > 0.5f;
-            bar.animate().alpha(hide ? 0f : 1f).setDuration(150)
-                .withStartAction(() -> bar.setVisibility(View.VISIBLE))
-                .withEndAction(() -> bar.setVisibility(hide ? View.INVISIBLE : View.VISIBLE))
-                .start();
+            fade(bar, hide);
+            fade(actions, hide);
         };
 
         load(image, spinner, error, save);
@@ -216,6 +245,45 @@ final class PictureViewer {
         button.setContentDescription(label);
         button.setOnClickListener(click);
         return button;
+    }
+
+    /**
+     * A button that puts [text] on the clipboard exactly as the profile has it and says [copied] in
+     * a toast. Profile text is public, so the clip isn't marked sensitive and Android's own preview
+     * shows what was copied.
+     */
+    private Button copy(Context context, String label, String text, String copied) {
+        Button button = new Button(context);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0x33FFFFFF);
+        pill.setCornerRadius(dp(24));
+        button.setBackground(pill);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(20), 0, dp(20), 0);
+        LinearLayout.LayoutParams spaced = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT);
+        spaced.setMarginStart(dp(6));
+        spaced.setMarginEnd(dp(6));
+        button.setLayoutParams(spaced);
+        button.setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) activity.getApplicationContext()
+                .getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("HushThreads", text));
+            Utils.showToastShort(copied);
+        });
+        return button;
+    }
+
+    /** Fades [view] out to invisible when [hide], else back in. */
+    private static void fade(View view, boolean hide) {
+        view.animate().alpha(hide ? 0f : 1f).setDuration(150)
+            .withStartAction(() -> view.setVisibility(View.VISIBLE))
+            .withEndAction(() -> view.setVisibility(hide ? View.INVISIBLE : View.VISIBLE))
+            .start();
     }
 
     /** Fetches and decodes the picture on a worker thread, then shows it, or the error, on the main thread. */

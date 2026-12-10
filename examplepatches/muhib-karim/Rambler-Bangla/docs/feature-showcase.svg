@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v40.10.0 — 6-Pillar Feature Overview</title>
-  <desc id="desc">Six-pillar visual overview of Rambler Bangla v40.10.0: Orb Mode 3.0 Reorderable Floating Voice Toolbar &amp; Shrinkable Circular Orb with Auto-Hide Split Wings and Idle Dim Slider, Live Voice Control &amp; Top-Split Toolbar/Settings GTA 5 Radial Wheel, 3-Mode Bangla &amp; Mixed Engine (RBLM v5, RBLR v2, RBCS v2, RBPN v2 in 14.43 MB flat arrays), 22 Zero-Alloc Waveforms &amp; Orb Borders (incl. Perplexity Sonar, Claude Spark &amp; Gemini Starlight), 68 Morphe 2.6 Patches (GboardWu v4.7.0, QuickJS v0.18, PixelBoard v1.4.0), and Privacy-First SHA-256 OTA.</desc>
+  <title id="title">Rambler Bangla v40.12.0 — 6-Pillar Feature Overview</title>
+  <desc id="desc">Six-pillar visual overview of Rambler Bangla v40.12.0: AI Studio 2.0 Reorderable Floating Voice Toolbar with Full-Bar Glow, Customizable Settings Target &amp; Shrinkable Circular Orb with Auto-Hide Split Wings (Backspace + Enter) and Same-Cursor Tap Wake, Live Voice Control &amp; Top-Split Toolbar/Settings GTA 5 Radial Wheel, 3-Mode Bangla &amp; Mixed Engine (RBLM v5, RBLR v2, RBCS v2, RBPN v2 in 14.43 MB flat arrays), 26 Zero-Alloc Waveforms &amp; Orb Borders (Perplexity Liquid, Gemini Aurora, Claude Spark, Siri Aura, Liquid Glass), 68 Morphe 2.6 Patches (GboardWu v4.7.0, QuickJS v0.18, PixelBoard v1.4.0, top toolbar strip drag-remove), and Privacy-First SHA-256 OTA.</desc>
   <defs>
     <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -15,7 +15,7 @@
   <rect width="1280" height="560" rx="22" fill="url(#canvas)"/>
   <rect x="0.75" y="0.75" width="1278.5" height="558.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
-  <text x="40" y="48" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Inside Rambler Bangla <tspan fill="#FBBF24">v40.10.0</tspan></text>
+  <text x="40" y="48" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Inside Rambler Bangla <tspan fill="#FBBF24">v40.12.0</tspan></text>
   <text x="40" y="75" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="500" fill="#94A3B8">68 Morphe 2.6 Patches for Gboard 18.5.4 · Floating Voice Orb &amp; GTA 5 Wheel · 3-Mode Bangla Voice · Zero Telemetry</text>
 
     <g transform="translate(40 104)">
@@ -29,10 +29,10 @@
       <line x1="-3.4" y1="8.6" x2="3.4" y2="8.6" stroke="#38BDF8" stroke-width="1.85" stroke-linecap="round"/>
       <path d="M 7.8 -9.4 L 8.6 -6.9 L 11.1 -6.1 L 8.6 -5.3 L 7.8 -2.8 L 7.0 -5.3 L 4.5 -6.1 L 7.0 -6.9 Z" fill="#FBBF24"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#38BDF8" letter-spacing="0.6">NEW IN v40.10.0 · ORB MODE 3.0</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#38BDF8" letter-spacing="0.6">v40.12.0 · AI STUDIO 2.0</text>
       <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Orb &amp; Reorderable Toolbar</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Auto-Hide Split Wings ([ ⌫ ] &amp; [ ➤ ]), 20–95%</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">idle dim slider, side-dock handle, ⚙ Settings &amp;</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Full-Bar Glow, Auto-Hide Wings ([ ⌫ ] &amp; [ ↵ ]),</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">same-cursor wake, customizable ⚙ Settings &amp;</text>
       <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">long-tap drag-to-reorder all 8 toolbar buttons.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
       <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">Lives inside Gboard IME · Zero overlay perms</text>
@@ -44,10 +44,10 @@
       <path d="M -5.8 -2.2 L 1.8 -2.2 A 4.8 4.8 0 1 1 1.8 7.4 L -3.5 7.4" fill="none" stroke="#FBBF24" stroke-width="1.85" stroke-linecap="round"/>
       <path d="M -3.2 -5.5 L -6.8 -2.2 L -3.2 1.1" fill="none" stroke="#FBBF24" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#FBBF24" letter-spacing="0.6">NEW IN v40.10.0 · HANDS-FREE EDITING</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#FBBF24" letter-spacing="0.6">v40.12.0 · HANDS-FREE EDITING</text>
       <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Live Voice Control &amp; GTA 5 Wheel</text>
       <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Top-split Toolbar + Settings wheel, + Langs</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">shortcut, zero-flash languages, Undo &amp; Send —</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">shortcut, zero-flash languages, Undo &amp; Enter —</text>
       <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">plus live EN &amp; Bangla hands-free voice edits.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
       <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#FBBF24">185 ms radial bloom · Live action confirmation</text>
@@ -101,7 +101,7 @@
       <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Scripts, Hide Accents, Unlimited Undo/Translate,</text>
       <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Spell Chips, Strip 2.0, Calculator 2.0 &amp; Row Swipe.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">Emoji Kitchen Browse · Upgraded Patches menu</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">Top strip drag-remove · Emoji Kitchen Browse</text>
     </g>    <g transform="translate(856 324)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
       <rect x="18" y="0" width="348" height="3.2" rx="1.6" fill="#34D399" fill-opacity="0.85"/>

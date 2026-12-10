@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.chat;
 
 import android.content.Context;
@@ -22,10 +30,6 @@ public final class ChatOptions {
     private static float lastChatTouchDownX = Float.NaN;
     private static float lastChatTouchDownY = Float.NaN;
     private static boolean hidKeyboardThisDrag;
-
-    public static boolean isReactionEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.REACTION, true);
-    }
 
     public static boolean isTypingHidden(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_TYPING, false);
@@ -72,16 +76,6 @@ public final class ChatOptions {
     /** "Text formatting toolbar": shows the Aa button and sends toolbar styles as rich text. */
     public static boolean isRichTextEnabled(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.RICH_TEXT, true);
-    }
-
-    public static boolean isConversationProtectionBypassed(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.BYPASS_CONVERSATION_PROTECTION, true);
-    }
-
-    /** Strip FLAG_SECURE globally across Zalo windows, media viewers, and chat heads; default on. */
-    public static boolean isGlobalFlagSecureBypassed() {
-        Context context = ZaloEnv.appContext(Patch.BYPASS_CONVERSATION_PROTECTION);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.BYPASS_GLOBAL_FLAG_SECURE, true);
     }
 
     public static final String PHOTO_QUALITY_ORIGINAL = "original";

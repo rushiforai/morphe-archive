@@ -2,6 +2,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.fab
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.SYNC_ACTIONS
 import org.w3c.dom.Element
 
@@ -39,6 +40,14 @@ internal val extraFabActionsSettingsPatch = resourcePatch(
     description = "Adds the extra floating button actions to the Floating Action Button category.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Floating button",
+            "What the button holds, and how it is laid out",
+            ours = listOf("sync_up_fab_"),
+            theirs = listOf("main_fab_display", "main_fab_hide", "main_fab_action"),
+            icon = "outline_add_24",
+        )
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

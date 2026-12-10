@@ -59,7 +59,7 @@ public class SplashLogoTest {
             return theme;
         }
 
-        @Override public int stock(Activity activity) {
+        @Override public int stock(Context context) {
             return stock;
         }
 
@@ -266,6 +266,29 @@ public class SplashLogoTest {
 
         PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
         assertEquals(1, SplashLogo.holidayLaunch(1));
+    }
+
+    /**
+     * #66: the reporter picked a logo when patching and left the switch as it starts. That logo is in
+     * the launch theme itself, so it shows with the switch off too, and the Christmas animation played
+     * over it. A build carrying a picked logo skips the animation with the switch off as well, unless
+     * HushPinterest is paused.
+     */
+    @Test
+    public void aPickedLogoSkipsTheHolidayLaunchWithTheSwitchOff() {
+        splash.stock = STOCK;
+        assertFalse(Settings.CUSTOM_SPLASH_LOGO.get());
+        assertEquals(0, SplashLogo.holidayLaunch(1));
+        assertTrue(HookStatus.report().get(0).contains(SplashLogo.HOLIDAY_SKIPPED));
+
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertEquals("paused, Pinterest's answer stands", 1, SplashLogo.holidayLaunch(1));
+    }
+
+    /** Android's lookup of Pinterest's kept launch theme works from the app's context, with no activity. */
+    @Test
+    public void androidsStockLookupWorksFromTheAppContext() {
+        assertEquals(0, new SplashLogo.AndroidSplash().stock(Utils.getContext()));
     }
 
     /** A build without the theme names the miss and leaves Pinterest's screen. */

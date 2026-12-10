@@ -1,8 +1,8 @@
 {
-    "updated_at":  "2026-12-09T15:25:00",
+    "updated_at":  "2026-12-10T01:15:00",
     "big_update":  {
-                       "version":  "2.3.1.2",
-                       "notes":  "Sửa lỗi bấm Ảnh/Video, File, Link trong Thông tin nhóm: giờ mở được thư viện ảnh."
+                       "version":  "2.4.0.3",
+                       "notes":  "Bản 2.4.0.3: sửa lỗi bấm Ảnh/Video, File, Link trong Thông tin nhóm bị đóng pane, thư viện ảnh mở lại bình thường."
                    },
     "hotfix":  {
                    "version":  "2.3.1.2",

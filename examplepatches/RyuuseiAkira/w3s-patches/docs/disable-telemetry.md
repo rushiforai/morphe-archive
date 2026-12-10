@@ -1,15 +1,20 @@
 # Disable tracking and analytics
 
 - **Patch name:** `Disable tracking and analytics`
+- **Category:** `Privacy`
 - **Default:** `true` (enabled)
-- **Dependency:** `pairipLicenseBypassPatch`
+- **Options:**
+  - `disableMetaSdk` (`Boolean`, default `true`) — Stubs Meta/Facebook AppEvents, AAID/InstallReferrer harvesting, manifest auto-logging flags, and AdServices attribution config.
+  - `disableRevenueCatTelemetry` (`Boolean`, default `true`) — Stubs RevenueCat `DiagnosticsTracker` and `EventsManager` telemetry while preserving billing purchases.
+  - `disableGoogleTagManager` (`Boolean`, default `true`) — Blocks WebView Google Tag Manager (`googletagmanager.com/gtm.js`) initialization in `RootLayout`.
+- **Dependencies:** `pairipLicenseBypassPatch`, `jsChunkWorkspacePatch`
 - **Sources:**
   - [`DisableTelemetryPatch.kt`](../patches/src/main/kotlin/app/w3s/patches/w3schools/misc/privacy/DisableTelemetryPatch.kt)
   - [`Fingerprints.kt`](../patches/src/main/kotlin/app/w3s/patches/w3schools/misc/privacy/Fingerprints.kt)
 
 ## What It Does
 
-Disables background analytics, advertising ID harvesting, Privacy Sandbox ad attribution, install referrer tracking, and RevenueCat diagnostic/event uploads while leaving login and billing APIs intact.
+Disables background analytics, advertising ID harvesting, Privacy Sandbox ad attribution, install referrer tracking, RevenueCat diagnostic/event uploads, and WebView Google Tag Manager initialization while leaving login and billing APIs intact.
 
 ## Patch Stages
 
@@ -33,7 +38,11 @@ Disables background analytics, advertising ID harvesting, Privacy Sandbox ad att
 
 Stubs `DiagnosticsTracker.trackEvent(...)` and `EventsManager.track(...)` / `flushEvents(...)` to `return-void` while keeping core `Purchases` initialization and customer entitlement calls (`getCustomerInfo`, `presentPaywall`) untouched.
 
-### 3. Manifest & AdServices XML
+### 3. WebView Google Tag Manager (`DisableTelemetry.googleTagManager`)
+
+Strips the `TagManager.initialize({ gtmId: ... ? "GTM-NRVTS9TF" : "GTM-KTCFC3S" })` call inside `RootLayout` (`d3d59dff26455314.js` on `1.0.11`, `0fcff5840ab5df0b.js` on `1.0.8`) while preserving the `ref.current = !0` guard so `https://www.googletagmanager.com/gtm.js` is never injected into the WebView DOM.
+
+### 4. Manifest & AdServices XML
 
 - Sets `com.facebook.sdk.AutoLogAppEventsEnabled`, `com.facebook.sdk.AdvertiserIDCollectionEnabled`, and `com.facebook.sdk.CodelessDebugLogEnabled` `<meta-data>` entries in `AndroidManifest.xml` to `"false"`.
 - If `res/xml/ad_services_config.xml` is present, sets `allowAllToAccess="false"` on `<attribution>`, `<custom-audiences>`, and `<topics>`.

@@ -2,9 +2,34 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [40.12.0] - 2026-12-10
+
+**Top-Row Swipe Group Selector & Non-Destructive Example Import — Bind Horizontal Top-Row Swipe to Any Specific Action Group (Defaulting to `Default`) So Adding or Reordering Scripts in Other Groups Never Displaces Top-Row Emojis, Plus `+ Add as new action` in JavaScript Examples.**
+
+### Top-Row Swipe Group Selector (Issue #138 Follow-up)
+- **Dedicated Group Binding (`Top-row swipe group`):** Added a Material 3 selector row inside **Settings → Patches → Keyboard → Typing Tools & Gestures → Snippets & Scripts → Top-row horizontal swipe** letting you bind the swipeable top row to any specific group (defaults to **`Default`**) or **`All groups (first 10)`**. Adding scripts to other groups or reordering groups for the Floating Toolbar Panel no longer displaces or spills into your top-row emojis/snippets.
+- **Group-Scoped `Top row #1–#10` Badges & Safe Fallbacks:** Updated **Manage actions & groups** so `Top row #1–#10` badges appear strictly on the slots belonging to the chosen swipe group; deleting the currently bound group cleanly falls back to `Default`; JSON export/import and remote mirror sync preserve `swipeGroupId` while remaining backward-compatible with older backups.
+- **Non-Destructive `+ Add as new action` in Examples:** Added a **`+ Add as new action`** card at the top of the **JavaScript Guide → Examples → Apply** picker so users can append any built-in example directly into any group (including newly created empty groups) without overwriting existing top-row emojis.
+
+## [40.11.0] - 2026-12-09
+
+**Restored Classic Top-Row Horizontal Swipe (Coexisting with Snippets & Scripts Toolbar Panel) & QuickJS Interactive Selection Pop-up APIs (`showSingleChoice` Radio + `showMultiChoice` Checkbox with Chaining).**
+
+### Restored Classic Top-Row Swipe (Issue #138)
+- **Top-Row Horizontal Swipe Alongside Snippets & Scripts:** Restored the classic horizontal swipe across Gboard's top key row (`STOCK ↔ CUSTOM` with smooth `160 ms` slide transition) so users can swipe the top row for instant 1-tap emojis/snippets while keeping the **Snippets & Scripts** toolbar floating panel for scripts.
+- **Opt-In Settings & Per-Layout Controls:** Added a dedicated **Top-row horizontal swipe** section inside **Settings → Patches → Keyboard → Typing Tools & Gestures → Snippets & Scripts** with independent **English QWERTY** (also covers `abc → বাংলা`) and **Zhuyin** layout toggles, `Top row #1–#10` slot badges when active, immediate in-process cache invalidation, backup/restore preservation, and full SoftKey metadata interop across Zhuyin Slide, Zhuyin Bottom Row, English Up-Flick, and Hide Long-Press Accents.
+
+### Interactive QuickJS Selection Pop-up APIs (Issue #139)
+- **`showSingleChoice(title, optionsArray, defaultIndex?)`:** Opens a theme-aware native Material 3 radio pop-up over the keyboard (or inside the Settings Slot Editor test runner) and returns the selected string on tap, or `null` if cancelled.
+- **`showMultiChoice(title, optionsArray, defaultSelectedArray?)`:** Opens a theme-aware native Material 3 checkbox pop-up with live count confirmation, returning an array of selected strings (`[]` if confirmed empty) or `null` if cancelled.
+- **Sequential Chaining, IME Safety & Starter Content:** Supports chaining multiple choice prompts back-to-back in one script with extended interactive timeouts (`120 s`), `FLAG_ALT_FOCUSABLE_IM` focus preservation so active `InputConnection` commits cleanly without closing the keyboard, automatic cancellation on IME hide, plus updated **Host APIs** (`34` built-in APIs) and a new **Interactive Study / AI Prompt** starter in **Examples** (`15` scripts).
+
 ## [40.10.0] - 2026-12-09
 
-**AI Studio 2.0 & Customizable Settings Target — Orb & Toolbar `⚙` Settings Button Now Defaults to Normal Gboard Settings (with Customizable Target Selector), Whole-Bar Perplexity Liquid Fluid Wave Shader + 3D Rotating Fibonacci Particle Voice Orb, Editorial Diffused Google Gemini Plasma Mesh + Quarter-Turn Sparkle (Zero Hard Circles or Rim Stickers), New Apple Intelligence `Siri Aura` & Universal `Liquid Glass` Styles (26 Zero-Alloc Animations Total), and Full-Bar Floating Toolbar Surface Glow Across All Combinations.**
+**AI Studio 2.0, Customizable Settings Target & Top Toolbar Strip Drag-to-Remove Fix — Fixed Gboard Top Toolbar Strip (`AccessPointsBar`) Locking Out Icon Removal/Reordering in Legacy Menu Mode (+ Live Legacy ↔ Modern Sync), Orb & Toolbar `⚙` Settings Button Now Defaults to Normal Gboard Settings (with Customizable Target Selector), Whole-Bar Perplexity Liquid Fluid Wave Shader + 3D Rotating Fibonacci Particle Voice Orb, Editorial Diffused Google Gemini Plasma Mesh + Quarter-Turn Sparkle (Zero Hard Circles or Rim Stickers), New Apple Intelligence `Siri Aura` & Universal `Liquid Glass` Styles (26 Zero-Alloc Animations Total), and Full-Bar Floating Toolbar Surface Glow Across All Combinations.**
+
+### Bug Fix — Top Toolbar Strip Icon Removal & Reordering (`AccessPointsBar`)
+- **Restored Drag-to-Remove & Reorder from the Top Toolbar Strip:** Stock Gboard `18.5.4` unconditionally called `AccessPointsBar.h()`, locking the top strip into modern-redesign mode (`F = true`, disabling long-press drag until an Edit button was tapped) even while the classic 4-square menu (`AccessPointsPanel`, which has no Edit button) was active — letting users drag icons *into* the top strip from the menu, while making every icon *on* the top strip impossible to drag out or rearrange. `gboardAccessPointsMenu1853Patch` now guards `AccessPointsBar.h()` with `GboardAccessPointsMenuRuntime.wantsLegacy()` and adds `AccessPointsBar.morpheSyncMenuStyle(ZZ)V` + `Lmwv.morpheSyncBarStyle()V` so dragging icons **both into and out of** the top toolbar strip works immediately in Legacy mode AND stays seamlessly in sync when switching Legacy ↔ Modern in Settings without restarting Gboard.
 
 ### Customizable `⚙` Settings Button Destination (Orb Radial Wheel & Floating Toolbar)
 - **Normal Gboard Settings by Default (`SettingsActivity`):** Tapping **`⚙`** on the Floating Voice Toolbar or sliding to `1 o'clock` **Settings** on the Circular Orb radial wheel now opens **normal Gboard Settings** (`Languages`, `Preferences`, `Theme`, `Voice typing`, `Patches`) — recreating Settings Home cleanly even if previously parked on a sub-screen like `Languages`.

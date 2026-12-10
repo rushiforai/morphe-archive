@@ -1,7 +1,7 @@
 package app.jofslash.patches.thecryptoapp.ads
 
 import app.jofslash.patches.thecryptoapp.shared.Constants.COMPATIBILITY_THECRYPTOAPP
-import app.jofslash.patches.thecryptoapp.shared.returnBoolean
+import app.jofslash.patches.shared.returnBoolean
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags

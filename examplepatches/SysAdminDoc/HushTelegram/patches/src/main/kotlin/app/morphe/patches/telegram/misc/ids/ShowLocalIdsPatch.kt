@@ -172,6 +172,10 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
     controlShape(initialize.controlCallable(false) && initialize.controlShape(emptyList(), "Z"), "profile initialization shape changed")
     val initial = initialize.controlBody()
     val self = initialize.localRegisterCount()
+    // 13.4.6's Play build copies this to a low register at entry and binds both IDs through the copy.
+    val receiver = initial.firstOrNull()?.takeIf {
+        it.opcode in listOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) && it.namedRegisters().getOrNull(1) == self
+    }?.namedRegisters()?.first() ?: self
     fun idField(key: String): FieldReference {
         val at = initial.indices.filter { initial[it].controlString() == key }.controlSingle("$key argument")
         val callAt = at + if (key == "user_id") 2 else 1
@@ -181,14 +185,15 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
         controlShape(call?.toString() == "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J" &&
             initial[at].opcode == Opcode.CONST_STRING && initial[callAt + 1].opcode == Opcode.MOVE_RESULT_WIDE &&
             initial[callAt + 2].opcode == Opcode.IPUT_WIDE && field?.origDefiningClass == PROFILE && field.origType == "J" &&
-            initial[callAt + 2].namedRegisters() == listOf(initial[callAt + 1].namedRegisters().single(), self) &&
+            initial[callAt + 2].namedRegisters() == listOf(initial[callAt + 1].namedRegisters().single(), receiver) &&
             args.getOrNull(1) == initial[at].namedRegisters().single() &&
             initial[at - 1].opcode == Opcode.IGET_OBJECT && initial[at - 1].controlField()?.origName == "arguments" &&
             initial[at - 1].controlField()?.origType == "Landroid/os/Bundle;" &&
-            initial[at - 1].namedRegisters() == listOf(args.firstOrNull(), self), "$key local ID binding changed")
+            initial[at - 1].namedRegisters() == listOf(args.firstOrNull(), receiver), "$key local ID binding changed")
         val declared = profile.fields.filter { it.toString() == field.toString() }.controlSingle("$key field")
         controlShape(!AccessFlags.STATIC.isSet(declared.accessFlags), "$key isn't an instance field")
-        initialize.requireThisIntact("Local IDs", listOf(at - 1, callAt + 2))
+        if (receiver == self) initialize.requireThisIntact("Local IDs", listOf(at - 1, callAt + 2))
+        else listOf(at - 1, callAt + 2).forEach { initialize.controlReceiverAlias(receiver, it) }
         return field!!
     }
     val user = idField("user_id")

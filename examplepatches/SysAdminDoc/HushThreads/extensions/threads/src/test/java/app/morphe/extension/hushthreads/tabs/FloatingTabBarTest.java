@@ -142,6 +142,49 @@ public class FloatingTabBarTest {
         assertEquals(FloatingTabBar.TRANSPARENT, FloatingTabBar.highlight(WIDE_GAMUT));
     }
 
+    /**
+     * The compose button under the bar shows only as much as the bar has slid away. Before the bar
+     * is measured, Threads' fraction isn't a number, and the button stays hidden as under its own bar.
+     */
+    @Test public void theComposeButtonShowsAsTheBarSlidesAway() {
+        assertEquals(0f, FloatingTabBar.buttonAlpha(Float.NaN), 0f);
+        assertEquals(0f, FloatingTabBar.buttonAlpha(-0.5f), 0f);
+        assertEquals(0f, FloatingTabBar.buttonAlpha(0f), 0f);
+        assertEquals(0.25f, FloatingTabBar.buttonAlpha(0.25f), 0f);
+        assertEquals(1f, FloatingTabBar.buttonAlpha(1f), 0f);
+        assertEquals(1f, FloatingTabBar.buttonAlpha(1.5f), 0f);
+        assertEquals(1f, FloatingTabBar.buttonAlpha(Float.POSITIVE_INFINITY), 0f);
+    }
+
+    /** While none of it shows, the button is shrunk to nothing, so a tap on the bar can't reach it. */
+    @Test public void aHiddenComposeButtonTakesNoTaps() {
+        assertEquals(0f, FloatingTabBar.buttonScale(0f), 0f);
+        assertEquals(1f, FloatingTabBar.buttonScale(0.01f), 0f);
+        assertEquals(1f, FloatingTabBar.buttonScale(1f), 0f);
+    }
+
+    /**
+     * Off, paused, or with no modifier, the button's modifier comes back untouched. On, it goes
+     * through the layer, which hands it back unpatched, whether the bar has been painted yet or not.
+     */
+    @Test public void theComposeButtonFadesOnlyWhileTheSwitchIsOn() {
+        Object modifier = new Object();
+        assertSame(modifier, FloatingTabBar.button(modifier, 0f));
+        Settings.FLOATING_TAB_BAR.save(true);
+        PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
+        assertSame(modifier, FloatingTabBar.button(modifier, 0f));
+        PauseForTests.resume();
+        assertEquals(null, FloatingTabBar.button(null, 0f));
+        assertFalse(report(), report().contains(FloatingTabBar.FADED));
+
+        assertSame(modifier, FloatingTabBar.button(modifier, 0f));
+        assertSame(modifier, FloatingTabBar.button(modifier, Float.NaN));
+        assertSame(modifier, FloatingTabBar.button(modifier, 1f));
+        String report = report();
+        assertTrue(report, report.contains(FloatingTabBar.FADED + " 3"));
+        assertFalse(report, report.contains("threw"));
+    }
+
     /** The tabs screen keeps the layout it started with, so a change waits for a restart. */
     @Test public void aChangeNeedsARestart() {
         assertTrue(Settings.FLOATING_TAB_BAR.rebootApp);

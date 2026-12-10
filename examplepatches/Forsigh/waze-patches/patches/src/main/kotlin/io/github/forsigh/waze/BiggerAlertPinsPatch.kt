@@ -1,10 +1,15 @@
 package io.github.forsigh.waze
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -271,7 +276,7 @@ private val biggerPinsResourcePatch: Patch = resourcePatch {
 @Suppress("unused")
 val biggerAlertPinsPatch: Patch = bytecodePatch(
     name = "Bigger alert pins",
-    description = "Grows the alert pins on the map, phone and car screen alike.",
+    description = "Grows the alert pins on the map, phone and car screen alike, and the Speed cameras map icons with them.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
@@ -300,6 +305,20 @@ val biggerAlertPinsPatch: Patch = bytecodePatch(
         requireChoice("biggerAlertPinsPatch", "size", value, setOf("stock", "1.25", "1.5", "2", "3"))
         if (value !in setOf("stock", "1.25", "1.5", "2", "3")) {
             throw PatchException("the pin size must be one of: Stock, 1.25x, 1.5x, 2x, 3x")
+        }
+        // The factor goes into the build, so the speed-camera map icons grow with Waze's pins.
+        val manager = mutableClassDefBy("Lcom/waze/ConfigManager;")
+        if (value != "stock" && manager.methods.none { it.name == "uaPinScale" }) {
+            val scale = MutableMethod(
+                ImmutableMethod(
+                    "Lcom/waze/ConfigManager;", "uaPinScale", emptyList(), "Ljava/lang/String;",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    emptySet(), emptySet(),
+                    ImmutableMethodImplementation(1, emptyList(), emptyList(), emptyList()),
+                ),
+            )
+            scale.addInstructions(0, "const-string v0, \"$value\"\nreturn-object v0")
+            manager.methods.add(scale)
         }
     }
 }

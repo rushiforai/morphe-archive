@@ -82,7 +82,10 @@ body:
         - Disable screenshot detection
         - Disable swipe to Search
         - Disable video autoplay
+        - Disable video looping
+        - Don't save recent searches
         - Filter comments
+        - Fix notification setup crash
         - Floating tab bar
         - Full size profile pictures
         - Hide ads
@@ -93,6 +96,7 @@ body:
         - Hide the Activity badge
         - Hide the Create group button
         - Hide the Instagram button
+        - Hold to repost
         - HushThreads header logo
         - HushThreads settings
         - Max image quality
@@ -105,6 +109,7 @@ body:
         - Spoof SIM region
         - Save photos and videos
         - Show exact post times
+        - Strip photo location and camera data
         - Trust user-added certificates
     validations:
       required: true

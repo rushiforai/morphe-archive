@@ -69,9 +69,10 @@ val hideTabCloseUndoSnackbarPatch = bytecodePatch(
 
     execute {
         // Chromium's UndoBarController: implements SnackbarController, both callbacks
-        // restore/commit tabs through Tab + TabModel, and one no-arg method builds a
-        // Snackbar with a static factory taking (CharSequence, SnackbarController, ...)
-        // and hands it to SnackbarManager.show(Snackbar).
+        // commit the pending closures through TabModel, and one method builds a Snackbar with
+        // a static factory taking (CharSequence, SnackbarController, ...) and hands it to
+        // SnackbarManager.show(Snackbar). Through 158 that method takes no arguments; 159
+        // passes it the pending-closure record.
         val sites = mutableListOf<UndoBarSite>()
         classDefForEach { classDef ->
             val controllerInterface = classDef.interfaces.firstOrNull {
@@ -81,18 +82,26 @@ val hideTabCloseUndoSnackbarPatch = bytecodePatch(
             val callbacks = classDef.virtualMethods.filter { method ->
                 iface.virtualMethods.any { it.name == method.name && it.parameterTypes == method.parameterTypes }
             }
-            if (callbacks.size != 2 || !callbacks.all { callback ->
-                    val calls = callback.calls()
-                    // Both callbacks commit the pending closures through TabModel(I).
-                    // Up to 157 that came with Tab getter calls; 158 carries the ids in the
-                    // pending-closure record instead and no longer touches Tab here, so the
-                    // TabModel commit is the part every build shares. The single-site check
-                    // below and the unique controller/dismiss/snackbar shapes keep it pinned.
-                    calls.any { it.definingClass == TAB_MODEL && it.params() == listOf("I") }
-                }) return@classDefForEach
+            if (callbacks.size != 2) return@classDefForEach
+            // Both callbacks commit the pending closures through TabModel with one argument:
+            // the tab id (I) up to 158, the pending-closure record (L…) in 159. Up to 157 that
+            // came with Tab getter calls; 158 already carried the ids in the record, so the
+            // TabModel commit is the part every build shares. The callbacks must agree on that
+            // argument — a mixed pair is not the undo bar.
+            val callbackCommits = callbacks.map { callback ->
+                callback.calls().filter {
+                    it.definingClass == TAB_MODEL && it.params().size == 1
+                }.map { it.params().single() }
+            }
+            if (callbackCommits.any { it.isEmpty() }) return@classDefForEach
+            val commitType = callbackCommits.flatten().toSet().singleOrNull() ?: return@classDefForEach
 
             classDef.methods.forEach { method ->
-                if (method.returnType != "V" || method.parameterTypes.isNotEmpty() ||
+                // The snackbar is built by the show method, which takes the pending-closure
+                // record in 159 and nothing through 158. Tie the parameter to the type the
+                // callbacks commit with so a neighbouring snackbar builder cannot match.
+                val methodParams = method.parameterTypes.map(CharSequence::toString)
+                if (method.returnType != "V" || (methodParams.isNotEmpty() && methodParams != listOf(commitType)) ||
                     AccessFlags.STATIC.isSet(method.accessFlags)) return@forEach
                 val instructions = method.implementation?.instructions?.toList() ?: return@forEach
                 val factory = instructions.firstNotNullOfOrNull { insn ->
@@ -111,8 +120,14 @@ val hideTabCloseUndoSnackbarPatch = bytecodePatch(
                 }
             }
         }
+        // Up to 158 two shape-valid builders exist: the no-arg show (the undo bar) and one that
+        // already takes the pending-closure record. Chromium 159 kept only the record-taking
+        // method, so prefer the no-arg site while it exists to keep 158 byte-identical, and
+        // fall back to the record shape when it is gone. Either way the choice must be unique.
+        val detail = sites.joinToString { "${it.controllerClass}->${it.showMethod.name}${it.showMethod.parameterTypes}" }
         val site = sites.singleOrNull()
-            ?: throw PatchException("Tab close undo bar must be unique: ${sites.size}")
+            ?: sites.filter { it.showMethod.parameterTypes.isEmpty() }.singleOrNull()
+            ?: throw PatchException("Tab close undo bar must be unique: ${sites.size} $detail")
 
         // onDismissNoAction is the callback SnackbarManager.dismissSnackbars(controller)
         // fires. It commits the pending closures, exactly like the bar timing out.

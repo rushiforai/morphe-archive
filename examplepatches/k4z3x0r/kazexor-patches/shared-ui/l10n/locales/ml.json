@@ -190,5 +190,17 @@
   "support_safe_recovery": "സുരക്ഷിത റിക്കവറി മോഡ്",
   "support_safe_recovery_desc": "ഐച്ഛിക പാച്ചുകൾ താൽക്കാലികമായി നിർത്തി അടുത്ത തവണ തുറക്കുമ്പോൾ സുരക്ഷിത സ്ഥിരസ്ഥിതികൾ പുനഃസ്ഥാപിക്കുക",
   "support_troubleshooting": "പ്രശ്നപരിഹാര മാർഗ്ഗനിർദ്ദേശം",
-  "support_troubleshooting_desc": "സ്റ്റാർട്ടപ്പ്, ക്ലോൺ ഇൻസ്റ്റാൾ, തീമുകൾ, റൂട്ട്-രഹിത പരിശോധന പട്ടിക"
+  "support_troubleshooting_desc": "സ്റ്റാർട്ടപ്പ്, ക്ലോൺ ഇൻസ്റ്റാൾ, തീമുകൾ, റൂട്ട്-രഹിത പരിശോധന പട്ടിക",
+  "banner_style_title": "പാച്ച് ബാനർ അവതരണം",
+  "banner_style_glass": "അറോറ ഗ്ലാസ്",
+  "banner_style_compact": "കോംപാക്റ്റ് ഗുളിക",
+  "banner_style_minimal": "മിനിമൽ ലൈൻ",
+  "banner_glow_title": "പാച്ച് ബാനർ അറോറ ഗ്ലോ",
+  "banner_glow_desc": "പാച്ച് ക്രമീകരണ ഹീറോ ബാനറിന് പിന്നിൽ മൃദുവായ ആനിമേറ്റഡ് ആംബിയൻ്റ് ഗ്ലോ",
+  "lang_quick_switch": "പ്രാഥമിക ഭാഷകൾ (1-ടാപ്പ്)",
+  "lang_browse_all": "എല്ലാ ഭാഷകളും ബ്രൗസ് ചെയ്യുക",
+  "lang_browse_all_desc": "%1$d വ്യത്യസ്ത ഭാഷകൾ • %2$d പ്രാദേശിക വകഭേദങ്ങൾ • 100% ഓഫ്‌ലൈൻ",
+  "lang_collapse_all": "മുഴുവൻ ഭാഷാ ലിസ്റ്റ് മറയ്ക്കുക",
+  "lang_recommended": "ശുപാർശ ചെയ്തത്",
+  "lang_offline_badge": "100% ഓഫ്‌ലൈൻ"
 }

@@ -68,12 +68,6 @@ public final class LocketResultActivity extends Activity {
     private int requestId = -1;
     private boolean delivered;
 
-    /** Returns {@code true} while any proxy request (SAF or Keyguard) is launching or active. */
-    public static boolean isInFlight() {
-        sweepExpiredUnattachedRequests(safeElapsedRealtimeMs());
-        return inFlightCount > 0;
-    }
-
     /**
      * Returns {@code true} while any proxy request is active or within {@value #PROXY_RETURN_GRACE_MS} ms
      * of completion.

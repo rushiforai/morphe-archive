@@ -54,28 +54,41 @@ class OpenLinksExternallyFixtureTest {
             val launchers = classes.flatMap { it.methods }.filter { it.isLauncher() }
             assertEquals("$where: launchers", 1, launchers.size)
             val launcher = launchers.single()
-            val stock = launcher.instructions()
+            val body = launcher.instructions()
 
             // Read apart from the patch: the String field the launcher parses as a URI.
-            val parse = stock.indexOfFirst { it.method()?.let { m -> m.definingClass == "Ljava/net/URI;" && m.name == "<init>" } == true }
-            var parsed = (stock[parse] as FiveRegisterInstruction).registerD
+            val parse = body.indexOfFirst { it.method()?.let { m -> m.definingClass == "Ljava/net/URI;" && m.name == "<init>" } == true }
+            var parsed = (body[parse] as FiveRegisterInstruction).registerD
             val linkRead = (parse - 1 downTo 0).first { at ->
-                val read = stock[at] as? TwoRegisterInstruction
-                stock[at].opcode == Opcode.IGET_OBJECT && read?.registerA == parsed
+                val read = body[at] as? TwoRegisterInstruction
+                body[at].opcode == Opcode.IGET_OBJECT && read?.registerA == parsed
             }
-            val linkField = (stock[linkRead] as ReferenceInstruction).reference as FieldReference
+            val linkField = (body[linkRead] as ReferenceInstruction).reference as FieldReference
             assertEquals("$where: the link field", "Ljava/lang/String;", linkField.type)
             val launcherClass = classes.single { it.type == launcher.definingClass }
             val contextField = launcherClass.fields.single { it.type == "Landroid/content/Context;" }
-            val registers = launcher.implementation!!.registerCount
 
+            // 458's launcher is a static method taking its own class first, run by the one instance
+            // method of that class that calls it, and the hook goes in that instance method.
             val isStatic = AccessFlags.STATIC.isSet(launcher.accessFlags)
+            val throughEntry = isStatic && launcher.parameterTypes.firstOrNull()?.toString() == launcher.definingClass
+            val hooked = if (!throughEntry) launcher else launcherClass.methods.single { method ->
+                !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.instructions().any { it.method()?.toString() == launcher.toString() }
+            }
+            val stock = hooked.instructions()
+            val registers = hooked.implementation!!.registerCount
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             openLinksExternallyPatch.execute(context)
 
-            val mutable = context.mutableClassDefBy(launcher.definingClass).methods.single { it.isLauncher() }
+            val mutable = context.mutableClassDefBy(hooked.definingClass).methods.single { it.toString() == hooked.toString() }
             val patched = mutable.instructions()
-            if (isStatic) {
+            if (throughEntry) {
+                val launcherAfter = context.mutableClassDefBy(launcher.definingClass).methods.single { it.isLauncher() }
+                assertEquals("$where: the launcher's work is left as it was",
+                    body.map { it.opcode }, launcherAfter.instructions().map { it.opcode })
+            }
+            if (isStatic && !throughEntry) {
                 assertEquals("$where: six instructions added", stock.size + 6, patched.size)
                 assertEquals("$where: no new registers", registers, mutable.implementation!!.registerCount)
                 assertEquals(
@@ -105,7 +118,7 @@ class OpenLinksExternallyFixtureTest {
                 val self = patched[0] as TwoRegisterInstruction
                 assertEquals(where, 2, self.registerA)
                 // `this` sits below the parameters: 456's launcher takes a boolean.
-                assertEquals(where, registers - MethodUtil.getParameterRegisterCount(launcher), self.registerB)
+                assertEquals(where, registers - MethodUtil.getParameterRegisterCount(hooked), self.registerB)
                 val contextRead = patched[1] as TwoRegisterInstruction
                 assertEquals(where, 0, contextRead.registerA)
                 assertEquals(where, 2, contextRead.registerB)

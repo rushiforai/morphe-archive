@@ -260,11 +260,11 @@ internal val hideAdsPatch = patch {
         } ?: throw PatchException("Todaii: AdsInHouseViewModel.D not found.")
         inHouseFetch.addInstructions(0, "return-void")
 
-        val inHouseRefresh = classesFrom("AdsInHouseRefresher.kt").filter { '$' !in it.type }.flatMap { it.methods }.singleOrNull {
+        // Gone in 5.6.2, where the workers no longer fetch the in-house ads themselves.
+        classesFrom("AdsInHouseRefresher.kt").filter { '$' !in it.type }.flatMap { it.methods }.singleOrNull {
             AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.SYNTHETIC.isSet(it.accessFlags) &&
                 it.name != "<init>" && it.parameterTypes.size == 2
-        } ?: throw PatchException("Todaii: AdsInHouseRefresher.b not found.")
-        inHouseRefresh.addInstructions(
+        }?.addInstructions(
             0,
             """
                 sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;

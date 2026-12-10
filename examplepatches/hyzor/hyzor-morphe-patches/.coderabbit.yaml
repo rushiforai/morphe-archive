@@ -5,6 +5,11 @@ reviews:
   profile: chill
   auto_review:
     enabled: true
+    # The release automation's dev->main merge PR only re-reviews changes
+    # every feature PR was reviewed against dev; skip it by its fixed title
+    # (the base_branches entry cannot exclude the default branch).
+    ignore_title_keywords:
+      - "merge branch"
     # Automatic reviews cover PRs targeting dev in addition to the default
     # branch (main): base_branches adds non-default branches, it cannot
     # exclude the default one. The anchored regex prevents near-misses such

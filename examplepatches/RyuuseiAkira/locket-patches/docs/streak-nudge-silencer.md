@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`classes2.dex`) + Hermes HBC v96 (`getAvailableNotificationSettings`, `getStreakConfig`) + `LocketNudgeSilencer`
 
 ## Mechanism
@@ -21,4 +21,4 @@
 
 ## Notes
 
-- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Live` for notification silencing, `Restart` for UI counter hiding).
+- Enabled by default (`default: true`), toggleable in **Akira Patches** (`Live` for notification silencing, `Restart` for UI counter hiding).

@@ -33,7 +33,10 @@ private const val LYRICS_GUARD = "Lapp/ayham/extension/music/features/LyricsGuar
 private const val MORPHE_LYRICS_MATCH = "Lapp/morphe/extension/music/patches/lyrics/LyricsMatch;"
 private const val MORPHE_LYRICS_CACHE = "Lapp/morphe/extension/music/patches/lyrics/storage/LyricsCache;"
 private const val MORPHE_LYRICS_MODEL = "Lapp/morphe/extension/music/patches/lyrics/model/Lyrics;"
+private const val MORPHE_LYRICS_MANAGER = "Lapp/morphe/extension/music/patches/lyrics/LyricsManager;"
+private const val LYRIC_TIMING = "Lapp/ayham/extension/music/features/LyricTiming;"
 private const val MORPHE_CROSSFADE = "Lapp/morphe/extension/music/patches/CrossfadePatch;"
+private const val MORPHE_QUEUE_LIKES = "Lapp/morphe/extension/music/patches/QueueLikeFilterPatch;"
 private const val MORPHE_EXO_ACCESS = "Lapp/morphe/extension/music/patches/CrossfadePatch\$ExoPlayerAccess;"
 
 internal object MusicActivityOnCreateFingerprint : Fingerprint(
@@ -125,6 +128,19 @@ val playerFeaturesPatch = patch(
     }
 
     finalize {
+        // Best Mix (best-mix.md rule 9.1): the playlist the playing song was started from. Morphe's Queue likes
+        // filter is told it with each player response (before its own setting is read): told to us first.
+        mutableClassDefByOrNull(MORPHE_QUEUE_LIKES)?.methods?.firstOrNull {
+            it.name == "onPlaylistChanged" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;", "I")
+        }?.let { method ->
+            method.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p2 }, Lapp/ayham/extension/music/automix/QueueOrder;->onPlaylist(Ljava/lang/String;Ljava/lang/String;I)V",
+            )
+            log.info("Features: hooked onPlaylistChanged (Best Mix's playlist)")
+        } ?: log.warning("Features: onPlaylistChanged not found: Best Mix keeps to the queue")
+
         // Item 2a: Morphe's crossfade reads its length here; the trigger point is length + buffer.
         mutableClassDefByOrNull(MORPHE_CROSSFADE)?.let { crossfade ->
             crossfade.methods.firstOrNull {
@@ -156,17 +172,74 @@ val playerFeaturesPatch = patch(
                 log.info("Features: hooked onPauseVideo")
             } ?: log.warning("Features: onPauseVideo not found")
 
-            // Item 2b: the incoming player, right when Morphe starts fading it in.
+            // Item 2b: the incoming player, right when Morphe starts fading it in. From Morphe 2.5.0 a
+            // seek's crossfade comes here too (its shadow player): told apart, so no mix takes it.
+            val seekShadow = crossfade.methods.firstOrNull {
+                it.name == "isSeekShadow" && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(MORPHE_EXO_ACCESS)
+            }
             crossfade.methods.firstOrNull {
                 it.name == "onPendingPlayerReady" && AccessFlags.STATIC.isSet(it.accessFlags) &&
                         it.parameterTypes.map(CharSequence::toString) == listOf(MORPHE_EXO_ACCESS)
             }?.let { method ->
-                method.addInstruction(
-                    0,
-                    "invoke-static/range { p0 .. p0 }, $FEATURES->onIncomingPlayerReady(Ljava/lang/Object;)V",
-                )
-                log.info("Features: hooked onPendingPlayerReady")
+                if (seekShadow != null && (method.implementation?.registerCount ?: 0) > 1) {
+                    method.addInstructions(
+                        0,
+                        """
+                            invoke-static/range { p0 .. p0 }, $MORPHE_CROSSFADE->isSeekShadow($MORPHE_EXO_ACCESS)Z
+                            move-result v0
+                            invoke-static { v0 }, $FEATURES->noteSeekShadow(Z)V
+                            invoke-static/range { p0 .. p0 }, $FEATURES->onIncomingPlayerReady(Ljava/lang/Object;)V
+                        """,
+                    )
+                } else {
+                    method.addInstruction(
+                        0,
+                        "invoke-static/range { p0 .. p0 }, $FEATURES->onIncomingPlayerReady(Ljava/lang/Object;)V",
+                    )
+                }
+                log.info("Features: hooked onPendingPlayerReady (seek shadow told apart: ${seekShadow != null})")
             } ?: log.warning("Features: onPendingPlayerReady not found")
+
+            // Morphe 2.5.0's "Fade on pause and resume": none while a mix runs, so the listener's pause
+            // stops it at once (playback.md, the queue during a mix, rule 5).
+            crossfade.methods.firstOrNull {
+                it.name == "holdPauseForFade" && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "I")
+            }?.takeIf { (it.implementation?.registerCount ?: 0) > 2 }?.let { method ->
+                method.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Lapp/ayham/extension/music/automix/Automix;->mixRunning()Z
+                        move-result v0
+                        if-eqz v0, :fade
+                        const/4 v0, 0x0
+                        return v0
+                        :fade
+                        nop
+                    """,
+                )
+                log.info("Features: no pause fade during a mix")
+            } ?: log.info("Features: Morphe has no pause fade (before 2.5.0)")
+
+            // Morphe 2.5.0's "Crossfade on seek": none while a mix runs; its decks follow YT's player.
+            crossfade.methods.firstOrNull {
+                it.name == "seekCrossfadeBlocker" && it.returnType == "Ljava/lang/String;" &&
+                        AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty()
+            }?.takeIf { (it.implementation?.registerCount ?: 0) > 0 }?.let { method ->
+                method.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Lapp/ayham/extension/music/automix/Automix;->seekCrossfadeBlocker()Ljava/lang/String;
+                        move-result-object v0
+                        if-eqz v0, :check
+                        return-object v0
+                        :check
+                        nop
+                    """,
+                )
+                log.info("Features: no seek crossfade during a mix")
+            } ?: log.info("Features: Morphe has no seek crossfade (before 2.5.0)")
         } ?: log.warning("Features: Morphe crossfade class not in app, crossfade hooks skipped")
 
         // Item 3: seek on YT's ExoPlayer. Morphe already adds speed (patch_setPlaybackParameters).
@@ -199,8 +272,6 @@ val playerFeaturesPatch = patch(
                         Triple("ayham_artistArt", "Artist colours", "The player takes the artist's colours and photo from their Apple Music page."),
                     )),
                     Triple("ayham_cat_lyrics", "Lyrics", listOf(
-                        Triple("ayham_lyricLine", "Lyric line", "The current synced lyric line under the title (Morphe's lyrics; needs its third-party lyrics on). Tap it to open the lyrics."),
-                        Triple("ayham_lyricsRealTiming", "Lyrics by real timing", "The lyric line changes exactly on each line's start, with no lead for its slide. The line follows Morphe's lyrics offsets (its Lyrics offset setting and each song's offset in its lyrics panel)."),
                     )),
                     Triple("ayham_cat_playback", "Playback", listOf(
                         Triple("ayham_eq", "Equalizer", "A preset on YT's audio output and on automix's mixes. A change applies at once."),
@@ -217,7 +288,7 @@ val playerFeaturesPatch = patch(
                             setAttribute("android:key", key)
                             setAttribute("android:title", title)
                             setAttribute("android:summary", summary)
-                            setAttribute("android:defaultValue", if (key == "ayham_eq" || key == "ayham_lyricsRealTiming") "false" else "true")
+                            setAttribute("android:defaultValue", if (key == "ayham_eq") "false" else "true")
                         }
                         // canvas.md §13: the sources in the order tried, mobile data, the qualities and the mode
                         if (key == "ayham_canvasSpotify") {
@@ -513,5 +584,25 @@ val playerFeaturesPatch = patch(
             """,
         )?.also { log.info("Features: hooked Morphe LyricsCache.get") }
             ?: log.warning("Features: Morphe LyricsCache.get not found")
+
+        // The lyrics clock (its live strip, full view and mini lines): during an automix mix our deck's
+        // time stands in for YT's held player. -1 from ours leaves Morphe's own.
+        mutableClassDefByOrNull(MORPHE_LYRICS_MANAGER)?.methods?.firstOrNull {
+            it.name == "computeExpectedPositionMs" && it.returnType == "J" && it.parameterTypes.isEmpty() &&
+                !AccessFlags.STATIC.isSet(it.accessFlags)
+        }?.takeIf { (it.implementation?.registerCount ?: 0) >= 5 }?.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $LYRIC_TIMING->deckPositionMs(Ljava/lang/Object;)J
+                move-result-wide v0
+                const-wide/16 v2, -0x1
+                cmp-long v2, v0, v2
+                if-eqz v2, :own
+                return-wide v0
+                :own
+                nop
+            """,
+        )?.also { log.info("Features: hooked Morphe LyricsManager.computeExpectedPositionMs") }
+            ?: log.warning("Features: Morphe LyricsManager.computeExpectedPositionMs not found, the lyrics follow YT's player during mixes")
     }
 }

@@ -38,7 +38,7 @@ public final class GboardAutofillAccessPointContribution {
                 return original;
             }
             Class<?> immutableCollection = Class.forName(
-                    "wpa", false, original.getClass().getClassLoader());
+                    "xaf", false, original.getClass().getClassLoader());
             if (!immutableCollection.isInstance(original)) {
                 return original;
             }
@@ -202,17 +202,17 @@ public final class GboardAutofillAccessPointContribution {
         }
 
         static Handles resolve(ClassLoader loader) throws Throwable {
-            Class<?> controllerClass = Class.forName("mwv", false, loader);
-            Class<?> orderHelperClass = Class.forName("mwg", false, loader);
-            Class<?> immutableCollectionClass = Class.forName("wpa", false, loader);
-            Class<?> descriptorClass = Class.forName("mtr", false, loader);
-            Class<?> builderClass = Class.forName("mtm", false, loader);
+            Class<?> controllerClass = Class.forName("myf", false, loader);
+            Class<?> orderHelperClass = Class.forName("mxq", false, loader);
+            Class<?> immutableCollectionClass = Class.forName("xaf", false, loader);
+            Class<?> descriptorClass = Class.forName("mvd", false, loader);
+            Class<?> builderClass = Class.forName("muy", false, loader);
 
             Method registerMethod = controllerClass.getDeclaredMethod("g", descriptorClass, boolean.class);
             registerMethod.setAccessible(true);
             Field orderHelperField = controllerClass.getDeclaredField("g");
             orderHelperField.setAccessible(true);
-            Field masterCatalogField = orderHelperClass.getDeclaredField("c");
+            Field masterCatalogField = orderHelperClass.getDeclaredField("b");
             masterCatalogField.setAccessible(true);
             Method copyMethod = immutableCollectionClass.getDeclaredMethod("n", Collection.class);
             copyMethod.setAccessible(true);

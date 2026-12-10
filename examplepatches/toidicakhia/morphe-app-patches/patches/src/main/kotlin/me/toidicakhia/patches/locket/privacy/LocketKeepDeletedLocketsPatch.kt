@@ -1,35 +1,24 @@
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
-import me.toidicakhia.patches.locket.HERMES_BUNDLE_PATH
-import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.rehashHermes
-import me.toidicakhia.patches.locket.requireHermes96
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import me.toidicakhia.patches.util.hexToByteArray
 
 /**
- * The two `addDeletedMoments` / `setDeletedMoments` mutators in the History
- * reducer. Both take the state and the moment UID, add the UID to the local
- * `deletedMoments` set and splice it out of every list.
- */
-private const val DELETE_MUTATOR_A_OFFSET = 0x007F3403
-private const val DELETE_MUTATOR_B_OFFSET = 0x007F3552
-private const val DELETE_MUTATOR_SIZE = 192
-private val DELETE_MUTATOR_PREFIX = "32006c04012a000004290100".hexToByteArray()
-private val NO_OP = "76005c00".hexToByteArray()
-
-/**
- * Stops History from dropping a cached Moment when the server reports it as
- * deleted. The moment stays in its cached lists and the `deletedMoments` set
- * is never updated, so History keeps showing it.
- *
- * shortcut: it does not add a "(deleted)" badge, and media already removed
- * server-side may no longer load.
+ * In 2.2.0 the History loader fetches the `deleted_moments` Firestore
+ * subcollection for each batch of moments and filters the returned ids out
+ * (`nr4` case 3 builds the id set). Removing the loop body that copies each
+ * document id into that set makes the loader keep every already-cached
+ * Moment, matching the 1.247.3 behaviour of no-oping the local delete
+ * mutators. Media already removed server-side may still fail to load.
  */
 @Suppress("unused")
-val locketKeepDeletedLocketsPatch = resourcePatch(
+val locketKeepDeletedLocketsPatch = bytecodePatch(
     name = "Keep deleted Lockets",
     description = "Keeps Moments that are already cached in History after they are deleted. " +
         "Deleted media that was not cached may not load.",
@@ -38,24 +27,44 @@ val locketKeepDeletedLocketsPatch = resourcePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
 
-    finalize {
-        val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
-        bytecode.requireHermes96(HERMES_BUNDLE_PATH)
+    execute {
+        val method = LocketDeletedMomentsQueryFingerprint.matchSingle().method
+        val implementation = method.implementation
+            ?: throw PatchException("Deleted-moments query has no mutable implementation.")
+        val body = implementation.instructions.toList()
 
-        bytecode.stubDeleteMutator(DELETE_MUTATOR_A_OFFSET)
-        bytecode.stubDeleteMutator(DELETE_MUTATOR_B_OFFSET)
-        bytecode.rehashHermes()
-        bundle.writeBytes(bytecode)
-    }
-}
+        val stringSites = body.indices.filter { index ->
+            ((body[index] as? ReferenceInstruction)?.reference as? StringReference)
+                ?.string == "deleted_moments"
+        }
+        if (stringSites.size != 1) {
+            throw PatchException(
+                "Expected 1 deleted_moments query in nr4.invokeSuspend, " +
+                    "found ${stringSites.size}."
+            )
+        }
 
-private fun ByteArray.stubDeleteMutator(offset: Int) {
-    if (!copyOfRange(offset, offset + DELETE_MUTATOR_PREFIX.size)
-            .contentEquals(DELETE_MUTATOR_PREFIX)
-    ) {
-        throw PatchException("Unexpected deleted-Moment mutator in $HERMES_BUNDLE_PATH.")
+        // In the loop over the query snapshot the only instructions between
+        // `iterator.next()` and `set.add(id)` are the document-id getter and
+        // its move-result. Removing those three keeps the iterator advancing
+        // while the returned set stays empty.
+        val addIndex = (stringSites.single() + 1..body.lastIndex).firstOrNull { index ->
+            (body[index] as? ReferenceInstruction)
+                ?.reference
+                ?.toString()
+                ?.contains("Ljava/util/Collection;->add") == true
+        } ?: throw PatchException("Could not locate the deleted-moment id insertion.")
+
+        val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
+            ?: throw PatchException("Unexpected deleted-moment id loop shape.")
+        if (getter.reference?.toString()?.contains("Ll44;->f()Ljava/lang/String;") != true ||
+            body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
+        ) {
+            throw PatchException("Unexpected deleted-moment id loop shape.")
+        }
+
+        implementation.removeInstruction(addIndex)
+        implementation.removeInstruction(addIndex - 1)
+        implementation.removeInstruction(addIndex - 2)
     }
-    NO_OP.copyInto(this, offset)
-    fill(0x00, offset + NO_OP.size, offset + DELETE_MUTATOR_SIZE)
 }

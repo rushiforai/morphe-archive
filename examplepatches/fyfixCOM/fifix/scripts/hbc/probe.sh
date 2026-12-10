@@ -36,7 +36,7 @@ assert src.count(mark) == 1
 probe = probe.encode('ascii', 'backslashreplace').decode()   # the prelude injector only takes ASCII
 open(sys.argv[3], 'w').write(src.replace(mark, mark + '\n' + probe))
 PY
-{ cat "$OUT/startup.js"; echo; sed "s#/\*__FEATURES__\*/#$FEATURES#" "$RUNTIME"; } > "$OUT/combined.js"
+{ cat "$OUT/startup.js"; echo; sed "s#/\*__FEATURES__\*/{}#$FEATURES#" "$RUNTIME"; } > "$OUT/combined.js"
 java -Xmx600m -cp patches/build/hbc-prelude-tests.jar:patches/build/classes.jar:work/tools/morphe.jar \
   app.fifix.patches.HbcPreludeTestKt "$BUNDLE" "$OUT/build" "$OUT/combined.js" >/dev/null
 timeout 120 work/hermes/hermes-vm "$OUT/build/environment.hbc"

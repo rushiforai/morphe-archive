@@ -1,3 +1,32 @@
+## [1.3.0](https://github.com/PionicLithium/lithium-patches/compare/v1.2.0...v1.3.0) (2026-12-10)
+
+### Features
+
+* **meteofrance:** add Fix Météo-France CCT destination initialization patch ([a04081f](https://github.com/PionicLithium/lithium-patches/commit/a04081f69d18ed6c2fa35ae6dafc3e803f808de169644d520c57aa32f9a94920))
+
+## [1.2.0](https://github.com/PionicLithium/lithium-patches/compare/v1.1.4...v1.2.0) (2026-12-10)
+
+### Features
+
+* **meteofrance:** add Fix EventStoreConfig patch ([6bac527](https://github.com/PionicLithium/lithium-patches/commit/6bac52782f7d84a199a0b9c4e6e6cf4ec1db23e39c96306d1a21fabf20ce8477))
+
+### Bug Fixes
+
+* **meteofrance:** update FixEventStoreConfig Dexlib2 namespace ([640a7bb](https://github.com/PionicLithium/lithium-patches/commit/640a7bb74b667272c475698eb188b5f73d7062622c2a3e4d3e13e653a198f5d2))
+
+## [1.1.4](https://github.com/PionicLithium/lithium-patches/compare/v1.1.3...v1.1.4) (2026-12-10)
+
+### Bug Fixes
+
+* **meteofrance:** correct pairip extension ([a6d66fe](https://github.com/PionicLithium/lithium-patches/commit/a6d66fe57cfff449e32e38a4bdee5fa0b0af27b184d5e8fad9594564b04d2956))
+* **meteofrance:** correct pairip extension ([5e1ae4c](https://github.com/PionicLithium/lithium-patches/commit/5e1ae4c0e24d6ecd33df5e8a80fa089c6bad7a9e8911eb232336eb59e3c568e0))
+
+## [1.1.3](https://github.com/PionicLithium/lithium-patches/compare/v1.1.2...v1.1.3) (2026-12-09)
+
+### Bug Fixes
+
+* **meteofrance:** correct pairip extension ([dc4fd4b](https://github.com/PionicLithium/lithium-patches/commit/dc4fd4bbcffccfd57a9981cbfc807f03a2f7d5fe65c9e87b2d6e42be586f3bc1))
+
 ## [1.1.2](https://github.com/PionicLithium/lithium-patches/compare/v1.1.1...v1.1.2) (2026-12-08)
 
 ### Bug Fixes

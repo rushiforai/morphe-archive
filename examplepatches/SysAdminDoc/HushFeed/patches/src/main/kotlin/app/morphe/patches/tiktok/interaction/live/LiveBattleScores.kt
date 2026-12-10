@@ -6,6 +6,7 @@ package app.morphe.patches.tiktok.interaction.live
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.misc.optimizer.isBranchTarget
@@ -37,7 +38,7 @@ internal const val HIGH_SCORE_CONTROL_CFG_DECODER =
 
 /**
  * Where the high score rule is read off the wire (_HighScoreControlCfg_ProtoDecoder.LIZLLL on
- * 48.1.3), for every battle message and response that carries one: the battle info, the battle
+ * 48.2.1), for every battle message and response that carries one: the battle info, the battle
  * message and the supporters' (LinkMicBattleArmiesMessage). The supporters list is a Lynx page
  * handed those decoded messages whole, and it reads normal_control_applied itself, so the rule is
  * cleared here, before anything reads it (#552). The only writer of the field in the app.
@@ -96,9 +97,13 @@ internal data class BattleFlag(val index: Int, val register: Int)
 
 private fun Method.code() = implementation?.instructions?.toList() ?: emptyList()
 
-/** The type of the (capped, threshold) class the rule method builds with a (ZJ)V constructor. */
-internal fun battleScoreCapType(rule: Method): String {
-    val types = rule.code().mapNotNull { instruction ->
+/**
+ * The type of the (capped, threshold) class the rule method builds with a (ZJ)V constructor. 48.2.1
+ * builds it in a static helper the rule hands the rule to (X.1ADx.LJIIJ), so when the rule builds
+ * none itself, the static calls it makes with the rule as their first argument are read instead.
+ */
+internal fun battleScoreCapType(rule: Method, resolve: (MethodReference) -> Method? = { null }): String {
+    fun built(method: Method) = method.code().mapNotNull { instruction ->
         if (instruction.opcode != Opcode.INVOKE_DIRECT) return@mapNotNull null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
         call.definingClass.takeIf {
@@ -106,6 +111,13 @@ internal fun battleScoreCapType(rule: Method): String {
                 call.parameterTypes.map(CharSequence::toString) == listOf("Z", "J")
         }
     }.distinct()
+    val types = built(rule).ifEmpty {
+        rule.code().mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.INVOKE_STATIC) return@mapNotNull null
+            ((instruction as ReferenceInstruction).reference as MethodReference)
+                .takeIf { it.parameterTypes.firstOrNull()?.toString() == HIGH_SCORE_CONTROL_CFG }
+        }.distinct().mapNotNull(resolve).flatMap(::built).distinct()
+    }
     return types.singleOrNull()
         ?: throw PatchException("LIVE controls: expected one battle score cap in the high score rule, found ${types.size}")
 }
@@ -211,7 +223,10 @@ internal fun installBattleScoreHooks() {
     val decoder = HighScoreRuleDecodeFingerprint.originalMethod
     val decodedRule = highScoreRuleWrite(decoder)
     val rule = BattleHighScoreRuleFingerprint.originalMethod
-    val capType = battleScoreCapType(rule)
+    val capType = battleScoreCapType(rule) { call ->
+        classDefByOrNull(call.definingClass)?.methods?.firstOrNull { it.name == call.name &&
+            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) && it.returnType == call.returnType }
+    }
     val cap = mutableClassDefBy(capType)
     val capInit = battleScoreCapInit(cap)
     val capStore = battleScoreCapStore(capInit)

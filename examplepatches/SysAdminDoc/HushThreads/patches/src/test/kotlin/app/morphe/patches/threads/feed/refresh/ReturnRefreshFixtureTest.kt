@@ -10,10 +10,12 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.getReference
@@ -30,6 +32,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
@@ -118,14 +122,26 @@ class ReturnRefreshFixtureTest {
 
             val hot = context.method(fixture.hotStart)
             val stock = fixture.hotStart.implementation!!.instructions.toList()
-            assertEquals(build.name, 0, hot.indexOfCall(holdHotStart))
-            assertEquals(build.name, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
-                hot.subList(1, 5).map { it.opcode })
-            assertEquals(build.name, 0, (hot[3] as NarrowLiteralInstruction).narrowLiteral)
-            // The no-hold branch skips its own two code units and the two of the null return, landing
-            // on Threads' own first instruction, which now follows the hook.
-            assertEquals(build.name, stock.first().opcode, hot[5].opcode)
-            assertEquals(build.name, 4, (hot[2] as OffsetInstruction).codeOffset)
+            val store = stock.indices.single { at ->
+                stock[at].opcode == Opcode.IPUT_OBJECT && stock[at].getReference<FieldReference>()?.type == fixture.decisionType
+            }
+            val kept = (stock[store] as TwoRegisterInstruction).registerA
+            // Asked right before the store, with Threads' body around it as it was.
+            assertEquals(build.name, store, hot.indexOfCall(holdHotStart))
+            assertEquals(build.name, stock.size + 4, hot.size)
+            assertEquals(build.name, stock.take(store).map { it.opcode }, hot.take(store).map { it.opcode })
+            assertEquals(build.name, stock.drop(store).map { it.opcode }, hot.drop(store + 4).map { it.opcode })
+            assertEquals(build.name, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ), hot.subList(store + 1, store + 3).map { it.opcode })
+            assertTrue(build.name, hot[store + 3].opcode == if (kept < 16) Opcode.CONST_4 else Opcode.CONST_16)
+            val held = (hot[store + 1] as OneRegisterInstruction).registerA
+            assertTrue(build.name, held != kept && held != (stock[store] as TwoRegisterInstruction).registerB)
+            assertEquals(build.name, held, (hot[store + 2] as OneRegisterInstruction).registerA)
+            // A hold keeps null in the decision's own register; otherwise the check skips its own two
+            // code units and the clear's, landing on Threads' store.
+            assertEquals(build.name, kept, (hot[store + 3] as OneRegisterInstruction).registerA)
+            assertEquals(build.name, 0, (hot[store + 3] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(build.name, 2 + hot[store + 3].codeUnits, (hot[store + 2] as OffsetInstruction).codeOffset)
+            assertEquals(build.name, kept, (hot[store + 4] as TwoRegisterInstruction).registerA)
 
             assertEquals(build.name, 1, status(context))
         }
@@ -306,24 +322,60 @@ class ReturnRefreshFixtureTest {
         }
     }
 
+    @Test
+    fun `a hot-start decision stored twice, or reached past the instruction before its store, is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val fixture = fixture(build)
+            val stock = fixture.hotStart.implementation!!.instructions.toList()
+            val store = stock.indices.single { at ->
+                stock[at].opcode == Opcode.IPUT_OBJECT && stock[at].getReference<FieldReference>()?.type == fixture.decisionType
+            }
+            val write = stock[store] as TwoRegisterInstruction
+            val field = stock[store].getReference<FieldReference>().toString()
+
+            val twice = context(fixture)
+            twice.mutableMethod(fixture.hotStart).addInstructions(store, "iput-object v${write.registerA}, v${write.registerB}, $field")
+            val second = assertThrows("$build twice", PatchException::class.java) { blockReturnRefreshPatch.execute(twice) }
+            assertTrue(second.message.orEmpty(), second.message.orEmpty().contains("found 2"))
+
+            val jumped = context(fixture)
+            val helper = jumped.mutableMethod(fixture.hotStart)
+            helper.addInstructionsWithLabels(0, "goto :store", ExternalLabel("store", helper.getInstruction(store)))
+            val skipped = assertThrows("$build jumped", PatchException::class.java) { blockReturnRefreshPatch.execute(jumped) }
+            assertTrue(skipped.message.orEmpty(), skipped.message.orEmpty().contains("not only from the instruction before"))
+            assertEquals(build.name, 0, status(jumped))
+        }
+    }
+
     private data class Fixture(
         val classes: Collection<ClassDef>,
         val warm: Method,
         val reset: Method,
         val hotStart: Method,
         val cached: CachedPostsSite,
+        val decisionType: String,
     )
 
     private fun fixture(build: File): Fixture {
         val warmClasses = FixtureDex.classesWhere(build, { true }) { it.holdsString(TOO_SHORT) }
         val activity = FixtureDex.classes(build, setOf(BARCELONA_ACTIVITY)).getValue(BARCELONA_ACTIVITY)
         val handler = activity.methods.single { it.holdsString(BADGE_DECISION) }
-        val decision = activity.methods.single { it.name == "onStart" }.implementation!!.instructions
-            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.returnType == handler.parameterTypes.single().toString() && it.parameterTypes.size == 4 }
-            .distinctBy { it.toString() }.single()
-        val decisionClass = FixtureDex.classes(build, setOf(decision.definingClass)).getValue(decision.definingClass)
-        val classes = (warmClasses + activity + decisionClass).distinctBy { it.type }
+        // Read apart from the patch: of everything onStart calls, one method stores the decision,
+        // the handler's parameter type, into a field.
+        val calls = activity.methods.single { it.name == "onStart" }.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.distinctBy { it.toString() }
+        val called = FixtureDex.classes(build, calls.map { it.definingClass }.toSet())
+        val decisionType = handler.parameterTypes.single().toString()
+        val helpers = calls.mapNotNull { call ->
+            called[call.definingClass]?.methods?.firstOrNull { it.name == call.name && it.returnType == call.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) }
+        }.filter { method ->
+            method.implementation?.instructions?.any {
+                it.opcode == Opcode.IPUT_OBJECT && (it as ReferenceInstruction).reference.let { field -> field is FieldReference && field.type == decisionType }
+            } == true
+        }
+        val helper = helpers.single()
+        val classes = (warmClasses + activity + called.getValue(helper.definingClass)).distinctBy { it.type }
         val warm = warmClasses.flatMap { it.methods }.single { it.holdsString(TOO_SHORT) }
         val cached = warmClasses.single { it.type == warm.definingClass }.methods
             .flatMap { it.cachedPostsSites(warm.warmStartThreshold()) }.single()
@@ -331,9 +383,9 @@ class ReturnRefreshFixtureTest {
             classes,
             warm,
             activity.methods.single { it.holdsString(RESET_TO_MAIN_FEED) },
-            decisionClass.methods.single { it.name == decision.name && it.parameterTypes.map(CharSequence::toString) ==
-                decision.parameterTypes.map(CharSequence::toString) && it.returnType == decision.returnType },
+            helper,
             cached,
+            decisionType,
         )
     }
 

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T10:18:31Z",
+  "sharedLocalizationEngine": "app.zaxor.aurora.AuroraGlobalStrings",
+  "distinctLanguagesVerified": 222,
+  "regionalVariantsVerified": 26,
+  "totalOfflineBundledLocales": 248,
+  "requiredKeysPerLocale": 204,
+  "applicationsCount": 4,
+  "applications": [
+    {
+      "app": "locket",
+      "distinctLanguages": 222,
+      "regionalVariants": 26,
+      "totalOfflineLocales": 248,
+      "keyCompleteness": 1.0,
+      "offlineBundled": true,
+      "patchSettingsOnlyIsolation": true,
+      "oneTapViEnQuickSwitch": true
+    },
+    {
+      "app": "netflix",
+      "distinctLanguages": 222,
+      "regionalVariants": 26,
+      "totalOfflineLocales": 248,
+      "keyCompleteness": 1.0,
+      "offlineBundled": true,
+      "patchSettingsOnlyIsolation": true,
+      "oneTapViEnQuickSwitch": true
+    },
+    {
+      "app": "photos",
+      "distinctLanguages": 222,
+      "regionalVariants": 26,
+      "totalOfflineLocales": 248,
+      "keyCompleteness": 1.0,
+      "offlineBundled": true,
+      "patchSettingsOnlyIsolation": true,
+      "oneTapViEnQuickSwitch": true
+    },
+    {
+      "app": "zalo",
+      "distinctLanguages": 222,
+      "regionalVariants": 26,
+      "totalOfflineLocales": 248,
+      "keyCompleteness": 1.0,
+      "offlineBundled": true,
+      "patchSettingsOnlyIsolation": true,
+      "oneTapViEnQuickSwitch": true
+    }
+  ]
+}

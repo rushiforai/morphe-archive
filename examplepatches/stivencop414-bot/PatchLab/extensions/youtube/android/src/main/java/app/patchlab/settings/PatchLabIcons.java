@@ -73,6 +73,14 @@ public final class PatchLabIcons {
                     c.drawRoundRect(new RectF(3f, 5f, 21f, 19f), 3f, 3f, paint);
                     drawTriangle(c, 10f, 9f, 15f, 12f, 10f, 15f);
                     break;
+                case "download":
+                    c.drawLine(12f, 4.5f, 12f, 13.5f, paint);
+                    c.drawLine(8.5f, 10f, 12f, 13.5f, paint);
+                    c.drawLine(15.5f, 10f, 12f, 13.5f, paint);
+                    c.drawLine(5.5f, 18.5f, 18.5f, 18.5f, paint);
+                    c.drawLine(5.5f, 18.5f, 5.5f, 15.5f, paint);
+                    c.drawLine(18.5f, 18.5f, 18.5f, 15.5f, paint);
+                    break;
                 case "quality":
                     c.drawRoundRect(new RectF(3f, 5f, 21f, 19f), 2.5f, 2.5f, paint);
                     c.drawLine(7f, 9.5f, 7f, 14.5f, paint);

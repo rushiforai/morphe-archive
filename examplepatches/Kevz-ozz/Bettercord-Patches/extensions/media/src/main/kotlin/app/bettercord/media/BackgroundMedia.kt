@@ -64,12 +64,16 @@ object BackgroundMedia {
     private const val ACTION_BACK = "app.bettercord.media.BACK"
     private const val ACTION_FORWARD = "app.bettercord.media.FORWARD"
     private const val ACTION_STOP = "app.bettercord.media.STOP"
-    private const val AUDIO_MANAGER_R8 = "da.d"
+    private const val AUDIO_MANAGER_R8 = "sc.d"
+    private const val AUDIO_MANAGER_R8_LEGACY = "da.d"
     private const val AUDIO_MANAGER = "com.discord.chat.presentation.message.view.voicemessages.AudioPlayerManager"
-    private const val PLAYER_MANAGER_R8 = "od.r"
+    private const val PLAYER_MANAGER_R8 = "eg.t"
+    private const val PLAYER_MANAGER_R8_LEGACY = "od.r"
     private const val PLAYER_MANAGER = "com.discord.media_player.MediaPlayerManager"
+    private const val CORE_PLAYER_VIEW = "cg.q0"
     private const val PLAYER_VIEW = "com.discord.media_player.MediaPlayerView"
     private const val EXO_PLAYER_VIEW = "com.google.android.exoplayer2.ui.PlayerView"
+    private const val MEDIA3_PLAYER_VIEW = "androidx.media3.ui.PlayerView"
     private const val MEDIA_VIEW = "com.discord.chat.presentation.message.view.MediaView"
 
     @Volatile private var appContext: Context? = null
@@ -223,43 +227,78 @@ object BackgroundMedia {
 
     private fun isTrue(value: Any?) = value is Boolean && value
     private fun longOf(value: Any?) = if (value is Long) value else 0L
-    private fun exoOf(player: Any?): Any? = fieldOf(player, "a") ?: fieldOf(player, "exoPlayer")
+    private fun coreOf(player: Any?): Any? = fieldOf(player, "c")
+    private fun exoOf(player: Any?): Any? {
+        val core = coreOf(player)
+        if (core != null) return fieldOf(core, "w") ?: core
+        return fieldOf(player, "a") ?: fieldOf(player, "exoPlayer")
+    }
 
-    private fun isPlaying(player: Any?) = isTrue(call(exoOf(player), "v") ?: call(player, "isPlaying"))
+    private fun isPlaying(player: Any?): Boolean {
+        val h0 = call(player, "K")
+        if (h0 is Boolean) return h0
+        val exo = exoOf(player)
+        val exoPlaying = call(exo, "K")
+        if (exoPlaying is Boolean) return exoPlaying
+        return isTrue(call(exo, "v") ?: call(player, "isPlaying"))
+    }
     private fun isMuted(player: Any?): Boolean {
         val exo = exoOf(player)
+        val media3Vol = fieldOf(exo, "H0")
+        if (media3Vol is Float) return media3Vol <= 0f
         val internal = fieldOf(exo, "i")
         val vol = fieldOf(internal, "x0")
         if (vol is Float) return vol <= 0f
         return isTrue(call(player, "isMuted"))
     }
-    private fun position(player: Any?) = Math.max(0L, longOf(call(exoOf(player), "b1") ?: call(player, "currentPositionMs")))
+    private fun position(player: Any?): Long {
+        val exo = exoOf(player)
+        val pos = call(exo, "b0") ?: call(exo, "b1") ?: call(player, "c0") ?: call(player, "currentPositionMs")
+        return Math.max(0L, longOf(pos))
+    }
     private fun duration(player: Any?): Long {
         val value = longOf(call(exoOf(player), "getDuration") ?: call(player, "durationMs"))
         return if (value > 0 && value < 86400000L) value else 0L
     }
     private fun hasEnded(player: Any?): Boolean {
-        val state = call(exoOf(player), "m0")
+        val ended = call(player, "V")
+        if (ended is Boolean) return ended
+        val state = call(exoOf(player), "I") ?: call(exoOf(player), "m0")
         if (state is Int) return state == 4
         return isTrue(call(player, "hasEnded"))
     }
     private fun playPlayer(player: Any?) {
-        if (!callVoid(player, "d")) callVoid(player, "play")
+        // Leg/b & Leg/r (355.10): g0()/N() play, whereas d() is PAUSE! Only fall back to legacy d() on old players without c/w.
+        if (callVoid(player, "g0") || callVoid(player, "N") || callVoid(player, "play")) return
+        if (coreOf(player) == null) callVoid(player, "d")
     }
     private fun pausePlayer(player: Any?) {
+        if (callVoid(player, "d")) return
         val exo = exoOf(player)
-        if (exo != null) callVoid(exo, "f0", false) else callVoid(player, "pause")
+        if (exo != null) {
+            if (!callVoid(exo, "F", false)) callVoid(exo, "f0", false)
+        } else {
+            callVoid(player, "pause")
+        }
     }
     private fun seekPlayer(player: Any?, pos: Long) {
-        if (!callVoid(player, "f", pos)) callVoid(player, "seekTo", pos)
+        if (!callVoid(player, "B", pos) && !callVoid(player, "f", pos)) callVoid(player, "seekTo", pos)
     }
 
     /** The voice message / audio file player, created by Discord on the first play. */
-    private fun currentAudioPlayer(): Any? = staticField(AUDIO_MANAGER_R8, "g") ?: staticField(AUDIO_MANAGER, "mediaPlayer")
+    private fun currentAudioPlayer(): Any? =
+        staticField(AUDIO_MANAGER_R8, "o")
+            ?: staticField(AUDIO_MANAGER_R8_LEGACY, "g")
+            ?: staticField(AUDIO_MANAGER, "mediaPlayer")
     private fun pauseAudio() {
-        val cls = classOf(AUDIO_MANAGER_R8)
-        if (cls != null) {
-            try { cls.getMethod("d", Boolean::class.javaPrimitiveType).invoke(null, false); return } catch (_: Throwable) { }
+        val player = currentAudioPlayer()
+        if (player != null) {
+            pausePlayer(player)
+            return
+        }
+        val legacy = classOf(AUDIO_MANAGER_R8_LEGACY)
+        if (legacy != null) {
+            try { legacy.getMethod("d", Boolean::class.javaPrimitiveType).invoke(null, false); return } catch (_: Throwable) { }
         }
         val mgr = staticField(AUDIO_MANAGER, "INSTANCE")
         callVoid(mgr, "pauseCurrentPlayer", false)
@@ -270,7 +309,9 @@ object BackgroundMedia {
 
     /** The chat video player Discord last made active (MediaView players register here). */
     private fun activeVideoPlayer(): Any? {
-        val ref = staticField(PLAYER_MANAGER_R8, "d") ?: staticField(PLAYER_MANAGER, "activePlayerRef")
+        val ref = staticField(PLAYER_MANAGER_R8, "d")
+            ?: staticField(PLAYER_MANAGER_R8_LEGACY, "d")
+            ?: staticField(PLAYER_MANAGER, "activePlayerRef")
         return if (ref is WeakReference<*>) ref.get() else null
     }
 
@@ -358,17 +399,19 @@ object BackgroundMedia {
                 !isTrue(fieldOf(player, "h")) && !isTrue(fieldOf(player, "hasVideoTrack"))) return false
             val mediaView = findMediaView(activity.window.decorView, player)
             val playerView = if (mediaView == null) null else (fieldOf(mediaView, "e") ?: fieldOf(mediaView, "mediaPlayerView"))
-            val surface = (call(playerView, "b") as? View) ?: (call(playerView, "getView") as? View)
+            val surface = (call(playerView, "b") as? View)
+                ?: (fieldOf(playerView, "a") as? View)
+                ?: (call(playerView, "getView") as? View)
             val hint = Rect()
             pipAspect = Rational(16, 9)
             if (surface != null && surface.width > 0 && surface.height > 0) {
                 pipAspect = clampAspect(surface.width, surface.height)
                 surface.getGlobalVisibleRect(hint)
             }
-            // The video's own size (ExoPlayer's VideoSize: width d, height e) beats the chat thumbnail's.
+            // The video's own size (ExoPlayer VideoSize / Lrt/s: width d, height e) beats the chat thumbnail's.
             val exo = exoOf(player)
-            val size = call(exo, "M") ?: call(exo, "z")
-            if (size != null && jstr(size.javaClass.name).endsWith("VideoSize")) {
+            val size = call(exo, "v") ?: call(exo, "M") ?: call(exo, "z")
+            if (size != null && (jstr(size.javaClass.name).endsWith("VideoSize") || eq(size.javaClass.name, "rt.s"))) {
                 val w = fieldOf(size, "d") as? Int ?: 0
                 val h = fieldOf(size, "e") as? Int ?: 0
                 if (w > 0 && h > 0) pipAspect = clampAspect(w, h)
@@ -410,13 +453,25 @@ object BackgroundMedia {
                 val overlay = FrameLayout(activity)
                 overlay.setBackgroundColor(Color.BLACK)
                 overlay.isClickable = true
-                val wrapperClass = classOf(PLAYER_VIEW)
+                val core = coreOf(player)
+                val coreCls = if (core != null) classOf(CORE_PLAYER_VIEW) else null
+                val coreView = if (coreCls != null) {
+                    try { coreCls.getConstructor(Context::class.java, Boolean::class.javaPrimitiveType).newInstance(activity, false) as? View }
+                    catch (_: Throwable) { null }
+                } else null
+                val wrapperClass = if (coreView == null) classOf(PLAYER_VIEW) else null
                 val wrapper = if (wrapperClass != null) wrapperClass.getConstructor(Context::class.java).newInstance(activity) else null
-                val surface = if (wrapper != null) {
+                val surface = if (coreView != null) {
+                    callVoid(coreView, "setControls", false)
+                    callVoid(coreView, "setResizeMode", "contain")
+                    coreView
+                } else if (wrapper != null) {
                     call(call(wrapper, "getPlayerView"), "setResizeMode", 0)
                     call(wrapper, "getView") as View
                 } else {
-                    val exoClass = classOf(EXO_PLAYER_VIEW) ?: throw IllegalStateException("ExoPlayerView missing")
+                    val exoClass = classOf(if (core != null) MEDIA3_PLAYER_VIEW else EXO_PLAYER_VIEW)
+                        ?: classOf(EXO_PLAYER_VIEW)
+                        ?: throw IllegalStateException("PlayerView missing")
                     val pv = exoClass.getConstructor(Context::class.java).newInstance(activity) as View
                     call(pv, "setUseController", false)
                     call(pv, "setResizeMode", 0)
@@ -425,7 +480,8 @@ object BackgroundMedia {
                 overlay.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
                 decor.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                 pipOverlay = overlay
-                if (wrapper != null) call(player, "reattachSurface", wrapper)
+                if (coreView != null && core != null) callVoid(coreView, "a", core)
+                else if (wrapper != null) call(player, "reattachSurface", wrapper)
                 else attachExoSurface(player, surface)
             } else {
                 pipExitedAt = SystemClock.uptimeMillis()
@@ -440,8 +496,14 @@ object BackgroundMedia {
     private fun attachExoSurface(player: Any?, playerView: Any?) {
         val exo = exoOf(player) ?: return
         val vs = call(playerView, "getVideoSurfaceView")
-        if (vs is android.view.SurfaceView) { call(exo, "T", vs); return }
-        if (vs is android.view.TextureView) { call(exo, "V0", vs); return }
+        if (vs is android.view.SurfaceView) {
+            if (!callVoid(exo, "y", vs)) call(exo, "T", vs)
+            return
+        }
+        if (vs is android.view.TextureView) {
+            if (!callVoid(exo, "Y", vs)) call(exo, "V0", vs)
+            return
+        }
         call(playerView, "setPlayer", exo)
     }
 
@@ -516,10 +578,22 @@ object BackgroundMedia {
         try { (overlay?.parent as? ViewGroup)?.removeView(overlay) } catch (_: Throwable) { }
         val original = pipOriginalView
         if (original != null) {
-            val exo = exoOf(pipPlayer)
-            if (exo == null || !callVoid(original, "a", exo)) callVoid(pipPlayer, "reattachSurface", original)
+            val core = coreOf(pipPlayer)
+            val originalFrame = fieldOf(original, "a")
+            if (core != null && originalFrame != null && eq(originalFrame.javaClass.name, CORE_PLAYER_VIEW)) {
+                callVoid(originalFrame, "a", core)
+            } else {
+                val exo = exoOf(pipPlayer)
+                if (exo == null || !callVoid(original, "a", exo)) {
+                    if (!callVoid(pipPlayer, "e0", original)) callVoid(pipPlayer, "reattachSurface", original)
+                }
+            }
             // The chat's view was measured at the window's size meanwhile; lay it out again so its play button is centered.
-            try { ((call(original, "b") as? View) ?: (call(original, "getView") as? View))?.let { v -> (v.parent as? View ?: v).requestLayout() } } catch (_: Throwable) { }
+            try {
+                ((call(original, "b") as? View) ?: (originalFrame as? View) ?: (call(original, "getView") as? View))?.let { v ->
+                    (v.parent as? View ?: v).requestLayout()
+                }
+            } catch (_: Throwable) { }
         }
     }
 

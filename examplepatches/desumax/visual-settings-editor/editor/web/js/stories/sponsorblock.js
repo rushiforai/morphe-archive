@@ -2,9 +2,11 @@
 // Stories: SponsorBlock.
 import "./miniplayer.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, I, SECTIONS, def, V, C } from "../core.js";
+import { P, I, ART, SECTIONS, def, V, C } from "../core.js";
 import { SCENES, playerWith } from "../scenes/shared.js";
 import { SCN_HOLD, scen, device, scStretch, at, KEEP, miniVideo } from "./kit.js";
+import { pageRows } from "../demos/more.js";
+import { pageTurn7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ SponsorBlock
 SECTIONS.splice(SECTIONS.findIndex(s => s.id === "captions") + 1, 0, { id: "sponsorblock", icon: "skip", title: "SponsorBlock", scopes: [["SPONSORBLOCK", null]] });
@@ -66,9 +68,64 @@ scen("sponsorblock", "sb_auto_hide_skip_button", (box, on) => {
   return "";
 });
 SCN_HOLD.morphe_sb_auto_hide_skip_button = 1500; // a short round: the button is back about 1 s after it fades
+// Show SponsorBlock chapters (SponsorBlockChapters, ChaptersMode): the seekbar's chapters come from the video's own
+// chapters or from SponsorBlock's. Never: only the video's own. Prefer original: SponsorBlock's only when the video has
+// none. Prefer SponsorBlock: SponsorBlock's replace the video's own (parts in no SponsorBlock chapter are untitled).
+// Combine: SponsorBlock's chapters are put into the video's own, which fill the rest. Two videos play: the first has
+// its own chapters, the second has none; both have SponsorBlock chapters.
+const SBCH_A = { own: [[0, 18, "Intro"], [18, 60, "Building the frame"], [60, 100, "The roof"]], sb: [[18, 40, "Squaring the logs"], [60, 80, "Shingles"]] };
+const SBCH_B = { own: [], sb: [[0, 25, "Packing"], [25, 70, "The night train"], [70, 100, "Arriving in Bodø"]] };
+function sbChapters(vid, mode) {
+  const fill = list => { const out = []; let at = 0; for (const [a, b, t] of list) { if (a > at) out.push([at, a, " "]); out.push([a, b, t]); at = b; } if (at < 100) out.push([at, 100, " "]); return out; };
+  if (mode === "NEVER" || !vid.sb.length) return vid.own;
+  if (mode === "PREFER_ORIGINAL") return vid.own.length ? vid.own : fill(vid.sb);
+  if (mode === "PREFER_SPONSORBLOCK" || !vid.own.length) return fill(vid.sb);
+  const cuts = [...new Set([0, 100, ...vid.own.flatMap(c => [c[0], c[1]]), ...vid.sb.flatMap(c => [c[0], c[1]])])].sort((a, b) => a - b), out = []; // COMBINE
+  for (let i = 0; i < cuts.length - 1; i++) { const m = (cuts[i] + cuts[i + 1]) / 2, c = vid.sb.find(c => c[0] <= m && m < c[1]) || vid.own.find(c => c[0] <= m && m < c[1]); const last = out[out.length - 1]; if (last && last[2] === c[2] && last[3] === c) last[1] = cuts[i + 1]; else out.push([cuts[i], cuts[i + 1], c[2], c]); }
+  return out;
+}
+// Drawn on the watch page (New tab review: "sponsorblock typical colours are lacking ... both animations do almost the
+// same thing"): the player's seekbar carries SponsorBlock's coloured segments (Sponsor green, Unpaid/Self promotion
+// yellow, from the category colours) and the chapters' gaps; under it the chapters list, as the chapter title opens it.
+// A chapter that comes from SponsorBlock carries SponsorBlock's mark, so which source each list uses can be read at a
+// glance. Each video is held while the playhead runs through it.
+const SBCH_SEGS = [["sponsor", 44, 52], ["selfpromo", 86, 92]];
+SCN_HOLD.morphe_sb_chapters = 5200;
+scen("sponsorblock", "sb_chapters", (box, v) => {
+  const mode = String(v || "PREFER_ORIGINAL");
+  box.innerHTML = device("port", pageRows(`<div class="plv7" style="height:52px;border-radius:2px;background:${ART[2]};position:relative;margin:-6px -6px 0;transition:background .3s">
+      <div class="sbt7" style="position:absolute;left:4px;bottom:7px;font-size:5.5px;color:#fff;text-shadow:0 0 2px #000;white-space:nowrap"></div>
+      <div class="sbk7" style="position:absolute;left:4px;right:4px;bottom:3px;height:2px"></div></div>
+    <b class="sbn7" style="font-size:7px">Building a tiny cabin</b><div class="sbl7" style="display:grid;gap:2px;border-radius:4px;background:#1b1b1b;padding:3px"></div>`));
+  const dev = box.querySelector(".dev"), bar = dev.querySelector(".sbk7"), lab = dev.querySelector(".sbt7"), list = dev.querySelector(".sbl7");
+  const mark = `<span style="display:grid;place-items:center;width:7px;height:7px;border-radius:2px;background:#00d400;flex:none">${I("skip", "ico", 'style="width:5px;height:5px;fill:#000"')}</span>`;
+  let chs = [];
+  const fromSb = (vid, c) => vid.sb.some(x => x[0] === c[0] && x[1] === c[1] && x[2] === c[2]);
+  const draw = (vid, art, title, len) => {
+    chs = sbChapters(vid, mode);
+    dev.querySelector(".plv7").style.background = ART[art]; dev.querySelector(".sbn7").textContent = title;
+    const parts = chs.length ? chs : [[0, 100, ""]];
+    bar.innerHTML = parts.map(([a, b]) => `<i style="position:absolute;top:0;bottom:0;left:calc(${a}% + ${a ? 1 : 0}px);width:calc(${b - a}% - ${a ? 1 : 0}px);background:rgba(255,255,255,.3)"></i>`).join("")
+      + SBCH_SEGS.map(([k, a, b]) => `<i style="position:absolute;top:0;bottom:0;left:${a}%;width:${b - a}%;background:${sbColor("morphe_sb_" + k)}"></i>`).join("")
+      + `<b class="sbp7" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#ff0033"></b>`;
+    const named = chs.filter(c => c[2].trim());
+    list.innerHTML = `<b style="font-size:6px">Chapters</b>` + (named.length ? named.map(c => { const s = Math.round(c[0] / 100 * len); return `<div class="sbc7" data-a="${c[0]}" style="display:flex;gap:3px;align-items:center;font-size:5.5px;padding:1px 2px;border-radius:2px;transition:background .2s"><span style="color:#3ea6ff;width:12px">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c[2]}</span>${fromSb(vid, c) ? mark : ""}</div>`; }).join("") : `<span style="font-size:5.5px;color:#888">No chapters</span>`);
+  };
+  const play = (from, to, ms, len) => {
+    const p = bar.querySelector(".sbp7"), t0 = performance.now();
+    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (performance.now() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len); lab.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` + (c && c[2].trim() ? ` · ${c[2]}` : "");
+      list.querySelectorAll(".sbc7").forEach(r => { r.style.background = c && +r.dataset.a === c[0] && c[2].trim() ? "#333" : ""; }); if (k < 1) requestAnimationFrame(step); };
+    step();
+  };
+  draw(SBCH_A, 2, "Building a tiny cabin", 1122); at(0, KEEP); at(300, () => play(5, 95, 2000, 1122));
+  // (the next video comes in, it doesn't replace the first in one step: pageTurn7)
+  at(2600, () => { pageTurn7(dev, () => draw(SBCH_B, 4, "Night train to Bodø", 754)); play(5, 95, 2000, 754); });
+  return "";
+});
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { sbColor, inkOn, SB_BEHAVIOUR, SB_CATS };
 expose({ sbColor: () => sbColor, inkOn: () => inkOn, SB_BEHAVIOUR: () => SB_BEHAVIOUR, SB_CATS: () => SB_CATS,
-  SB_SEGS: () => SB_SEGS },
-  { sbColor: v => (sbColor = v), inkOn: v => (inkOn = v) });
+  SB_SEGS: () => SB_SEGS, SBCH_A: () => SBCH_A, SBCH_B: () => SBCH_B, sbChapters: () => sbChapters,
+  SBCH_SEGS: () => SBCH_SEGS },
+  { sbColor: v => (sbColor = v), inkOn: v => (inkOn = v), sbChapters: v => (sbChapters = v) });

@@ -67,6 +67,15 @@ public final class GboardClipboardClearAllSelectionTest {
         assertFalse(GboardClipboardClearAllButton.isSelectionModeActive(rightButtons, root));
         assertEquals(View.VISIBLE, clearAll.getVisibility());
 
+        // Floating Backspace button in Russian ("Удалить символ") must NOT hide Clear All.
+        ImageButton backspaceFab = new ImageButton(activity);
+        backspaceFab.setTag(GboardClipboardBackspaceButton.BUTTON_TAG);
+        backspaceFab.setContentDescription("Удалить символ");
+        root.addView(backspaceFab);
+        GboardClipboardClearAllButton.updateButtonVisibility(clearAll, rightButtons, root);
+        assertFalse(GboardClipboardClearAllButton.isSelectionModeActive(rightButtons, root));
+        assertEquals(View.VISIBLE, clearAll.getVisibility());
+
         // Selection mode via CheckBox on clipboard cards -> Clear All hides.
         CheckBox cardCheck = new CheckBox(activity);
         root.addView(cardCheck);

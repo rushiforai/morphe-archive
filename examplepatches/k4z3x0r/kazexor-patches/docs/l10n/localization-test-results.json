@@ -1,45 +1,63 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T11:39:30Z",
+  "generatedAt": "2026-12-09T11:28:00Z",
   "qualityGate": {
     "command": "python scripts/localization_quality_gate.py --root . --strict",
     "status": "PASS",
-    "verifiedLocales": 53,
-    "rtlLocales": ["ar", "fa", "he", "ur"],
-    "keysPerLocale": 192,
-    "verifiedStrings": 10176,
+    "distinctLanguagesVerified": 222,
+    "regionalAndScriptVariants": 26,
+    "verifiedLocales": 248,
+    "rtlLocales": [
+      "ar",
+      "ar-EG",
+      "ar-MA",
+      "ar-SA",
+      "bal",
+      "bm-Nkoo",
+      "ckb",
+      "dv",
+      "fa",
+      "he",
+      "ms-Arab",
+      "pa-Arab",
+      "ps",
+      "sd",
+      "ug",
+      "ur",
+      "yi"
+    ],
+    "keysPerLocale": 204,
+    "verifiedStrings": 50592,
+    "applicationsCovered": 49,
     "universalDeliverables": "14/14",
-    "verifiedPacksSha256": 53,
+    "verifiedPacksSha256": 248,
     "threadsTsvFiles": 11,
+    "patchSettingsOnlyIsolation": true,
+    "offlineBundled": true,
     "errors": 0,
     "warnings": 0
   },
+  "verificationChannels": {
+    "automatedResourceAndCatalogValidation": "PASS (248/248 locales, 204/204 keys, 0 errors, 0 warnings)",
+    "unitTests": "PASS (:extensions:aurora:testDebugUnitTest, :extensions:zalo:testDebugUnitTest, :extensions:gmail:testDebugUnitTest, :extensions:locket:testDebugUnitTest)",
+    "liveDeviceFunctionalUiVerification": "PASS on Android 15 API 35 (49d8c506, Xiaomi 12T Pro): 1-tap VI <-> EN quick switch, collapsed-by-default Browse All Languages (222+), offline fuzzy search ('arabic' -> Arabic RTL -> 1-tap EN return), host app language isolation, WCAG AAA dark theme contrast, 0 fatals",
+    "genuineNonRootDeviceVerification": "NOT_TESTED_IN_WAVE_W (MuMuPlayer Android 12L headless boot stalled; physical 49d8c506 is root-assisted dev phone)",
+    "humanNativeSpeakerLinguisticReview": "PENDING_NATIVE_SPEAKER_AUDIT (VI/EN reviewed; full native human audit across all 222 distinct languages not fabricated)"
+  },
   "unitTests": {
-    "command": "./gradlew :extensions:zalo:testDebugUnitTest",
+    "command": "./gradlew :extensions:aurora:testDebugUnitTest :extensions:zalo:testDebugUnitTest :extensions:gmail:testDebugUnitTest :extensions:locket:testDebugUnitTest",
     "status": "PASS",
     "includes": [
+      "AuroraGlobalLocalization200Test",
       "AuroraDesignSystemTest.globalFiftyThreeLocaleCatalogRtlAndMultiScriptSearch",
-      "AuroraDesignSystemTest.universalLocaleRegistryRtlBidiAndLanguagePackOverride"
+      "AuroraDesignSystemTest.universalLocaleRegistryRtlBidiAndLanguagePackOverride",
+      "GmailSettingsAndHooksTest",
+      "LocketMicrophoneTest"
     ]
   },
   "extensionCompilation": {
     "status": "PASS",
-    "compiledExtensions": [
-      "capcut",
-      "chess",
-      "discord",
-      "facebook",
-      "instagram",
-      "locket",
-      "maps",
-      "messenger",
-      "netflix",
-      "photos",
-      "soundcloud",
-      "spotify",
-      "threads",
-      "tinder",
-      "zalo"
-    ]
+    "compiledExtensionModulesCount": 50,
+    "applicationsCovered": 49
   }
 }

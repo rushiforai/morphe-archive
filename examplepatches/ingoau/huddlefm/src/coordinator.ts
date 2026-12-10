@@ -69,6 +69,7 @@ import {
   isTooLong,
   TrackError,
   trackFailureDetail,
+  warmingPriority,
   trackKind,
   type MediaForm,
   type MediaStream,
@@ -130,7 +131,11 @@ import {
   type IntegrationCommand,
 } from "./integration.ts";
 import { RecommendationCatalog, trackKey } from "./recommendations.ts";
-import { namesSong, roomBlocks } from "./autoplay-blocks.ts";
+import {
+  type AutoplayBlocks,
+  namesSong,
+  roomBlocks,
+} from "./autoplay-blocks.ts";
 import {
   isJellyfinStreamLink,
   parseJellyfinLink,
@@ -330,6 +335,7 @@ const channelRoleActions = new Set([
   "clear_channel_defaults",
   "enable_channel_auto_join",
   "disable_channel_auto_join",
+  "block_channel",
   "delete_channel_save",
   "load_session_save",
   ...settingsTabs.map((tab) => `${settingsTabActionPrefix}${tab}`),
@@ -491,6 +497,360 @@ type DataChannelRun = {
 /** The most of the queue a client mod's `state` carries. */
 const pluginQueueMax = 100;
 
+// A song autoplay could pick, as ranked.
+type AutoplayCandidate = {
+  id: string;
+  seedCount: number;
+  score: number;
+  discovery?: boolean;
+  listenerIds?: string[];
+  sources?: string[];
+  metadata?: TrackMetadata;
+  // A held pick's download is in the media cache.
+  cached?: boolean;
+};
+
+// What autoplay ranks its candidates from: a session as it is, as it will be
+// once its queued pick plays, or one still being joined.
+type AutoplayRanking = {
+  mode: AutoplayMode;
+  video: boolean;
+  seeds: string[];
+  // What plays now, if anything, and what played before it, newest last.
+  current?: Entry;
+  recent: Entry[];
+  queue: Entry[];
+  rejected: string[];
+  rejectedArtists: string[];
+  unplayable: Iterable<string>;
+  tooLong: Iterable<string>;
+  sinceDiscovery: number;
+  discoveryInterval: number;
+  credits: string[][];
+  listeners: string[];
+  artistRun: number;
+  roomId: string;
+  bans: AutoplayBlocks;
+};
+
+type AutoplayServices = {
+  tracks: TrackCatalog;
+  recommendations?: RecommendationCatalog;
+  store: Store;
+};
+
+// How many songs a held pick tries before it gives up until something
+// changes.
+const standbyAttempts = 5;
+
+function bannedBy(
+  track: { sourceId?: string; title: string; artist: string },
+  bans: AutoplayBlocks,
+) {
+  return (
+    (track.sourceId !== undefined && bans.sourceIds.has(track.sourceId)) ||
+    (namesSong(track) && bans.keys.has(trackKey(track.title, track.artist)))
+  );
+}
+
+// Ranks what autoplay could play next, best first, with what it must not.
+async function rankAutoplay(
+  { tracks, recommendations, store }: AutoplayServices,
+  ranking: AutoplayRanking,
+) {
+  const { mode, video, seeds, current, recent, bans } = ranking;
+  const excluded = new Set<string | undefined>([
+    current?.sourceId,
+    ...ranking.queue.map((track) => track.sourceId),
+    ...recent.map((track) => track.sourceId),
+    ...ranking.rejected,
+    ...ranking.unplayable,
+    ...(video ? [] : ranking.tooLong),
+    ...bans.sourceIds,
+    ...store.failedSources(Date.now() - autoplayFailedWindowMs),
+  ]);
+  const ranked = new Map<string, AutoplayCandidate>();
+  if (video) {
+    const recommendations = await Promise.all(
+      seeds
+        .filter(isYoutubeVideoId)
+        .map((seed) => tracks.relatedVideos(seed).catch(() => [])),
+    );
+    for (const videos of recommendations)
+      videos.forEach((metadata, rank) => {
+        const candidate = ranked.get(metadata.sourceId) ?? {
+          id: metadata.sourceId,
+          seedCount: 0,
+          score: 0,
+          sources: [relatedVideosSource],
+          metadata,
+        };
+        candidate.seedCount++;
+        candidate.score += 1 / (rank + 1);
+        ranked.set(metadata.sourceId, candidate);
+      });
+  } else if (mode === "related") {
+    const recommendations = await Promise.all(
+      seeds.map((seed) => tracks.upNextIds(seed).catch(() => [])),
+    );
+    for (const ids of recommendations)
+      [...new Set(ids)].forEach((id, rank) => {
+        const candidate = ranked.get(id) ?? {
+          id,
+          seedCount: 0,
+          score: 0,
+          sources: ["related"],
+        };
+        candidate.seedCount++;
+        candidate.score += 1 / (rank + 1);
+        ranked.set(id, candidate);
+      });
+  } else if (recommendations) {
+    // Every few picks, lead with something nobody in the huddle has
+    // listened to so the mix is not only shared favourites.
+    const discover = ranking.sinceDiscovery >= ranking.discoveryInterval - 1;
+    const credited: Record<string, number> = {};
+    for (const listener of ranking.credits.flat())
+      credited[listener] = (credited[listener] ?? 0) + 1;
+    const nowPlaying = current ?? recent.at(-1);
+    const extras = await recommendations.autoplayCandidates({
+      userIds: ranking.listeners,
+      nowPlaying,
+      // An autoplay pick was for whoever it was credited to; anything
+      // else was for whoever queued it.
+      nowPlayingListenerIds: nowPlaying?.automatic
+        ? (nowPlaying.listenerIds ?? [])
+        : nowPlaying
+          ? [nowPlaying.requesterId]
+          : [],
+      // Banned songs ride along with the recent ones, which the mix drops
+      // by title and artist, so another upload of one stays out too.
+      recent: [
+        ...recent,
+        ...(current ? [current] : []),
+        ...bans.tracks.filter(namesSong),
+      ],
+      exclude: excluded,
+      skipped: {
+        sourceIds: ranking.rejected,
+        artists: ranking.rejectedArtists,
+        tracks: recent,
+      },
+      discover,
+      credited,
+      lastCredited: ranking.credits.at(-1),
+      artistRun: ranking.artistRun,
+      fatigue: loadFatigue(store, {
+        userIds: ranking.listeners,
+        roomId: ranking.roomId,
+      }),
+    });
+    // The catalog has already ordered these.
+    extras.forEach((extra, index) => {
+      ranked.set(extra.sourceId, {
+        id: extra.sourceId,
+        seedCount: 0,
+        score: -index,
+        discovery: extra.discovery,
+        listenerIds: extra.listenerIds,
+        sources: extra.sources,
+        metadata: extra.metadata,
+      });
+    });
+  }
+  const ids = [...ranked.values()]
+    .sort((a, b) => b.seedCount - a.seedCount || b.score - a.score)
+    .map(({ id }) => id);
+  return { ids, ranked, excluded };
+}
+
+// Finds the first of the ranked songs that still plays and downloads it into
+// the media cache, so that queuing it later is only a link. Play something's
+// picks fall back on a popular song, as it does.
+async function holdFirstPlayable(
+  services: AutoplayServices,
+  ranking: AutoplayRanking,
+  signal: AbortSignal,
+  options: {
+    popular: boolean;
+    // Low until someone is waiting for it.
+    priority: () => number;
+    allowed: (metadata: TrackMetadata) => boolean;
+    refused: (
+      sourceId: string,
+      error: unknown,
+      candidate: AutoplayCandidate,
+    ) => void;
+  },
+) {
+  const { tracks } = services;
+  const { ids, ranked, excluded } = await rankAutoplay(services, ranking);
+  const first = async (
+    ids: string[],
+    ranked: Map<string, AutoplayCandidate>,
+  ): Promise<AutoplayCandidate | undefined> => {
+    let attempts = 0;
+    for (const id of ids) {
+      if (signal.aborted || attempts >= standbyAttempts) return;
+      if (excluded.has(id)) continue;
+      attempts++;
+      const candidate = ranked.get(id)!;
+      let metadata = candidate.metadata;
+      let cached = false;
+      try {
+        if (!metadata) metadata = await tracks.resolveVideoId(id);
+        else await tracks.checkPlayable(metadata);
+        if (excluded.has(metadata.sourceId) || !options.allowed(metadata))
+          continue;
+        cached = await tracks.warm(metadata, signal, options.priority);
+      } catch (error) {
+        if (signal.aborted) return;
+        const sourceId = metadata?.sourceId ?? id;
+        excluded.add(sourceId);
+        options.refused(sourceId, error, candidate);
+        continue;
+      }
+      return { ...candidate, id: metadata.sourceId, metadata, cached };
+    }
+  };
+  const held = await first(ids, ranked);
+  if (held || !options.popular || signal.aborted) return held;
+  const popular = shuffle(await tracks.popularTracks())
+    .filter((track) => !excluded.has(track.sourceId))
+    .slice(0, autoplayPopularAttempts);
+  return first(
+    popular.map((track) => track.sourceId),
+    new Map(
+      popular.map((metadata) => [
+        metadata.sourceId,
+        {
+          id: metadata.sourceId,
+          seedCount: 0,
+          score: 0,
+          sources: ["popular"],
+          metadata,
+        },
+      ]),
+    ),
+  );
+}
+
+// What a held pick is for: the song it follows (see autoplayContext), the
+// listeners it was picked for, and the queued pick it plays after, if any.
+type StandbyTarget = {
+  mode: AutoplayMode;
+  follows: string;
+  listeners: string[];
+  seeds?: string[];
+  after?: Entry;
+};
+
+type Standby = {
+  key: string;
+  follows: string;
+  mode: AutoplayMode;
+  // The queued autoplay pick it was ranked to play after.
+  after?: Entry;
+  candidate: AutoplayCandidate;
+  rejectedArtists: Set<string>;
+  discoveryInterval: number;
+};
+
+type StandbyWork = {
+  key: string;
+  follows: string;
+  mode: AutoplayMode;
+  controller: AbortController;
+  done: Promise<void>;
+  // Someone is waiting for it now.
+  hurry(): void;
+};
+
+// Related autoplay follows the songs people chose, so only the mix cares who
+// is listening.
+function standbyKey({ mode, follows, listeners }: StandbyTarget) {
+  return [
+    mode,
+    follows,
+    mode === "huddle" ? [...listeners].sort().join(",") : "",
+  ].join("|");
+}
+
+/**
+ * A song for Play something, picked and downloaded into the media cache
+ * while HuddleFM is still joining a huddle, which the session then holds
+ * ready (see Coordinator.holdOpening).
+ */
+export type OpeningPick = {
+  listeners: string[];
+  pick: Promise<AutoplayCandidate | undefined>;
+  // Someone pressed Play something, so its download goes ahead of others.
+  hurry(): void;
+  abort(): void;
+};
+
+export function pickOpening(
+  services: AutoplayServices & { botUserId: string },
+  roomId: string,
+  listeners: string[],
+): OpeningPick {
+  const controller = new AbortController();
+  let wanted = false;
+  const pick = (async () => {
+    if (!services.recommendations) return;
+    const bans = roomBlocks(
+      services.store.roomSkips(roomId),
+      services.store.roomAdds(roomId),
+      { botUserId: services.botUserId },
+    );
+    return holdFirstPlayable(
+      services,
+      {
+        mode: "huddle",
+        video: false,
+        seeds: [],
+        recent: [],
+        queue: [],
+        rejected: [],
+        rejectedArtists: [],
+        unplayable: [],
+        tooLong: [],
+        sinceDiscovery: 0,
+        discoveryInterval: autoplayDiscoveryEvery,
+        credits: [],
+        listeners,
+        artistRun: 0,
+        roomId,
+        bans,
+      },
+      controller.signal,
+      {
+        popular: true,
+        priority: () => (wanted ? 0 : warmingPriority),
+        allowed: (metadata) => !bannedBy(metadata, bans),
+        refused: () => {},
+      },
+    );
+  })().catch((error) => {
+    logger
+      .child({ component: "coordinator" })
+      .warn(
+        { event: "opening_pick_failed", roomId, err: error },
+        "Could not pick a song to open with",
+      );
+    return undefined;
+  });
+  return {
+    listeners,
+    pick,
+    hurry: () => {
+      wanted = true;
+      services.tracks.prioritiesChanged();
+    },
+    abort: () => controller.abort(),
+  };
+}
+
 export class Coordinator {
   readonly id: string;
   readonly participants = new Set<string>();
@@ -596,6 +956,13 @@ export class Coordinator {
     blocks: ReturnType<typeof roomBlocks>;
   };
   private autoplayRejectedArtists: string[] = [];
+  // A pick held ready in the media cache for what autoplay or Play something
+  // needs next (see standbyTarget), the one being made, whether what it is
+  // for changed meanwhile, and what the last one was made for.
+  private standby?: Standby;
+  private standbyWork?: StandbyWork;
+  private standbyAgain = false;
+  private standbyTried?: string;
   private anchorEnabled = false;
   // Whether this new session took its settings from its channel's defaults.
   private channelDefaultsApplied = false;
@@ -1465,6 +1832,7 @@ export class Coordinator {
           this.setChannelAutoJoin(interaction, true),
         disable_channel_auto_join: () =>
           this.setChannelAutoJoin(interaction, false),
+        block_channel: () => this.blockChannel(interaction),
         claim_host: () => this.claimHost(interaction),
         start_communism: () => this.startCommunismFromSettings(interaction),
         continue_lastfm: () => this.continueLastFm(interaction),
@@ -1724,8 +2092,15 @@ export class Coordinator {
     this.state = this.rejoinFrom ?? "playing";
     await this.end(
       undefined,
-      gaveUp === "huddle_ended" ? "huddle ended" : "media connection ended",
-      { media: { ...close, autoRejoin: gaveUp ?? "failed" } },
+      gaveUp === "huddle_ended"
+        ? "huddle ended"
+        : gaveUp === "channel_blocked"
+          ? "HuddleFM was turned off in this channel"
+          : "media connection ended",
+      {
+        media: { ...close, autoRejoin: gaveUp ?? "failed" },
+        restorable: gaveUp !== "channel_blocked",
+      },
     );
   }
 
@@ -3679,6 +4054,7 @@ export class Coordinator {
    * what changed.
    */
   userSettingsChanged(userId: string, change: { scrobblingEnabled: boolean }) {
+    this.mixPreferencesChanged(userId);
     // Only someone in the huddle is hearing what plays here.
     if (
       change.scrobblingEnabled &&
@@ -3708,6 +4084,21 @@ export class Coordinator {
     );
   }
 
+  // Whether someone is a workspace admin decides whether Settings offers to
+  // turn HuddleFM off in the channel, so it is asked as they join rather than
+  // keeping their first Settings waiting on it.
+  private prefetchAdmin(userId: string) {
+    const admins = this.workspaceAdmins;
+    if (
+      !admins ||
+      admins.permissions === "none" ||
+      this.roomId.startsWith("D") ||
+      admins.known(userId)
+    )
+      return;
+    void admins.resolve(userId);
+  }
+
   memberJoined(userId: string) {
     if (this.isExcluded(userId)) return;
     // Slack sends a join for each connection, so someone opening the huddle
@@ -3725,6 +4116,7 @@ export class Coordinator {
     if (isNew) {
       void this.promptScrobbling(userId);
       this.prefetchRecommendations(userId);
+      this.prefetchAdmin(userId);
       // More people need more votes to skip.
       if (this.currentSkipVotes().length)
         void this.enqueue(() => this.skipVotesChanged());
@@ -4006,12 +4398,22 @@ export class Coordinator {
     const admins = this.workspaceAdmins;
     if (admins && matters(admins.permissions) && !admins.known(userId))
       lookups.push(() => admins.resolve(userId));
-    const managers = this.channelManagers;
-    const savesDefaults =
+    // Workspace admins granted anything may also turn HuddleFM off in the
+    // channel from its Channel tab.
+    const blocks =
       channelDefaults &&
-      managers?.permissions !== "none" &&
       !this.roomId.startsWith("D") &&
       userId !== this.config.managerUserId;
+    if (
+      admins &&
+      blocks &&
+      !matters(admins.permissions) &&
+      admins.permissions !== "none" &&
+      !admins.known(userId)
+    )
+      lookups.push(() => admins.resolve(userId));
+    const managers = this.channelManagers;
+    const savesDefaults = blocks && managers?.permissions !== "none";
     if (
       managers &&
       (matters(managers.permissions) || savesDefaults) &&
@@ -4070,7 +4472,8 @@ export class Coordinator {
       interaction.actionId === "save_channel_defaults" ||
       interaction.actionId === "clear_channel_defaults" ||
       interaction.actionId === "enable_channel_auto_join" ||
-      interaction.actionId === "disable_channel_auto_join"
+      interaction.actionId === "disable_channel_auto_join" ||
+      interaction.actionId === "block_channel"
     );
   }
 
@@ -4101,6 +4504,16 @@ export class Coordinator {
     return (
       userId === this.config.managerUserId ||
       this.channelManagers?.isManager(this.roomId, userId) === true
+    );
+  }
+
+  // Channel managers and workspace admins granted anything, and the
+  // configured manager, may turn HuddleFM off in the channel.
+  private canBlockChannel(userId: string) {
+    if (this.isExcluded(userId) || this.roomId.startsWith("D")) return false;
+    return (
+      this.managesChannel(userId) ||
+      this.workspaceAdmins?.isAdmin(userId) === true
     );
   }
 
@@ -4918,16 +5331,6 @@ export class Coordinator {
     return blocks;
   }
 
-  private isBanned(
-    track: { sourceId?: string; title: string; artist: string },
-    bans: ReturnType<Coordinator["autoplayBans"]>,
-  ) {
-    return (
-      (track.sourceId !== undefined && bans.sourceIds.has(track.sourceId)) ||
-      (namesSong(track) && bans.keys.has(trackKey(track.title, track.artist)))
-    );
-  }
-
   // Skipping a song, or removing an autoplay pick from the queue, is
   // remembered by the room, which may keep the song out of its autoplay for a
   // while or for good, depending on how many people here chose it. A skip
@@ -5122,18 +5525,19 @@ export class Coordinator {
     for (const listener of bystanders) record(listener, skipBystanderShare);
   }
 
-  // How many tracks in a row the current artist has had, counting back
-  // through history from the current track.
-  private artistRun() {
+  // How many tracks in a row the latest artist has had, counting back
+  // through what played, the current track last.
+  private artistRun(
+    played = this.current ? [...this.history, this.current] : this.history,
+  ) {
     const artistOf = (track: Entry) =>
       normalizeToken(firstArtist(track.artist));
-    const current = this.current ?? this.history.at(-1);
-    if (!current) return 0;
-    const artist = artistOf(current);
-    let run = 1;
-    const previous = this.current ? this.history : this.history.slice(0, -1);
-    for (let index = previous.length - 1; index >= 0; index--) {
-      if (artistOf(previous[index]!) !== artist) break;
+    const latest = played.at(-1);
+    if (!latest) return 0;
+    const artist = artistOf(latest);
+    let run = 0;
+    for (let index = played.length - 1; index >= 0; index--) {
+      if (artistOf(played[index]!) !== artist) break;
       run++;
     }
     return run;
@@ -5530,10 +5934,7 @@ export class Coordinator {
   // that fails.
   private scheduleAutoplay(playSomethingBy?: string) {
     const context = this.autoplayContext();
-    const seeds = [this.current, ...[...this.history].reverse()]
-      .flatMap((track) => (track && !track.automatic ? [track.sourceId] : []))
-      .filter((id, index, all) => all.indexOf(id) === index)
-      .slice(0, 3);
+    const seeds = this.autoplaySeeds();
     if (
       !this.autoplayOn() ||
       this.loopMode !== "off" ||
@@ -5616,123 +6017,36 @@ export class Coordinator {
       return false;
     };
     try {
-      const recent = this.history.slice(-autoplayRecentWindow);
-      const bans = this.autoplayBans();
-      const excluded = new Set([
-        this.current?.sourceId,
-        ...this.queue.map((track) => track.sourceId),
-        ...recent.map((track) => track.sourceId),
-        ...this.autoplayRejected,
-        ...this.autoplayUnplayable,
-        ...(this.videoMode ? [] : this.autoplayTooLong),
-        ...bans.sourceIds,
-        ...this.store.failedSources(Date.now() - autoplayFailedWindowMs),
-      ]);
-      const ranked = new Map<
-        string,
-        {
-          id: string;
-          seedCount: number;
-          score: number;
-          discovery?: boolean;
-          listenerIds?: string[];
-          sources?: string[];
-          metadata?: TrackMetadata;
-        }
-      >();
-      if (video) {
-        const recommendations = await Promise.all(
-          seeds
-            .filter(isYoutubeVideoId)
-            .map((seed) => this.tracks.relatedVideos(seed).catch(() => [])),
+      // A pick held ready for this moment goes first, and the ranking below
+      // only runs if it no longer fits.
+      const held = video ? undefined : await this.takeStandby(context, mode);
+      if (held) {
+        const added = await this.queueFirstPlayable(
+          [held.id],
+          new Map([[held.id, held]]),
+          new Set(),
+          context,
+          seeds,
+          generation,
+          startedAt,
+          mode,
         );
-        for (const videos of recommendations)
-          videos.forEach((metadata, rank) => {
-            const candidate = ranked.get(metadata.sourceId) ?? {
-              id: metadata.sourceId,
-              seedCount: 0,
-              score: 0,
-              sources: [relatedVideosSource],
-              metadata,
-            };
-            candidate.seedCount++;
-            candidate.score += 1 / (rank + 1);
-            ranked.set(metadata.sourceId, candidate);
-          });
-      } else if (mode === "related") {
-        const recommendations = await Promise.all(
-          seeds.map((seed) => this.tracks.upNextIds(seed).catch(() => [])),
-        );
-        for (const ids of recommendations)
-          [...new Set(ids)].forEach((id, rank) => {
-            const candidate = ranked.get(id) ?? {
-              id,
-              seedCount: 0,
-              score: 0,
-              sources: ["related"],
-            };
-            candidate.seedCount++;
-            candidate.score += 1 / (rank + 1);
-            ranked.set(id, candidate);
-          });
-      } else if (this.recommendations) {
-        // Every few picks, lead with something nobody in the huddle has
-        // listened to so the mix is not only shared favourites.
-        const discover =
-          this.autoplaySinceDiscovery >= this.autoplayDiscoveryInterval - 1;
-        const credited: Record<string, number> = {};
-        for (const listener of this.autoplayCredits.flat())
-          credited[listener] = (credited[listener] ?? 0) + 1;
-        const listeners = this.listenerIds();
-        const nowPlaying = this.current ?? this.history.at(-1);
-        const extras = await this.recommendations.autoplayCandidates({
-          userIds: listeners,
-          nowPlaying,
-          // An autoplay pick was for whoever it was credited to; anything
-          // else was for whoever queued it.
-          nowPlayingListenerIds: nowPlaying?.automatic
-            ? (nowPlaying.listenerIds ?? [])
-            : nowPlaying
-              ? [nowPlaying.requesterId]
-              : [],
-          // Banned songs ride along with the recent ones, which the mix drops
-          // by title and artist, so another upload of one stays out too.
-          recent: [
-            ...recent,
-            ...(this.current ? [this.current] : []),
-            ...bans.tracks.filter(namesSong),
-          ],
-          exclude: excluded,
-          skipped: {
-            sourceIds: this.autoplayRejected,
-            artists: this.autoplayRejectedArtists,
-            tracks: recent,
+        this.log.info(
+          {
+            event: "autoplay_standby_taken",
+            sourceId: held.id,
+            added,
+            durationMs: Date.now() - startedAt,
           },
-          discover,
-          credited,
-          lastCredited: this.autoplayCredits.at(-1),
-          artistRun: this.artistRun(),
-          fatigue: loadFatigue(this.store, {
-            userIds: listeners,
-            roomId: this.roomId,
-          }),
-        });
-        // The catalog has already ordered these.
-        extras.forEach((extra, index) => {
-          ranked.set(extra.sourceId, {
-            id: extra.sourceId,
-            seedCount: 0,
-            score: -index,
-            discovery: extra.discovery,
-            listenerIds: extra.listenerIds,
-            sources: extra.sources,
-            metadata: extra.metadata,
-          });
-        });
+          "Autoplay took its held pick",
+        );
+        if (added !== undefined) return added;
       }
-      const ids = [...ranked.values()]
-        .sort((a, b) => b.seedCount - a.seedCount || b.score - a.score)
-        .map(({ id }) => id);
+      const { ids, ranked, excluded } = await rankAutoplay(
+        this.autoplayServices(),
+        this.autoplayRanking(mode, video, seeds),
+      );
+      if (held) excluded.add(held.id);
       const added = await this.queueFirstPlayable(
         ids,
         ranked,
@@ -5801,18 +6115,7 @@ export class Coordinator {
   // autoplay track, and undefined when every candidate was unusable.
   private async queueFirstPlayable(
     ids: string[],
-    ranked: Map<
-      string,
-      {
-        id: string;
-        seedCount: number;
-        score: number;
-        discovery?: boolean;
-        listenerIds?: string[];
-        sources?: string[];
-        metadata?: TrackMetadata;
-      }
-    >,
+    ranked: Map<string, AutoplayCandidate>,
     excluded: Set<string | undefined>,
     context: string,
     seeds: string[],
@@ -5833,26 +6136,11 @@ export class Coordinator {
         // audio rather than fail.
         else if (!this.videoMode) await this.tracks.checkPlayable(metadata);
       } catch (error) {
-        // An outage or a timeout may well pass, so only a lasting failure
-        // keeps the song out for the rest of the session.
         const sourceId = metadata?.sourceId ?? id;
-        // Picks are only checked like this in music mode, so a duration
-        // refusal is music's limit.
-        if (isLastingFailure(error))
-          (isTooLong(error)
-            ? this.autoplayTooLong
-            : this.autoplayUnplayable
-          ).add(sourceId);
         // Nor is it checked again in this pass, such as in the popular songs
         // Play something falls back on.
         excluded.add(sourceId);
-        this.audit.record("autoplay.candidate_rejected", undefined, {
-          sessionId: this.id,
-          sourceId,
-          autoplayMode: mode,
-          discovery,
-          reason: safeAuditError(error),
-        });
+        this.refuseCandidate(sourceId, error, mode, discovery);
         if (!this.canAddAutoplay(context, generation)) return false;
         continue;
       }
@@ -5870,7 +6158,7 @@ export class Coordinator {
         // Candidates only come with a source, so a banned song under another
         // one is only caught here, once its title and artist are known. Read
         // now, not before the loop, so a skip while candidates resolved counts.
-        if (this.isBanned(metadata, this.autoplayBans())) return false;
+        if (bannedBy(metadata, this.autoplayBans())) return false;
         const entry: Entry = {
           ...metadata,
           id: crypto.randomUUID(),
@@ -5922,6 +6210,322 @@ export class Coordinator {
       if (!this.canAddAutoplay(context, generation)) return false;
     }
     return undefined;
+  }
+
+  // The last few songs people chose, which related autoplay follows on from.
+  private autoplaySeeds() {
+    return [this.current, ...[...this.history].reverse()]
+      .flatMap((track) => (track && !track.automatic ? [track.sourceId] : []))
+      .filter((id, index, all) => all.indexOf(id) === index)
+      .slice(0, 3);
+  }
+
+  private autoplayServices(): AutoplayServices {
+    return {
+      tracks: this.tracks,
+      recommendations: this.recommendations,
+      store: this.store,
+    };
+  }
+
+  // What autoplay ranks from now, or, given the pick queued after the current
+  // track, as it will be once that pick plays.
+  private autoplayRanking(
+    mode: AutoplayMode,
+    video: boolean,
+    seeds: string[],
+    after?: Entry,
+  ): AutoplayRanking {
+    const played =
+      after && this.current ? [...this.history, this.current] : this.history;
+    // The queued pick counts once it plays, as startNext() does then.
+    const counts = after?.automatic && !after.counted;
+    return {
+      mode,
+      video,
+      seeds,
+      current: after ?? this.current,
+      recent: played.slice(-autoplayRecentWindow),
+      queue: this.queue,
+      rejected: this.autoplayRejected,
+      rejectedArtists: this.autoplayRejectedArtists,
+      unplayable: this.autoplayUnplayable,
+      tooLong: this.autoplayTooLong,
+      sinceDiscovery: counts
+        ? after.discovery
+          ? 0
+          : this.autoplaySinceDiscovery + 1
+        : this.autoplaySinceDiscovery,
+      discoveryInterval: this.autoplayDiscoveryInterval,
+      credits: counts
+        ? [...this.autoplayCredits, after.listenerIds ?? []].slice(
+            -autoplayCreditWindow,
+          )
+        : this.autoplayCredits,
+      listeners: this.listenerIds(),
+      artistRun: this.artistRun(after ? [...played, after] : undefined),
+      roomId: this.roomId,
+      bans: this.autoplayBans(),
+    };
+  }
+
+  /**
+   * Holds a Play something pick made while the huddle was being joined, for
+   * a session that has just started.
+   */
+  holdOpening(opening: OpeningPick) {
+    if (this.standbyWork || this.standby) return opening.abort();
+    this.makeStandby(
+      { mode: "huddle", follows: "", listeners: opening.listeners },
+      async (signal) => {
+        signal.addEventListener("abort", () => opening.abort(), { once: true });
+        return opening.pick;
+      },
+      () => opening.hurry(),
+    );
+  }
+
+  // What a held pick would be for now: the song after the autoplay pick
+  // queued behind the current track, or, while nothing plays, what Play
+  // something would start. Video mode's picks are not held.
+  private standbyTarget(): StandbyTarget | undefined {
+    if (this.inactive() || this.videoMode || this.autoplayPending) return;
+    const listeners = this.listenerIds();
+    if (!this.current && !this.queue.length)
+      return this.recommendations
+        ? { mode: "huddle", follows: this.autoplayContext(), listeners }
+        : undefined;
+    const [after, ...rest] = this.queue;
+    if (
+      !this.current ||
+      rest.length ||
+      !after?.automatic ||
+      after.status !== "ready" ||
+      !this.autoplayOn() ||
+      this.loopMode !== "off"
+    )
+      return;
+    const mode = this.autoplayMode;
+    const seeds = this.autoplaySeeds();
+    if (mode === "huddle" ? !this.recommendations : !seeds.length) return;
+    return { mode, follows: after.sourceId, listeners, seeds, after };
+  }
+
+  // Starts on the pick autoplay or Play something will want next, unless
+  // one for that is already held or under way. One under way for something
+  // else finishes first, then this looks again.
+  private refreshStandby() {
+    // A pick for a song that will no longer play, such as an autoplay pick
+    // someone's song displaced, stops downloading. While autoplay picks, it
+    // may be waiting for this one.
+    const work = this.standbyWork;
+    if (
+      work &&
+      !this.autoplayPending &&
+      work.follows !== this.autoplayContext() &&
+      !this.queue.some((entry) => entry.sourceId === work.follows)
+    ) {
+      work.controller.abort();
+      this.standbyWork = undefined;
+      this.standbyAgain = false;
+      // Should that song come back, as when an add is undone, it is picked
+      // for again.
+      if (this.standbyTried === work.key) this.standbyTried = undefined;
+    }
+    const target = this.standbyTarget();
+    if (!target) return;
+    const key = standbyKey(target);
+    if (this.standbyWork) {
+      if (this.standbyWork.key !== key) this.standbyAgain = true;
+      return;
+    }
+    // One that found nothing isn't tried again until something changes.
+    if (this.standby?.key === key || this.standbyTried === key) return;
+    this.makeStandby(target, (signal, priority) =>
+      holdFirstPlayable(
+        this.autoplayServices(),
+        this.autoplayRanking(
+          target.mode,
+          false,
+          target.seeds ?? [],
+          target.after,
+        ),
+        signal,
+        {
+          popular: !target.after,
+          priority,
+          allowed: (metadata) => !bannedBy(metadata, this.autoplayBans()),
+          refused: (sourceId, error, candidate) =>
+            this.refuseCandidate(
+              sourceId,
+              error,
+              target.mode,
+              candidate.discovery,
+            ),
+        },
+      ),
+    );
+  }
+
+  private makeStandby(
+    target: StandbyTarget,
+    pick: (
+      signal: AbortSignal,
+      priority: () => number,
+    ) => Promise<AutoplayCandidate | undefined>,
+    hurry?: () => void,
+  ) {
+    const key = standbyKey(target);
+    let wanted = false;
+    const controller = new AbortController();
+    // What the pick was made knowing, so that what changes before it is
+    // taken can be told apart.
+    const rejectedArtists = new Set(this.autoplayRejectedArtists);
+    const discoveryInterval = this.autoplayDiscoveryInterval;
+    const startedAt = Date.now();
+    this.standbyTried = key;
+    const work: StandbyWork = {
+      key,
+      follows: target.follows,
+      mode: target.mode,
+      controller,
+      done: Promise.resolve(),
+      hurry: () => {
+        wanted = true;
+        if (hurry) hurry();
+        else this.tracks.prioritiesChanged();
+      },
+    };
+    this.standbyWork = work;
+    work.done = (async () => {
+      try {
+        const candidate = await pick(controller.signal, () =>
+          wanted ? 0 : warmingPriority,
+        );
+        if (controller.signal.aborted) return;
+        if (candidate) {
+          this.standby = {
+            key,
+            follows: target.follows,
+            mode: target.mode,
+            after: target.after,
+            candidate,
+            rejectedArtists,
+            discoveryInterval,
+          };
+          this.log.info(
+            {
+              event: "autoplay_standby_ready",
+              sourceId: candidate.id,
+              mode: target.mode,
+              ahead: Boolean(target.after),
+              cached: candidate.cached,
+              durationMs: Date.now() - startedAt,
+            },
+            "Autoplay pick held ready",
+          );
+        }
+      } catch (error) {
+        if (!controller.signal.aborted)
+          this.log.warn(
+            { event: "autoplay_standby_failed", err: error },
+            "Could not hold an autoplay pick ready",
+          );
+      } finally {
+        if (this.standbyWork === work) this.standbyWork = undefined;
+      }
+      if (this.standbyAgain && !controller.signal.aborted) {
+        this.standbyAgain = false;
+        this.refreshStandby();
+      }
+    })();
+  }
+
+  // The held pick, if it was made for this moment and still fits it. One
+  // still being made for it is waited for, unless one already made still
+  // fits, since starting over would take longer.
+  private async takeStandby(context: string, mode: AutoplayMode) {
+    let held = this.fittingStandby(context, mode);
+    const work = this.standbyWork;
+    const forThis = work && work.follows === context && work.mode === mode;
+    if (!held && forThis) {
+      work.hurry();
+      await work.done;
+      held = this.fittingStandby(context, mode);
+    }
+    this.standby = undefined;
+    // A pick being made again for the same moment, such as for someone who
+    // joined, is no longer needed.
+    if (held && forThis && this.standbyWork === work) {
+      work.controller.abort();
+      this.standbyWork = undefined;
+    }
+    return held;
+  }
+
+  private fittingStandby(context: string, mode: AutoplayMode) {
+    const held = this.standby;
+    if (!held || held.follows !== context || held.mode !== mode) return;
+    const { candidate } = held;
+    const listeners = new Set(this.listenerIds());
+    const artist = firstArtist(candidate.metadata?.artist ?? "");
+    // Someone it was for left, its artist was skipped since, a skipped
+    // discovery put the next one off, or someone kept the pick it was ranked
+    // after, which then doesn't count as autoplay's.
+    const outdated =
+      held.after?.automatic === false ||
+      (candidate.listenerIds ?? []).some((id) => !listeners.has(id)) ||
+      (this.autoplayRejectedArtists.includes(artist) &&
+        !held.rejectedArtists.has(artist)) ||
+      (candidate.discovery &&
+        this.autoplayDiscoveryInterval !== held.discoveryInterval);
+    if (!outdated) return candidate;
+    this.log.debug(
+      { event: "autoplay_standby_outdated", sourceId: candidate.id },
+      "Dropped an outdated held autoplay pick",
+    );
+    this.standby = undefined;
+  }
+
+  // What a listener lets the mix use changed, so a mix pick held for them
+  // is made again.
+  private mixPreferencesChanged(userId: string) {
+    if (!this.listenerIds().includes(userId)) return;
+    const mode = this.standbyWork?.mode ?? this.standby?.mode;
+    if (mode !== "huddle") return;
+    this.dropStandby();
+    this.refreshStandby();
+  }
+
+  private dropStandby() {
+    this.standbyWork?.controller.abort();
+    this.standbyWork = undefined;
+    this.standby = undefined;
+    this.standbyTried = undefined;
+    this.standbyAgain = false;
+  }
+
+  // A pick that failed its check. An outage or a timeout may well pass, so
+  // only a lasting failure keeps the song out for the rest of the session.
+  private refuseCandidate(
+    sourceId: string,
+    error: unknown,
+    mode: AutoplayMode,
+    discovery = false,
+  ) {
+    // Picks are only checked like this in music mode, so a duration refusal
+    // is music's limit.
+    if (isLastingFailure(error))
+      (isTooLong(error) ? this.autoplayTooLong : this.autoplayUnplayable).add(
+        sourceId,
+      );
+    this.audit.record("autoplay.candidate_rejected", undefined, {
+      sessionId: this.id,
+      sourceId,
+      autoplayMode: mode,
+      discovery,
+      reason: safeAuditError(error),
+    });
   }
 
   private canAddAutoplay(context: string, generation: number) {
@@ -7979,6 +8583,7 @@ export class Coordinator {
         endSession: this.can(userId, "end-session"),
         saveDefaults,
         autoJoin: this.managesChannel(userId),
+        block: this.canBlockChannel(userId),
       },
       session: this.sessionSettings(),
       user: this.scrobbling?.settings(userId, this.id) ?? defaultUserSettings,
@@ -8542,8 +9147,10 @@ export class Coordinator {
             session,
           );
         const sources = submittedHuddleMixSources(state.huddle_mix);
-        if (sources)
+        if (sources) {
           this.scrobbling.setHuddleMixSources(interaction.userId, sources);
+          this.mixPreferencesChanged(interaction.userId);
+        }
         const sessionEnabled = this.scrobbling.sessionEnabled(
           this.id,
           interaction.userId,
@@ -8777,6 +9384,58 @@ export class Coordinator {
         ? "Auto join is on. I’ll join every new huddle in this channel."
         : "Auto join is off. I’ll join huddles in this channel when invited.",
     );
+  }
+
+  // Turns HuddleFM off in the channel, which ends this session: no session
+  // starts there again until it is turned back on.
+  private async blockChannel(interaction: Interaction) {
+    if (!this.canBlockChannel(interaction.userId))
+      return this.notice(
+        interaction.userId,
+        "Only channel managers and workspace admins can turn HuddleFM off in this channel.",
+      );
+    if (parseMetadata(interaction.metadata).sessionId !== this.id)
+      return this.notice(
+        interaction.userId,
+        "Settings are stale; reopen them.",
+      );
+    this.store.setChannelBlock(this.roomId, interaction.userId);
+    this.audit.record("channel_block.enabled", interaction.userId, {
+      sessionId: this.id,
+      channelId: this.roomId,
+      source: "session_settings",
+    });
+    if (interaction.viewId)
+      await this.slack
+        .updateModal(
+          interaction.viewId,
+          interaction.viewHash,
+          settingsMessageView(
+            "HuddleFM is off in this channel, and the session has ended.",
+          ),
+        )
+        .catch((error) =>
+          this.log.warn(
+            { event: "blocked_settings_update_failed", err: error },
+            "Could not update Settings after turning HuddleFM off",
+          ),
+        );
+    await this.endForChannelBlock(interaction.userId);
+  }
+
+  /**
+   * Ends the session as HuddleFM was turned off in its channel, by someone
+   * allowed to, from here or elsewhere. Nothing is left to restore.
+   */
+  channelBlocked(userId: string) {
+    return this.enqueue(() => this.endForChannelBlock(userId));
+  }
+
+  private async endForChannelBlock(userId: string) {
+    await this.end(userId, "HuddleFM was turned off in this channel", {
+      authorized: true,
+      restorable: false,
+    });
   }
 
   // Saving or clearing the channel's defaults checks again what Settings
@@ -9338,6 +9997,7 @@ export class Coordinator {
   // made meanwhile collapse into the newest.
   private render() {
     this.plugins.changed();
+    this.refreshStandby();
     if (!this.uiTs || this.inactive()) return;
     this.revision++;
     this.store.setUi(this.id, this.uiTs, this.revision);
@@ -10348,6 +11008,8 @@ export class Coordinator {
 
   private refreshIdle() {
     if (this.inactive()) return;
+    // Who is listening shapes the mix, so a held pick may need making again.
+    this.refreshStandby();
     const alone = () =>
       ![...this.participants].some((id) => id !== this.botUserId);
     if (alone() && !this.aloneTimer) {
@@ -10442,6 +11104,7 @@ export class Coordinator {
       this.jellyfinUi?.stopped(this.current.id, this.playbackSeconds);
     this.jellyfinUi?.close();
     this.cancelAutoplay();
+    this.dropStandby();
     for (const controller of this.preparations.values()) controller.abort();
     this.preparations.clear();
     this.cancelReprepares();
@@ -10465,10 +11128,14 @@ export class Coordinator {
       // Why the media connection ended, when that ended the session, and why
       // it did not rejoin the huddle.
       media?: MediaClose & { autoRejoin: string };
+      // Ended by someone whose right to was checked elsewhere.
+      authorized?: boolean;
+      // Whether the recap offers to restore the session.
+      restorable?: boolean;
     } = {},
   ): Promise<boolean> {
     if (this.state === "ended") return false;
-    if (userId && !this.can(userId, "end-session")) {
+    if (userId && !options.authorized && !this.can(userId, "end-session")) {
       this.audit.record("action.denied", userId, {
         sessionId: this.id,
         capability: "end-session",
@@ -10549,7 +11216,7 @@ export class Coordinator {
         const text = this.communism
           ? `Our session ended: ${reason === "ended by host" ? "ended by the people" : reason}`
           : `Session ended: ${reason}`;
-        const blocks = this.recapBlocks(text);
+        const blocks = this.recapBlocks(text, options.restorable ?? true);
         const timestamp = await this.post(
           this.room.uiChannelId,
           this.room.uiThreadTs,
@@ -10587,10 +11254,11 @@ export class Coordinator {
     return messageTs;
   }
 
-  private recapBlocks(text: string) {
+  private recapBlocks(text: string, restorable: boolean) {
     const songs = [...this.history, ...(this.current ? [this.current] : [])];
     const blocks: unknown[] = [section(text)];
-    if (!songs.length) return [...blocks, this.restoreBlock()];
+    const restore = restorable ? [this.restoreBlock()] : [];
+    if (!songs.length) return [...blocks, ...restore];
     const autoplay = songs.filter((song) => song.automatic).length;
     const artists = Map.groupBy(songs, (song) => firstArtist(song.artist));
     const [topArtist, topSongs] = [...artists].sort(
@@ -10643,7 +11311,7 @@ export class Coordinator {
         ),
       ],
     });
-    blocks.push(this.restoreBlock());
+    blocks.push(...restore);
     return blocks;
   }
 

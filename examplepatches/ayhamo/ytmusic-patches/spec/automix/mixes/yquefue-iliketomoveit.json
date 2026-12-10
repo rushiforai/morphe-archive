@@ -228,6 +228,14 @@
           }
         },
         "bars": 16,
+        "window": {
+          "out": {
+            "sec": 132.2
+          },
+          "in": {
+            "sec": 0.5
+          }
+        },
         "beatMatch": "sync",
         "gridBpm": 133
       }

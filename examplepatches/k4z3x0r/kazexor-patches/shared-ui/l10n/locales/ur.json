@@ -190,5 +190,17 @@
   "support_safe_recovery": "محفوظ بحالی موڈ",
   "support_safe_recovery_desc": "اختیاری پیچز روکیں اور محفوظ ڈیفالٹس بحال کریں",
   "support_troubleshooting": "مسائل حل کرنے کا رہنما",
-  "support_troubleshooting_desc": "آغاز، کلون، تھیمز اور بغیر روٹ جانچ کی فہرست"
+  "support_troubleshooting_desc": "آغاز، کلون، تھیمز اور بغیر روٹ جانچ کی فہرست",
+  "banner_style_title": "پیچ بینر پریزنٹیشن",
+  "banner_style_glass": "ارورہ گلاس",
+  "banner_style_compact": "کومپیکٹ گولی۔",
+  "banner_style_minimal": "کم سے کم لائن",
+  "banner_glow_title": "پیچ بینر ارورہ گلو",
+  "banner_glow_desc": "پیچ سیٹنگز ہیرو بینر کے پیچھے نرم اینیمیٹڈ ایمبیئنٹ چمک",
+  "lang_quick_switch": "بنیادی زبانیں (1-تھپتھپائیں)",
+  "lang_browse_all": "تمام زبانیں براؤز کریں۔",
+  "lang_browse_all_desc": "%1$d الگ زبانیں • %2$d علاقائی متغیرات • 100% آف لائن",
+  "lang_collapse_all": "مکمل زبان کی فہرست چھپائیں۔",
+  "lang_recommended": "تجویز کردہ",
+  "lang_offline_badge": "100% آف لائن"
 }

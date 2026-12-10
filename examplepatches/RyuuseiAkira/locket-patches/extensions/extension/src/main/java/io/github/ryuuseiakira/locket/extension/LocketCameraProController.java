@@ -168,7 +168,7 @@ public final class LocketCameraProController {
         }
 
         int torchPct = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_TORCH_STRENGTH_PCT);
-        if (torchPct >= 10 && torchPct < 100) {
+        if (shouldApplyTorchStrengthPct(torchPct)) {
             try {
                 Method getTorchMode = controller.getClass().getMethod("getTorchMode");
                 Object mode = getTorchMode.invoke(controller);
@@ -179,6 +179,10 @@ public final class LocketCameraProController {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    static boolean shouldApplyTorchStrengthPct(int torchPct) {
+        return torchPct >= 10 && torchPct <= 100;
     }
 
     private static Object buildOpticalConfigObject(

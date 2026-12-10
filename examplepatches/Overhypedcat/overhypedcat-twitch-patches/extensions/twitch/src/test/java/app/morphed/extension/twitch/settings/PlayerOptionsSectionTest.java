@@ -56,4 +56,26 @@ public class PlayerOptionsSectionTest {
         assertEquals("a title not where it should be", 42, PlayerOptionsSection.sideOf(true, 100, 136, 0, 42));
         assertEquals("a title right at the list's edge", 0, PlayerOptionsSection.sideOf(true, 136, 136, 0, 42));
     }
+
+    @Test
+    public void theEarCondomSliderGoesInWholeDbFromMinus60To0() {
+        assertEquals(40, PlayerOptionsSection.EarCondomLimit.progressOf(-20));
+        assertEquals(-20, PlayerOptionsSection.EarCondomLimit.dbOf(40));
+        assertEquals(0, PlayerOptionsSection.EarCondomLimit.progressOf(-90)); // (a stored value out of range)
+        assertEquals(0, PlayerOptionsSection.EarCondomLimit.dbOf(99));
+        assertEquals("\u221220 dB", PlayerOptionsSection.EarCondomLimit.words(-20));
+        assertEquals("0 dB", PlayerOptionsSection.EarCondomLimit.words(0));
+    }
+
+    @Test
+    public void theLimitsLabelIsAsWideAsItsWidestValue() {
+        android.graphics.Paint byLength = new android.graphics.Paint() {
+            @Override
+            public float measureText(String text) {
+                return text.length() + (text.contains("4") ? 0.5f : 0); // (a "4" wider than other digits)
+            }
+        };
+        // "−40 dB": six characters, one of them a wide 4
+        assertEquals(6.5f, PlayerOptionsSection.EarCondomLimit.widest(byLength), 0);
+    }
 }

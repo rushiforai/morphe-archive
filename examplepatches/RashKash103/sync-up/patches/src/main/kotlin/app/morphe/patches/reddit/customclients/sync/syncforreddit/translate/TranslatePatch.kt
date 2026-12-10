@@ -1,5 +1,6 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.translate
 
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.privateSettingsPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -9,6 +10,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.returnEarly
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -287,6 +289,7 @@ val translatePatch = bytecodePatch(
 
     dependsOn(
         sharedExtensionPatch,
+        privateSettingsPatch,
         translationSettingsPatch,
         notesInTheHeaderPatch,
         fadeDisabledRowsPatch,
@@ -295,6 +298,10 @@ val translatePatch = bytecodePatch(
     compatibleWith(*SyncForRedditCompatible)
 
     execute {
+        // So that what is said about a restore names translation only where it is in the build.
+        Fingerprint(definingClass = SETTINGS_CLASS_DESCRIPTOR, name = "isPatchIncluded")
+            .method.returnEarly(true)
+
         // Every one of these is called from the app's own classes, in packages of their own. A
         // class that is not public is refused at the moment it is first called, which is on a
         // device and long after this. Refused here instead.

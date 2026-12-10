@@ -99,10 +99,7 @@ final class Analyzer {
             return;
         }
         if ("tooLong".equals(s)) return;
-        if ("failed".equals(s)) {
-            Long at = failedAt.get(id);
-            if (at != null && SystemClock.elapsedRealtime() - at < RETRY_FAILED_MS) return;
-        }
+        if (retryHeld(id, SystemClock.elapsedRealtime())) return;
         if ("analyzing".equals(s)) return;
         if (queue.contains(id)) {
             if (!urgent) return;
@@ -117,6 +114,52 @@ final class Analyzer {
             worker.start();
         }
         Analyzer.class.notifyAll();
+    }
+
+    /** A failed song isn't asked for again yet: its own (the mix's) analysis failed less than RETRY_FAILED_MS before [now]. */
+    static synchronized boolean retryHeld(String id, long now) {
+        if (!"failed".equals(status.get(id))) return false;
+        Long at = failedAt.get(id);
+        return at != null && now - at < RETRY_FAILED_MS;
+    }
+
+    /**
+     * A song's analysis failed for [why]. [mix]: the mix's own, not asked for again for RETRY_FAILED_MS;
+     * else Analyse the queue's (it counts its own failures): the mix may ask for the song at once.
+     */
+    static synchronized void failed(String id, String why, boolean mix) {
+        status.put(id, "failed");
+        failedWhy.put(id, why);
+        if (mix) failedAt.put(id, SystemClock.elapsedRealtime());
+        else failedAt.remove(id);
+    }
+
+    /** Songs over MAX_SONG_SEC, marked so across restarts: an empty file each beside the analyses, named with the limit (a new limit: none marked). */
+    static File tooLongMark(File analysisDir, String id) {
+        return new File(analysisDir, id + ".toolong" + (int) MAX_SONG_SEC);
+    }
+
+    static void markTooLong(File analysisDir, String id) {
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            analysisDir.mkdirs();
+            //noinspection ResultOfMethodCallIgnored
+            tooLongMark(analysisDir, id).createNewFile();
+        } catch (Throwable t) {
+            Log.w(TAG, "too long mark of " + id + " not saved: " + t.getClass().getSimpleName());
+        }
+    }
+
+    static boolean markedTooLong(File analysisDir, String id) {
+        return id != null && !id.isEmpty() && tooLongMark(analysisDir, id).isFile();
+    }
+
+    /** The song is over MAX_SONG_SEC: found so since the app started, or marked so before (then kept in memory too). */
+    static synchronized boolean tooLong(Context c, String id) {
+        if ("tooLong".equals(status.get(id))) return true;
+        if (!markedTooLong(analysisDir(c), id)) return false;
+        if (!"analyzing".equals(status.get(id)) && !"pending".equals(status.get(id))) status.put(id, "tooLong");
+        return true;
     }
 
     /**
@@ -197,7 +240,8 @@ final class Analyzer {
     private static void stage(String id, String name, float done) {
         synchronized (Analyzer.class) {
             stages.put(id, new Object[]{name, done});
-            if (queue.isEmpty()) return;
+            // (a song of "Analyse the queue" is never given up: analyse-queue.md rule 5)
+            if (queue.isEmpty() || id.equals(batchId)) return;
         }
         if (!id.equals(Automix.currentId()) && !id.equals(Automix.nextIdNow())) throw new Superseded();
     }
@@ -218,7 +262,8 @@ final class Analyzer {
             @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) Json.parse(new String(b, StandardCharsets.UTF_8));
             Analysis a = Analysis.fromJson(m);
             // ours, or ours with Apple's analysis in it (apple-analysis.md rule 6)
-            return Analysis.VERSION.equals(a.analysisVersion) || AppleAnalysis.VERSION.equals(a.analysisVersion) ? a : null;
+            // (an ayham.4 one with both beat windows too: analysis-cases.md "A beat window kept" rule 3)
+            return Analysis.VERSION.equals(a.analysisVersion) || AppleAnalysis.VERSION.equals(a.analysisVersion) || Analysis.keptOld(a) || AppleAnalysis.keptApple2(a) ? a : null;
         } catch (Throwable t) {
             Log.w(TAG, "saved analysis of " + id + " unreadable", t);
             return null;
@@ -270,15 +315,24 @@ final class Analyzer {
     private static void work() {
         while (true) {
             String id;
+            Batch batch;
             synchronized (Analyzer.class) {
-                while (queue.isEmpty()) {
+                while (queue.isEmpty() && batches.isEmpty()) {
                     try {
                         Analyzer.class.wait();
                     } catch (InterruptedException e) {
                         return;
                     }
                 }
-                id = queue.pollFirst();
+                // analyse-queue.md rule 5: the mix's own analyses first, the queue's songs behind them
+                batch = queue.isEmpty() ? batches.pollFirst() : null;
+                id = batch != null ? batch.id : queue.pollFirst();
+            }
+            if (batch != null) {
+                runBatch(batch);
+                continue;
+            }
+            synchronized (Analyzer.class) {
                 // switched off since it was asked for: dropped (asked again when it plays with Automix on)
                 if (!Automix.enabled()) {
                     status.remove(id);
@@ -289,6 +343,15 @@ final class Analyzer {
             }
             long t0 = SystemClock.elapsedRealtime();
             try {
+                // marked too long before (a run before the app restarted): not downloaded again
+                if (markedTooLong(analysisDir(ctx), id)) {
+                    synchronized (Analyzer.class) {
+                        status.put(id, "tooLong");
+                        failedWhy.remove(id);
+                    }
+                    Log.i(TAG, "analysis of " + id + " skipped: marked too long before");
+                    continue;
+                }
                 Analysis a = get(ctx, id);
                 if (a != null && pcmReady(id)) {
                     synchronized (Analyzer.class) {
@@ -300,9 +363,7 @@ final class Analyzer {
                 Analysis fresh = analyze(ctx, id, a);
                 synchronized (Analyzer.class) {
                     if (fresh == null) {
-                        status.put(id, "failed");
-                        failedWhy.put(id, "no analysis came back");
-                        failedAt.put(id, SystemClock.elapsedRealtime());
+                        failed(id, "no analysis came back", true);
                     } else {
                         failedWhy.remove(id);
                         results.put(id, fresh);
@@ -320,18 +381,161 @@ final class Analyzer {
                 Log.i(TAG, "analysis of " + id + " dropped after " + (SystemClock.elapsedRealtime() - t0) + " ms: no longer playing or next");
             } catch (TooLong t) {
                 Log.i(TAG, "analysis of " + id + " skipped: " + t.getMessage());
+                markTooLong(analysisDir(ctx), id);
                 synchronized (Analyzer.class) {
                     status.put(id, "tooLong");
                     failedWhy.remove(id);
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "analysis of " + id + " failed", t);
-                synchronized (Analyzer.class) {
-                    status.put(id, "failed");
-                    failedWhy.put(id, reasonOf(t));
-                    failedAt.put(id, SystemClock.elapsedRealtime());
-                }
+                failed(id, reasonOf(t), true);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // "Analyse the queue" (analyse-queue.md rules 3 and 5, AnalyseQueue)
+
+    /** A song of "Analyse the queue": its download (in the action's own slot, or the mix's own copy), analysed behind the mix's own songs. */
+    static final class Batch {
+        final String id;
+        final File file;
+        final boolean slot;
+        final String[] names;
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        /** "done", "tooLong", "stopped" or "failed", once [done] is down. */
+        volatile String outcome = "failed";
+
+        Batch(String id, File file, boolean slot, String[] names) {
+            this.id = id;
+            this.file = file;
+            this.slot = slot;
+            this.names = names;
+        }
+    }
+
+    private static final Deque<Batch> batches = new ArrayDeque<>();
+    /** The song of "Analyse the queue" being analysed now, or null. */
+    private static volatile String batchId;
+    /** Its download, kept in the slot until its decode has the bytes. */
+    private static volatile File batchFile;
+
+    /** Rule 3: the action's own download slot (one song), apart from the mix's copies (StreamDeck) and decoded songs. */
+    static File slotDir(Context c) {
+        return new File(c.getCacheDir(), "automix/queue");
+    }
+
+    static boolean inSlot(Context c, File f) {
+        return f != null && slotDir(c).equals(f.getParentFile());
+    }
+
+    /** Rule 3: the slot emptied, but for the downloads still in the analyser's line. */
+    static synchronized void emptySlot(Context c) {
+        File[] files = slotDir(c).listFiles();
+        if (files == null) return;
+        java.util.Set<File> busy = new java.util.HashSet<>();
+        for (Batch b : batches) busy.add(b.file);
+        if (batchFile != null) busy.add(batchFile);
+        for (File f : files) if (!busy.contains(f)) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+    }
+
+    /** Rule 5: [id] (downloaded to [file]) joins the end of the analyser's line; [slot]: the file is the action's to delete. */
+    static synchronized Batch requestBatch(Context c, String id, File file, boolean slot, String[] names) {
+        ctx = c.getApplicationContext();
+        Batch b = new Batch(id, file, slot, names);
+        batches.addLast(b);
+        if (worker == null) {
+            worker = new Thread(Analyzer::work, "Automix-analysis");
+            worker.setPriority(Thread.MIN_PRIORITY + 1);
+            worker.start();
+        }
+        Analyzer.class.notifyAll();
+        return b;
+    }
+
+    /**
+     * One song of "Analyse the queue": decoded from its download (the slot emptied once the decode has
+     * the bytes), analysed and saved. Its decoded opening and end are kept only when it is the song
+     * playing or next; they would push out the mix's own.
+     */
+    private static void runBatch(Batch b) {
+        String id = b.id;
+        long t0 = SystemClock.elapsedRealtime();
+        // (its decoded parts beside the slot, not in it: the next download empties the slot)
+        File dir = new File(ctx.getCacheDir(), "automix/queue-pcm");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        File headTmp = new File(dir, id + ".head.part"), tailTmp = new File(dir, id + ".tail.part");
+        try {
+            if (!Automix.enabled()) {
+                b.outcome = "stopped";
+                return;
+            }
+            synchronized (Analyzer.class) {
+                String s = status.get(id);
+                // analysed meanwhile (it played), or being analysed for the mix
+                Analysis had = "analyzing".equals(s) ? null : saved(ctx, id);
+                if (had != null && !had.stub) {
+                    b.outcome = "done";
+                    return;
+                }
+                if ("tooLong".equals(s)) {
+                    b.outcome = "tooLong";
+                    return;
+                }
+                status.put(id, "analyzing");
+                stages.remove(id);
+                batchId = id;
+                batchFile = b.file;
+            }
+            Models.loadNative();
+            java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = Automix.appleAnalysis() ? appleLookup(id, b.names) : null;
+            stage(id, "decoding", 0.02f);
+            Decoded d;
+            try {
+                d = decode(b.file, headTmp, tailTmp);
+            } finally {
+                batchFile = null;
+                if (b.slot) //noinspection ResultOfMethodCallIgnored
+                    b.file.delete();
+            }
+            long tDec = SystemClock.elapsedRealtime() - t0;
+            Analysis a = analyzeDecoded(ctx, id, d, Pcm.open(headTmp), Pcm.open(tailTmp), 0, tDec, appleSong(id, apple, t0));
+            save(ctx, a);
+            // the song playing or next: its decoded opening and end put where the decks look
+            boolean decks = id.equals(Automix.currentId()) || id.equals(Automix.nextIdNow());
+            if (decks && headTmp.renameTo(headFile(ctx, id)) && tailTmp.renameTo(tailFile(ctx, id))) trimPcm(ctx, id);
+            synchronized (Analyzer.class) {
+                failedWhy.remove(id);
+                status.put(id, "ready");
+            }
+            b.outcome = "done";
+            Log.i(TAG, "Analyse the queue: " + id + " analysed in " + (SystemClock.elapsedRealtime() - t0) + " ms");
+        } catch (TooLong t) {
+            Log.i(TAG, "Analyse the queue: " + id + " skipped: " + t.getMessage());
+            // kept across restarts: the next run (or the mix) doesn't download it again
+            markTooLong(analysisDir(ctx), id);
+            synchronized (Analyzer.class) {
+                status.put(id, "tooLong");
+                failedWhy.remove(id);
+            }
+            b.outcome = "tooLong";
+        } catch (Throwable t) {
+            Log.w(TAG, "Analyse the queue: analysis of " + id + " failed", t);
+            // (not held back from the mix: if the song comes up, the mix asks for it at once)
+            failed(id, reasonOf(t), false);
+            b.outcome = "failed";
+        } finally {
+            batchId = null;
+            batchFile = null;
+            if (b.slot) //noinspection ResultOfMethodCallIgnored
+                b.file.delete();
+            //noinspection ResultOfMethodCallIgnored
+            headTmp.delete();
+            //noinspection ResultOfMethodCallIgnored
+            tailTmp.delete();
+            b.done.countDown();
         }
     }
 
@@ -795,7 +999,13 @@ final class Analyzer {
      * with the decoded length (AppleAnalysis.apply).
      */
     private static java.util.concurrent.FutureTask<AppleAnalysis.Answer> appleLookup(String id) {
+        return appleLookup(id, null);
+    }
+
+    /** [listed]: the title and artist the queue or playlist page gave (a song of "Analyse the queue" may be in neither of Automix's). */
+    private static java.util.concurrent.FutureTask<AppleAnalysis.Answer> appleLookup(String id, String[] listed) {
         String[] names = Automix.names(id);
+        if ((names == null || names[0] == null) && listed != null) names = listed;
         String title = names == null ? null : names[0], artist = names == null ? null : names[1];
         long ms = id.equals(Automix.currentId()) ? Automix.durationMs() : 0;
         Double dur = ms > 0 ? ms / 1000.0 : null;
@@ -974,6 +1184,12 @@ final class Analyzer {
             if (dur > BEAT_WINDOW_SEC) {
                 double from = dur - BEAT_WINDOW_SEC;
                 m.tailBeats = Models.beats(c, monoSpan(d, from, dur), d.monoRate, from);
+                // no beats in the last 59 s (a beatless outro): the 59 s before them, so the end grid
+                // comes from the last music with a beat (analysis-cases.md "A beat window kept" rule 2)
+                if (m.tailBeats == null && from >= BEAT_WINDOW_SEC) {
+                    double before = from - BEAT_WINDOW_SEC;
+                    m.tailBeats = Models.beats(c, monoSpan(d, before, from), d.monoRate, before);
+                }
             } else {
                 m.tailBeats = m.headBeats;
             }

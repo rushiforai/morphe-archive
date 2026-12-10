@@ -5,7 +5,8 @@ package io.github.ryuuseiakira.locket.patches.shared.hermes
 
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL_HEADER_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL3_OUTGOING_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL4_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL4
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE
@@ -13,6 +14,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEFINE_OWN_BY_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JSTRICT_EQUAL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JSTRICT_EQUAL_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_FALSE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_NULL
@@ -53,9 +55,6 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion
  */
 internal object ChatGhostRewriter {
 
-    private const val CALL3_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 3
-    private const val CALL4_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 4
-    private const val OP_JSTRICT_EQUAL: Byte = 0xbc.toByte()
     private const val OP_DEL_BY_VAL: Byte = 0x4b
     private const val MAX_MOMENT_SETTER_ENTRIES: Int = 64
 
@@ -178,7 +177,7 @@ internal object ChatGhostRewriter {
      * `MODE_MOMENT_VIEWED`) with `{ id: moment.canonical_uid }` to mark it as viewed.
      *
      * When `reactUnseenConfigKey` is ON (default) or `ghostMomentsConfigKey` is OFF, both hooks are
-     * no-ops so reacting keeps the moment unviewed. Leaves `fn#50216` (`FixHistoryReactionsPatch`),
+     * no-ops so reacting keeps the moment unviewed. Leaves `fn#50216` (`HistoryFeedAndReactionsPatch`),
      * Poll votes (`fn#51738`), and own-moment `markReactionAsViewed` (`fn#51717`) completely untouched.
      */
     fun applyGhostReactWithoutViewing(
@@ -688,14 +687,10 @@ internal object ChatGhostRewriter {
 
         asm.bind(lblJumpLocal)
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, undefinedReg)
-        val jmpLocalOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(localOnlyPc - jmpLocalOff)
+        asm.jmpAbsolute(localOnlyPc)
 
         asm.bind(lblRunRpc)
-        val jmpOrigOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(origRpcPc - jmpOrigOff)
+        asm.jmpAbsolute(origRpcPc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -790,9 +785,7 @@ internal object ChatGhostRewriter {
         asm.putNewOwnById(rEntry, actionsReg, actionsId)
         asm.putNewOwnById(rEntry, tsReg, timestampId)
         asm.putByVal(rTmp1, groupIdReg, rEntry)
-        val jmpBackOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - jmpBackOff)
+        asm.jmpAbsolute(resumePc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stubOff + 1, (trampPc - stubOff).toLong() and 0xffffffffL)
@@ -1092,13 +1085,9 @@ internal object ChatGhostRewriter {
             onFalse = lblRunMemo,
         )
         asm.bind(lblSkipMemo)
-        val jmpBlockOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(blockFinalAbs - jmpBlockOff)
+        asm.jmpAbsolute(blockFinalAbs)
         asm.bind(lblRunMemo)
-        val jmpMemoResumeOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(memoResumeAbs - jmpMemoResumeOff)
+        asm.jmpAbsolute(memoResumeAbs)
 
         // Trampoline 2 (before Call3 jsx(ConversationBaseHeader, propsReg)): attach uid & data when active
         val tramp2Pc = asm.pc
@@ -1127,9 +1116,7 @@ internal object ChatGhostRewriter {
         asm.putNewOwnById(propsReg, rS2, dataId)
 
         asm.bind(lblResumeCall)
-        val jmpCallResumeOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(callResumeAbs - jmpCallResumeOff)
+        asm.jmpAbsolute(callResumeAbs)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, absMemoStub + 1, (tramp1Pc - absMemoStub).toLong() and 0xffffffffL)
@@ -1301,13 +1288,9 @@ internal object ChatGhostRewriter {
         asm.bind(lblCheckUid1)
         asm.getById(rA, rProps, uidId)
         asm.jmpFalse(rA, lblRunMemo)
-        val jmpBlockOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(blockFinalAbs - jmpBlockOff)
+        asm.jmpAbsolute(blockFinalAbs)
         asm.bind(lblRunMemo)
-        val jmpMemoResumeOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(memoResumeAbs - jmpMemoResumeOff)
+        asm.jmpAbsolute(memoResumeAbs)
 
         // Trampoline 2 (before PutNewOwnById 'headerRight'): compute unread & bind descriptor onto headerRightFn!
         val tramp2Pc = asm.pc
@@ -1394,9 +1377,7 @@ internal object ChatGhostRewriter {
         asm.call3(hrValReg, rD, rC, rF, rE)
 
         asm.bind(lblResumeHr)
-        val jmpHrResumeOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(hrResumeAbs - jmpHrResumeOff)
+        asm.jmpAbsolute(hrResumeAbs)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, absMemoStub + 1, (tramp1Pc - absMemoStub).toLong() and 0xffffffffL)
@@ -1619,9 +1600,7 @@ internal object ChatGhostRewriter {
         asm.call2(rA, rA, rB, rC) // rA = [ackedTs, setAckedTs]
         asm.loadConstInt(rC, 1)
         asm.getByVal(rSetAck, rA, rC)
-        val jmpHookBackOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(hookResumePc - jmpHookBackOff)
+        asm.jmpAbsolute(hookResumePc)
 
         // Trampoline 2 (memoCheckPc): if read_receipts && rMember -> jump to blockFinalPc
         val tramp2Pc = asm.pc
@@ -1640,13 +1619,9 @@ internal object ChatGhostRewriter {
         )
         asm.bind(lblMemoCheckMember)
         asm.jmpFalse(rMember, lblMemoResume)
-        val jmpBlockOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(blockFinalPc - jmpBlockOff)
+        asm.jmpAbsolute(blockFinalPc)
         asm.bind(lblMemoResume)
-        val jmpMemoBackOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(memoResumePc - jmpMemoBackOff)
+        asm.jmpAbsolute(memoResumePc)
 
         // Trampoline 3 (before Call3 jsx(Header, headerPropsReg)): compute Group unread state & attach headerRight
         val tramp3Pc = asm.pc
@@ -1792,9 +1767,7 @@ internal object ChatGhostRewriter {
         asm.putNewOwnById(headerPropsReg, rC, headerRightId)
 
         asm.bind(lblResumeCall)
-        val jmpCallBackOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(callResumePc - jmpCallBackOff)
+        asm.jmpAbsolute(callResumePc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, hookStubPc + 1, (tramp1Pc - hookStubPc).toLong() and 0xffffffffL)
@@ -1967,9 +1940,7 @@ internal object ChatGhostRewriter {
         asm.putByVal(s0, s1, dispatchReg)
         asm.loadConstString(s1, viewedUidsId)
         asm.putByVal(s0, s1, viewedReg)
-        val jmpBackOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - jmpBackOff)
+        asm.jmpAbsolute(resumePc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stubOff + 1, (trampPc - stubOff).toLong() and 0xffffffffL)
@@ -2116,7 +2087,7 @@ internal object ChatGhostRewriter {
      *
      * Preserves `orig.frameSize` (`59`, required because `HistoryCell` contains `CallBuiltin`) by
      * reusing a provably dead low register at `CreateClosure(metaFnIdx)`, and composes cleanly in
-     * both `FWD` and `REV` orders with `Wave5Stage2Rewriter.patchHistoryCellVideoFocus`.
+     * both `FWD` and `REV` orders with `VideoPlaybackRewriter.patchHistoryCellVideoFocus`.
      */
     private fun patchHistoryCellMetadataDeps(
         doc: HbcDocument,
@@ -2770,9 +2741,7 @@ internal object ChatGhostRewriter {
         asm.call3(s6, s5, s4, s3, s2)
 
         asm.bind(lblBack)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stubOff + 1, (trampPc - stubOff).toLong() and 0xffffffffL)
@@ -2957,9 +2926,7 @@ internal object ChatGhostRewriter {
         asm.call3(7, 6, 5, 4, 3)
 
         asm.bind(lblBack)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stubOff + 1, (trampPc - stubOff).toLong() and 0xffffffffL)

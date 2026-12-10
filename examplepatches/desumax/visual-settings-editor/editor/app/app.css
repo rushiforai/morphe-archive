@@ -1,24 +1,24 @@
 /* In-app mode: the editor is the whole screen, no device frame or desktop panels. */
 html.inapp, html.inapp body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--app-bg, transparent); } /* until the page knows its colour: the WebView's own, which the app sets to YouTube's (a dark #0f0f0f here flashed on a light YouTube) */
 html.inapp #devwrap { width: 100% !important; height: 100% !important; transform: none !important; }
-html.inapp #phone { width: 100% !important; height: 100% !important; transform: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
+html.inapp #phone { width: 100% !important; height: 100% !important; transform: none !important; border-radius: 0; box-shadow: none; border: 0; }
 html.inapp #inspector, html.inapp #devBtns, html.inapp .devonly { display: none !important; }
-html.inapp #phone > .status { display: none !important; }
-html.inapp .bench { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: 100% !important; }
+html.inapp #phone > .status { display: none; }
+html.inapp .bench { padding: 0; margin: 0; min-height: 0; height: 100%; }
 /* In the app the screen menu is a page of its own: it fills the space under the top bar. On a
    screen the top bar shows only the screen's icon: no title, no arrow, and it can't be tapped
    (a screen is left with Back). */
 html.inapp .secpill { pointer-events: none; width: 40px; max-width: none; padding: 0; justify-content: center; } /* the icon alone: a round button like the back arrow, icon in its middle (it sat 2px off with the arrow's padding gone) */
-html.inapp .secpill .chev, html.inapp .secpill .lbl { display: none !important; }
+html.inapp .secpill .chev, html.inapp .secpill .lbl { display: none; }
 html.inapp .secpill, html.inapp .secpill:hover, html.inapp .secpill:active { background: transparent !important; box-shadow: none !important; transform: none !important; } /* the screen's icon only says where you are: no round pill, so it does not look pressable */
 html.inapp .menutitle { display: none; flex: 1; min-width: 0; padding-left: 0; font-size: calc(18px * var(--tx, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.inapp.menupage .appbar:not(.barmorph) > .menutitle { display: block; }
-html.inapp.menupage .appbar:not(.barmorph) > :is(.secpill, #btnReset, .seg) { display: none !important; }
+html.inapp.menupage .appbar:not(.barmorph) > :is(.secpill, #btnReset, .seg) { display: none; }
 html.inapp.menupage #pickScrim { display: none; }
 html.inapp.menupage .editor { visibility: hidden; }
 html.inapp #picker { left: 0; right: 0; top: var(--abh, 56px); bottom: 0; max-height: none; border-radius: 0; box-shadow: none; background: var(--m-bg); padding: 8px 12px 12px; transform: none; display: flex; flex-direction: column; overscroll-behavior: contain; }
 html.inapp #picker.open { transform: none; }
-html.inapp #pickGrid { flex: 1 0 auto; display: flex !important; flex-direction: column; gap: 8px; }
+html.inapp #pickGrid { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
 html.inapp #pickGrid .pg.pvis { gap: 8px; grid-template-columns: 1fr 1fr; }
 html.inapp #pickGrid .pg.pgroups { flex: 1 0 auto; grid-auto-rows: minmax(132px, 1fr); }
 html.inapp #pickGrid .pg.pvis .pick { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 16px; background: var(--m-c-high, #212121); min-height: 112px; }
@@ -71,7 +71,7 @@ html.inapp.cardgrow #picker .pick { opacity: 1; transform: none; transition: non
 html.inapp.cardgrow.grown #picker { visibility: hidden; }
 /* the list below the first screen is drawn once the growth ends (cardGrow growLater): the growth only shows the screen's top */
 html.inapp.cardgrow .growlater { visibility: hidden; }
-#list .growwait { display: none !important; } /* the parts of a new screen below its first page, until its card's growth ends (list.js growHold) */
+#list .growwait { display: none; } /* the parts of a new screen below its first page, until its card's growth ends (list.js growHold) */
 /* below Full glass the glass lenses of the moving screen and the top bar rest while a card grows (cardGrow growLevel):
    a lens bends what is under it again at every frame of a moving screen; the parts keep their tint and come back
    bent as it lands */

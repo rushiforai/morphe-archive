@@ -2,10 +2,10 @@ package app.jofslash.patches.listonic.ads
 
 import app.jofslash.patches.listonic.shared.Constants.AD_COMPANION
 import app.jofslash.patches.listonic.shared.Constants.COMPATIBILITY_LISTONIC
-import app.jofslash.patches.listonic.shared.methodOf
-import app.jofslash.patches.listonic.shared.methodsWhere
-import app.jofslash.patches.listonic.shared.requireLocalRegisters
-import app.jofslash.patches.listonic.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodsWhere
+import app.jofslash.patches.shared.requireLocalRegisters
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException

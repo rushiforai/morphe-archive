@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/HighQualityMediaPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Locket Widget High-resolution media & crisp timeline patch
 
@@ -40,12 +48,12 @@ val highQualityMediaPatch = patch(
 
     val imageUploadSizePx by intOption(
         key = "imageUploadSizePx",
-        default = 1440,
+        default = 2160,
         values = mapOf(
             "1020 px (Stock)" to 1020,
-            "1440 px (Default)" to 1440,
+            "1440 px (HD+)" to 1440,
             "1920 px (Full HD)" to 1920,
-            "2160 px (4K — use <= 92% quality)" to 2160,
+            "2160 px (4K XL — Default, <= 92% quality)" to 2160,
         ),
         title = "Photo upload size (px)",
         description = "Square upload resolution for captured and gallery Moment photos (1020–2160 px). Note: 2160 px requires <= 92% quality to stay within Locket's storage upload limit.",

@@ -1,16 +1,17 @@
 """Daily check that the animated art's Apple scrape still works, the same way the app does it
-(features/AppleCanvas.java), and that the scrape code it follows hasn't changed upstream
-(upstream BitChord's AppleMusicCanvas.kt; the extension's copy is plain upstream now and not watched).
+(features/AppleCanvas.java), and that Morphe's AppleMusicCatalog, whose token AppleCanvas asks for
+first (features/UpstreamAppleToken.java), still has getToken() and clearToken(String) in the Morphe
+version we build against (scripts/patch.ps1's MorpheBundle).
 Exits 1 with a report when something is wrong; the GitHub Action then opens an
 issue. Standard library only.
 
-    python watcher/apple_token_watch.py            # check
-    python watcher/apple_token_watch.py --accept   # after reviewing an upstream change: record it as seen
+    python watcher/apple_token_watch.py
 """
 import base64
 import json
 import os
 import re
+import socket
 import sys
 import time
 import urllib.parse
@@ -23,13 +24,30 @@ AMP = "https://amp-api.music.apple.com/v1/catalog/us/"
 PROBE_TERM = "Taylor Swift Anti-Hero"
 PROBE_ALBUM = "Midnights"
 MOTION_KEYS = ["motionDetailSquare", "motionSquareVideo1x1", "motionDetailRaw", "motionDetailTall", "motionTallVideo3x4"]
-UPSTREAM = Path(__file__).with_name("upstream.json")
-UPSTREAM_FILES = [
-    # the real upstream, not our fork (ayhamo/BitChord): every fork merge touching the file tripped the watch
-    ("kushagrasinghx/BitChord", "app/src/main/java/com/music/bitchord/data/canvas/AppleMusicCanvas.kt"),
-]
-# vivimusic-automix's src/apple-canvas.js is plain upstream code since 2026-11-18 (the fork's token
-# handling moved into src/plus/bg-plus.js with its other features); ours follows BitChord's file above.
+PATCH_PS1 = Path(__file__).resolve().parent.parent / "scripts" / "patch.ps1"
+MORPHE_REPO = "MorpheApp/morphe-patches"
+CATALOG_PATH = "extensions/music/src/main/java/app/morphe/extension/music/patches/applemusicartwork/AppleMusicCatalog.java"
+# what UpstreamAppleToken reflects on: name, static, return and parameter types
+SIGNATURES = {
+    "getToken()": r"\bstatic\s+(?:synchronized\s+)?String\s+getToken\s*\(\s*\)",
+    "clearToken(String)": r"\bstatic\s+(?:synchronized\s+)?void\s+clearToken\s*\(\s*(?:final\s+)?String\s+\w+\s*\)",
+}
+
+_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_first(host, port, family=0, *args, **kwargs):
+    """IPv4 addresses first. In local Docker (Alpine/musl, no IPv6 route) the plain lookup of
+    music.apple.com returns only AAAA records, so every connect fails with "Network unreachable"."""
+    if family == socket.AF_UNSPEC:
+        try:
+            return _getaddrinfo(host, port, socket.AF_INET, *args, **kwargs)
+        except socket.gaierror:
+            pass
+    return _getaddrinfo(host, port, family, *args, **kwargs)
+
+
+socket.getaddrinfo = _ipv4_first
 
 
 def get(url, bearer=None):
@@ -115,13 +133,27 @@ def check_scrape(report):
     report.append(f"motion art: {key}, HLS playlist ok")
 
 
-def latest_commits():
-    out = {}
-    for repo, path in UPSTREAM_FILES:
-        commits = json.loads(get(f"https://api.github.com/repos/{repo}/commits?per_page=1&path=" + urllib.parse.quote(path)))
-        out[f"{repo}/{path}"] = {"sha": commits[0]["sha"], "date": commits[0]["commit"]["committer"]["date"],
-                                 "message": commits[0]["commit"]["message"].splitlines()[0]} if commits else None
-    return out
+def morphe_version():
+    """The Morphe patches version we build against: patch.ps1's default MorpheBundle (patches-X.Y.Z.mpp)."""
+    m = re.search(r"patches-(\d+\.\d+\.\d+)\.mpp", PATCH_PS1.read_text(encoding="utf-8"))
+    if not m:
+        raise RuntimeError(f"no patches-X.Y.Z.mpp in {PATCH_PS1.name}")
+    return m.group(1)
+
+
+def check_catalog(report, problems):
+    """Morphe's AppleMusicCatalog.java at our version still has the token methods UpstreamAppleToken calls."""
+    version = morphe_version()
+    url = (f"https://api.github.com/repos/{MORPHE_REPO}/contents/" + urllib.parse.quote(CATALOG_PATH)
+           + "?ref=v" + version)
+    source = base64.b64decode(json.loads(get(url))["content"]).decode("utf-8")
+    missing = [name for name, pattern in SIGNATURES.items() if not re.search(pattern, source)]
+    if missing:
+        problems.append(f"Morphe v{version}'s AppleMusicCatalog has no {', '.join(missing)} any more: "
+                        "UpstreamAppleToken falls back to our own scrape. Follow the new shape in "
+                        "features/UpstreamAppleToken.java.")
+    else:
+        report.append(f"Morphe v{version}: AppleMusicCatalog has {', '.join(SIGNATURES)}")
 
 
 def main():
@@ -132,31 +164,13 @@ def main():
         problems.append(f"Apple scrape broken: {e}")
 
     try:
-        now = latest_commits()
-        if "--accept" in sys.argv:
-            UPSTREAM.write_text(json.dumps(now, indent=2) + "\n", encoding="utf-8", newline="\n")
-            report.append("upstream: recorded as seen")
-        else:
-            seen = json.loads(UPSTREAM.read_text(encoding="utf-8")) if UPSTREAM.exists() else {}
-            for name, c in now.items():
-                if c is None:
-                    # No commit touches the path any more: the file was moved or renamed upstream.
-                    problems.append(f"upstream scrape code not found: {name} (moved or renamed?). "
-                                    "Find it again, then update UPSTREAM_FILES and run with --accept.")
-                elif (seen.get(name) or {}).get("sha") != c["sha"]:
-                    problems.append(f"upstream scrape code changed: {name} ({c['date']}: {c['message']}). "
-                                    "Compare with features/AppleCanvas.java, then run with --accept and commit upstream.json.")
-            report.append(f"upstream: {len(now)} files checked")
+        check_catalog(report, problems)
     except Exception as e:
-        code = getattr(e, "code", None)
-        if "--accept" in sys.argv:
-            # nothing was recorded: saying "all good" would leave upstream.json stale
-            problems.append(f"upstream: could not record ({e})")
-        elif code == 404:
-            # the repository or file can't be read (renamed, made private): the watch would be blind
-            problems.append(f"upstream scrape code unreadable ({e}): check UPSTREAM_FILES and the repository's access.")
+        if getattr(e, "code", None) == 404:
+            # the version's tag or the file is gone (moved, renamed, made private): the check would be blind
+            problems.append(f"Morphe's AppleMusicCatalog unreadable ({e}): check CATALOG_PATH and the tag.")
         else:
-            report.append(f"upstream: could not check ({e})")  # GitHub hiccup (rate limit): not a scrape failure
+            report.append(f"Morphe catalog: could not check ({e})")  # GitHub hiccup (rate limit)
 
     print("\n".join(report))
     if problems:

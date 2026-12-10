@@ -3,16 +3,22 @@
 This bundle is GPLv3 (see LICENSE). Some rows port work from other Morphe patch projects; their
 authors' credits live here and in the per-file headers. Thank you to all of them.
 
-## Raitofod: alert distances sheet and Radarbot cameras
-- Pull requests: [#38](https://github.com/Forsigh/waze-patches/pull/38) (alert distances edited inside Waze) and
+## Raitofod: in-app panel, audio apps, alert distances and Radarbot cameras
+- Pull requests: [#30](https://github.com/Forsigh/waze-patches/pull/30) (audio apps picked from inside Waze),
+  [#38](https://github.com/Forsigh/waze-patches/pull/38) (alert distances edited inside Waze),
   [#39](https://github.com/Forsigh/waze-patches/pull/39) (Radarbot's fixed cameras, phone and Android Auto)
-- Used by: **Alert distances** (the sheet behind the Alerts row) and **Speed cameras** / **Camera units**
-- Ported from them: the sheet's level chips, per-alert steppers, enforcement zones and reset path; the
-  `radars_v3` feed client (country files, ETag revalidation, weekly refresh, entry-on-drive), the phone card,
-  the Android Auto alert card and its "Waze's alerts go first" rule, and the 24-language strings.
-- Changed here: their Mod settings page was dropped - both features hang off the in-app panel instead, the
+  and [#41](https://github.com/Forsigh/waze-patches/pull/41) (Forsigh Patches in Waze's own settings list,
+  speed-camera icons on the map, a per-surface FPS counter and the compass keys)
+- Used by: **Additional players as audio partners**, **Alert distances** (the sheet behind the Alerts row),
+  **Speed cameras** / **Camera units**, **Show FPS**, the compass rows and the settings entry itself.
+- Ported from them: the audio-app picker, the sheet's level chips, per-alert steppers, enforcement zones and
+  reset path; the `radars_v3` feed client (country files, ETag revalidation, weekly refresh, entry-on-drive),
+  the phone card, the Android Auto alert card and its "Waze's alerts go first" rule, and the 24-language
+  strings; and the settings-tree injector with its marker-funnel camera icons.
+- Changed here: their Mod settings page was dropped - every feature hangs off the in-app panel instead, the
   switch and units live in `forsigh_settings.xml`, and every lambda became an anonymous class so D8 cannot
-  emit default-package synthetics that collide with Waze's own classes.
+  emit default-package synthetics that collide with Waze's own classes. The settings entry lands through the
+  panel's own tree hook, and the skin writes the theme picker makes are atomic.
 
 ## Loupric: Morphe Waze music patch
 - Repository: https://github.com/Loupric/morphe-waze-music-patch (GPLv3), release v1.0.2, commit e9de88d0e579c19e8b71ee37f287eac6e48f5979

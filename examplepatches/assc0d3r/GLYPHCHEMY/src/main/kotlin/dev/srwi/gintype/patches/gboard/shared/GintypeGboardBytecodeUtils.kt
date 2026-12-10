@@ -7,12 +7,16 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableImplementation
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableMethods
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -39,9 +43,9 @@ internal fun MutableClass.addFieldIfMissing(
     fieldType: String,
     accessFlags: Int,
 ) {
-    if (fields.any { it.name == fieldName && it.type == fieldType }) return
+    if (getMutableFields().any { it.name == fieldName && it.type == fieldType }) return
 
-    fields.add(
+    getMutableFields().add(
         ImmutableField(
             type,
             fieldName,
@@ -61,7 +65,7 @@ internal fun BytecodePatchContext.findMutableMethodOrThrow(
     parameterTypes: List<String>
 ): MutableMethod {
     val mutableClass = mutableClass(classType)
-    return mutableClass.methods.firstOrNull {
+    return mutableClass.getMutableMethods().firstOrNull {
         it.name == name && it.returnType == returnType && it.parameterTypes == parameterTypes
     } ?: error("Could not find $classType->$name(${parameterTypes.joinToString("")})$returnType")
 }
@@ -73,7 +77,7 @@ internal fun BytecodePatchContext.findMutableMethodOrNull(
     parameterTypes: List<String>,
 ): MutableMethod? = runCatching {
     val mutableClass = mutableClassDefByOrNull(classType) ?: return null
-    mutableClass.methods.firstOrNull {
+    mutableClass.getMutableMethods().firstOrNull {
         it.name == name && it.returnType == returnType && it.parameterTypes == parameterTypes
     }
 }.getOrNull()
@@ -122,13 +126,13 @@ internal fun MutableClass.addHelperMethodIfMissing(
     body: String,
     annotations: Set<com.android.tools.smali.dexlib2.iface.Annotation>? = null,
 ) {
-    if (methods.any {
+    if (getMutableMethods().any {
             it.name == name && it.returnType == returnType && it.parameterTypes == parameterTypes
         }) {
         return
     }
 
-    methods.add(
+    getMutableMethods().add(
         ImmutableMethod(
             type,
             name,
@@ -170,7 +174,7 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             else -> instructionCount++
         }
     }
-    val code = checkNotNull(implementation)
+    val code = checkNotNull(getMutableImplementation())
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }
@@ -186,8 +190,8 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             "Invalid helper exception range: $definingClass->$name"
         }
         val exceptionType = match.groupValues[2].takeIf(String::isNotEmpty)
-        code.addCatch(exceptionType, code.newLabelForIndex(start), code.newLabelForIndex(end),
-            code.newLabelForIndex(handler))
+        code.addCatch(ImmutableTypeReference(exceptionType!!), code.instructions[start].location.addNewLabel(), code.instructions[end].location.addNewLabel(),
+            code.instructions[handler].location.addNewLabel())
     }
 }
 
@@ -206,7 +210,7 @@ internal fun MutableMethod.methodCallIndices(
     returnType: String? = null,
     parameterTypes: List<String>? = null
 ): List<Int> {
-    val instructions = implementation?.instructions ?: return emptyList()
+    val instructions = getMutableImplementation()?.instructions ?: return emptyList()
     return instructions.mapIndexedNotNull { index, instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
             ?: return@mapIndexedNotNull null
@@ -224,7 +228,7 @@ internal fun MutableMethod.methodCallIndices(
 }
 
 internal fun MutableMethod.indexOfFirstMoveResultAfter(instructionIndex: Int): Int {
-    val instructions = implementation?.instructions ?: return -1
+    val instructions = getMutableImplementation()?.instructions ?: return -1
     for (index in (instructionIndex + 1) until instructions.size) {
         if (instructions[index].isOpcode("MOVE_RESULT") ||
             instructions[index].isOpcode("MOVE_RESULT_OBJECT") ||
@@ -236,7 +240,7 @@ internal fun MutableMethod.indexOfFirstMoveResultAfter(instructionIndex: Int): I
 }
 
 internal fun MutableMethod.indexOfFirstConst4LiteralFollowedByIfEqz(literal: Int): Int {
-    val instructions = implementation?.instructions ?: return -1
+    val instructions = getMutableImplementation()?.instructions ?: return -1
     for (index in 0 until instructions.lastIndex) {
         val instruction = instructions[index]
         if (instruction.isOpcode("CONST_4") &&
@@ -253,14 +257,14 @@ internal fun MutableMethod.indexOfFirstConst4LiteralFollowedByIfEqz(literal: Int
 }
 
 internal fun MutableMethod.indexOfFirstInstructionWritingRegister(register: Int): Int {
-    val instructions = implementation?.instructions ?: return -1
+    val instructions = getMutableImplementation()?.instructions ?: return -1
     return instructions.indexOfFirst { instruction ->
         (instruction as? OneRegisterInstruction)?.registerA == register
     }
 }
 
 internal fun MutableMethod.instructionIndices(opcodeName: String): List<Int> {
-    val instructions = implementation?.instructions ?: return emptyList()
+    val instructions = getMutableImplementation()?.instructions ?: return emptyList()
     return instructions.mapIndexedNotNull { index, instruction ->
         if (instruction.isOpcode(opcodeName)) {
             index
@@ -271,7 +275,7 @@ internal fun MutableMethod.instructionIndices(opcodeName: String): List<Int> {
 }
 
 internal fun MutableMethod.returnInstructionIndices(): List<Int> {
-    val instructions = implementation?.instructions ?: return emptyList()
+    val instructions = getMutableImplementation()?.instructions ?: return emptyList()
     return instructions.indices.filter { index ->
         instructions[index].isOpcode("RETURN") ||
             instructions[index].isOpcode("RETURN_OBJECT") ||
@@ -286,7 +290,7 @@ internal fun MutableMethod.indexOfFirstFieldAccess(
     type: String,
     opcodeName: String? = null
 ): Int {
-    val instructions = implementation?.instructions ?: return -1
+    val instructions = getMutableImplementation()?.instructions ?: return -1
     return instructions.indexOfFirst { instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference ?: return@indexOfFirst false
         reference.definingClass == definingClass &&

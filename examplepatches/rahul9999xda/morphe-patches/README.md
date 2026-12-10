@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/rahul9999xda/morphe-patches/stargazers"><img src="https://img.shields.io/github/stars/rahul9999xda/morphe-patches?label=STARS&style=flat-square&color=D4A72C" alt="Stars"></a>
-  <img src="https://img.shields.io/badge/PATCHES-16-D05A9B?style=flat-square" alt="Patches">
+  <img src="https://img.shields.io/badge/PATCHES-19-D05A9B?style=flat-square" alt="Patches">
 </p>
 
 <p align="center">
@@ -47,22 +47,22 @@ Releases and test builds are produced through the repository's configured build 
 <!-- PATCHES_START -->
 ## 🩹 Patches list
 
-> [v1.19.0](https://github.com/rahul9999xda/morphe-patches/releases/tag/v1.19.0) · `main` · **16 patches total**
+> [v1.20.0](https://github.com/rahul9999xda/morphe-patches/releases/tag/v1.20.0) · `main` · **19 patches total**
 
 
 <details>
-<summary><strong>Telegram</strong> · 16 patches</summary>
+<summary><strong>Telegram</strong> · 19 patches</summary>
 
 🎯 **Supported versions:**
 
-`13.3.1`
+`13.4.0`  |  `13.4.1`  |  `13.4.2`  |  `13.4.3`  |  `13.4.4`
 
 ---
 
 | 💊 Patch | 📜 Description |
 | --- | --- |
 | **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
-| **Anti-disappearing media** | Keeps secret media in local storage after viewing without disabling Telegram's media viewer or read-state setup. |
+| **Anti-disappearing media** | Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update. |
 | **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
 | **Bypass channel restrictions** | Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels. |
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
@@ -72,27 +72,30 @@ Releases and test builds are produced through the repository's configured build 
 | **Disable telemetry and analytics** | Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points. |
 | **Download speed boost** | Increases download chunk size to 1 MB and max concurrent requests to 12. |
 | **Hide Stories read status** | Prevents the client from processing and sending Stories read receipts. |
-| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.2.2 and Plus 13.2.2.1 builds. |
-| **Morphe Settings** | Adds Morphe Settings to Telegram Android and Telegram Web and initializes forwarding at startup. |
-| **Remove ads** | Removes sponsored messages and video ads. On Telegram Plus also blocks current and legacy Plus ad-loader entry points. |
+| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.4, 13.4.3 and supported legacy builds. |
+| **Morphe background automation connection** | Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support. |
+| **Morphe Settings** | Adds the Morphe Settings entry while preserving the legacy startup hooks. |
+| **Prefer in-app login codes** | Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements. |
+| **Remove ads** | Removes sponsored messages and video ads. |
 | **Unlock Premium** | Unlocks the local Premium entitlement gates and supported legacy Premium conveniences. |
+| **Use registered Telegram API credentials** | Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods. |
 | **Voice to music** | Plays voice notes through the music-player path while preserving Raise-to-Listen. |
 
 </details>
 
 <details>
-<summary><strong>Telegram Plus</strong> · 15 patches</summary>
+<summary><strong>Telegram Web</strong> · 19 patches</summary>
 
 🎯 **Supported versions:**
 
-`13.1.1.1`
+`13.4.0`  |  `13.4.1`  |  `13.4.2`  |  `13.4.3`  |  `13.4.4`
 
 ---
 
 | 💊 Patch | 📜 Description |
 | --- | --- |
 | **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
-| **Anti-disappearing media** | Keeps secret media in local storage after viewing without disabling Telegram's media viewer or read-state setup. |
+| **Anti-disappearing media** | Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update. |
 | **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
 | **Bypass channel restrictions** | Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels. |
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
@@ -102,39 +105,13 @@ Releases and test builds are produced through the repository's configured build 
 | **Disable telemetry and analytics** | Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points. |
 | **Download speed boost** | Increases download chunk size to 1 MB and max concurrent requests to 12. |
 | **Hide Stories read status** | Prevents the client from processing and sending Stories read receipts. |
-| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.2.2 and Plus 13.2.2.1 builds. |
-| **Remove ads** | Removes sponsored messages and video ads. On Telegram Plus also blocks current and legacy Plus ad-loader entry points. |
+| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.4, 13.4.3 and supported legacy builds. |
+| **Morphe background automation connection** | Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support. |
+| **Morphe Settings** | Adds the Morphe Settings entry while preserving the legacy startup hooks. |
+| **Prefer in-app login codes** | Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements. |
+| **Remove ads** | Removes sponsored messages and video ads. |
 | **Unlock Premium** | Unlocks the local Premium entitlement gates and supported legacy Premium conveniences. |
-| **Voice to music** | Plays voice notes through the music-player path while preserving Raise-to-Listen. |
-
-</details>
-
-<details>
-<summary><strong>Telegram Web</strong> · 16 patches</summary>
-
-🎯 **Supported versions:**
-
-`13.3.1`
-
----
-
-| 💊 Patch | 📜 Description |
-| --- | --- |
-| **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
-| **Anti-disappearing media** | Keeps secret media in local storage after viewing without disabling Telegram's media viewer or read-state setup. |
-| **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
-| **Bypass channel restrictions** | Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels. |
-| **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
-| **Bypass integrity check** | Spoofs certificate fingerprint and SafetyNet results so login works on patched APK. |
-| **Disable auto-update** | Disables Telegram update availability, update-version storage and proxy sponsor-channel insertion. |
-| **Disable channel switching** | Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation. |
-| **Disable telemetry and analytics** | Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points. |
-| **Download speed boost** | Increases download chunk size to 1 MB and max concurrent requests to 12. |
-| **Hide Stories read status** | Prevents the client from processing and sending Stories read receipts. |
-| **Hide typing indicator** | Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.2.2 and Plus 13.2.2.1 builds. |
-| **Morphe Settings** | Adds Morphe Settings to Telegram Android and Telegram Web and initializes forwarding at startup. |
-| **Remove ads** | Removes sponsored messages and video ads. On Telegram Plus also blocks current and legacy Plus ad-loader entry points. |
-| **Unlock Premium** | Unlocks the local Premium entitlement gates and supported legacy Premium conveniences. |
+| **Use registered Telegram API credentials** | Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods. |
 | **Voice to music** | Plays voice notes through the music-player path while preserving Raise-to-Listen. |
 
 </details>

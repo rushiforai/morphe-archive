@@ -139,8 +139,51 @@ jobs:
         with:
           api-level: 36
 
+      # The output also goes to feed-run.txt, so the next step can tell an emulator that went away
+      # from a failure of the patches or of Quora. A failure is decided in "Outcome" and the last step.
       - name: Patch, install, sign in and check the feed
         if: steps.secrets.outputs.skip != 'true'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QUORA_TEST_EMAIL: ${{ secrets.QUORA_TEST_EMAIL }}
+          QUORA_TEST_PASSWORD: ${{ secrets.QUORA_TEST_PASSWORD }}
+          QUORA_TEST_COOKIES: ${{ secrets.QUORA_TEST_COOKIES }}
+          FEED_TEST_RESULT: ${{ runner.temp }}/feed-result.txt
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: (python3 .github/scripts/check_app.py quora "$RUNNER_TEMP/quora.apkm" --cli "$RUNNER_TEMP/morphe-cli.jar" --install --expect-screen --exclude "Disable WebView debugging" --exclude "Start tab" --adb adb && node .github/scripts/feed-test.mjs) > "$RUNNER_TEMP/feed-run.txt" 2>&1; code=$?; cat "$RUNNER_TEMP/feed-run.txt"; exit $code
+
+      # Once more on a new emulator when the emulator went away (adb lost the device, no answer), or
+      # the feed or the page didn't load after the app started: both passed on a second run before
+      # (issue #133). Patches that don't apply, a crash and a broken page check fail at once.
+      - name: Look at why the test failed
+        id: lost
+        if: always() && steps.secrets.outputs.skip != 'true'
+        env:
+          FILE: ${{ runner.temp }}/feed-result.txt
+        run: |
+          line=$(head -n 1 "$FILE" 2>/dev/null || true)
+          case "$line" in passed*|skipped*) exit 0 ;; esac
+          # No feed-run.txt: the emulator never started, so the test didn't run.
+          if [ ! -f "$RUNNER_TEMP/feed-run.txt" ] || python3 .github/scripts/emulator_run.py --lost "$RUNNER_TEMP/feed-run.txt"; then
+            why="The emulator failed, not the app"
+          else
+            case "$line" in
+              "failed: the feed didn't load after signing in"*|"failed: no Quora page to inspect"*) why="The page didn't load" ;;
+              *) exit 0 ;;
+            esac
+          fi
+          echo "::warning::$why: trying once more on a new emulator."
+          rm -f "$FILE"
+          echo "retry=true" >> "$GITHUB_OUTPUT"
+
+      - name: Patch, install, sign in and check the feed on a new emulator
+        if: always() && steps.lost.outputs.retry == 'true'
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         env:
           QUORA_TEST_EMAIL: ${{ secrets.QUORA_TEST_EMAIL }}
@@ -206,3 +249,12 @@ jobs:
           else
             gh issue create --title "$title" --label bug --body "$body"
           fi
+
+      # The test steps don't stop the job themselves (so the second try can run): fail it here.
+      - name: Fail when the test failed
+        if: always() && steps.outcome.outputs.result == 'failed'
+        env:
+          DETAIL: ${{ steps.outcome.outputs.detail }}
+        run: |
+          echo "::error::$DETAIL"
+          exit 1

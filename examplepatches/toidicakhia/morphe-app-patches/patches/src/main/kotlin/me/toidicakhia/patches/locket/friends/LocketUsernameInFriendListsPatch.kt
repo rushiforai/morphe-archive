@@ -1,22 +1,25 @@
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22t
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import me.toidicakhia.patches.util.hexToByteArray
-import me.toidicakhia.patches.util.uniqueOffset
 
 /**
- * `AddFriendFromContact` only renders the username when the result has no
- * mutual friends. This branch makes the username row unconditional, so every
- * search result / suggestion shows the handle used to add that person.
+ * The friend-row subtitle in 2.2.0 (`ef3.i`) shows the mutual-friends line
+ * whenever the mutual count is at least 1 and only falls back to the username
+ * when there are no mutual friends. Replacing the `<` branch with an
+ * always-taken equality branch on the same registers sends every row to the
+ * username branch, so search results and friend suggestions always show the
+ * handle used to add that person.
  */
-private val USERNAME_GUARD =
-    "11111403081711920711131714169209170b19180b1719922d17".hexToByteArray()
-
 @Suppress("unused")
-val locketUsernameInFriendListsPatch = resourcePatch(
+val locketUsernameInFriendListsPatch = bytecodePatch(
     name = "Show usernames in friend lists",
     description = "Shows a person's username under their name in search results and " +
         "friend suggestions, so the right account is easier to pick.",
@@ -25,30 +28,37 @@ val locketUsernameInFriendListsPatch = resourcePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
 
-    // Runs in finalize so the Gold badge patch sees the untouched bundle.
-    finalize {
-        val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
-        bytecode.requireHermes96(HERMES_BUNDLE_PATH)
+    execute {
+        val method = LocketFriendRowSubtitleFingerprint.matchSingle().method
+        val implementation = method.implementation
+            ?: throw PatchException("Friend-row composable has no mutable implementation.")
+        val body = implementation.instructions.toList()
 
-        val offset = bytecode.uniqueOffset(
-            USERNAME_GUARD,
-            "AddFriendFromContact username guard"
-        )
-        if (bytecode[offset + 7] != 0x92.toByte() ||
-            bytecode[offset + 8] != 0x07.toByte() ||
-            bytecode[offset + 9] != 0x11.toByte()
-        ) {
-            throw PatchException("Unexpected AddFriendFromContact username guard.")
+        // The mutual-friends subtitle is the only text followed by the
+        // sparkle suffix; the branch guarding it is the nearest `if-lt`
+        // above that string constant.
+        val sparkleIndex = body.indexOfFirst { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)
+                ?.string
+                ?.contains("\u2728") == true
         }
-        // The original 3-byte JmpFalse is replaced by a 2-byte Jmp plus a
-        // one-byte Unreachable filler. Jmp +10 from body 0x43f lands at 0x449,
-        // where the username text is built. Keeping the instruction width
-        // avoids shifting the rest of the function and crashing Hermes.
-        bytecode[offset + 7] = 0x8E.toByte() // Jmp
-        bytecode[offset + 8] = 0x0A.toByte() // -> body 0x449
-        bytecode[offset + 9] = 0x00.toByte() // Unreachable filler
-        bytecode.rehashHermes()
-        bundle.writeBytes(bytecode)
+        if (sparkleIndex < 0) {
+            throw PatchException("Could not locate the mutual-friends subtitle.")
+        }
+        val branchIndex = (sparkleIndex - 1 downTo 0).firstOrNull { index ->
+            body[index].opcode == Opcode.IF_LT
+        } ?: throw PatchException("Could not locate the mutual-friends branch.")
+
+        val branch = body[branchIndex] as? BuilderInstruction22t
+            ?: throw PatchException("The mutual-friends branch is not a two-register branch.")
+        implementation.replaceInstruction(
+            branchIndex,
+            BuilderInstruction22t(
+                Opcode.IF_EQ,
+                branch.registerA,
+                branch.registerA,
+                branch.target
+            )
+        )
     }
 }

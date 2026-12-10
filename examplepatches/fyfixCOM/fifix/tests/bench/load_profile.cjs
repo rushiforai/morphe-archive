@@ -13,7 +13,7 @@ const features = option("--features", "{picker:true,voice:true,noDelete:true,fre
     "platformIndicators:true,quests:true,customThemes:true,translate:true,userNotif:true,messageHighlight:true}");
 const runs = +option("--runs", 40);
 const acorn = require(path.join(ROOT, "work/tools/acorn.js"));
-const code = fs.readFileSync(path.join(ROOT, "patches/build/bootstrap.js"), "utf8").replace("/*__FEATURES__*/", features);
+const code = fs.readFileSync(path.join(ROOT, "patches/build/bootstrap.js"), "utf8").replace("/*__FEATURES__*/{}", features);
 const ast = acorn.parse(code, {ecmaVersion: "latest"});
 const body = ast.body[0].expression.callee.body.body;
 const labels = [], inserts = [];

@@ -31,7 +31,7 @@ function cut(png, crop, dsf) {
 const { chromium } = require("playwright");
 const HERE = __dirname, VE = path.join(HERE, "..", "..");
 const MODE = process.argv[2];
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg, CHROME_FLAGS, hr, captureErrors, vclock } = require("../lib.js");
 const WEB = path.resolve(arg("web", path.join(VE, "web"))), APP = path.join(path.dirname(WEB), "app");
 const TARGETS = arg("target", "both") === "both" ? ["app", "web"] : [arg("target")];
 const [VW, VH] = String(arg("size", "412x896")).split("x").map(Number);
@@ -80,8 +80,7 @@ function variants() {
 }
 
 // ---- a page on the virtual clock ------------------------------------------------------------------------
-const FLAGS = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging", "--disable-new-content-rendering-timeout", "--disable-image-animation-resync"];
-const hr = () => Number(process.hrtime.bigint() / 1000000n);
+const FLAGS = CHROME_FLAGS;
 async function initPage(page, v) {
   await routeFonts(page);
   await page.addInitScript(([key, v]) => {
@@ -96,7 +95,7 @@ async function initPage(page, v) {
 }
 async function openVirtual(browser, url, v) {
   const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: v.dsf, hasTouch: false, timezoneId: "Europe/Zurich", locale: "en-US", colorScheme: "dark" });
-  const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  const errors = captureErrors(page);
   await initPage(page, v);
   await page.addInitScript(() => {
     const pn = performance.now.bind(performance); performance.now = () => Math.round(pn());
@@ -111,14 +110,7 @@ async function openVirtual(browser, url, v) {
     document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "#stage, #canvas, .pvtoast { visibility: hidden !important; }"; document.head.appendChild(st); });
   });
   const cdp = await page.context().newCDPSession(page);
-  let ticks = hr() + 3600000;
-  const frame = (interval, shot) => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: ticks, interval, noDisplayUpdates: !shot, ...(shot ? { screenshot: { format: "png" } } : {}) });
-  const grant = ms => new Promise((res, rej) => {
-    const to = setTimeout(() => rej(new Error("virtual time stalled")), 30000);
-    cdp.once("Emulation.virtualTimeBudgetExpired", () => { clearTimeout(to); res(); });
-    cdp.send("Emulation.setVirtualTimePolicy", { policy: "pauseIfNetworkFetchesPending", budget: ms }).catch(rej);
-  });
-  const step = async (ms, shot) => { await grant(ms); ticks += ms; const r = await frame(ms, shot); return shot && r.screenshotData ? Buffer.from(r.screenshotData, "base64") : null; };
+  const { step } = vclock(cdp, { ticks: hr() + 3600000, stall: 30000 });
   await cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" });
   let loaded = false;
   const nav = page.goto(url).then(() => { loaded = true; }, e => { loaded = e; });

@@ -96,6 +96,7 @@
   "thresholds": [
     { "name": "LOOP_MARGIN", "value": 0.02, "metric": "blend score - loop score", "where": "automix.js loopOrBlend: the loop plays unless the blend scores this much more" },
     { "name": "key score", "value": 0.55, "metric": "the pair's key score (both keys trusted)", "where": "automix.js keyScore: under it, Automix v2 picks a short blend" },
-    { "name": "V2_SUB_BASS_VETO", "value": 0.9, "metric": "|subBassRatio A - subBassRatio B|", "where": "automix.js subBassContrast: at or over it the two productions are never overlapped" }
+    { "name": "V2_SUB_BASS_VETO", "value": 0.9, "metric": "|subBassRatio A - subBassRatio B|", "where": "automix.js subBassContrast: at or over it the two productions are never overlapped" },
+    { "name": "SWAP_CLEAR", "constant": "SWAP_CLEAR", "value": 0.3, "metric": "the voice risk of a beat (share of it sung)", "where": "automix.js echoOut and the swaps: a beat at or over it counts as sung, so the echo out's catch bar moves on to the next bar" }
   ]
 }

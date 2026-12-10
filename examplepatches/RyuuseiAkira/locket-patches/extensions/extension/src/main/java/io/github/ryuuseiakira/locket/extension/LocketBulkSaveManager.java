@@ -43,6 +43,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -973,13 +974,20 @@ public final class LocketBulkSaveManager {
             String fileName = buildMediaFileName(tsMs, item.uid, extAndMime[0]);
 
             try (InputStream in = conn.getInputStream()) {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    return saveViaMediaStoreApi29(
-                            appCtx, in, fileName, extAndMime[1], item.isVideo(), tsMs, respectBatchCancel);
-                } else {
-                    return saveViaLegacyDcimDir(
-                            appCtx, in, fileName, extAndMime[1], tsMs, respectBatchCancel);
-                }
+                return LocketGallerySaver.saveStreamToGallery(
+                        appCtx,
+                        in,
+                        DCIM_SUBFOLDER,
+                        fileName,
+                        extAndMime[1],
+                        item.isVideo(),
+                        tsMs,
+                        MAX_MEDIA_BYTES,
+                        false,
+                        true,
+                        out -> !(respectBatchCancel && jobCancelled) && copyStreamBounded(in, out, respectBatchCancel),
+                        "BulkSave"
+                );
             }
         } catch (IOException | RuntimeException ex) {
             if (!(respectBatchCancel && jobCancelled)) {
@@ -1118,63 +1126,6 @@ public final class LocketBulkSaveManager {
         return false;
     }
 
-    private static boolean saveViaMediaStoreApi29(
-            Context context,
-            InputStream in,
-            String fileName,
-            String mimeType,
-            boolean isVideo,
-            long timestampMs,
-            boolean respectBatchCancel
-    ) throws IOException {
-        ContentResolver resolver = context.getContentResolver();
-        Uri collection = isVideo
-                ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-        long epochSec = Math.max(1L, timestampMs / 1000L);
-
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-        values.put(MEDIASTORE_COL_RELATIVE_PATH, Environment.DIRECTORY_DCIM + "/" + DCIM_SUBFOLDER);
-        values.put(MEDIASTORE_COL_IS_PENDING, Integer.valueOf(1));
-        values.put(MEDIASTORE_COL_DATE_TAKEN, Long.valueOf(timestampMs));
-        values.put(MediaStore.MediaColumns.DATE_ADDED, Long.valueOf(epochSec));
-        values.put(MediaStore.MediaColumns.DATE_MODIFIED, Long.valueOf(epochSec));
-
-        Uri itemUri = resolver.insert(collection, values);
-        if (itemUri == null) {
-            return false;
-        }
-        boolean committed = false;
-        try {
-            try (OutputStream out = resolver.openOutputStream(itemUri)) {
-                if (out == null) {
-                    return false;
-                }
-                if (!copyStreamBounded(in, out, respectBatchCancel)) {
-                    return false;
-                }
-                out.flush();
-            }
-            ContentValues finalizeValues = new ContentValues();
-            finalizeValues.put(MEDIASTORE_COL_IS_PENDING, Integer.valueOf(0));
-            finalizeValues.put(MEDIASTORE_COL_DATE_TAKEN, Long.valueOf(timestampMs));
-            finalizeValues.put(MediaStore.MediaColumns.DATE_MODIFIED, Long.valueOf(epochSec));
-            resolver.update(itemUri, finalizeValues, null, null);
-            committed = true;
-            return true;
-        } finally {
-            if (!committed) {
-                try {
-                    resolver.delete(itemUri, null, null);
-                } catch (RuntimeException ignored) {
-                    // Best-effort pending MediaStore cleanup on cancel or I/O error.
-                }
-            }
-        }
-    }
-
     private static final Object LEGACY_FILE_LOCK = new Object();
     private static final AtomicInteger PART_FILE_SEQ = new AtomicInteger(0);
     private static final AtomicInteger LEDGER_COMPACT_GEN = new AtomicInteger(0);
@@ -1183,77 +1134,6 @@ public final class LocketBulkSaveManager {
         t.setDaemon(true);
         return t;
     });
-
-    @SuppressWarnings("deprecation")
-    private static boolean saveViaLegacyDcimDir(
-            Context context,
-            InputStream in,
-            String fileName,
-            String mimeType,
-            long timestampMs,
-            boolean respectBatchCancel
-    ) throws IOException {
-        File dcimRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM);
-        File targetDir = new File(dcimRoot, DCIM_SUBFOLDER);
-        if (!targetDir.exists() && !targetDir.mkdirs() && !targetDir.isDirectory()) {
-            return false;
-        }
-        File partFile = new File(
-                targetDir,
-                fileName + ".part." + Thread.currentThread().getId() + "." + PART_FILE_SEQ.incrementAndGet()
-        );
-        boolean committed = false;
-        boolean copied = false;
-        try (FileOutputStream fos = new FileOutputStream(partFile, false)) {
-            if (!copyStreamBounded(in, fos, respectBatchCancel)) {
-                return false;
-            }
-            fos.flush();
-            fos.getFD().sync();
-            copied = true;
-        } finally {
-            if ((!copied || (respectBatchCancel && jobCancelled)) && partFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                partFile.delete();
-            }
-        }
-        if (respectBatchCancel && jobCancelled) {
-            if (partFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                partFile.delete();
-            }
-            return false;
-        }
-        File finalFile;
-        try {
-            synchronized (LEGACY_FILE_LOCK) {
-                finalFile = resolveUniqueLegacyFile(targetDir, fileName);
-                if (!partFile.renameTo(finalFile)) {
-                    if (finalFile.exists() && !finalFile.delete()) {
-                        return false;
-                    }
-                    if (!partFile.renameTo(finalFile)) {
-                        return false;
-                    }
-                }
-            }
-            committed = true;
-            //noinspection ResultOfMethodCallIgnored
-            finalFile.setLastModified(timestampMs);
-            MediaScannerConnection.scanFile(
-                    context,
-                    new String[]{finalFile.getAbsolutePath()},
-                    new String[]{mimeType},
-                    null
-            );
-            return true;
-        } finally {
-            if (!committed && partFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                partFile.delete();
-            }
-        }
-    }
 
     /**
      * Atomically saves {@code bytes} into {@code Pictures/<subDir>/<fileName>} on Android API 26–28
@@ -1510,13 +1390,12 @@ public final class LocketBulkSaveManager {
             return;
         }
         final int gen = LEDGER_COMPACT_GEN.incrementAndGet();
-        final List<String> snapshot = new ArrayList<>(SAVED_UIDS);
         LEDGER_IO_EXECUTOR.execute(() -> {
             synchronized (LEDGER_LOCK) {
                 if (gen != LEDGER_COMPACT_GEN.get() || !dir.equals(ledgerFilesDir)) {
                     return;
                 }
-                compactLedgerWithSnapshotLocked(dir, snapshot);
+                compactLedgerWithSnapshotLocked(dir, new ArrayList<>(SAVED_UIDS));
             }
         });
     }
@@ -1572,7 +1451,32 @@ public final class LocketBulkSaveManager {
         if (ledgerFilesDir == null) {
             return;
         }
+        LEDGER_COMPACT_GEN.incrementAndGet();
         compactLedgerWithSnapshotLocked(ledgerFilesDir, new ArrayList<>(SAVED_UIDS));
+    }
+
+    static void resetLedgerForTesting(File dir) {
+        synchronized (LEDGER_LOCK) {
+            LEDGER_COMPACT_GEN.incrementAndGet();
+            SAVED_UIDS.clear();
+            ledgerFilesDir = dir;
+            ledgerLoaded = dir != null;
+            ledgerFileLineCount = 0;
+        }
+    }
+
+    static int bumpLedgerCompactGenForTest() {
+        return LEDGER_COMPACT_GEN.incrementAndGet();
+    }
+
+    static boolean compactLedgerIfGenMatchesForTest(File dir, List<String> ids, int gen) {
+        synchronized (LEDGER_LOCK) {
+            if (gen != LEDGER_COMPACT_GEN.get()) {
+                return false;
+            }
+            compactLedgerWithSnapshotLocked(dir, ids);
+            return true;
+        }
     }
 
     private static void compactLedgerWithSnapshotLocked(File dir, List<String> ids) {
@@ -1761,6 +1665,10 @@ public final class LocketBulkSaveManager {
         }
         MediaFilter filter = mediaFilter != null ? mediaFilter : MediaFilter.ALL;
         String needle = normalizeForOfflineSearch(query);
+        if (!needle.isEmpty() && context != null) {
+            LocketFriendMuteStore.init(context);
+        }
+        Map<String, String> friendNormCache = !needle.isEmpty() && context != null ? new HashMap<>() : null;
         List<MomentItem> matches = new ArrayList<>();
         for (MomentItem item : source) {
             if (item == null) {
@@ -1774,19 +1682,24 @@ public final class LocketBulkSaveManager {
             }
             if (!needle.isEmpty()) {
                 String captionNorm = normalizeForOfflineSearch(item.caption);
-                String friendName = context != null && !item.authorUid.isEmpty()
-                        ? LocketFriendMuteStore.resolveDisplayName(context, item.authorUid)
-                        : "";
-                String friendNorm = normalizeForOfflineSearch(friendName);
                 String uidNorm = item.authorUid.toLowerCase(Locale.US);
-                String dateNorm = item.timestampMs > 0L
-                        ? formatMomentDate(item.timestampMs).toLowerCase(Locale.US)
-                        : "";
-                if (!captionNorm.contains(needle)
-                        && !friendNorm.contains(needle)
-                        && !uidNorm.contains(needle)
-                        && !dateNorm.contains(needle)) {
-                    continue;
+                if (!captionNorm.contains(needle) && !uidNorm.contains(needle)) {
+                    boolean matchedExtra = false;
+                    if (item.timestampMs > 0L
+                            && formatMomentDate(item.timestampMs).toLowerCase(Locale.US).contains(needle)) {
+                        matchedExtra = true;
+                    } else if (friendNormCache != null && !item.authorUid.isEmpty()) {
+                        String friendNorm = friendNormCache.get(item.authorUid);
+                        if (friendNorm == null) {
+                            String friendName = LocketFriendMuteStore.resolveDisplayName(null, item.authorUid);
+                            friendNorm = normalizeForOfflineSearch(friendName);
+                            friendNormCache.put(item.authorUid, friendNorm);
+                        }
+                        matchedExtra = friendNorm.contains(needle);
+                    }
+                    if (!matchedExtra) {
+                        continue;
+                    }
                 }
             }
             matches.add(item);

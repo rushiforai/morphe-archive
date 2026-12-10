@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`HomeFauxFlash`, `showFauxFlash`, and `Home` front-camera faux-flash capture triggers) + `LocketScreenFlash` / `LocketLifecycle` / `LocketGridDrawable`
 
 ## Mechanism

@@ -31,7 +31,6 @@ import android.widget.TextView;
 public final class SettingsBar {
 
     private static final String TAG = "ForsighSettingsBar";
-    private static final String ENTRY_TAG = "ForsighSettingsEntry";
     private static final String TITLE = Brand.NAME;
     /**
      * Where the row goes, in order of preference. "Privacy" is the intended neighbour; the others only
@@ -163,8 +162,13 @@ public final class SettingsBar {
                             return;
                         }
                         last = now;
+                        // Only next to Waze's own Settings entry: the shape fallback would otherwise
+                        // drop the row at the bottom of any long list, our own screens included.
+                        if (activity.getClass().getName().startsWith("io.github.forsigh.")
+                                || rowByDescription(decor, "MAIN_MENU_ACTIONS_SETTINGS") == null) {
+                            return;
+                        }
                         install(decor);
-                        placeEntry(activity);
                     }
                 });
     }
@@ -402,63 +406,6 @@ public final class SettingsBar {
         return null;
     }
 
-    /**
-     * Floating entry, used where Waze's own list cannot host a row: Waze 5.29 draws its menu with
-     * Compose, so there is no LinearLayout to insert into. The pill sits bottom-right over the map
-     * and opens the same panel. It carries its own tag and is skipped inside our own activities.
-     */
-    private static void placeEntry(Activity activity) {
-        try {
-            if (activity.getClass().getName().contains("forsigh")) {
-                return;
-            }
-            View decor = activity.getWindow().getDecorView();
-            if (!(decor instanceof ViewGroup) || findTagged(decor, ENTRY_TAG) != null) {
-                return;
-            }
-            final android.content.Context context = activity;
-            TextView pill = new TextView(context);
-            pill.setText("Forsigh Patches");
-            pill.setTextSize(12f);
-            pill.setTextColor(0xFFFFFFFF);
-            pill.setGravity(android.view.Gravity.CENTER);
-            int pad = dp(context, 10);
-            pill.setPadding(pad, pad / 2, pad, pad / 2);
-            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-            shape.setColor(0xCC101010);
-            shape.setCornerRadius(dp(context, 20));
-            shape.setStroke(1, 0x66FFFFFF);
-            pill.setBackground(shape);
-            pill.setTag(ENTRY_TAG);
-            pill.setAlpha(0.85f);
-            pill.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    try {
-                        android.content.Intent intent = new android.content.Intent();
-                        intent.setClassName(context,
-                                "io.github.forsigh.waze.extension.audioapps.settings.ForsighSettingsActivity");
-                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                        context.startActivity(intent);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-            params.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-            params.rightMargin = dp(context, 10);
-            params.bottomMargin = dp(context, 96);
-            ((ViewGroup) decor).addView(pill, params);
-            android.util.Log.d("ForsighBar", "entry placed");
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static int dp(android.content.Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
     private static View findTagged(View view, Object tag) {
         if (tag.equals(view.getTag())) {
             return view;
@@ -481,7 +428,7 @@ public final class SettingsBar {
             if (root == null) {
                 return;
             }
-            for (final String tag : new String[]{TAG, TAG.concat(":line"), ENTRY_TAG}) {
+            for (final String tag : new String[]{TAG, TAG.concat(":line")}) {
                 View found = findTagged(root, tag);
                 while (found != null) {
                     if (found.getParent() instanceof ViewGroup) {

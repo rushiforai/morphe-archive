@@ -29,4 +29,15 @@ public class z {
                                                       String account, String asking) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /**
+     * The settings whichever account is signed in, which is what every settings screen is
+     * pointed at and what Sync's own backup writes out.
+     *
+     * @param asking The name of whatever is asking, which the app varies and which does not
+     *               change which file is opened.
+     */
+    public static android.content.SharedPreferences g(String asking) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

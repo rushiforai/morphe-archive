@@ -1,7 +1,7 @@
 "use strict";
 // The Shorts player.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { I, ART, av, shown, C } from "../core.js";
+import { I, ART, av, V, shown, C } from "../core.js";
 import { SCENES } from "./shared.js";
 import { navBarStatic } from "./miniplayer.js";
 
@@ -10,15 +10,26 @@ import { navBarStatic } from "./miniplayer.js";
 // upcoming, effect, green screen, new posts, hashtag) is a pill in the row above the channel; the AI button,
 // the full video link and the sound label are items of the reel carousel, the line of labels at the bottom.
 SCENES.shorts = () => {
-  const rb = (k, icon, label) => C(k, `<div style="display:grid;justify-items:center;gap:1px"><div class="pbtn" style="width:36px;height:36px;background:rgba(255,255,255,.12)">${icon}</div><span style="font-size:10px;font-weight:500;line-height:12px">${label}</span></div>`);
-  return `<div style="position:relative;height:420px;background:${ART[5]};overflow:hidden" id="shortsStage">
+  // Hide action button labels (ShortsFilter.onLithoTextLoaded): the words under the buttons go, the like and comment
+  // counts stay (any label with a digit is kept), and the buttons sit closer together. Morphe's own buttons (Clear
+  // Screen, Download: ShortsActionButtonsPatch) then also leave out their labels.
+  const noWords = !!V("morphe_hide_shorts_action_button_labels");
+  const lab = label => noWords && !/\d/.test(label) ? "" : `<span style="font-size:10px;font-weight:500;line-height:12px">${label}</span>`;
+  // with Morphe's two buttons on top the column holds eight buttons: they get a little smaller and the stage grows
+  // a little, so the column stays below the Short's top bar (a phone's Shorts player is taller than this stage)
+  const many = shown("morphe_shorts_clear_screen_button") || shown("morphe_shorts_download_action_button"), bs = many ? 32 : 36;
+  const rb = (k, icon, label) => C(k, `<div style="display:grid;justify-items:center;gap:1px"><div class="pbtn" style="width:${bs}px;height:${bs}px;background:rgba(255,255,255,.12)">${icon}</div>${lab(label)}</div>`);
+  // ShortsActionButtonsPatch: Clear Screen (YouTube 21.20+) then Download, added above the topmost action button (like)
+  // and styled like the action buttons; Clear Screen turns on the menu's clear screen, Download starts a download
+  const added = rb("shorts_clear_screen_button", I("full"), "Clear Screen") + rb("shorts_download_action_button", I("dl"), "Download");
+  return `<div style="position:relative;height:${many ? 464 : 420}px;background:${ART[5]};overflow:hidden" id="shortsStage">
     <div style="position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.7))"></div>
     <div style="position:absolute;right:10px;top:8px;display:flex;gap:6px">${I("search")}${I("more")}</div>
-    <div style="position:absolute;right:6px;bottom:${shown("morphe_hide_shorts_navigation_bar") ? 64 : 14}px;display:grid;gap:6px;justify-items:center">
-      ${rb("hide_shorts_like_button", I("like"), "12K")}
+    ${C("hide_shorts_action_button_labels", `
+      ${added}${rb("hide_shorts_like_button", I("like"), "12K")}
       ${rb("hide_shorts_comments_button", I("comment"), "341")}${rb("hide_shorts_share_button", I("share"), "Share")}${rb("hide_shorts_save_button", I("save"), "Save")}${rb("hide_shorts_remix_button", I("remix"), "Remix")}
       ${C("hide_shorts_sound_button", `<div style="width:30px;height:30px;border-radius:8px;border:2px solid #fff;background:${ART[3]}"></div>`)}
-    </div>
+    `, { style: `position:absolute;right:6px;bottom:${shown("morphe_hide_shorts_navigation_bar") ? 64 : 14}px;display:grid;gap:${noWords ? 3 : many ? 3 : 6}px;justify-items:center` })}
     <div style="position:absolute;left:10px;right:70px;bottom:${shown("morphe_hide_shorts_navigation_bar") ? 60 : 12}px;display:grid;gap:6px">
       <div style="display:flex;flex-wrap:wrap;gap:6px">
         ${C("hide_shorts_tagged_products", `<span class="chip" style="height:26px;font-size:11.5px;background:rgba(0,0,0,.5)">${I("shop")} 2 products</span>`)}

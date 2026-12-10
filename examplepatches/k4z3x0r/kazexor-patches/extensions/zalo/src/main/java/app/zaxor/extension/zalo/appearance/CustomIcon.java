@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.appearance;
 
 import android.app.Notification;
@@ -131,16 +139,41 @@ public final class CustomIcon {
         return info != null && info.enabled;
     }
 
-    /** Index of the active preset, read from PackageManager once per process and cached. */
+    /**
+     * Index of the active preset, read from PackageManager once per process and cached.
+     * If an APK upgrade removed the previously active alias leaving 0 enabled launcher icons,
+     * automatically restores a declared alias so Zalo never disappears from the home screen.
+     */
     static int selected(Context context) {
         int cached = selected;
         if (cached >= 0) return cached;
         PackageManager manager = context.getPackageManager();
         String saved = ZaxorPrefs.of(context).getString(ZaxorPrefs.APP_ICON, null);
         int found = -1;
+        int enabledCount = 0;
         for (int preset = 0; preset < KEYS.length; preset++) {
             if (!isEnabled(manager, context, preset)) continue;
+            enabledCount++;
             if (found < 0 || KEYS[preset].equals(saved)) found = preset;
+        }
+        if (enabledCount == 0) {
+            int fallback = indexOf(saved);
+            if (fallback < 0 || !exists(context, fallback)) fallback = ORIGINAL;
+            if (!exists(context, fallback)) {
+                for (int i = 0; i < KEYS.length; i++) {
+                    if (exists(context, i)) {
+                        fallback = i;
+                        break;
+                    }
+                }
+            }
+            if (exists(context, fallback)) {
+                ZaxorLog.i(Patch.CUSTOM_APP_ICON, TAG,
+                    "no launcher alias enabled after upgrade, restoring " + KEYS[fallback]);
+                select(context, fallback);
+                return selected;
+            }
+            found = fallback;
         }
         if (found < 0) found = indexOf(saved);
         if (found < 0) found = ORIGINAL;

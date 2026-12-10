@@ -7,17 +7,19 @@
 package app.crimera.patches.instagram.entity.decoder
 
 import app.crimera.patches.instagram.utils.Constants.EDIT_MEDIA_INFO_FRAGMENT_CLASS
+import app.crimera.utils.changeString
+import app.morphe.library.instagram.patches.instagramExtensionPatch
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import kotlin.properties.Delegates
 
 var MEDIA_CLASS_NAME: String by Delegates.notNull()
-    private set
-
-var MEDIAEXT_CLASS_NAME: String by Delegates.notNull()
     private set
 
 var USER_MODEL_CLASS_NAME: String by Delegates.notNull()
@@ -29,14 +31,45 @@ var MEDIA_ADD_INFO_CLASS_NAME: String by Delegates.notNull()
 var CURRENT_MEDIA_FIELD: FieldReference by Delegates.notNull()
     private set
 
+/** Resolves [MEDIA_CLASS_NAME] and [USER_MODEL_CLASS_NAME] alone, for patches that need those classes and nothing else. */
+val mediaClassEntity =
+    bytecodePatch(
+        description = "Resolves the media class",
+    ) {
+        execute {
+            // The media class kept its name up to 457. 458 renamed it; it is still the one model
+            // holding both a LiveTree and an ExtendedImageUrl field (User holds the LiveTree only).
+            MEDIA_CLASS_NAME = classDefByOrNull(MEDIA_CLASS)?.type ?: run {
+                val candidates = mutableListOf<String>()
+                classDefForEach { classDef ->
+                    val fieldTypes = classDef.fields.map { it.type }.toSet()
+                    if (LIVE_TREE_CLASS in fieldTypes && EXTENDED_IMAGE_URL_CLASS in fieldTypes) candidates += classDef.type
+                }
+                candidates.singleOrNull()
+                    ?: throw PatchException("Expected one media class, found ${candidates.size}: $candidates")
+            }
+
+            // The user class, renamed alike: the type of the media's "user".
+            USER_MODEL_CLASS_NAME = mediaValueType("user")
+        }
+    }
+
 val decoderEntity =
     bytecodePatch(
         description = "This patch is used hold class and field names that are commonly used",
     ) {
+        dependsOn(instagramExtensionPatch, mediaClassEntity)
+
         execute {
-            // piko took the media class from the first parameter of the asl session logger. The
-            // class keeps its name, and from 452 that logger takes an obfuscated interface instead.
-            MEDIA_CLASS_NAME = "Lcom/instagram/feed/media/Media;"
+            // 458 inlined the media and user getters into their callers. The models' by-hash
+            // accessor is left: the one method of the media's interfaces taking a key hash and
+            // returning the value.
+            val accessor = classDefBy(MEDIA_CLASS_NAME).interfaces
+                .mapNotNull { classDefByOrNull(it) }
+                .flatMap { it.methods }
+                .singleOrNull { it.parameterTypes.map { type -> type.toString() } == listOf("I") && it.returnType == "Ljava/lang/Object;" }
+                ?: throw PatchException("Could not identify the media's by-hash accessor")
+            EntityByHashExtensionFingerprint.changeString("pandoAccessor", accessor.name)
 
             // The carousel index lives on a helper object the fragment holds. piko reads it
             // from the first IGET in the fragment's media id getter, but 446 rewrote that
@@ -59,12 +92,27 @@ val decoderEntity =
                 } ?: throw PatchException("Could not identify the carousel index field")
 
             MEDIA_ADD_INFO_CLASS_NAME = CURRENT_MEDIA_FIELD.definingClass
-
-            USER_MODEL_CLASS_NAME = UserTagInfoDictInitFingerprint.method.parameters[0].type
-
-            MEDIAEXT_CLASS_NAME = classDefBy(MEDIA_EXT_CLASS).type
         }
     }
+
+/**
+ * The type of the media's value for [jsonKey]: the parameter of its setter, the instance method
+ * taking one value and carrying the key's hashCode. 458 inlined the getters, so the setters are
+ * what is left naming each key beside its type.
+ */
+fun BytecodePatchContext.mediaValueType(jsonKey: String): String = modelValueType(MEDIA_CLASS_NAME, jsonKey)
+
+/** [mediaValueType] for any LiveTree model, such as the user. */
+fun BytecodePatchContext.modelValueType(modelClass: String, jsonKey: String): String {
+    val hash = jsonKey.hashCode()
+    return classDefBy(modelClass).methods.singleOrNull { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.size == 1 && method.parameterTypes[0].toString() != "I" &&
+            method.implementation?.instructions?.any {
+                it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == hash
+            } == true
+    }?.parameterTypes?.single()?.toString() ?: throw PatchException("$modelClass has no \"$jsonKey\" setter")
+}
 
 /**
  * A class R8 renamed, as opposed to one that kept a real package such as android or

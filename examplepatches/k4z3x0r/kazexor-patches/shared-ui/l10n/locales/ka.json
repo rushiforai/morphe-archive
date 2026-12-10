@@ -190,5 +190,17 @@
   "support_safe_recovery": "უსაფრთხო აღდგენის რეჟიმი",
   "support_safe_recovery_desc": "დააპაუზეთ არასავალდებულო პატჩები და აღადგინეთ უსაფრთხო ნაგულისხმევი შემდეგ გახსნაზე",
   "support_troubleshooting": "პრობლემების მოგვარების გზამკვლევი",
-  "support_troubleshooting_desc": "შემოწმების სია გაშვების, კლონის ინსტალაციის, თემებისა და Root-ის გარეშე მუშაობისთვის"
+  "support_troubleshooting_desc": "შემოწმების სია გაშვების, კლონის ინსტალაციის, თემებისა და Root-ის გარეშე მუშაობისთვის",
+  "banner_style_title": "პატჩი ბანერის პრეზენტაცია",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "კომპაქტური აბი",
+  "banner_style_minimal": "მინიმალური ხაზი",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "რბილი ანიმაციური ატმოსფერული ბრწყინვალება Patch Settings გმირის ბანერის მიღმა",
+  "lang_quick_switch": "ძირითადი ენები (1-შეხებით)",
+  "lang_browse_all": "დაათვალიერეთ ყველა ენა",
+  "lang_browse_all_desc": "%1$d განსხვავებული ენები • %2$d რეგიონალური ვარიანტები • 100% ხაზგარეშე",
+  "lang_collapse_all": "სრული ენების სიის დამალვა",
+  "lang_recommended": "რეკომენდირებულია",
+  "lang_offline_badge": "100% ხაზგარეშე"
 }

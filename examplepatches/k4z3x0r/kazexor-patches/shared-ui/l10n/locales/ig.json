@@ -190,5 +190,17 @@
   "support_safe_recovery": "Ọnọdụ Mweghachi Nchekwa",
   "support_safe_recovery_desc": "Kwụsịtụ ndozi nhọrọ ma weghachi ntọala nchekwa na mmeghe ọzọ",
   "support_troubleshooting": "Ntuziaka Ndozi Nsogbu",
-  "support_troubleshooting_desc": "Ndekọ nlele maka mmalite, ntinye oyiri, isiokwu na nlele na-enweghị root"
+  "support_troubleshooting_desc": "Ndekọ nlele maka mmalite, ntinye oyiri, isiokwu na nlele na-enweghị root",
+  "banner_style_title": "Ngosipụta ọkọlọtọ Patch",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Kọmpat pill",
+  "banner_style_minimal": "Ahịrị kacha nta",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Ambient dị nro na-egbuke egbuke n'azụ ọkọlọtọ dike Settings Patch",
+  "lang_quick_switch": "Asụsụ ndị isi (1-pịa)",
+  "lang_browse_all": "Chọgharịa asụsụ niile",
+  "lang_browse_all_desc": "Asụsụ %1$d dị iche iche • %2$d variants mpaghara • 100% na-anọghị n'ịntanetị",
+  "lang_collapse_all": "Zoo Ndepụta Asụsụ zuru ezu",
+  "lang_recommended": "Akwadoro",
+  "lang_offline_badge": "100% Na-anọghị n'ịntanetị"
 }

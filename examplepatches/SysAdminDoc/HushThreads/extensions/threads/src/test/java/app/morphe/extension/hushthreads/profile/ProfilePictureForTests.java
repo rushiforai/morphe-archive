@@ -27,7 +27,7 @@ public final class ProfilePictureForTests {
 
     /** A Threads that has loaded user "1", with a screen in front. */
     static final class FakeThreads implements ProfilePicture.Source {
-        ProfilePicture.Profile profile = new ProfilePicture.Profile(HD, SMALL, "someone");
+        ProfilePicture.Profile profile = new ProfilePicture.Profile(HD, SMALL, "someone", "Birds, mostly.");
         Activity front;
         byte[] bytes;
         RuntimeException dismissFails;

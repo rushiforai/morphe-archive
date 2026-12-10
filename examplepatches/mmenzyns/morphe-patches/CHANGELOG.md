@@ -1,3 +1,9 @@
+## [1.12.1](https://github.com/mmenzyns/morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **alza:** load price chart for products opened from links ([144e9d5](https://github.com/mmenzyns/morphe-patches/commit/144e9d59403191a550d01885d5cb3e8f40b4c96b))
+
 ## [1.12.0](https://github.com/mmenzyns/morphe-patches/compare/v1.11.1...v1.12.0) (2026-12-04)
 
 ### ✨ New Features

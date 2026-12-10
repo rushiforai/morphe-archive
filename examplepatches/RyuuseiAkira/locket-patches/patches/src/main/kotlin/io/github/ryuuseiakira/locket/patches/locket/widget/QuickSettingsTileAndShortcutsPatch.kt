@@ -6,9 +6,7 @@
 
 package io.github.ryuuseiakira.locket.patches.locket.widget
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_WIDGETS_SYSTEM
@@ -17,6 +15,7 @@ import io.github.ryuuseiakira.locket.patches.shared.LOCKET_QUICK_SNAP_TILE_SERVI
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.ensureQuickSettingsTileService
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.withManifestApplication
 
 /**
  * Attachment: `AndroidManifest.xml` (`<service>` entry for `LocketQuickSnapTileService` using
@@ -42,10 +41,8 @@ val quickSettingsTileAndShortcutsPatch = patch(
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.QUICK_TILE_SHORTCUTS)
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val application = manifest.elements("application").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
-            application.ensureQuickSettingsTileService(
+        withManifestApplication {
+            ensureQuickSettingsTileService(
                 serviceName = LOCKET_QUICK_SNAP_TILE_SERVICE_NAME,
                 label = "Locket Snap",
                 iconRes = "@drawable/media3_icon_heart_filled",

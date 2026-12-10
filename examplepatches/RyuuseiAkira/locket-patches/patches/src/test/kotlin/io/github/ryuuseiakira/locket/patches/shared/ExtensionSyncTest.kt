@@ -6,45 +6,31 @@ package io.github.ryuuseiakira.locket.patches.shared
 import io.github.ryuuseiakira.locket.patches.locket.ads.removeAdsPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.alwaysOnTorchPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.autoSaveSentMomentsPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.cameraCaptureStabilityPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.cameraExposureAndFocusPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.cameraGridOverlayPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.cameraOrientationRotationPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.cameraRollHomePreviewPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.capCameraPhotoResolutionPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.defaultBackCameraPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.fasterCameraShutterPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.fasterPhotoFallbackPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.cameraViewfinderDefaultsPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.captionOverlaysAndCopyPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.composerSafetyAndRecipientsPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.fixWeatherLocationOverlaysPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.forceJpegUploadsPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.forceSilentShutterPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.highQualityMediaPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.microphoneTogglePatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.momentDraftsPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.musicCaptionSpooferPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.noCropGalleryFitPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.pollStreakZodiacCaptionsPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.preventDoubleShutterPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.selfieScreenFlashPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.smoothCameraRenderPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.unlimitedCaptionsPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.unlockOverlaysPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.unlockQrCodePatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.unmirrorSelfiePatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.videoPassthroughPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.videoPlaybackControlPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.videoSpeedAndMutePatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.videoUploadPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.videoToolkitPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.volumeZoomAndTimerPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.zoomTapStopsPatch
-import io.github.ryuuseiakira.locket.patches.locket.gold.goldColorPatch
-import io.github.ryuuseiakira.locket.patches.locket.gold.locketGoldRingPatch
-import io.github.ryuuseiakira.locket.patches.locket.gold.unlockGoldPatch
+import io.github.ryuuseiakira.locket.patches.locket.gold.locketGoldPatch
 import io.github.ryuuseiakira.locket.patches.locket.history.customQuickReactionsPatch
-import io.github.ryuuseiakira.locket.patches.locket.history.exactTimestampsPatch
-import io.github.ryuuseiakira.locket.patches.locket.history.fixHistoryReactionsPatch
+import io.github.ryuuseiakira.locket.patches.locket.history.historyFeedAndReactionsPatch
+import io.github.ryuuseiakira.locket.patches.locket.history.historySearchAndBookmarksPatch
 import io.github.ryuuseiakira.locket.patches.locket.history.historySpeedBoostPatch
-import io.github.ryuuseiakira.locket.patches.locket.history.monthlyRewind247Patch
-import io.github.ryuuseiakira.locket.patches.locket.history.unlockCatchUpPatch
 import io.github.ryuuseiakira.locket.patches.locket.misc.remoteConfigExplorerPatch
 import io.github.ryuuseiakira.locket.patches.locket.misc.showEmailLoginPatch
 import io.github.ryuuseiakira.locket.patches.locket.misc.streakNudgeSilencerPatch
@@ -54,9 +40,8 @@ import io.github.ryuuseiakira.locket.patches.locket.privacy.appChatLockPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.bypassRecaptchaGatesPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.chatExportPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.disableTrackingPatch
-import io.github.ryuuseiakira.locket.patches.locket.privacy.friendNotificationMutePatch
+import io.github.ryuuseiakira.locket.patches.locket.privacy.friendMutePatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.ghostModePatch
-import io.github.ryuuseiakira.locket.patches.locket.privacy.localFriendMutePatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.notificationPrivacyShieldPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.privacyExifScrubberPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.screenshotPrivacyPatch
@@ -65,25 +50,22 @@ import io.github.ryuuseiakira.locket.patches.locket.privacy.unsendDeletePatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.usernameInFriendListsPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.usernameLookupBypassPatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
-import io.github.ryuuseiakira.locket.patches.locket.share.bulkSaveMomentsPatch
-import io.github.ryuuseiakira.locket.patches.locket.share.removeShareWatermarksPatch
-import io.github.ryuuseiakira.locket.patches.locket.share.saveMomentsPatch
+import io.github.ryuuseiakira.locket.patches.locket.share.momentSaveSharePatch
+import io.github.ryuuseiakira.locket.patches.locket.share.shareToLocketPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.amoledBackdropThemePatch
-import io.github.ryuuseiakira.locket.patches.locket.ui.backgroundBlurPatch
-import io.github.ryuuseiakira.locket.patches.locket.ui.copyTextPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.coverScreenLayoutPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.customFontPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.defaultStartTabPatch
-import io.github.ryuuseiakira.locket.patches.locket.ui.disableHapticsPatch
+import io.github.ryuuseiakira.locket.patches.locket.ui.displayAndFeedbackPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.fullResAvatarSavePatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.hideUiClutterPatch
-import io.github.ryuuseiakira.locket.patches.locket.ui.highRefreshRatePatch
 import io.github.ryuuseiakira.locket.patches.locket.updates.bypassForcedUpdatesPatch
 import io.github.ryuuseiakira.locket.patches.locket.updates.disablePlayStoreUpdatesPatch
 import io.github.ryuuseiakira.locket.patches.locket.widget.cleanMinimalWidgetPatch
 import io.github.ryuuseiakira.locket.patches.locket.widget.quickSettingsTileAndShortcutsPatch
 import io.github.ryuuseiakira.locket.patches.locket.widget.widgetControlPatch
 import java.io.File
+import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -94,21 +76,16 @@ class ExtensionSyncTest {
     companion object {
         internal val ALL_PATCHES = listOf(
             locketSettingsMenuPatch,
-            unlockGoldPatch,
-            locketGoldRingPatch,
-            backgroundBlurPatch,
-            disableHapticsPatch,
+            locketGoldPatch,
+            displayAndFeedbackPatch,
             defaultStartTabPatch,
-            fasterCameraShutterPatch,
-            removeShareWatermarksPatch,
-            videoUploadPatch,
-            defaultBackCameraPatch,
+            cameraCaptureStabilityPatch,
+            momentSaveSharePatch,
+            videoToolkitPatch,
+            cameraViewfinderDefaultsPatch,
             highQualityMediaPatch,
-            unlockOverlaysPatch,
+            captionOverlaysAndCopyPatch,
             unlockQrCodePatch,
-            videoPassthroughPatch,
-            smoothCameraRenderPatch,
-            preventDoubleShutterPatch,
             cameraGridOverlayPatch,
             zoomTapStopsPatch,
             volumeZoomAndTimerPatch,
@@ -116,17 +93,13 @@ class ExtensionSyncTest {
             selfieScreenFlashPatch,
             alwaysOnTorchPatch,
             microphoneTogglePatch,
-            saveMomentsPatch,
             unlimitedCaptionsPatch,
-            unmirrorSelfiePatch,
-            unlockCatchUpPatch,
+            historyFeedAndReactionsPatch,
             customQuickReactionsPatch,
-            exactTimestampsPatch,
             appChatLockPatch,
             ghostModePatch,
             unsendDeletePatch,
             antiUnsendPatch,
-            copyTextPatch,
             fullResAvatarSavePatch,
             screenshotPrivacyPatch,
             accountExportAndLinkPatch,
@@ -134,13 +107,10 @@ class ExtensionSyncTest {
             hideUiClutterPatch,
             bypassForcedUpdatesPatch,
             disableTrackingPatch,
-            fixHistoryReactionsPatch,
             remoteConfigExplorerPatch,
             widgetControlPatch,
             streakNudgeSilencerPatch,
-            localFriendMutePatch,
-            friendNotificationMutePatch,
-            bulkSaveMomentsPatch,
+            friendMutePatch,
             chatExportPatch,
             videoPlaybackControlPatch,
             fixWeatherLocationOverlaysPatch,
@@ -148,31 +118,24 @@ class ExtensionSyncTest {
             autoSaveSentMomentsPatch,
             notificationPrivacyShieldPatch,
             cleanMinimalWidgetPatch,
-            highRefreshRatePatch,
-            monthlyRewind247Patch,
             usernameInFriendListsPatch,
             amoledBackdropThemePatch,
             cameraExposureAndFocusPatch,
-            capCameraPhotoResolutionPatch,
-            fasterPhotoFallbackPatch,
-            forceJpegUploadsPatch,
-            cameraOrientationRotationPatch,
-            cameraRollHomePreviewPatch,
             noCropGalleryFitPatch,
-            goldColorPatch,
             customFontPatch,
             usernameLookupBypassPatch,
             showEmailLoginPatch,
             privacyExifScrubberPatch,
             disablePlayStoreUpdatesPatch,
             musicCaptionSpooferPatch,
-            pollStreakZodiacCaptionsPatch,
             historySpeedBoostPatch,
-            videoSpeedAndMutePatch,
             quickSettingsTileAndShortcutsPatch,
             momentDraftsPatch,
             coverScreenLayoutPatch,
             unlockGroupsAndRollcallPatch,
+            composerSafetyAndRecipientsPatch,
+            shareToLocketPatch,
+            historySearchAndBookmarksPatch,
         )
     }
 
@@ -188,8 +151,8 @@ class ExtensionSyncTest {
             Constants.CATEGORY_FEED_PRIVACY,
             Constants.CATEGORY_WIDGETS_SYSTEM,
         )
-        val optInPatchNames = setOf("Gold colour", "Disable Play Store auto-updates")
-        assertEquals(80, allPatches.size)
+        val optInPatchNames = setOf("Disable Play Store auto-updates")
+        assertEquals(61, allPatches.size)
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
             assertFalse(patch.description.isNullOrBlank(), "Patch ${patch.name} missing description.")
@@ -212,7 +175,7 @@ class ExtensionSyncTest {
 
     @Test
     fun `patch feature IDs, runtime config keys, and DEX hooks stay 1-to-1 with LocketPatchFeature`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val patchesRoot = File(repoRoot, "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket")
@@ -227,112 +190,36 @@ class ExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .map { it.name to it.readText() }
             .toList()
-        assertEquals(80, patchSources.size, "Expected 80 Kotlin patch files.")
+        assertEquals(61, patchSources.size, "Expected 61 Kotlin patch files.")
 
-        // 1. Parse all enum feature IDs, runtimeConfigKeys, and Sections from LocketPatchFeature.java.
+        // 1. Parse all enum feature IDs, prefKeys, runtimeConfigKeys, and Sections from LocketPatchFeature.java.
         val enumEntryRegex = Regex(
             """([A-Z0-9_]+)\(\s*"([^"]+)",\s*"([^"]+)",\s*(?:"([^"]+)"|null),\s*(?:"([^"]+)"|null),\s*(true|false),\s*Section\.([A-Z0-9_]+)""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureEntries = enumEntryRegex.findAll(featureJava).toList()
+        val javaFeatureConsts = javaFeatureEntries.map { it.groupValues[1] }.toSet()
         val javaFeatureIds = javaFeatureEntries.map { it.groupValues[2] }.toSet()
+        val javaFeaturePrefKeysList = javaFeatureEntries.mapNotNull { it.groupValues[4].takeIf(String::isNotEmpty) }
+        val javaFeaturePrefKeys = javaFeaturePrefKeysList.toSet()
         val javaConfigKeys = javaFeatureEntries.mapNotNull { it.groupValues[5].takeIf(String::isNotEmpty) }.toSet()
         val javaSectionByConst = javaFeatureEntries.associate { it.groupValues[1] to it.groupValues[7] }
-        assertEquals(88, javaFeatureIds.size, "Expected 88 feature entries in LocketPatchFeature.java.")
-        assertEquals(88, javaSectionByConst.size, "Expected 88 Section mappings in LocketPatchFeature.java.")
-
-        // 2. Every PatchFeatureId.* constant matches a LocketPatchFeature.id 1-to-1.
-        val kotlinFeatureIds = setOf(
-            PatchFeatureId.UNLOCK_GOLD,
-            PatchFeatureId.GOLD_RING,
-            PatchFeatureId.GOLD_BADGE,
-            PatchFeatureId.BACKGROUND_BLUR,
-            PatchFeatureId.DISABLE_HAPTICS,
-            PatchFeatureId.DEFAULT_START_TAB,
-            PatchFeatureId.FAST_CAMERA,
-            PatchFeatureId.REMOVE_WATERMARKS,
-            PatchFeatureId.VIDEO_UPLOAD,
-            PatchFeatureId.DEFAULT_BACK_CAMERA,
-            PatchFeatureId.HIGH_QUALITY_MEDIA,
-            PatchFeatureId.UNLOCK_OVERLAYS,
-            PatchFeatureId.UNLOCK_QR_CODE,
-            PatchFeatureId.VIDEO_PASSTHROUGH,
-            PatchFeatureId.SMOOTH_CAMERA_RENDER,
-            PatchFeatureId.PREVENT_DOUBLE_SHUTTER,
-            PatchFeatureId.CAMERA_GRID_OVERLAY,
-            PatchFeatureId.ZOOM_TAP_STOPS,
-            PatchFeatureId.VOLUME_ZOOM_AND_TIMER,
-            PatchFeatureId.FORCE_SILENT_SHUTTER,
-            PatchFeatureId.SELFIE_SCREEN_FLASH,
-            PatchFeatureId.ALWAYS_ON_TORCH,
-            PatchFeatureId.MICROPHONE_AUDIO,
-            PatchFeatureId.SAVE_MOMENTS,
-            PatchFeatureId.UNLIMITED_CAPTIONS,
-            PatchFeatureId.UNMIRROR_SELFIE,
-            PatchFeatureId.UNLOCK_CATCH_UP,
-            PatchFeatureId.CUSTOM_QUICK_REACTIONS,
-            PatchFeatureId.EXACT_TIMESTAMPS,
-            PatchFeatureId.APP_CHAT_LOCK,
-            PatchFeatureId.GHOST_MODE,
-            PatchFeatureId.UNSEND_DELETE,
-            PatchFeatureId.ANTI_UNSEND,
-            PatchFeatureId.COPY_TEXT,
-            PatchFeatureId.FULL_RES_AVATAR_SAVE,
-            PatchFeatureId.SCREENSHOT_PRIVACY,
-            PatchFeatureId.ACCOUNT_EXPORT_LINK,
-            PatchFeatureId.REMOVE_ADS,
-            PatchFeatureId.HIDE_UPSELLS,
-            PatchFeatureId.BYPASS_UPDATES,
-            PatchFeatureId.DISABLE_TRACKING,
-            PatchFeatureId.FIX_HISTORY_REACTIONS,
-            PatchFeatureId.REMOTE_CONFIG_EXPLORER,
-            PatchFeatureId.WIDGET_CONTROL,
-            PatchFeatureId.STREAK_NUDGE_SILENCER,
-            PatchFeatureId.LOCAL_FRIEND_MUTE,
-            PatchFeatureId.FRIEND_NOTIF_MUTE,
-            PatchFeatureId.BULK_SAVE_MOMENTS,
-            PatchFeatureId.CHAT_EXPORT,
-            PatchFeatureId.VIDEO_PLAYBACK_CONTROL,
-            PatchFeatureId.FIX_WEATHER_LOCATION_OVERLAYS,
-            PatchFeatureId.BYPASS_RECAPTCHA_GATES,
-            PatchFeatureId.AUTO_SAVE_SENT_MOMENTS,
-            PatchFeatureId.NOTIFICATION_PRIVACY_SHIELD,
-            PatchFeatureId.RECENTS_PRIVACY_SHIELD,
-            PatchFeatureId.CLEAN_MINIMAL_WIDGET,
-            PatchFeatureId.HIGH_REFRESH_RATE,
-            PatchFeatureId.MONTHLY_REWIND_247,
-            PatchFeatureId.USERNAME_IN_FRIEND_LISTS,
-            PatchFeatureId.KEEP_SCREEN_AWAKE,
-            PatchFeatureId.AMOLED_BACKDROP_THEME,
-            PatchFeatureId.CAMERA_EXPOSURE_FOCUS,
-            PatchFeatureId.WEATHER_LOCATION_SPOOFER,
-            PatchFeatureId.CAP_CAMERA_PHOTO_RESOLUTION,
-            PatchFeatureId.FASTER_PHOTO_FALLBACK,
-            PatchFeatureId.FORCE_JPEG_UPLOADS,
-            PatchFeatureId.CAMERA_ORIENTATION_ROTATION,
-            PatchFeatureId.CAMERA_ROLL_HOME_PREVIEW,
-            PatchFeatureId.HIDE_ROLLCALL_BANNERS,
-            PatchFeatureId.HIDE_HISTORY_FRIEND_CARD,
-            PatchFeatureId.NO_CROP_GALLERY_FIT,
-            PatchFeatureId.KEEP_HOLIDAY_CAPTIONS,
-            PatchFeatureId.MUSIC_CAPTION,
-            PatchFeatureId.GOLD_COLOR,
-            PatchFeatureId.CUSTOM_FONT,
-            PatchFeatureId.USERNAME_LOOKUP_BYPASS,
-            PatchFeatureId.SHOW_EMAIL_LOGIN,
-            PatchFeatureId.ALWAYS_SHOW_ZOOM_BUTTON,
-            PatchFeatureId.PRIVACY_EXIF_SCRUBBER,
-            PatchFeatureId.DISABLE_PLAY_STORE_UPDATES,
-            PatchFeatureId.MUSIC_CAPTION_SPOOFER,
-            PatchFeatureId.POLL_STREAK_ZODIAC_CAPTIONS,
-            PatchFeatureId.HISTORY_SPEED_BOOST,
-            PatchFeatureId.VIDEO_SPEED_AND_MUTE,
-            PatchFeatureId.QUICK_TILE_SHORTCUTS,
-            PatchFeatureId.MOMENT_DRAFTS,
-            PatchFeatureId.COVER_SCREEN_LAYOUT,
-            PatchFeatureId.UNLOCK_GROUPS_ROLLCALL,
+        assertEquals(94, javaFeatureIds.size, "Expected 94 feature entries in LocketPatchFeature.java.")
+        assertEquals(javaFeaturePrefKeysList.size, javaFeaturePrefKeys.size, "Feature SharedPreferences keys must be unique.")
+        assertTrue(
+            javaFeaturePrefKeys.all { it.startsWith("lp_") },
+            "Every non-null LocketPatchFeature prefKey must start with lp_.",
         )
-        assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin PatchFeatureId must match Java LocketPatchFeature 1-to-1.")
+        assertEquals(94, javaSectionByConst.size, "Expected 94 Section mappings in LocketPatchFeature.java.")
+
+        // 2. Every generated PatchFeatureId.* constant matches LocketPatchFeature (name -> id) 1-to-1.
+        val javaFeatureMap = javaFeatureEntries.associate { it.groupValues[1] to it.groupValues[2] }
+        val kotlinFeatureMap = reflectStringConstants(PatchFeatureId::class.java)
+        assertEquals(
+            javaFeatureMap,
+            kotlinFeatureMap,
+            "Generated Kotlin PatchFeatureId must match Java LocketPatchFeature (name -> id) 1-to-1.",
+        )
 
         // 3. Every feature ID is marked applied in some Kotlin patch, and every Kotlin patch's category
         //    maps 1:1 to its marked LocketPatchFeature.Section (with LocketSettingsMenuPatch == CATEGORY_SETTINGS).
@@ -341,7 +228,11 @@ class ExtensionSyncTest {
             .findAll(patchSources.joinToString("\n") { it.second })
             .map { it.groupValues[1] }
             .toSet()
-        assertEquals(88, markedConsts.size, "All 88 PatchFeatureId constants must be marked applied by patches.")
+        assertEquals(
+            javaFeatureConsts,
+            markedConsts,
+            "All 94 LocketPatchFeature enum entries must be wired by at least one of the 61 patches with zero orphaned IDs.",
+        )
 
         val sectionToCategory = mapOf(
             "APPEARANCE" to Constants.CATEGORY_APPEARANCE,
@@ -389,141 +280,52 @@ class ExtensionSyncTest {
             }
         }
         assertTrue(verifiedSettingsPatch, "Expected to verify LocketSettingsMenuPatch.kt category alignment.")
-        assertEquals(79, verifiedFeaturePatches, "Expected 79 feature patches to align 1:1 with Java LocketPatchFeature.Section.")
+        assertEquals(60, verifiedFeaturePatches, "Expected 60 feature patches to align 1:1 with Java LocketPatchFeature.Section.")
 
         // 4. Every configKey used in runtime-guarded Hermes mutations is declared in LocketPatchFeature or LocketPatchOption.
         val optionEntryRegex = Regex(
-            """[A-Z0-9_]+\(\s*"([^"]+)",\s*LocketPatchFeature\.[A-Z0-9_]+,\s*"([^"]+)",\s*(?:"([^"]+)"|null)""",
+            """([A-Z0-9_]+)\(\s*"([^"]+)",\s*LocketPatchFeature\.[A-Z0-9_]+,\s*"([^"]+)",\s*(?:"([^"]+)"|null)""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaOptionEntries = optionEntryRegex.findAll(optionJava).toList()
-        val javaOptionIds = javaOptionEntries.map { it.groupValues[1] }.toSet()
-        val javaOptionPrefKeys = javaOptionEntries.map { it.groupValues[2] }.toSet()
-        val javaOptionValueKeysList = javaOptionEntries.mapNotNull { it.groupValues[3].takeIf(String::isNotEmpty) }
+        val javaOptionConsts = javaOptionEntries.map { it.groupValues[1] }.toSet()
+        val javaOptionIds = javaOptionEntries.map { it.groupValues[2] }.toSet()
+        val javaOptionPrefKeys = javaOptionEntries.map { it.groupValues[3] }.toSet()
+        val javaOptionValueKeysList = javaOptionEntries.mapNotNull { it.groupValues[4].takeIf(String::isNotEmpty) }
         val javaOptionValueKeys = javaOptionValueKeysList.toSet()
-        assertEquals(102, javaOptionIds.size, "Expected 102 option entries in LocketPatchOption.java.")
-        assertEquals(102, javaOptionPrefKeys.size, "Option SharedPreferences keys must be unique.")
+        assertEquals(109, javaOptionIds.size, "Expected 109 option entries in LocketPatchOption.java.")
+        assertEquals(109, javaOptionPrefKeys.size, "Option SharedPreferences keys must be unique.")
+        assertTrue(
+            javaOptionPrefKeys.all { it.startsWith("lp_opt_") },
+            "Every LocketPatchOption prefKey must start with lp_opt_.",
+        )
         assertEquals(javaOptionValueKeysList.size, javaOptionValueKeys.size, "Option RNFBConfigModule valueKeys must be unique.")
-        assertEquals(44, javaOptionValueKeys.size, "Expected 44 Hermes-wired option valueKeys (58 native-only options have null valueKey).")
+        assertEquals(46, javaOptionValueKeys.size, "Expected 46 Hermes-wired option valueKeys (63 native-only options have null valueKey).")
         assertTrue(
             (javaConfigKeys intersect javaOptionValueKeys).isEmpty(),
             "Option valueKeys must not collide with LocketPatchFeature runtimeConfigKeys: ${javaConfigKeys intersect javaOptionValueKeys}",
         )
 
-        val kotlinOptionIds = setOf(
-            PatchOptionId.HQ_IMAGE_SIZE_PX,
-            PatchOptionId.HQ_IMAGE_QUALITY_PCT,
-            PatchOptionId.HQ_VIDEO_RESOLUTION_PX,
-            PatchOptionId.HQ_MAX_RECORDING_SEC,
-            PatchOptionId.VIDEO_MAX_SIZE_MIB,
-            PatchOptionId.CAPTIONS_MAX_LINES,
-            PatchOptionId.CAPTIONS_MAX_MULTILINE_CHARS,
-            PatchOptionId.CAPTIONS_MAX_SINGLE_LINE_CHARS,
-            PatchOptionId.CAPTIONS_UNCAP_HISTORY,
-            PatchOptionId.QUICK_REACTIONS_EMOJIS,
-            PatchOptionId.QUICK_REACTIONS_PIN_ORDER,
-            PatchOptionId.CATCH_UP_ALWAYS_OPEN,
-            PatchOptionId.UNSEND_SKIP_CONFIRMATION,
-            PatchOptionId.GRID_STYLE,
-            PatchOptionId.GRID_OPACITY_PCT,
-            PatchOptionId.GRID_QUICK_TOGGLE,
-            PatchOptionId.ZOOM_TAP_STOPS_LIST,
-            PatchOptionId.TIMESTAMPS_24_HOUR,
-            PatchOptionId.TIMESTAMPS_ALWAYS_IN_CHAT,
-            PatchOptionId.WIDGET_REFRESH_MINUTES,
-            PatchOptionId.ANTI_UNSEND_MODE,
-            PatchOptionId.ANTI_UNSEND_RETENTION_HOURS,
-            PatchOptionId.ANTI_UNSEND_SHOW_BADGE,
-            PatchOptionId.VOLUME_KEY_ACTION,
-            PatchOptionId.CAMERA_SELF_TIMER_SEC,
-            PatchOptionId.TIMER_QUICK_TOGGLE,
-            PatchOptionId.SILENCE_DAILY_STREAK_REMINDERS,
-            PatchOptionId.SILENCE_ROLLCALL_PROMPTS,
-            PatchOptionId.HIDE_STREAK_COUNTERS_UI,
-            PatchOptionId.WIDGET_STEALTH_OPEN,
-            PatchOptionId.APP_LOCK_SCOPE,
-            PatchOptionId.APP_LOCK_TIMEOUT_SEC,
-            PatchOptionId.DEFAULT_START_TAB_TARGET,
-            PatchOptionId.SELFIE_FLASH_TONE,
-            PatchOptionId.SELFIE_FLASH_PEAK_BRIGHTNESS,
-            PatchOptionId.SELFIE_FLASH_SETTLE_MS,
-            PatchOptionId.TORCH_HOLD_DELAY_MS,
-            PatchOptionId.TORCH_AUTO_OFF_AFTER_CAPTURE,
-            PatchOptionId.FRIEND_MUTE_ALLOW_DMS,
-            PatchOptionId.CHAT_EXPORT_FORMAT,
-            PatchOptionId.VIDEO_AUTOPLAY_MODE,
-            PatchOptionId.VIDEO_START_MUTED,
-            PatchOptionId.AUTO_SAVE_SENT_SCOPE,
-            PatchOptionId.NOTIF_PRIVACY_MODE,
-            PatchOptionId.NOTIF_PRIVACY_TEXT,
-            PatchOptionId.WIDGET_HIDE_CAPTIONS,
-            PatchOptionId.WIDGET_HIDE_SENDER_AVATAR,
-            PatchOptionId.WIDGET_HIDE_BADGES,
-            PatchOptionId.WIDGET_HIDE_FRAME,
-            PatchOptionId.HIGH_REFRESH_RATE_MODE,
-            PatchOptionId.BACKDROP_THEME_PRESET,
-            PatchOptionId.CAMERA_EXPOSURE_EV_TENTHS,
-            PatchOptionId.EXPOSURE_QUICK_TOGGLE,
-            PatchOptionId.FOCUS_RING_HUD,
-            PatchOptionId.VIP_AUTO_SAVE_ENABLED,
-            PatchOptionId.VIP_AUTO_SAVE_SUBFOLDER,
-            PatchOptionId.SPOOF_WEATHER_ENABLED,
-            PatchOptionId.SPOOF_WEATHER_TEMP_C,
-            PatchOptionId.SPOOF_WEATHER_CONDITION,
-            PatchOptionId.SPOOF_WEATHER_DAYLIGHT,
-            PatchOptionId.SPOOF_LOCATION_ENABLED,
-            PatchOptionId.CAMERA_JPEG_QUALITY_PCT,
-            PatchOptionId.CUSTOM_CAPTION_PRESETS,
-            PatchOptionId.NO_CROP_PHOTO_FIT,
-            PatchOptionId.NO_CROP_FIT_STYLE,
-            PatchOptionId.VIDEO_NO_CROP_FIT,
-            PatchOptionId.GHOST_MOMENTS,
-            PatchOptionId.GHOST_CHAT,
-            PatchOptionId.GHOST_REACT_UNSEEN,
-            PatchOptionId.CUSTOM_FONT_FAMILY,
-            PatchOptionId.FLASHLIST_FAST_GALLERY,
-            PatchOptionId.ANTI_UNSEND_CHAT_ENABLED,
-            PatchOptionId.ANTI_UNSEND_KEEP_LOCKETS,
-            PatchOptionId.ANTI_UNSEND_SHOW_LOCKET_BADGE,
-            PatchOptionId.TORCH_FRONT_BRIGHTNESS_BOOST,
-            PatchOptionId.MIC_QUICK_TOGGLE,
-            PatchOptionId.EXIF_STRIP_CAMERA_MODEL,
-            PatchOptionId.MUSIC_SPOOF_PROVIDER,
-            PatchOptionId.INCLUDE_POLL_CAPTION,
-            PatchOptionId.INCLUDE_STREAK_CAPTION,
-            PatchOptionId.INCLUDE_STAR_SIGN_CAPTION,
-            PatchOptionId.ZODIAC_OVERRIDE_SIGN,
-            PatchOptionId.JOURNAL_CACHED_MONTHS,
-            PatchOptionId.VIDEO_EXPORT_SPEED,
-            PatchOptionId.VIDEO_MUTE_EXPORT,
-            PatchOptionId.CAMERA_LOW_LIGHT_BOOST,
-            PatchOptionId.CAMERA_SMOOTH_AUTO_FOCUS,
-            PatchOptionId.CAMERA_DISTORTION_CORRECTION,
-            PatchOptionId.CAMERA_TORCH_STRENGTH_PCT,
-            PatchOptionId.DRAFTS_RETURN_TO_CAMERA,
-            PatchOptionId.DRAFTS_AUTO_DELETE_ON_SEND,
-            PatchOptionId.DRAFTS_QUICK_TOGGLE,
-            PatchOptionId.COVER_SCREEN_MODE,
-            PatchOptionId.COVER_SCREEN_LAYOUT,
-            PatchOptionId.COVER_SCREEN_NAV_BAR,
-            PatchOptionId.COVER_SCREEN_SWIPE_DOWN_HEADER,
-            PatchOptionId.MUSIC_AUTO_SYNC_LIVE,
-            PatchOptionId.WIDGET_PRIVACY_BLUR,
-            PatchOptionId.WIDGET_BLUR_STRENGTH,
-            PatchOptionId.GROUPS_USER_LIMIT_CAP,
-            PatchOptionId.CLIENT_MAX_FRIENDS_CAP,
-            PatchOptionId.UNLOCK_BIRTHDAY_CONFIG,
+        val javaOptionMap = javaOptionEntries.associate { it.groupValues[1] to it.groupValues[2] }
+        val kotlinOptionMap = reflectStringConstants(PatchOptionId::class.java)
+        assertEquals(
+            javaOptionMap,
+            kotlinOptionMap,
+            "Generated Kotlin PatchOptionId must match Java LocketPatchOption (name -> id) 1-to-1.",
         )
-        assertEquals(javaOptionIds, kotlinOptionIds, "Kotlin PatchOptionId must match Java LocketPatchOption 1-to-1.")
 
         val appliedDefaultConsts = Regex("""applyPatchDefaultInMainApplication\(\s*PatchOptionId\.([A-Z0-9_]+),""")
             .findAll(patchSources.joinToString("\n") { it.second })
             .map { it.groupValues[1] }
             .toSet()
-        assertEquals(102, appliedDefaultConsts.size, "All 102 PatchOptionId constants must register defaults in patches.")
+        assertEquals(
+            javaOptionConsts,
+            appliedDefaultConsts,
+            "All 110 LocketPatchOption enum entries must register defaults in the patches with zero orphaned IDs.",
+        )
 
         val guardKeyRegex = Regex(
-            """(?:GuardWithRNFBConfig|GuardIntWithRNFBConfig|GuardDoubleWithRNFBConfig|UpgradeCameraQualityAndVideoConfig|UnlockAllCaptionOverlays|UnlockQrCode|UnlockMomentSavingAndSharing|CustomQuickReactions|GuardChatReadReceipts|GhostMomentManualView|UnlockUnsendAndDelete|UnlockUnlimitedCaptions|UnmirrorFrontCameraSelfie|ForceGoldAvatarRing|ForceSelfGoldBadge|BypassCaptureMethodTakePhoto|GuardInitialCameraFacing|FilterSnapshotFallbackCatch|UnlockCatchUpPreview|ZoomTapStops|ExactTimestamps|AntiUnsend|CopyText|StreakNudgeSilencer|DefaultStartTab|SelfieScreenFlash|AlwaysOnTorch|LocalFriendMute|VideoPlaybackControl|UnlockMonthlyRewind247|FasterPhotoFallback|KeepDeletedLockets|KeepHolidayCaptions|ShowEmailLogin|AlwaysShowZoomButton|SpoofMusicCaption|SpoofZodiacSeason|MomentDrafts|CoverScreenLayout|UnlockGroupsAndRollcall)\([^)]*configKey\s*=\s*"([^"]+)"""",
+            """(?:GuardWithRNFBConfig|GuardIntWithRNFBConfig|GuardDoubleWithRNFBConfig|UpgradeCameraQualityAndVideoConfig|UnlockAllCaptionOverlays|UnlockQrCode|UnlockMomentSavingAndSharing|CustomQuickReactions|GuardChatReadReceipts|GhostMomentManualView|UnlockUnsendAndDelete|UnlockUnlimitedCaptions|UnmirrorFrontCameraSelfie|ForceGoldAvatarRing|ForceSelfGoldBadge|BypassCaptureMethodTakePhoto|GuardInitialCameraFacing|FilterSnapshotFallbackCatch|UnlockCatchUpPreview|ZoomTapStops|ExactTimestamps|AntiUnsend|CopyText|HideSettingsInviteBanner|StreakNudgeSilencer|DefaultStartTab|SelfieScreenFlash|AlwaysOnTorch|LocalFriendMute|VideoPlaybackControl|UnlockMonthlyRewind247|FasterPhotoFallback|KeepDeletedLockets|KeepHolidayCaptions|ShowEmailLogin|AlwaysShowZoomButton|SpoofMusicCaption|SpoofZodiacSeason|MomentDrafts|CoverScreenLayout|UnlockGroupsAndRollcall|RememberRecipients|ConfirmBeforeSend|DoubleTapQuickReact|HistorySearchFilter|BookmarksVault)\([^)]*configKey\s*=\s*"([^"]+)"""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val ghostReactKeyRegex = Regex(
@@ -626,6 +428,12 @@ class ExtensionSyncTest {
         assertEquals(true, defaultsById["moment_drafts"], "Moment drafts must default ON in Settings.")
         assertEquals(true, defaultsById["cover_screen_layout"], "Cover screen & Z Flip layout must default ON in Settings.")
         assertEquals(true, defaultsById["unlock_groups_rollcall"], "Unlock Groups, Rollcall & Birthday must default ON in Settings.")
+        assertEquals(false, defaultsById["remember_recipients"], "Remember recipients & presets must default OFF in Settings.")
+        assertEquals(false, defaultsById["confirm_before_send"], "Confirm before sending must default OFF in Settings.")
+        assertEquals(true, defaultsById["share_to_locket"], "Share to Locket must default ON in Settings.")
+        assertEquals(false, defaultsById["double_tap_quick_react"], "Double-tap to quick-react must default OFF in Settings.")
+        assertEquals(true, defaultsById["history_search_filter"], "History search & filters must default ON in Settings.")
+        assertEquals(true, defaultsById["bookmarks_vault"], "Bookmarks & favorites vault must default ON in Settings.")
         // Item 1 + M9: Volume rocker action exact 8th constructor argument (defaultValue) is "shutter"
         assertTrue(
             Regex(
@@ -638,7 +446,7 @@ class ExtensionSyncTest {
 
     @Test
     fun `settings dialog credits section stays synced with patches build metadata and public Android APIs`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -727,11 +535,12 @@ class ExtensionSyncTest {
 
     @Test
     fun `all extension Dialog subclasses initialize content view before accessing WindowInsetsController`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
-        val extendsDialogRegex = Regex("""\bextends\s+Dialog\b""")
+        val extendsDialogRegex = Regex("""\bextends\s+(?:Dialog|LocketBaseSheetDialog)\b""")
+        val extendsBaseSheetRegex = Regex("""\bextends\s+LocketBaseSheetDialog\b""")
         val onCreateRegex = Regex("""\bvoid\s+onCreate\s*\([^)]*\)\s*\{""")
         val onStartRegex = Regex("""\bvoid\s+onStart\s*\(\s*\)\s*\{""")
         val showRegex = Regex("""\bpublic\s+void\s+show\s*\(\s*\)\s*\{""")
@@ -752,15 +561,21 @@ class ExtensionSyncTest {
                 "${dialogFile.name} must use dark LocketSheetComponents confirmation modals instead of Theme_DeviceDefault_Dialog_Alert.",
             )
 
+            val inheritsBaseSheet = extendsBaseSheetRegex.containsMatchIn(source)
             val showBodies = extractAllJavaMethodBodies(source, showRegex)
-            assertTrue(
-                showBodies.isNotEmpty(),
-                "${dialogFile.name} must override public void show().",
-            )
-            if (dialogFile.name == "LocketFriendMuteDialog.java" || dialogFile.name == "LocketRemoteConfigDialog.java") {
+            if (!inheritsBaseSheet) {
                 assertTrue(
-                    showBodies.size >= 2,
-                    "${dialogFile.name} must guard both outer and inner Dialog.show() overrides (found ${showBodies.size}).",
+                    showBodies.isNotEmpty(),
+                    "${dialogFile.name} must override public void show().",
+                )
+            }
+            if (dialogFile.name == "LocketFriendMuteDialog.java" ||
+                dialogFile.name == "LocketRemoteConfigDialog.java" ||
+                dialogFile.name == "LocketRecipientPresetsDialog.java"
+            ) {
+                assertTrue(
+                    showBodies.isNotEmpty(),
+                    "${dialogFile.name} must guard its inner Dialog.show() override (found ${showBodies.size}).",
                 )
             }
             for ((idx, showBody) in showBodies.withIndex()) {
@@ -769,18 +584,25 @@ class ExtensionSyncTest {
                         showBody.contains("isDestroyed()"),
                     "${dialogFile.name} show() #$idx must include isFinishing() / isDestroyed() lifecycle guard.",
                 )
+                val delegatesToBaseSuperShow = inheritsBaseSheet &&
+                    showBody.contains("super.show();") &&
+                    !showBody.contains("LocketLifecycle.registerDialog(")
+                if (!delegatesToBaseSuperShow) {
+                    assertTrue(
+                        showBody.contains("try") &&
+                            showBody.contains("catch") &&
+                            showBody.contains("RuntimeException"),
+                        "${dialogFile.name} show() #$idx must catch RuntimeException around super.show() (BadTokenException safety, H21).",
+                    )
+                }
+            }
+            if (!inheritsBaseSheet) {
                 assertTrue(
-                    showBody.contains("try") &&
-                        showBody.contains("catch") &&
-                        showBody.contains("RuntimeException"),
-                    "${dialogFile.name} show() #$idx must catch RuntimeException around super.show() (BadTokenException safety, H21).",
+                    source.contains("LocketLifecycle.registerDialog(") &&
+                        source.contains("LocketLifecycle.unregisterDialog("),
+                    "${dialogFile.name} must register and unregister with LocketLifecycle for App Lock & FLAG_SECURE sync (C2).",
                 )
             }
-            assertTrue(
-                source.contains("LocketLifecycle.registerDialog(") &&
-                    source.contains("LocketLifecycle.unregisterDialog("),
-                "${dialogFile.name} must register and unregister with LocketLifecycle for App Lock & FLAG_SECURE sync (C2).",
-            )
 
             if (!source.contains("getInsetsController(")) {
                 continue
@@ -809,6 +631,28 @@ class ExtensionSyncTest {
             }
         }
 
+        val baseSheetDialogFile = File(extRoot, "LocketBaseSheetDialog.java")
+        assertTrue(baseSheetDialogFile.isFile, "Expected LocketBaseSheetDialog.java to exist.")
+        val baseSheetDialog = baseSheetDialogFile.readText()
+        val baseOnStart = extractJavaMethodBody(baseSheetDialog, onStartRegex)
+        assertTrue(
+            baseOnStart != null && baseOnStart.contains("applyBottomSheetWindowInsets("),
+            "LocketBaseSheetDialog must configure bottom-sheet window insets inside onStart().",
+        )
+        val baseShow = extractJavaMethodBody(baseSheetDialog, showRegex)
+        assertTrue(
+            baseShow != null &&
+                Regex("""\bisFinishing\(\)\s*\|\|\s*(?:[A-Za-z0-9_]+\.)?isDestroyed\(\)""").containsMatchIn(baseShow) &&
+                baseShow.contains("LocketLifecycle.registerDialog("),
+            "LocketBaseSheetDialog.show() must check isFinishing() || isDestroyed() and register with LocketLifecycle.",
+        )
+        val dismissRegex = Regex("""(?:public|protected)\s+void\s+dismiss\s*\(\s*\)\s*\{""")
+        val baseDismiss = extractJavaMethodBody(baseSheetDialog, dismissRegex)
+        assertTrue(
+            baseDismiss != null && baseDismiss.contains("LocketLifecycle.unregisterDialog("),
+            "LocketBaseSheetDialog.dismiss() must unregister with LocketLifecycle.",
+        )
+
         val backupDialogFile = File(extRoot, "LocketBackupDialog.java")
         assertTrue(backupDialogFile.isFile, "Expected LocketBackupDialog.java to exist.")
         val backupDialog = backupDialogFile.readText()
@@ -826,12 +670,18 @@ class ExtensionSyncTest {
             backupDialog.contains("setContentView("),
             "LocketBackupDialog must initialize its content view via setContentView(...).",
         )
-
+        val backupExtendsBase = Regex("""\bclass\s+LocketBackupDialog\s+extends\s+LocketBaseSheetDialog\b""").containsMatchIn(backupDialog)
         val backupOnStart = extractJavaMethodBody(backupDialog, onStartRegex)
+        val backupShow = extractJavaMethodBody(backupDialog, showRegex)
         assertTrue(
-            backupOnStart != null &&
-                (backupOnStart.contains("getInsetsController(") || backupOnStart.contains("applyEdgeToEdgeDialogWindow(")),
-            "LocketBackupDialog must configure edge-to-edge window insets/controller inside onStart().",
+            backupExtendsBase ||
+                (
+                    backupOnStart != null &&
+                        (backupOnStart.contains("getInsetsController(") || backupOnStart.contains("applyEdgeToEdgeDialogWindow(")) &&
+                        backupShow != null &&
+                        Regex("""\bisFinishing\(\)\s*\|\|\s*(?:[A-Za-z0-9_]+\.)?isDestroyed\(\)""").containsMatchIn(backupShow)
+                    ),
+            "LocketBackupDialog must extend LocketBaseSheetDialog or configure edge-to-edge onStart() & guarded show().",
         )
         val sheetComponents = File(extRoot, "LocketSheetComponents.java").readText()
         assertTrue(
@@ -839,17 +689,11 @@ class ExtensionSyncTest {
             "LocketSheetComponents.applyEdgeToEdgeDialogWindow must configure WindowInsetsController safely.",
         )
 
-        val backupShow = extractJavaMethodBody(backupDialog, showRegex)
-        assertTrue(
-            backupShow != null &&
-                Regex("""\bisFinishing\(\)\s*\|\|\s*(?:[A-Za-z0-9_]+\.)?isDestroyed\(\)""").containsMatchIn(backupShow),
-            "LocketBackupDialog must override show() with an isFinishing() || isDestroyed() lifecycle guard.",
-        )
-
         val musicSpooferDialog = File(extRoot, "LocketMusicSpooferDialog.java").readText()
+        val musicExtendsBase = Regex("""\bclass\s+LocketMusicSpooferDialog\s+extends\s+LocketBaseSheetDialog\b""").containsMatchIn(musicSpooferDialog)
         assertTrue(
-            musicSpooferDialog.contains("applyBottomSheetWindowInsets("),
-            "LocketMusicSpooferDialog must apply bottom-sheet window & IME insets via applyBottomSheetWindowInsets (H21).",
+            musicExtendsBase || musicSpooferDialog.contains("applyBottomSheetWindowInsets("),
+            "LocketMusicSpooferDialog must extend LocketBaseSheetDialog or apply bottom-sheet window & IME insets via applyBottomSheetWindowInsets (H21).",
         )
 
         val optionJava = File(extRoot, "LocketPatchOption.java").readText()
@@ -872,7 +716,7 @@ class ExtensionSyncTest {
 
     @Test
     fun `backup manager preserves spoofer, VIP friends, custom captions, and syncs live subsystems`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -914,6 +758,20 @@ class ExtensionSyncTest {
             )
         }
     }
+
+    private fun reflectStringConstants(holder: Class<*>): Map<String, String> =
+        holder.declaredFields
+            .filter { field ->
+                field.type == String::class.java &&
+                    Modifier.isStatic(field.modifiers) &&
+                    Modifier.isFinal(field.modifiers)
+            }
+            .associate { field ->
+                field.isAccessible = true
+                field.name to checkNotNull(field.get(null) as? String) {
+                    "Expected non-null String constant ${holder.simpleName}.${field.name}"
+                }
+            }
 
     private fun extractJavaMethodBody(source: String, signatureRegex: Regex): String? =
         extractAllJavaMethodBodies(source, signatureRegex).firstOrNull()
@@ -985,20 +843,82 @@ class ExtensionSyncTest {
         return null
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
+
+    @Test
+    fun `LocketPatchFeature distinct patchGroup count matches total Morphe patch count`() {
+        val repoRoot = HbcTestFixtures.locateRepoRoot() ?: return
+        val featureFile = File(
+            repoRoot,
+            "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchFeature.java",
+        )
+        val src = featureFile.readText(Charsets.UTF_8)
+        val matches = Regex("""(?m)^\s*([A-Z0-9_]+)\(\s*\n?\s*"([^"]+)"\s*,\s*\n?\s*"([^"]+)"""").findAll(src).toList()
+        val distinctGroups = matches.map { it.groupValues[3] }.toSet()
+        assertEquals(
+            allPatches.size,
+            distinctGroups.size,
+            "Distinct patchGroup count (${distinctGroups.size}) must match Morphe patch count (${allPatches.size}).",
+        )
+    }
+
+    @Test
+    fun `registry generator masks string and char interiors before matching enum terminator`() {
+        val repoRoot = HbcTestFixtures.locateRepoRoot() ?: return
+        val buildGradle = File(repoRoot, "patches/build.gradle.kts").readText(Charsets.UTF_8)
+        assertTrue(
+            buildGradle.contains("blankStringAndCharInteriors(stripped)"),
+            "patches/build.gradle.kts parseEnumIds must mask string/char interiors before scanning for terminator.",
+        )
+
+        fun blankStringAndCharInteriors(source: String): String {
+            val out = StringBuilder(source.length)
+            var i = 0
+            val n = source.length
+            var quote = '\u0000'
+            while (i < n) {
+                val c = source[i]
+                if (quote == '\u0000') {
+                    out.append(c)
+                    if (c == '"' || c == '\'') quote = c
+                    i++
+                } else if (c == '\\' && i + 1 < n) {
+                    val next = source[i + 1]
+                    out.append(' ')
+                    out.append(if (next == '\n' || next == '\r') next else ' ')
+                    i += 2
+                } else if (c == quote) {
+                    out.append(c)
+                    quote = '\u0000'
+                    i++
+                } else {
+                    out.append(if (c == '\n' || c == '\r') c else ' ')
+                    i++
                 }
             }
-            dir = dir?.parentFile
+            return out.toString()
         }
-        return null
+
+        val trickyEnum = """
+            public enum DemoFeature {
+                FIRST("first);\n_id", "grp"),
+                SECOND("sec/*ond*/_id", "grp"),
+                THIRD("third_id", "grp");
+
+                private final String id;
+                DemoFeature(String id, String g) { this.id = id; }
+            }
+        """.trimIndent()
+        val masked = blankStringAndCharInteriors(trickyEnum)
+        assertEquals(trickyEnum.length, masked.length)
+        val headerMatch = Regex("""public\s+enum\s+DemoFeature\s*\{""").find(masked)!!
+        val startOffset = headerMatch.range.last + 1
+        val endMatch = Regex("""(?m)(?:^\s*|\)\s*);\s*$""").find(masked.substring(startOffset))!!
+        val section = trickyEnum.substring(startOffset, startOffset + endMatch.range.last + 1)
+        val ids = Regex("""(?m)^\s*([A-Z0-9_]+)\(\s*"([^"]+)"""").findAll(section)
+            .map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertEquals(
+            listOf("FIRST" to "first);\\n_id", "SECOND" to "sec/*ond*/_id", "THIRD" to "third_id"),
+            ids,
+        )
     }
 }

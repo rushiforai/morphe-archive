@@ -90,7 +90,8 @@ public final class HighestQuality {
      */
     static void apply(Player player) {
         try {
-            if (player.isMuted()) return; // a feed preview, not the stream being watched
+            // a feed preview, not the stream being watched (unless the ad cover muted it)
+            if (player.isMuted() && player != app.morphed.extension.twitch.patches.PlayerRefresher.coverMuted()) return;
             Quality best = newStreamsBest(player);
             if (best == null) return;
             Quality now = player.getQuality();

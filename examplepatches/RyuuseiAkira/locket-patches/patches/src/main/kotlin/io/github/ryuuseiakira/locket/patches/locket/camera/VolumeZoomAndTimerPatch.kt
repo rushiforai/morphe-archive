@@ -86,7 +86,7 @@ val volumeZoomAndTimerPatch = patch(
         title = "Show viewfinder timer button",
         description = "Displays a compact self-timer button inside the collapsible viewfinder drawer (tap to cycle presets & custom timer, hold to reset).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         val resolvedAction = (volumeKeyAction ?: "shutter").takeIf {

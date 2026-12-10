@@ -7,6 +7,7 @@
 
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.api
 
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.privateSettingsPatch
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -102,6 +103,7 @@ val spoofClientPatch = spoofClientPatch { clientId, redirectUri, userAgent ->
     )
 
     dependsOn(
+        privateSettingsPatch,
         disablePiracyDetectionPatch,
         clientSettingsPatch,
         sharedExtensionPatch,

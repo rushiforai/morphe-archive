@@ -25,7 +25,7 @@ object CameraViewModelSetPremiumFingerprint : Fingerprint(
     strings = listOf("is_premium"),
 )
 
-// PairIP license check. Present in 1.4 and 1.4.4, absent in 1.4.1 (so this fingerprint is
+// PairIP license check. Present in 1.4, 1.4.4 and 1.4.8, absent in 1.4.1 (so this fingerprint is
 // optional in the patch). The class belongs to the PairIP library and is not obfuscated, so
 // the class/method names are stable. It is invoked from Application.attachBaseContext and
 // from LicenseContentProvider.onCreate, so a single early return here covers both entries.

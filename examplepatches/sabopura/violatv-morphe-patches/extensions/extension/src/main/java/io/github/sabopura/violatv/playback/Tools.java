@@ -215,9 +215,14 @@ public final class Tools {
         return rest.isEmpty() ? null : rest.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + rest.substring(1);
     }
 
-    /** The quality tool's sub-label. */
+    /** The quality the player on screen plays ("Auto · 1080p60"), read only where the patch made IVS's quality readable. */
     static String quality() {
-        return Notice.text("Player settings", "プレイヤーの設定");
+        if (!PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY)) return Notice.text("Player settings", "プレイヤーの設定");
+        Object media = OnScreen.media(OnScreen.presenter());
+        Object quality = media == null ? null : AudioOnly.quality(media);
+        String name = quality == null ? null : AudioOnly.name(quality);
+        if (name == null || name.isEmpty() || name.length() > 24) return Notice.text("Player settings", "プレイヤーの設定");
+        return AudioOnly.autoQuality(media) ? Notice.text("Auto", "自動") + " · " + name : name;
     }
 
     /** Twitch's gear of the player on screen, or null. */

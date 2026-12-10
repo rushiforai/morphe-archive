@@ -444,6 +444,17 @@
     },
     {
       "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/feed/HoldToRepost.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/feed/holdrepost/HoldToRepostPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hold to repost: the repost button's hold asks the extension first thing, and while the switch is on the extension reposts through the repost menu's own model, built by the menu's own factory, or opens the menu where it would do more than repost. Found by reading the repost button's handler, the repost menu and its model in 458, with no outside code."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/profile/ProfileSuggestions.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/ads/ProfileSuggestedUsers.kt"
       ],
@@ -487,6 +498,18 @@
       ],
       "license": "GPL-3.0-only",
       "changes": "Disable screenshot detection: the extension asked first thing in the photo library observer and the screenshot folder report, both found by the strings they log or query, and Threads' screen capture registrations sent through the extension. Found by reading 450, 449 and 448, with Hushfacebook's switch as the behavior reference."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/JpegScrubber.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/PhotoMetadata.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/misc/photometadata/**"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Strip photo location and camera data: both photo uploaders hand the extension their file's path first thing and upload the copy it answers, a JPEG walked segment by segment with its Exif cut to the orientation and its XMP, IPTC, comments, multi-picture index and trailer left out. The reader of a photo's camera details asks first and returns an empty map, and the two GPS coordinates of the Exif reader pass through the extension before they're stored. Found by reading 458 with no outside code. The idea came from KazeXor's kazexor-patches."
     },
     {
       "paths": [
@@ -792,7 +815,8 @@
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/MediaConnection.java",
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/PostSave.java",
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/SaveMediaRow.java",
-        "patches/src/main/kotlin/app/morphe/patches/threads/download/SaveMediaPatch.kt"
+        "patches/src/main/kotlin/app/morphe/patches/threads/download/SaveMediaPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/threads/download/TreeModels.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
@@ -810,6 +834,18 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "HushGram's Change version code, moved from app.morphe.patches.instagram and app.hushgram.extension.instagram to app.morphe.patches.threads and app.morphe.extension.hushthreads with Threads' names. The class walk is a local helper over classDefForEach in place of HushGram's ClassIndex, the family is switched on from the patch file, and the extension leaves out HushGram's report line and the unraised helper its override files read."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/search/RecentSearches.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/misc/recentsearches/DontSaveRecentSearchesPatch.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "da5815b6452e94fefe24293e6d64ba467e1d304e",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's Don't save recent searches, moved from app.morphe.patches.instagram.explore.recent and its extension's explore package to app.morphe.patches.threads.misc.recentsearches and app.morphe.extension.hushthreads.search with Threads' names. The endpoint sender and the recent searches cache are found the same way, through classDefByStrings in place of HushGram's fingerprint and classesHolding, and the messages search's add in BcnSlideSearchRepository is a third method asked first. The status method is dontSaveRecentSearches and the switch sits on the Privacy page. The extension keeps only keep(), with its test seam renamed keepWhen so the hook's name isn't overloaded, and leaves out HushGram's Show all recent searches and Recent story row hooks."
     },
     {
       "paths": [
@@ -853,7 +889,7 @@
       "commit": "5641a2aeaae11d76075392148a5f43b5ac610783",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "HushGram's category chips, category tiles, the main page's grid of category cards, page hero, the ? behind a switch's description, the sheet it opens and the red \"Meta can see this.\" line, moved from app.hushgram.extension.instagram to app.morphe.extension.hushthreads with Threads' names, its five groups and the four switches that change what Threads tells Meta. The grid's cards open the category pages and carry the colored category tiles."
+      "changes": "HushGram's category chips, category tiles, the main page's grid of category cards, page hero, the ? behind a switch's description, the sheet it opens and the red \"Meta can see this.\" line, moved from app.hushgram.extension.instagram to app.morphe.extension.hushthreads with Threads' names, its five groups and the five switches that change what Threads tells Meta. The grid's cards open the category pages and carry the colored category tiles."
     },
     {
       "paths": [
@@ -888,6 +924,29 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "Compose source notes: Threads 456 strips the note strings the patches used to find their composables, so this reads the group key its trace calls still carry and looks it up in a table of the notes each key had in 455."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/PushRegistration.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/misc/push/PushRegistrationPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Fix notification setup crash: the one PendingIntent.getBroadcast call in Threads' legacy Firebase push sign-up, found by the placeholder package its Intent is aimed at, sent to a stand-in that adds FLAG_IMMUTABLE and makes the same call. The idea is Reseam/patches' Fix push registration crash (AGPL-3.0). No code from it is used."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/feed/VideoLooping.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/feed/looping/DisableVideoLoopingPatch.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/k4z3x0r/kazexor-patches",
+      "commit": "ffe474f064a020dca3267d448805b3d9e64f50ed",
+      "via": [],
+      "license": "GPL-3.0",
+      "changes": "Disable video looping, renamed for HushThreads: the video player's setLooping found by its two trace strings and its shape instead of a fingerprint, each answer counted for the diagnostic report, Pause and safe mode hand looping back to Threads, and the MediaPlayer reroute left out, since none of Threads' MediaPlayer loops plays a post's video."
     }
   ]
 }

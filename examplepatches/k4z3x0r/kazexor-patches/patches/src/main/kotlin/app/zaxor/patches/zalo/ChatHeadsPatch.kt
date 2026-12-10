@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
@@ -19,12 +27,15 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -86,6 +97,171 @@ private object OpenCameraViewFingerprint : Fingerprint(
         string("ZaloCameraView"),
     ),
 )
+
+/** Zalo's soft keyboard height for a chat screen: `(View view, KeyboardState state, int previousHeight)`. */
+private object SoftKeyboardHeightFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "L", "I"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/view/View;", name = "getRootView"),
+        methodCall(definingClass = "Landroid/view/View;", name = "getWindowVisibleDisplayFrame"),
+        string("KeyboardUtils"),
+    ),
+)
+
+private const val VIEW_MANAGER = "Landroid/view/ViewManager;"
+private const val WINDOW_MANAGER = "Landroid/view/WindowManager;"
+private const val VIEW_GROUP_LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
+
+/** Library and extension code whose window calls are left alone. */
+private val WINDOW_CALL_EXCLUDED_PREFIXES = listOf(
+    "Lapp/zaxor/", "Landroid/", "Landroidx/", "Lkotlin/", "Lkotlinx/", "Lcom/google/", "Lj$/",
+)
+
+/**
+ * A window add/update/remove call and its two [CHAT_HEAD_ACTION] replacements. Both apply the same
+ * overlay policy and pass every non-overlay window straight through. Classes already known to
+ * manage Mini Chat windows keep the `safe*` hooks, which also swallow stale-window errors; every
+ * other Zalo class gets the strict hooks, which let errors reach Zalo exactly as without the patch.
+ */
+private enum class WindowCall(
+    private val knownManagerHook: String,
+    private val strictHook: String,
+    private val signature: String,
+) {
+    ADD("safeAddOverlayView", "addOverlayWindow", "(Landroid/view/ViewManager;Landroid/view/View;$VIEW_GROUP_LAYOUT_PARAMS)V"),
+    UPDATE("safeUpdateOverlayLayout", "updateOverlayWindow", "(Landroid/view/ViewManager;Landroid/view/View;$VIEW_GROUP_LAYOUT_PARAMS)V"),
+    REMOVE("safeRemoveOverlayView", "removeOverlayWindow", "(Landroid/view/ViewManager;Landroid/view/View;)V"),
+    REMOVE_IMMEDIATE("safeRemoveOverlayViewImmediate", "removeOverlayWindowImmediate", "(Landroid/view/WindowManager;Landroid/view/View;)V");
+
+    fun hook(knownManager: Boolean) = (if (knownManager) knownManagerHook else strictHook) + signature
+}
+
+/**
+ * The window call [ref] makes, or null. Both receivers are matched: Java and Kotlin name the
+ * receiver's static type, so code holding a `WindowManager` emits `WindowManager;->addView`, which a
+ * `ViewManager`-only match never sees.
+ */
+private fun windowCallOf(ref: MethodReference): WindowCall? {
+    if (ref.definingClass != VIEW_MANAGER && ref.definingClass != WINDOW_MANAGER) return null
+    if (ref.returnType != "V") return null
+    val params = ref.parameterTypes.map(CharSequence::toString)
+    return when {
+        ref.name == "addView" && params == listOf("Landroid/view/View;", VIEW_GROUP_LAYOUT_PARAMS) -> WindowCall.ADD
+        ref.name == "updateViewLayout" && params == listOf("Landroid/view/View;", VIEW_GROUP_LAYOUT_PARAMS) -> WindowCall.UPDATE
+        ref.name == "removeView" && params == listOf("Landroid/view/View;") -> WindowCall.REMOVE
+        ref.name == "removeViewImmediate" && ref.definingClass == WINDOW_MANAGER && params == listOf("Landroid/view/View;") ->
+            WindowCall.REMOVE_IMMEDIATE
+        else -> null
+    }
+}
+
+/** The window call [instruction] makes if it is an `invoke-interface` (plain or `/range`), or null. */
+private fun windowCallOf(instruction: Instruction): WindowCall? {
+    if (instruction.opcode != Opcode.INVOKE_INTERFACE && instruction.opcode != Opcode.INVOKE_INTERFACE_RANGE) return null
+    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    return windowCallOf(ref)
+}
+
+/**
+ * Hooks the start of `HostFrameLayout.dispatchTouchEvent` and `dispatchKeyEvent` so the open Mini
+ * Chat can be closed by an edge swipe where the launcher keeps the back gesture (HyperOS home
+ * screen). Either hook can take an event from Zalo: the touch hook keeps an edge swipe it took
+ * from the chat (after sending Zalo a cancel), the key hook drops a late system back after the
+ * extension already sent one. A method that is missing or has no free register is left alone.
+ * Returns the hooked methods.
+ */
+internal fun hookMiniChatHostInput(hostMethods: Iterable<MutableMethod>): List<MutableMethod> {
+    val hooked = mutableListOf<MutableMethod>()
+    // The hook returns true to take the event from Zalo: the method then returns true at once.
+    fun hook(name: String, eventType: String, hookName: String) {
+        val m = hostMethods.firstOrNull { m ->
+            m.name == name && m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf(eventType) &&
+                m.implementation != null && !AccessFlags.STATIC.isSet(m.accessFlags)
+        } ?: return
+        val impl = m.implementation!!
+        // p0 (this) and p1 (event) are the last two registers; v0 must be a free local.
+        if (impl.registerCount < 3) return
+        m.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range {p0 .. p1}, $CHAT_HEAD_ACTION->$hookName(Landroid/view/View;$eventType)Z
+                move-result v0
+                if-eqz v0, :zaxor_host_input_continue
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+            ExternalLabel("zaxor_host_input_continue", impl.instructions.first()),
+        )
+        hooked.add(m)
+    }
+    hook("dispatchTouchEvent", "Landroid/view/MotionEvent;", "onHostTouchEvent")
+    hook("dispatchKeyEvent", "Landroid/view/KeyEvent;", "onHostKeyEvent")
+    return hooked
+}
+
+/**
+ * Lets the extension correct the soft keyboard height Zalo computes for the Mini Chat window. Zalo
+ * takes the system bar insets out of the height, which fits an activity, whose content ends at the
+ * navigation bar, but the Mini Chat window covers the whole screen. The method's first instruction
+ * hands the view it measures for to the extension. The second hook goes right after the method
+ * stores the height in its state object, the last int it stores there, and stores the corrected
+ * height. A method that does not have that shape is left alone. Returns whether the method was hooked.
+ */
+internal fun hookMiniChatKeyboardHeight(method: MutableMethod): Boolean {
+    if (method.accessFlags and AccessFlags.STATIC.value == 0) return false
+    val impl = method.implementation ?: return false
+    val stateType = method.parameterTypes.getOrNull(1)?.toString() ?: return false
+    val insns = impl.instructions.toList()
+    val rootCall = insns.indexOfFirst { ins ->
+        ins.opcode == Opcode.INVOKE_VIRTUAL &&
+            ((ins as ReferenceInstruction).reference as? MethodReference)?.let {
+                it.definingClass == "Landroid/view/View;" && it.name == "getRootView"
+            } == true
+    }
+    if (rootCall < 0 || insns.getOrNull(rootCall + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+    val rootRegister = (insns[rootCall + 1] as OneRegisterInstruction).registerA
+    val heightStore = insns.indexOfLast { ins ->
+        ins.opcode == Opcode.IPUT &&
+            ((ins as ReferenceInstruction).reference as? FieldReference)?.let {
+                it.definingClass == stateType && it.type == "I"
+            } == true
+    }
+    if (heightStore <= rootCall + 1) return false
+    // The root view must still be in its register where the height is stored.
+    for (i in rootCall + 2 until heightStore) {
+        val ins = insns[i]
+        if (!ins.opcode.setsRegister() || ins !is OneRegisterInstruction) continue
+        val written = ins.registerA
+        if (written == rootRegister || (ins.opcode.setsWideRegister() && written + 1 == rootRegister)) return false
+    }
+    val store = insns[heightStore] as TwoRegisterInstruction
+    val heightRegister = store.registerA
+    val stateRegister = store.registerB
+    if (rootRegister > 15 || heightRegister > 15) return false
+    // The first parameter (the view measured for) sits in the last registers, after the locals.
+    val parameterRegisters = method.parameterTypes.sumOf { type ->
+        val name = type.toString()
+        if (name == "J" || name == "D") 2 else 1
+    }
+    val viewRegister = impl.registerCount - parameterRegisters
+    if (viewRegister < 0) return false
+    val field = (insns[heightStore] as ReferenceInstruction).reference as FieldReference
+    method.addInstructions(
+        heightStore + 1,
+        """
+            invoke-static {v$rootRegister, v$heightRegister}, $CHAT_HEAD_ACTION->miniChatKeyboardHeight(Landroid/view/View;I)I
+            move-result v$heightRegister
+            iput v$heightRegister, v$stateRegister, ${field.definingClass}->${field.name}:I
+        """.trimIndent(),
+    )
+    method.addInstructions(
+        0,
+        "invoke-static/range {v$viewRegister .. v$viewRegister}, $CHAT_HEAD_ACTION->beginKeyboardHeight(Landroid/view/View;)V",
+    )
+    return true
+}
 
 @Suppress("unused")
 val chatHeadsPatch = patch(
@@ -274,12 +450,21 @@ val chatHeadsPatch = patch(
             val layoutBuilderHelpers = linkedSetOf<MethodReference>()
             var controllerClassType: String? = null
             val miniChatLiterals = setOf(65824, 65816, 8388659)
+            // Every Zalo class that adds, updates or removes a window. The overlay touch fix cannot
+            // depend on guessing which obfuscated classes manage the Mini Chat windows.
+            val windowCallSiteTypes = linkedSetOf<String>()
 
             classDefForEach { cd ->
                 if (cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+                val hooksWindowCalls = WINDOW_CALL_EXCLUDED_PREFIXES.none { cd.type.startsWith(it) }
                 for (m in cd.methods) {
                     val impl = m.implementation ?: continue
                     val insns = impl.instructions
+                    if (hooksWindowCalls && cd.type !in windowCallSiteTypes &&
+                        insns.any { windowCallOf(it) != null }
+                    ) {
+                        windowCallSiteTypes.add(cd.type)
+                    }
                     // (a) Locate Mini Chat LayoutParams builder & its (Context, LayoutParams)V helper
                     if (m.returnType == "Landroid/view/WindowManager\$LayoutParams;") {
                         val hitLits = mutableSetOf<Int>()
@@ -399,7 +584,8 @@ val chatHeadsPatch = patch(
                 }
             }
             overlayManagerTypes.add(ZALO_HOST_FRAME_LAYOUT)
-            for (clsType in overlayManagerTypes) {
+            for (clsType in overlayManagerTypes + windowCallSiteTypes) {
+                val knownManager = clsType in overlayManagerTypes
                 val mCls = mutableClassDefBy(clsType)
                 for (m in mCls.methods) {
                     val impl = m.implementation ?: continue
@@ -407,56 +593,34 @@ val chatHeadsPatch = patch(
                     var touched = false
                     for (idx in insns.indices) {
                         val ins = insns[idx]
-                        if (ins.opcode != Opcode.INVOKE_INTERFACE && ins.opcode != Opcode.INVOKE_INTERFACE_RANGE) continue
-                        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                        val isRange = ins.opcode == Opcode.INVOKE_INTERFACE_RANGE
-                        val invokeOp = if (isRange) "invoke-static/range" else "invoke-static"
-                        val regExpr = if (isRange) {
-                            val rr = ins as RegisterRangeInstruction
-                            "{v${rr.startRegister} .. v${rr.startRegister + rr.registerCount - 1}}"
-                        } else {
-                            val fr = ins as FiveRegisterInstruction
-                            val regs = listOf("v${fr.registerC}", "v${fr.registerD}", "v${fr.registerE}").take(fr.registerCount)
-                            "{${regs.joinToString(", ")}}"
+                        val windowCall = windowCallOf(ins) ?: continue
+                        val call = when (ins) {
+                            is FiveRegisterInstruction -> {
+                                val registers = listOf(ins.registerC, ins.registerD, ins.registerE, ins.registerF, ins.registerG)
+                                    .take(ins.registerCount)
+                                "invoke-static {${registers.joinToString { "v$it" }}}"
+                            }
+                            is RegisterRangeInstruction ->
+                                "invoke-static/range {v${ins.startRegister} .. v${ins.startRegister + ins.registerCount - 1}}"
+                            else -> continue
                         }
-                        when (ref.toString()) {
-                            "Landroid/view/ViewManager;->addView(Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V",
-                            "Landroid/view/WindowManager;->addView(Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V" -> {
-                                m.replaceInstruction(
-                                    idx,
-                                    "$invokeOp $regExpr, $CHAT_HEAD_ACTION->safeAddOverlayView(Landroid/view/ViewManager;Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V",
-                                )
-                                touched = true
-                            }
-                            "Landroid/view/ViewManager;->updateViewLayout(Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V",
-                            "Landroid/view/WindowManager;->updateViewLayout(Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V" -> {
-                                m.replaceInstruction(
-                                    idx,
-                                    "$invokeOp $regExpr, $CHAT_HEAD_ACTION->safeUpdateOverlayLayout(Landroid/view/ViewManager;Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V",
-                                )
-                                touched = true
-                            }
-                            "Landroid/view/ViewManager;->removeView(Landroid/view/View;)V",
-                            "Landroid/view/WindowManager;->removeView(Landroid/view/View;)V" -> {
-                                m.replaceInstruction(
-                                    idx,
-                                    "$invokeOp $regExpr, $CHAT_HEAD_ACTION->safeRemoveOverlayView(Landroid/view/ViewManager;Landroid/view/View;)V",
-                                )
-                                touched = true
-                            }
-                            "Landroid/view/WindowManager;->removeViewImmediate(Landroid/view/View;)V" -> {
-                                m.replaceInstruction(
-                                    idx,
-                                    "$invokeOp $regExpr, $CHAT_HEAD_ACTION->safeRemoveOverlayViewImmediate(Landroid/view/WindowManager;Landroid/view/View;)V",
-                                )
-                                touched = true
-                            }
-                        }
+                        m.replaceInstruction(idx, "$call, $CHAT_HEAD_ACTION->${windowCall.hook(knownManager)}")
+                        touched = true
                     }
                     if (touched) wmHookedMethods.add(m)
                 }
             }
             check(wmHookedMethods.isNotEmpty()) { "Failed to hook Zalo Mini Chat WindowManager overlay methods" }
+
+            // 7) Edge-swipe back for the open Mini Chat where the launcher keeps the back gesture.
+            for (m in hookMiniChatHostInput(mutableClassDefBy(ZALO_HOST_FRAME_LAYOUT).methods)) {
+                if (m !in wmHookedMethods) wmHookedMethods.add(m)
+            }
+
+            // 8) Mini Chat composer right above the keyboard.
+            SoftKeyboardHeightFingerprint.methodOrNull?.let { m ->
+                if (hookMiniChatKeyboardHeight(m) && m !in wmHookedMethods) wmHookedMethods.add(m)
+            }
 
             registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, router, *wmHookedMethods.toTypedArray())
             return@execute

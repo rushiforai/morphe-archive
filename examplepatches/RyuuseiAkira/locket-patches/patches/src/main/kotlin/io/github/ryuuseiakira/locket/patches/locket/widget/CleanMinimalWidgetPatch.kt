@@ -16,7 +16,6 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -46,6 +45,7 @@ import io.github.ryuuseiakira.locket.patches.shared.findDeadLocalRegister
 import io.github.ryuuseiakira.locket.patches.shared.hookBeforeInstructionPreservingLabels
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.withManifestApplication
 import io.github.ryuuseiakira.locket.patches.shared.smaliRegisterName
 
 private const val CONTEXT_TYPE = "Landroid/content/Context;"
@@ -98,7 +98,7 @@ val cleanMinimalWidgetPatch = patch(
         title = "Hide widget captions & overlays",
         description = "Hides text, music, weather, location, and review overlays on the home-screen widget.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val hideSenderAvatar by booleanOption(
         key = "hideSenderAvatar",
@@ -106,7 +106,7 @@ val cleanMinimalWidgetPatch = patch(
         title = "Hide sender avatar badge",
         description = "Hides the sender's circular profile photo in the bottom-left corner of the widget.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val hideBadges by booleanOption(
         key = "hideBadges",
@@ -114,7 +114,7 @@ val cleanMinimalWidgetPatch = patch(
         title = "Hide unread & streak badges",
         description = "Hides the top-right unread count pill and top-left streak flame badge on the widget.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val hideFrame by booleanOption(
         key = "hideFrame",
@@ -122,7 +122,7 @@ val cleanMinimalWidgetPatch = patch(
         title = "Hide decorative widget frame",
         description = "Strips decorative seasonal/Gold borders around the home-screen widget photo.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val privacyBlur by booleanOption(
         key = "privacyBlur",
@@ -130,7 +130,7 @@ val cleanMinimalWidgetPatch = patch(
         title = "Enable Widget Privacy Blur",
         description = "Blurs the live home-screen widget photo and hides captions/avatar (also toggleable via Quick Settings 'Locket Blur' tile).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val privacyBlurStrength by intOption(
         key = "privacyBlurStrength",
@@ -174,10 +174,8 @@ val cleanMinimalWidgetPatch = patch(
         )
 
         // Register non-root Quick Settings "Locket Blur" tile in AndroidManifest.xml.
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val application = manifest.elements("application").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
-            application.ensureQuickSettingsTileService(
+        withManifestApplication {
+            ensureQuickSettingsTileService(
                 serviceName = LOCKET_WIDGET_BLUR_TILE_SERVICE_NAME,
                 label = "Locket Blur",
                 iconRes = "@drawable/media3_icon_heart_filled",
@@ -185,7 +183,7 @@ val cleanMinimalWidgetPatch = patch(
         }
 
         // Dynamically locate the Locket widget update helper calling renderer->render(..., RemoteViews, I, I)V
-        // immediately before AppWidgetManager.updateAppWidget(I, RemoteViews)V.
+        // within a short lookback before AppWidgetManager.updateAppWidget(I, RemoteViews)V.
         val mutableMethod = widgetUpdateApplyFingerprint.method
         val insns = mutableMethod.instructions
         val updateIdx = insns.indexOfFirst { isUpdateAppWidget(it) }
@@ -194,20 +192,16 @@ val cleanMinimalWidgetPatch = patch(
                 "Could not locate AppWidgetManager.updateAppWidget call in ${mutableMethod.definingClass}->${mutableMethod.name}.",
             )
         }
-        val prevInsn = insns[updateIdx - 1]
-        val prevRef = (prevInsn as? ReferenceInstruction)?.reference as? MethodReference
+        val rendererIdx = findWidgetRendererCallBefore(insns, updateIdx)
             ?: throw PatchException("Missing renderer call before AppWidgetManager.updateAppWidget.")
-        if (prevInsn.opcode != Opcode.INVOKE_VIRTUAL || prevInsn !is FiveRegisterInstruction) {
-            throw PatchException("Unexpected widget renderer instruction opcode: ${prevInsn.opcode}.")
-        }
-        if (prevRef.parameterTypes.size != 4 || prevRef.parameterTypes[1].toString() != REMOTE_VIEWS_TYPE) {
-            throw PatchException("Unexpected widget renderer signature: $prevRef.")
-        }
+        val rendererInsn = insns[rendererIdx]
+        val prevRef = (rendererInsn as? ReferenceInstruction)?.reference as? MethodReference
+            ?: throw PatchException("Missing renderer call before AppWidgetManager.updateAppWidget.")
 
-        val updateInsn = insns[updateIdx] as? FiveRegisterInstruction
+        val rvReg = extractUpdateAppWidgetRvReg(insns[updateIdx])
             ?: throw PatchException("Unexpected AppWidgetManager.updateAppWidget instruction format.")
-        val rvReg = updateInsn.registerE
-        val rendererReg = prevInsn.registerC
+        val rendererReg = extractInvokeReceiverReg(rendererInsn)
+            ?: throw PatchException("Unexpected widget renderer instruction format: ${rendererInsn.opcode}.")
         val rendererClass = mutableClassDefBy(prevRef.definingClass)
         val ctxField = rendererClass.fields.firstOrNull { it.type == CONTEXT_TYPE }
             ?: throw PatchException("Could not locate Context field on widget renderer ${prevRef.definingClass}.")
@@ -266,11 +260,10 @@ val cleanMinimalWidgetPatch = patch(
         if (updatedUpdateIdx <= 0) {
             throw PatchException("Lost AppWidgetManager.updateAppWidget after bitmap hook.")
         }
-        val updatedRenderIdx = updatedUpdateIdx - 1
-        val updatedRenderInsn = mutableMethod.instructions[updatedRenderIdx] as? FiveRegisterInstruction
+        val updatedRenderIdx = findWidgetRendererCallBefore(mutableMethod.instructions, updatedUpdateIdx)
             ?: throw PatchException("Lost widget renderer call before AppWidgetManager.updateAppWidget.")
-        val updatedUpdateInsn = mutableMethod.instructions[updatedUpdateIdx] as? FiveRegisterInstruction
-            ?: throw PatchException("Unexpected AppWidgetManager.updateAppWidget instruction format after bitmap hook.")
+        val updatedRenderInsn = mutableMethod.instructions[updatedRenderIdx]
+        val updatedUpdateInsn = mutableMethod.instructions[updatedUpdateIdx]
 
         val rvName = mutableMethod.smaliRegisterName(rvReg)
         val rendererName = mutableMethod.smaliRegisterName(rendererReg)
@@ -278,7 +271,7 @@ val cleanMinimalWidgetPatch = patch(
         // 2. Choose verified-dead local registers (< 16) at both post-hook insertion points before
         //    mutating mutableMethod, then insert apply() at updatedUpdateIdx first so primeIdx
         //    (<= updatedRenderIdx < updatedUpdateIdx) stays exact.
-        val applyExcludedRegs = fiveRegOperands(updatedUpdateInsn) + rendererReg
+        val applyExcludedRegs = invokeOperands(updatedUpdateInsn) + rendererReg
         val applyScratchReg = mutableMethod.findDeadLocalRegister(
             startIndex = updatedUpdateIdx,
             excludedRegs = applyExcludedRegs,
@@ -294,8 +287,8 @@ val cleanMinimalWidgetPatch = patch(
             val hasEarlierBlur = firstBlurIdx in 0 until updatedRenderIdx
             val baseExcluded = buildSet {
                 add(rendererReg)
-                addAll(fiveRegOperands(updatedRenderInsn))
-                addAll(fiveRegOperands(updatedUpdateInsn))
+                addAll(invokeOperands(updatedRenderInsn))
+                addAll(invokeOperands(updatedUpdateInsn))
             }
 
             val ctxParamRaw = if (hasEarlierBlur) findContextParameterRawRegister(mutableMethod) else null
@@ -309,9 +302,7 @@ val cleanMinimalWidgetPatch = patch(
                 if (hasEarlierBlur && isRendererReadyAt(mutableMethod, rendererReg, firstBlurIdx, updatedRenderIdx)) {
                     val earlyExcluded = buildSet {
                         addAll(baseExcluded)
-                        (mutableMethod.instructions[firstBlurIdx] as? FiveRegisterInstruction)?.let {
-                            addAll(fiveRegOperands(it))
-                        }
+                        addAll(invokeOperands(mutableMethod.instructions[firstBlurIdx]))
                     }
                     val earlyScratchReg = mutableMethod.findDeadLocalRegister(
                         startIndex = firstBlurIdx,
@@ -452,13 +443,44 @@ private fun hookSetImageViewBitmapInMethod(ownerClass: MutableClass, method: Mut
 }
 
 private fun isUpdateAppWidget(insn: Instruction): Boolean {
-    if (insn.opcode != Opcode.INVOKE_VIRTUAL) return false
+    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     return ref.definingClass == APP_WIDGET_MANAGER_TYPE &&
         ref.name == "updateAppWidget" &&
         ref.parameterTypes.size == 2 &&
         ref.parameterTypes[0].toString() == "I" &&
         ref.parameterTypes[1].toString() == REMOTE_VIEWS_TYPE
+}
+
+private fun extractUpdateAppWidgetRvReg(insn: Instruction): Int? = when {
+    insn.opcode == Opcode.INVOKE_VIRTUAL && insn is FiveRegisterInstruction -> insn.registerE
+    insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction && insn.registerCount == 3 ->
+        insn.startRegister + 2
+    else -> null
+}
+
+private fun extractInvokeReceiverReg(insn: Instruction): Int? = when (insn) {
+    is FiveRegisterInstruction -> insn.registerC
+    is RegisterRangeInstruction -> insn.startRegister
+    else -> null
+}
+
+private fun findWidgetRendererCallBefore(
+    insns: List<Instruction>,
+    updateIdx: Int,
+    maxLookback: Int = 8,
+): Int? {
+    val start = (updateIdx - 1).coerceAtLeast(0)
+    val stop = (updateIdx - maxLookback).coerceAtLeast(0)
+    for (idx in start downTo stop) {
+        val insn = insns[idx]
+        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+        if (ref.parameterTypes.size == 4 && ref.parameterTypes[1].toString() == REMOTE_VIEWS_TYPE) {
+            return idx
+        }
+    }
+    return null
 }
 
 private fun isMaybeBlurBitmapCall(insn: Instruction): Boolean {
@@ -481,13 +503,21 @@ private fun isMaybeBlurBitmapCall(insn: Instruction): Boolean {
         ref.returnType == BITMAP_TYPE
 }
 
-private fun fiveRegOperands(insn: FiveRegisterInstruction): Set<Int> = buildSet {
-    val count = insn.registerCount
-    if (count >= 1) add(insn.registerC)
-    if (count >= 2) add(insn.registerD)
-    if (count >= 3) add(insn.registerE)
-    if (count >= 4) add(insn.registerF)
-    if (count >= 5) add(insn.registerG)
+private fun invokeOperands(insn: Instruction): Set<Int> = when (insn) {
+    is FiveRegisterInstruction -> buildSet {
+        val count = insn.registerCount
+        if (count >= 1) add(insn.registerC)
+        if (count >= 2) add(insn.registerD)
+        if (count >= 3) add(insn.registerE)
+        if (count >= 4) add(insn.registerF)
+        if (count >= 5) add(insn.registerG)
+    }
+    is RegisterRangeInstruction -> buildSet {
+        for (r in insn.startRegister until (insn.startRegister + insn.registerCount)) {
+            add(r)
+        }
+    }
+    else -> emptySet()
 }
 
 private fun writesOrNarrowsRegister(insn: Instruction, reg: Int): Boolean {

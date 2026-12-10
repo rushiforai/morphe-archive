@@ -39,8 +39,9 @@ public final class NoGoogleSettings {
     // Clipboard history (ClipboardHistory): "stock" keeps Gboard's own value
     public static final String CLIPBOARD_KEEP = "clipboard_keep";       // "stock" | hours | "forever"
     public static final String CLIPBOARD_RECENT = "clipboard_recent";   // "stock" | recent copies shown
-    // Other languages' dictionaries from Google, through the network helper (Dictionaries)
+    // Other languages' dictionaries and the handwriting models from Google, through the network helper (Dictionaries)
     public static final String DICTIONARY_DOWNLOADS = "dictionary_downloads";
+    public static final String HANDWRITING_DOWNLOADS = "handwriting_downloads";
     public static final String VOICE_ENGINE = "voice_engine";          // "whisper" | "google" | "futo" | "stock"
     public static final String VOICE_MODEL = "voice_model";            // "auto" | file name
     public static final String VOICE_THREADS = "voice_threads";
@@ -110,11 +111,12 @@ public final class NoGoogleSettings {
     }
 
     static boolean defaultBool(String key) {
-        // Every blocking / hiding switch and the incognito clipboard default to on, GIF sources and
-        // dictionary downloads (network) and always-incognito to off, and the ported Gboard-patches
-        // features as in Gboard-patches.
+        // Every blocking / hiding switch and the incognito clipboard default to on, GIF sources,
+        // dictionary and handwriting downloads (network) and always-incognito to off, and the ported
+        // Gboard-patches features as in Gboard-patches.
         if (key.startsWith(PortedFeatures.PREF_PREFIX)) return PortedFeatures.defaultOn(key);
-        return !key.startsWith(GIF_SOURCE_PREFIX) && !key.equals(ALWAYS_INCOGNITO) && !key.equals(DICTIONARY_DOWNLOADS);
+        return !key.startsWith(GIF_SOURCE_PREFIX) && !key.equals(ALWAYS_INCOGNITO) && !key.equals(DICTIONARY_DOWNLOADS)
+                && !key.equals(HANDWRITING_DOWNLOADS);
     }
 
     static String defaultStr(String key) {

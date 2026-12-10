@@ -375,6 +375,44 @@ public final class RamblerWaveformSettings {
         }
     }
 
+    public static boolean writePreset(Context context, SettingsSnapshot preset) {
+        if (preset == null) {
+            return false;
+        }
+        try {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+            SharedPreferences preferences = preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            String listeningColor = normalizeColorValue(preset.getListeningColorValue());
+            String processingColor = normalizeColorValue(preset.getProcessingColorValue());
+            String listeningSel = selectionForColorValue(listeningColor);
+            String processingSel = selectionForColorValue(processingColor);
+            SharedPreferences.Editor editor = preferences.edit()
+                    .putString(PREF_KEY_LISTENING_STYLE, normalizeListeningStyle(preset.getListeningStyle()))
+                    .putString(PREF_KEY_PROCESSING_STYLE, normalizeProcessingStyle(preset.getProcessingStyle()))
+                    .putString(PREF_KEY_LISTENING_COLOR, listeningColor)
+                    .putString(PREF_KEY_LISTENING_COLOR_SELECTION, listeningSel)
+                    .putString(PREF_KEY_PROCESSING_COLOR, processingColor)
+                    .putString(PREF_KEY_PROCESSING_COLOR_SELECTION, processingSel)
+                    .putString(PREF_KEY_GLOW_LOOK, normalizeGlowLook(preset.getGlowLook()))
+                    .putFloat(PREF_KEY_DOT_SPACING_DP, clampDotSpacingDp(preset.getDotSpacingDp()))
+                    .putFloat(PREF_KEY_GLOW_INTENSITY, clampGlowIntensity(preset.getGlowIntensity()))
+                    .putFloat(PREF_KEY_VOICE_RESPONSE, clampVoiceResponse(preset.getVoiceResponse()));
+            if (COLOR_SELECTION_CUSTOM.equals(listeningSel)) {
+                editor.putString(PREF_KEY_LISTENING_CUSTOM_COLOR, listeningColor);
+            }
+            if (COLOR_SELECTION_CUSTOM.equals(processingSel)) {
+                editor.putString(PREF_KEY_PROCESSING_CUSTOM_COLOR, processingColor);
+            }
+            return editor.commit();
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to write waveform preset", throwable);
+            return false;
+        }
+    }
+
     public static boolean writeTuning(
             Context context,
             String glowLook,

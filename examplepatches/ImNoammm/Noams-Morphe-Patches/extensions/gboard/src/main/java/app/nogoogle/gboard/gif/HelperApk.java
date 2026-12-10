@@ -29,7 +29,7 @@ public final class HelperApk {
     private static final String TAG = "NoGoogleGif";
     private static final String ASSET = "nogoogle/gif-helper.apk";
     private static final String STATUS = "app.nogoogle.gboard.HELPER_INSTALL_STATUS";
-    private static final long VERSION = 2; // the version code of the helper inside (gifproxy/build.sh CODE)
+    private static final long VERSION = 3; // the version code of the helper inside (gifproxy/build.sh CODE)
     private static Status receiver; // registered once per process, guarded by HelperApk.class
     private static volatile Runnable listener;
 
@@ -53,7 +53,10 @@ public final class HelperApk {
         }
     }
 
-    /** Installed, but older than the one inside: it serves GIFs and models, not dictionaries. */
+    /**
+     * Installed, but older than the one inside: version 1 can't download dictionaries, versions below 3
+     * can't download handwriting models.
+     */
     public static boolean outdated(Context c) {
         try {
             return c.getPackageManager().getPackageInfo(GifBridge.HELPER, 0).getLongVersionCode() < VERSION;

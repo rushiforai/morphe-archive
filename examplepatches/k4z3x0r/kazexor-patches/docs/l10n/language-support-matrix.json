@@ -1,75 +1,12 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T16:54:49Z",
+  "generatedAt": "2026-12-09T10:18:08Z",
   "applications": [
-    {
-      "app": "capcut",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "chess",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "discord",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "facebook",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "instagram",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
     {
       "app": "locket",
       "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "maps",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "messenger",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
+      "verifiedLocales": 248,
+      "inheritedRegionalLocales": 279,
       "discoveredRegistryLanguages": 8278,
       "languageDiscoveryCoverage": 1.0,
       "localeAccountability": 1.0
@@ -77,8 +14,8 @@
     {
       "app": "netflix",
       "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
+      "verifiedLocales": 248,
+      "inheritedRegionalLocales": 279,
       "discoveredRegistryLanguages": 8278,
       "languageDiscoveryCoverage": 1.0,
       "localeAccountability": 1.0
@@ -86,44 +23,8 @@
     {
       "app": "photos",
       "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "soundcloud",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "spotify",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "threads",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
-      "discoveredRegistryLanguages": 8278,
-      "languageDiscoveryCoverage": 1.0,
-      "localeAccountability": 1.0
-    },
-    {
-      "app": "tinder",
-      "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
+      "verifiedLocales": 248,
+      "inheritedRegionalLocales": 279,
       "discoveredRegistryLanguages": 8278,
       "languageDiscoveryCoverage": 1.0,
       "localeAccountability": 1.0
@@ -131,8 +32,8 @@
     {
       "app": "zalo",
       "sharedUiIntegrated": true,
-      "verifiedLocales": 96,
-      "inheritedRegionalLocales": 329,
+      "verifiedLocales": 248,
+      "inheritedRegionalLocales": 279,
       "discoveredRegistryLanguages": 8278,
       "languageDiscoveryCoverage": 1.0,
       "localeAccountability": 1.0

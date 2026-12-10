@@ -1,3 +1,25 @@
+## [1.9.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.8.0...v1.9.0) (2026-12-10)
+
+### ✨ New Features
+
+* **Doctolib:** Rename Availability service to "Allow Doctolib assistant", on by default ([547986a](https://github.com/smtgpm/morphe-patches-smtgpm/commit/547986a6cc7fd12330851dbdc8c89ecdb6dd5465))
+
+### 🐛 Bug Fixes
+
+* **Doctolib:** Availability service reloads its page when the network is not back yet ([3153668](https://github.com/smtgpm/morphe-patches-smtgpm/commit/3153668a6d70130e96d3547ffa3244b17ad62497))
+
+## [1.9.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.8.1-dev.1...v1.9.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **Doctolib:** Rename Availability service to "Allow Doctolib assistant", on by default ([547986a](https://github.com/smtgpm/morphe-patches-smtgpm/commit/547986a6cc7fd12330851dbdc8c89ecdb6dd5465))
+
+## [1.8.1-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.8.0...v1.8.1-dev.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **Doctolib:** Availability service reloads its page when the network is not back yet ([3153668](https://github.com/smtgpm/morphe-patches-smtgpm/commit/3153668a6d70130e96d3547ffa3244b17ad62497))
+
 ## [1.8.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.2...v1.8.0) (2026-12-06)
 
 ### ✨ New Features

@@ -11,6 +11,8 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Ads | Hide ads | Removes banner, feed, search, book page and web page ads. |
 | Fix | Fix sign-in | Makes signing in work in the patched app. |
 | Layout | Hide Help button | Removes the Help button from the More menu. |
+| Theme | Material 3 Expressive | Rounds cards, covers, buttons and sheets, fills the search bar, marks the open tab with a pill and turns shelves, reading activity, genres, the book page and profiles into cards and the More menu into filled tiles. |
+| Theme | Material You | Uses your wallpaper's colors (Android 12+). |
 | Privacy | Disable analytics | Turns off Amazon Minerva, FastMetrics and Pinpoint event uploads, Bugsnag error and session reports and Firebase Analytics, and removes the advertising ID permissions. |
 
 ## How the patches work
@@ -30,6 +32,15 @@ through is disabled.
 The Amazon sign-in SDK only accepts its API key (`assets/api_key.txt`) when the app's signing certificate matches the
 fingerprint in the key. **Fix sign-in** makes the app read its original certificate again, which also covers the
 certificate hash Firebase sends with its requests.
+
+**Material You** swaps the beige, near-black and green palette in the app's color resources for the wallpaper's
+Material 3 colors, in both themes. Red alerts, rating stars, book covers, and other companies' buttons keep their colors.
+The goodreads.com pages the app opens in a WebView (such as Settings) are repainted once they load.
+
+**Material You** and **Material 3 Expressive** each have a switch in the app's Settings screen, under Theme. Their
+resources sit in folders for a mobile country code (`mcc999`) and a mobile network code (`mnc999`) that no network has,
+and the app puts those codes on its activities only while the switch is on. A change applies after the app restarts,
+and with both switches off the app looks as it ships.
 
 ## Build
 

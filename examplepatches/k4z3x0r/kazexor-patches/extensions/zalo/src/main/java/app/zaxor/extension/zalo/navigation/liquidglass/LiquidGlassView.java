@@ -5,6 +5,7 @@
  * MIT License
  *
  * Copyright (c) 2025-2026 pandadog
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -75,7 +76,11 @@ public class LiquidGlassView extends FrameLayout {
     private View backdropSource;
     private boolean capturingBackdrop;
     private boolean dynamicBackground;
+    private boolean sampleBelowSource;
+    private boolean sampleNearestSourceEdge;
+    private boolean blurOnly;
     private boolean pressEffect = true;
+    private boolean observerCapturedTouch;
 
     private float cornerRadius = 999f;
     private float blurRadius;
@@ -87,7 +92,7 @@ public class LiquidGlassView extends FrameLayout {
     private float specStrength = 1f;
     private boolean adaptiveLens = true;
     private boolean lensHairline;
-    private OnTouchListener touchObserver;
+    private final java.util.List<OnTouchListener> touchObservers = new java.util.ArrayList<>(2);
     /** Straight-alpha ARGB over the glass on API 31+. */
     private int glassTint = 0x24FFFFFF;
     /** Straight-alpha ARGB fill below API 31. */
@@ -157,6 +162,55 @@ public class LiquidGlassView extends FrameLayout {
         invalidate();
     }
 
+    /**
+     * When true, a glass positioned above its backdrop source (such as the floating main search bar
+     * or QR/+ circles above the pager) clamps negative Y offsets to the top edge of the source
+     * instead of sampling empty black space above it.
+     */
+    public void setSampleBelowSource(boolean enabled) {
+        sampleBelowSource = enabled;
+        invalidate();
+    }
+
+    /**
+     * When true, clamps vertical backdrop sampling to the nearest in-bounds edge of the source
+     * ({@code [0, sourceHeight - glassHeight]}), preventing black seams on top/bottom strips.
+     */
+    public void setSampleNearestSourceEdge(boolean enabled) {
+        sampleNearestSourceEdge = enabled;
+        invalidate();
+    }
+
+    /** When true, bypasses AGSL refraction and renders pure hardware backdrop blur + tint. */
+    public void setBlurOnly(boolean enabled) {
+        blurOnly = enabled;
+        invalidate();
+    }
+
+    /** Pure clamping helper for backdrop Y offset (exposed for unit tests). */
+    public static float computeBackdropOffsetY(
+            float rawOffsetY,
+            boolean sampleNearestEdge,
+            boolean sampleBelow,
+            int sourceHeight,
+            int glassHeight
+    ) {
+        if (sampleNearestEdge && sourceHeight > 0) {
+            float maxOffset = sourceHeight - glassHeight;
+            return Math.max(0f, Math.min(rawOffsetY, maxOffset));
+        }
+        if (sampleBelow) {
+            return Math.max(0f, rawOffsetY);
+        }
+        return rawOffsetY;
+    }
+
+    float backdropOffsetY(float rawOffsetY) {
+        int sourceHeight = backdropSource != null ? backdropSource.getHeight() : 0;
+        return computeBackdropOffsetY(
+            rawOffsetY, sampleNearestSourceEdge, sampleBelowSource, sourceHeight, getHeight());
+    }
+
     /** Redraws whenever the window draws, so content moving under the glass is followed. */
     public void setDynamicBackground(boolean enabled) {
         dynamicBackground = enabled;
@@ -209,7 +263,15 @@ public class LiquidGlassView extends FrameLayout {
 
     /** Sees every touch on the glass before its children do (the tab bar consumes them). */
     public void setTouchObserver(OnTouchListener observer) {
-        touchObserver = observer;
+        touchObservers.clear();
+        if (observer != null) touchObservers.add(observer);
+    }
+
+    /** Registers an additional touch observer without replacing existing observers (e.g. tab indicator + dock stretch). */
+    public void addTouchObserver(OnTouchListener observer) {
+        if (observer != null && !touchObservers.contains(observer)) {
+            touchObservers.add(observer);
+        }
     }
 
     public void setBlurRadius(float radiusPx) {
@@ -303,7 +365,7 @@ public class LiquidGlassView extends FrameLayout {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (getWidth() <= 0 || getHeight() <= 0) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && tryDrawLens(canvas)) {
+        if (!blurOnly && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && tryDrawLens(canvas)) {
             if (lensHairline) drawHairline(canvas);
             return;
         }
@@ -400,7 +462,22 @@ public class LiquidGlassView extends FrameLayout {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        if (touchObserver != null) touchObserver.onTouch(this, event);
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            observerCapturedTouch = false;
+        }
+        boolean anyCaptured = false;
+        for (int i = 0; i < touchObservers.size(); i++) {
+            if (touchObservers.get(i).onTouch(this, event)) {
+                anyCaptured = true;
+            }
+        }
+        if (anyCaptured && !observerCapturedTouch) {
+            observerCapturedTouch = true;
+            MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+        }
         if (pressEffect && isEnabled()) {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -423,7 +500,7 @@ public class LiquidGlassView extends FrameLayout {
                     break;
             }
         }
-        return super.dispatchTouchEvent(event);
+        return observerCapturedTouch || super.dispatchTouchEvent(event);
     }
 
     private void animatePress(boolean down) {

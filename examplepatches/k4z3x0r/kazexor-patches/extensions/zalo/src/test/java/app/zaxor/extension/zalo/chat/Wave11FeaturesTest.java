@@ -20,6 +20,7 @@ import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.media.MediaInfoInspector;
 import app.zaxor.extension.zalo.media.StickerSaver;
 import app.zaxor.extension.zalo.media.VoiceNoteTools;
+import app.zaxor.extension.zalo.messages.ChatTags;
 import app.zaxor.extension.zalo.messages.CleanChatList;
 import app.zaxor.extension.zalo.passcode.BiometricLock;
 import app.zaxor.extension.zalo.settings.SettingsBackup;
@@ -333,6 +334,7 @@ public class Wave11FeaturesTest {
             StickerSaver.MENU_ITEM_ID,
             VoiceNoteTools.MENU_ITEM_ID,
             CleanChatList.MENU_ITEM_ID,
+            ChatTags.MENU_ITEM_ID,
             BiometricLock.MENU_ITEM_ID,
             PerContactSounds.MENU_ITEM_ID
         };

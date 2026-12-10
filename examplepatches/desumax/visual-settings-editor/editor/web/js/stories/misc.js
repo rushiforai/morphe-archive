@@ -3,8 +3,8 @@
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "../env.js";
 import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, def, mode, selected, V, C } from "../core.js";
-import { SCENES } from "../scenes/shared.js";
-import { scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
+import { SCENES, SCENE_SEL } from "../scenes/shared.js";
+import { SCN_KNOWS, scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
 import { inkOn } from "./sponsorblock.js";
 
 // ------------------------------------------------------------------ player: rolling numbers, exit fullscreen
@@ -144,25 +144,32 @@ function themeInk(dark, get = V) {
 // The App look preview shows the light theme while a light theme setting is the one selected (YouTube shows
 // one theme at a time; the light one is how the light background setting can be seen), the dark one otherwise.
 const LIGHT_LOOK = new Set(["morphe_theme_color_light", "morphe_theme_color_light_custom"]);
+SCENE_SEL.look = (k, prev) => LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prev);
 SCENES.look = () => {
   const dark = !LIGHT_LOOK.has(selected), bg = themeColor(dark), ink = themeInk(dark), soft = dark ? "rgba(255,255,255," : "rgba(0,0,0,";
   const font = V("morphe_custom_font_type") === "SYSTEM" ? "system-ui, sans-serif" : V("morphe_custom_font_type") === "CUSTOM" ? "Georgia, serif" : "inherit";
-  const wide = V("morphe_searchbar_type") === "EXTRA_WIDE";
+  // Search bar (WideSearchBarPatch.SearchbarType): Wide puts the search box beside the header logo, Extra wide puts it in the
+  // logo's place across the toolbar; both hide the search button (Wide, new in Morphe 2.6 on YouTube 20.31+, was not drawn)
+  const sbt = V("morphe_searchbar_type"), wide = sbt === "EXTRA_WIDE" || sbt === "WIDE", extra = sbt === "EXTRA_WIDE";
   const grad = !!V("morphe_gradient_loading_screen");
+  // Gradient loading screen (ThemePatch.gradientLoadingScreenEnabled turns on YouTube's own flag 45412406; Morphe draws
+  // nothing itself): while the feed loads, its placeholders are washed with slowly moving colours instead of YouTube's
+  // flat grey (the colourful loading screen people report). It was drawn as a grey shimmer, which is not what the flag does
+  const ph = grad ? `linear-gradient(115deg,${dark ? "#3a2a66,#1e4a86,#16686a,#6a2a58,#3a2a66" : "#e3dcf7,#d6e6fb,#d3f0ee,#f6dbe9,#e3dcf7"}) 0 0/300% 100%;animation:shimmer 3.2s linear infinite` : soft + ".1)";
   return `<div class="look7${dark ? "" : " lite7"}" style="--ink7:${ink};background:${bg};color:${ink};fill:${ink};height:330px;position:relative;overflow:hidden;font-family:${font};transition:background .3s,color .3s">
-    ${C("hide_status_bar", statusBar(), { blk: 1 })}
+    <div data-proxy="morphe_hide_status_bar">${statusBar()}</div>
     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px">
-      ${wide ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:#ff0033"></div><b style="font-size:16px;letter-spacing:-.4px">YouTube</b><div style="flex:1"></div>`}
-      ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:250px">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? "flex:1" : "" })}
+      ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:#ff0033;flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">YouTube</b>${wide ? "" : `<div style="flex:1"></div>`}`}
+      ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
       <div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>
     </div>
-    ${C("gradient_loading_screen", `<div style="margin:6px 12px;height:110px;border-radius:12px;background:${grad ? (dark ? "linear-gradient(110deg,#222 30%,#3a3a3a 50%,#222 70%)" : "linear-gradient(110deg,#e5e5e5 30%,#f5f5f5 50%,#e5e5e5 70%)") + " 0 0/300% 100%;animation:shimmer 1.4s linear infinite" : soft + ".1)"}"></div>
-      <div style="margin:8px 12px;height:12px;width:70%;border-radius:6px;background:${soft}.1)"></div><div style="margin:6px 12px;height:12px;width:45%;border-radius:6px;background:${soft}.1)"></div>`, { blk: 1 })}
+    ${C("gradient_loading_screen", `<div style="margin:6px 12px;height:110px;border-radius:12px;background:${ph}"></div>
+      <div style="margin:8px 12px;height:12px;width:70%;border-radius:6px;background:${ph}"></div><div style="margin:6px 12px;height:12px;width:45%;border-radius:6px;background:${ph}"></div>`, { blk: 1 })}
     <div style="display:flex;gap:10px;padding:10px 12px">${av(2, 32)}<div><div class="t1">${esc(VIDEOS[2].t)}</div><div class="t2">${VIDEOS[2].c} · ${VIDEOS[2].v}</div></div></div>
-    <style>@keyframes shimmer{to{background-position:-300% 0}}.look7 .t2{color:${dark ? "#aaa" : "#606060"}}[data-icons="REGULAR"] .look7 .pbtn svg:not(.sty) path{stroke:var(--ink7)}.look7 .pbtn svg{fill:var(--ink7)}.look7.lite7 [data-k="morphe_hide_status_bar"]{color:#1f1f1f}.look7.lite7 [data-k="morphe_hide_status_bar"] svg{fill:#1f1f1f!important}</style>
+    <style>@keyframes shimmer{to{background-position:-300% 0}}.look7 .t2{color:${dark ? "#aaa" : "#606060"}}[data-icons="REGULAR"] .look7 .pbtn svg:not(.sty) path{stroke:var(--ink7)}.look7 .pbtn svg{fill:var(--ink7)}.look7.lite7 [data-proxy="morphe_hide_status_bar"]{color:#1f1f1f}.look7.lite7 [data-proxy="morphe_hide_status_bar"] svg{fill:#1f1f1f!important}</style>
   </div>`;
 };
-def("look", "vis", "hide_status_bar");
+SCN_KNOWS.morphe_searchbar_type = new Set(["WIDE"]); // (drawn above: the box beside the logo)
 def("look", "style", "theme_color_dark theme_color_dark_custom theme_color_light theme_color_light_custom custom_font_type searchbar_type gradient_loading_screen");
 
 // The page in both of YouTube's themes side by side, each with its snackbar, so the two colours and the shape are
@@ -189,7 +196,7 @@ def("snackbar", "vis", "hide_snackbar");
 def("snackbar", "style", "custom_snackbar_theme custom_snackbar_color_dark custom_snackbar_color_light custom_snackbar_corner_radius custom_snackbar_stroke_color");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { lchHex, youHue, hexHue, youColor, themeColor, indicatorColor, themeInk, LIGHT_LOOK };
+export { lchHex, youHue, hexHue, youColor, themeColor, indicatorColor, themeInk };
 expose({ statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK,
   THEME_FIXED_LIGHT: () => THEME_FIXED_LIGHT, THEME_YOU: () => THEME_YOU,
   ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor, lchHex: () => lchHex,

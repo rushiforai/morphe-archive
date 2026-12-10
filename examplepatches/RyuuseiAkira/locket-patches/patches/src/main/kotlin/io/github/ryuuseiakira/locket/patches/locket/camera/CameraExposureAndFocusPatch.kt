@@ -79,7 +79,7 @@ val cameraExposureAndFocusPatch = patch(
         title = "Show viewfinder EV exposure button",
         description = "Displays an EV exposure cycle button inside the camera viewfinder drawer.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val showFocusRingHud by booleanOption(
         key = "showFocusRingHud",
@@ -87,7 +87,7 @@ val cameraExposureAndFocusPatch = patch(
         title = "Show golden Tap-to-Focus reticle",
         description = "Draws an animated iOS-style golden focus square when tapping the viewfinder.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val enableLowLightBoost by booleanOption(
         key = "enableLowLightBoost",
@@ -95,7 +95,7 @@ val cameraExposureAndFocusPatch = patch(
         title = "Enable Night Low-Light Boost",
         description = "Activates hardware low-light camera boost in dim environments when supported by the sensor.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val enableSmoothAutoFocus by booleanOption(
         key = "enableSmoothAutoFocus",
@@ -103,7 +103,7 @@ val cameraExposureAndFocusPatch = patch(
         title = "Enable smooth auto-focus",
         description = "Uses smooth continuous autofocus transitions on supported VisionCamera 5 sensors.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val enableDistortionCorrection by booleanOption(
         key = "enableDistortionCorrection",
@@ -111,7 +111,7 @@ val cameraExposureAndFocusPatch = patch(
         title = "Enable lens distortion correction",
         description = "Enables hardware optical lens distortion correction on supported wide/ultrawide cameras.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val torchStrengthPct by intOption(
         key = "torchStrengthPct",

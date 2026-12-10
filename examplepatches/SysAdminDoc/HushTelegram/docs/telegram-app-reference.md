@@ -10,14 +10,14 @@ Wherever this page names a Telegram version, it's describing what was seen on th
 
 ### APK identity
 
-The rows below come from the two 13.4.4 fixtures, read on 2026-12-05. Those APKs stay in the local, gitignored `fixtures/` folder.
+The rows below come from the two 13.4.6 fixtures, read on 2026-12-08. Those APKs stay in the local, gitignored `fixtures/` folder.
 
 | Field | telegram.org APK | Google Play APK |
 |---|---|---|
 | App label | Telegram | Telegram |
 | Package | `org.telegram.messenger.web` | `org.telegram.messenger` |
-| Version | 13.4.4, code 74079 | 13.4.4, code 74071 |
-| APK SHA-256 | `3c4639d6ab9b0d7ef77131b0a6a1541a3629ce33a9cc92701209a157cc99d7b9` | `668ec637ac2c3533c9c0c86e30850a0ee80093661ccac99ad535a580a9dd6415` |
+| Version | 13.4.6, code 74219 | 13.4.6, code 74211 |
+| APK SHA-256 | `aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520` | `e0d056103afd58f0566de15037e0c085226fe787b6266d3bc248b20fdc16f382` |
 | Vendor signer | CN=Nikolay Kudashov, OU=VK, O=VK, L=Saint-Petersburg | the same |
 | Signer SHA-256 | `49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1` | the same |
 | Manifest SDK | minimum 23, target 36, compiled with SDK 36 | minimum 23, target 36, compiled with SDK 36 |

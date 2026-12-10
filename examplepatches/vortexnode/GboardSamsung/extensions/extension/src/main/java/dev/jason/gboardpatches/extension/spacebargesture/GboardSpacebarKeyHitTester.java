@@ -24,8 +24,8 @@ public final class GboardSpacebarKeyHitTester {
             "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
     private static final String ACTION_DEF_CLASS =
             "com.google.android.libraries.inputmethod.metadata.ActionDef";
-    private static final String ACTION_TYPE_CLASS = "qae";
-    private static final String ACTION_ENTRY_CLASS = "qbc";
+    private static final String ACTION_TYPE_CLASS = "qdz";
+    private static final String ACTION_ENTRY_CLASS = "qey";
 
     private static final Map<ClassLoader, WeakReference<MetadataHandles>> HANDLES =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -161,8 +161,8 @@ public final class GboardSpacebarKeyHitTester {
             Class<?> actionEntryClass = Class.forName(ACTION_ENTRY_CLASS, false, classLoader);
 
             softKeyMetadataField = softKeyViewClass.getDeclaredField("e");
-            exactActionLookupMethod = softKeyDefClass.getDeclaredMethod("g", actionTypeClass);
-            actionEntriesField = actionDefClass.getDeclaredField("f");
+            exactActionLookupMethod = softKeyDefClass.getDeclaredMethod("a", actionTypeClass);
+            actionEntriesField = actionDefClass.getDeclaredField("d");
             entryKeycodeField = actionEntryClass.getDeclaredField("c");
 
             softKeyMetadataField.setAccessible(true);

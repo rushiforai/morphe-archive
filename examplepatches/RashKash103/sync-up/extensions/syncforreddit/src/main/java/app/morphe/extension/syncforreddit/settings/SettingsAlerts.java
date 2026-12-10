@@ -2,14 +2,16 @@ package app.morphe.extension.syncforreddit.settings;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.h;
+
+import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,6 +21,7 @@ import java.util.List;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.syncforreddit.mirror.MirrorAlerts;
 import app.morphe.extension.syncforreddit.redirects.RedirectAlerts;
 
 /**
@@ -59,11 +62,6 @@ public final class SettingsAlerts {
     private static final String[] ICONS = {
             "outline_report_24", "outline_report_24", "outline_info_24",
     };
-
-    /** What goes in the row's widget frame: the sign that it can be tapped, and the way out. */
-    private static final String CHEVRON = "sync_up_alert_go";
-
-    private static final String DISMISS = "sync_up_alert_dismiss";
 
     private SettingsAlerts() {}
 
@@ -146,134 +144,125 @@ public final class SettingsAlerts {
         theOnesPutAway(screen, category, putAway);
     }
 
-    /** The row that opens what has been dismissed, so that it can be brought back. */
+    /** The card that opens what has been dismissed, so that it can be brought back. */
     private static void theOnesPutAway(pa.d screen, Preference category, int putAway) {
         Preference row = screen.y(PUT_AWAY_ROW);
         if (row == null) {
             return;
         }
         row.H0(putAway > 0);
-        if (putAway == 0) {
+        if (putAway == 0 || !(row instanceof AlertCard)) {
             return;
         }
-        row.G0("Dismissed alerts");
-        row.D0(putAway == 1 ? "One is put away. Tap to bring it back."
-                : putAway + " are put away. Tap to bring them back.");
-        row.C0(true);
-        row.A0(tapped -> {
-            whatWasPutAway(tapped.k(), () -> draw(screen, category));
-            return true;
-        });
+        ((AlertCard) row).say(null, SettingsAlert.Level.INFO, "Dismissed alerts",
+                putAway == 1 ? "One is put away. Tap to bring it back."
+                        : putAway + " are put away. Tap to bring them back.",
+                SettingsAlerts::whatWasPutAway, () -> draw(screen, category));
     }
 
     private static void show(Preference row, @Nullable String id, SettingsAlert.Level level,
                              String title, String summary, @Nullable SettingsAlert.Tap whatToDo,
                              pa.d screen, Preference category) {
-        row.H0(true);
-        row.G0(title);
-        row.D0(summary);
-        icon(row, level);
-        // Read back when the row draws, which is where the widget frame can be reached.
-        marked(row, id, whatToDo != null, () -> draw(screen, category));
-
-        if (whatToDo == null) {
-            row.A0(null);
-            row.C0(false);
+        if (!(row instanceof AlertCard)) {
             return;
         }
-        row.C0(true);
-        row.A0(tapped -> {
-            // Drawn again once whatever it opened has changed something, so an alert that has
-            // been dealt with goes away without the screen being left and come back to.
-            whatToDo.act(tapped.k(), () -> draw(screen, category));
-            return true;
-        });
+        row.H0(true);
+        // Drawn again once whatever it opened has changed something, so an alert that has been
+        // dealt with goes away without the screen being left and come back to.
+        ((AlertCard) row).say(id, level, title, summary, whatToDo, () -> draw(screen, category));
     }
 
-    // region What each row carries in its widget frame.
+    // region Drawing a card.
+
+    /** Sync's own ids inside {@code view_tooltip}, the layout its callouts are made of. */
+    private static final String CARD = "tooltip_card";
+
+    private static final String WORDS = "tooltip_text";
+
+    private static final String ICON = "tooltip_icon";
+
+    private static final String CLOSE = "tooltip_close";
+
+    /** The gap above each card, which is what Sync's own callout asks for in the same place. */
+    private static final int ABOVE_DP = 16;
 
     /**
-     * What a row needs when it is next drawn, left on the row itself.
+     * Called as a card is drawn into a view, which happens again every time it scrolls back
+     * into sight.
      *
-     * <p>The chevron and the cross live in a layout the patch gives the row, and that layout is
-     * only reachable while the row is being bound to a view — which happens later, and happens
-     * again every time the row scrolls back into sight. So what is to be done with them is left
-     * here and read in {@link #drawRow}.
+     * <p>Coloured exactly as {@code TooltipView.onFinishInflate} colours Sync's own: the card's
+     * background from {@code gb.i.m()}, no outline, and the words, the icon, and the close
+     * button all in {@code gb.i.z()}. Both follow the theme and its Monet settings.
      */
-    private static final java.util.Map<Preference, Object[]> waiting =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Preference, Object[]>());
-
-    private static void marked(Preference row, @Nullable String id, boolean canBeTapped,
-                               Runnable afterwards) {
-        waiting.put(row, new Object[]{id, canBeTapped, afterwards});
-    }
-
-    /**
-     * Called as a row of the settings draws itself, for every row there is.
-     *
-     * <p>Anything that is not one of ours is left alone at the first line. For one of ours,
-     * this is the only moment the views in the widget frame exist to be given anything to do.
-     */
-    public static void drawRow(Preference row, h holder) {
+    static void dress(AlertCard card, h holder) {
         try {
-            if (!isPatchIncluded() || row == null || holder == null) {
+            View root = holder.itemView;
+            View box = root.findViewById(id(CARD));
+            TextView words = (TextView) root.findViewById(id(WORDS));
+            ImageView icon = (ImageView) root.findViewById(id(ICON));
+            ImageView close = (ImageView) root.findViewById(id(CLOSE));
+            if (!(box instanceof MaterialCardView) || words == null || icon == null
+                    || close == null) {
+                Logger.printInfo(() -> "alerts: the card is not the one Sync draws its own in");
                 return;
             }
-            String key = row.r();
-            if (key == null || !key.startsWith(ROW)) {
-                return;
+            MaterialCardView drawn = (MaterialCardView) box;
+
+            // As Sync's own callout on the front page asks for: the gap above, none below, so
+            // that a run of them is spaced evenly.
+            if (drawn.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams around =
+                        (ViewGroup.MarginLayoutParams) drawn.getLayoutParams();
+                around.topMargin = t7.f0.c(ABOVE_DP);
+                around.bottomMargin = 0;
+                drawn.setLayoutParams(around);
             }
-            Object[] what = waiting.get(row);
-            View chevron = holder.itemView.findViewById(
-                    ResourceUtils.getIdentifier(ResourceType.ID, CHEVRON));
-            View cross = holder.itemView.findViewById(
-                    ResourceUtils.getIdentifier(ResourceType.ID, DISMISS));
-            if (chevron == null || cross == null) {
-                return;
+
+            int background = gb.i.m();
+            int ink = gb.i.z();
+            drawn.y(background);
+            drawn.N(0);
+            words.setTextColor(ink);
+            icon.setColorFilter(ink);
+            close.setColorFilter(ink);
+
+            // Written as Sync writes its own: the heading in the same type as the rest, and a
+            // blank line between the two rather than any weight or size.
+            StringBuilder said = new StringBuilder(card.title);
+            if (card.summary.length() > 0) {
+                said.append("\n\n").append(card.summary);
+            }
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.setText(words, said);
+
+            int drawing = iconsAreThere() ? ResourceUtils.getIdentifier(ResourceType.DRAWABLE,
+                    ICONS[card.level.ordinal()]) : 0;
+            if (drawing != 0) {
+                icon.setImageResource(drawing);
             }
 
-            String id = what == null ? null : (String) what[0];
-            boolean canBeTapped = what != null && Boolean.TRUE.equals(what[1]);
-            Runnable afterwards = what == null ? null : (Runnable) what[2];
-
-            chevron.setVisibility(canBeTapped ? View.VISIBLE : View.GONE);
-            cross.setVisibility(id == null ? View.GONE : View.VISIBLE);
-
-            // Tinted with the colour the row's own title is given, since Sync sets that
-            // itself from the theme and these two must not be the one thing on the row that
-            // disappears in the dark. Posted rather than done here: this runs before the row
-            // draws itself, which is where that colour is set, because that is the only point
-            // in the method where the holder is still the holder.
-            holder.itemView.post(() -> tint(holder, chevron, cross));
-
-            if (id != null) {
-                cross.setOnClickListener(tapped ->
-                        askAboutPuttingAway(tapped.getContext(), id, String.valueOf(row.E()),
-                                afterwards));
+            SettingsAlert.Tap whatToDo = card.whatToDo;
+            Runnable afterwards = card.afterwards;
+            if (whatToDo != null) {
+                drawn.setOnClickListener(tapped -> whatToDo.act(tapped.getContext(), afterwards));
+                drawn.setClickable(true);
+            } else {
+                drawn.setOnClickListener(null);
+                drawn.setClickable(false);
             }
-        } catch (Exception ex) {
-            // A decoration on a settings row must never take the screen down.
-            Logger.printDebug(() -> "alerts: could not dress a row: " + ex);
+
+            String id = card.id;
+            close.setVisibility(id == null ? View.GONE : View.VISIBLE);
+            close.setContentDescription("Dismiss");
+            close.setOnClickListener(id == null ? null : tapped -> askAboutPuttingAway(
+                    tapped.getContext(), id, String.valueOf(card.title), afterwards));
+        } catch (Throwable ex) {
+            // A decoration on a settings screen must never take the screen down.
+            Logger.printInfo(() -> "alerts: could not draw a card: " + ex);
         }
     }
 
-    private static void tint(h holder, View chevron, View cross) {
-        try {
-            View titled = holder.itemView.findViewById(android.R.id.title);
-            if (!(titled instanceof TextView)) {
-                return;
-            }
-            ColorStateList colour =
-                    ColorStateList.valueOf(((TextView) titled).getCurrentTextColor());
-            if (chevron instanceof ImageView) {
-                ((ImageView) chevron).setImageTintList(colour);
-            }
-            if (cross instanceof ImageView) {
-                ((ImageView) cross).setImageTintList(colour);
-            }
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "alerts: could not colour a row's marks: " + ex);
-        }
+    private static int id(String name) {
+        return ResourceUtils.getIdentifier(ResourceType.ID, name);
     }
 
     // endregion
@@ -282,7 +271,7 @@ public final class SettingsAlerts {
 
     private static void askAboutPuttingAway(Context context, String id, String title,
                                             @Nullable Runnable afterwards) {
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Dismiss this alert?")
                 .setMessage("Just once brings it back the next time Sync starts. Always keeps "
                         + "it away until you bring it back from Dismissed alerts.")
@@ -299,7 +288,7 @@ public final class SettingsAlerts {
                     }
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     private static void whatWasPutAway(Context context, Runnable afterwards) {
@@ -312,7 +301,7 @@ public final class SettingsAlerts {
             titles[at] = listed.get(at)[1];
         }
 
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle("Dismissed alerts")
                 .setItems(titles, (dialog, which) -> {
                     AlertDismissals.bringBack(listed.get(which)[0]);
@@ -329,26 +318,10 @@ public final class SettingsAlerts {
                         afterwards.run();
                     }
                 })
-                .show();
+                );
     }
 
     // endregion
-
-    private static void icon(Preference row, SettingsAlert.Level level) {
-        if (!iconsAreThere()) {
-            return;
-        }
-        try {
-            int icon = ResourceUtils.getIdentifier(
-                    ResourceType.DRAWABLE, ICONS[level.ordinal()]);
-            if (icon != 0) {
-                row.s0(icon);
-            }
-        } catch (Exception ex) {
-            // An icon is a decoration; the words are what matters.
-            Logger.printDebug(() -> "alerts: no icon for " + level + ": " + ex);
-        }
-    }
 
     /**
      * Everything worth saying, from whatever has something to say, less whatever has been put
@@ -360,6 +333,9 @@ public final class SettingsAlerts {
     private static List<SettingsAlert> whatIsWrong() {
         List<SettingsAlert> saying = new ArrayList<>();
         add(saying, RedirectAlerts.whatIsWrong());
+        add(saying, MirrorAlerts.whatIsWrong());
+        add(saying, S3Backup.whatIsWrong());
+        add(saying, RestoredWithout.whatIsWrong());
 
         List<SettingsAlert> shown = new ArrayList<>();
         for (SettingsAlert alert : saying) {

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketGridDrawable.java
 // Java / Android API 26+ / ViewOverlay composition grid, self-timer countdown HUD & collapsible '<' viewfinder drawer
 
@@ -69,6 +77,7 @@ public final class LocketGridDrawable extends Drawable {
     public static final int BTN_EXPOSURE = 7;
     public static final int BTN_ZOOM = 8;
     public static final int BTN_DUAL_CAM = 9;
+    public static final int BTN_FILTER_PILL = 10;
 
     /** Golden ratio conjugate: 1 / (1 + phi) = (3 - sqrt(5)) / 2 ~= 0.38196601. */
     static final float GOLDEN_LOWER = 0.38196601f;
@@ -166,6 +175,7 @@ public final class LocketGridDrawable extends Drawable {
     private final Paint timerTextShadowPaint;
     private final Path clipPath = new Path();
     private final RectF scratchRectF = new RectF();
+    private final RectF persistentFilterPillRect = new RectF();
     private final float density;
     private final WeakReference<View> hostViewRef;
     private volatile int pressedButton = BTN_NONE;
@@ -778,31 +788,48 @@ public final class LocketGridDrawable extends Drawable {
             LocketGridDrawable collapseDrawable = null;
 
             synchronized (LOCK) {
-                for (WeakHashMap.Entry<View, Attachment> entry : ATTACHED.entrySet()) {
-                    View v = entry.getKey();
-                    Attachment att = entry.getValue();
-                    if (v == null || att == null || !isViewLive(v)) {
-                        continue;
-                    }
-                    if (!drawerExpanded) {
-                        float[] anchor = computeDrawerAnchorRect(v.getWidth(), v.getHeight(), att.drawable.density);
-                        if (isPointOnUnobstructedRect(v, att.drawable, anchor, BTN_HIT_HALF_DP, rawX, rawY)) {
+                if (isFilterButtonVisible()) {
+                    for (WeakHashMap.Entry<View, Attachment> entry : ATTACHED.entrySet()) {
+                        View v = entry.getKey();
+                        Attachment att = entry.getValue();
+                        if (v == null || att == null || !isViewLive(v)) {
+                            continue;
+                        }
+                        if (isPointOnPersistentFilterPill(v, att.drawable, rawX, rawY)) {
                             hitView = v;
                             hitDrawable = att.drawable;
-                            hitButton = BTN_DRAWER;
+                            hitButton = BTN_FILTER_PILL;
                             break;
                         }
-                    } else {
-                        float[] capsule = computeDrawerCapsuleRect(
-                                v.getWidth(), v.getHeight(), att.drawable.density, visibleIcons.length, 1f);
-                        if (isPointInsideUnobstructedCapsule(v, att.drawable, capsule, rawX, rawY)) {
-                            hitView = v;
-                            hitDrawable = att.drawable;
-                            hitButton = resolveExpandedHitButton(v, att.drawable, visibleIcons, rawY);
-                            break;
-                        } else if (collapseView == null) {
-                            collapseView = v;
-                            collapseDrawable = att.drawable;
+                    }
+                }
+                if (hitView == null) {
+                    for (WeakHashMap.Entry<View, Attachment> entry : ATTACHED.entrySet()) {
+                        View v = entry.getKey();
+                        Attachment att = entry.getValue();
+                        if (v == null || att == null || !isViewLive(v)) {
+                            continue;
+                        }
+                        if (!drawerExpanded) {
+                            float[] anchor = computeDrawerAnchorRect(v.getWidth(), v.getHeight(), att.drawable.density);
+                            if (isPointOnUnobstructedRect(v, att.drawable, anchor, BTN_HIT_HALF_DP, rawX, rawY)) {
+                                hitView = v;
+                                hitDrawable = att.drawable;
+                                hitButton = BTN_DRAWER;
+                                break;
+                            }
+                        } else {
+                            float[] capsule = computeDrawerCapsuleRect(
+                                    v.getWidth(), v.getHeight(), att.drawable.density, visibleIcons.length, 1f);
+                            if (isPointInsideUnobstructedCapsule(v, att.drawable, capsule, rawX, rawY)) {
+                                hitView = v;
+                                hitDrawable = att.drawable;
+                                hitButton = resolveExpandedHitButton(v, att.drawable, visibleIcons, rawY);
+                                break;
+                            } else if (collapseView == null) {
+                                collapseView = v;
+                                collapseDrawable = att.drawable;
+                            }
                         }
                     }
                 }
@@ -829,7 +856,9 @@ public final class LocketGridDrawable extends Drawable {
             targetDrawable.invalidateSelf();
             targetView.invalidate();
 
-            if (targetButton == BTN_GRID || targetButton == BTN_TIMER || targetButton == BTN_FILTER || targetButton == BTN_EXPOSURE) {
+            if (targetButton == BTN_GRID || targetButton == BTN_TIMER
+                    || targetButton == BTN_FILTER || targetButton == BTN_FILTER_PILL
+                    || targetButton == BTN_EXPOSURE) {
                 Runnable lp = () -> {
                     if (trackingView != targetView || targetDrawable.pressedButton != targetButton) {
                         return;
@@ -851,11 +880,12 @@ public final class LocketGridDrawable extends Drawable {
                         LocketPatchesSettings.setOptionInt(
                                 targetView.getContext(), LocketPatchOption.CAMERA_SELF_TIMER_SEC, next);
                         LocketPatchesLogger.debug("Timer", "Viewfinder hold set self-timer -> " + next + "s");
-                    } else if (targetButton == BTN_FILTER) {
+                    } else if (targetButton == BTN_FILTER || targetButton == BTN_FILTER_PILL) {
                         LocketPatchesSettings.setOptionString(
                                 targetView.getContext(),
                                 LocketPatchOption.CAMERA_FILTER_PRESET,
                                 LocketPhotoProcessor.FILTER_NONE);
+                        LocketPhotoProcessor.syncLivePreviewFilterAsync(targetView);
                         showFilterHud(targetView, targetDrawable, LocketPhotoProcessor.FILTER_NONE);
                         LocketPatchesLogger.debug("PhotoFilter", "Viewfinder hold reset filter -> none");
                     } else if (targetButton == BTN_EXPOSURE) {
@@ -943,10 +973,11 @@ public final class LocketGridDrawable extends Drawable {
                     LocketPatchesSettings.setEnabled(v.getContext(), LocketPatchFeature.CAMERA_BRIGHTNESS_BOOST, nextBright);
                     performSafeHaptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
                     LocketPatchesLogger.debug("Brightness", "Viewfinder tap toggled brightness boost -> " + nextBright);
-                } else if (btn == BTN_FILTER) {
+                } else if (btn == BTN_FILTER || btn == BTN_FILTER_PILL) {
                     String current = LocketPatchesSettings.getOptionString(LocketPatchOption.CAMERA_FILTER_PRESET);
                     String next = LocketPhotoProcessor.cycleNextFilterPreset(current);
                     LocketPatchesSettings.setOptionString(v.getContext(), LocketPatchOption.CAMERA_FILTER_PRESET, next);
+                    LocketPhotoProcessor.syncLivePreviewFilterAsync(v);
                     showFilterHud(v, d, next);
                     performSafeHaptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
                     LocketPatchesLogger.debug("PhotoFilter", "Viewfinder tap cycled filter -> " + next);
@@ -1047,6 +1078,9 @@ public final class LocketGridDrawable extends Drawable {
             float rawX,
             float rawY
     ) {
+        if (button == BTN_FILTER_PILL) {
+            return isPointOnPersistentFilterPill(previewView, drawable, rawX, rawY);
+        }
         int w = previewView.getWidth();
         int h = previewView.getHeight();
         if (w <= 0 || h <= 0) {
@@ -1093,6 +1127,34 @@ public final class LocketGridDrawable extends Drawable {
         if (Math.abs(rawX - cxScreen) > half || Math.abs(rawY - cyScreen) > half) {
             return false;
         }
+        Rect vis = new Rect();
+        if (!previewView.getGlobalVisibleRect(vis) || !vis.contains(Math.round(cxScreen), Math.round(cyScreen))) {
+            return false;
+        }
+        return !isCoveredByHigherSibling(previewView, cxScreen, cyScreen);
+    }
+
+    private static boolean isPointOnPersistentFilterPill(
+            View previewView,
+            LocketGridDrawable drawable,
+            float rawX,
+            float rawY
+    ) {
+        if (drawable == null || drawable.persistentFilterPillRect.isEmpty()) {
+            return false;
+        }
+        int[] loc = new int[2];
+        previewView.getLocationOnScreen(loc);
+        float pad = 8f * drawable.density;
+        float left = loc[0] + drawable.persistentFilterPillRect.left - pad;
+        float top = loc[1] + drawable.persistentFilterPillRect.top - pad;
+        float right = loc[0] + drawable.persistentFilterPillRect.right + pad;
+        float bottom = loc[1] + drawable.persistentFilterPillRect.bottom + pad;
+        if (rawX < left || rawX > right || rawY < top || rawY > bottom) {
+            return false;
+        }
+        float cxScreen = (left + right) * 0.5f;
+        float cyScreen = (top + bottom) * 0.5f;
         Rect vis = new Rect();
         if (!previewView.getGlobalVisibleRect(vis) || !vis.contains(Math.round(cxScreen), Math.round(cyScreen))) {
             return false;
@@ -1613,9 +1675,12 @@ public final class LocketGridDrawable extends Drawable {
         int burstCount = (!showDualBanner && !showHalfFrameBanner && LocketBurstPhotoboothEngine.isArmed())
                 ? LocketBurstPhotoboothEngine.getBufferedCount() : 0;
         boolean showBurstBanner = burstCount > 0;
+        boolean showPersistentFilterPill = isFilterButtonVisible()
+                && !showDualBanner && !showHalfFrameBanner && !showBurstBanner;
         if (!gridEnabled && !showDrawer && !showCountdown && fallbackTint == 0
-                && !showFilterPill && !showFocus && !showHorizon && !showTelemetry && !showZoomBar
+                && !showFilterPill && !showPersistentFilterPill && !showFocus && !showHorizon && !showTelemetry && !showZoomBar
                 && !showDualBanner && !showHalfFrameBanner && !showBurstBanner) {
+            persistentFilterPillRect.setEmpty();
             return;
         }
 
@@ -1669,16 +1734,18 @@ public final class LocketGridDrawable extends Drawable {
             drawFocusReticle(canvas, (float) w, (float) h, focusElapsed, host);
         }
 
+        persistentFilterPillRect.setEmpty();
         if (showFilterPill) {
-            drawFilterHudPill(canvas, (float) w, filterHudText, filterHudUntilMs - nowMs);
+            drawFilterHudPill(canvas, (float) w, filterHudText, filterHudUntilMs - nowMs,
+                    showPersistentFilterPill, !LocketPhotoProcessor.FILTER_NONE.equals(activeFilter));
         } else if (showDualBanner) {
             drawFilterHudPill(canvas, (float) w,
                     LocketI18n.tr("📸 Dual-Cam 1/2 — Chụp góc 2 để ghép PiP!", "📸 Dual-Cam 1/2 — Snap 2nd lens for PiP!"),
-                    FILTER_HUD_DURATION_MS);
+                    FILTER_HUD_DURATION_MS, false, true);
         } else if (showHalfFrameBanner) {
             drawFilterHudPill(canvas, (float) w,
                     LocketI18n.tr("🎞️ Half-Frame 1/2 (17A) — Chụp khung 18A!", "🎞️ Half-Frame 1/2 (17A) — Snap frame 18A!"),
-                    FILTER_HUD_DURATION_MS);
+                    FILTER_HUD_DURATION_MS, false, true);
         } else if (showBurstBanner) {
             int targetShots = LocketBurstPhotoboothEngine.getActiveTargetShots();
             drawFilterHudPill(canvas, (float) w,
@@ -1686,7 +1753,11 @@ public final class LocketGridDrawable extends Drawable {
                             "📸 Photobooth " + burstCount + "/" + targetShots + " — Chụp tấm kế!",
                             "📸 Photobooth " + burstCount + "/" + targetShots + " — Snap next shot!"
                     ),
-                    FILTER_HUD_DURATION_MS);
+                    FILTER_HUD_DURATION_MS, false, true);
+        } else if (showPersistentFilterPill && !showTelemetry) {
+            String pillLabel = LocketPhotoProcessor.filterDisplayName(activeFilter, LocketI18n.isVietnamese());
+            drawFilterHudPill(canvas, (float) w, pillLabel, FILTER_HUD_DURATION_MS,
+                    true, !LocketPhotoProcessor.FILTER_NONE.equals(activeFilter));
         } else if (showTelemetry) {
             if (nowMs - lastTelemetryReadMs >= 350L) {
                 lastTelemetryReadMs = nowMs;
@@ -2309,7 +2380,14 @@ public final class LocketGridDrawable extends Drawable {
         canvas.drawText(label, cx, (top + pillH * 0.5f) - (fm.ascent + fm.descent) * 0.5f, btnTextPaint);
     }
 
-    private void drawFilterHudPill(Canvas canvas, float width, String label, long remainingMs) {
+    private void drawFilterHudPill(
+            Canvas canvas,
+            float width,
+            String label,
+            long remainingMs,
+            boolean interactiveFilterPill,
+            boolean accentActive
+    ) {
         if (label == null || label.isEmpty()) {
             return;
         }
@@ -2325,19 +2403,31 @@ public final class LocketGridDrawable extends Drawable {
         float r = pillH * 0.5f;
 
         scratchRectF.set(left, top, left + pillW, top + pillH);
+        if (interactiveFilterPill) {
+            persistentFilterPillRect.set(scratchRectF);
+        }
+
+        canvas.save();
+        if (interactiveFilterPill && pressedButton == BTN_FILTER_PILL) {
+            canvas.scale(0.95f, 0.95f, cx, top + pillH * 0.5f);
+        }
+
         boolean hcHud = LocketWaveVEngines.isHighContrastHudActive();
-        int baseScrim = hcHud ? LocketWaveVEngines.computeHudScrimArgb(true, true) : 0xB8000000;
+        int baseScrim = hcHud ? LocketWaveVEngines.computeHudScrimArgb(true, true)
+                : (interactiveFilterPill && !accentActive ? 0x8F000000 : 0xB8000000);
         capsuleFillPaint.setColor(withAlpha(baseScrim, alpha));
         canvas.drawRoundRect(scratchRectF, r, r, capsuleFillPaint);
 
-        capsuleStrokePaint.setStrokeWidth((hcHud ? 1.4f : 1.0f) * density);
-        capsuleStrokePaint.setColor(withAlpha(COLOR_BTN_STROKE_ON, alpha * (hcHud ? 1.0f : 0.85f)));
+        capsuleStrokePaint.setStrokeWidth((hcHud ? 1.4f : (accentActive ? 1.15f : 0.85f)) * density);
+        int strokeBase = accentActive ? COLOR_BTN_STROKE_ON : 0x7AFFFFFF;
+        capsuleStrokePaint.setColor(withAlpha(strokeBase, alpha * (hcHud ? 1.0f : 0.85f)));
         canvas.drawRoundRect(scratchRectF, r, r, capsuleStrokePaint);
 
         btnTextPaint.setColor(withAlpha(LocketWaveVEngines.computeHudTextArgb(hcHud), alpha));
         Paint.FontMetrics fm = btnTextPaint.getFontMetrics();
         float baseline = (top + pillH * 0.5f) - (fm.ascent + fm.descent) * 0.5f;
         canvas.drawText(label, cx, baseline, btnTextPaint);
+        canvas.restore();
     }
 
     private void drawDrawerFilterItem(

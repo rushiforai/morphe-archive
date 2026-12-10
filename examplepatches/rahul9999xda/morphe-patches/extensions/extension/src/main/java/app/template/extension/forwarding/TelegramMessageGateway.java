@@ -5,6 +5,8 @@ public interface TelegramMessageGateway {
     interface ResultCallback {
         /** Native send helper accepted the request locally; this is not server delivery. */
         void onQueued();
+        /** A non-copyable media-only message was intentionally skipped, not failed. */
+        default void onSkipped(String reason) { }
         /** Invoke only after Telegram reports a successful server acknowledgement. */
         void onSuccess();
         /** Invoke for a local enqueue failure or a Telegram server-side send error. */

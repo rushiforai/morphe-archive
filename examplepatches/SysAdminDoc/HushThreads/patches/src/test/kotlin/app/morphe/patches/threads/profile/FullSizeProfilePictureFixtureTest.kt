@@ -13,7 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.threads.download.IMAGE_URL
-import app.morphe.patches.threads.download.USER
+import app.morphe.patches.threads.download.TreeModelFixtures
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.threads.misc.extension.holdsNote
 import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -69,18 +70,23 @@ class FullSizeProfilePictureFixtureTest {
                 it.opcode == Opcode.INVOKE_STATIC && it.getReference<MethodReference>()?.returnType == USER_SESSION
             }.map { it.getReference<MethodReference>()!! }
             assertEquals("$where: session reads", 1, reads.size)
-            // 454: (composer, modifier, view model, user id, callback, changed, default, flag).
+            // 454: (composer, modifier, view model, user id, callback, changed, default, flag). The
+            // user id and the callback move between builds, so each is read as the one parameter
+            // of its type, the callback right after the user id.
             assertEquals(where, 0, types.indexOf(reads.single().parameterTypes[0].toString()))
-            assertEquals(where, 3, types.indexOf("Ljava/lang/String;"))
-            assertEquals(where, 4, types.indexOf("Lkotlin/jvm/functions/Function0;"))
+            assertEquals(where, 1, types.count { it == "Ljava/lang/String;" })
+            assertEquals(where, 1, types.count { it == "Lkotlin/jvm/functions/Function0;" })
+            val userId = types.indexOf("Ljava/lang/String;")
+            val dismiss = types.indexOf("Lkotlin/jvm/functions/Function0;")
+            assertEquals(where, userId + 1, dismiss)
 
             val context = context(build)
             assertEquals(where, 0, status(context))
             val picture = context.focusedPicture()
             assertEquals(where, stock.signature(), picture.method.signature())
             assertEquals(where, 0, picture.composer)
-            assertEquals(where, 3, picture.userId)
-            assertEquals(where, 4, picture.dismiss)
+            assertEquals(where, userId, picture.userId)
+            assertEquals(where, dismiss, picture.dismiss)
             assertEquals(where, reads.single().toString(), picture.session.toString())
             fullSizeProfilePicturePatch.execute(context)
 
@@ -89,7 +95,7 @@ class FullSizeProfilePictureFixtureTest {
             assertEquals(where, stock.implementation!!.registerCount, patched.implementation!!.registerCount)
             assertEquals(where, stockBody.size + 7, body.size)
             // The composer, the user id and the callback, as they came in, to the extension.
-            for ((at, parameter) in listOf(0 to 0, 1 to 3, 2 to 4)) {
+            for ((at, parameter) in listOf(0 to 0, 1 to userId, 2 to dismiss)) {
                 assertEquals(where, Opcode.MOVE_OBJECT_FROM16, body[at].opcode)
                 assertEquals(where, at, (body[at] as TwoRegisterInstruction).registerA)
                 assertEquals(where, stock.parameterRegisterNumber(parameter), (body[at] as TwoRegisterInstruction).registerB)
@@ -106,16 +112,31 @@ class FullSizeProfilePictureFixtureTest {
             assertEquals(where, Opcode.RETURN_VOID, body[6].opcode)
             assertEquals(where, stockBody.map { it.opcode }, body.drop(7).map { it.opcode })
 
-            // Each stub makes the call Threads' own picture makes.
+            // Each stub makes the call, or the reads, Threads' own picture makes. The user's fields
+            // are read off the user model's data, as the model's own readers do for their names.
+            val models = TreeModelFixtures.of(build)
+            val user = models.user
+            val cache = cache(build).type
+            val hd = models.field(user, "hd_profile_pic_url_info")
+            val regular = models.field(user, "profile_pic_url")
+            val name = models.field(user, "username")
+            assertEquals(where, listOf(PROFILE_PIC_URL_INFO, IMAGE_URL, "Ljava/lang/String;"), listOf(hd.type, regular.type, name.type))
+            BY_HAND[where.substringAfterLast('-').substringBefore('.')]?.let { reads ->
+                assertEquals(where, reads, listOf(cache, hd.toString(), regular.toString(), name.toString()))
+            }
             val model = context.mutableClassDefBy(PROFILE_MODEL).methods
-            fun calls(stub: String) = model.single { it.name == stub }.body().mapNotNull { it.getReference<MethodReference>()?.toString() }
-                .filter { it.contains("->") }
+            fun calls(stub: String) = model.single { it.name == stub }.body()
+                .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }.filter { it.contains("->") }
             assertEquals(where, listOf(reads.single().toString()), calls("session"))
-            assertTrue(where, calls("userCache").single().startsWith("$USER_CACHE->") && calls("userCache").single().endsWith("($USER_SESSION)$USER_CACHE"))
-            assertTrue(where, calls("cachedUser").single().startsWith("$USER_CACHE->") && calls("cachedUser").single().endsWith("(Ljava/lang/String;)$USER"))
-            assertTrue(where, calls("hdPicture").single().startsWith("$USER->") && calls("hdPicture").single().endsWith("()$PROFILE_PIC_URL_INFO"))
-            assertTrue(where, calls("picture").single().startsWith("$USER->") && calls("picture").single().endsWith("()$IMAGE_URL"))
-            assertTrue(where, calls("username").single().startsWith("$USER->") && calls("username").single().endsWith("()Ljava/lang/String;"))
+            assertTrue(where, calls("userCache").single().startsWith("$cache->") && calls("userCache").single().endsWith("($USER_SESSION)$cache"))
+            assertTrue(where, calls("cachedUser").single().startsWith("$cache->") && calls("cachedUser").single().endsWith("(Ljava/lang/String;)$user"))
+            assertEquals(where, listOf(models.data(user), hd.toString()), calls("hdPicture"))
+            assertEquals(where, listOf(models.data(user), regular.toString()), calls("picture"))
+            assertEquals(where, listOf(models.data(user), name.toString()), calls("username"))
+            // The bio is a read of its own, off the same data as the username.
+            val bio = models.field(user, "biography")
+            assertEquals(where, "Ljava/lang/String;", bio.type)
+            assertEquals(where, listOf(models.data(user), bio.toString()), calls("biography"))
             assertEquals(where, listOf("$PROFILE_PIC_URL_INFO->getUrl()Ljava/lang/String;"), calls("hdUrl"))
             assertEquals(where, listOf("$IMAGE_URL->getUrl()Ljava/lang/String;"), calls("pictureUrl"))
             assertEquals(where, listOf("Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;"), calls("dismiss"))
@@ -189,7 +210,29 @@ class FullSizeProfilePictureFixtureTest {
 
     private fun classes(build: File): List<ClassDef> = fixtures.getOrPut(build) {
         val picture = FixtureDex.classesWhere(build, { true }) { it.holdsNote(FOCUSED_PICTURE_NOTE) }
-        picture + FixtureDex.classes(build, setOf(USER, USER_CACHE, PROFILE_PIC_URL_INFO, IMAGE_URL)).values
+        val models = TreeModelFixtures.of(build)
+        picture + models.classes.values + sessionStores(build, models.user) +
+            FixtureDex.classes(build, setOf(PROFILE_PIC_URL_INFO, IMAGE_URL)).values
+    }
+
+    /**
+     * The classes answering themselves for a session that hand out or take the [user] model: the
+     * user cache, and the signed-in accounts' store the patch has to tell it from.
+     */
+    private fun sessionStores(build: File, user: String): List<ClassDef> = FixtureDex.classesWhere(build, { true }) {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == it.definingClass &&
+            it.parameterTypes.map(Any::toString) == listOf(USER_SESSION)
+    }.filter { store -> store.methods.any { it.returnType == user || it.parameterTypes.any { type -> type.toString() == user } } }
+
+    /** The user cache, read apart from the patch: the one session store with a static putting a user into it. */
+    private fun cache(build: File): ClassDef {
+        val user = TreeModelFixtures.of(build).user
+        return sessionStores(build, user).single { store ->
+            store.methods.any {
+                AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                    it.parameterTypes.map(Any::toString) == listOf(user, store.type)
+            }
+        }
     }
 
     private fun status(context: BytecodePatchContext) = (context.mutableClassDefBy(SETTINGS_STATUS).methods
@@ -198,5 +241,15 @@ class FullSizeProfilePictureFixtureTest {
     private companion object {
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<List<ClassDef>>()
+
+        /** The user cache and the user's picture and name fields, read by hand from a dump of the build. */
+        val BY_HAND = mapOf(
+            "512814873" to listOf(
+                "LX/02od;",
+                "LX/02lx;->A15:$PROFILE_PIC_URL_INFO",
+                "LX/02lx;->A1b:$IMAGE_URL",
+                "LX/02lx;->A7R:Ljava/lang/String;",
+            ),
+        )
     }
 }

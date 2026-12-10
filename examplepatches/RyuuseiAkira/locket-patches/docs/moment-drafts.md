@@ -7,7 +7,7 @@ Adds a native-feeling post-capture **`DRAFT`** button so you can save captured p
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`Home` captureStage & caption child closures, `HomeHeader` & `onDownloadPress`, `HomeMediaPreview`, `CommandChannel`) + Dalvik (`LocketDraftStore`, `LocketDraftDialog`, `LocketBridgeDispatcher`, `LocketGridDrawable`)
 
 ## Options

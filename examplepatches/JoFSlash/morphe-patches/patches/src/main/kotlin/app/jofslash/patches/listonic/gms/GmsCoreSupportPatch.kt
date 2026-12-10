@@ -6,7 +6,7 @@ import app.jofslash.patches.listonic.gms.GmsCoreLists.PERMISSIONS
 import app.jofslash.patches.listonic.shared.Constants.COMPATIBILITY_LISTONIC
 import app.jofslash.patches.listonic.shared.Constants.PACKAGE_NAME
 import app.jofslash.patches.listonic.shared.Constants.SIGNATURE
-import app.jofslash.patches.listonic.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.jofslash.patches.listonic.shared.replaceStrings
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction

@@ -157,7 +157,7 @@ final class ThemePage {
      *
      * @return The id of the extension.
      */
-    private static String install(String link) throws IOException {
+    static String install(String link) throws IOException {
         Map<File, IconThemeInstaller.Extractor> targets = new LinkedHashMap<>();
         if (Features.has(CodeThemes.KEY)) targets.put(CodeThemes.root(), CodeThemes::extract);
         if (Features.has(ChoiceSheets.FILE_ICON_THEME)) targets.put(FileIcons.root(), IconThemeInstaller::icons);

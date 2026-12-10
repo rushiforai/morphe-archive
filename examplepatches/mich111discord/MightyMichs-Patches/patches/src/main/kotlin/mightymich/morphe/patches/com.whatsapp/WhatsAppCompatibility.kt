@@ -10,6 +10,7 @@ object WhatsAppCompatibility {
         packageName = "com.whatsapp",
         apkFileType = ApkFileType.APK,
         targets = listOf(
+            AppTarget(version = "2.26.48.72"),
             AppTarget(version = "2.26.47.82"),
             AppTarget(version = "2.26.46.82"),
             AppTarget(version = "2.26.46.0", isExperimental = true),

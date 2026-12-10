@@ -46,12 +46,12 @@ class CaptionOrderFixtureTest {
             assertEquals("$name: the gallery's own statics", if (name.startsWith("plus-")) listOf("c2", "b2") else listOf("M1", "L1"),
                 listOf(sites.order, sites.selected).map { it.substringAfter("->").substringBefore(":") })
             assertTrue("$name: per-photo captions asked of the gallery", sites.captionForAll.startsWith("$CAPTION_LAYOUT->"))
-            // Registers from the dex: addToSelectedPhotos has 3 ins, this first (12 registers in 13.4.4, as in 13.3.1 and
-            // 13.2.2, so v9); the preview's method has 3, this then the gallery (25 registers, so v23).
+            // Registers from the dex: addToSelectedPhotos has 3 ins, this first (12 registers in 13.4.6, as in 13.4.4, 13.3.1
+            // and 13.2.2, so v9); the preview's method has 3, this then the gallery (25 registers, so v23).
             for ((site, before, ins) in listOf(Triple(sites.add, stock[0], 3), Triple(sites.update, stock[1], 2))) {
                 assertEquals("$name ${site.method.name}: gallery register", before.implementation!!.registerCount - ins, site.layout)
             }
-            if (!name.startsWith("plus-")) assertEquals("$name: 13.4.4's gallery registers", listOf(9, 23), listOf(sites.add.layout, sites.update.layout))
+            if (!name.startsWith("plus-")) assertEquals("$name: 13.4.6's gallery registers", listOf(9, 23), listOf(sites.add.layout, sites.update.layout))
             assertEquals("$name: returns", listOf(2, 1), listOf(sites.add, sites.update).map { it.returns.size })
 
             for ((site, before) in listOf(sites.add, sites.update).zip(stock)) {

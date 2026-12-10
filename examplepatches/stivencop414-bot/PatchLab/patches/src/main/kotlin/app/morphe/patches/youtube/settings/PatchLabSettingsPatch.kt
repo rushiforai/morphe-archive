@@ -3,7 +3,9 @@ package app.morphe.patches.youtube.settings
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -29,6 +31,7 @@ private const val SETTINGS_ACTIVITY_DESCRIPTOR =
 private const val MAIN_ACTIVITY_DESCRIPTOR =
     "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;"
 private const val PREFERENCE_DESCRIPTOR = "Landroidx/preference/Preference;"
+private const val PREFERENCE_CATEGORY_DESCRIPTOR = "Landroidx/preference/PreferenceCategory;"
 private const val SETTINGS_XML_PATH = "res/xml/settings_fragment_cairo.xml"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val APP_NS = "http://schemas.android.com/apk/res-auto"
@@ -101,6 +104,7 @@ internal object SettingsPreferenceTreeClickFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf(PREFERENCE_DESCRIPTOR),
     custom = { method, classDef ->
+
         classDef.methods.any { m ->
             m.implementation?.instructions?.any { insn ->
                 insn.opcode == Opcode.CONST_STRING &&
@@ -113,6 +117,32 @@ internal object SettingsPreferenceTreeClickFingerprint : Fingerprint(
                     (insn as? ReferenceInstruction)?.getReference<TypeReference>()?.type ==
                         SETTINGS_ACTIVITY_DESCRIPTOR
             } == true
+    },
+)
+
+/**
+ * The settings fragment method that flattens the preference tree category by
+ * category (the one iterating `PreferenceCategory` children in 21.49.124).
+ * Content-based so it keeps matching across obfuscation changes.
+ */
+internal object SettingsFlattenerCallerFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    custom = { method, _ ->
+        val insns = method.implementation?.instructions?.toList()
+        insns != null &&
+            insns.any { insn ->
+                insn.opcode == Opcode.INSTANCE_OF &&
+                    (insn as? ReferenceInstruction)?.getReference<TypeReference>()?.type ==
+                        PREFERENCE_CATEGORY_DESCRIPTOR
+            } && insns.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+            ref != null &&
+                ref.returnType == "V" &&
+                ref.parameterTypes.size == 2 &&
+                ref.parameterTypes[0].toString() == "Ljava/util/List;" &&
+                ref.parameterTypes[1].toString() == PREFERENCE_DESCRIPTOR
+        }
     },
 )
 
@@ -220,7 +250,7 @@ val patchLabSettingsPatch = patch(
             pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
             pref.setAttributeNS(ANDROID_NS, "android:layout", "@layout/preference_with_icon")
             pref.setAttributeNS(ANDROID_NS, "android:title", "Opciones de PatchLab")
-            pref.setAttributeNS(ANDROID_NS, "android:summary", "Rendimiento, Reproductor, Audio, RYD, Smart Feed, IA y más")
+            pref.setAttributeNS(ANDROID_NS, "android:summary", "Rendimiento, Reproductor, Descargas, Audio, RYD, Smart Feed y más")
             pref.setAttributeNS(ANDROID_NS, "android:key", "patchlab_settings")
             pref.setAttributeNS(APP_NS, "app:iconSpaceReserved", "true")
 
@@ -233,6 +263,54 @@ val patchLabSettingsPatch = patch(
                 root.insertBefore(category, firstElem)
             } else {
                 root.appendChild(category)
+            }
+        }
+
+        // 4. In 21.49.124 the settings fragment flattens the preference tree and
+        // re-adds only the preferences whose keys it knows, dropping this entry.
+        // Re-add the PatchLab preference inside the flattener so "Opciones de
+        // PatchLab" renders at the top of the settings list on every version.
+        // Skipped silently when the flattener shape is not found (other versions).
+        val flattenRef = SettingsFlattenerCallerFingerprint.matchAll()
+            .firstOrNull()?.method?.instructions
+            ?.firstNotNullOfOrNull { insn ->
+                val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+                ref?.takeIf {
+                    it.returnType == "V" &&
+                        it.parameterTypes.size == 2 &&
+                        it.parameterTypes[0].toString() == "Ljava/util/List;" &&
+                        it.parameterTypes[1].toString() == PREFERENCE_DESCRIPTOR &&
+                        classDefByOrNull(it.definingClass)?.methods?.any { m ->
+                            m.name == it.name &&
+                                m.returnType == "V" &&
+                                m.parameterTypes.size == 2 &&
+                                m.parameterTypes[1].toString() == PREFERENCE_DESCRIPTOR
+                        } == true
+                }
+            }
+        if (flattenRef != null) {
+            val flattenMethod = mutableClassDefBy(flattenRef.definingClass)?.methods
+                ?.first { m ->
+                    m.name == flattenRef.name && m.returnType == "V" &&
+                        m.parameterTypes.size == 2 &&
+                        m.parameterTypes[1].toString() == PREFERENCE_DESCRIPTOR
+                }
+            if (flattenMethod != null) {
+                flattenMethod.requireLocalRegisters(2)
+                flattenMethod.addInstructions(
+                    0,
+                    """
+                        iget-object v0, p2, $PREFERENCE_DESCRIPTOR->${prefKeyField.name}:Ljava/lang/String;
+                        const-string v1, "patchlab_settings"
+                        invoke-virtual { v0, v1 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                        move-result v0
+                        if-eqz v0, :patchlab_flatten_native
+                        invoke-interface/range { p1 .. p2 }, Ljava/util/List;->add(Ljava/lang/Object;)Z
+                        return-void
+                        :patchlab_flatten_native
+                        nop
+                    """.trimIndent(),
+                )
             }
         }
     }

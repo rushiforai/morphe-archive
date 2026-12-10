@@ -202,6 +202,20 @@ internal object HbcTestFixtures {
     fun i32Le(b: ByteArray, off: Int): Int = HbcOpcodes.readI32Le(b, off)
     fun u32Le(b: ByteArray, off: Int): Long = HbcOpcodes.readU32Le(b, off)
 
+    /**
+     * Walks up from `user.dir` until a directory containing every [markers] entry is found.
+     */
+    fun locateRepoRoot(vararg markers: String = arrayOf("patches", "extensions")): File? {
+        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        while (dir != null) {
+            if (markers.all { marker -> File(dir, marker).exists() }) {
+                return dir
+            }
+            dir = dir.parentFile
+        }
+        return null
+    }
+
     private fun align4(v: Int): Int = (v + 3) and -4
 
     private fun writeI32Le(buf: ByteArray, offset: Int, value: Int) {

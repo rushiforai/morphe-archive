@@ -33,7 +33,7 @@ public class ChatHeaderNumbersTest {
         }
     }
 
-    /** 13.4.4's chat menu delegate answers -2, -1, 0, 10 to 33, 40, 59 to 75, 888 and 889. */
+    /** 13.4.4's chat menu delegate answers -2, -1, 0, 10 to 33, 40, 59 to 75, 888 and 889, and 13.4.6's compares the same numbers. */
     @Test public void noNumberIsTelegramsOwnOrAnotherItems() {
         Set<Integer> seen = new HashSet<>();
         for (int number : numbers()) {

@@ -4,12 +4,17 @@
 
 # Bettercord
 
-**170 offline-first patches, QoL tools, Quest Studio, Rich Presence Studio, Custom Branding, and privacy guards for Discord on Android.**  
+**185 offline-first patches, QoL tools, Quest Studio, Rich Presence Studio, Custom Branding, and privacy guards for Discord on Android.**  
 Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) and cryptographically signed with **`MorpheSig1` (Ed25519)**.
+
+> [!CAUTION]
+> **Personal For-Fun Project — Expect Bugs & Use Caution**  
+> Bettercord is built purely for fun as a personal hobby project. **There will be bugs, rough edges, and breakage across Discord updates — use at your own caution.**  
+> For a more polished daily driver, consider using an active, **community-maintained Android Discord client modification / companion plugin & theme loader** built around a full open-source plugin ecosystem instead of a solo patch pack.
 
 [![Release](https://img.shields.io/github/v/release/Kevz-ozz/Bettercord-Patches?style=flat-square&color=6366f1&label=Release)](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest)
 [![Discord Target](https://img.shields.io/badge/Discord-355.10%20Stable-5865F2?style=flat-square&logo=discord&logoColor=white)](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest)
-[![Patches](https://img.shields.io/badge/Morphe%20Patches-170-10b981?style=flat-square)](PATCHES.md)
+[![Patches](https://img.shields.io/badge/Morphe%20Patches-185-10b981?style=flat-square)](PATCHES.md)
 [![Signed](https://img.shields.io/badge/MorpheSig1-Ed25519%20Signed-0ea5e9?style=flat-square)](morphe-signing.pub)
 [![Ko-fi](https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/kpatch)
 [![Build](https://img.shields.io/github/actions/workflow/status/Kevz-ozz/Bettercord-Patches/build.yml?branch=main&style=flat-square&label=CI)](https://github.com/Kevz-ozz/Bettercord-Patches/actions)
@@ -23,7 +28,7 @@ Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) an
 
 <br/>
 
-[**Browse All 170 Patches (`PATCHES.md`)**](PATCHES.md) &nbsp;·&nbsp; [**Download Latest `.mpp`**](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) &nbsp;·&nbsp; [**Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**Support on Ko-fi**](https://ko-fi.com/kpatch)
+[**Browse All 185 Patches (`PATCHES.md`)**](PATCHES.md) &nbsp;·&nbsp; [**Download Latest `.mpp`**](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) &nbsp;·&nbsp; [**Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**Support on Ko-fi**](https://ko-fi.com/kpatch)
 
 </div>
 
@@ -38,7 +43,7 @@ Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) an
      ```text
      https://github.com/Kevz-ozz/Bettercord-Patches
      ```
-   - **Local `.mpp` File:** Grab `patches-0.0.11.mpp` from [Releases](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) and pick it under **Sources → + → Local**.
+   - **Local `.mpp` File:** Grab `patches-0.0.12.mpp` from [Releases](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) and pick it under **Sources → + → Local**.
 3. Pick the unmodified **Discord `355.10 - Stable`** (`355010`) `.apkm` from APKMirror in Morphe Manager.
 4. *(Optional)* Enable **Custom branding** to install Bettercord side-by-side next to stock Discord as `com.discord.bettercord` with your own name, icon, fit mode, and notification color.
 5. Patch, install, and open **Discord Settings → Bettercord → Bettercord Hub** to turn on what you want. Every feature starts **off** by default.
@@ -50,11 +55,11 @@ Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) an
 
 ## Risk Levels & Transparency
 
-Every feature starts **disabled** until you turn it on inside Discord. Patches are grouped into three explicit tiers across Morphe patch descriptions, in-app settings cards, and Patch Health:
+Every feature starts **disabled** until you turn it on inside Discord. Patches are grouped into three explicit tiers across Morphe patch descriptions and in-app settings cards:
 
 | Tier | What It Means | Patches |
 | :--- | :--- | :--- |
-| **Safe** | Local UI, QoL, appearance, voice comfort, or privacy guards that do not spoof Discord state or automate API calls. | All remaining 157 patches (composer counter, persistent drafts, Theme Gallery, Custom Wallpapers, Custom Add-ons, quiet hours, chat export, local nicknames, user timezones, reminders, timestamp builder, etc.) |
+| **Safe** | Local UI, QoL, appearance, voice comfort, or privacy guards that do not spoof Discord state or automate API calls. | All remaining 172 patches (composer counter, persistent drafts, Theme Gallery, Custom Wallpapers, Custom Add-ons, quiet hours, chat export, local nicknames, user timezones, reminders, timestamp builder, etc.) |
 | **Client-Only** | Unlocks client UI controls locally or uses a local fallback; Discord's servers may still enforce Nitro/entitlement limits. | `Unlock 1080p/60fps streaming`, `Unlock soundboard sounds`, `Unlock Spotify free features`, `Unlock Nitro themes`, `Unlock app icons`, `Send Nitro stickers and emojis as links`, `Force Krisp fullband noise cancellation` |
 | **Account Risk** | Spoofs client/gateway state, automates heartbeats, creates rapid extra API calls, or permanently deletes channels without confirmation. Requires an in-app confirmation before turning on. | `Complete badges automatically`, `Complete Quests automatically`, `Platform spoof`, `Delete without a trace`, `Edit without "(edited)"`, `Fast delete channels` |
 
@@ -66,7 +71,7 @@ Every feature starts **disabled** until you turn it on inside Discord. Patches a
 
 | Area | What's Included |
 | :--- | :--- |
-| **Bettercord Hub & Presets** | Collapsible **Features & Patches** browser with 1-tap category filters & typo-tolerant search, **Presets & Quick Setup** (9 built-in profiles, preview, undo & custom presets), and live **Patch Health & Self-Test**. |
+| **Bettercord Hub & Presets** | Collapsible **Features & Patches** browser with 1-tap category filters & typo-tolerant search, and **Presets & Quick Setup** (9 built-in profiles, preview, undo & custom presets). |
 | **Achievements & Social** | **Discord Achievements v2** (43 Bronze–Platinum trophies across 6 categories, secret milestones, daily streaks, per-account progress, share cards & offline `bc1:` **Friend Compare**). |
 | **Rich Presence Studio** | Custom Playing / Streaming / Listening / Watching / Competing statuses with external image URLs, 2 clickable buttons, party size, timers, saved profiles & Activity Sharing checks. |
 | **Custom Branding & AMOLED** | **APK-level:** Custom app name, side-by-side package (`com.discord.bettercord`), 16 icon colors, custom PNG/JPG/WebP icons & notification color.<br/>**In-app:** Built-in **Pitch-black AMOLED**, Custom Themes, Material You, Icon Packs & live branding. |
@@ -81,7 +86,7 @@ Every feature starts **disabled** until you turn it on inside Discord. Patches a
 | :--- | :--- |
 | **Bytecode & Contract Audit** | `scripts/hbc/signature_audit.py` verifies all 147 runtime contract targets (351 module/export pairs) and 29 critical deep symbols directly against the stock Discord `355.10` HBC98 bundle. |
 | **Static & UI Render Audit** | `scripts/hbc/runtime_audit.cjs --built` checks AST scope, Rules of Hooks, Hermes HBC98 compilation, and renders every Bettercord settings screen cleanly in Node. |
-| **APK Patch & Linkage Audit** | `scripts/verify_apk.py` patches the unmodified Discord `355.10` `.apkm` with Morphe CLI (all 170 patches), verifies DEX linkage (`check_mpp_dex_linkage`), `VerifyApkKt`, and `MorpheSig1` Ed25519 signature. |
+| **APK Patch & Linkage Audit** | `scripts/verify_apk.py` patches the unmodified Discord `355.10` `.apkm` with Morphe CLI (all 185 patches), verifies DEX linkage (`check_mpp_dex_linkage`), `VerifyApkKt`, and `MorpheSig1` Ed25519 signature. |
 | **Live Device Smoke Test** | `scripts/device_probe.py` installs and cold-boots the patched `com.discord.bettercord` APK on Android over ADB and checks for clean launch with 0 JS/native crashes in `logcat`. Interactive user-only actions (live voice calls, real DM sends, screenshare capture prompts, Quest/Badge heartbeats) are marked manual-only and are not faked. |
 
 ---
@@ -96,7 +101,7 @@ Every feature starts **disabled** until you turn it on inside Discord. Patches a
 | **Disable advertising identifiers** | Reading your Android Google Advertising ID |
 | **Disable install attribution** | AppsFlyer install and session tracking |
 
-See **[PATCHES.md](PATCHES.md)** for the complete auto-generated table of all 170 patches with risk tiers and descriptions.
+See **[PATCHES.md](PATCHES.md)** for the complete auto-generated table of all 185 patches with risk tiers and descriptions.
 
 ---
 
@@ -106,7 +111,7 @@ Requires **Python 3.10+**, **Java 21**, and **Node.js 20+**.
 
 ```bash
 python3 scripts/sign_bundle.py --self-test    # verifies MorpheSig1 against Morphe's official Ed25519 vector
-python3 scripts/build.py                      # builds & signs patches/build/libs/patches-0.0.9.mpp + PATCHES.md
+python3 scripts/build.py                      # builds & signs patches/build/libs/patches-0.0.12.mpp + PATCHES.md
 python3 scripts/build.py --check-metadata     # validates patches-bundle.json, public_key & Morphe DEX linkage
 python3 scripts/release_notes.py --check      # validates CHANGELOG.md format for Morphe Manager
 python3 scripts/hbc/signature_audit.py        # audits all runtime module/export contracts against Discord 355.10 HBC98
@@ -118,7 +123,13 @@ python3 scripts/verify_apk.py <discord.apkm>  # patches & verifies signed APK vi
 
 ## Credits
 
+### Upstream Inspirations & Assets
 * **Discord Achievements** (`achievements`) is inspired by **`ilickft`**'s Revenge Achievements plugin.
+* Community plugin ideas, Quests references (`@Wolfkid200444`, `@dxckie-cell`, `aamiaa`, `nicola02nb`), icon packs (`nexpid`), and third-party attributions are listed in **[NOTICE](NOTICE)**.
+
+### Bug Reporters & Feature Contributors
+Huge thanks to everyone who reported bugs, shared logs, tested builds, or suggested features on GitHub (`#1`–`#32`):
+* `@2kshoka`, `@BIRDY141`, `@CheerioTheCat89`, `@CreeperboytriGM`, `@DeHaos`, `@Del235`, `@FexFIZZ`, `@HUE-Stern`, `@JokkoMoritz`, `@MalignantApoptosis`, `@NMBlanco`, `@Nebroc351`, `@Spirito90`, `@Zolnyx`, `@dkhanh79`, `@dxckie-cell`, `@edentenza`, `@farizmohd70`, `@gaiseric56`, `@ha5680162-source`, `@ilickft`, `@ipratikbhoir`, `@kamadotanjirodemonlayerhashira-web`, `@keydolt`, `@kha0sk1ng`, `@masterwukong`, `@pohir88-lang`, `@r7c7d7`, `@undashdawn`, `@Wolfkid200444`.
 * Third-party attributions are listed in **[NOTICE](NOTICE)**.
 
 ## License

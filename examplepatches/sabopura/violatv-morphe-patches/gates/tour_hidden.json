@@ -53,6 +53,11 @@
         {"name": "follow", "when": "playback.hide_buttons.follow", "screens": ["stream.landscape*"], "ids": ["one_chat_follow_sub_button_container"]}
       ]
     },
+    "playback.hide_length": {
+      "rules": [
+        {"name": "seek-bar", "when": "playback.hide_length.seek_bar", "screens": ["vod.controls"], "ids": ["seekbar"]}
+      ]
+    },
     "interface.hide_clips": {
       "rules": [
         {"name": "clips-tab", "screens": ["channel.home"], "texts": ["Clips", "クリップ"]}

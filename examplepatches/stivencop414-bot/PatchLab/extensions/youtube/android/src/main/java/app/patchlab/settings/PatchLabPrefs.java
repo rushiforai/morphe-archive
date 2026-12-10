@@ -337,6 +337,15 @@ public final class PatchLabPrefs {
     public static int getAudioBassBoost() { return Math.max(0, Math.min(1000, getInt("audio_bass_boost", 0))); }
     public static float getAudioStereoBalance() { return Math.max(-1f, Math.min(1f, getFloat("audio_stereo_balance", 0f))); }
 
+    // Downloads
+    public static boolean isDownloadsEnabled() { return isEnabled("downloads_enabled", true); }
+    public static boolean isDownloadsWifiOnly() { return isEnabled("downloads_wifi_only", false); }
+    public static int getDownloadsDefaultQuality() { return getInt("downloads_default_quality", 0); }
+    public static void setDownloadsDefaultQuality(int height) { setInt("downloads_default_quality", Math.max(0, height)); }
+    public static String downloadsQualityLabel(int height) {
+        return height <= 0 ? tr("Mejor disponible") : height + "p";
+    }
+
     // Smart Feed
     public static boolean isSmartFeedEnabled() { return isEnabled("smart_feed_enabled", false); }
     public static boolean isSmartFeedHideWatched() { return isSmartFeedEnabled() && isEnabled("smart_feed_hide_watched", false); }
@@ -481,6 +490,30 @@ public final class PatchLabPrefs {
         m.put("SponsorBlock", "SponsorBlock");
         m.put("Privacidad", "Privacy");
         m.put("Copias de seguridad", "Backups & profiles");
+        m.put("Descargas", "Downloads");
+        m.put("Descargas en la app", "In-app downloads");
+        m.put("El botón Descargar abre un menú de calidades (video, música y más)", "The Download button opens a quality sheet (video, music and more)");
+        m.put("Solo Wi-Fi", "Wi-Fi only");
+        m.put("Pide confirmación para descargar con datos móviles", "Ask for confirmation before downloading with mobile data");
+        m.put("Calidad predeterminada", "Default quality");
+        m.put("Descargar video actual", "Download current video");
+        m.put("Descarga el video que estés viendo con el menú de calidades", "Download the video you are watching with the quality sheet");
+        m.put("Mejor disponible", "Best available");
+        m.put("Descargar", "Download");
+        m.put("Descargando", "Downloading");
+        m.put("Descargando…", "Downloading…");
+        m.put("Descarga completa", "Download complete");
+        m.put("Descargas de PatchLab", "PatchLab downloads");
+        m.put("La descarga falló. Revisa tu conexión.", "Download failed. Check your connection.");
+        m.put("No se pudo obtener el video. Revisa tu conexión.", "Could not load the video. Check your connection.");
+        m.put("Abre un video para descargar", "Open a video to download");
+        m.put("No hay ningún video en reproducción", "No video is playing");
+        m.put("Este video no tiene formatos descargables", "This video has no downloadable formats");
+        m.put("¿Descargar con datos móviles?", "Download with mobile data?");
+        m.put("Las descargas están configuradas para solo Wi-Fi.", "Downloads are set to Wi-Fi only.");
+        m.put("video y audio", "video & audio");
+        m.put("Audio", "Audio");
+        m.put("Auto", "Auto");
         m.put("Configuración avanzada", "Advanced settings");
         m.put("Diagnóstico e información", "Diagnostics & about");
         m.put("Ahorro de batería", "Battery saver");

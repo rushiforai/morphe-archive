@@ -434,9 +434,9 @@ class KeepVideosMutedFixtureTest {
             assertTrue("$name: the viewer's player", refs.viewerPlayer in calls("player"))
             assertTrue("$name: the choice goes back to the player's selector", refs.setParameters in calls("apply"))
             assertTrue("$name: an override for the track picked", refs.overrideInit in calls("override"))
-            if (name == "telegram-web-13.4.4-74079.apk") {
+            if (name == "telegram-web-13.4.6-74219.apk") {
                 // 13.4's R8 keeps the String overload, where 13.2's folded it into the CharSequence one.
-                assertEquals("Lp7;->e(IILjava/lang/String;)Ly7;", refs.addSubItem)
+                assertEquals("Lr7;->e(IILjava/lang/String;)La8;", refs.addSubItem)
             }
             assertEquals(1L, status(context, "videoTracks"))
         }

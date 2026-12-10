@@ -927,6 +927,13 @@ export class Store {
         enabled_by TEXT NOT NULL,
         enabled_at INTEGER NOT NULL
       );
+      -- Channels where HuddleFM is turned off: it starts no session in them,
+      -- as a channel manager or workspace admin chose.
+      CREATE TABLE IF NOT EXISTS channel_blocks (
+        channel_id TEXT PRIMARY KEY,
+        blocked_by TEXT NOT NULL,
+        blocked_at INTEGER NOT NULL
+      );
       -- Sessions kept when they ended, their queue and settings but never
       -- their permissions, for a later session to pick back up: saved to the
       -- huddle's channel, where anyone there can load them, or to the account
@@ -2657,6 +2664,38 @@ export class Store {
         VALUES (?, ?, ?)
         ON CONFLICT (channel_id) DO UPDATE SET enabled_by = excluded.enabled_by,
           enabled_at = excluded.enabled_at`,
+      )
+      .run(channelId, userId, Date.now());
+  }
+
+  /** Who turned HuddleFM off in the channel, and when, if it is off. */
+  channelBlock(
+    channelId: string,
+  ): { blockedBy: string; blockedAt: number } | undefined {
+    const row = this.db
+      .query(
+        "SELECT blocked_by, blocked_at FROM channel_blocks WHERE channel_id = ?",
+      )
+      .get(channelId) as { blocked_by: string; blocked_at: number } | null;
+    return row
+      ? { blockedBy: row.blocked_by, blockedAt: row.blocked_at }
+      : undefined;
+  }
+
+  /** Turns HuddleFM off in the channel, or back on without a user. */
+  setChannelBlock(channelId: string, userId: string | undefined) {
+    if (!userId) {
+      this.db
+        .query("DELETE FROM channel_blocks WHERE channel_id = ?")
+        .run(channelId);
+      return;
+    }
+    this.db
+      .query(
+        `INSERT INTO channel_blocks (channel_id, blocked_by, blocked_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT (channel_id) DO UPDATE SET blocked_by = excluded.blocked_by,
+          blocked_at = excluded.blocked_at`,
       )
       .run(channelId, userId, Date.now());
   }

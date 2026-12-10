@@ -293,12 +293,46 @@ a WSA install — so turning DNS or a VPN off cannot fix it.
 [our #115](https://github.com/hyzor/hyzor-morphe-patches/issues/115) are this, and before 1.16.2
 the engine could never be fetched on such a device.
 
-`Engines.kt` now retries that one download without the certificate check and logs a warning saying
-so. That is sound because the payload is pinned: the archive and the engine inside it are compared
-with the SHA-256 in the table, and anything else aborts the patch, so an unauthenticated
-connection can only ever deliver the published bytes. The guard was checked by building with a
-deliberately wrong engine hash: `Stockfish 19 for x86_64 from the archive does not match its
-SHA-256 (6c57c1e5… instead of 0000…)`, patch failed.
+`Engines.kt` handles that in three steps:
+
+1. The download as usual, checked against the patcher's own certificates (`Trust.JAVA`: the JVM's
+   default TLS, so a normal desktop patcher never leaves this step).
+2. When the failure is that one exception, a retry checked against **Android's own certificates**:
+   `/apex/com.android.conscrypt/cacerts` (the updatable Conscrypt module, Android 14 and later) and
+   `/system/etc/security/cacerts` (the system store, earlier). They are read as files into a
+   `KeyStore`, so the ordinary check still runs; a missing folder or a file that isn't a
+   certificate is skipped. On a desktop both paths are missing, so the second step can't change
+   anything there.
+3. Only when neither store can be used — or the server can't be authenticated with Android's
+   either, which is what a TLS-terminating proxy looks like — is the check dropped, with a warning
+   saying which of the two cases it was. Any other failure of that retry is a network one and goes
+   to the ordinary retry in `download()`, which re-runs the checked path with pauses.
+
+Step 3 is sound because the payload is pinned: the archive and the engine inside it are compared
+with the SHA-256 in the table, and anything else aborts the patch, so an unauthenticated connection
+can only ever deliver the published bytes. The guard was checked by building with a deliberately
+wrong engine hash: `Stockfish 19 for x86_64 from the archive does not match its SHA-256
+(6c57c1e5… instead of 0000…)`, patch failed.
+
+Both new steps were exercised end to end from the Morphe CLI on this machine (2026-12-09), with the
+JVM pointed at an empty key store and a temporary third folder in `ANDROID_CERTIFICATES` standing in
+for the Android paths:
+
+- Step 2 with `/etc/ssl/certs` (the distro's roots, 341 certificates — the same shape as Android's
+  folder) and no cached engine: `This patcher's Java has no certificates of its own, so Android's
+  are used (341 from /etc/ssl/certs)`, then `Stockfish 19 (x86_64) written to
+  lib/x86_64/libstockfish.so` — the download was authenticated with that store and both digests
+  matched.
+- Step 3 with a folder holding one unrelated self-signed certificate: `github.com can't be checked
+  with Android's certificates either (SSLHandshakeException: … PKIX path building failed …), so the
+  download is retried without a certificate check`, the no-check warning, and the engine was
+  written and verified as above.
+- With the normal store (no `JAVA_TOOL_OPTIONS`) nothing changed: the first step succeeds and
+  neither log line appears.
+
+Noam's 1.6.2 (`ImNoammm/Noams-Morphe-Patches`) added the same second step independently after the
+same reports; our first cut shipped only step 3 in `v1.16.2-dev.2`, and this port adds step 2 in
+front of it.
 
 Reproduce the environment on a desktop by pointing the JVM at an empty key store:
 

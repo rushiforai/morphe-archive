@@ -40,8 +40,8 @@ private const val COMMUNITIES_TAB_FLAG = "COMMUNITIES_TAB_BAR_ITEM"
 
 /** The bar's layout, and the Communities and Tumblr TV buttons' ids in it (Tumblr 47.4.1.100). */
 private const val BAR_LAYOUT = "res/layout/root_activity_nav_bar.xml"
-private const val COMMUNITIES_BUTTON_ID = 0x7f0b0333 // id/communities_button_wrapper
-private const val TUMBLR_TV_BUTTON_ID = 0x7f0b0d93 // id/topnav_tumblr_tv_button
+private const val COMMUNITIES_BUTTON_ID = 0x7f0b0337 // id/communities_button_wrapper
+private const val TUMBLR_TV_BUTTON_ID = 0x7f0b0daa // id/topnav_tumblr_tv_button
 
 /** `android:visibility`, and its value for gone. */
 private const val ANDROID_VISIBILITY = 0x010100dc

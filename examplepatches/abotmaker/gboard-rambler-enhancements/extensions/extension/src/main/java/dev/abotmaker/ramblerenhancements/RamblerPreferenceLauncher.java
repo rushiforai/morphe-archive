@@ -3,6 +3,7 @@ package dev.abotmaker.ramblerenhancements;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -19,6 +20,10 @@ import java.util.List;
  * explicit {@link Intent} targeting {@code context.getPackageName()} +
  * {@link RamblerEnhancementsActivity}.
  *
+ * <p>Also keeps our Voice typing entry ({@code rambler_enhancements_entry}) visible only when
+ * Rambler dictation ({@code dictation_type_jetson}) is selected, hiding it automatically when
+ * Standard dictation is chosen.</p>
+ *
  * <p>Android 14+ (API 34–37) blocks implicit intents from matching {@code android:exported="false"}
  * activities ("No application found to handle the action"). Resolving {@code context.getPackageName()}
  * at click time satisfies Android 14+ explicit-intent rules while staying 100% immune to GboardWu's
@@ -28,7 +33,13 @@ public final class RamblerPreferenceLauncher {
     private static final String TAG = "RamblerEnhancements";
     public static final String ACTION_OPEN_SETTINGS =
             "dev.abotmaker.ramblerenhancements.OPEN_SETTINGS";
+    static final String KEY_VOICE_ENTRY_CATEGORY = "rambler_enh_voice_entry_category";
+    static final String KEY_VOICE_ENTRY_PREFERENCE = "rambler_enhancements_entry";
+    static final String KEY_DICTATION_TYPE_JETSON = "dictation_type_jetson";
+    private static final String PREFERENCE_CLASS = "androidx.preference.Preference";
     private static final String PREFERENCE_GROUP_CLASS = "androidx.preference.PreferenceGroup";
+    private static final String PREFERENCE_SCREEN_CLASS = "androidx.preference.PreferenceScreen";
+    private static final String TWO_STATE_PREFERENCE_CLASS = "androidx.preference.TwoStatePreference";
     private static final String OVERRIDE_FLAG_PREFERENCE_CLASS =
             "com.google.android.apps.inputmethod.latin.preference.OverrideFlagPreference";
 
@@ -90,6 +101,89 @@ public final class RamblerPreferenceLauncher {
         return explicit;
     }
 
+    static boolean openExternalUrl(Context context, String url) {
+        if (context == null || url == null || url.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+            return true;
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to open external URL: " + url, throwable);
+            return false;
+        }
+    }
+
+    /**
+     * Called from {@code VoiceSettingsFragment} when the user switches between Rambler
+     * ({@code dictation_type_jetson}) and Standard ({@code dictation_type_traditional}).
+     * Shows our Voice typing entry only when Rambler is selected and hides it immediately when
+     * Standard is selected.
+     */
+    public static void syncVoiceSettingsVisibilityFromSelector(
+            boolean ramblerSelected, Object jetsonPreference) {
+        if (jetsonPreference == null) {
+            return;
+        }
+        try {
+            Object root = walkToPreferenceRoot(jetsonPreference);
+            if (root != null) {
+                applyVoiceSettingsVisibility(root, ramblerSelected);
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to sync Voice typing entry visibility from selector", throwable);
+        }
+    }
+
+    /**
+     * Called from {@code VoiceSettingsFragment.setupUnifiedLayout()} during initial creation and
+     * resume so the Voice typing entry's visibility matches the active dictation mode immediately.
+     */
+    public static void syncVoiceSettingsVisibilityFromFragment(Object voiceSettingsFragment) {
+        if (voiceSettingsFragment == null) {
+            return;
+        }
+        try {
+            Object screen = resolvePreferenceScreen(voiceSettingsFragment);
+            if (screen == null) {
+                return;
+            }
+            Object jetsonPref = findPreferenceByKey(screen, KEY_DICTATION_TYPE_JETSON, 0);
+            if (jetsonPref == null) {
+                return;
+            }
+            Boolean checked = readTwoStateChecked(jetsonPref);
+            if (checked == null) {
+                return;
+            }
+            applyVoiceSettingsVisibility(screen, checked.booleanValue());
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to sync Voice typing entry visibility from fragment", throwable);
+        }
+    }
+
+    static void applyVoiceSettingsVisibility(Object preferenceRoot, boolean visible) {
+        if (preferenceRoot == null) {
+            return;
+        }
+        try {
+            Object category = findPreferenceByKey(preferenceRoot, KEY_VOICE_ENTRY_CATEGORY, 0);
+            if (category != null) {
+                setPreferenceVisible(category, visible);
+            }
+            Object entry = findPreferenceByKey(preferenceRoot, KEY_VOICE_ENTRY_PREFERENCE, 0);
+            if (entry != null) {
+                setPreferenceVisible(entry, visible);
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to update Voice typing entry visibility", throwable);
+        }
+    }
+
     /**
      * Immediately updates the live Gboard {@code OverrideFlagPreference} ("Remember corrected
      * words") switch inside an open {@code JetsonVoiceSettingsFragment} so pressing Back from
@@ -147,6 +241,227 @@ public final class RamblerPreferenceLauncher {
         } catch (Throwable ignored) {
             // Never interfere with launching settings.
         }
+    }
+
+    private static Object resolvePreferenceScreen(Object fragment) {
+        for (Class<?> cls = fragment.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Method method : cls.getDeclaredMethods()) {
+                int mods = method.getModifiers();
+                if (Modifier.isStatic(mods) || method.getParameterTypes().length != 0) {
+                    continue;
+                }
+                Class<?> ret = method.getReturnType();
+                if (PREFERENCE_SCREEN_CLASS.equals(ret.getName())
+                        || "getPreferenceScreen".equals(method.getName())
+                        || isFakePreferenceGroupClass(ret)) {
+                    try {
+                        method.setAccessible(true);
+                        Object screen = method.invoke(fragment);
+                        if (screen != null) {
+                            return screen;
+                        }
+                    } catch (Throwable ignored) {
+                        // Continue searching superclasses.
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Object findPreferenceByKey(Object node, String targetKey, int depth) throws Exception {
+        if (node == null || targetKey == null || depth > 8) {
+            return null;
+        }
+        String key = readPreferenceKey(node);
+        if (targetKey.equals(key)) {
+            return node;
+        }
+        Field childrenField = findGroupChildrenListField(node.getClass());
+        if (childrenField == null) {
+            return null;
+        }
+        Object rawList = childrenField.get(node);
+        if (!(rawList instanceof List<?> children)) {
+            return null;
+        }
+        for (Object child : children) {
+            Object match = findPreferenceByKey(child, targetKey, depth + 1);
+            if (match != null) {
+                return match;
+            }
+        }
+        return null;
+    }
+
+    private static String readPreferenceKey(Object pref) {
+        if (pref == null) {
+            return null;
+        }
+        String preferred = RamblerDynamicConfig.PREF_KEY_FIELD;
+        if (preferred != null && !preferred.isEmpty()) {
+            for (Class<?> cls = pref.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+                try {
+                    Field f = cls.getDeclaredField(preferred);
+                    if (!Modifier.isStatic(f.getModifiers()) && f.getType() == String.class) {
+                        f.setAccessible(true);
+                        Object val = f.get(pref);
+                        if (val instanceof String s) {
+                            return s;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // Continue searching superclasses.
+                }
+            }
+        }
+        for (Class<?> cls = pref.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            try {
+                Method getKey = cls.getDeclaredMethod("getKey");
+                if (!Modifier.isStatic(getKey.getModifiers()) && getKey.getReturnType() == String.class) {
+                    getKey.setAccessible(true);
+                    Object val = getKey.invoke(pref);
+                    if (val instanceof String s) {
+                        return s;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Continue searching superclasses.
+            }
+        }
+        for (Class<?> cls = pref.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Field field : cls.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() != String.class) {
+                    continue;
+                }
+                if (!"key".equals(field.getName()) && !"mKey".equals(field.getName())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    Object val = field.get(pref);
+                    if (val instanceof String s) {
+                        return s;
+                    }
+                } catch (Throwable ignored) {
+                    // Ignore inaccessible fields.
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Boolean readTwoStateChecked(Object pref) {
+        if (pref == null) {
+            return null;
+        }
+        // Standard AndroidX / fake preference getter first.
+        for (Class<?> cls = pref.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            try {
+                Method isChecked = cls.getDeclaredMethod("isChecked");
+                if (!Modifier.isStatic(isChecked.getModifiers())
+                        && isChecked.getReturnType() == boolean.class) {
+                    isChecked.setAccessible(true);
+                    Object val = isChecked.invoke(pref);
+                    if (val instanceof Boolean b) {
+                        return b;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Continue scanning TwoStatePreference hierarchy.
+            }
+        }
+        // Obfuscated AndroidX TwoStatePreference: find the public/protected no-arg boolean getter
+        // declared directly on TwoStatePreference (e.g. am() returning this.a), or its first
+        // public boolean field `a` (mChecked).
+        for (Class<?> cls = pref.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            if (!TWO_STATE_PREFERENCE_CLASS.equals(cls.getName())) {
+                continue;
+            }
+            for (Method method : cls.getDeclaredMethods()) {
+                int mods = method.getModifiers();
+                if (!Modifier.isStatic(mods)
+                        && Modifier.isPublic(mods)
+                        && method.getParameterTypes().length == 0
+                        && method.getReturnType() == boolean.class) {
+                    try {
+                        method.setAccessible(true);
+                        Object val = method.invoke(pref);
+                        if (val instanceof Boolean b) {
+                            return b;
+                        }
+                    } catch (Throwable ignored) {
+                        // Fall through to field read.
+                    }
+                }
+            }
+            for (Field field : cls.getDeclaredFields()) {
+                int mods = field.getModifiers();
+                if (!Modifier.isStatic(mods)
+                        && Modifier.isPublic(mods)
+                        && field.getType() == boolean.class) {
+                    try {
+                        field.setAccessible(true);
+                        return Boolean.valueOf(field.getBoolean(pref));
+                    } catch (Throwable ignored) {
+                        // Continue searching.
+                    }
+                }
+            }
+        }
+        // Test fake fallback: field named "checked" or "mChecked".
+        for (Class<?> cls = pref.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Field field : cls.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())
+                        && field.getType() == boolean.class
+                        && ("checked".equals(field.getName()) || "mChecked".equals(field.getName()))) {
+                    try {
+                        field.setAccessible(true);
+                        return Boolean.valueOf(field.getBoolean(pref));
+                    } catch (Throwable ignored) {
+                        // Ignore.
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void setPreferenceVisible(Object pref, boolean visible) {
+        if (pref == null) {
+            return;
+        }
+        String resolvedName = RamblerDynamicConfig.PREF_SET_VISIBLE_METHOD;
+        if (invokeBooleanMethod(pref, resolvedName, PREFERENCE_CLASS, visible)) {
+            return;
+        }
+        if (invokeBooleanMethod(pref, "setVisible", null, visible)) {
+            return;
+        }
+        invokeBooleanMethod(pref, resolvedName, null, visible);
+    }
+
+    private static boolean invokeBooleanMethod(
+            Object target, String methodName, String requiredOwnerClass, boolean value) {
+        if (target == null || methodName == null || methodName.isEmpty()) {
+            return false;
+        }
+        for (Class<?> cls = target.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            if (requiredOwnerClass != null && !requiredOwnerClass.equals(cls.getName())) {
+                continue;
+            }
+            try {
+                Method method = cls.getDeclaredMethod(methodName, boolean.class);
+                if (!Modifier.isStatic(method.getModifiers()) && method.getReturnType() == void.class) {
+                    method.setAccessible(true);
+                    method.invoke(target, Boolean.valueOf(value));
+                    return true;
+                }
+            } catch (Throwable ignored) {
+                // Continue searching superclasses.
+            }
+        }
+        return false;
     }
 
     private static Object walkToPreferenceRoot(Object preference) throws Exception {
@@ -258,7 +573,8 @@ public final class RamblerPreferenceLauncher {
     }
 
     private static boolean isFakePreferenceGroupClass(Class<?> cls) {
-        return cls.getSimpleName().contains("PreferenceGroup");
+        return cls.getSimpleName().contains("PreferenceGroup")
+                || cls.getSimpleName().contains("PreferenceScreen");
     }
 
     private static Method findSingleBooleanSetter(Class<?> startClass) {

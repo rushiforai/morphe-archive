@@ -8,6 +8,8 @@ package app.crimera.patches.instagram.entity.directItem
 
 import app.ahmedyarub.patches.shared.indicesOfString
 import app.ahmedyarub.patches.shared.stringPoolsPatch
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.mediaClassEntity
 import app.crimera.utils.changeFirstString
 import app.crimera.utils.changeString
 import app.crimera.utils.classNameToExtension
@@ -27,7 +29,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val MEDIA_CLASS = "Lcom/instagram/feed/media/Media;"
 private const val DIRECT_THREAD_KEY = "Lcom/instagram/model/direct/DirectThreadKey;"
 
 private fun Instruction.isConstString(value: String) =
@@ -49,9 +50,22 @@ val directItemEntity =
     bytecodePatch(
         description = "Decodes obfuscated DirectItem (DM) field names at patch time.",
     ) {
-        dependsOn(instagramExtensionPatch, stringPoolsPatch)
+        dependsOn(instagramExtensionPatch, stringPoolsPatch, mediaClassEntity)
         execute {
             val itemClass = classDefBy(DirectItemDispatchFingerprint.originalClassDef.type)
+
+            // From 458 the parser hands the keys of the base item to a static helper of another
+            // class, (parser, item, key)V, so the keys are looked for there too.
+            val parse = itemClass.methods.single { it.name == "unsafeParseFromJson" }
+            val keyHelpers = parse.implementation!!.instructions.mapNotNull { instruction ->
+                instruction.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.getReference<MethodReference>()
+                    ?.takeIf { it.returnType == "V" && it.parameterTypes.size == 3 && it.parameterTypes.last().toString() == "Ljava/lang/String;" }
+            }.distinctBy { it.toString() }.map { reference ->
+                classDefBy(reference.definingClass).methods.single { method ->
+                    method.name == reference.name && method.parameterTypes.map { it.toString() } == reference.parameterTypes.map { it.toString() }
+                }
+            }
+            val parserMethods = itemClass.methods + keyHelpers
 
             // The field the parser stores a key's value in: the first store on the path taken when
             // the key matches. From 452 some keys, such as is_sent_by_viewer, are loaded from a
@@ -60,7 +74,7 @@ val directItemEntity =
                 key: String,
                 isStore: (Instruction) -> Boolean,
             ): FieldReference? =
-                itemClass.methods.firstNotNullOfOrNull { method ->
+                parserMethods.firstNotNullOfOrNull { method ->
                     val instructions = method.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
                     method.indicesOfString(key).firstNotNullOfOrNull { keyIndex ->
                         val valueIndex = matchedKeyIndex(instructions, keyIndex) ?: return@firstNotNullOfOrNull null
@@ -181,7 +195,7 @@ private fun resolveMedia(
         fingerprint: Fingerprint,
     ) {
         val field = objectFieldAfter(key)
-        if (field.type != MEDIA_CLASS) throw PatchException("'$key' is not stored as Media")
+        if (field.type != MEDIA_CLASS_NAME) throw PatchException("'$key' is not stored as Media")
         fingerprint.changeFirstString(field.name)
     }
     direct("media", FieldMediaExtension)
@@ -197,7 +211,7 @@ private fun resolveMedia(
     ) {
         val wrapperField = objectFieldAfter(key)
         val inner =
-            patchContext.classDefBy(wrapperField.type).fields.firstOrNull { it.type == MEDIA_CLASS }
+            patchContext.classDefBy(wrapperField.type).fields.firstOrNull { it.type == MEDIA_CLASS_NAME }
                 ?: throw PatchException("The '$key' wrapper holds no Media")
         wrapperFingerprint.changeFirstString(wrapperField.name)
         innerFingerprint.changeFirstString(inner.name)

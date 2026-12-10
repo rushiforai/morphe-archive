@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 
 // The row of Assistant suggestions below a list ("Suggest missing products", "Quick dinner idea").
 private const val SUGGESTIONS_WIDGET =
-    "com.l.shared.ui.aichat.screen.components.AIChatSuggestionsWidget (AIChatSuggestionsWidget.kt:70)"
+    "com.l.shared.ui.aichat.screen.components.AIChatSuggestionsWidget (AIChatSuggestionsWidget.kt:"
 
 @Suppress("unused")
 val hideAssistantSuggestionsPatch = bytecodePatch(

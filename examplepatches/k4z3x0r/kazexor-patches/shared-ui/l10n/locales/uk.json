@@ -190,5 +190,17 @@
   "support_safe_recovery": "Безпечний режим відновлення",
   "support_safe_recovery_desc": "Призупинити додаткові патчі та скинути до безпечних налаштувань",
   "support_troubleshooting": "Вирішення проблем",
-  "support_troubleshooting_desc": "Перевірка запуску, клону, тем і роботи без root"
+  "support_troubleshooting_desc": "Перевірка запуску, клону, тем і роботи без root",
+  "banner_style_title": "Презентація патча",
+  "banner_style_glass": "Скло Аврора",
+  "banner_style_compact": "Компактна таблетка",
+  "banner_style_minimal": "Мінімальна лінія",
+  "banner_glow_title": "Патч Банер Aurora Glow",
+  "banner_glow_desc": "М’яке анімоване навколишнє світіння за банером-героєм «Параметри виправлення».",
+  "lang_quick_switch": "Основні мови (1 дотик)",
+  "lang_browse_all": "Переглянути всі мови",
+  "lang_browse_all_desc": "Різні мови %1$d • Регіональні варіанти %2$d • 100% офлайн",
+  "lang_collapse_all": "Приховати повний список мов",
+  "lang_recommended": "Рекомендовано",
+  "lang_offline_badge": "100% офлайн"
 }

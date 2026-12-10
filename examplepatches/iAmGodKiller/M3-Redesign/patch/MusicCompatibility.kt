@@ -97,29 +97,45 @@ internal fun isFrameworkType(type: String): Boolean =
         type.startsWith("Lkotlinx/") ||
         type.startsWith("Ldalvik/")
 
+private const val MAX_XML_SCAN_NODES = 4096
+
 internal fun XmlElement.findMusicElementByKey(key: String): XmlElement? {
-    children.forEach { element ->
+    val queue = ArrayDeque<XmlElement>()
+    queue.addAll(children)
+    var visited = 0
+    while (queue.isNotEmpty() && visited < MAX_XML_SCAN_NODES) {
+        val element = queue.removeFirst()
+        visited++
         val elementKey = element.attribute("android:key").orEmpty()
         if (elementKey == key || elementKey.startsWith("${key}_sort_by")) {
             return element
         }
-        element.findMusicElementByKey(key)?.let { return it }
+        queue.addAll(element.children)
     }
     return null
 }
 
 internal fun XmlElement.findMusicScreenContaining(token: String): XmlElement? {
-    elements("PreferenceScreen").forEach { screen ->
-        val k = screen.attribute("android:key").orEmpty().lowercase()
-        if (k.contains(token)) {
-            return screen
+    val needle = token.lowercase()
+    val queue = ArrayDeque<XmlElement>()
+    queue.addAll(children)
+    var visited = 0
+    var fallback: XmlElement? = null
+    while (queue.isNotEmpty() && visited < MAX_XML_SCAN_NODES) {
+        val element = queue.removeFirst()
+        visited++
+        val elementKey = element.attribute("android:key").orEmpty().lowercase()
+        if (element.children.isNotEmpty() && elementKey.contains(needle)) {
+            if (elementKey.contains("screen")) {
+                return element
+            }
+            if (fallback == null) {
+                fallback = element
+            }
         }
-        screen.findMusicScreenContaining(token)?.let { return it }
+        queue.addAll(element.children)
     }
-    children.forEach { child ->
-        child.findMusicScreenContaining(token)?.let { return it }
-    }
-    return null
+    return fallback
 }
 
 internal fun registerMusicAddonPreference(
@@ -142,12 +158,23 @@ internal fun registerMusicAddonPreference(
         if (xml.root.findMusicElementByKey(preferenceKey) != null) {
             return@use
         }
-        xml.root.appendChild("screen") {
-            setAttribute("key", targetScreenKey)
-            appendChild(MUSIC_ADDON_PREFERENCE_TAG) {
+        val existingScreen = xml.root.children.firstOrNull { child ->
+            child.attribute("key") == targetScreenKey && child.attribute("after") == null
+        }
+        if (existingScreen != null) {
+            existingScreen.appendChild(MUSIC_ADDON_PREFERENCE_TAG) {
                 setAttribute("android:key", preferenceKey)
                 setAttribute("android:title", title)
                 setAttribute("android:selectable", "true")
+            }
+        } else {
+            xml.root.appendChild("screen") {
+                setAttribute("key", targetScreenKey)
+                appendChild(MUSIC_ADDON_PREFERENCE_TAG) {
+                    setAttribute("android:key", preferenceKey)
+                    setAttribute("android:title", title)
+                    setAttribute("android:selectable", "true")
+                }
             }
         }
     }
@@ -161,7 +188,7 @@ internal fun injectMusicAddonPreferenceIntoPrefs(
 ) {
     MUSIC_PREF_XML_PATHS.forEach { prefPath ->
         resourceXmlOrNull(prefPath)?.use { xml ->
-            val rootNode = xml.elements("PreferenceScreen").firstOrNull() ?: return@use
+            val rootNode = xml.root
             if (rootNode.findMusicElementByKey(preferenceKey) != null) {
                 return@use
             }

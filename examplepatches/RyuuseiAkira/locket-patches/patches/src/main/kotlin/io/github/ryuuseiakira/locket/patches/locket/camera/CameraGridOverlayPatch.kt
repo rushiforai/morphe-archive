@@ -72,7 +72,7 @@ val cameraGridOverlayPatch = patch(
         title = "Show viewfinder quick toggle button",
         description = "Displays a compact grid toggle button in the bottom-right corner of the camera viewfinder (tap to toggle, hold to switch style).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_GRID_OVERLAY)

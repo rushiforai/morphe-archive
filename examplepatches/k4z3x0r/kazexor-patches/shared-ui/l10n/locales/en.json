@@ -190,5 +190,17 @@
   "support_safe_recovery": "Safe Recovery Mode",
   "support_safe_recovery_desc": "Pause optional patches and restore safe defaults on next open",
   "support_troubleshooting": "Troubleshooting Guide",
-  "support_troubleshooting_desc": "Checklist for startup, clone install, themes, and non-root checks"
+  "support_troubleshooting_desc": "Checklist for startup, clone install, themes, and non-root checks",
+  "banner_style_title": "Patch Banner Presentation",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Soft animated ambient glow behind the Patch Settings hero banner",
+  "lang_quick_switch": "Primary Languages (1-Tap)",
+  "lang_browse_all": "Browse All Languages",
+  "lang_browse_all_desc": "%1$d distinct languages • %2$d regional variants • 100% offline",
+  "lang_collapse_all": "Hide Full Language List",
+  "lang_recommended": "Recommended",
+  "lang_offline_badge": "100% Offline"
 }

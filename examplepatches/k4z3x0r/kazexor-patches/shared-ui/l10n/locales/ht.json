@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mòd Rekiperasyon Sekirize",
   "support_safe_recovery_desc": "Fè poz sou koreksyon opsyonèl yo epi retabli paramèt sekirize nan pwochen ouvèti",
   "support_troubleshooting": "Gid Depanaj",
-  "support_troubleshooting_desc": "Lis verifikasyon pou demaraj, enstalasyon klòn, tèm ak verifikasyon san root"
+  "support_troubleshooting_desc": "Lis verifikasyon pou demaraj, enstalasyon klòn, tèm ak verifikasyon san root",
+  "banner_style_title": "Patch Banner Prezantasyon",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Grenn kontra enfòmèl ant",
+  "banner_style_minimal": "Liy minimòm",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Mou klere anbyen anime dèyè banyè ewo Patch Settings la",
+  "lang_quick_switch": "Lang Prensipal (1-Tap)",
+  "lang_browse_all": "Browse tout lang",
+  "lang_browse_all_desc": "%1$d diferan lang • %2$d varyant rejyonal • 100% offline",
+  "lang_collapse_all": "Kache Lis Lang konplè",
+  "lang_recommended": "Rekòmande",
+  "lang_offline_badge": "100% Offline"
 }

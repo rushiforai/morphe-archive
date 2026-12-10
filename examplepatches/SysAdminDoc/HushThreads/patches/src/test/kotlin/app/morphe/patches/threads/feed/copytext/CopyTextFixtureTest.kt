@@ -69,7 +69,7 @@ class CopyTextFixtureTest {
             val overrides = context.longPressOverrides()
             val flag = context.selectionFlag()
             // The post's text and its link preview, each in a lambda of its own.
-            assertEquals(where, 2, overrides.size)
+            assertEquals("$where: ${overrides.map { "${it.method.definingClass}@${it.guard}" }}", 2, overrides.size)
             assertEquals(where, 2, overrides.map { it.method.definingClass }.distinct().size)
             val stock = overrides.map { it.method.body() }
             val registers = overrides.map { it.method.implementation!!.registerCount }

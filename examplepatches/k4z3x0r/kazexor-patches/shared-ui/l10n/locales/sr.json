@@ -190,5 +190,17 @@
   "support_safe_recovery": "Безбедни режим опоравка",
   "support_safe_recovery_desc": "Паузирај опционе закрпе и врати безбедне подразумеване вредности при следећем отварању",
   "support_troubleshooting": "Водич за решавање проблема",
-  "support_troubleshooting_desc": "Контролна листа за покретање, инсталацију клона, теме и провере без root-а"
+  "support_troubleshooting_desc": "Контролна листа за покретање, инсталацију клона, теме и провере без root-а",
+  "banner_style_title": "Патцх Баннер Пресентатион",
+  "banner_style_glass": "Аурора Гласс",
+  "banner_style_compact": "Цомпацт Пилл",
+  "banner_style_minimal": "Минимална линија",
+  "banner_glow_title": "Патцх Баннер Аурора Глов",
+  "banner_glow_desc": "Меки анимирани амбијентални сјај иза банера хероја подешавања закрпе",
+  "lang_quick_switch": "Примарни језици (1 додир)",
+  "lang_browse_all": "Прегледај све језике",
+  "lang_browse_all_desc": "КСПХ0Кс различити језици • КСПХ1Кс регионалне варијанте • 100% ван мреже %1$d %2$d",
+  "lang_collapse_all": "Сакриј пуну листу језика",
+  "lang_recommended": "Препоручено",
+  "lang_offline_badge": "100% ван мреже"
 }

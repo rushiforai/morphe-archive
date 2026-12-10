@@ -6,6 +6,7 @@ import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -18,7 +19,7 @@ import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
-import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.cloneMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -730,13 +731,17 @@ val subscriptionsTabSearchPatch = patch(
             }
 
         // 6. Tap Litho Element protobuf bytes on Subscriptions as an instant local supplement/fallback.
+        //    Clone the matched parser verbatim (preserving its try/catch blocks and register types)
+        //    and wrap at index 0 outside all try blocks using local v0 when available so ART never
+        //    sees an exception edge merging p0 (bdci) with [B (fixes VerifyError in patch_parseNewElement).
         YtSubsProtoStuffReflectionFingerprint.clearMatch()
         YtSubsNewElementProtoParserFingerprint.clearMatch()
         runCatching { YtSubsNewElementProtoParserFingerprint.matchAll() }
             .getOrElse { emptyList() }
             .forEach { parserMatch ->
                 parserMatch.method.apply {
-                    val instrs = implementation?.instructions?.toList() ?: return@apply
+                    val impl = implementation ?: return@apply
+                    val instrs = impl.instructions.toList()
                     val alreadyHooked = instrs.any { insn ->
                         val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
                         ref != null
@@ -747,14 +752,24 @@ val subscriptionsTabSearchPatch = patch(
                         return@apply
                     }
 
-                    findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { returnIndex ->
-                        val returnRegister = getInstruction<OneRegisterInstruction>(returnIndex).registerA
-                        addInstruction(
-                            returnIndex,
-                            "invoke-static/range { v$returnRegister .. v$returnRegister }, " +
-                                "$SUBS_SEARCH_EXTENSION_CLASS->onElementProtoBytes([B)V"
-                        )
+                    var helperName = "patch_parseSubsElement"
+                    var suffix = 0
+                    while (parserMatch.classDef.methods.any { it.name == helperName }) {
+                        suffix++
+                        helperName = "patch_parseSubsElement_$suffix"
                     }
+                    val helperMethod = cloneMutable(name = helperName)
+                    parserMatch.classDef.methods.add(helperMethod)
+                    val resultReg = if (impl.registerCount > parameterTypes.size) "v0" else "p0"
+                    addInstructions(
+                        0,
+                        """
+                            invoke-static/range { p0 .. p0 }, $helperMethod
+                            move-result-object $resultReg
+                            invoke-static/range { $resultReg .. $resultReg }, $SUBS_SEARCH_EXTENSION_CLASS->onElementProtoBytes([B)V
+                            return-object $resultReg
+                        """
+                    )
                 }
             }
     }

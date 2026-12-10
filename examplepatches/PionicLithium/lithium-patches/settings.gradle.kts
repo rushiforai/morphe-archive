@@ -40,8 +40,9 @@ dependencyResolutionManagement {
     }
 }
 
-configure<app.morphe.patches.gradle.SettingsExtension> {
+settings {
     extensions {
+        defaultNamespace = "app.morphe.extension"
         proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
     }
 }

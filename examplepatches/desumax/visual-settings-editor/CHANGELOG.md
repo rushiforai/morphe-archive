@@ -1,3 +1,33 @@
+## [0.1.35](https://github.com/desumax/visual-settings-editor/compare/v0.1.34...v0.1.35) (2026-12-10)
+
+### ✨ New Features
+
+* Dec 9 review: hold gesture slots, four new stories, Morphe settings redesign in stories, one Toolbar box, Companion in the top bar, views wheel rejects videos live, launcher actions named by place ([4c21369](https://github.com/desumax/visual-settings-editor/commit/4c2136940cfafd71b8e5d0f16f6c0d6efbdaffc9))
+* New tab stories for Shorts, Casting, Glass menus, view count filter, channel names, comments, miniplayer, playlists, menus, chapters and DeArrow, drawn from Morphe's code ([19a4bea](https://github.com/desumax/visual-settings-editor/commit/19a4bea81da107f6fd44e091650e6c8deb482b32))
+* the catalogue follows Morphe 2.6.0-dev.7: toolbar order pill, navigation bar style with Opaque, status bar story, startup animation glow styles, Wide search bar, gradient loading and Morphe 2.6's removed settings ([e71ceeb](https://github.com/desumax/visual-settings-editor/commit/e71ceeb6f4830d51e6f5420f7b3ffbaeec2bd2a3))
+
+### 🔧 Improvements
+
+* faster search, value wheel turns and glass warm-up, and the settings catalogue loads earlier ([07085d3](https://github.com/desumax/visual-settings-editor/commit/07085d37e2e6fd7778a4087fad8d7a33835b7e76))
+
+### 🐛 Bug Fixes
+
+* "Choose an option" on every default, Back returns to the search results, long names take the first column, and a repeated word is dropped in the clean design ([cfc1797](https://github.com/desumax/visual-settings-editor/commit/cfc1797bf17f884c3c98a3d31dc4975801e091b1))
+* "Group screens into tabs" in the main menu stays on one line on every phone, even where its font draws a little wider ([071cf62](https://github.com/desumax/visual-settings-editor/commit/071cf626c17be9f849baf3abc0d72a823da13146))
+* a card's growth lands without drawing the rest of its screen in its last frame, so the first card opened after entering no longer hitches at the end ([d249a53](https://github.com/desumax/visual-settings-editor/commit/d249a53be75d7718a11ec5d39812454f86b6ea26))
+* cards a Take me pop-up unlocks open after it closes, without frame drops in Glass ([d98390a](https://github.com/desumax/visual-settings-editor/commit/d98390a018393943afc4f1766ad02000882465d8))
+* cards unlocking together in Glass open without stepping ([8f88971](https://github.com/desumax/visual-settings-editor/commit/8f889715014a80a27b09683267ae2799ec80ea89))
+* cards unlocking together open smoothly, with no frame drops ([13e4900](https://github.com/desumax/visual-settings-editor/commit/13e4900f961bbfa77cfe175d8768eed2a7a19f01))
+* channel avatars in the stories keep their round shape when the words beside them are long ([1eb6c4a](https://github.com/desumax/visual-settings-editor/commit/1eb6c4a41ef53fc960a7e28bdac4827992eb065a))
+* Glass cards unlocking together no longer wait on the GPU or refit every frame ([92f73b0](https://github.com/desumax/visual-settings-editor/commit/92f73b0ed32cfc953b46baf23a127ecb8e792e8c))
+* no dark flash while the redesign settings open, in light or dark YouTube ([53a0060](https://github.com/desumax/visual-settings-editor/commit/53a0060e27b352a24d54f952c721e811f12cab82))
+* stories never cut mid-story: a changed screen slides or fades in (SponsorBlock chapters, Glass menus, mark as watched, Reverse order, Cast) ([a1c5e30](https://github.com/desumax/visual-settings-editor/commit/a1c5e309489198a98984072ff79579ff3bceb985))
+* swiping the tab row no longer wakes its glass, so a sideways swipe never looks like a tab change ([1cb6749](https://github.com/desumax/visual-settings-editor/commit/1cb6749bebf689dd3799d7bbf8d5aa31c5e0cac6))
+* the redesign settings grow in without a stutter at the end ([c87d0e2](https://github.com/desumax/visual-settings-editor/commit/c87d0e2998c98c21bdb780e797fd4e12210d6514))
+* the redesign settings open without a long frame at the end of their growth ([83e60ce](https://github.com/desumax/visual-settings-editor/commit/83e60ce6110fb72663c73d4634b9039bf195082f))
+* the redesign settings show only once their first screen is on the display ([b3a02d3](https://github.com/desumax/visual-settings-editor/commit/b3a02d3cb4f2c76f8adc4eb02f829fc6cfcb9909))
+* toggle glides end without a sub-pixel jump of the controls around them ([29454c2](https://github.com/desumax/visual-settings-editor/commit/29454c260fb0dce9a64541b878c581b44bed4853))
+
 ## [0.1.34](https://github.com/desumax/visual-settings-editor/compare/v0.1.33...v0.1.34) (2026-12-07)
 
 ### ✨ New Features

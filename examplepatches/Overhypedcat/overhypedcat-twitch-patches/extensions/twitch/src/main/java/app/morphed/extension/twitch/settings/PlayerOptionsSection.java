@@ -355,6 +355,65 @@ public final class PlayerOptionsSection {
             section.addView(retryLine);
         }
 
+        // The Ear condom: its switch, and while it's on the limit's slider with the limit in words beside it.
+        LinearLayout limitLine = new LinearLayout(activity);
+        limitLine.setGravity(Gravity.CENTER_VERTICAL);
+        limitLine.setPadding(side, 0, side, theme.dp(8));
+        TextView limitText = status(activity, theme);
+        limitText.setMaxLines(1);
+        limitText.setEllipsize(null);
+        // (as wide as its widest value in its own font: never cut short, and the slider keeps its length while dragged)
+        limitText.setMinWidth((int) Math.ceil(EarCondomLimit.widest(limitText.getPaint())) + theme.dp(8));
+        limitText.setGravity(Gravity.END);
+        android.widget.SeekBar limit = new android.widget.SeekBar(activity);
+        limit.setMax(EarCondomLimit.STEPS);
+        limit.setProgress(EarCondomLimit.progressOf(PatchSettings.earCondomDb()));
+        limit.setProgressTintList(ColorStateList.valueOf(0xFFA970FF));
+        limit.setThumbTintList(ColorStateList.valueOf(0xFF5C16C5));
+        limit.setContentDescription("Ear condom limit");
+        limitText.setText(EarCondomLimit.words(PatchSettings.earCondomDb()));
+        limit.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                int db = EarCondomLimit.dbOf(progress);
+                limitText.setText(EarCondomLimit.words(db));
+                if (fromUser) PatchSettings.setEarCondomDb(db); // (heard at once, while it's dragged)
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {
+                DebugLog.log("Player Options: Ear condom limit " + PatchSettings.earCondomDb() + " dB");
+            }
+        });
+        limitLine.addView(limit, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        limitLine.addView(limitText);
+        // Its graph above the slider: the loudness of the last seconds, the limit across it.
+        LinearLayout condomBlock = new LinearLayout(activity);
+        condomBlock.setOrientation(LinearLayout.VERTICAL);
+        app.morphed.extension.twitch.ui.EarCondomGraph graph = new app.morphed.extension.twitch.ui.EarCondomGraph(activity, theme);
+        LinearLayout.LayoutParams graphArea = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT); // (its height from its width)
+        graphArea.setMargins(side, 0, side, theme.dp(4));
+        condomBlock.addView(graph, graphArea);
+        condomBlock.addView(limitLine);
+        TextView condomStatus = status(activity, theme); // (only when it can't work on this stream's sound)
+        condomStatus.setMaxLines(Integer.MAX_VALUE);
+        condomStatus.setEllipsize(null);
+        if (Included.songRemoval()) {
+            section.addView(row(activity, theme, side, "Ear condom", PatchSettings.EAR_CONDOM, condomStatus, rowLook));
+            section.addView(condomBlock);
+        }
+        Runnable showCondom = () -> {
+            boolean on = PatchSettings.earCondom();
+            condomBlock.setVisibility(on ? View.VISIBLE : View.GONE);
+            show(condomStatus, on ? SongRemoval.earCondomProblem() : null, true, theme);
+        };
+        showCondom.run();
+
         TextView unlockStatus = status(activity, theme);
         if (Included.qualityUnlock()) {
             section.addView(row(activity, theme, side, "Quality unlock", PatchSettings.QUALITY_UNLOCK, unlockStatus, rowLook));
@@ -401,7 +460,8 @@ public final class PlayerOptionsSection {
             boolean on = PatchSettings.adBlock();
             AdBlockStatus.Status a = AdBlockStatus.status();
             show(adStatus, on ? a.line() : null, on && a.problem != null, theme);
-            show(adDetail, on ? a.problemDetail : null, false, theme);
+            // (a problem's reason when there is one; else how many breaks it has blocked)
+            show(adDetail, on ? (a.problemDetail != null ? a.problemDetail : AdBlockStatus.breaksLine()) : null, false, theme);
             relayout(section);
         };
         Runnable showUnlock = () -> {
@@ -423,9 +483,13 @@ public final class PlayerOptionsSection {
         showUnlock.run();
         showAd.run();
         AdBlockStatus.Listener adListener = a -> App.onMain(showAd);
-        SongRemoval.StatusListener songListener = s -> showSong.run();
+        SongRemoval.StatusListener songListener = s -> {
+            showCondom.run();
+            showSong.run();
+        };
         QualityUnlock.StatusListener unlockListener = s -> showUnlock.run();
         PatchSettings.Listener settingsListener = (key, on) -> App.onMain(() -> {
+            showCondom.run();
             showSong.run();
             showUnlock.run();
             showAd.run();
@@ -471,6 +535,31 @@ public final class PlayerOptionsSection {
         });
     }
 
+    /** The Ear condom's slider: whole dB from -60 (left) to 0 dB (right). */
+    static final class EarCondomLimit {
+        static final int MIN_DB = -60, MAX_DB = 0; // (as Mor's)
+        static final int STEPS = MAX_DB - MIN_DB;
+
+        static int progressOf(int db) {
+            return Math.max(0, Math.min(STEPS, db - MIN_DB));
+        }
+
+        static int dbOf(int progress) {
+            return MIN_DB + Math.max(0, Math.min(STEPS, progress));
+        }
+
+        /** The width of the widest of the limit's words, in this paint. */
+        static float widest(android.graphics.Paint paint) {
+            float widest = 0;
+            for (int db = MIN_DB; db <= MAX_DB; db++) widest = Math.max(widest, paint.measureText(words(db)));
+            return widest;
+        }
+
+        static String words(int db) {
+            return (db < 0 ? "\u2212" + (-db) : String.valueOf(db)) + " dB";
+        }
+    }
+
     /** Song removal's lines in the Options: what it does (or a problem's few words), and a problem's sentence. */
     static final class SongLines {
         final String status, detail;
@@ -483,12 +572,18 @@ public final class PlayerOptionsSection {
         }
 
         static SongLines of(SongRemoval.Status s, long nowMs) {
-            return of(s.step, s.stepEndsAt, s.problem, s.problemEndsAt, nowMs);
+            return of(s.step, s.stepEndsAt, s.problem, s.problemEndsAt, s.song, nowMs);
         }
 
         static SongLines of(String step, long stepEndsAt, String problem, long problemEndsAt, long nowMs) {
+            return of(step, stepEndsAt, problem, problemEndsAt, null, nowMs);
+        }
+
+        /** song: the song being taken out, its name under "Removing song" (only then: elsewhere a few words). */
+        static SongLines of(String step, long stepEndsAt, String problem, long problemEndsAt, String song, long nowMs) {
             if (problem == null) {
-                return new SongLines(step == null ? null : StatusWords.counting(step, stepEndsAt, nowMs), null,
+                String under = song != null && StatusWords.REMOVING.equals(step) ? song : null;
+                return new SongLines(step == null ? null : StatusWords.counting(step, stepEndsAt, nowMs), under,
                         StatusWords.nextTick(stepEndsAt, nowMs));
             }
             String words = StatusWords.words(problem), detail = StatusWords.detail(problem);
@@ -523,7 +618,7 @@ public final class PlayerOptionsSection {
         text.setLetterSpacing(look.getLetterSpacing());
     }
 
-    private static View row(Context context, Theme theme, int side, String title, String key, TextView status,
+    static View row(Context context, Theme theme, int side, String title, String key, TextView status,
                             TextView look) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -561,7 +656,7 @@ public final class PlayerOptionsSection {
         toggle.setOnCheckedChangeListener((button, on) -> {
             if (syncing[0]) return;
             PatchSettings.set(key, on);
-            DebugLog.log("Player Options: " + title + (on ? " on" : " off"));
+            DebugLog.log("Switch: " + title + (on ? " on" : " off"));
         });
         row.addView(toggle);
         // Only a tap on the row switches it: the switch itself takes no touches (it would also switch on a sideways

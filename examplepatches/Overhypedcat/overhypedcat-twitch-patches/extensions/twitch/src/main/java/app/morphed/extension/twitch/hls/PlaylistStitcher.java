@@ -89,6 +89,11 @@ public final class PlaylistStitcher {
      * break that comes later carries on from them.
      */
     public synchronized String passThrough(MediaPlaylist playlist, String text) {
+        return passThrough(playlist, text, false);
+    }
+
+    /** keepAdTags: an ad that plays (nothing ad-free in its place) keeps its tags, as Twitch sent it. */
+    public synchronized String passThrough(MediaPlaylist playlist, String text, boolean keepAdTags) {
         if (!rewriting && (sequenceOffset != numbering.sequenceOffset
                 || discontinuityOffset != numbering.discontinuityOffset)) {
             // Another quality's break moved the stream's numbers: this one follows them from here.
@@ -120,7 +125,7 @@ public final class PlaylistStitcher {
             forgetOldSegments();
             discontinuities.headSet(nextSequence - MAX_REMEMBERED_SEGMENTS).clear();
         }
-        String out = AdMarkers.withoutAdTags(text, AdMarkers.breakAhead(text, newestTime(playlist)));
+        String out = keepAdTags ? text : AdMarkers.withoutAdTags(text, AdMarkers.breakAhead(text, newestTime(playlist)));
         if (sequenceOffset != 0 || discontinuityOffset != 0) out = shifted(out, sequenceOffset, discontinuityOffset);
         lastOutput = out;
         return out;
@@ -201,9 +206,20 @@ public final class PlaylistStitcher {
     }
 
     public synchronized String process(MediaPlaylist playlist, String text, String source) {
+        return process(playlist, text, source, false);
+    }
+
+    /**
+     * keepAds: the ad's segments stay (nothing ad-free to play in their place; a player given no segments at all
+     * asks without end and gives the stream up): Twitch's playlist as it is, or, mid-stitch, with the ad's segments
+     * numbered on like the rest.
+     */
+    public synchronized String process(MediaPlaylist playlist, String text, String source, boolean keepAds) {
         if (nextSequence == Long.MIN_VALUE) start(playlist);
 
-        if (!rewriting && NATIVE.equals(source) && !playlist.hasAdSegments()) return passThrough(playlist, text);
+        if (!rewriting && NATIVE.equals(source) && (!playlist.hasAdSegments() || keepAds)) {
+            return passThrough(playlist, text, playlist.hasAdSegments());
+        }
         if (playlist.hasAdSegments()) handBackWaits = 0; // (a new break: the wait to hand back starts again)
 
         rewriting = true;
@@ -216,7 +232,7 @@ public final class PlaylistStitcher {
             MediaPlaylist.Segment segment = playlist.segments.get(i);
             reachedLastSegment = false;
 
-            if (segment.isAd()) {
+            if (segment.isAd() && !keepAds) {
                 if (seenAdUris.add(segment.uri)) pendingDiscontinuity = true;
                 continue;
             }
@@ -270,7 +286,7 @@ public final class PlaylistStitcher {
         if (window.isEmpty()) {
             // Nothing new to play yet: repeat the last playlist so the player keeps waiting.
             // Only count polls where live content was held back by the time check, not pure ad polls.
-            if (!playlist.segments.isEmpty() && hasLiveSegment(playlist)) emptyPolls++;
+            if (!playlist.segments.isEmpty() && (keepAds || hasLiveSegment(playlist))) emptyPolls++;
             if (lastOutput != null) return lastOutput;
             return render(playlist, window, windowSequences, false);
         }
@@ -283,6 +299,14 @@ public final class PlaylistStitcher {
                 && !AdMarkers.breakAhead(text, newestTime(playlist));
         lastOutput = render(playlist, window, windowSequences, keepPrefetch);
         return lastOutput;
+    }
+
+    /**
+     * Whether an ad in playlist can be held back now without the player being left with nothing to play: it has had
+     * a playlist from here before (which is served again), or this one has segments besides the ad's.
+     */
+    public synchronized boolean canHoldBack(MediaPlaylist playlist) {
+        return lastOutput != null || hasLiveSegment(playlist);
     }
 
     private static boolean hasLiveSegment(MediaPlaylist playlist) {

@@ -18,10 +18,20 @@ private const val ACCESSIBILITY_STATE = "Lorg/chromium/ui/accessibility/Accessib
  * TabStateBrowserControlsVisibilityDelegate.enableHidingBrowserControls(): records its
  * lock decision under this histogram. Brave's R8 output folds the two accessibility
  * queries (isTouchExplorationEnabled || isPerformGesturesEnabled) into one static helper.
+ *
+ * Chromium 160 (Brave Nightly 1.103) compiles the same method as `w(Z)Z` — it takes and
+ * returns the flag word — so match either signature; the string filter is what keeps the
+ * choice unique.
  */
 internal object BrowserControlsConstraintFingerprint : Fingerprint(
     returnType = "I",
     parameters = emptyList(),
+    filters = listOf(string("Android.BrowserControls.LockedByTabState")),
+)
+
+internal object BrowserControlsConstraintBooleanFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Z"),
     filters = listOf(string("Android.BrowserControls.LockedByTabState")),
 )
 
@@ -34,7 +44,9 @@ val autoHideToolbarWithAccessibilityPatch = bytecodePatch(
     compatibleWith(braveCompatibility(), braveNightlyCompatibility())
 
     execute {
-        val method = BrowserControlsConstraintFingerprint.match().method
+        val method = BrowserControlsConstraintFingerprint.matchOrNull()?.method
+            ?: BrowserControlsConstraintBooleanFingerprint.matchOrNull()?.method
+            ?: throw PatchException("Browser controls constraint method not found")
         val instructions = method.implementation!!.instructions.toList()
         // Force each accessibility query result to false; the calls stay so indices are stable.
         // Accept the folded helper (one call) or Chromium's separate queries (two calls).

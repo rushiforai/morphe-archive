@@ -103,16 +103,10 @@ private const val STREAM_RHYTHM = "Lio/github/sabopura/violatv/playback/StreamRh
 private const val IVS_PLAYER = "Lcom/amazonaws/ivs/player/Player;"
 private const val IVS_MEDIA_PLAYER = "Lcom/amazonaws/ivs/player/MediaPlayer;"
 private const val IVS_QUALITY = "Lcom/amazonaws/ivs/player/Quality;"
-private const val IVS_BUILDER = "Lcom/amazonaws/ivs/player/MediaPlayer\$Builder;"
-private const val IVS_SESSION_CONFIG = "Lcom/amazonaws/ivs/player/SessionConfig;"
 private const val IVS_RECOVERY = "Lcom/amazonaws/ivs/player/Player\$NetworkRecoveryMode;"
 private const val WEAK_NETWORK = "Lio/github/sabopura/violatv/playback/WeakNetwork;"
-private const val MULTIVIEW_PLAYER = "Lio/github/sabopura/violatv/playback/MultiviewPlayer;"
-private const val MULTIVIEW_SCREEN = "Lio/github/sabopura/violatv/playback/MultiviewScreen;"
-private const val COLLAB_IVS = "Lio/github/sabopura/violatv/playback/CollabIvs;"
 /** Twitch's stream model keeps its name and getters. */
 private const val STREAM_MODEL = "Ltv/twitch/android/models/streams/StreamModel;"
-private const val STREAM_MODEL_BASE = "Ltv/twitch/android/models/streams/StreamModelBase;"
 
 /** A view's send of an event to its presenter. RxViewDelegate keeps its name; its method is renamed. */
 private const val VIEW_EVENT = "Ltv/twitch/android/core/mvp/viewdelegate/RxViewDelegate;"
@@ -166,6 +160,19 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             bridge(Ext(BACKGROUND_AUDIO, "stored"), read)
             hook(setting.method, Hook.ReplaceCalls(read, Ext(BACKGROUND_AUDIO, "read")))
         }
+        applyFeature(Registry.audioOnly) {
+            // Works through the player's shared hooks (the player on screen, its tick, its load) and IVS's public
+            // quality API, which keeps its names, so it needs no place of its own.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(AUDIO_ONLY, "qualities"), "$IVS_PLAYER->getQualities()Ljava/util/Set;")
+            bridge(Ext(AUDIO_ONLY, "quality"), "$IVS_PLAYER->getQuality()$IVS_QUALITY")
+            bridge(Ext(AUDIO_ONLY, "autoQuality"), "$IVS_PLAYER->isAutoQualityMode()Z")
+            bridge(Ext(AUDIO_ONLY, "setAutoQuality"), "$IVS_PLAYER->setAutoQualityMode(Z)V")
+            bridge(Ext(AUDIO_ONLY, "setQuality"), "$IVS_PLAYER->setQuality(${IVS_QUALITY}Z)V")
+            bridge(Ext(AUDIO_ONLY, "name"), "$IVS_QUALITY->getName()Ljava/lang/String;")
+            bridge(Ext(AUDIO_ONLY, "width"), "$IVS_QUALITY->getWidth()I")
+            bridge(Ext(AUDIO_ONLY, "height"), "$IVS_QUALITY->getHeight()I")
+        }
         applyFeature(Registry.nextVideo) {
             // The player tells the countdown's running out by the case it tests before reporting
             // "player_rec_autoplay"; the one place that sends that case through a view's event send is
@@ -188,6 +195,54 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             bridge(Ext(NEXT_VIDEO, "automatic"), automatic)
             bridge(Ext(NEXT_VIDEO, "emit"), emitCall)
             hook(countdownEnd, Hook.ReplaceCalls(emitCall, Ext(NEXT_VIDEO, "send")))
+        }
+        applyFeature(Registry.feedAutoplay) {
+            // Twitch's Video Autoplay is left as it is saved: its settings screen reads it (the read, autoplaySetting)
+            // to show it. Each place that decides from it whether a preview plays by itself is answered instead.
+            val read = find(autoplaySetting)
+            val type = read.method.returnType
+            if (classDefBy(type).fields.none { it.name == "Never" && it.type == type }) throw PatchException("$type has no Never")
+            bridge(Ext(AUTOPLAY, "never"), "$type->Never:$type")
+            // The observer of the setting's changes (heard by the Android home's feed and a channel's preview) makes
+            // the setting from the saved text with the same static call (text, fallback) -> enum as the read; the
+            // read and the observer are its only callers.
+            val parse = read.firstStaticCall(listOf("Ljava/lang/String;", type), type).descriptor()
+            val observer = callersOf(parse).filterNot {
+                it.definingClass == read.originalMethod.definingClass && it.name == read.originalMethod.name &&
+                    it.parameterTypes.isEmpty()
+            }.singleOrNull() ?: throw PatchException("the observer of $type is not one method")
+            val made = observer.implementation!!.instructions.withIndex()
+                .filter { ((it.value as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor() == parse }
+                .singleOrNull()?.index ?: throw PatchException("the observer of $type does not make it once")
+            if (observer.implementation!!.instructions.elementAtOrNull(made + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+                throw PatchException("the observer of $type drops the setting it makes")
+            }
+            hook(observer, Hook.ReplaceResult(made + 1, Ext(AUTOPLAY, "observed")))
+            // Twitch before the React Native feed has nothing more that decides.
+            if (count(disableAutoplay) > 0) {
+                // The React Native feed's "autoplay off?" is the opposite of one static (setting, on Wi-Fi) -> play,
+                // which its first props, its updates and the first card fetched ahead ask too.
+                val decide = find(disableAutoplay).firstStaticCall(listOf(type, "Z"), "Z")
+                hook(mutableMethod(decide), Hook.ReplaceReturn(Ext(AUTOPLAY, "play")))
+            }
+            // The clips feeds read Auto-Advance as store.read("clips_feed_auto_advance_enabled", true).
+            val clipReads = listOf(clipAutoAdvance, nativeClipAutoAdvance).filter { count(it) > 0 }.map { find(it).method }
+            val reads = clipReads.map { method ->
+                val instructions = method.implementation!!.instructions.toList()
+                val key = instructions.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == CLIP_AUTO_ADVANCE }
+                instructions.drop(key + 1).firstNotNullOfOrNull { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z") && it.returnType == "Z"
+                    }?.descriptor()
+                } ?: throw PatchException("${method.name} does not read $CLIP_AUTO_ADVANCE as a yes/no")
+            }
+            if (reads.isNotEmpty()) {
+                if (reads.distinct().size != 1) throw PatchException("the clips feeds read $CLIP_AUTO_ADVANCE differently: ${reads.distinct()}")
+                bridge(Ext(AUTOPLAY, "read"), reads.first())
+                clipReads.forEach { hook(it, Hook.ReplaceCalls(reads.first(), Ext(AUTOPLAY, "saved"))) }
+            }
+            // Twitch before 32.2.0's React Native clips feed has no newer clip options to turn on.
+            if (count(clipOptions) > 0) hook(find(clipOptions).method, Hook.ReplaceReturn(Ext(AUTOPLAY, "clipOptions")))
         }
         applyFeature(Registry.defaultQuality) {
             // The saved quality is read as store.read(key, "auto"); the fallback is what an unsaved
@@ -274,6 +329,44 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
         applyFeature(Registry.muteLock) { usesSharedHooks(Registry.playerHooks.id) }
         applyFeature(Registry.keepLatency) { usesSharedHooks(Registry.playerHooks.id) }
 
+        applyFeature(Registry.keepPlace) {
+            // Keeps the place through the player's shared hooks (the native load, the tick); tells the video by the id of
+            // the one VodModel its presenter holds, and puts it back with the video presenter's own seek, so Twitch's next
+            // load of the video starts there too.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(KEEP_PLACE, "videoOf"), vodVideo())
+            bridge(Ext(KEEP_PLACE, "idOf"), "$VOD_MODEL->getId()Ljava/lang/String;")
+            bridge(Ext(KEEP_PLACE, "seekTo"), vodSeek())
+        }
+
+        applyFeature(Registry.backClosesPlayer) {
+            // The player screen shrinks to the mini player in one (source) -> shrank method; back asks it with the source
+            // BACK_PRESS. While casting, the same method closes the screen with router.close(activity, tracker), each a
+            // field the screen holds once (the mini player's close makes the same call): back closes the screen that way.
+            val shrink = find(playerShrink).method
+            val screen = classDefBy(shrink.definingClass)
+            val source = shrink.parameterTypes.single().toString()
+            if (classDefBy(source).fields.none { it.name == "BACK_PRESS" && it.type == source }) throw PatchException("$source has no BACK_PRESS")
+            val fields = screen.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+            val once = fields.groupingBy { it.type }.eachCount().filterValues { it == 1 }.keys
+            val closes = shrink.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .filter { call ->
+                    val parameters = call.parameterTypes.map(CharSequence::toString)
+                    call.returnType == "V" && parameters.size == 2 && parameters[0].startsWith("Landroidx/fragment/app/") &&
+                        (parameters + call.definingClass).all(once::contains)
+                }.distinctBy { it.descriptor() }
+            val close = closes.singleOrNull() ?: throw PatchException("the player screen's shrink closes it in ${closes.size} ways")
+            val (activity, tracker) = close.parameterTypes.map(CharSequence::toString)
+            val router = close.definingClass
+            fun held(type: String) = fields.single { it.type == type }.let { "${screen.type}->${it.name}:$type" }
+            bridge(Ext(BACK_CLOSE, "backPress"), "$source->BACK_PRESS:$source")
+            bridge(Ext(BACK_CLOSE, "routerOf"), held(router))
+            bridge(Ext(BACK_CLOSE, "activityOf"), held(activity))
+            bridge(Ext(BACK_CLOSE, "trackerOf"), held(tracker))
+            bridge(Ext(BACK_CLOSE, "dismiss"), close.descriptor())
+            hook(shrink, Hook.ReplaceReturn(Ext(BACK_CLOSE, "shrunk"), listOf(Arg.This, Arg.Param(0), Arg.Value)))
+        }
+
         applyFeature(Registry.fillScreen) {
             // Reads the player on screen and its view through the player's shared hooks. The native player's view
             // answers its display type from one getter (the feed's card players override it with their own); the
@@ -332,6 +425,23 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             hook(touch, Hook.SkipIf(Ext(GESTURES, "touch"), listOf(Arg.This, Arg.Param(0)), Result.Bool(true)))
         }
 
+        applyFeature(Registry.weakNetwork) {
+            // Works on the player on screen and the native player's loads through the player's shared hooks, with IVS's public
+            // API (its names are kept): its network recovery mode, and its qualities.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(WEAK_NETWORK, "setRecovery"), "$IVS_PLAYER->setNetworkRecoveryMode($IVS_RECOVERY)V")
+            bridge(Ext(WEAK_NETWORK, "resume"), "$IVS_RECOVERY->RESUME:$IVS_RECOVERY")
+            bridge(Ext(WEAK_NETWORK, "none"), "$IVS_RECOVERY->NONE:$IVS_RECOVERY")
+            bridge(Ext(WEAK_NETWORK, "qualities"), "$IVS_PLAYER->getQualities()Ljava/util/Set;")
+            bridge(Ext(WEAK_NETWORK, "quality"), "$IVS_PLAYER->getQuality()$IVS_QUALITY")
+            bridge(Ext(WEAK_NETWORK, "autoQuality"), "$IVS_PLAYER->isAutoQualityMode()Z")
+            bridge(Ext(WEAK_NETWORK, "setAutoQuality"), "$IVS_PLAYER->setAutoQualityMode(Z)V")
+            bridge(Ext(WEAK_NETWORK, "setQuality"), "$IVS_PLAYER->setQuality(${IVS_QUALITY}Z)V")
+            bridge(Ext(WEAK_NETWORK, "name"), "$IVS_QUALITY->getName()Ljava/lang/String;")
+            bridge(Ext(WEAK_NETWORK, "width"), "$IVS_QUALITY->getWidth()I")
+            bridge(Ext(WEAK_NETWORK, "height"), "$IVS_QUALITY->getHeight()I")
+        }
+
         applyFeature(Registry.vodChapters) {
             // The row lives in the player's settings sheet and reads the player on screen (shared hooks). A video's
             // presenter holds its video in its one VodModel field and seeks through its video interface's seekTo(ms).
@@ -340,6 +450,58 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             bridge(Ext(VOD_CHAPTERS, "idOf"), "$VOD_MODEL->getId()Ljava/lang/String;")
             bridge(Ext(VOD_CHAPTERS, "seekTo"), vodSeek())
             bridge(Ext(VOD_CHAPTERS, "positionOf"), "$IVS_PLAYER->getPosition()J")
+        }
+
+        applyFeature(Registry.evenSound) {
+            // Works on the player on screen (the player's shared hooks) through IVS's public audio session, which keeps its name.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(EVEN_SOUND, "sessionOf"), "$IVS_PLAYER->getAudioSessionId()I")
+        }
+
+        applyFeature(Registry.skipMuted) {
+            // Watches the video on screen at each tick (the player's shared hooks); tells the video by the one VodModel its
+            // presenter holds and jumps with the video presenter's own seek, as the chapters do. Twitch's VodModel has a
+            // place for muted parts, but nothing of Twitch's fills it (only a Parcel or a copy makes one), so they are asked for.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(MUTED_PARTS, "videoOf"), vodVideo())
+            bridge(Ext(MUTED_PARTS, "idOf"), "$VOD_MODEL->getId()Ljava/lang/String;")
+            bridge(Ext(MUTED_PARTS, "seekTo"), vodSeek())
+        }
+
+        applyFeature(Registry.channelMemory) {
+            // Works on the player on screen at each tick (the player's shared hooks). The live presenter is the one kind of
+            // the player presenters' base class that holds a stream; the video presenter holds its one VodModel. Both
+            // models keep their names and their channel's name.
+            usesSharedHooks(Registry.playerHooks.id)
+            val base = find(playerPresenter).method.definingClass
+            bridge(Ext(CHANNEL_MEMORY, "streamOf"), liveStream())
+            bridge(Ext(CHANNEL_MEMORY, "streamChannel"), "$STREAM_MODEL->getChannelName()Ljava/lang/String;")
+            bridge(Ext(CHANNEL_MEMORY, "vodOf"), vodVideo())
+            bridge(Ext(CHANNEL_MEMORY, "vodChannel"), "$VOD_MODEL->getChannelName()Ljava/lang/String;")
+            bridge(Ext(CHANNEL_MEMORY, "vodId"), "$VOD_MODEL->getId()Ljava/lang/String;")
+            // Twitch's own volume: the one (F)V of the player interface the presenters hold their player as (the native
+            // player keeps a level set while muted and gives it back on unmute).
+            val native = classDefBy(find(playerCues).method.definingClass)
+            val held = classDefBy(base).fields.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type in native.interfaces }?.type
+                ?: throw PatchException("the player presenter holds no single player")
+            val volume = classDefBy(held).methods.singleOrNull { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("F") }
+                ?: throw PatchException("$held has no single volume")
+            bridge(Ext(CHANNEL_MEMORY, "setVolume"), "$held->${volume.name}(F)V")
+        }
+
+        applyFeature(Registry.streamRhythm) {
+            // Looks at the player on screen as it comes and at each tick (the player's shared hooks); tells a live stream's
+            // presenter by its stream, as the channel memory does, and asks the rest of GQL.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(STREAM_RHYTHM, "streamOf"), liveStream())
+            bridge(Ext(STREAM_RHYTHM, "streamChannel"), "$STREAM_MODEL->getChannelName()Ljava/lang/String;")
+        }
+
+        applyFeature(Registry.hideLength) {
+            // Looks at the video player's views by their resource names at each tick (the player's shared hooks); tells a
+            // video's presenter by the one VodModel it holds.
+            usesSharedHooks(Registry.playerHooks.id)
+            bridge(Ext(HIDE_LENGTH, "videoOf"), vodVideo())
         }
 
         applyFeature(Registry.clipDownload) {

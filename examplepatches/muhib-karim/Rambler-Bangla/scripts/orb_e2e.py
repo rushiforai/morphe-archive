@@ -164,6 +164,7 @@ def parse_nodes(xml):
                 "checked": n.get("checked") == "true",
                 "selected": n.get("selected") == "true",
                 "clickable": n.get("clickable") == "true",
+                "enabled": n.get("enabled", "true") == "true",
                 "b": (x1, y1, x2, y2),
                 "w": max(0, x2 - x1),
                 "h": max(0, y2 - y1),
@@ -277,9 +278,14 @@ def fail(code, why):
 def finish(code):
     os.makedirs(OUT, exist_ok=True)
     logcat_path = os.path.join(OUT, "logcat.txt")
-    sh("adb logcat -d -v threadtime > '%s'" % logcat_path)
-    with open(logcat_path, encoding="utf-8", errors="replace") as fh:
-        lc = fh.read()
+    lc = ""
+    try:
+        sh("adb logcat -d -v threadtime > '%s'" % logcat_path, timeout=20)
+        if os.path.exists(logcat_path):
+            with open(logcat_path, encoding="utf-8", errors="replace") as fh:
+                lc = fh.read()
+    except Exception as exc:
+        log("logcat capture skipped:", repr(exc))
     health = scan_logcat_errors(lc, PKG)
     RESULTS.update(health)
     if (health["fatal"] or health["anr"] or health["art_errors"]) and code == 0:
@@ -545,6 +551,177 @@ def read_first_edit_text(ns, target_res=None):
     return edits[0]["text"] if edits else ""
 
 
+STRIP_EXCLUDED_RE = re.compile(
+    r"^(open|close)\s+features\s+menu$|^voice\s+(typing|input|toolbar)$|"
+    r"dictat|use\s+voice|back\s+to\s+keyboard|close\s+menu|hide\s+keyboard|"
+    r"^(back|done|edit|dismiss|close|search)$",
+    re.I,
+)
+PANEL_EXCLUDED_RE = re.compile(r"^(back|close|done|edit|dismiss)$", re.I)
+
+
+def _prefer_tile_node(candidate, existing):
+    if existing is None:
+        return True
+    cand_rank = (candidate["clickable"], bool(candidate["desc"]), candidate["w"] * candidate["h"])
+    prev_rank = (existing["clickable"], bool(existing["desc"]), existing["w"] * existing["h"])
+    return cand_rank > prev_rank
+
+
+def find_toolbar_strip_icons(ns, more_btn, screen_w, pkg=PKG):
+    """Return deduplicated draggable access-point icons currently sitting on Gboard's top strip."""
+    if not more_btn:
+        return []
+    strip_cy = more_btn["cy"]
+    y_tol = max(45, more_btn["h"] // 2 + 12)
+    min_x = more_btn["b"][2] - 8
+    max_x = max(min_x + 80, screen_w - 110)
+    max_icon_w = max(280, int(screen_w * 0.42))
+    by_label = {}
+    for n in ns:
+        if n["pkg"] != pkg:
+            continue
+        if n["w"] < 36 or n["h"] < 36 or n["w"] > max_icon_w:
+            continue
+        if abs(n["cy"] - strip_cy) > y_tol:
+            continue
+        if n["b"][0] < min_x or n["b"][2] > max_x:
+            continue
+        label = (n["desc"] or n["text"] or "").strip()
+        if not label or STRIP_EXCLUDED_RE.search(label):
+            continue
+        key = label.lower()
+        if _prefer_tile_node(n, by_label.get(key)):
+            item = dict(n)
+            item["label"] = label
+            by_label[key] = item
+    return sorted(by_label.values(), key=lambda item: item["cx"])
+
+
+def find_menu_panel_icons(ns, more_btn, screen_w=1080, pkg=PKG):
+    """Return deduplicated access-point tiles visible inside Gboard's 4-square menu panel."""
+    if not more_btn:
+        return []
+    panel_top = more_btn["b"][3] + 8
+    max_tile_w = max(380, int(screen_w * 0.48))
+    by_label = {}
+    for n in ns:
+        if n["pkg"] != pkg:
+            continue
+        if n["w"] < 36 or n["h"] < 36 or n["w"] > max_tile_w:
+            continue
+        if n["b"][1] < panel_top:
+            continue
+        label = (n["desc"] or n["text"] or "").strip()
+        if not label or PANEL_EXCLUDED_RE.search(label):
+            continue
+        key = label.lower()
+        if _prefer_tile_node(n, by_label.get(key)):
+            item = dict(n)
+            item["label"] = label
+            by_label[key] = item
+    return sorted(by_label.values(), key=lambda item: (item["cy"], item["cx"]))
+
+
+def verify_toolbar_strip_drag_remove(ns, more_btn):
+    """Verify dragging an icon OFF Gboard's top toolbar strip into the 4-square menu AND back onto the strip."""
+    sw, sh = get_screen_size()
+    strip_anchor = find_node(ns, r"^(open|close)\s+features\s+menu$", pkg=PKG) or more_btn
+    strip_before = find_toolbar_strip_icons(ns, strip_anchor, sw)
+    panel_before = find_menu_panel_icons(ns, strip_anchor, screen_w=sw)
+    RESULTS["toolbar_strip_icons_before"] = [i["label"] for i in strip_before]
+    log("toolbar_strip_icons_before:", RESULTS["toolbar_strip_icons_before"])
+    if not strip_before:
+        fail(1, "No draggable icons found on Gboard top toolbar strip to test drag-to-remove")
+    if not panel_before:
+        fail(1, "No tiles found inside Gboard 4-square features menu panel")
+
+    target = strip_before[0]
+    target_label = target["label"]
+    RESULTS["toolbar_strip_drag_target"] = target_label
+    panel_min_y = min(i["b"][1] for i in panel_before)
+    panel_max_y = max(i["b"][3] for i in panel_before)
+    drop_x = sw // 2
+    drop_y = max(strip_anchor["b"][3] + 180, min(sh - 120, (panel_min_y + panel_max_y) // 2))
+
+    log("Dragging strip icon %r from (%d,%d) down to panel (%d,%d)" % (
+        target_label, target["cx"], target["cy"], drop_x, drop_y
+    ))
+    radial_wheel_gesture(
+        target["cx"],
+        target["cy"],
+        drop_x,
+        drop_y,
+        hold_secs=0.75,
+        capture_name="strip-drag-removing",
+        steps=10,
+    )
+    time.sleep(1.0)
+    ns_after = parse_nodes(snap("strip-after-drag-remove"))
+    strip_after = find_toolbar_strip_icons(ns_after, strip_anchor, sw)
+    panel_after = find_menu_panel_icons(ns_after, strip_anchor, screen_w=sw)
+    strip_after_labels = [i["label"] for i in strip_after]
+    RESULTS["toolbar_strip_icons_after_remove"] = strip_after_labels
+    log("toolbar_strip_icons_after_remove:", strip_after_labels)
+    removed_from_strip = target_label.lower() not in {lbl.lower() for lbl in strip_after_labels}
+    RESULTS["toolbar_strip_icon_removed"] = removed_from_strip
+    if not removed_from_strip:
+        fail(
+            1,
+            "Dragging %r off Gboard's top toolbar strip into the 4-square menu failed — icon stayed on top strip (%r)"
+            % (target_label, strip_after_labels),
+        )
+
+    scrolled_panel = False
+    moved_tile = next((i for i in panel_after if i["label"].lower() == target_label.lower()), None)
+    if not moved_tile:
+        # Scroll panel gently in case the dropped tile landed below the fold
+        scrolled_panel = True
+        adb("shell input swipe %d %d %d %d 300" % (sw // 2, int(sh * 0.85), sw // 2, int(sh * 0.62)))
+        time.sleep(0.9)
+        ns_after = parse_nodes(snap("strip-after-drag-remove-scrolled"))
+        panel_after = find_menu_panel_icons(ns_after, strip_anchor, screen_w=sw)
+        moved_tile = next((i for i in panel_after if i["label"].lower() == target_label.lower()), None)
+    if not moved_tile:
+        fail(1, "Removed strip icon %r not found inside 4-square menu panel" % target_label)
+
+    # Press in the upper icon-holder zone of the panel tile so AccessPointDragPopupView's icon
+    # anchor tracks the finger cleanly into AccessPointsBar without vertical overshoot above bar.top.
+    readd_start_y = moved_tile["b"][1] + max(24, moved_tile["h"] // 3)
+    readd_target_y = strip_anchor["cy"] + 6
+    log("Dragging %r back from panel (%d,%d) onto top strip (%d,%d)" % (
+        target_label, moved_tile["cx"], readd_start_y, target["cx"], readd_target_y
+    ))
+    radial_wheel_gesture(
+        moved_tile["cx"],
+        readd_start_y,
+        target["cx"],
+        readd_target_y,
+        hold_secs=0.75,
+        capture_name="strip-drag-readding",
+        steps=10,
+    )
+    time.sleep(1.0)
+    ns_readded = parse_nodes(snap("strip-after-drag-readd"))
+    strip_readded = find_toolbar_strip_icons(ns_readded, strip_anchor, sw)
+    strip_readded_labels = [i["label"] for i in strip_readded]
+    RESULTS["toolbar_strip_icons_after_readd"] = strip_readded_labels
+    readded = target_label.lower() in {lbl.lower() for lbl in strip_readded_labels}
+    RESULTS["toolbar_strip_icon_readded"] = readded
+    if not readded:
+        fail(
+            1,
+            "Dragging %r back from 4-square menu onto Gboard's top toolbar strip failed (%r)"
+            % (target_label, strip_readded_labels),
+        )
+    if scrolled_panel:
+        # Scroll panel back to top so subsequent searches for Voice Toolbar start from row 1
+        adb("shell input swipe %d %d %d %d 300" % (sw // 2, int(sh * 0.62), sw // 2, int(sh * 0.88)))
+        time.sleep(0.8)
+        ns_readded = parse_nodes(snap("strip-after-drag-readd-scroll-top"))
+    return ns_readded
+
+
 def open_floating_voice_toolbar(field):
     tap(field["cx"], field["cy"], wait=1.2)
     ns = parse_nodes(snap("baseline-qwerty"))
@@ -553,20 +730,26 @@ def open_floating_voice_toolbar(field):
     if baseline_keys < 10:
         fail(2, "Baseline stock QWERTY keyboard did not appear (keys=%d)" % baseline_keys)
 
-    vt = find_node(ns, r"^Voice Toolbar$", pkg=PKG)
-    if not vt:
-        more = find_node(ns, r"open features menu", pkg=PKG)
-        if not more:
-            fail(2, "Could not find 'open features menu' button on Gboard toolbar")
+    more = find_node(ns, r"open features menu", pkg=PKG)
+    if more:
         tap(more["cx"], more["cy"], wait=1.2)
         ns = parse_nodes(snap("features-menu"))
+        ns = verify_toolbar_strip_drag_remove(ns, more)
+    else:
+        fail(2, "Could not find 'open features menu' button on Gboard toolbar")
+
+    vt = find_node(ns, r"^Voice Toolbar$", pkg=PKG)
+    if not vt:
+        # Scroll the features grid down, then back up if needed, in case Voice Toolbar sits off-fold
+        w, h = get_screen_size()
+        adb("shell input swipe %d %d %d %d 300" % (w // 2, int(h * 0.85), w // 2, int(h * 0.62)))
+        time.sleep(1.0)
+        ns = parse_nodes(snap("features-menu-scrolled"))
         vt = find_node(ns, r"^Voice Toolbar$", pkg=PKG)
         if not vt:
-            # Scroll the features grid once in case Voice Toolbar sits on row 2+
-            w, h = get_screen_size()
-            adb("shell input swipe %d %d %d %d 300" % (w // 2, int(h * 0.85), w // 2, int(h * 0.62)))
+            adb("shell input swipe %d %d %d %d 300" % (w // 2, int(h * 0.62), w // 2, int(h * 0.88)))
             time.sleep(1.0)
-            ns = parse_nodes(snap("features-menu-scrolled"))
+            ns = parse_nodes(snap("features-menu-scrolled-up"))
             vt = find_node(ns, r"^Voice Toolbar$", pkg=PKG)
     if not vt:
         fail(1, "'Voice Toolbar' access point not found in Gboard quick menu")
@@ -701,18 +884,18 @@ def main():
     if not toolbar:
         fail(1, "Floating toolbar did not return after closing Gboard Languages screen")
 
-    # 6c. Toolbar Settings gear button opens Rambler Enhancements (Voice Orb section) directly!
+    # 6c. v40.10.0: Toolbar Settings gear button defaults to normal Gboard Settings home!
     gx, gy = toolbar_button_center(toolbar["b"], True, "settings")
     tap(gx, gy, wait=1.8)
     ns_tb_set = dismiss_system_dialogs(parse_nodes(snap("toolbar-settings-opened")), prefix="tb-set-anr")
     tb_set_ok = bool(find_node(
         ns_tb_set,
-        r"Live border preview|Orb & toolbar border animation|Orb quick chips|Idle Orb dim level",
+        r"Preferences|Theme|Text correction|Glide typing|Voice typing|Patches",
         pkg=PKG,
-    ))
+    )) and not bool(find_node(ns_tb_set, r"Live border preview", pkg=PKG))
     RESULTS["toolbar_settings_button_opened"] = tb_set_ok
     if not tb_set_ok:
-        fail(1, "Tapping Toolbar Settings gear did not open Voice Orb settings")
+        fail(1, "Tapping Toolbar Settings gear did not open normal Gboard Settings home")
     toolbar = None
     for back_try in range(3):
         adb("shell input keyevent 4")
@@ -729,7 +912,7 @@ def main():
             if toolbar:
                 break
     if not toolbar:
-        fail(1, "Floating toolbar did not return after closing Voice Orb settings")
+        fail(1, "Floating toolbar did not return after closing Gboard Settings")
 
     # 7. Shrink to Circular Orb Mode 3.0 + verify default Auto-hide blooms Split Wings ([ ⌫ ] ( 🎙️ ) [ ➤ ])
     toolbar = find_node(ns, TOOLBAR_DESC_RE, fields=("desc",), pkg=PKG)
@@ -1040,8 +1223,197 @@ def main():
         fail(1, "Floating Voice overlay remained visible after restoring Full Keyboard")
     RESULTS["radial_wheel_restore_full_keyboard"] = True
 
+    # 12. v40.11.0: Snippets & Scripts — Top-Row Swipe (#138) + Choice Pop-up APIs (#139) live E2E!
+    verify_v4011_top_row_swipe_and_choice_apis(field_res)
+
     log("RESULT PASS")
     finish(0)
+
+
+def verify_v4011_top_row_swipe_and_choice_apis(field_res):
+    """Live Android 15 verification of restored Top-Row Swipe (#138) and Choice APIs (#139)."""
+    w, h = get_screen_size()
+    # Open Gboard Settings -> Patches -> Keyboard -> Typing Tools & Gestures -> Snippets & Scripts
+    adb(
+        "shell am start -W --activity-clear-task -n "
+        "%s/com.google.android.libraries.inputmethod.launcher.LauncherActivity" % PKG
+    )
+    time.sleep(2.4)
+    ns = dismiss_system_dialogs(parse_nodes(snap("v4011-gboard-home")), prefix="v4011-home-anr")
+
+    def tap_row_with_scroll(pattern, label, max_scrolls=6):
+        cur_ns = dismiss_system_dialogs(parse_nodes(snap("v4011-find-%s-0" % label)), prefix="v4011-anr")
+        for s_idx in range(max_scrolls + 1):
+            node = find_node(cur_ns, pattern, pkg=PKG)
+            if node:
+                tap(node["cx"], node["cy"], wait=1.5)
+                return True
+            if s_idx < max_scrolls:
+                adb("shell input swipe %d %d %d %d 450" % (w // 2, int(h * 0.74), w // 2, int(h * 0.34)))
+                time.sleep(0.8)
+                cur_ns = dismiss_system_dialogs(
+                    parse_nodes(snap("v4011-find-%s-%d" % (label, s_idx + 1))),
+                    prefix="v4011-anr",
+                )
+        return False
+
+    if not tap_row_with_scroll(r"^Patches$", "patches"):
+        fail(1, "v40.11.0 E2E: Could not open Patches row from Gboard Settings")
+    if not tap_row_with_scroll(r"Typing Tools", "typing-tools"):
+        # Older group layout nests Typing Tools under Keyboard
+        if not tap_row_with_scroll(r"^Keyboard$", "keyboard") or not tap_row_with_scroll(
+            r"Typing Tools", "typing-tools-nested"
+        ):
+            fail(1, "v40.11.0 E2E: Could not navigate to Typing Tools & Gestures")
+    if not tap_row_with_scroll(r"Snippets\s*&\s*Scripts", "snippets-scripts"):
+        fail(1, "v40.11.0 E2E: Could not open Snippets & Scripts settings screen")
+
+    # Verify Top-row horizontal swipe toggle is visible (match summary to skip non-clickable section header!)
+    swipe_node = None
+    ns_ss = dismiss_system_dialogs(parse_nodes(snap("v4011-snippets-top")), prefix="v4011-ss-anr")
+    for s_idx in range(5):
+        swipe_node = find_node(ns_ss, r"Swipe horizontally across the top row", pkg=PKG)
+        if swipe_node:
+            break
+        adb("shell input swipe %d %d %d %d 450" % (w // 2, int(h * 0.74), w // 2, int(h * 0.36)))
+        time.sleep(0.8)
+        ns_ss = dismiss_system_dialogs(
+            parse_nodes(snap("v4011-snippets-scroll-%d" % s_idx)), prefix="v4011-ss-anr"
+        )
+    RESULTS["top_row_swipe_toggle_visible"] = bool(swipe_node)
+    if not swipe_node:
+        fail(1, "v40.11.0 E2E: 'Top-row horizontal swipe' toggle not found in Snippets & Scripts")
+    tap(swipe_node["cx"], swipe_node["cy"], wait=1.0)
+    ns_ss_on = dismiss_system_dialogs(parse_nodes(snap("v4011-snippets-swipe-on")), prefix="v4011-on-anr")
+    swipe_group_node = find_node(ns_ss_on, r"Top-row swipe group", pkg=PKG)
+    if not swipe_group_node:
+        adb("shell input swipe %d %d %d %d 400" % (w // 2, int(h * 0.72), w // 2, int(h * 0.45)))
+        time.sleep(0.7)
+        ns_ss_on = dismiss_system_dialogs(parse_nodes(snap("v4011-snippets-swipe-on-scroll")), prefix="v4011-on-anr")
+        swipe_group_node = find_node(ns_ss_on, r"Top-row swipe group", pkg=PKG)
+    swipe_group_enabled = bool(swipe_group_node and swipe_group_node.get("enabled", True))
+    RESULTS["top_row_swipe_group_selector_visible"] = swipe_group_enabled
+    if not swipe_group_enabled:
+        fail(1, "v40.12.0 E2E: 'Top-row swipe group' selector missing or still disabled after toggling swipe ON")
+    tap(swipe_group_node["cx"], swipe_group_node["cy"], wait=1.0)
+    ns_group_sheet = dismiss_system_dialogs(parse_nodes(snap("v4012-swipe-group-sheet")), prefix="v4012-sheet-anr")
+    default_opt = find_node(ns_group_sheet, r"Default\s*\(", pkg=PKG)
+    all_opt = find_node(ns_group_sheet, r"All groups \(first 10\)", pkg=PKG)
+    RESULTS["top_row_swipe_group_sheet_verified"] = bool(default_opt and all_opt)
+    if not (default_opt and all_opt):
+        fail(1, "v40.12.0 E2E: 'Top-row swipe group' selector sheet missing Default/All groups options")
+    tap(default_opt["cx"], default_opt["cy"], wait=0.9)
+    ns_ss_on = dismiss_system_dialogs(parse_nodes(snap("v4012-swipe-group-selected")), prefix="v4012-sel-anr")
+    qwerty_node = find_node(ns_ss_on, r"English QWERTY", pkg=PKG)
+    if not qwerty_node:
+        adb("shell input swipe %d %d %d %d 400" % (w // 2, int(h * 0.72), w // 2, int(h * 0.45)))
+        time.sleep(0.7)
+        ns_ss_on = dismiss_system_dialogs(parse_nodes(snap("v4012-swipe-qwerty-scroll")), prefix="v4012-qwerty-anr")
+        qwerty_node = find_node(ns_ss_on, r"English QWERTY", pkg=PKG)
+    qwerty_enabled = bool(qwerty_node and qwerty_node.get("enabled", True))
+    RESULTS["top_row_swipe_layout_toggles_visible"] = qwerty_enabled
+    if not qwerty_enabled:
+        fail(1, "v40.11.0 E2E: 'English QWERTY' layout toggle missing or still disabled after toggling swipe ON")
+
+    # Verify #139 Choice Pop-up APIs in Host API Reference & Examples
+    if not tap_row_with_scroll(r"Host API|JavaScript API", "host-apis"):
+        fail(1, "v40.11.0 E2E: Could not open JavaScript Host API Reference screen")
+    ns_api = dismiss_system_dialogs(parse_nodes(snap("v4011-host-apis")), prefix="v4011-api-anr")
+    found_single = bool(find_node(ns_api, r"showSingleChoice", pkg=PKG))
+    found_multi = bool(find_node(ns_api, r"showMultiChoice", pkg=PKG))
+    for s_idx in range(6):
+        if found_single and found_multi:
+            break
+        adb("shell input swipe %d %d %d %d 420" % (w // 2, int(h * 0.76), w // 2, int(h * 0.28)))
+        time.sleep(0.75)
+        ns_api = dismiss_system_dialogs(
+            parse_nodes(snap("v4011-host-apis-scroll-%d" % s_idx)), prefix="v4011-api-anr"
+        )
+        found_single = found_single or bool(find_node(ns_api, r"showSingleChoice", pkg=PKG))
+        found_multi = found_multi or bool(find_node(ns_api, r"showMultiChoice", pkg=PKG))
+    RESULTS["choice_popup_apis_in_docs"] = bool(found_single and found_multi)
+    if not (found_single and found_multi):
+        fail(1, "v40.11.0 E2E: showSingleChoice/showMultiChoice missing from Host API Reference")
+    adb("shell input keyevent 4")
+    time.sleep(1.0)
+
+    if not tap_row_with_scroll(r"JavaScript Examples|Examples", "examples"):
+        fail(1, "v40.11.0 E2E: Could not open JavaScript Examples screen")
+    ns_ex = dismiss_system_dialogs(parse_nodes(snap("v4011-examples")), prefix="v4011-ex-anr")
+    found_prompt_ex = bool(find_node(ns_ex, r"Interactive Study / AI Prompt", pkg=PKG))
+    for s_idx in range(8):
+        if found_prompt_ex:
+            break
+        adb("shell input swipe %d %d %d %d 420" % (w // 2, int(h * 0.76), w // 2, int(h * 0.28)))
+        time.sleep(0.75)
+        ns_ex = dismiss_system_dialogs(
+            parse_nodes(snap("v4011-examples-scroll-%d" % s_idx)), prefix="v4011-ex-anr"
+        )
+        found_prompt_ex = found_prompt_ex or bool(
+            find_node(ns_ex, r"Interactive Study / AI Prompt", pkg=PKG)
+        )
+    RESULTS["choice_popup_example_visible"] = found_prompt_ex
+    if not found_prompt_ex:
+        fail(1, "v40.11.0 E2E: 'Interactive Study / AI Prompt' starter example missing")
+
+    # Return to Contacts text field and test LIVE Top-Row Horizontal Swipe (Q..P <-> 😀..😊)!
+    field_live = open_text_field()
+    if not field_live:
+        fail(1, "v40.11.0 E2E: Could not reopen text field for live Top-Row Swipe test")
+    live_field_res = field_live.get("res") or field_res
+    ns_kb = parse_nodes(snap("v4011-kb-before-top-swipe"))
+    q_key = find_node(ns_kb, r"^q$", fields=("desc", "text"), pkg=PKG)
+    t_key = find_node(ns_kb, r"^t$", fields=("desc", "text"), pkg=PKG)
+    for lang_try in range(4):
+        if q_key and t_key:
+            break
+        globe = find_node(
+            ns_kb,
+            r"switch\s+to\s+next\s+language|next\s+language|language|globe",
+            fields=("desc", "text"),
+            pkg=PKG,
+        )
+        if not globe:
+            break
+        tap(globe["cx"], globe["cy"], wait=0.9)
+        ns_kb = parse_nodes(snap("v4011-kb-lang-cycle-%d" % lang_try))
+        q_key = find_node(ns_kb, r"^q$", fields=("desc", "text"), pkg=PKG)
+        t_key = find_node(ns_kb, r"^t$", fields=("desc", "text"), pkg=PKG)
+    if not q_key or not t_key:
+        fail(1, "v40.11.0 E2E: Stock QWERTY top-row keys 'q'/'t' not found before swipe")
+    # Horizontal swipe along top row from 'q' to 't' -> flips top row to custom emojis!
+    adb(
+        "shell input swipe %d %d %d %d 220"
+        % (q_key["cx"], q_key["cy"], t_key["cx"], q_key["cy"])
+    )
+    time.sleep(0.85)
+    ns_custom = parse_nodes(snap("v4011-kb-after-top-swipe-custom"))
+    emoji_key = find_node(ns_custom, r"😀|😁|😂", fields=("text", "desc"), pkg=PKG)
+    RESULTS["top_row_swipe_flipped_to_custom"] = bool(emoji_key)
+    if not emoji_key:
+        fail(1, "v40.11.0 E2E: Swiping top row (q->t) did not flip top row to custom emojis")
+    # Tap the custom emoji key -> commits emoji into text box!
+    tap(emoji_key["cx"], emoji_key["cy"], wait=0.75)
+    ns_after_emoji = parse_nodes(snap("v4011-kb-after-emoji-tap"))
+    txt_after_emoji = read_first_edit_text(ns_after_emoji, live_field_res)
+    RESULTS["top_row_swipe_emoji_committed"] = any(e in txt_after_emoji for e in ("😀", "😁", "😂"))
+    if not RESULTS["top_row_swipe_emoji_committed"]:
+        fail(
+            1,
+            "v40.11.0 E2E: Tapping custom top-row emoji did not commit emoji (text=%r)"
+            % txt_after_emoji,
+        )
+    # Swipe top row back (t -> q) -> restores stock QWERTY top row!
+    adb(
+        "shell input swipe %d %d %d %d 220"
+        % (t_key["cx"], q_key["cy"], q_key["cx"], q_key["cy"])
+    )
+    time.sleep(0.85)
+    ns_stock_again = parse_nodes(snap("v4011-kb-after-top-swipe-back"))
+    q_restored = find_node(ns_stock_again, r"^q$", fields=("desc", "text"), pkg=PKG)
+    RESULTS["top_row_swipe_flipped_back_to_stock"] = bool(q_restored)
+    if not q_restored:
+        fail(1, "v40.11.0 E2E: Swiping top row back did not restore stock QWERTY keys")
 
 
 if __name__ == "__main__":

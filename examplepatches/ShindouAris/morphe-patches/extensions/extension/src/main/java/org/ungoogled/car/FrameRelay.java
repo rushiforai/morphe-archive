@@ -3,7 +3,9 @@ package org.ungoogled.car;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.ColorSpace;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.hardware.HardwareBuffer;
@@ -34,6 +36,7 @@ import android.view.Surface;
  */
 final class FrameRelay {
     private static final String TAG = "UA-CAR";
+    private static final Paint OLED_PAINT = oledPaint();
     /** Held at once: one on screen, one waiting, one coming in, and room for acquireLatestImage. */
     private static final int MAX_IMAGES = 5;
 
@@ -47,6 +50,7 @@ final class FrameRelay {
     private int width, height;
     private volatile Surface output;
     private volatile Rect destination;
+    private volatile boolean oledMode;
     private Image pending;   // newest frame not drawn yet (lock)
     private boolean drawPosted;
 
@@ -60,6 +64,25 @@ final class FrameRelay {
         outThread.start();
         in = new Handler(inThread.getLooper());
         out = new Handler(outThread.getLooper());
+    }
+
+    private static Paint oledPaint() {
+        // Bring dark greys in Maps' night palette to black and keep the white point.
+        float blackPoint = 52f;
+        float scale = 255f / (255f - blackPoint);
+        float offset = -blackPoint * scale;
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        paint.setColorFilter(new ColorMatrixColorFilter(new float[]{
+                scale, 0, 0, 0, offset,
+                0, scale, 0, 0, offset,
+                0, 0, scale, 0, offset,
+                0, 0, 0, 1, 0,
+        }));
+        return paint;
+    }
+
+    void oledMode(boolean enabled) {
+        oledMode = enabled;
     }
 
     /** The Surface Maps' virtual display draws into, of the given size. */
@@ -206,7 +229,7 @@ final class FrameRelay {
                 if (bitmap != null) {
                     Rect area = destination;
                     if (area == null) area = new Rect(0, 0, canvas.getWidth(), canvas.getHeight());
-                    canvas.drawBitmap(bitmap, null, area, null);
+                    canvas.drawBitmap(bitmap, null, area, oledMode ? OLED_PAINT : null);
                     Overlay over = overlay;
                     if (over != null) {
                         try {

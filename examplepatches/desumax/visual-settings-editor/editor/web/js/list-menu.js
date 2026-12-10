@@ -14,6 +14,7 @@ import { sectionKeys } from "./stories/members.js";
 import { pickDirty, paintPicker, screenMark } from "./list.js";
 import { hugComponents } from "./list-words.js";
 import { gRect, glideNow, settledPaint, glideStop, settled, settledBg, settledRim, glideRun } from "./list-glide.js";
+import { forgetResults } from "./list-search.js";
 import { cardTap, setCardTap, popFrom } from "./list-popups.js";
 import { placeSeg3, flushWarning } from "./list-changes.js";
 import { fitRing, watchRing, wakeRings } from "./interactions.js";
@@ -157,6 +158,7 @@ let pickFrom = null; // the button the screen menu grew out of (the pill, or App
 // it popped in a second time, from whatever button the swipe started on)
 function setPicker(open, src) {
   if (open && !pickerOpen) flushWarning(); // the menu covers the card: its question now (holdWarning)
+  if (open) forgetResults(); // Back no longer returns to the search results (list-search.js)
   const was = pickerOpen; setPickerOpen(open);
   if (open && pickDirty) paintPicker(); // a change made in a screen, not drawn yet
   if (open && !was) { const t = cardTap && performance.now() - cardTap.t < 1500 && cardTap.el; pickFrom = src !== undefined ? src : t && t.matches("button") && !t.closest("#picker") ? t : $("secPill"); setCardTap(null); }
@@ -303,6 +305,7 @@ function renderStage() {
   const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
+  const swapFrom = same ? slotParts(st) : null;
   const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
   paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
   const root = st.firstElementChild; if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
@@ -310,12 +313,40 @@ function renderStage() {
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
   st.querySelectorAll('[style*="overflow-x:auto"]').forEach((e, i) => { e.dataset.hs = ""; if (hscroll[i]) e.scrollLeft = hscroll[i]; });
   hugComponents(st);
+  if (swapFrom) slotSwap(st, swapFrom);
   st.querySelectorAll(".c").forEach(fitRing);
   const sel = st.querySelector(".c.sel"); if (sel) watchRing(sel); wakeRings();
   // a part the selected setting just added but that is no part of its own (the action buttons of Feed card
   // layout's longest option) is scrolled into the preview, or the change happens below its edge unseen
   const fo = selected && st.querySelector(`[data-focus="${selected}"]`);
   if (fo) { const sc = fo.closest(".inner-scroll"); if (sc) { const r = fo.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (r.top < b.top + 4 || r.bottom > b.bottom - 4) sc.scrollTo({ top: sc.scrollTop + (r.top + r.height / 2) - (b.top + b.height / 2), behavior: "smooth" }); } }
+}
+// A part that takes another part's place (Swap Create button with Notifications button: the navigation bar's middle
+// button and the top bar's button trade Create and Notifications) turns into it where it stands: the old icon fades and
+// shrinks away as the new one grows in, on the same spot. It changed in one frame, and the ring jumped with it.
+// The parts are known by sharing a setting in data-also (C's also) on the same spot, under another data-k.
+const SLOT_MS = 240;
+function slotParts(st) {
+  const s = st.getBoundingClientRect(), out = [];
+  st.querySelectorAll(".c[data-also]").forEach(e => { const r = e.getBoundingClientRect(); if (r.width < 2 || e.classList.contains("leaving")) return;
+    out.push({ k: e.dataset.k, also: e.dataset.also.split(" "), x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, html: e.outerHTML }); });
+  return out;
+}
+function slotSwap(st, before) {
+  const s = st.getBoundingClientRect();
+  st.querySelectorAll(".c[data-also]").forEach(e => {
+    const r = e.getBoundingClientRect(); if (r.width < 2) return;
+    const x = r.left - s.left, y = r.top - s.top, also = e.dataset.also.split(" ");
+    const old = before.find(o => o.k !== e.dataset.k && o.also.some(a => also.includes(a)) && Math.abs(o.x + o.w / 2 - (x + r.width / 2)) < 12 && Math.abs(o.y + o.h / 2 - (y + r.height / 2)) < 12);
+    if (!old || st.querySelector(`.c[data-k="${old.k}"]`)?.getClientRects().length) return; // (only a part that is gone was replaced)
+    const t = document.createElement("div"); t.innerHTML = old.html; const ghost = t.firstElementChild;
+    ghost.classList.remove("sel", "selx", "flash", "fit", "c"); ghost.removeAttribute("data-k"); ghost.removeAttribute("data-also"); ghost.setAttribute("aria-hidden", "true");
+    Object.assign(ghost.style, { position: "absolute", left: old.x + "px", top: old.y + "px", width: old.w + "px", height: old.h + "px", margin: "0", pointerEvents: "none", zIndex: 4, flex: "none" });
+    st.appendChild(ghost);
+    const ease = "cubic-bezier(.4,0,.2,1)";
+    ghost.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: ".6" }], { duration: SLOT_MS * .7, easing: ease, fill: "forwards" }).onfinish = () => ghost.remove();
+    e.animate([{ opacity: 0, scale: ".6" }, { opacity: 0, scale: ".6", offset: .3 }, { opacity: 1, scale: "1" }], { duration: SLOT_MS, easing: ease });
+  });
 }
 // Opening a sheet: the menu row is tapped, the menu slides down and the sheet slides up, as in the
 // app. Going back to the menu plays it the other way. The old sheet is a copy without settings on it.
@@ -368,8 +399,9 @@ expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () =
   fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
   stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
   stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
-  renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
-  FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed },
+  renderStage: () => renderStage, SLOT_MS: () => SLOT_MS, slotParts: () => slotParts, slotSwap: () => slotSwap,
+  FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL,
+  fillFingers: () => fillFingers, markFixed: () => markFixed },
   { renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
   morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
   computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v),
@@ -379,4 +411,5 @@ expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () =
   fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
   stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
   stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v),
-  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v) });
+  slotParts: v => (slotParts = v), slotSwap: v => (slotSwap = v), flyTransition: v => (flyTransition = v),
+  markFixed: v => (markFixed = v) });

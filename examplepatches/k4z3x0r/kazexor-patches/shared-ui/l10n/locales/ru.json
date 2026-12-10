@@ -190,5 +190,17 @@
   "support_safe_recovery": "Безопасный режим восстановления",
   "support_safe_recovery_desc": "Приостановить доп. патчи и вернуть безопасные настройки",
   "support_troubleshooting": "Устранение неполадок",
-  "support_troubleshooting_desc": "Проверка запуска, клона, тем и работы без root"
+  "support_troubleshooting_desc": "Проверка запуска, клона, тем и работы без root",
+  "banner_style_title": "Презентация баннера патча",
+  "banner_style_glass": "Аврора Стекло",
+  "banner_style_compact": "Компактная таблетка",
+  "banner_style_minimal": "Минимальная линия",
+  "banner_glow_title": "Патч-баннер Aurora Glow",
+  "banner_glow_desc": "Мягкое анимированное окружающее свечение за баннером героя настроек патча",
+  "lang_quick_switch": "Основные языки (1 нажатие)",
+  "lang_browse_all": "Просмотреть все языки",
+  "lang_browse_all_desc": "Различные языки %1$d • Региональные варианты %2$d • 100% автономный режим.",
+  "lang_collapse_all": "Скрыть полный список языков",
+  "lang_recommended": "Рекомендуется",
+  "lang_offline_badge": "100% офлайн"
 }

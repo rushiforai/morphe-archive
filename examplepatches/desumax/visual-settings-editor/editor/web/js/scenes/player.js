@@ -2,8 +2,9 @@
 // The player screens: player controls, end screen, seekbar and gestures, watch page, fullscreen.
 import "./shared.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, mode, selected, slid, V, shown, C, pb } from "../core.js";
-import { SCENES, sharedTime, sharedSeek, videoFrame, playerAdd, PLAYER_SCRIM } from "./shared.js";
+import { I, esc, ART, VIDEOS, thumb, av, PLAYER_BUTTONS, mode, selected, slid, V, shown, C, pb } from "../core.js";
+import { SCENES, SCENE_SEL, SCENE_ABSENT, sharedTime, sharedSeek, videoFrame, playerAdd,
+  PLAYER_SCRIM } from "./shared.js";
 import { trayOpen } from "./sections.js";
 import { availOk } from "../stories/version.js";
 import { PARENT_OF } from "../stories/members.js";
@@ -19,24 +20,11 @@ SCENES.player = () => {
   const op = slid("morphe_player_overlay_opacity") / 100;
   // "Show resolution on Quality button": 1080 instead of the FHD label
   const qual = `<span class="badge-txt">${V("morphe_video_quality_dialog_button_resolution") ? "1080" : "FHD"}</span>`;
-  const list = [
-    ["copy_video_link_button", I("link")], ["playback_speed_dialog_button", I("speed")], ["video_quality_dialog_button", qual],
-    ["loop_video_button", I("loop")], ["mute_video_button", I("vol")], ["pip_button_overlay", I("pip")], ["reload_video_button", I("reload")],
-    ["save_to_watch_later_button", I("clock")], ["playlist_panel_button", I("plist")], ["play_all_button", I("queue")],
-    ["fullscreen_video_scale_button", I("crop")], ["video_delay_button_overlay", `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`], ["external_downloader_overlay_button", I("dl")],
-    // Morphe 2.5's two: Replay slower (ReplayVideoButton) and Ghost mode's button (GhostPlayButton, only while Ghost mode is
-    // on), both PlayerOverlayButton.addButton, in the bottom row left of Fullscreen like the others (turned on,
-    // Show Replay slower button showed its button nowhere in the preview, only in its story)
-    ["replay_video_button", I("restart")], ["ghost_play_player_button", I("ghost")],
-  ];
-  // (the Video delay button shows the delay itself as its text, VideoDelayDialogButton: String.valueOf(VIDEO_DELAY);
-  // engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
-  const ALSO = { video_delay_button_overlay: "video_delay" };
-  const btn = ([k, ic], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(ALSO[k] ? { also: ALSO[k] } : {}) });
-  // Where Morphe adds each button: these with addTopControl, in the top row beside the video title (youtube_controls_layout,
-  // left of the top buttons; still so on 21.47), the rest with addPlayerBottomButton in the bottom row, left of Fullscreen
-  // (engine+ round 1: found by reading Morphe's code)
-  const TOP = new Set(["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]);
+  // Morphe's overlay buttons (core.js PLAYER_BUTTONS), each with what it shows: its icon, or its text
+  const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>` };
+  const list = PLAYER_BUTTONS.map(b => [b.key, b.icon === null ? text[b.key] : I(b.icon), b]);
+  const btn = ([k, ic, b], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(b.also ? { also: b.also } : {}) });
+  const top = ([, , b]) => b.row === "top";
   // (Ghost mode's button is there only while Ghost mode is on: not offered in the tray without it)
   const can = k => k !== "ghost_play_player_button" || !!V("morphe_ghost_play_enabled"), has = k => can(k) && shown("morphe_" + k);
   const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
@@ -52,7 +40,7 @@ SCENES.player = () => {
     <div class="ctrls" style="position:absolute;inset:0;--pbg:rgba(0,0,0,${shade.toFixed(2)});pointer-events:none">
       <div style="position:absolute;left:6px;top:6px">${pb("hide_collapse_button", I("down"))}</div>
       <div style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
-        ${add.topButtons || ""}${on.filter(([k]) => TOP.has(k)).map(b => btn(b)).join("")}
+        ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}
         ${C("hide_autoplay_button", `<div class="pbtn nobg" style="width:48px"><div class="toggle-auto">${I("play")}</div></div>`)}
         ${pb("hide_captions_button", I("cc"))}${pb("hide_cast_button", I("cast"))}${pb("hide_settings_button", I("gear"))}
       </div>
@@ -61,7 +49,7 @@ SCENES.player = () => {
         <div class="pbtn bigbtn">${I("pause")}</div>
         ${pb("hide_player_previous_next_buttons", I("next"))}
       </div>
-      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(([k]) => !TOP.has(k)).map(b => btn(b)).join("")}${pb("hide_fullscreen_button", I("full"))}</div>
+      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(b => !top(b)).map(b => btn(b)).join("")}${pb("hide_fullscreen_button", I("full"))}</div>
       ${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}
       ${sharedSeek(`<div class="buf" style="width:40%"></div>${add.segs || ""}<div class="played" style="width:17%"></div><div class="knob" style="left:17%"></div>`, "left:12px;right:12px;bottom:10px")}
     </div>
@@ -69,8 +57,19 @@ SCENES.player = () => {
     ${tray}
   </div>`;
 };
-const CUSTOM_KEYS = new Set(["copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "fullscreen_video_scale_button", "video_delay_button_overlay", "external_downloader_overlay_button", "replay_video_button", "ghost_play_player_button"].map(k => "morphe_" + k));
+const CUSTOM_KEYS = new Set(PLAYER_BUTTONS.map(b => "morphe_" + b.key));
+// a selected button that is off, or a sub-option of one (Swap Save and Queue, Show resolution), is drawn in place
+// (the scene's selected and PARENT_OF[selected] above)
+{
+  const cust = x => !!x && [x, PARENT_OF[x]].some(y => y && CUSTOM_KEYS.has(y));
+  SCENE_SEL.player = (k, prev) => mode === "mod" && (cust(k) || cust(prev));
+}
 
+// the two cards of the end screen's corner: selecting one shows it (selected in the scene below)
+const ENDSCREEN_SEL = new Set(["morphe_hide_autoplay_preview", "morphe_hide_end_screen_suggested_video"]);
+SCENE_SEL.endscreen = (k, prev) => ENDSCREEN_SEL.has(k) || ENDSCREEN_SEL.has(prev);
+SCENE_ABSENT.endscreen = k => k === "morphe_hide_end_screen_suggested_video" ? "Appears only while YouTube's own Autoplay next video is off."
+  : k === "morphe_hide_autoplay_preview" ? "Appears only when autoplay is on." : "";
 SCENES.endscreen = () => {
   // YouTube's own Autoplay next video decides it (HideEndScreenSuggestedVideoPatch reads YouTube's autoplay check): on,
   // the Up next card; off, the suggested video (version.js YT_APP; Morphe's Autoplay control is another thing)
@@ -115,36 +114,6 @@ SCENES.seekbar = () => {
   </div>`;
 };
 
-SCENES.watch = () => {
-  const layout = V("morphe_video_action_bar_layout");
-  const minimal = layout === "MINIMAL";
-  const two = layout === "CLASSIC_TWO_ROWS";
-  const act = (k, icon, label) => C(k, `<div class="chip" ${minimal ? 'style="padding:0 9px"' : ""}>${I(icon)}${minimal ? "" : label}</div>`);
-  const likeChip = C("hide_like_dislike_button", `<div class="chip likechip" style="padding:0;gap:0"><span style="display:flex;gap:6px;align-items:center;padding:0 10px 0 12px;border-right:1px solid #444">${I("like")}${minimal ? "" : "48K"}</span><span style="padding:0 12px;display:flex">${I("dislike")}</span></div>`);
-  const actions = [likeChip, act("hide_share_button", "share", "Share"), act("hide_remix_button", "remix", "Remix"), act("hide_thanks_button", "dollar", "Thanks"),
-    act("hide_download_button", "dl", "Download"), act("hide_clip_button", "clip", "Clip"), act("hide_save_button", "save", "Save"), act("hide_ask_button", "spark", "Ask"),
-    act("hide_hype_button", "fire", "Hype"), act("hide_shop_button", "shop", "Shop"), act("hide_promote_button", "speed", "Promote"), act("hide_stop_ads_button", "close", "Stop ads"),
-    act("hide_report_button", "flag", "Report"), act("hide_more_button", "moreh", "")].join("");
-  const rowStyle = two ? "display:flex;flex-wrap:wrap;gap:8px" : "display:flex;gap:8px;overflow-x:auto;scrollbar-width:none";
-  return `<div style="background:#0f0f0f;height:330px;overflow-y:auto;scrollbar-width:thin" class="inner-scroll">
-    <div style="height:96px;position:relative">${videoFrame(0)}${sharedSeek(`<div class="played" style="width:30%"></div>`, "left:0;right:0;bottom:0", "border-radius:0")}</div>
-    <div style="padding:10px 12px 0">
-      <div style="font-size:17px;font-weight:500;line-height:1.3">${esc(VIDEOS[0].t)}</div>
-      <div class="t2" style="margin-top:4px">${VIDEOS[0].v} · ${VIDEOS[0].a} <b style="color:#fff">...more</b></div>
-    </div>
-    ${C("hide_channel_bar", `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px">${av(0, 32)}<div style="flex:1;min-width:0"><span class="t1">${VIDEOS[0].c}</span> <span class="t2">412K</span></div>
-      ${C("hide_join_membership_button", `<div class="chip" style="background:transparent;border:1px solid #555">Join</div>`)}
-      <div class="chip subbtn" style="background:#f1f1f1;color:#0f0f0f">Subscribe</div></div>`)}
-    ${C("hide_action_bar", `<div style="${rowStyle};padding:0 12px 10px">${actions}</div>`)}
-    ${C("hide_comments_section", `<div style="margin:0 12px 10px;background:#272727;border-radius:12px;padding:10px 12px">
-        <div class="t1">Comments <span class="t2">1.2K</span></div>
-        ${C("hide_comments_preview_comment", `<div style="display:flex;gap:8px;margin-top:8px;align-items:center">${av(4, 24)}<div class="t2" style="color:#ddd;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">The wood stove at 12:04 is pure cosiness</div></div>`)}
-      </div>`, { blk: 1 })}
-    ${C("hide_info_panels", `<div style="margin:0 12px 10px;border:1px solid #333;border-radius:12px;padding:10px 12px;display:flex;gap:10px">${I("info", "ico", 'style="fill:#aaa;flex:none"')}<div><div class="t1" style="font-size:13px">Norway · Context</div><div class="t2">Norway is a Nordic country in Northern Europe. Wikipedia</div></div></div>`, { blk: 1 })}
-    ${C("hide_player_related_videos", `<div style="padding:0 12px 12px;display:grid;gap:10px">${[2, 3].map(i => `<div style="display:flex;gap:10px">${thumb(i, "width:150px;flex:none")}<div style="min-width:0"><div class="t1" style="font-size:13px">${esc(VIDEOS[i].t)}</div><div class="t2">${VIDEOS[i].c} · ${VIDEOS[i].v}</div></div></div>`).join("")}</div>`, { blk: 1 })}
-  </div>`;
-};
-
 SCENES.fullscreen = () => {
   const scale = V("morphe_fullscreen_video_scale");
   // the video keeps its 16:9 frame (fit, black bars at the sides); stretch widens it to the screen and
@@ -172,4 +141,4 @@ SCENES.fullscreen = () => {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { CUSTOM_KEYS };
-expose({ CUSTOM_KEYS: () => CUSTOM_KEYS });
+expose({ CUSTOM_KEYS: () => CUSTOM_KEYS, ENDSCREEN_SEL: () => ENDSCREEN_SEL });

@@ -22,6 +22,15 @@ public abstract class d {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /**
+     * @return Where this comment or post lives under <code>reddit.com</code>, with its leading
+     *         slash. Sync builds the address a comment is shared by out of exactly this, as
+     *         <code>"https://www.reddit.com"</code> and then this.
+     */
+    public String u0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** The Reddit id of this comment or post, without its type prefix. */
     public String U() {
         throw new UnsupportedOperationException("Stub");
@@ -45,8 +54,65 @@ public abstract class d {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /**
+     * The address a post points at, where it was overridden -- the first of the three
+     * `LinkHelper.a` tries.
+     */
+    public String H0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** The second of the three: the address as the post itself carries it. */
+    public String Z0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Where the post's media is, which Sync classifies by host rather than by extension. */
+    public String e1() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /**
+     * Whether the score of this comment is being kept back, which Sync draws as a literal
+     * <code>[score hidden]</code> and decides the delimiter in front of it from.
+     */
+    public boolean M0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Whether Reddit has archived this post, which Sync badges beside the title. */
+    public boolean d() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Whether this post is locked, badged in the same place. */
+    public boolean m0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** This post's score, which on a mirror is a count of likes. */
+    public int L0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** How many comments this post has. */
+    public int q0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     /** A post's title, which is text a reader has to read whether or not there is a body. */
     public String b1() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /**
+     * @return The subreddit the post is in, by name and without the <code>r/</code>.
+     *
+     *         <p>Not <code>W0</code>, which is next to it on the model and returns the
+     *         subreddit's <code>t5_</code> id — measured, after a report went out addressed to
+     *         r/t5_2qh65.
+     */
+    public String V0() {
         throw new UnsupportedOperationException("Stub");
     }
 }

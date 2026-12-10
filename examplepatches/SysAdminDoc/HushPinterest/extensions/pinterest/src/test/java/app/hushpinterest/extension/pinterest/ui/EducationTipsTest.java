@@ -55,6 +55,7 @@ public class EducationTipsTest {
         EducationTips.namesForTests = null;
         PauseForTests.resume();
         Settings.HIDE_TIPS.resetToDefault();
+        Settings.HIDE_SAVE_BUTTON_HINT.resetToDefault();
     }
 
     @Test public void howToTipsAreTips() {
@@ -114,6 +115,43 @@ public class EducationTipsTest {
         PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
         assertSame(tip, EducationTips.kept(tip));
         assertFalse(EducationTips.decline(tip));
+    }
+
+    @Test public void theSaveButtonHintSwitchTurnsDownThatHintAndNoOtherTip() {
+        Settings.HIDE_TIPS.save(false);
+        Settings.HIDE_SAVE_BUTTON_HINT.save(true);
+        Experience hint = new Experience("ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP", "TOOLTIP");
+        assertNull("the store answers nothing for the Save button hint", EducationTips.kept(hint));
+        assertTrue(EducationTips.decline(hint));
+        assertTrue("whatever it's shown as", EducationTips.decline(new Experience("ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP", null)));
+        for (Experience other : new Experience[]{
+                new Experience("ANDROID_CREATOR_HUB_UPSELL_TOOLTIP", "TOOLTIP"),
+                new Experience("ANDROID_CLOSEUP_DOWNLOAD_EDUCATION_TOOLTIP", "TOOLTIP"),
+                new Experience("ANDROID_POST_REPIN_BOARD_UPSELL", "UPSELL"),
+                new Experience("ANDROID_RENUX_HOMEFEED", "FULL_SCREEN_TAKEOVER"),
+                new Experience("ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP_V2", "TOOLTIP"),
+                new Experience(null, "TOOLTIP")}) {
+            assertSame("other tips keep showing: " + other.name, other, EducationTips.kept(other));
+            assertFalse(other.name, EducationTips.decline(other));
+        }
+    }
+
+    @Test public void theSaveButtonHintSwitchOffOrPausedKeepsTheHint() {
+        Settings.HIDE_TIPS.save(false);
+        Experience hint = new Experience("ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP", "TOOLTIP");
+        assertSame(hint, EducationTips.kept(hint));
+        assertFalse(EducationTips.decline(hint));
+        Settings.HIDE_SAVE_BUTTON_HINT.save(true);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertSame(hint, EducationTips.kept(hint));
+        assertFalse(EducationTips.decline(hint));
+    }
+
+    @Test public void withBothSwitchesOnEveryTipStillGoes() {
+        Settings.HIDE_SAVE_BUTTON_HINT.save(true);
+        assertTrue(EducationTips.decline(new Experience("ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP", "TOOLTIP")));
+        assertTrue(EducationTips.decline(new Experience("ANDROID_CREATOR_HUB_UPSELL_TOOLTIP", "TOOLTIP")));
+        assertFalse("consent prompts still stay", EducationTips.decline(new Experience("ANDROID_COOKIE_CONSENT_TOOLTIP", "TOOLTIP")));
     }
 
     @Test public void aModelWhoseNamesCantBeReadStays() {

@@ -328,19 +328,32 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                 setAttributeNS(ANDROID_NS, "android:title", "Double-tap seek step")
                 setAttributeNS(ANDROID_NS, "android:summary", "10 sec")
             }
+            val vaPillTimeoutPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom").apply {
+                setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_va_pill_timeout")
+                setAttributeNS(ANDROID_NS, "android:title", "Video Assistant display duration")
+                setAttributeNS(ANDROID_NS, "android:summary", "3 sec")
+            }
             val vaBrightnessPref = createSwitchPref(
                 xml, "sbrowserx_va_remember_brightness", "Remember video brightness",
                 "Keep the last brightness level set in fullscreen video player", true,
+            )
+            val vaExpPipPref = createSwitchPref(
+                xml, "sbrowserx_va_experimental_pip", "Experimental PiP mode",
+                "Enable PiP video playback for unsupported sites", false,
             )
             if (bgPlayNode != null) {
                 val nextSibling = bgPlayNode.nextSibling
                 screen.insertBefore(vaHoldPref, nextSibling)
                 screen.insertBefore(vaStepPref, nextSibling)
                 screen.insertBefore(vaBrightnessPref, nextSibling)
+                screen.insertBefore(vaPillTimeoutPref, nextSibling)
+                screen.insertBefore(vaExpPipPref, nextSibling)
             } else {
                 screen.appendChild(vaHoldPref)
                 screen.appendChild(vaStepPref)
                 screen.appendChild(vaBrightnessPref)
+                screen.appendChild(vaPillTimeoutPref)
+                screen.appendChild(vaExpPipPref)
             }
 
             screen.appendChild(createCategory(xml, "sbrowserx_useful_category", "SBrowserX"))
@@ -432,6 +445,19 @@ val sbrowserXCorePatch = bytecodePatch(
         ).addInstruction(
             0,
             "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onMainActivityResume(Landroid/app/Activity;)V",
+        )
+
+        val sbInitCmd = findMethodOrThrow(
+            classType = SBROWSER_APP_CLASS,
+            methodName = "initCommandLine",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        )
+        val sbicInsns = sbInitCmd.implementation?.instructions
+            ?: error("Missing implementation in SBrowserApplication.initCommandLine")
+        sbInitCmd.addInstruction(
+            sbicInsns.size - 1,
+            "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onCommandLineCustomFeatures()V",
         )
 
         val cmdMethod = findMethodOrThrow(
@@ -1014,6 +1040,631 @@ val sbrowserXCorePatch = bytecodePatch(
             "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onVideoPlaybackStateChangedForLoop(Ljava/lang/Object;Z)V",
         )
 
+        // 9b. Video Assistant Pro: One UI 8.5 Glass Pill (MAButtonView) & Unlock YouTube PiP
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/item/PopupVideo;",
+            methodName = "<init>",
+            parameterTypes = listOf("Landroid/app/Activity;"),
+            returnType = "V",
+        ).let { m ->
+            val insns = m.implementation!!.instructions
+            m.addInstruction(
+                insns.size - 1,
+                "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->registerPopupVideoItem(Ljava/lang/Object;)V",
+            )
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/MAManager;",
+            methodName = "startPopup",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->tryStartPopupUnblocked(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_start_popup
+                return-void
+                :sbx_va_stock_start_popup
+                nop
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/MAController;",
+            methodName = "shouldDimmed",
+            parameterTypes = listOf("I"),
+            returnType = "Z",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->shouldForceEnableMediaAssistantItem(Ljava/lang/Object;I)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_dimmed
+                const/4 v0, 0x0
+                return v0
+                :sbx_va_stock_dimmed
+                nop
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/FeaturePopupVideo;",
+            methodName = "isReady",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->shouldForceEnablePopupVideo(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_popup_ready
+                const/4 v0, 0x1
+                return v0
+                :sbx_va_stock_popup_ready
+                nop
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "updateButtonView",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->styleMediaAssistantPill(Ljava/lang/Object;)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "getVAViewWidth",
+            parameterTypes = emptyList(),
+            returnType = "I",
+        ).let { m ->
+            val insns = m.implementation!!.instructions
+            for (idx in insns.indices.reversed()) {
+                val op = insns[idx].opcode.name
+                if (op == "RETURN") {
+                    val reg = (insns[idx] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                    m.addInstructions(
+                        idx,
+                        """
+                            invoke-static {p0, v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->resolveVAViewWidth(Ljava/lang/Object;I)I
+                            move-result v$reg
+                        """.trimIndent(),
+                    )
+                    break
+                }
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/background_play_custom/BackgroundPlayCustomData;",
+            methodName = "isBlocked",
+            parameterTypes = listOf("Ljava/lang/String;"),
+            returnType = "Z",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 3) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_stock_bg_blocked
+                        const/4 v0, 0x0
+                        return v0
+                        :sbx_stock_bg_blocked
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/pip/PictureInPictureController;",
+            methodName = "shouldAttempt",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_stock_should_attempt_pip
+                        const/4 v0, 0x1
+                        return v0
+                        :sbx_stock_should_attempt_pip
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/pip/PictureInPictureController;",
+            methodName = "shouldSkipToEnterPip",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_stock_skip_pip
+                        const/4 v0, 0x0
+                        return v0
+                        :sbx_stock_skip_pip
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "show",
+            parameterTypes = listOf("Landroid/graphics/Rect;", "Landroid/graphics/Rect;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->styleMediaAssistantPillWithRect(Ljava/lang/Object;Landroid/graphics/Rect;)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "updateChildItemsVisibility",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->styleMediaAssistantPill(Ljava/lang/Object;)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/tab/TabActivity;",
+            methodName = "onPictureInPictureModeChanged",
+            parameterTypes = listOf("Z", "Landroid/content/res/Configuration;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onActivityPipModeChanged(Ljava/lang/Object;Z)V",
+        )
+
+        // 9a-pip. Block automatic pause during PiP transition (only inject v0 when registerCount >= 2 so p0 is never clobbered)
+        listOf(
+            "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;" to "pauseVideo",
+            "Lcom/sec/android/app/sbrowser/media/player/manager/MPManager;" to "pauseVideo",
+            "Lcom/sec/android/app/sbrowser/media/MediaHandler;" to "pause",
+            "Lcom/sec/android/app/sbrowser/media/MediaHandler;" to "onTabHidden",
+        ).forEach { (clsType, mName) ->
+            val m = findMethodOrThrow(
+                classType = clsType,
+                methodName = mName,
+                parameterTypes = emptyList(),
+                returnType = "V",
+            )
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->shouldBlockAutoPauseForPip()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_pip_pause
+                        return-void
+                        :sbx_allow_pip_pause
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // 9a-pill-dismiss. Suppress stock 3s auto-hide timer (custom PopupWindow manages its own timeout)
+        // and dismiss immediately when MAButtonView actually hides/detaches from screen.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "mHideRunnable\$lambda\$0",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "return-void",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "hide",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->scheduleDismissPillPopup()V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/view/MAButtonView;",
+            methodName = "removeViewFromParent",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->dismissPillPopup()V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/terrace/content/browser/media/TinBrowserMediaPlayerManagerClientJni;",
+            methodName = "pause",
+            parameterTypes = listOf("J"),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->shouldBlockAutoPauseForPip()Z
+                move-result v0
+                if-eqz v0, :sbx_allow_jni_pause
+                return-void
+                :sbx_allow_jni_pause
+                nop
+            """.trimIndent(),
+        )
+
+
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/tab/TabActivity;",
+            methodName = "onStop",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->dismissPillPopup()V",
+        )
+
+        // 9a-pip-bgplay. Keep BackgroundPlay enabled throughout active PiP session (zero register overhead)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/common/BackgroundPlayHandler;",
+            methodName = "setBackgroundPlayEnabled",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustBackgroundPlayForPip(Z)Z
+                move-result p1
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/terrace/Terrace;",
+            methodName = "setBackgroundPlayAllowed",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustBackgroundPlayForPip(Z)Z
+                move-result p1
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/terrace/browser/prefs/TinPrefServiceBridge;",
+            methodName = "setBackgroundPlayEnabled",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).let { m ->
+            val argReg = if (com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(m.accessFlags)) "p0" else "p1"
+            m.addInstructions(
+                0,
+                """
+                    invoke-static {$argReg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustBackgroundPlayForPip(Z)Z
+                    move-result $argReg
+                """.trimIndent(),
+            )
+        }
+
+        listOf(
+            "Lcom/sec/android/app/sbrowser/media/mediasession/MediaSessionHelper;" to "pauseMediaSession",
+            "Lcom/sec/terrace/content/browser/media/TinMediaSession;" to "suspend",
+            "Lcom/sec/terrace/content/browser/media/TinMediaSession;" to "stop",
+            "Lcom/sec/terrace/Terrace;" to "suspendMediaSession",
+        ).forEach { (clsType, mName) ->
+            val m = findMethodOrThrow(
+                classType = clsType,
+                methodName = mName,
+                parameterTypes = emptyList(),
+                returnType = "V",
+            )
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->shouldBlockAutoPauseForPip()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_ms_pause
+                        return-void
+                        :sbx_allow_ms_pause
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/terrace/content/browser/media/TinMediaSession;",
+            methodName = "didReceiveAction",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onMediaSessionAction(I)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/mediasession/MediaSessionHelper$3;",
+            methodName = "mediaSessionStateChanged",
+            parameterTypes = listOf("Z", "Z"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p1, p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onMediaSessionStateChanged(ZZ)V",
+        )
+
+        // 9a-pip-webcontents. Keep WebContents visible during PiP so Chromium does not release hardware video decoder
+        findMethodOrThrow(
+            classType = "Lcom/sec/terrace/content/browser/TinWebContentsImpl;",
+            methodName = "updateWebContentsVisibility",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustWebContentsVisibilityForPip(I)I
+                move-result p1
+            """.trimIndent(),
+        )
+
+        listOf(
+            "Lcom/sec/terrace/Terrace;" to "wasHidden",
+            "Lcom/sec/terrace/Terrace;" to "hide",
+            "Lcom/sec/terrace/content/browser/TinContentViewCore;" to "wasHidden",
+            "Lcom/sec/terrace/content/browser/TinContentViewCore;" to "onHide",
+        ).forEach { (clsType, mName) ->
+            val m = findMethodOrThrow(
+                classType = clsType,
+                methodName = mName,
+                parameterTypes = emptyList(),
+                returnType = "V",
+            )
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_was_hidden
+                        return-void
+                        :sbx_allow_was_hidden
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        listOf(
+            "Lcom/sec/android/app/sbrowser/tab/TabActivity;" to "isWebContentsVisible",
+            "Lcom/sec/terrace/content/browser/TinWebContentsImpl;" to "isVisible",
+            "Lcom/sec/terrace/Terrace;" to "isPictureInPictureAllowedForFullscreenVideo",
+            "Lcom/sec/terrace/Terrace;" to "isPictureInPictureEnabled",
+        ).forEach { (clsType, mName) ->
+            val m = findMethodOrThrow(
+                classType = clsType,
+                methodName = mName,
+                parameterTypes = emptyList(),
+                returnType = "Z",
+            )
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_stock_wc_visible
+                        const/4 v0, 0x1
+                        return v0
+                        :sbx_stock_wc_visible
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // 9a-pip-stock-guard. Prevent stock PictureInPictureController & ambient gradient from overwriting our PiP params/layout
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/pip/PictureInPictureController;",
+            methodName = "onPictureInPictureModeChanged",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_stock_pip_changed
+                        return-void
+                        :sbx_allow_stock_pip_changed
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/pip/PictureInPictureController;",
+            methodName = "updatePictureInPictureParams",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_stock_pip_params
+                        return-void
+                        :sbx_allow_stock_pip_params
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenAmbientController;",
+            methodName = "showGradient",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_ambient_grad
+                        return-void
+                        :sbx_allow_ambient_grad
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/tab/TabActivity;",
+            methodName = "onUserLeaveHint",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onActivityUserLeaveHint(Ljava/lang/Object;)Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_user_leave_hint
+                        return-void
+                        :sbx_allow_user_leave_hint
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenMainView;",
+            methodName = "onConfigurationChanged",
+            parameterTypes = listOf("Landroid/content/res/Configuration;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onMainViewConfigurationChanged()V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;",
+            methodName = "destroy",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onMainControllerDestroyed(Ljava/lang/Object;)V",
+        )
+
+        // 9a-pip-hidden-fix. Prevent C++ WebMediaPlayerImpl from thinking tab/activity is hidden (stops 260ms pause/relayout loop)
+        findMethodOrThrow(
+            classType = "Lcom/sec/terrace/Terrace;",
+            methodName = "setHasPersistentVideo",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustBackgroundPlayForPip(Z)Z
+                move-result p1
+            """.trimIndent(),
+        )
+
+        listOf(
+            "Lcom/sec/terrace/Terrace;" to "isHidden",
+            "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;" to "isActivityHidden",
+        ).forEach { (clsType, mName) ->
+            val m = findMethodOrThrow(
+                classType = clsType,
+                methodName = mName,
+                parameterTypes = emptyList(),
+                returnType = "Z",
+            )
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                        move-result v0
+                        if-eqz v0, :sbx_allow_hidden_check
+                        const/4 v0, 0x0
+                        return v0
+                        :sbx_allow_hidden_check
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        runCatching { mutableClassDefBy("Lorg/chromium/content/browser/webcontents/WebContentsImpl;") }.getOrNull()?.let { wcCls ->
+            listOf("onHide", "wasHidden").forEach { mName ->
+                wcCls.methods.firstOrNull {
+                    it.name == mName && it.parameterTypes.isEmpty() && it.returnType == "V"
+                }?.let { m ->
+                    if ((m.implementation?.registerCount ?: 0) >= 2) {
+                        m.addInstructionsWithLabels(
+                            0,
+                            """
+                                invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isAutoEnterPipRequested()Z
+                                move-result v0
+                                if-eqz v0, :sbx_allow_wc_hide
+                                return-void
+                                :sbx_allow_wc_hide
+                                nop
+                            """.trimIndent(),
+                        )
+                    }
+                }
+            }
+        }
+
+        runCatching { mutableClassDefBy("Lorg/chromium/ui/base/WindowAndroid;") }.getOrNull()?.let { waCls ->
+            waCls.methods.firstOrNull {
+                it.name == "onVisibilityChanged" &&
+                    it.parameterTypes.map { p -> p.toString() } == listOf("Z") &&
+                    it.returnType == "V"
+            }?.addInstructions(
+                0,
+                """
+                    invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustBackgroundPlayForPip(Z)Z
+                    move-result p1
+                """.trimIndent(),
+            )
+        }
+
         // 9. MPFullscreenMainController + MPFullscreenBrightnessController -> remember last video player brightness (#49)
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;",
@@ -1304,6 +1955,40 @@ val sbrowserXCorePatch = bytecodePatch(
             """
                 invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldSetActiveTabOnRestore(Z)Z
                 move-result p1
+            """.trimIndent(),
+        )
+
+        // v1.6.0: Reuse existing ungrouped, unlocked empty Start Page tab instead of creating duplicates
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/MainViewImpl;",
+            methodName = "launchNewTab",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryReuseEmptyStartPageTab(Ljava/lang/Object;Z)Z
+                move-result v0
+                if-eqz v0, :sbx_stock_new_tab_1
+                return-void
+                :sbx_stock_new_tab_1
+                nop
+            """.trimIndent(),
+        )
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/MainViewImpl;",
+            methodName = "launchNewTab",
+            parameterTypes = listOf("Z", "I"),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryReuseEmptyStartPageTab(Ljava/lang/Object;Z)Z
+                move-result v0
+                if-eqz v0, :sbx_stock_new_tab_2
+                return-void
+                :sbx_stock_new_tab_2
+                nop
             """.trimIndent(),
         )
 

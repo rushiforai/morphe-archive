@@ -153,6 +153,9 @@ public final class VideoGesturePatch {
          * second leaves the app seeing one tap and closing, which is what happened. Neither tap
          * is handed on until it is known that no second one is coming, and then both are.
          */
+        /** Whether this touch belongs to the attacher until every finger has been lifted. */
+        private boolean givenOver;
+
         private MotionEvent heldDown;
         private MotionEvent heldUp;
         private final Handler afterTheTap = new Handler(Looper.getMainLooper());
@@ -162,6 +165,9 @@ public final class VideoGesturePatch {
             this.behind = behind;
             this.overlay = new VideoGestureOverlay(player);
             this.slop = ViewConfiguration.get(player.getContext()).getScaledTouchSlop();
+            Logger.printDebug(() -> "gestures: sitting in front of "
+                    + (behind == null ? "nothing" : behind.getClass().getName())
+                    + (behind instanceof qe.b ? ", which pinches" : ""));
         }
 
         @Override
@@ -182,7 +188,32 @@ public final class VideoGesturePatch {
          * @return Whether the gesture was ours, or null for one to be handed on.
          */
         private Boolean interpret(View view, MotionEvent event) {
-            switch (event.getActionMasked()) {
+            int action = event.getActionMasked();
+
+            if (action == MotionEvent.ACTION_DOWN) {
+                // A finger put down on a video already drawn larger than the view is the reader
+                // moving the picture about, not asking to seek.
+                givenOver = zoomedIn();
+            } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                // A second finger means a pinch, which is not ours.
+                givenOver = true;
+                ended(true);
+                return null;
+            }
+
+            if (givenOver) {
+                // Given over until every finger is lifted, and not reconsidered in between.
+                // Asking again each time was what put the seek up in the middle of a pinch
+                // outwards: the moment the video came back to its own size the touch stopped
+                // looking like a pinch, while the fingers were still moving and still down.
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    givenOver = false;
+                }
+                doing = PASSED_ON;
+                return null;
+            }
+
+            switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     return began(view, event);
                 case MotionEvent.ACTION_MOVE:
@@ -191,12 +222,24 @@ public final class VideoGesturePatch {
                     return lifted(view, event);
                 case MotionEvent.ACTION_CANCEL:
                     return ended(false);
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    // A second finger means a pinch, which is not ours.
-                    ended(true);
-                    return null;
                 default:
                     return doing == SEEKING || doing == CHANGING_VOLUME ? Boolean.TRUE : null;
+            }
+        }
+
+        /**
+         * @return Whether the reader has pinched the video larger than it is drawn.
+         *
+         *         <p>Asked of the listener our own sits in front of, which is the attacher that
+         *         does the pinching: where it is not one, nothing has changed and the answer is
+         *         no.
+         */
+        private boolean zoomedIn() {
+            try {
+                return behind instanceof qe.b && ((qe.b) behind).w() > 1.01f;
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "Could not read how far the video is zoomed: " + ex);
+                return false;
             }
         }
 

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Turvaline taasterežiim",
   "support_safe_recovery_desc": "Peata valikulised paigad ja taasta järgmisel avamisel turvalised vaikeseaded",
   "support_troubleshooting": "Tõrkeotsingu juhend",
-  "support_troubleshooting_desc": "Kontrollnimekiri käivituse, klooni paigalduse, teemade ja ilma rootita töö jaoks"
+  "support_troubleshooting_desc": "Kontrollnimekiri käivituse, klooni paigalduse, teemade ja ilma rootita töö jaoks",
+  "banner_style_title": "Plaastri bänneri esitlus",
+  "banner_style_glass": "Aurora klaas",
+  "banner_style_compact": "Kompaktne pill",
+  "banner_style_minimal": "Minimaalne joon",
+  "banner_glow_title": "Plaastribänner Aurora Glow",
+  "banner_glow_desc": "Pehme animeeritud ambient kuma Patch Settings kangelase bänneri taga",
+  "lang_quick_switch": "Peamised keeled (üks puudutus)",
+  "lang_browse_all": "Sirvige kõiki keeli",
+  "lang_browse_all_desc": "%1$d erinevad keeled • %2$d piirkondlikud variandid • 100% võrguühenduseta",
+  "lang_collapse_all": "Peida täielik keelte loend",
+  "lang_recommended": "Soovitatav",
+  "lang_offline_badge": "100% võrguühenduseta"
 }

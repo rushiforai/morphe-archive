@@ -7,7 +7,8 @@
  * post, trend preview and ad card calls and PostVideo's default mask were read from 450 (2026-10-10),
  * their shortened PostVideo forwarder from 451 (2026-10-13), 454's forwarder, which pins the
  * play flag to false, from 454 (2026-11-02), the lambda 455's PostVideo hands the flag to from
- * 455 (2026-11-12), and the default merge 456 moved into a shared helper from 456 (2026-11-18).
+ * 455 (2026-11-12), the default merge 456 moved into a shared helper from 456 (2026-11-18), and
+ * the forwarder 458 pins the mask in as well from 458 (2026-12-08).
  */
 package app.morphe.patches.threads.feed.autoplay
 
@@ -90,7 +91,9 @@ internal val VIDEO_CALLERS = listOf(POST_SINGLE_MEDIA, POST_CAROUSEL, INLINE_IG_
  * so PostVideo throws away what they pass. At those calls the hook clears that bit and hands
  * PostVideo the extension's answer about the default instead. On 454 they go through a forwarder
  * that pins the flag to false, so the mask's bit alone decides, and the hook keeps the bit only
- * when the extension lets the video play. The full-screen viewer a tap opens
+ * when the extension lets the video play. 458's trend preview goes through one that pins the mask
+ * too, shared with the discovery viewer's video card, so the hook goes inside that forwarder and
+ * holds both. The full-screen viewer a tap opens
  * calls PostVideo from its own composable, also leaving the flag to the default, and isn't touched,
  * so it plays as it always has. PostVideo itself isn't touched either, since the viewer goes
  * through it.
@@ -123,7 +126,7 @@ val disableVideoAutoplayPatch = bytecodePatch(
         val skip = prefetchSkip()
         val sites = VIDEO_CALLERS.flatMap { note ->
             playSites(targets, note).ifEmpty { throw PatchException("$PATCH: no call to PostVideo holds \"$note\"") }
-        }
+        }.distinct()
         sites.forEach { site ->
             // A caller that leaves the flag to PostVideo's default gets the bit cleared and the default's value to ask about.
             val defaulted = site.defaulted?.let {
@@ -260,9 +263,10 @@ internal data class PlayDefault(val mask: Int, val bit: Int, val value: Int)
 
 /**
  * PostVideo or a checked forwarder, with the parameters carrying PostVideo's play flag and mask.
- * [parameter] is null for a forwarder that pins the flag to false.
+ * [parameter] is null for a forwarder that pins the flag to false. A forwarder that pins the mask
+ * too has nothing for its callers to change, so its hook goes [inside] it, in front of its own call.
  */
-private data class PlayTarget(val method: Method, val parameter: Int?, val default: PlayDefault?)
+private data class PlayTarget(val method: Method, val parameter: Int?, val default: PlayDefault?, val inside: PlaySite? = null)
 
 /**
  * Embeds since 451 call a shortened overload beside PostVideo. It only fills omitted arguments and
@@ -304,7 +308,23 @@ private fun BytecodePatchContext.playTargets(postVideo: Method, play: Int, defau
             if (default == null || default.value != 1 || pinned != 0) {
                 throw PatchException("$PATCH: ${method.definingClass}->${method.name} pins PostVideo's play flag to $pinned")
             }
-            PlayTarget(method, null, default.copy(mask = forwarded(default.mask, "I")))
+            // 458's trend preview goes through one that pins the mask as well, with the default's bit
+            // set, so its video always plays by the default. It's shared with a video card the hook
+            // doesn't hold otherwise, so asking in front of its own call holds both.
+            val maskRegister = body[call].argumentRegister(postVideo.registerOffset(default.mask))!!
+            val mask = method.origin(call, maskRegister)?.first?.takeIf { it >= 0 }?.let { body[it] }
+                ?.takeIf { it.opcode in CONSTANTS }?.let { (it as NarrowLiteralInstruction).narrowLiteral }
+            if (mask == null) {
+                PlayTarget(method, null, default.copy(mask = forwarded(default.mask, "I")))
+            } else {
+                if (mask and default.bit == 0) {
+                    throw PatchException("$PATCH: ${method.definingClass}->${method.name} pins PostVideo's mask to $mask, which never plays")
+                }
+                if (maskRegister > 255) {
+                    throw PatchException("$PATCH: ${method.definingClass}->${method.name} passes its pinned mask in v$maskRegister, past const's reach")
+                }
+                PlayTarget(method, null, default, PlaySite(method, call, maskRegister, chosen = ChosenMask(mask, mask and default.bit.inv())))
+            }
         }
     }
     return listOf(PlayTarget(postVideo, play, default)) + forwards
@@ -739,6 +759,8 @@ private fun BytecodePatchContext.playSites(targets: List<PlayTarget>, note: Stri
             val body = method.implementation!!.instructions.toList()
             body.indices.mapNotNull { call ->
                 val target = targets.singleOrNull { body[call].calls(it.method) } ?: return@mapNotNull null
+                // A forwarder that pins the mask as well is asked inside, once for all its callers.
+                target.inside?.let { return@mapNotNull it }
                 fun mask(flag: PlayDefault): Pair<Int, Int> {
                     val maskRegister = body[call].argumentRegister(target.method.registerOffset(flag.mask))!!
                     val mask = method.origin(call, maskRegister)?.first?.let { body.getOrNull(it) }

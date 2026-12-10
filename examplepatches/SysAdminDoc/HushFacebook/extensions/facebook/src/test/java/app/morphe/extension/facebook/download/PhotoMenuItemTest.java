@@ -19,6 +19,8 @@ import android.view.View;
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphql.model.GraphQLStoryAttachment;
+import com.facebook.graphql.modelutil.BaseModelWithTree;
+import com.facebook.graphservice.tree.TreeJNI;
 
 import org.junit.After;
 import org.junit.Before;
@@ -169,6 +171,80 @@ public class PhotoMenuItemTest {
         Settings.POST_MENU_PHOTO_SAVE.save(false);
         assertNull("a tap after the switch went off saved", PhotoMenuItem.tap(context, photos));
         assertEquals(3, saved.size());
+    }
+
+    /**
+     * An album post the feed sent with only its first [listed] photos in its own list, whose whole
+     * list sent [sent] nodes and counts [counted] photos, the way Facebook keeps a big album (#702).
+     */
+    private static GraphQLStory partAlbum(int listed, int sent, int counted) {
+        GraphQLStoryAttachment[] each = new GraphQLStoryAttachment[listed];
+        for (int i = 0; i < listed; i++) each[i] = new GraphQLStoryAttachment(PhotoMenuItemForTests.photo(i + 1));
+        GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(null, each);
+        List<TreeJNI> nodes = new ArrayList<>();
+        for (int i = 0; i < sent; i++) nodes.add(new TreeJNI("StoryAttachment").with("media", PhotoMenuItemForTests.photo(i + 1)));
+        attachment.with("all_subattachments", new TreeJNI("StoryAttachmentsConnection").number("count", counted).with("nodes", nodes));
+        return new GraphQLStory(null, attachment);
+    }
+
+    /**
+     * The same album as the phone hands it over: the feed copies the attachment through a builder,
+     * so the copy has no native tree and its whole list, that list's nodes and its count sit only in
+     * the models' own field caches, where Facebook's getters read them first.
+     */
+    private static GraphQLStory copiedAlbum(int listed, int sent, int counted) {
+        GraphQLStoryAttachment[] each = new GraphQLStoryAttachment[listed];
+        for (int i = 0; i < listed; i++) each[i] = new GraphQLStoryAttachment(PhotoMenuItemForTests.photo(i + 1));
+        GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(null, each);
+        List<TreeJNI> nodes = new ArrayList<>();
+        for (int i = 0; i < sent; i++) nodes.add(new TreeJNI("StoryAttachment").with("media", PhotoMenuItemForTests.photo(i + 1)));
+        BaseModelWithTree whole = new BaseModelWithTree(0);
+        whole.putToCache("nodes".hashCode(), nodes);
+        whole.putToCache("count".hashCode(), counted);
+        whole.released();
+        attachment.putToCache("all_subattachments".hashCode(), whole);
+        attachment.released();
+        return new GraphQLStory(null, attachment);
+    }
+
+    /** #702 on the S22: 12 of 24 saved with no word, since only the copy's cache held the whole list. */
+    @Test
+    public void aCopiedAlbumReadsItsWholeListFromTheCopysCache() {
+        List<PhotoMenuItem.Photo> whole = PhotoMenuItem.photosOf(copiedAlbum(12, 24, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals("every photo the copy's whole list holds", 24, whole.size());
+        assertEquals(PhotoMenuItemForTests.image(24), whole.get(23).url);
+        assertEquals(0, ((PhotoMenuItem.Album) whole).notSent);
+
+        List<PhotoMenuItem.Photo> part = PhotoMenuItem.photosOf(copiedAlbum(12, 0, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals(12, part.size());
+        assertEquals("the copy's count says what didn't come", 12, ((PhotoMenuItem.Album) part).notSent);
+    }
+
+    /**
+     * #702: a 24-photo album saved 12, the feed's own list of it. Every photo the album's whole list
+     * sent is saved, and an album counting more photos than Facebook sent says so as the save starts.
+     */
+    @Test
+    public void anAlbumSavesEveryPhotoItsWholeListSentAndSaysWhatItCouldNotReach() throws InterruptedException {
+        List<PhotoMenuItem.Photo> whole = PhotoMenuItem.photosOf(partAlbum(12, 24, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals("every photo the whole list sent", 24, whole.size());
+        assertEquals(PhotoMenuItemForTests.image(24), whole.get(23).url);
+        assertEquals(0, ((PhotoMenuItem.Album) whole).notSent);
+
+        List<PhotoMenuItem.Photo> part = PhotoMenuItem.photosOf(partAlbum(12, 0, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals("the feed's own list when nothing more came", 12, part.size());
+        assertEquals(12, ((PhotoMenuItem.Album) part).notSent);
+        assertEquals("a whole list that counts what it sent owes nothing", 0, ((PhotoMenuItem.Album) PhotoMenuItem.photosOf(
+                partAlbum(3, 3, 3), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS)).notSent);
+
+        ShadowToast.reset();
+        Thread saves = PhotoMenuItem.tap(context, part);
+        assertNotNull("the saves didn't start", saves);
+        saves.join(20_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the save didn't say what it couldn't reach", ShadowToast.showedToast(
+                "Saving 12 photos. Facebook didn't load the other 12 with the post, so open the album to save those."));
+        assertEquals("each photo went to the downloader", 12, saved.size());
     }
 
     /** A tap while saves hold every slot says so and starts none of the photos. */

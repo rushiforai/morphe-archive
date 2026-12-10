@@ -113,6 +113,8 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 6061 | - | default | RTCConnectionStore (Call timer & screenshare bgKeepAlive guard) |
 | 6063 | `stores/SessionsStore.tsx` | default | SessionsStore |
 | 6065 | `../discord_common/js/packages/media-engine/Constants.tsx` | MediaEngineContextTypes | MediaEngineContextTypes (Voice channel options) |
+| 6098 | `../discord_common/js/packages/media-engine/native/Connection.tsx` | default | Connection (Voice volume boost) |
+| 6100 | `../discord_common/js/packages/media-engine/VideoQualityManager.tsx` | VideoQualityManager | VideoQualityManager (Unlock stream quality) |
 | 6161 | `modules/go_live/StreamSettingsConstants.tsx` | ApplicationStreamResolutions, ApplicationStreamFPS, ApplicationStreamPresets | StreamSettingsConstants (Mobile Screenshare Quality) |
 | 6215 | `actions/AudioActionCreators.tsx` | default | AudioActionCreators (Voice channel options) |
 | 6242 | `utils/StreamQualityUtils.tsx` | isPremiumResolution, isPremiumFPS, isPremiumRequirement, getPremiumRequirement | StreamQualityUtils (Unlock 1080p/60fps streaming) |
@@ -188,6 +190,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 7635 | `design/components/Icon/native/redesign/generated/EyeIcon.tsx` | EyeIcon | EyeIcon |
 | 7653 | - | handleClick | LinkUtils.handleClick (Open Spotify links in app) |
 | 7655 | `stores/MaskedLinkStore.tsx` | default | MaskedLinkStore (Always trust) |
+| 7660 | `actions/InstantInviteActionCreators.tsx` | default | InstantInviteActionCreators (Invite confirm) |
 | 7733 | `design/components/TableRow/native/TableCheckboxRow.native.tsx` | TableCheckboxRow | TableCheckboxRow |
 | 7738 | `design/components/Icon/native/redesign/generated/CheckmarkLargeIcon.tsx` | CheckmarkLargeIcon | CheckmarkLargeIcon |
 | 7745 | `design/components/TableRow/native/TableRadioGroup.native.tsx` | TableRadioGroupContext, TableRadioGroup | TableRadioGroup |
@@ -283,6 +286,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 9142 | `design/components/Icon/native/redesign/generated/ThumbsUpIcon.tsx` | ThumbsUpIcon | ThumbsUpIcon |
 | 9148 | `design/components/ContextMenu/native/ContextMenu.native.tsx` | ContextMenu | ContextMenu (Remove anything: attach button wrapper) |
 | 9149 | `design/components/ContextMenu/native/ContextMenuState.native.tsx` | hideContextMenu | ContextMenuState (Remove anything: closes the menu before asking) |
+| 9156 | `modules/conversations/components/native/ConversationPreviewBlockedMessage.tsx` | default | ConversationPreviewBlockedMessage (Hide blocked) |
 | 9159 | `modules/messages/native/renderer/RowGenerator.tsx` | default | RowGenerator |
 | 9191 | `modules/display_name_styles/native/createDisplayNameStylesMobile.tsx` | createDisplayNameStylesMobile, getDisplayNameFontIdForMobileUser | createDisplayNameStylesMobile (Clean usernames & Hide cosmetics) |
 | 9191 | `modules/display_name_styles/native/createDisplayNameStylesMobile.tsx` | createDisplayNameStylesMobile, getDisplayNameFontIdForMobileUser | createDisplayNameStylesMobile (Clean usernames & Hide cosmetics) |
@@ -307,6 +311,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 10133 | `modules/quests/QuestActionCreators.tsx` | SUCCESS, UNKNOWN_ERROR, fetchCurrentQuests | QuestActionCreators |
 | 10183 | `design/components/Icon/native/redesign/generated/StarIcon.tsx` | StarIcon | StarIcon |
 | 10205 | `modules/icymi/ICYMIStore.tsx` | ICYMIStore | ICYMIStore (Hidden channels keeps its real VIEW_CHANNEL answers) |
+| 10238 | `modules/media_viewer/native/components/overlay/MediaViewerOverlayButton.tsx` | default | MediaViewerOverlayButton (Better media viewer) |
 | 10268 | `design/components/Icon/native/redesign/generated/ArrowAngleRightUpIcon.tsx` | ArrowAngleRightUpIcon | ArrowAngleRightUpIcon (Remove anything: Forward) |
 | 10324 | `design/components/Icon/native/redesign/generated/TrophyIcon.tsx` | TrophyIcon | TrophyIcon (Badge Completer) |
 | 10409 | `design/components/Icon/native/redesign/generated/ReactionIcon.tsx` | ReactionIcon | ReactionIcon |
@@ -369,6 +374,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 11095 | `design/components/Icon/native/redesign/generated/RetryIcon.tsx` | RetryIcon | RetryIcon (preview Start over / New people) |
 | 11113 | - | pick, saveDocuments, keepLocalCopy, errorCodes, isErrorWithCode, types | DocumentPicker (Backup and restore, 1.16.0) |
 | 11148 | `modules/action_sheet/native/components/LongPressForumPostActionSheet.tsx` | default | LongPressForumPostActionSheet (View raw data menu row) |
+| 11153 | `actions/UploadAttachmentActionCreators.tsx` | default | UploadAttachmentActionCreators (Built-in image editor) |
 | 11156 | `modules/forums/native/composer/ForumComposer.tsx` | default | ForumComposer (Send long messages keeps the real limit) |
 | 11157 | `modules/messages/useMessageMaxLength.tsx` | default, getMaxMessageLength | useMessageMaxLength |
 | 11177 | `modules/premium/roadblocks/native/utils/shouldOpenPremiumUpsellActionSheet.tsx` | default | shouldOpenPremiumUpsellActionSheet (Hide Nitro and Shop upsells) |
@@ -416,6 +422,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 12318 | `design/components/Icon/native/redesign/generated/PauseIcon.tsx` | PauseIcon | PauseIcon (preview player) |
 | 12356 | `design/components/Icon/native/redesign/generated/ArrowLargeUpIcon.tsx` | ArrowLargeUpIcon | ArrowLargeUpIcon |
 | 12365 | `design/components/Icon/native/redesign/generated/XSmallBoldIcon.tsx` | XSmallBoldIcon | XSmallBoldIcon (Remove anything: red X badge) |
+| 12403 | `experiments/SwipeToReplyExperiment.tsx` | useIsMessageSwipeActionsEnabled | SwipeToReplyExperiment (Disable swipe-to-reply) |
 | 12408 | `modules/settings/native/renderer/SettingBuilders.tsx` | createToggle, createStatic, createRoute, createVolumeSlider | createSettingsList |
 | 12422 | `modules/messages/computeGlobalSpoilerDisplay.tsx` | useShouldDisplaySpoilerObscurity | computeGlobalSpoilerDisplay (Bypass NSFW and spoiler gates) |
 | 12461 | `modules/messages/native/MessagesHandlers.tsx` | MessagesHandlers | MessagesHandlers |
@@ -447,6 +454,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 12985 | `modules/go_live/utils/getStreamSettingsForPreset.tsx` | default, getApplicationStreamPresetValues, getMaxSettingsForPreset, canStreamWithPreset | getStreamSettingsForPreset (Mobile Screenshare Quality) |
 | 12986 | `modules/go_live/utils/canStreamWithSettings.tsx` | default | canStreamWithSettings (Mobile Screenshare Quality) |
 | 12988 | `modules/go_live/utils/canUseStreamSetting.tsx` | default | canUseStreamSetting (Mobile Screenshare Quality) |
+| 12989 | `modules/go_live/native/MobileGoLiveUpsellExperiment.tsx` | default | MobileGoLiveUpsellExperiment (Unlock stream quality) |
 | 12990 | `design/components/Icon/native/redesign/generated/SpeedometerIcon.tsx` | SpeedometerIcon | SpeedometerIcon (Performance & Speed) |
 | 12992 | `design/components/Icon/native/redesign/generated/ImageSparkleIcon.tsx` | ImageSparkleIcon | ImageSparkleIcon (Icon packs) |
 | 13019 | `components_native/common/VolumeSlider.tsx` | default | VolumeSlider (Voice volume boost) |
@@ -503,6 +511,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 14901 | `components_native/chat/ChatBeginningRow.tsx` | default | ChatBeginningRow (Remove anything: bot DM Mute / Deauthorize / Report Spam) |
 | 15081 | `modules/accept_invite/native/InviteDetails.tsx` | ACCEPT, DECLINE, default | InviteDetails (Preview servers without joining: Preview button on the join screen) |
 | 15096 | `actions/HubActionCreators.tsx` | default | HubActionCreators.tsx |
+| 15206 | `modules/media_viewer/native/components/overlay/MediaModalOverlayHeader.tsx` | MediaModalOverlayHeader | MediaModalOverlayHeader (Better media viewer) |
 | 15207 | `modules/media_viewer/native/components/overlay/MediaViewerOverlayButtonFavoriteGIF.tsx` | default | MediaViewerHeader |
 | 15243 | `modules/quests/native/AppStoreOverlay/AppStoreOverlayAboutSection.tsx` | default | AppStoreOverlayAboutSection.tsx |
 | 15316 | `modules/app_icons/native/AppIconUtils.tsx` | fetchCurrentAppIcon, useCurrentAppIcon, setAppIcon | AppIconUtils (App icons) |
@@ -555,6 +564,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 16479 | `design/components/ContextMenu/native/ContextMenuItem.native.tsx` | ContextMenuItem | ContextMenuItem (Remove anything: marks profile menu items) |
 | 16481 | `design/components/ContextMenu/native/ContextMenuPopout.native.tsx` | ContextMenuPopout | ContextMenuPopout |
 | 16569 | `modules/device/hasPerformanceForKrispFullband.tsx` | default | hasPerformanceForKrispFullband (Force Krisp fullband) |
+| 16576 | `modules/user_settings/voice/AudioSettingsPending.tsx` | updatePendingSettings | AudioSettingsPending (Voice volume boost) |
 | 16610 | `design/void/Status/native/Status.tsx` | default, StatusWithTyping | Status |
 | 16619 | `design/void/Avatar/native/Avatar.tsx` | default, AvatarSizes, getStatusSize | Avatar (Hide phone badge cutout mask) |
 | 16899 | `modules/notifications/native/NotificationTokenManager.tsx` | default | NotificationTokenManager |
@@ -637,6 +647,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 19649 | `modules/user_profile/native/BadgeCustomizationProfileCoachmark.tsx` | default | BadgeCustomizationProfileCoachmark (Hide upsells) |
 | 19664 | `modules/user_profile/native/UserProfileYourFriendsCard.tsx` | default | UserProfileYourFriendsCard (Remove anything: Friends) |
 | 19684 | `design/components/Icon/native/redesign/generated/PuzzlePieceIcon.tsx` | PuzzlePieceIcon | PuzzlePieceIcon |
+| 19773 | `modules/message_request/native/RestrictedBlockedMessageGroup.tsx` | default | RestrictedBlockedMessageGroup (Hide blocked) |
 | 19806 | `modules/app_icons/native/AppIconsCoachmark.tsx` | default | AppIconsCoachmark |
 | 20117 | `modules/voice_panel/native/controls/VoicePanelVoiceControlsButtons.tsx` | DeafenSwitch | VoicePanelVoiceControlsButtons (Fake deafen) |
 | 20170 | `modules/friend_invites/native/FriendInviteUtils.tsx` | revokeAllFriendInvites | FriendInviteUtils (Direct friend invite links) |

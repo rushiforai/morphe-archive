@@ -135,6 +135,10 @@ public final class ClientRows {
 
     private static void ask(Preference row, String key, String title, String describing,
                             boolean hide) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(row.k())) {
+            return;
+        }
         Context context = row.k();
         final EditText typing = new EditText(context);
         typing.setText(ClientSettings.text(key, ""));
@@ -171,6 +175,7 @@ public final class ClientRows {
         AlertDialog prompt = asking.create();
         withTheKeyboardUp(prompt, typing);
         prompt.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(prompt);
     }
 
     /** Opens the keyboard with the dialog, rather than waiting for the field to be tapped. */

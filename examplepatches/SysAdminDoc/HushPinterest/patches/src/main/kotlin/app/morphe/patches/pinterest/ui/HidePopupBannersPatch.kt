@@ -90,6 +90,9 @@ internal fun BytecodePatchContext.offlineHandler(): MutableMethod {
 internal const val EDUCATION_TIPS = "$EXTENSION_PACKAGE/ui/EducationTips;"
 internal const val TIP_KEPT_HOOK = "$EDUCATION_TIPS->kept(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val TIP_DECLINE_HOOK = "$EDUCATION_TIPS->decline(Ljava/lang/Object;)Z"
+
+/** The experience the save-for-later hint on the Save button carries: Hide Save button hint's one tip. */
+internal const val SAVE_BUTTON_HINT_EXPERIENCE = "ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP"
 private const val HASH_MAP = "Ljava/util/HashMap;"
 
 /**
@@ -204,11 +207,13 @@ private fun nameStub(model: String, field: String, enum: String) = """
  * extension, which answers null for a tip while the switch is on, so whatever asks for a spot finds
  * nothing there. The code that shows an experience asks first too, for a model that reached it
  * another way, and returns nothing before it builds a view. Everything is found before anything
- * changes.
+ * changes. Hide Save button hint turns down one experience through the same hooks, by the name the
+ * stub reads, so its switch is there only where the experience enum still has that name.
  */
 internal fun BytecodePatchContext.educationTips() {
     val targets = tipTargets()
     requireStatusMethod("tips")
+    requireStatusMethod("saveButtonHint")
     requireStub(EDUCATION_TIPS, "experienceName")
     requireStub(EDUCATION_TIPS, "displayName")
     val router = mutable(targets.router)
@@ -235,6 +240,11 @@ internal fun BytecodePatchContext.educationTips() {
         return-object v0
     """, ExternalLabel("hush_tip", router.getInstruction(0)))
     enableCapability("tips")
+    if (classDefByOrNull(targets.experienceEnum)?.fields?.any { it.name == SAVE_BUTTON_HINT_EXPERIENCE } == true) {
+        enableCapability("saveButtonHint")
+    } else {
+        patchLog.warning("$PATCH: ${targets.experienceEnum} names no $SAVE_BUTTON_HINT_EXPERIENCE, so there's no Hide Save button hint switch")
+    }
 }
 
 @Suppress("unused")
@@ -243,7 +253,8 @@ val hidePopupBannersPatch = bytecodePatch(
     description = "Closes pop-up banners such as \"Shop recommended merchants\" the way their X does, so " +
         "Pinterest records that you dismissed them. A second switch hides the bar at the top that says you're " +
         "offline, then back online. A third turns down Pinterest's how-to tips, the first-time tours it shows " +
-        "again and the \"Invite collaborators\" pop-up after you save. All start off. Turn them on in HushPinterest settings > Interface.",
+        "again and the \"Invite collaborators\" pop-up after you save. A fourth turns down only the save-for-later hint " +
+        "on the Save button. All start off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, pinterestExtensionPatch)

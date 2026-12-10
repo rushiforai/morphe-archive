@@ -89,9 +89,65 @@ final class PinMedia {
         return media == null ? null : media.source;
     }
 
-    /** Null means the model isn't a verified pin; a known pin can carry a specific refusal. */
+    /**
+     * Null means the model isn't a verified pin; a known pin can carry a specific refusal. A carousel
+     * pin resolves to its cover, carrying its slides in {@link Resolution#parts}.
+     */
     static Resolution resolve(Object pin) {
         if (pin instanceof Resolution) return (Resolution) pin;
+        Resolution cover = cover(pin);
+        if (cover == null) return null;
+        List<Resolution> slides = slides(cover.id, pin);
+        return slides.isEmpty() ? cover : new Resolution(cover, 0, 0, slides);
+    }
+
+    /**
+     * What a download from a pin's closeup saves: the slide a carousel's closeup shows now, or the
+     * cover when no closeup of it is on screen, else what {@link #resolve} gives.
+     */
+    static Resolution onScreen(Object pin) {
+        Resolution media = resolve(pin);
+        if (media == null || media.parts.isEmpty()) return media;
+        int index = CarouselSlides.index(media.id);
+        return index >= 0 && index < media.parts.size() ? media.parts.get(index) : media;
+    }
+
+    /** What a batch saves for a pin: every slide of a carousel, else its one media. Empty for no pin. */
+    static List<Resolution> every(Object pin) {
+        Resolution media = resolve(pin);
+        if (media == null) return Collections.emptyList();
+        return media.parts.isEmpty() ? Collections.singletonList(media) : media.parts;
+    }
+
+    /**
+     * A carousel pin's slides, in the order its closeup shows them: each slot of carousel_data that
+     * has a video list or a picture, the video first, numbered. A slot with neither isn't shown, so it
+     * isn't a slide. Empty for fewer than two, since a carousel of one shows as a single pin.
+     */
+    private static List<Resolution> slides(String id, Object pin) {
+        Object slots = field(field(pin, "carousel_data"), "carousel_slots");
+        if (!(slots instanceof List<?>)) return Collections.emptyList();
+        List<Resolution> found = new ArrayList<>();
+        for (Object slot : (List<?>) slots) {
+            Resolution slide = videoFrom(id, field(field(slot, "videos"), "video_list"));
+            Object images = field(slot, "images");
+            if (slide == null && pictured(images)) slide = imageFrom(id, images);
+            if (slide != null) found.add(slide);
+        }
+        if (found.size() < 2) return Collections.emptyList();
+        List<Resolution> numbered = new ArrayList<>(found.size());
+        for (int at = 0; at < found.size(); at++) numbered.add(new Resolution(found.get(at), at + 1, found.size(), Collections.emptyList()));
+        return Collections.unmodifiableList(numbered);
+    }
+
+    private static boolean pictured(Object images) {
+        if (!(images instanceof Map<?, ?>)) return false;
+        for (Object image : ((Map<?, ?>) images).values()) if (image != null) return true;
+        return false;
+    }
+
+    /** A pin's own media, as a pin that isn't a carousel has it. Null when the model isn't a verified pin. */
+    private static Resolution cover(Object pin) {
         String id = id(pin);
         if (id == null) return null;
         Resolution listed = videoFrom(id, field(field(pin, "videos"), "video_list"));
@@ -109,7 +165,11 @@ final class PinMedia {
         if (duration instanceof String && ((String) duration).matches(".*[1-9].*")) {
             return new Resolution(id, null, Refusal.MP4_MISSING, null, null);
         }
-        Object images = field(pin, "images");
+        return imageFrom(id, field(pin, "images"));
+    }
+
+    /** The best picture in an images map: a supplied original, else the widest uncropped size, else a refusal. */
+    private static Resolution imageFrom(String id, Object images) {
         // Pinterest's web models name the original orig; the app's own image models read originals.
         String supplied = field(images, ORIGINAL) != null ? ORIGINAL : ORIGINALS;
         Object original = field(images, supplied);
@@ -370,6 +430,10 @@ final class PinMedia {
         final String urlType;
         /** The images key the source came from: orig, a stand-in size such as 736x, or null for a video. */
         final String size;
+        /** A carousel slide's place, 1 for the first, and how many slides its pin has. 0 and 0 for anything else. */
+        final int slide, slides;
+        /** On the cover a carousel pin resolves to, its slides in order. Empty for any other media. */
+        final List<Resolution> parts;
 
         private Resolution(String id, Source source, Refusal refusal, Object supplied, String size) {
             this.id = id;
@@ -380,6 +444,23 @@ final class PinMedia {
             height = suppliedDimension(field(supplied, "height"));
             // Type comes only from a supported supplied URL, never a probe or a thumbnail.
             urlType = source == null ? null : source.stream ? HlsPlaylist.TYPE : source.mime;
+            slide = 0;
+            slides = 0;
+            parts = Collections.emptyList();
+        }
+
+        /** [media] as slide [slide] of [slides], or as a carousel's cover holding its [parts]. */
+        private Resolution(Resolution media, int slide, int slides, List<Resolution> parts) {
+            id = media.id;
+            source = media.source;
+            refusal = media.refusal;
+            width = media.width;
+            height = media.height;
+            urlType = media.urlType;
+            size = media.size;
+            this.slide = slide;
+            this.slides = slides;
+            this.parts = parts;
         }
     }
 

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mode de recuperació segura",
   "support_safe_recovery_desc": "Pausa els pegats opcionals i restaura valors segurs en la propera obertura",
   "support_troubleshooting": "Guia de resolució de problemes",
-  "support_troubleshooting_desc": "Llista de comprovació per a inici, instal·lació clonada, temes i sense root"
+  "support_troubleshooting_desc": "Llista de comprovació per a inici, instal·lació clonada, temes i sense root",
+  "banner_style_title": "Presentació del patch Banner",
+  "banner_style_glass": "Vidre Aurora",
+  "banner_style_compact": "Píndola compacta",
+  "banner_style_minimal": "Línia mínima",
+  "banner_glow_title": "Banner de pegat Aurora Glow",
+  "banner_glow_desc": "Suau resplendor ambient animat darrere de la pancarta de l'heroi de Patch Settings",
+  "lang_quick_switch": "Idiomes principals (1 toc)",
+  "lang_browse_all": "Explora tots els idiomes",
+  "lang_browse_all_desc": "%1$d diferents idiomes • %2$d variants regionals • 100% fora de línia",
+  "lang_collapse_all": "Amaga la llista completa d'idiomes",
+  "lang_recommended": "Recomanat",
+  "lang_offline_badge": "100% fora de línia"
 }

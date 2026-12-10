@@ -1,3 +1,25 @@
+## [0.5.2](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.1...v0.5.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* locate the tab close undo bar on Titanium 159
+* match the browser controls constraint on Chromium 160 nightlies
+
+
+## [0.5.1](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.0...v0.5.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* support Brave 1.101.63 and document dark theme colors
+
+
+## [0.5.0](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.4.6...v0.5.0) (2026-12-10)
+
+### ✨ New Features
+
+* add Brave dark theme colors and show the selected font
+
+
 ## [0.4.6](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.4.5...v0.4.6) (2026-12-09)
 
 ### 🚀 Updated App Support

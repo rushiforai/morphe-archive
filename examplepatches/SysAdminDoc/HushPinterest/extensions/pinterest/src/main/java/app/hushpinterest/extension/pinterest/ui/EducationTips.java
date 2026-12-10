@@ -32,6 +32,9 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * <p>Consent, privacy and account prompts, surveys (Hide survey prompts' own switch) and Pinterest's
  * new-account setup are never touched, whatever else their names hold. Anything whose names can't
  * be read stays as it is.
+ *
+ * <p>Hide Save button hint, a switch of its own on the same hooks, turns down just the one
+ * experience named {@link #SAVE_BUTTON_HINT} and leaves every other tip as Pinterest shows it.
  */
 public final class EducationTips {
     private EducationTips() {}
@@ -61,6 +64,8 @@ public final class EducationTips {
      * to the board (#48), and the one after you make a board while saving.
      */
     private static final String SAVE_INVITE = "ANDROID_POST_REPIN_BOARD_UPSELL";
+    /** The experience the save-for-later hint on the Save button carries, by name. */
+    static final String SAVE_BUTTON_HINT = "ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP";
 
     private static Set<String> set(String... words) {
         return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(words)));
@@ -89,10 +94,17 @@ public final class EducationTips {
      * is built. Never throws.
      */
     public static boolean decline(@Nullable Object model) {
-        if (model == null || !UiHooks.enabled(FamilyNames.HIDE_POPUP_BANNERS, Settings.HIDE_TIPS)) return false;
+        if (model == null) return false;
+        boolean tips = UiHooks.enabled(FamilyNames.HIDE_POPUP_BANNERS, Settings.HIDE_TIPS);
+        if (!tips && !UiHooks.enabled(FamilyNames.HIDE_POPUP_BANNERS, Settings.HIDE_SAVE_BUTTON_HINT)) return false;
         try {
             Names names = namesForTests;
             String experience = names != null ? names.experience(model) : experienceName(model);
+            if (!tips) {
+                if (!SAVE_BUTTON_HINT.equals(experience)) return false;
+                HookStatus.counted(FamilyNames.HIDE_POPUP_BANNERS, "Save button hint turned down");
+                return true;
+            }
             String display = names != null ? names.display(model) : displayName(model);
             if (!isTip(experience, display)) return false;
             HookStatus.counted(FamilyNames.HIDE_POPUP_BANNERS, "tip turned down");

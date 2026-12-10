@@ -3,7 +3,8 @@
     "main",
     {
       "name": "dev",
-      "prerelease": true
+      "prerelease": true,
+      "channel": false
     }
   ],
   "plugins": [

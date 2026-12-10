@@ -6,6 +6,7 @@ import { $ } from "./dom.js";
 import { I, mode, state, LS, store } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
 import { listQuiet, renderBar } from "./list.js";
+import { LENS_NODES } from "./list-fit.js";
 import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
 import { openDialog, closeDialog } from "./list-popups.js";
 import { barStays } from "./list-changes.js";
@@ -169,6 +170,14 @@ const lensOK = (() => { try { return CSS.supports("backdrop-filter", "url(#x)") 
 const lensMaps = new Map(), LENS_KEEP = 24; let lensN = 0, lensR = new WeakMap(); // corner radius per element, read once
 const lensCv = document.createElement("canvas"); // one canvas, reused for every map
 function lensSd(px, py, hw, hh, r) { const qx = Math.abs(px) - hw + r, qy = Math.abs(py) - hh + r; return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r; }
+// the page's one hidden <svg> holding the glass's filters (made on first use)
+function lensDefs() {
+  let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
+  return defs;
+}
+// filter primitives the lenses share: the bend (displacement by the map "m") and one colour channel kept
+const lensDisp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
+const lensOnly = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
 function lensFilter(w, h, r, L) {
   w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); r = Math.min(r, w / 2, h / 2);
   const key = [w, h, Math.round(r), L.band, L.amount, L.chroma || 0, L.blur || 0, L.sat].join();
@@ -195,7 +204,7 @@ function lensFilter(w, h, r, L) {
     body += `<feComposite in="c0" in2="c1" operator="arithmetic" k2="1" k3="1" result="c01"/><feComposite in="c01" in2="c2" operator="arithmetic" k2="1" k3="1" result="d"/>`;
   }
   body += `<feColorMatrix in="d" type="saturate" values="${L.sat}"/>`;
-  let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
+  let defs = lensDefs();
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${body}</filter>`);
   lensMaps.set(key, id);
   if (lensMaps.size > LENS_KEEP) {
@@ -254,15 +263,14 @@ function lensSplit(disp, only) {
 // by place()), the bend scaled by set(); remove() takes it away
 let lensInstN = 0;
 function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) { // (w, h: its size when the caller knows it, so no layout is read)
-  let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
+  let defs = lensDefs();
   // (the filter's region is the element's size: one taken from an element with no size yet, hidden, falls back on its
   // parent's, so the bent copy is never cut to nothing)
   const id = "lensm" + (lensInstN++), W = (w || el.parentElement?.offsetWidth || 0) + 40, H = (h || el.parentElement?.offsetHeight || 0) + 40;
   // o.split: red and blue bent that much less and more than green (three passes, as the liquid glass), for the unlock
   // doors on Full glass (they looked only frosted); o.idle: no filter at all while there is no bend, so a
   // screen of doors waiting to part costs nothing
-  const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
-  const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
+  const disp = lensDisp, only = lensOnly;
   const body = o.split ? lensSplit(disp, only) : disp("");
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-20" y="-20" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${map.href}" x="0" y="0" width="${map.w}" height="${map.h}" preserveAspectRatio="none" result="i"/><feComposite in="i" in2="n" operator="over" result="m"/>${body}</filter>`);
   const f = document.getElementById(id), img = f.querySelector("feImage"), ds = [...f.querySelectorAll("feDisplacementMap")], url = `url(#${id})`, sp = o.split || 0;
@@ -286,7 +294,7 @@ const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled we
 // (the title's markup held the glass), and the pill's place depended on it being its line's last child (the lens copy
 // follows it): the pill jumped between three places under the finger and the tap was lost.
 const GLASS_LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"]; // (the look liquid.js takes off a part)
-const GLASS_NODES = ".lqbub, .lenscopy";
+const GLASS_NODES = LENS_NODES; // ".lqbub, .lenscopy" (list-fit.js, which runs first)
 const GLASS_CLASSES = new Set(["lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat", "lqcopy"]);
 const GLASS_ANY = GLASS_NODES + ", " + [...GLASS_CLASSES].map(c => "." + c).join(", ");
 const glassStyled = new WeakSet(); // parts whose inline style the glass writes (liquid.js lqUnpick, the settled look)
@@ -615,9 +623,9 @@ window.addEventListener("resize", () => { if (window.innerWidth > 860) applyDevi
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { theme, setTheme, UI_DESIGNS, applyTheme, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, uiNo, uiPick,
-  glassLowEnd, layoutPos, lensMap, lensSplit, lensInstance, LENS_MOTION, LENS_WHEEL, GLASS_LOOK_PROPS, glassStyled,
-  glassOwns, glassPlain, motionLensOK, lensCopyOf, liquidSync, liquidSoon, glassSample, applyAppColors, applyLayout,
-  DEVICES, device_, setDevice_, applyDevice };
+  glassLowEnd, layoutPos, lensDefs, lensDisp, lensOnly, lensMap, lensSplit, lensInstance, LENS_MOTION, LENS_WHEEL,
+  GLASS_LOOK_PROPS, glassStyled, glassOwns, glassPlain, motionLensOK, lensCopyOf, liquidSync, liquidSoon, glassSample,
+  applyAppColors, applyLayout, DEVICES, device_, setDevice_, applyDevice };
 expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESIGNS, applyTheme: () => applyTheme,
   glassTier: () => glassTier, glassCap: () => glassCap, glassForced: () => glassForced,
   GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, GLASS_UP_KEY: () => GLASS_UP_KEY,
@@ -629,25 +637,25 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   layoutPos: () => layoutPos, glassArtPlace: () => glassArtPlace, GLASS_K: () => GLASS_K, LENS: () => LENS,
   LENS_ROLES: () => LENS_ROLES, LENS_CAP: () => LENS_CAP, lensOK: () => lensOK, lensMaps: () => lensMaps,
   LENS_KEEP: () => LENS_KEEP, lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd,
-  lensFilter: () => lensFilter, LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap,
-  lensSplit: () => lensSplit, lensInstN: () => lensInstN, lensInstance: () => lensInstance,
-  LENS_MOTION: () => LENS_MOTION, LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS,
-  GLASS_NODES: () => GLASS_NODES, GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY,
-  glassStyled: () => glassStyled, glassLookProp: () => glassLookProp, glassNode: () => glassNode,
-  glassStyleMap: () => glassStyleMap, glassOwns: () => glassOwns, glassPlain: () => glassPlain,
-  motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf,
-  lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
-  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
-  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
-  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
-  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
-  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
-  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
-  ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
-  sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
-  youAccent: () => youAccent, applyAppColors: () => applyAppColors, applyLayout: () => applyLayout,
-  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
-  applyDevice: () => applyDevice },
+  lensDefs: () => lensDefs, lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensFilter: () => lensFilter,
+  LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap, lensSplit: () => lensSplit,
+  lensInstN: () => lensInstN, lensInstance: () => lensInstance, LENS_MOTION: () => LENS_MOTION,
+  LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS, GLASS_NODES: () => GLASS_NODES,
+  GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY, glassStyled: () => glassStyled,
+  glassLookProp: () => glassLookProp, glassNode: () => glassNode, glassStyleMap: () => glassStyleMap,
+  glassOwns: () => glassOwns, glassPlain: () => glassPlain, motionLensOK: () => motionLensOK,
+  lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf, lensClear: () => lensClear,
+  liquidSync: () => liquidSync, liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS,
+  GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS, GLASS_CRAWL: () => GLASS_CRAWL,
+  GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN, GLASS_FLAG_OF: () => GLASS_FLAG_OF,
+  GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch, glassVisit: () => glassVisit,
+  glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample, glassJudge: () => glassJudge,
+  setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick,
+  ytDark: () => ytDark, setYtTheme: () => setYtTheme, ytThemeChanged: () => ytThemeChanged,
+  renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift, sink: () => sink, mixHex: () => mixHex,
+  GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
+  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, DEVICES: () => DEVICES, device_: () => device_,
+  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
@@ -655,15 +663,15 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassUnsupported: v => (glassUnsupported = v), uiNo: v => (uiNo = v), uiPick: v => (uiPick = v),
   glassLowEnd: v => (glassLowEnd = v), glassSlowWarn: v => (glassSlowWarn = v), layoutPos: v => (layoutPos = v),
   glassArtPlace: v => (glassArtPlace = v), lensN: v => (lensN = v), lensR: v => (lensR = v), lensSd: v => (lensSd = v),
-  lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v), lensSplit: v => (lensSplit = v),
-  lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v), glassStyleMap: v => (glassStyleMap = v),
-  glassOwns: v => (glassOwns = v), glassPlain: v => (glassPlain = v), lensCopyOf: v => (lensCopyOf = v),
-  lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v), lensClear: v => (lensClear = v),
-  liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v),
-  glassVisit: v => (glassVisit = v), glassBusyPhone: v => (glassBusyPhone = v), glassSample: v => (glassSample = v),
-  glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v), ytDark: v => (ytDark = v),
-  setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v), renderAgain: v => (renderAgain = v),
-  appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v), mixHex: v => (mixHex = v),
-  youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v), applyLayout: v => (applyLayout = v),
-  device_: v => (device_ = v), uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v),
-  applyDevice: v => (applyDevice = v) });
+  lensDefs: v => (lensDefs = v), lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v),
+  lensSplit: v => (lensSplit = v), lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v),
+  glassStyleMap: v => (glassStyleMap = v), glassOwns: v => (glassOwns = v), glassPlain: v => (glassPlain = v),
+  lensCopyOf: v => (lensCopyOf = v), lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v),
+  lensClear: v => (lensClear = v), liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v),
+  glassWatch: v => (glassWatch = v), glassVisit: v => (glassVisit = v), glassBusyPhone: v => (glassBusyPhone = v),
+  glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),
+  ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
+  renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
+  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
+  applyLayout: v => (applyLayout = v), device_: v => (device_ = v), uiScale: v => (uiScale = v),
+  setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });

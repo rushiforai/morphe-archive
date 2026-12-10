@@ -9,6 +9,10 @@ package app.morphe.extension.instagram.entity;
 
 import com.instagram.common.typedurl.ImageUrl;
 
+/**
+ * A user. Its values are read by json key ({@link Entity#byKey}): 458 inlined the user getters
+ * into their callers.
+ */
 public class UserData extends Entity {
     private final Object obj;
 
@@ -17,30 +21,20 @@ public class UserData extends Entity {
         this.obj = obj;
     }
 
-    private Object getAdditionalUserInfo() throws Exception {
-        try {
-            Object additionalUserInfo = super.getField(this.obj, "fieldName");
-            if (additionalUserInfo != null) return additionalUserInfo;
-        } catch (Exception ignored) {
-            // 446 folded the user dict into User itself, so there is no wrapper field to hop
-            // through and the getters sit directly on the user object.
-        }
-        return this.obj;
+    private Object key(String jsonKey) throws Exception {
+        return Entity.byKey(this.obj, jsonKey);
     }
 
     public Boolean isVerified() throws Exception {
-        Object additionalUserInfo = getAdditionalUserInfo();
-        return (Boolean) super.getMethod(additionalUserInfo, "isVerified");
+        return (Boolean) this.key("is_verified");
     }
 
     public String getUsername() throws Exception {
-        Object additionalUserInfo = getAdditionalUserInfo();
-        return (String) super.getMethod(additionalUserInfo, "methodName");
+        return (String) this.key("username");
     }
 
     public String getFullName() throws Exception {
-        Object additionalUserInfo = getAdditionalUserInfo();
-        String name = (String) super.getMethod(additionalUserInfo, "methodName");
+        String name = (String) this.key("full_name");
         if(name!=null && !name.isEmpty() && name.length()>0){
             return name;
         }
@@ -49,13 +43,11 @@ public class UserData extends Entity {
     }
 
     public String getBio() throws Exception {
-        Object additionalUserInfo = getAdditionalUserInfo();
-        return (String) super.getMethod(additionalUserInfo, "BCu");
+        return (String) this.key("biography");
     }
 
     public String getProfilePictureUrl() throws Exception {
-        Object additionalUserInfo = getAdditionalUserInfo();
-        Object profilePicObject =  super.getMethod(additionalUserInfo, "Bvt");
+        Object profilePicObject = this.key("hd_profile_pic_url_info");
         if(profilePicObject!=null){
             Entity profilePicEntity = new Entity(profilePicObject);
             return (String) profilePicEntity.getMethod("getUrl");
@@ -64,9 +56,7 @@ public class UserData extends Entity {
     }
 
     public ImageUrl getLowResProfilePicture() throws Exception {
-        Object additionalUserInfo = getAdditionalUserInfo();
-        Object imageUrlObject =  super.getMethod(additionalUserInfo, "mediaName");
-        return (ImageUrl) imageUrlObject;
+        return (ImageUrl) this.key("profile_pic_url");
     }
 
     /** The public permalink of this profile: what "share" and "copy link" both hand out. */
@@ -74,8 +64,9 @@ public class UserData extends Entity {
         return "https://www.instagram.com/" + getUsername() + "/";
     }
 
+    /** The user's id, which the model keeps under "strong_id__". */
     public String getUserId() throws Exception {
-        return (String) super.getMethod(this.obj, "getId");
+        return (String) this.key("strong_id__");
     }
 
 }

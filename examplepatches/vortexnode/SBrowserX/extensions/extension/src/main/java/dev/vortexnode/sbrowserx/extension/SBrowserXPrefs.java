@@ -128,6 +128,10 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_WEATHER_DYNAMIC_BG = "feat_weather_dyn_bg_146";
     public static final String FEATURE_MORE_MENU_BLUR = "feat_more_menu_blur_152";
     public static final String FEATURE_EXT_POPUP_BLUR = "feat_ext_popup_blur_152";
+    public static final String FEATURE_ONLINE_WP_GALLERY = "feat_online_wp_gallery_160";
+    public static final String FEATURE_DEBUG_LOGS = "feat_debug_logs_160";
+    public static final String FEATURE_VA_EXPERIMENTAL_PIP = "feat_va_exp_pip_160";
+    public static final String FEATURE_VA_PILL_TIMEOUT = "feat_va_pill_timeout_160";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -147,7 +151,11 @@ public final class SBrowserXPrefs {
             FEATURE_PER_SITE_ZOOM,
             FEATURE_WEATHER_DYNAMIC_BG,
             FEATURE_MORE_MENU_BLUR,
-            FEATURE_EXT_POPUP_BLUR
+            FEATURE_EXT_POPUP_BLUR,
+            FEATURE_ONLINE_WP_GALLERY,
+            FEATURE_DEBUG_LOGS,
+            FEATURE_VA_EXPERIMENTAL_PIP,
+            FEATURE_VA_PILL_TIMEOUT
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -165,7 +173,9 @@ public final class SBrowserXPrefs {
             FEATURE_PER_SITE_ZOOM,
             FEATURE_WEATHER_DYNAMIC_BG,
             FEATURE_MORE_MENU_BLUR,
-            FEATURE_EXT_POPUP_BLUR
+            FEATURE_EXT_POPUP_BLUR,
+            FEATURE_ONLINE_WP_GALLERY,
+            FEATURE_DEBUG_LOGS
     };
 
     private static volatile Context sAppContext;
@@ -175,6 +185,7 @@ public final class SBrowserXPrefs {
     public static void init(Context context) {
         if (context != null) {
             sAppContext = context.getApplicationContext();
+            SBrowserXLogManager.installCrashHandler(sAppContext);
             ensureFeatureTimestamps(sAppContext);
             // One-time silent migration for v1.4.1: switch AMOLED users back to standard Dark Mode
             // (AMOLED is now marked Experimental; users can still re-enable it manually anytime).
@@ -1065,7 +1076,11 @@ public final class SBrowserXPrefs {
     public static final String KEY_VA_LONG_PRESS_SPEED = "sbrowserx_va_long_press_speed";
     public static final String KEY_VA_LONG_PRESS_RATE = "sbrowserx_va_long_press_rate";
     public static final String KEY_VA_DOUBLE_TAP_SEC = "sbrowserx_va_double_tap_sec";
+    public static final String KEY_VA_PILL_TIMEOUT_SEC = "sbrowserx_va_pill_timeout_sec";
+    public static final String KEY_DEBUG_LOGGING_ENABLED = "sbrowserx_debug_logging_enabled";
+    public static final String KEY_PENDING_CRASH_DIALOG = "sbrowserx_pending_crash_dialog";
     public static final String KEY_VA_REMEMBER_BRIGHTNESS = "sbrowserx_va_remember_brightness";
+    public static final String KEY_VA_EXPERIMENTAL_PIP = "sbrowserx_va_experimental_pip";
     public static final String KEY_VA_SAVED_BRIGHTNESS = "sbrowserx_va_saved_brightness";
 
     public static boolean isVaShowMutedEnabled(Context context) {
@@ -1108,6 +1123,37 @@ public final class SBrowserXPrefs {
         prefs(context).edit().putInt(KEY_VA_DOUBLE_TAP_SEC, sec).apply();
     }
 
+    public static int getVaPillTimeoutSec(Context context) {
+        if (context == null) return 3;
+        int v = prefs(context).getInt(KEY_VA_PILL_TIMEOUT_SEC, 3);
+        return (v == 1 || v == 3 || v == 5 || v == 8 || v == 10 || v == 0) ? v : 3;
+    }
+
+    public static void setVaPillTimeoutSec(Context context, int sec) {
+        if (context == null) return;
+        prefs(context).edit().putInt(KEY_VA_PILL_TIMEOUT_SEC, sec).apply();
+        markFeatureViewed(context, FEATURE_VA_PILL_TIMEOUT);
+    }
+
+    public static boolean isDebugLoggingEnabled(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_DEBUG_LOGGING_ENABLED, false);
+    }
+
+    public static void setDebugLoggingEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_DEBUG_LOGGING_ENABLED, enabled).apply();
+        markFeatureViewed(context, FEATURE_DEBUG_LOGS);
+    }
+
+    public static boolean hasPendingCrashDialog(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_PENDING_CRASH_DIALOG, false);
+    }
+
+    public static void setPendingCrashDialog(Context context, boolean pending) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_PENDING_CRASH_DIALOG, pending).commit();
+    }
+
     public static boolean isVaRememberBrightnessEnabled(Context context) {
         return context == null || prefs(context).getBoolean(KEY_VA_REMEMBER_BRIGHTNESS, true);
     }
@@ -1115,6 +1161,16 @@ public final class SBrowserXPrefs {
     public static void setVaRememberBrightnessEnabled(Context context, boolean enabled) {
         if (context == null) return;
         prefs(context).edit().putBoolean(KEY_VA_REMEMBER_BRIGHTNESS, enabled).apply();
+    }
+
+    public static boolean isVaExperimentalPipEnabled(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_VA_EXPERIMENTAL_PIP, false);
+    }
+
+    public static void setVaExperimentalPipEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_VA_EXPERIMENTAL_PIP, enabled).apply();
+        markFeatureViewed(context, FEATURE_VA_EXPERIMENTAL_PIP);
     }
 
     public static int getVaSavedBrightness(Context context) {

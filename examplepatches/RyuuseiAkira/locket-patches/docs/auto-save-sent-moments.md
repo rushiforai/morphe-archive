@@ -7,7 +7,7 @@ Automatically saves a clean copy of every photo and/or video Moment you actually
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`ReactNativeFirebaseStorageModule.putFile(...)`) -> `LocketAutoSaveSent.onPutFile`
 
 ## Options
@@ -16,7 +16,7 @@ Automatically saves a clean copy of every photo and/or video Moment you actually
 |---|---|---|---|
 | **Auto-save media scope** | `autoSaveScope` | `all` | `all` (Photos & Videos), `photos` (Photos only), `videos` (Videos only) |
 
-All options can also be pre-configured or changed live inside **Locket Patches → CAMERA & MEDIA** without repatching (the toggle starts **OFF** by default in Settings).
+All options can also be pre-configured or changed live inside **Akira Patches → CAMERA & MEDIA** without repatching (the toggle starts **OFF** by default in Settings).
 
 ## How it works
 

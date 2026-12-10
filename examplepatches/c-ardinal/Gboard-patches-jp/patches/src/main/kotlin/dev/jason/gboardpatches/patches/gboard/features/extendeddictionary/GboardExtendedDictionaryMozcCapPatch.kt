@@ -13,7 +13,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
 import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
-private const val MOZC_SHORTCUTS_UTIL = "Liis;"
+private const val MOZC_SHORTCUTS_UTIL = "Lilg;"
 
 internal const val MOZC_SHORTCUT_STOCK_CAP = 200_000
 internal const val MOZC_SHORTCUT_PATCHED_CAP = 1_000_000
@@ -24,8 +24,8 @@ internal val EXTENDED_DICTIONARY_MOZC_CAP_TARGETS = listOf(
     GboardMethodTarget(
         MOZC_SHORTCUTS_UTIL,
         "b",
-        listOf("Ljava/util/List;", "Lmjs;"),
-        "Lwns;",
+        listOf("Ljava/util/List;", "Lmmb;"),
+        "Lwyx;",
     ),
     GboardMethodTarget(MOZC_SHORTCUTS_UTIL, "c", listOf("Ljava/util/List;"), "V"),
 )
@@ -43,9 +43,9 @@ internal val gboardExtendedDictionaryMozcCapPatch = bytecodePatch(
 
 /**
  * Stock shape in both methods: one `const vN, 200000` whose register is compared by the first
- * branch within [MOZC_SHORTCUT_GUARD_WINDOW] instructions (`if-le vSize, vN` in 18.5.4; iis.b has
+ * branch within [MOZC_SHORTCUT_GUARD_WINDOW] instructions (`if-le vSize, vN` in 18.8.3; ilg.b has
  * three `const-string` in between), with no write to vN before it. Anything else fails the patch.
- * In iis.c the same register is also the start index of subList(start, size).clear(), so the
+ * In ilg.c the same register is also the start index of subList(start, size).clear(), so the
  * truncation point moves to the patched cap together with the guard.
  */
 internal fun MutableMethod.raiseMozcShortcutCap() {

@@ -74,7 +74,7 @@ val gmsCoreSupportPatch = bytecodePatch(
         default = false,
         title = "MicroG RE compatibility",
         description = "Turn on when using MicroG RE 7.5.0 (including 7.5.0-dev.1 and 7.5.1-dev.1); " +
-            "7.4.x and releases with MicroG RE PR #401 do not need it. MicroG RE 7.5.0 issues tokens for Play " +
+            "7.4.x and 7.6.0-dev.1 or later do not need it. MicroG RE 7.5.0 issues tokens for Play " +
             "services instead of Play Books when the spoofed signature is Google's shared key, " +
             "which breaks library sync and shelves. The signature is written in upper case, which " +
             "MicroG RE does not recognize as Play services but still sends as the same key. " +

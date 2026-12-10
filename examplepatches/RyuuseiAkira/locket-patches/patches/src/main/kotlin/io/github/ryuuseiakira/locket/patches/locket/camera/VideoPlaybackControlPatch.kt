@@ -30,23 +30,24 @@ internal val VALID_VIDEO_AUTOPLAY_MODES = setOf("always", "wifi_only", "off")
  *   state on `RNFBConfigModule["cellular"]` and pushes live connectivity transitions via `CommandChannel`.
  * Mechanism: Fixes `HistoryCell` video audio bleed onto adjacent image moments (and Camera/Chat)
  * by gating `shouldVideoPlay` strictly on `index === currentMomentIndex && currentScreen === 'history'`;
- * inspects `react-native-video`'s `onLoad` `audioTracks` payload so silent videos hide the top-right
- * speaker icon; gates imperative `VideoMoment` playback and `.mp4` `cacheVideoAsync` downloads (plus
+ * inspects `react-native-video`'s `onLoad` `audioTracks` payload so silent videos hide the bottom-right
+ * speaker mute icon; gates imperative `VideoMoment` playback and `.mp4` `cacheVideoAsync` downloads (plus
  * Catch Up video prefetching) when autoplay is `"off"` or `"wifi_only"` on a metered network; unmutes
  * full-screen video playback by default on History, Catch-Up, Lightbox, and Rewind while keeping
  * 3-column grid thumbnails (`size < 200 dp`) silent and chat video replies (`ReplyMomentMessage`) muted
  * by default; overlays a `collapsable={false}` transparent touch-catcher `<View>` above `<Video>` (so
  * Fabric `TouchTargetHelper` never descends into `PlayerView`'s `R.id.exo_content_frame`) for tap-to-play/pause;
- * renders the top-right speaker badge as a sibling `<TouchableOpacity>` (`onPress={fn#33307}`, `hitSlop=16`)
- * that toggles `mutedState` independently; and renders a frosted bottom-right play indicator badge whenever
- * a video is paused.
+ * renders the bottom-right speaker mute badge (`right: 16, bottom: 16`) as a sibling `<TouchableOpacity>`
+ * (`onPress={fn#33307}`, `hitSlop=16`) with translucent dark styling (`rgba(0, 0, 0, 0.25)` + `rgba(255, 255, 255, 0.2)`
+ * border) that toggles `mutedState` independently; and renders a matched frosted bottom-left play indicator badge
+ * (`left: 16, bottom: 16`) whenever a video is paused.
  * Constraint: Reads `RNFBConfigModule` (`videoPlaybackEnabled`, `autoPlay`, `VOLUME_MUTED`, `cellular`)
  * on mount (`Restart` to apply setting changes); live Wi-Fi/cellular switches update `globalThis.cellular`.
  */
 @Suppress("unused")
 val videoPlaybackControlPatch = patch(
     name = "Video autoplay & data saver",
-    description = "Unmutes full-screen video playback by default on History, Catch-Up, Lightbox, and Rewind with a top-right frosted speaker toggle (auto-hidden on silent videos without audio tracks, while keeping 3-column grid thumbnails silent and chat video replies muted by default), stops History video audio from bleeding onto adjacent image moments or Camera/Chat, controls autoplay (Always, Wi-Fi / unmetered only, or Tap to play), gates cellular video prefetching until tapped, adds tap-to-play/pause toggling, and shows a bottom-right indicator badge when paused. [Toggle in Settings: Restart]",
+    description = "Unmutes full-screen video playback by default on History, Catch-Up, Lightbox, and Rewind with a bottom-right frosted mute toggle (right: 16, bottom: 16, auto-hidden on silent videos without audio tracks, while keeping 3-column grid thumbnails silent and chat video replies muted by default), stops History video audio from bleeding onto adjacent image moments or Camera/Chat, controls autoplay (Always, Wi-Fi / unmetered only, or Tap to play), gates cellular video prefetching until tapped, adds tap-to-play/pause toggling, and shows a bottom-left frosted paused play indicator badge (left: 16, bottom: 16) with matched translucent dark styling (rgba(0, 0, 0, 0.25) and rgba(255, 255, 255, 0.2) border). [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -71,9 +72,9 @@ val videoPlaybackControlPatch = patch(
         key = "startMuted",
         default = false,
         title = "Start videos muted",
-        description = "Mute full-screen video moments initially until you tap the top-right speaker icon (OFF = play with sound; chat video replies always start muted).",
+        description = "Mute full-screen video moments initially until you tap the bottom-right mute icon (OFF = play with sound; chat video replies always start muted).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         val resolvedMode = autoplayMode ?: "always"

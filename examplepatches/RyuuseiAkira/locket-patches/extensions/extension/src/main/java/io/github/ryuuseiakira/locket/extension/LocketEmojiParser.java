@@ -17,6 +17,7 @@ public final class LocketEmojiParser {
 
     public static final int MIN_EMOJIS = 1;
     public static final int MAX_EMOJIS = 9;
+    public static final int MAX_SINGLE_EMOJI_CHARS = 16;
     public static final String WIRE_SEPARATOR = "|";
 
     private LocketEmojiParser() {
@@ -27,12 +28,26 @@ public final class LocketEmojiParser {
      * characters inside tokens, or counts outside {@code 1..9}.
      */
     public static List<String> parse(String raw) {
+        return parse(raw, MIN_EMOJIS, MAX_EMOJIS);
+    }
+
+    /**
+     * Parses [raw] into {@code minCount..maxCount} non-empty grapheme-cluster tokens, rejecting
+     * blank input, counts outside {@code minCount..maxCount}, or oversized single-emoji entries.
+     */
+    public static List<String> parse(String raw, int minCount, int maxCount) {
+        int effMin = Math.max(MIN_EMOJIS, minCount);
+        int effMax = Math.max(effMin, Math.min(MAX_EMOJIS, maxCount));
         if (raw == null) {
-            throw new IllegalArgumentException("Quick-reaction emojis must not be empty.");
+            throw new IllegalArgumentException(
+                    effMax == 1 ? "Reaction emoji must not be empty." : "Quick-reaction emojis must not be empty."
+            );
         }
         String trimmed = raw.trim();
         if (trimmed.isEmpty()) {
-            throw new IllegalArgumentException("Quick-reaction emojis must not be empty.");
+            throw new IllegalArgumentException(
+                    effMax == 1 ? "Reaction emoji must not be empty." : "Quick-reaction emojis must not be empty."
+            );
         }
 
         // Split on whitespace, commas, or wire pipe separator, then segment each chunk by grapheme clusters.
@@ -50,10 +65,18 @@ public final class LocketEmojiParser {
             }
         }
 
-        if (result.size() < MIN_EMOJIS || result.size() > MAX_EMOJIS) {
+        if (result.size() < effMin || result.size() > effMax) {
+            if (effMin == 1 && effMax == 1) {
+                throw new IllegalArgumentException("Enter exactly 1 emoji (got " + result.size() + ").");
+            }
             throw new IllegalArgumentException(
-                    "Enter between " + MIN_EMOJIS + " and " + MAX_EMOJIS
+                    "Enter between " + effMin + " and " + effMax
                             + " emojis (got " + result.size() + ")."
+            );
+        }
+        if (effMax == 1 && result.get(0).length() > MAX_SINGLE_EMOJI_CHARS) {
+            throw new IllegalArgumentException(
+                    "Emoji must be at most " + MAX_SINGLE_EMOJI_CHARS + " characters."
             );
         }
         return result;
@@ -61,18 +84,33 @@ public final class LocketEmojiParser {
 
     /** Returns {@code "❤️|🔥|😂"} wire format suitable for JS {@code value.split("|")}. */
     public static String toWireString(String raw) {
-        return join(parse(raw), WIRE_SEPARATOR);
+        return toWireString(raw, MIN_EMOJIS, MAX_EMOJIS);
+    }
+
+    /** Returns {@code |}-separated wire format (or a single emoji when {@code maxCount == 1}). */
+    public static String toWireString(String raw, int minCount, int maxCount) {
+        return join(parse(raw, minCount, maxCount), WIRE_SEPARATOR);
     }
 
     /** Returns {@code "❤️ 🔥 😂"} display format for Settings rows and input fields. */
     public static String toDisplayString(String raw) {
-        return join(parse(raw), " ");
+        return toDisplayString(raw, MIN_EMOJIS, MAX_EMOJIS);
+    }
+
+    /** Returns space-separated display format bounded by {@code minCount..maxCount}. */
+    public static String toDisplayString(String raw, int minCount, int maxCount) {
+        return join(parse(raw, minCount, maxCount), " ");
     }
 
     /** Returns null if [raw] is valid, or a short user-facing validation message otherwise. */
     public static String validateMessage(String raw) {
+        return validateMessage(raw, MIN_EMOJIS, MAX_EMOJIS);
+    }
+
+    /** Returns null if [raw] is valid within {@code minCount..maxCount}, or a short validation error. */
+    public static String validateMessage(String raw, int minCount, int maxCount) {
         try {
-            parse(raw);
+            parse(raw, minCount, maxCount);
             return null;
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();

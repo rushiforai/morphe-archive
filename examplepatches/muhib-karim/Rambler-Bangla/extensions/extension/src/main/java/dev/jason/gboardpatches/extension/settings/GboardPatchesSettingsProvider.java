@@ -73,6 +73,7 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
                 }
                 return buildAvailableTopRowSwipeSettingsBundle(
                         settings.enabled,
+                        settings.swipeGestureEnabled,
                         settings.zhuyinEnabled,
                         settings.englishQwertyEnabled,
                         settings.globalJavaScript,
@@ -98,9 +99,27 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
             String globalJavaScript,
             GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits,
             List<GboardTopRowSwipeSettings.SlotText> slots) {
+        return buildAvailableTopRowSwipeSettingsBundle(
+                enabled,
+                enabled,
+                zhuyinEnabled,
+                englishQwertyEnabled,
+                globalJavaScript,
+                javaScriptRuntimeLimits,
+                slots);
+    }
+
+    static Bundle buildAvailableTopRowSwipeSettingsBundle(boolean enabled,
+            boolean swipeGestureEnabled,
+            boolean zhuyinEnabled,
+            boolean englishQwertyEnabled,
+            String globalJavaScript,
+            GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits,
+            List<GboardTopRowSwipeSettings.SlotText> slots) {
         return topRowSwipeSettingsBundleFromValues(
                 buildAvailableTopRowSwipeSettingsBundleValues(
                         enabled,
+                        swipeGestureEnabled,
                         zhuyinEnabled,
                         englishQwertyEnabled,
                         globalJavaScript,
@@ -115,26 +134,51 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
             String globalJavaScript,
             GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits,
             List<GboardTopRowSwipeSettings.SlotText> slots) {
-        ArrayList<String> displays = new ArrayList<String>(slots.size());
-        ArrayList<String> commits = new ArrayList<String>(slots.size());
-        ArrayList<String> scripts = new ArrayList<String>(slots.size());
-        boolean[] isJavaScripts = new boolean[slots.size()];
-        int[] timeouts = new int[slots.size()];
+        return buildAvailableTopRowSwipeSettingsBundleValues(
+                enabled,
+                enabled,
+                zhuyinEnabled,
+                englishQwertyEnabled,
+                globalJavaScript,
+                javaScriptRuntimeLimits,
+                slots);
+    }
+
+    static Map<String, Object> buildAvailableTopRowSwipeSettingsBundleValues(
+            boolean enabled,
+            boolean swipeGestureEnabled,
+            boolean zhuyinEnabled,
+            boolean englishQwertyEnabled,
+            String globalJavaScript,
+            GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits,
+            List<GboardTopRowSwipeSettings.SlotText> slots) {
         GboardTopRowSwipeSettings.JavaScriptRuntimeLimits sanitizedRuntimeLimits =
                 GboardTopRowSwipeSettings.sanitizeJavaScriptRuntimeLimits(
                         javaScriptRuntimeLimits);
-        for (int index = 0; index < slots.size(); index++) {
-            GboardTopRowSwipeSettings.SlotText slot = slots.get(index);
+        List<GboardTopRowSwipeSettings.SlotText> normalizedSlots =
+                GboardTopRowSwipeSettings.sanitizeSlotTexts(
+                        slots, sanitizedRuntimeLimits.timeoutMaxMs);
+        ArrayList<String> displays = new ArrayList<String>(normalizedSlots.size());
+        ArrayList<String> commits = new ArrayList<String>(normalizedSlots.size());
+        ArrayList<String> scripts = new ArrayList<String>(normalizedSlots.size());
+        boolean[] isJavaScripts = new boolean[normalizedSlots.size()];
+        int[] timeouts = new int[normalizedSlots.size()];
+        boolean[] autoUseAllInputs = new boolean[normalizedSlots.size()];
+        for (int index = 0; index < normalizedSlots.size(); index++) {
+            GboardTopRowSwipeSettings.SlotText slot = normalizedSlots.get(index);
             displays.add(slot.displayText);
             commits.add(slot.commitText);
             isJavaScripts[index] = slot.isJavaScript;
             scripts.add(slot.scriptText);
             timeouts[index] = slot.timeoutMs;
+            autoUseAllInputs[index] = slot.isJavaScript && slot.autoUseAllInput;
         }
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_ENABLED,
                 Boolean.valueOf(enabled));
+        result.put(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
+                Boolean.valueOf(swipeGestureEnabled));
         result.put(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
                 Boolean.valueOf(zhuyinEnabled));
         result.put(GboardTopRowSwipeSettings
@@ -157,6 +201,8 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
                 isJavaScripts);
         result.put(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_SCRIPT_TEXTS, scripts);
         result.put(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_TIMEOUTS_MS, timeouts);
+        result.put(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_AUTO_USE_ALL_INPUT,
+                autoUseAllInputs);
         return result;
     }
 
@@ -207,6 +253,8 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
     private static Bundle unavailableTopRowSwipeSettings() {
         Bundle result = new Bundle();
         result.putBoolean(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_ENABLED, false);
+        result.putBoolean(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
+                false);
         result.putBoolean(GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
                 false);
         result.putBoolean(

@@ -25,6 +25,7 @@ private val pageRgb = setOf("003232")
 private val lowestRgb = setOf("062424", "041e1e", "0f1613")
 private val cardRgb = setOf("194746", "1a4747", "194646", "0d3c3c")
 private val highRgb = setOf("315959", "335b5b", "254f4f")
+private val variantRgb = setOf("668484")
 
 /**
  * The app is dark only. Its greens become the wallpaper accent, and its teal backgrounds and cards the dark surface
@@ -47,6 +48,7 @@ private val materialYouResourcePatch = resourcePatch {
                         in lowestRgb -> "lowest"
                         in cardRgb -> "card"
                         in highRgb -> "high"
+                        in variantRgb -> "variant"
                         else -> continue
                     }
                     brand[node.getAttribute("name")] = role
@@ -55,24 +57,25 @@ private val materialYouResourcePatch = resourcePatch {
         }
         if (brand.isEmpty()) throw PatchException("Muslim Pro: no brand colors found in colors.xml.")
 
-        fun roles(accent: String, page: String, lowest: String, card: String, high: String) =
+        fun roles(accent: String, page: String, lowest: String, card: String, high: String, variant: String) =
             brand.mapValues { (_, role) ->
                 when (role) {
                     "accent" -> accent
                     "page" -> page
                     "lowest" -> lowest
                     "card" -> card
+                    "variant" -> variant
                     else -> high
                 }
             }
 
         listOf("values-v31", "values-night-v31").forEach {
-            writeColors(it, roles("system_accent1_200", "system_neutral1_1000", "system_neutral1_1000", "system_neutral1_900", "system_neutral2_800"))
+            writeColors(it, roles("system_accent1_200", "system_neutral1_1000", "system_neutral1_1000", "system_neutral1_900", "system_neutral2_800", "system_neutral2_400"))
         }
         listOf("values-v34", "values-night-v34").forEach {
             writeColors(
                 it,
-                roles("system_accent1_200", "system_surface_dark", "system_surface_container_lowest_dark", "system_surface_container_dark", "system_surface_container_high_dark"),
+                roles("system_accent1_200", "system_surface_dark", "system_surface_container_lowest_dark", "system_surface_container_dark", "system_surface_container_high_dark", "system_on_surface_variant_dark"),
             )
         }
     }

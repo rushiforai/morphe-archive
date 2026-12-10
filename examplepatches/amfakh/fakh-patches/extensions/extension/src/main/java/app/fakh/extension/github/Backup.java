@@ -10,10 +10,19 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.I18n;
@@ -22,7 +31,8 @@ import app.fakh.extension.shared.SettingsBackup;
 /**
  * The Backup rows of the Fakh Patches page: export, import and reset the switches through {@link SettingsBackup}, and
  * copy a report for a bug report. The switches share GitHub's own settings file, so only the keys that start with
- * {@link #PREFIX} are read or written.
+ * {@link #PREFIX} are read or written. The files of saved themes are not exported, only their names, and an import
+ * downloads the ones the phone lacks.
  */
 @SuppressWarnings("unused")
 public final class Backup {
@@ -35,6 +45,8 @@ public final class Backup {
     static final String RESET = OPENS + "reset";
     static final String REPORT = OPENS + "report";
     private static final String BRAND = "Fakh Patches";
+    /** The saved theme extensions at the time of an export, an "owner/name" per line. */
+    private static final String THEMES = PREFIX + "themes";
 
     private Backup() {
     }
@@ -59,8 +71,11 @@ public final class Backup {
         if (REPORT.equals(key)) {
             copyReport(activity);
         } else if (EXPORT.equals(key)) {
+            Features.setText(THEMES, String.join("\n", savedThemes()));
             SettingsBackup.exportTo(activity, store, PREFIX, "fakh-github-patches.json");
         } else if (IMPORT.equals(key)) {
+            // Only the list of the picked file counts, not one an earlier export left behind.
+            Features.setText(THEMES, "");
             SettingsBackup.importFrom(activity, store, PREFIX, Backup::changed);
         } else {
             SettingsBackup.reset(activity, 0, store, PREFIX, Backup::changed);
@@ -94,9 +109,51 @@ public final class Backup {
                 .show();
     }
 
-    /** Shows the new values and offers the restart most switches need. */
+    /** The extensions the saved color and icon themes came from, as "owner/name". */
+    private static Set<String> savedThemes() {
+        Set<String> names = new LinkedHashSet<>();
+        for (File root : new File[]{CodeThemes.root(), FileIcons.root()}) {
+            for (SavedTheme theme : SavedTheme.list(root)) names.add(theme.name);
+        }
+        return names;
+    }
+
+    /** Downloads the themes an imported backup names and the phone lacks, then shows the new values. */
     private static void changed(Activity activity) {
+        List<String> missing = new ArrayList<>();
+        if (Features.has(CodeThemes.KEY) || Features.has(ChoiceSheets.FILE_ICON_THEME)) {
+            Set<String> saved = savedThemes();
+            for (String name : Features.text(THEMES, "").split("\n")) {
+                if (!name.isEmpty() && !saved.contains(name)) missing.add(name);
+            }
+        }
+        if (missing.isEmpty()) {
+            show(activity);
+            return;
+        }
+        Toast.makeText(activity, I18n.f("Downloading themes: %1$d", missing.size()), Toast.LENGTH_LONG).show();
+        new Thread(() -> {
+            int downloaded = 0;
+            for (String name : missing) {
+                try {
+                    ThemePage.install("https://open-vsx.org/extension/" + name);
+                    downloaded++;
+                } catch (IOException | RuntimeException e) {
+                    Log.w("FakhPatches", "Could not download the theme " + name, e);
+                }
+            }
+            int count = downloaded;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                Toast.makeText(activity.getApplicationContext(),
+                        I18n.f("Themes downloaded: %1$d of %2$d", count, missing.size()), Toast.LENGTH_LONG).show();
+                show(activity);
+            });
+        }).start();
+    }
+
+    /** Shows the new values and offers the restart most switches need. */
+    private static void show(Activity activity) {
         MaterialYou.showRestartBar(activity);
-        activity.recreate();
+        if (!activity.isDestroyed()) activity.recreate();
     }
 }

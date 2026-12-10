@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + `LocketPatchesRuntime`
 
 ## Mechanism
@@ -16,4 +16,4 @@ Guarded behind `RNFBConfigModule["android_qr_code_config"]`:
 ## Notes
 
 - Friend invite URLs encoded in the QR card use Locket's standard `https://locket.cam/...` profile links, so unpatched iOS and Android friends can scan your QR card with their native system camera as well.
-- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Restart` required).
+- Enabled by default (`default: true`), toggleable in **Akira Patches** (`Restart` required).

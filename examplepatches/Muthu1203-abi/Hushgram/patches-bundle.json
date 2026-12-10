@@ -1,7 +1,7 @@
 {
-    "created_at": "2026-12-09T14:49:22",
-    "description": "## 0.0.24-1 (Muthu build)\n\nBuilt from Muthu1203-abi/Hushgram on HushGram 0.0.24, synced with SysAdminDoc/HushGram up to 7eaaf4c01. For Instagram 457.0.0.55.73.\n\n* New from HushGram: Save chat photos and videos, Play and pause button on reels, Slide to change the hold speed, Show view counts on reels, Chat background, Hide AI labels under names, View the commenter's profile and Translate from a comment's menu, Rim around the message bar, Russian and Ukrainian, plus the 0.0.24 fixes.\n* Kept from the Muthu build: Liquid Glass navigation bar, glass sheets and chats, Double tap the top of a reel to share, Continue through liked Reels, Open developer options and Translate chat messages.\n* The Muthu build's settings are now translated into every HushGram language.",
-    "download_url": "https://github.com/Muthu1203-abi/Hushgram/releases/download/v0.0.24-1/patches-0.0.24.mpp",
-    "signature_download_url": "",
-    "version": "0.0.24-1"
+  "created_at": "2026-12-10T12:00:00",
+  "description": "## 0.0.24-3 (Muthu build)\n\nBuilt from Muthu1203-abi/Hushgram on HushGram 0.0.24, synced with SysAdminDoc/HushGram up to 7eaaf4c01. For Instagram 457.0.0.55.73.\n\n* Hidden chats: a red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it. Turn it off under Double-tap Messages for hidden chats.\n* Hidden chats no longer flash for a moment when you come back to Messages from another tab.\n* Hidden chats on screen stay out of the recent apps picture.",
+  "download_url": "https://github.com/Muthu1203-abi/Hushgram/releases/download/v0.0.24-3/patches-0.0.24.mpp",
+  "signature_download_url": "",
+  "version": "0.0.24-3"
 }

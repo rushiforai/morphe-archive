@@ -27,6 +27,11 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
    songs come from the whole playlist it plays from (analyse-queue.md rule 1: the queue, then the
    rest of the playlist), in blocks of up to 50 (rule 9). YouTube Music's own Autoplay suggestions
    (the "automix" items after the queue) are not part of it.
+   - The song playing is the queue entry that plays it (or its song/video counterpart), not the
+     queue's selected index as it stands: opened by a `watch?v=X&list=…` link, YouTube Music can keep
+     the index at 0 while X plays further down (seen 2026-12-08, X 40 songs down). Its own Next goes on
+     from X. When the same song is in the queue twice: the entry marked selected, else the one nearest
+     the index. When nothing in the queue plays: the index.
    - A song with no summary (rule 3) keeps its place. It splits the songs into runs; each run is
      sorted on its own, starting from the song before it.
    - Fewer than 3 songs with a summary: nothing is sorted ("not enough songs with an analysis").
@@ -120,6 +125,9 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
    songs as usual. Once the queue is written (Best Mix order or Restore), the song now next is asked for at once,
    its download and then its analysis first in line, also while the song is paused (2026-12-02: pressed
    while paused, the new next song was downloaded but never analysed).
+   **[phone]** Restore and the first block are written song by song with Add to queue, in order: Morphe's
+   Jam bridge has no call that writes many songs at once. A Restore of 615 songs takes about 5 min, and
+   Best Mix can't be pressed while it runs.
 
 8. **[all] What it says.** One line: "Best Mix: N songs sorted, M pairs checked by the planner (K
    mix on the beat)", N the songs with a summary. Nothing moved: "Best Mix: the queue is already in its best order". Refused:
@@ -144,17 +152,25 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
       after the playing one, never while a mix is playing (it waits for the mix to end). Songs the
       listener added themselves stay where they are. When the pool is empty it ends ("every song of
       the playlist has been queued"). One block at a time: a check that comes while another is
-      still working does nothing. After the append the queue is read again; only the songs found in
-      it leave the pool, the rest go back to it. A block of which no song landed is tried again at the
+      still working does nothing. After the append the queue is read again (once more when that read
+      fails); only the songs found in it leave the pool, the rest go back to it. When it can't be read
+      at all, the whole block counts as written and none goes back, so none can be queued twice (rule
+      9.1; 2026-12-09, from the phone's audit: a failed read had put every appended song back). A block of which no song landed is tried again at the
       next check; three such blocks in a row end it ("the next block could not be added").
    5. **The queue is ours.** It is written the way YouTube Music's own "Add to queue" writes one
       (music/get_queue, the new queue context kept), and YouTube Music's own "load the playlist's
       next part" is turned off first: it fetches the next 50 songs of the playlist whenever fewer
       than 5 are left, as long as it holds the playlist's continuation, and without this its songs
       came after ours (duplicates, and one of ours skipped; seen 2026-12-02). Mix files' "Play these
-      mixes" (mix-file.md rule 7) turns it off the same way.
+      mixes" (mix-file.md rule 7) turns it off the same way. A platform that can't keep YouTube Music
+      from adding songs again (its radio, the playlist's next part) and takes them out takes out only
+      a run of 3 or more songs it didn't write that is mostly the playlist's own songs; anything else
+      stays, so a whole album the listener adds is never taken out (2026-12-09). **[PC]** takes
+      nothing out: the top-ups are off.
    6. **It ends** when the song playing is not one of the queue it wrote (a new playlist, a radio,
-      a song picked elsewhere; a queue entry's song version playing in place of its video, as
+      a song picked elsewhere; a song the listener added with Play next or Add to queue is one of
+      it: any song that was after the playing one at the last check, or songs it wrote still wait
+      after it, 2026-12-09, from the phone's audit; a queue entry's song version playing in place of its video, as
       music-only plays it, is that entry: seen 2026-12-02, it ended Best Mix 4 s after the press), when YouTube Music's Shuffle is turned on (it reorders the whole
       queue, songs already played too, so they would play again), and on "Restore order". Restore
       writes the songs of the pool, and the ones queued but not played yet, in the playlist's

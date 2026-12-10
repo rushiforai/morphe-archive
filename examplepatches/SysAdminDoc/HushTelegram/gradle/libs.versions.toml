@@ -34,7 +34,7 @@ desktop-cli = "2.6.3"
 # README's stated floor to this value. README states the floor of the published release, so it
 # moves to this value when the next release is cut.
 manager-floor = "2.10.2"
-# Read by the app.morphe.patches settings plugin, not by anything in this repo: 2.2.0 looks for a
+# Read by the software.morphe.patches settings plugin, not by anything in this repo: 2.3.0 looks for a
 # smali library entry first and falls back to this bare version, so remove it and configuration
 # fails with "Library or version with alias smali not found in version catalog". The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
@@ -45,8 +45,8 @@ manager-floor = "2.10.2"
 # "Classpath type already present".
 #noinspection GradleDependency
 smali = "a68ae1212f"
-# The Android Gradle plugin and Kotlin come from the app.morphe.patches settings plugin
-# (2.2.0 brings AGP 9.5.3 and Kotlin 2.4.21); nothing here pins them.
+# The Android Gradle plugin and Kotlin come from the software.morphe.patches settings plugin
+# (2.3.0 brings AGP 9.5.3 and Kotlin 2.4.21); nothing here pins them.
 annotation = "1.11.0"
 gson = "2.15.0"
 # No build file references this alias: the extension gets its stdlib from the Kotlin plugin the
@@ -56,7 +56,7 @@ kotlin-stdlib = "2.4.21"
 # 33.7.2 fixed CVE-2026-102554 (GHSA-xxph-c9ww-hj94, 4.0 to 33.7.1). CVE-2026-118042
 # (GHSA-v5x9-67m3-7m56, low) then covered 13.0 to 33.7.2: HashBiMap and LinkedHashMultimap built
 # from attacker-chosen keys went quadratic. 33.8.0 is its fix and the newest release, and the
-# Morphe settings plugin 2.2.0 asks for it too. build.gradle.kts moves every other graph's Guava
+# Morphe settings plugin 2.3.0 asks for it too. build.gradle.kts moves every other graph's Guava
 # request to this release, and settings.gradle.kts spells it out for the settings classpath.
 guava = "33.8.0-jre"
 # Every org.bouncycastle request in this build is rewritten to this, in :extensions:telegram's
@@ -73,7 +73,8 @@ guava = "33.8.0-jre"
 bouncycastle = "1.87"
 
 [libraries]
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+# Maven Central since plugin 2.3.0; the 2.8.2 jar there is byte-identical to the GitHub Packages one.
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }

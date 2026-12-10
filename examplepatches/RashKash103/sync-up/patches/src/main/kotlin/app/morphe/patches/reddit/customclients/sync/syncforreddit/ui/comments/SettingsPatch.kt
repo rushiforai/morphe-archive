@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.comments
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
@@ -27,6 +28,13 @@ internal val inlineCommentMediaSettingsPatch = resourcePatch(
     description = "Adds the inline media settings to the comments General category.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Media in comments",
+            "Drawing a picture or a video where its link sits",
+            ours = listOf("sync_up_inline_"),
+            icon = "outline_mode_comment_24",
+        )
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

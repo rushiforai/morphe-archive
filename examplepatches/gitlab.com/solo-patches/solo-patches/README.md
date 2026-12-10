@@ -4,7 +4,7 @@
 
 <h1 align="center">Solo Patches</h1>
 
-<p align="center">Ad blocking, appearance and navigation patches for WebNovel, for use with Morphe.</p>
+<p align="center">Appearance, Library backup, navigation and ad blocking patches for WebNovel, for use with Morphe.</p>
 
 <p align="center">
   <a href="https://morphe.software/add-source?gitlab=solo-patches/solo-patches" title="Add Solo Patches to Morphe">
@@ -20,37 +20,39 @@
 
 > This is an independent community source, not an official Morphe patch bundle.
 
-**Supported app:** [WebNovel](https://play.google.com/store/apps/details?id=com.qidian.Int.reader) **8.24.2 APKM** (`com.qidian.Int.reader`). Other versions and input formats are not supported.
+**Supported app:** [WebNovel](https://play.google.com/store/apps/details?id=com.qidian.Int.reader) **8.26.0 APKM** (`com.qidian.Int.reader`). Other versions and input formats are not supported.
 
-## Contents
+**Current release:** [Solo Patches v1.2.0](https://gitlab.com/solo-patches/solo-patches/-/releases/v1.2.0)
 
-- [Installing](#installing)
-- [Patches list](#patches-list)
-- [FAQ](#faq)
-- [Reporting bugs](#reporting-bugs)
-- [Building and contributing](#building-and-contributing)
-- [Credits](#credits)
-- [License](#license)
+[Install](#installing) · [Themes and icon packs](#community-themes) · [Library backup](#library-backup) · [All patches](#patches-list) · [Troubleshooting](#faq)
 
 ## Installing
 
-1. Install [Morphe Manager](https://morphe.software). Read the [release notes](https://gitlab.com/solo-patches/solo-patches/-/releases) and check the published `SHA256SUMS` and bundle-signing identity, `morphe-signing.pub`.
-2. Use **Add to Morphe** above, or open **Sources > + > Remote** and enter:
-   ```text
-   https://gitlab.com/solo-patches/solo-patches
-   ```
-   You can also import the release's `.mpp` file through **Sources > + > Local**. Local sources need manual updates.
-3. Choose the untouched, publisher-signed **8.24.2 APKM**. Select **WebNovel GmsCore compatibility** and the features you want. Its included signature, certificate and GmsCore dependencies are automatic. Leave **Custom fonts** unselected unless testing it.
-4. Keep the GmsCore defaults: `gmsCoreVendor=app.revanced.android.gms` and `mainActivityName=/BaseSignInActivity;`. Google sign-in needs an installed, trusted **`app.revanced.android.gms`** provider; the provider itself is not included. Do not also select duplicate compatibility patches from another source.
-5. Patch and install. Open **Profile > Settings > Patch controls** to customize the app.
+1. Install [Morphe Manager](https://morphe.software). Use **Add to Morphe** above, or open **Sources > + > Remote** and enter `https://gitlab.com/solo-patches/solo-patches`.
+2. Choose an untouched, publisher-signed **WebNovel 8.26.0 APKM**. Solo Patches distributes patches and source only. Obtain the APKM separately.
+3. In Morphe's Expert mode, select **WebNovel GmsCore compatibility** and the patches you want, such as **Community themes** or **Library backup**. The three compatibility dependencies are included automatically. Avoid duplicate compatibility patches from other sources and leave the experimental **Custom fonts** patch off.
+4. Keep `gmsCoreVendor=app.revanced.android.gms` and `mainActivityName=/BaseSignInActivity;`. For Google sign-in, install a trusted `app.revanced.android.gms` provider separately.
+5. Patch and install. In WebNovel, open **Profile > Settings > Patch controls**.
 
-**Updating an existing installation requires the same APK signing key.** Stop on a signature mismatch. Do not uninstall, clear app data or log out as a workaround. This project distributes patches and source only, never WebNovel APKs. Obtain the supported input lawfully yourself.
+**Updating an existing install?** Use the same APK signing key. If Android reports a signature mismatch, stop. Do not uninstall, clear app data or log out to get around it.
 
-Single-bundle CLI patching passed locally. Manager installation and fresh Google sign-in with the integrated build still need device validation. See [Development](docs/DEVELOPMENT.md#patch-a-local-candidate) for the local method, pinned metadata URL and validation boundaries.
+## Community themes
+
+Open **Patch controls > Appearance > Theme Gallery**, preview a theme, and tap **Apply**. Parchment, Midnight, Moss and Catppuccin (Latte and Mocha) have original reader backgrounds and follow WebNovel's light or dark appearance.
+
+![Light and dark reader previews for Parchment, Midnight, Moss and Catppuccin](docs/assets/community-themes.png)
+
+Use **Icon pack** in the same section to choose a whole pack independently of the theme. **WebNovel icons** restores the stock icons while keeping your colors. Packs cover the bottom bar and supported native Reader and Profile controls. Some Flutter and web screens keep their stock icons. Use **Reopen app** if an open screen still shows the previous pack.
+
+## Library backup
+
+Open **Patch controls > Library**. Tap **Back up Library** and choose where to save the `.wnlibrary` file. It contains your books and their last saved reading positions, so keep it private.
+
+To import, tap **Restore Library backup**, pick the file, and review the confirmation. Restore adds missing books, skips duplicates and leaves existing reading progress alone. Reopen Library to see the restored books. WebNovel may sync additions to your signed-in account. The file does not contain chapter text, downloads or purchases.
 
 ## Patches list
 
-The bundle contains **15 patches for one app**, including the compatibility dependencies. See the generated [patch catalog](patches-list.json) for options and defaults.
+The bundle contains **17 patches for one app**, including the compatibility dependencies. See the generated [patch catalog](patches-list.json) for options and defaults.
 
 | Patch | What it does |
 | --- | --- |
@@ -58,6 +60,8 @@ The bundle contains **15 patches for one app**, including the compatibility depe
 | **Hide popups** | Hides automatic campaigns, sale icons, check-in/rating prompts, notification nags and reader-exit promotions. A separate switch hides the full-screen Featured Works page. Manual check-in, rating and login dialogs remain. Runtime switches start on. |
 | **Material You colors** | Optional native app colors and a separate reader-color override on Android 12+. App theming starts off. Saved native reader presets are preserved; some artwork, gradients and WebView/Flutter surfaces stay stock. |
 | **AMOLED dark theme** | Turns the main dark mode background, bottom bar and reader pages pure black. Only applies while WebNovel's dark mode is on. The Patch controls switch starts on; cards, dialogs, artwork and WebView/Flutter screens stay stock. Works with or without Material You colors. |
+| **Community themes** | [Reader backgrounds, light and dark themes, and independent icon packs](#community-themes). |
+| **Library backup** | [Export and merge your Library from a local file](#library-backup). |
 | **Main navigation controls** | Reorders bottom tabs and optionally hides Featured, Writing or Explore. Opens Library at launch when Featured is hidden. Library and Profile remain reachable. |
 | **Copy and translate** | Adds a **Translate** button to book reviews, replies and chapter and paragraph comments. Choose where it goes under **Patch controls > Comments**: beside Like (default), in the ⋯ menu, or in the paragraph-comment long-press menu, where Dislike is hidden. Translates with WebNovel's own machine translation into a language chosen in Patch controls (default: app language); copy the result from the translation window. Long-press a book's details page to select, copy or translate its synopsis. Review previews on the details page are Flutter and have no button; tap one to open its review page. Author's note selection does not work yet. |
 | **Hide blocked authors' books** | Removes books by users you blocked from tag and genre results. Searching for a book by name still finds it. Fetches your block list and each blocked user's book list with WebNovel's own requests. Blocks made in the app apply at once; blocks made on the website can take up to a minute. Signed out, nothing is hidden. **Patch controls > Accounts > Blocked accounts** opens WebNovel's own block list, where you can unblock users. |
@@ -80,7 +84,7 @@ No. The required signature, certificate and GmsCore sources from **v1.23.1** are
 
 ### Does Google sign-in work?
 
-The earlier two-source build reached owner-confirmed Google login. The integrated single-bundle build passed local patching but still needs a fresh device/login check. An account picker alone does not prove successful login. Future server changes or a forced app update can break older versions. The installed provider's provenance has not been independently audited here.
+Google sign-in was confirmed on an earlier patched WebNovel 8.26.0 build. The signed v1.2.0 bundle passed CLI patching. Installing it through Manager, signing in fresh and restoring a live Library still need device verification. Future server changes or forced app updates can break sign-in. Use only a GmsCore provider you trust.
 
 ### Does this unlock chapters or give free rewards?
 
@@ -92,7 +96,9 @@ Modified apps can violate WebNovel's terms and lead to restrictions, bans, broke
 
 ### How do updates work?
 
-Source updates do not change an installed APK. Repatch a clean, supported input and install a same-package, same-key update. Back up your private APK signing key securely; the published bundle verification key is a separate identity.
+In Morphe, open **Sources**, expand **Solo Patches**, and tap **Update**. If the remote version still does not appear, download the [signed `.mpp` from the release](https://gitlab.com/solo-patches/solo-patches/-/releases/v1.2.0), check `SHA256SUMS` and `morphe-signing.pub`, and import it through **Sources > + > Local**. Local sources update manually.
+
+Updating the source does not change WebNovel. Repatch a clean, supported input and install with the same package name and APK signing key. Keep a private backup of that key. The published bundle verification key is separate.
 
 ## Reporting bugs
 
@@ -114,6 +120,7 @@ Patch bundles require a separate, manually approved release. Community-directory
 - [Morphe](https://github.com/MorpheApp) and its [patches template](https://github.com/MorpheApp/morphe-patches-template): framework, build tooling and repository base.
 - [ReVanced](https://github.com/ReVanced) and [microG](https://github.com/microg): foundational patching/GmsCore work referenced upstream. No provider APK is distributed here.
 - [hxreborn](https://github.com/hxreborn/morphe-patches) and rushiranpise: README and repository-layout references. hxreborn's AMOLED patches inspired **AMOLED dark theme**. No hxreborn patch implementation is imported.
+- [Catppuccin](https://github.com/catppuccin/catppuccin): Latte and Mocha color palettes, under the MIT license. The reader artwork and icons in this bundle are original.
 - [SysAdminDoc's HushMessenger](https://github.com/SysAdminDoc/HushMessenger) and [HushGram](https://github.com/SysAdminDoc/HushGram): Patch controls design references, not imported runtime code.
 
 ## License

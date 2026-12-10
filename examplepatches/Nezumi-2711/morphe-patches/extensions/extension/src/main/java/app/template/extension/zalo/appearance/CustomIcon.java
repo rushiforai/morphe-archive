@@ -258,7 +258,9 @@ public final class CustomIcon {
      * {@code MainApplication.attachBaseContext}). An upgrade from a build without ".Alt" aliases keeps the
      * old alias explicitly enabled while the manifest now default-enables {@code <Original|Custom>.Alt},
      * so the launcher shows two entries. When more than one alias is enabled, keeps the chosen icon,
-     * applies the saved name choice (else the alternate name) and disables the rest. Never throws.
+     * applies the saved name choice (else the alternate name) and disables the rest. An upgrade to a build
+     * that no longer declares the enabled alias leaves none enabled; then restores one (see
+     * {@link #restoreLauncher}). Never throws.
      */
     public static void reconcileLaunchers(Context context) {
         try {
@@ -279,7 +281,7 @@ public final class CustomIcon {
     }
 
     private static void reconcile(Context context) {
-        if (!hasAltName(context)) return;
+        boolean hasAlt = hasAltName(context);
         PackageManager manager = context.getPackageManager();
         int enabled = 0;
         int firstEnabled = -1;
@@ -294,7 +296,11 @@ public final class CustomIcon {
                 if (explicitlyEnabled < 0 && info != null && !info.enabled) explicitlyEnabled = preset;
             }
         }
-        if (enabled <= 1) return;
+        if (enabled == 0) {
+            restoreLauncher(context, hasAlt);
+            return;
+        }
+        if (enabled == 1 || !hasAlt) return;
         SharedPreferences prefs = NezumiPrefs.of(context);
         int preset = indexOf(prefs.getString(NezumiPrefs.APP_ICON, null));
         if (preset < 0 || !exists(context, preset)) preset = explicitlyEnabled >= 0 ? explicitlyEnabled : firstEnabled;
@@ -302,6 +308,23 @@ public final class CustomIcon {
         NezumiLog.i(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, enabled + " launcher aliases enabled, keeping " + KEYS[preset]
             + (alt ? " with the alternate name" : ""));
         select(context, preset, alt);
+    }
+
+    /**
+     * No alias is enabled: the previous build enabled an alias this build does not declare (Custom without
+     * images, or ".Alt" without an alternate name) and left the others explicitly disabled, so the app has no
+     * launcher entry. Re-enables the saved preset if declared, else Original, in the saved name variant if
+     * declared, else the other one.
+     */
+    private static void restoreLauncher(Context context, boolean hasAlt) {
+        SharedPreferences prefs = NezumiPrefs.of(context);
+        int preset = indexOf(prefs.getString(NezumiPrefs.APP_ICON, null));
+        if (preset < 0 || !exists(context, preset)) preset = ORIGINAL;
+        boolean alt = hasAlt && prefs.getBoolean(NezumiPrefs.APP_NAME_ALT, true);
+        if (aliasInfo(context, preset, alt) == null) alt = !alt;
+        NezumiLog.i(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, "no launcher alias enabled, restoring " + KEYS[preset]
+            + (alt ? " with the alternate name" : ""));
+        if (!select(context, preset, alt)) NezumiLog.i(Patch.CUSTOM_APP_ICON_AND_NAME, TAG, "no declared launcher alias to restore");
     }
 
     private static Context context() {

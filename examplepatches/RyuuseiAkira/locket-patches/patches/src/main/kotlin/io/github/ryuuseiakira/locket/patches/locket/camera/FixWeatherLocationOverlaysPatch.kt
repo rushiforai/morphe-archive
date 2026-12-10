@@ -79,7 +79,7 @@ val fixWeatherLocationOverlaysPatch = patch(
         title = "Default spoof Weather enabled",
         description = "Initial state of Weather overlay spoofing when the spoofer toggle is ON.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val spoofWeatherTempC by intOption(
         key = "spoofWeatherTempC",
@@ -113,7 +113,7 @@ val fixWeatherLocationOverlaysPatch = patch(
         title = "Default daytime weather icon",
         description = "ON shows daytime sun icons; OFF shows nighttime moon icons.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val spoofLocationEnabled by booleanOption(
         key = "spoofLocationEnabled",
@@ -121,7 +121,7 @@ val fixWeatherLocationOverlaysPatch = patch(
         title = "Default spoof Location enabled",
         description = "Initial state of custom Location search spoofing when the spoofer toggle is ON.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.FIX_WEATHER_LOCATION_OVERLAYS)

@@ -41,19 +41,20 @@ import java.io.File
  */
 class PermalinkAdsFixtureTest {
     private val feedAds = "$EXTENSION_PACKAGE/ads/FeedAds;"
-    private val useCase = "Lcom/instagram/barcelona/permalink/adsusecase/PermalinkAdsUseCase;"
-    /** The result type each 457 build makes, by version code. */
+    /** Reads the fetcher's result on 458; through 457 the post's ad use case did. */
+    private val reader = "Lcom/instagram/barcelona/permalink/viewmodel/ads/PermalinkAdsStateHolder;"
+    /** The result type each 458 build makes, by version code. */
     private val adResults = mapOf(
-        "512708483" to "LX/4Wo;",
-        "512708484" to "LX/4WL;",
-        "512708486" to "LX/4WK;",
-        "512708487" to "LX/4Wo;",
-        "512708497" to "LX/4Wn;",
-        "512708498" to "LX/4Wn;",
-        "512708507" to "LX/4WK;",
-        "512708508" to "LX/4Wo;",
-        "512708509" to "LX/4WL;",
-        "512708510" to "LX/4Wo;",
+        "512814857" to "LX/9Kr;",
+        "512814858" to "LX/09DG;",
+        "512814859" to "LX/9JG;",
+        "512814862" to "LX/09DG;",
+        "512814863" to "LX/9JG;",
+        "512814873" to "LX/08q1;",
+        "512814875" to "LX/08q1;",
+        "512814882" to "LX/9Kr;",
+        "512814883" to "LX/09DG;",
+        "512814884" to "LX/9JG;",
     )
 
     @Test
@@ -67,23 +68,23 @@ class PermalinkAdsFixtureTest {
             val body = stock.single().instructions()
             val at = stock.single().permalinkAdResult()
 
-            // Read off each 457 build apart from the patch: the loop adds each ad it reads to v6, the
-            // size of what the server sent is read at 131 and 132, and the result is made at 133 and 134.
+            // Read off each 458 build apart from the patch: the loop adds each ad it reads to v6, the
+            // size of what the server sent is read at 124 and 125, and the result is made at 126 and 127.
             val expectedResult = adResults.entries.single { build.name.contains("-${it.key}.") }.value
-            assertEquals(where, 133, at.index)
+            assertEquals(where, 126, at.index)
             assertEquals(where, 6, at.list)
             assertEquals(where, expectedResult, at.result)
             assertTrue("$where: the loop adds each ad to v${at.list}", body.any {
                 it.opcode == Opcode.INVOKE_VIRTUAL && it.referenceText() == "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z" &&
                     (it as FiveRegisterInstruction).registerC == at.list
             })
-            // The post's ad use case is the result's one reader, and it reads the list.
+            // The post's ads state holder is the result's one reader, and it reads the list.
             val readers = FixtureDex.methodsWhere(build, { dex -> dex.typeSection.any { it.toString() == at.result } }) { method ->
-                method.definingClass != at.result && method.definingClass != PERMALINK_AD_FETCHER &&
+                method.definingClass != at.result && method.definingClass != PERMALINK_ADS_SOURCE &&
                     method.instructions().any { it.typeText() == at.result }
             }
-            assertEquals("$where: readers of ${at.result}", listOf(useCase), readers.map { it.definingClass }.distinct())
-            assertTrue("$where: the use case reads the result's list", readers.any { method ->
+            assertEquals("$where: readers of ${at.result}", listOf(reader), readers.map { it.definingClass }.distinct())
+            assertTrue("$where: the state holder reads the result's list", readers.any { method ->
                 method.instructions().any {
                     it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference)
                         .let { field -> field.definingClass == at.result && field.type == "Ljava/util/List;" }
@@ -147,10 +148,10 @@ class PermalinkAdsFixtureTest {
     }
 
     private fun fetcher(build: File): ClassDef =
-        FixtureDex.classes(build, setOf(PERMALINK_AD_FETCHER)).getValue(PERMALINK_AD_FETCHER)
+        FixtureDex.classes(build, setOf(PERMALINK_ADS_SOURCE)).getValue(PERMALINK_ADS_SOURCE)
 
     private fun fetch(context: BytecodePatchContext): MutableMethod =
-        context.mutableClassDefBy(PERMALINK_AD_FETCHER).methods.single { it.asksForAds() }
+        context.mutableClassDefBy(PERMALINK_ADS_SOURCE).methods.single { it.asksForAds() }
 
     private fun Method.asksForAds(): Boolean = instructions().any {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == PERMALINK_ADS_PATH

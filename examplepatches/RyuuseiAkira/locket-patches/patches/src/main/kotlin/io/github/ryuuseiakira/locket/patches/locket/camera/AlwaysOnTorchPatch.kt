@@ -73,7 +73,7 @@ val alwaysOnTorchPatch = patch(
         title = "Turn off torch after capture",
         description = "Reset always-on flash back to off after taking a photo or video instead of re-arming automatically on return to the live viewfinder.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val frontBrightnessBoost by booleanOption(
         key = "frontBrightnessBoost",
@@ -81,7 +81,7 @@ val alwaysOnTorchPatch = patch(
         title = "Front-camera brightness boost",
         description = "Long-pressing the flash icon on the front (selfie) camera latches 100% screen brightness as a continuous fill-light until tapped off, flipped to the back camera, or leaving the viewfinder.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         val resolvedHoldDelayMs = holdDelayMs ?: TORCH_HOLD_DELAY_DEFAULT_MS

@@ -11,7 +11,7 @@ val removeSplitResourcesPatch = patch(
     description = "Removes splits0.xml and split and distribution stamp metadata.",
     default = true
 ) {
-    compatibleWith(AppCompatibilities.NEAT_READER)
+    compatibleWith(AppCompatibilities.NEAT_READER, AppCompatibilities.PIXEL_STUDIO)
     category("Cleanup")
 
     execute {

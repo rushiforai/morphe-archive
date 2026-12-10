@@ -417,10 +417,12 @@ private fun BytecodePatchContext.headerRow(rowType: String): ProfileRow {
         .singleOrPatchException("$PATCH: the suggested accounts row made in ${method.descriptor()}")
     val entry = method.soleEntry(allocation, "the suggested accounts row")
     // Leaving by the check's other side has to look to Threads as if the check went that way, so
-    // nothing past it may read what the check compared.
+    // nothing past it may still hold everything the check compared. A null check's one register
+    // is all of it. 458 compares the suggestions' state with a constant it reads again further
+    // down; with the state itself gone there, the constant alone can't tell which way it went.
     val live = RegisterLiveness.of(method).liveInto(entry.away)
-    val compared = code[entry.guard].namedRegisters().filter { it in live }
-    if (compared.isNotEmpty()) {
+    val compared = code[entry.guard].namedRegisters()
+    if (compared.all { it in live }) {
         throw PatchException(
             "$PATCH: ${method.descriptor()} reads ${compared.joinToString { "v$it" }} again past its check at " +
                 "${entry.guard}, so leaving the row's path there wouldn't match Threads' own",

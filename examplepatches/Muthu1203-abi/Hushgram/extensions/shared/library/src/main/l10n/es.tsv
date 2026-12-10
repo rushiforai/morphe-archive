@@ -3852,7 +3852,6 @@ These settings are locked. Tap to unlock them with your PIN.	Estos ajustes está
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	Desbloquear los ajustes de HushGram
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Desenfoca el contenido que se ve a través de la píldora Liquid Glass, incluidos los Reels. Desactívalo para que se vea nítido.
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Elige el JSON id_name_mapping de Instagram. Reinicia Instagram tras subirlo para ver los nombres en MetaConfig.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	Elige el color del botón del modo fantasma. Reinicia Instagram para ver el cambio.
 Continue through liked Reels	Seguir por los Reels que te gustan
@@ -3864,7 +3863,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	Se importaron %1$d asignaciones. Reinicia Instagram para ver los nombres en MetaConfig.
 Instagram	Instagram
 Invisible Share touch area	Zona táctil invisible de Compartir
-Liquid Glass navigation bar	Barra de navegación Liquid Glass
 No app can translate this	Ninguna app puede traducir esto
 Open MetaConfig directly when long pressing Home.	Abre MetaConfig directamente al mantener pulsado Inicio.
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Abre un reel desde Tu actividad > Me gusta y, al deslizar hacia arriba, sigues por los reels que te gustaron en lugar del feed de Reels. Vuelve a abrir el reel tras un cambio.
@@ -3876,5 +3874,24 @@ There's no file picker. Try again.	No hay selector de archivos. Inténtalo de nu
 Translate chat messages	Traducir mensajes del chat
 Unlocks Instagram's developer options by long pressing the Home tab.	Desbloquea las opciones de desarrollador de Instagram al mantener pulsada la pestaña Inicio.
 Upload developer names mapping	Subir asignación de nombres de desarrollador
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	Usa la barra Liquid Glass, que se encoge al desplazarte y permite arrastrar para elegir pestaña. Abre el botón de controles en tu perfil para personalizar su estilo, cristal, forma y selección.
 White text over dark chat themes	Texto blanco sobre temas de chat oscuros
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Un toque suave cada vez que el resaltado pasa por una pestaña, para que siga la barra al tocar o deslizar entre pantallas.
+Slide across the tabs	Deslizar entre las pestañas
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Pon un dedo en la barra de pestañas y deslízalo hacia un lado. Un resaltado sigue a tu dedo y, al soltar, se abre la pestaña que queda debajo. Tocar o mantener pulsada una pestaña funciona como antes. Funciona con o sin Barra de pestañas de cristal. Reinicia Instagram después de cambiarlo.
+Haptics on the tab bar	Vibración en la barra de pestañas
+Hide the tab bar as you scroll	Ocultar la barra de pestañas al desplazarte
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	Al desplazarte hacia abajo por una lista, la barra de pestañas se desliza fuera del camino. Al subir, llegar al principio o cambiar de pestaña, vuelve. Funciona con o sin Barra de pestañas de cristal. Reinicia Instagram después de cambiarlo.
+Tap sound on the tab bar	Sonido al tocar en la barra de pestañas
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Un clic cada vez que el resaltado pasa a otra pestaña, aunque los sonidos táctiles del teléfono estén desactivados. En modo silencio o vibración no suena.
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	Avisos encima de la barra de pestañas
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Los mensajes cortos de HushGram, como «Guardado», aparecen justo encima de la barra de pestañas y con su mismo aspecto. Son de cristal con «Barra de pestañas de cristal» activada y toman los colores de la barra si está desactivada. Las pantallas sin barra de pestañas y los mensajes propios de Instagram siguen en su sitio de siempre.
+Developer option names	Nombres de opciones de desarrollador
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	Falta el archivo de asignación para esta versión de Instagram. ¿Descargarlo para mostrar los nombres de los ajustes en MetaConfig?
+Couldn't download the mapping for this Instagram version. Try again later.	No se pudo descargar la asignación para esta versión de Instagram. Inténtalo más tarde.
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	Asignación descargada. Reinicia Instagram para ver los nombres en MetaConfig.
+Restart	Reiniciar
+Later	Más tarde
+Red dot for new hidden messages	Punto rojo para mensajes ocultos nuevos
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	Un punto rojo en el botón de Mensajes cuando un chat oculto recibe un mensaje. Desaparece al mostrar tus chats ocultos.

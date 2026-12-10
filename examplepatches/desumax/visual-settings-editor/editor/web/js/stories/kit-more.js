@@ -2,9 +2,9 @@
 // More of the comparison kit (round 9): the home feed and other screens' building blocks.
 import "../demos/more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, AV } from "../core.js";
+import { I, ART, AV, GROUPS } from "../core.js";
 import { scen, device, devScale, scStretch, situation, later, at, fingerTo } from "./kit.js";
-import { pageRows, bar7 } from "../demos/more.js";
+import { MEMBERS, pageRows, bar7 } from "../demos/more.js";
 
 // ------------------------------------------------------------------ round 9: scenario kit
 // Small phone pages for settings that have no place in the live preview. Most are "remove this
@@ -21,6 +21,48 @@ const item7 = (icon, t, cls = "") => `<div class="${cls}" style="display:flex;ga
 const chip7 = (t, hi) => `<span class="pl7" style="flex:none;padding:2px 5px;border-radius:5px;background:${hi ? "#f1f1f1" : "#272727"};color:${hi ? "#0f0f0f" : "#ddd"};font-size:6px">${t}</span>`;
 const chips7 = (list) => `<div style="display:flex;gap:3px;overflow:hidden">${list.map((t, i) => chip7(t, i === 0)).join("")}</div>`;
 const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
+// Morphe's settings as this editor redraws them (Max, Dec 9, Settings button action: "make it more obvious in the animation
+// what is default and what is morphe settings ... "morphe" settings should show our redesign anyway. not the old format.
+// applicable for any other animation where morphe settings are to be shown"): the menu's group cards, two by two, each
+// with its icon and count in the left strip, its title and its screens, read from the editor's own GROUPS so the story
+// follows the redesign. Its root carries .mrd7 (the engine's "Morphe page" rule looks for it). YouTube's own settings
+// page stays YouTube's plain list (ytSettings7), so the two never look alike.
+function morpheMenu7(cls = "") {
+  const count = g => g.tabs.reduce((n, [t]) => n + ((MEMBERS[t] && MEMBERS[t].live.length + MEMBERS[t].misc.length) || 0), 0);
+  const card = g => `<div style="display:flex;border-radius:5px;background:#212121;overflow:hidden;min-height:44px"><div style="width:15px;flex:none;background:#2c2c2c;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px 0">${ico7(g.icon, 7)}<b style="font-size:5px">${count(g) || ""}</b></div><div style="padding:3px 4px;min-width:0;display:grid;align-content:start;gap:1px"><b style="font-size:5.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.title}</b>${g.tabs.slice(0, 4).map(([, t]) => `<span style="font-size:4.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.replace("&", " & ")}</span>`).join("")}</div></div>`;
+  return `<div class="mrd7 ${cls}" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:4px;color:#eee;z-index:4"><div style="display:flex;gap:4px;align-items:center;height:12px">${ico7("back")}<b style="font-size:7.5px">Morphe</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${GROUPS.map(card).join("")}</div></div>`;
+}
+// YouTube's own settings page: its plain list of rows under "Settings"
+const YT_SETTINGS = [["gear", "General"], ["you", "Account"], ["play", "Autoplay"], ["tune", "Video quality preferences"], ["bell", "Notifications"], ["clock", "Manage all history"], ["lock", "Privacy"]];
+const ytSettings7 = (cls = "") => `<div class="yts7 ${cls}" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:3px;font-size:6.5px;color:#ddd;z-index:4"><div style="display:flex;gap:4px;align-items:center;height:12px">${ico7("back")}<svg viewBox="0 0 20 14" style="width:10px;height:7px;flex:none"><rect width="20" height="14" rx="3.5" fill="#ff0033"/><path d="M8 4l5 3-5 3z" fill="#fff"/></svg><b style="font-size:7.5px">Settings</b></div>${YT_SETTINGS.map(([i, r]) => item7(i, r)).join("")}</div>`;
+// A change to the whole screen in the middle of a story is never a cut (Max, Dec 9, Show SponsorBlock chapters: "suddenly
+// changes preview in the middle of the preview ... this is a severe bug"; the engine's film check "cut" stops it): the
+// screen as it is now is copied over the phone, the change is made under it, and the copy leaves. "slide": the next page
+// or video comes in from the right while the old one goes left (the next video of a playlist playing); "fade": the old
+// picture fades out (a menu closing, a dialog going away, a video tapped in Up next: YouTube swaps it in the same watch
+// page, it never slides in sideways, Max Dec 9 on Restore old Cast behavior). el: the phone, or one part of its screen that changes on
+// its own (the player, when the next video plays and the page under it stays).
+const PAGE_TURN_MS = 320;
+function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
+  // the copy sits over el, beside it in its parent (never inside it: the story's own look-ups in el must not find the copy)
+  const host = el.parentElement; if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  const ghost = el.cloneNode(true); ghost.classList.add("pt7"); ghost.removeAttribute("id");
+  ghost.querySelectorAll(".finger, .waves").forEach(e => e.remove()); ghost.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  Object.assign(ghost.style, { position: "absolute", left: el.offsetLeft + "px", top: el.offsetTop + "px", width: el.offsetWidth + "px", height: el.offsetHeight + "px",
+    boxSizing: "border-box", margin: "0", zIndex: "7", pointerEvents: "none", transition: "none", overflow: "hidden" });
+  el.after(ghost);
+  change();
+  const d = Math.round(ms * scStretch), ease = "cubic-bezier(.4, 0, .2, 1)", moving = c => !c.matches(".waves, .finger");
+  let a;
+  if (how === "fade") a = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d, easing: ease, fill: "forwards" });
+  else {
+    // the old page goes left, cut at el's own edge, and the new one comes in from the right
+    a = ghost.animate([{ transform: "none", clipPath: "inset(0 0 0 0)" }, { transform: "translateX(-100%)", clipPath: "inset(0 0 0 100%)" }], { duration: d, easing: ease, fill: "forwards" });
+    [...el.children].filter(moving).forEach(c => c.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: d, easing: ease, composite: "add" }));
+  }
+  a.onfinish = () => ghost.remove();
+  return ghost;
+}
 // A Short filling the phone: video, its channel line at the bottom and the action column on the right.
 // Messages on it go in the free middle, never over the channel line at the bottom.
 // A swipe to the next Short (shared): the one on screen slides up while the next slides in under the
@@ -28,9 +70,12 @@ const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
 // which read as the picture being replaced. What belongs to a Short (its speed readout, a LIVE badge)
 // is drawn inside it (inner), so it leaves and arrives with its Short: a readout that stayed in place
 // showed the old Short's value on the new one until its text was changed.
-function swipeShort7(dev, art, ms = 400, inner = "") {
+// ui: the next page is a Short with the Shorts screen drawn on it (its number picks its channel and counts), or false
+// for a page that is not a Short (a post, the "Recommendations are off" page), drawn by inner alone.
+let shortN = 1;
+function swipeShort7(dev, art, ms = 400, inner = "", ui = shortN++) {
   const cur = dev.querySelector(".sv7"); if (!cur) return null;
-  const nx = cur.cloneNode(false); nx.style.transition = "none"; nx.style.background = art; nx.style.transform = "translateY(100%)"; nx.innerHTML = inner;
+  const nx = cur.cloneNode(false); nx.style.transition = "none"; nx.style.background = art; nx.style.transform = "translateY(100%)"; nx.innerHTML = (ui === false ? "" : shortUI7(ui)) + inner;
   cur.after(nx); void nx.offsetWidth;
   const d = Math.round(ms * scStretch);
   [cur, nx].forEach(e => { e.style.transition = `transform ${d}ms var(--ease)`; });
@@ -38,9 +83,29 @@ function swipeShort7(dev, art, ms = 400, inner = "") {
   later(() => cur.remove(), d + 50);
   return nx;
 }
-const short7 = (art, inner = "") => `<div class="pg7" style="position:absolute;inset:0"><div style="position:absolute;inset:0;background:${ART[art]};transition:background .3s"></div>
-  <div style="position:absolute;right:4px;bottom:16px;display:grid;gap:5px;justify-items:center">${["like", "comment", "share"].map(n => ico7(n, 8)).join("")}</div>
-  <b style="position:absolute;left:5px;right:20px;bottom:6px;font-size:6.5px">@fjordtimber · Tiny cabin tour</b>${inner}</div>`;
+// The Shorts screen (shared by every Shorts story; New tab review, Dec 8: "introduce more typical shorts video UI demo
+// icons, the screens are empty but that's not how it usually appears"): search and menu at the top, the action column
+// (like with its count, dislike, comments with their count, share, remix, the sound's disc), the channel with Subscribe,
+// the title, the sound line and the progress line. Drawn on each Short so it leaves and arrives with it; the
+// navigation bar stays below (shortsNav7), so the Short's own parts keep 18 px above the bottom (--sb: more where a
+// bar of YouTube's own sits above the navigation bar, the incognito bar).
+const SHORTS7 = [["fjordtimber", "Tiny cabin tour", "12K", "341", 2], ["pocketscience", "Why ice is slippery", "8.4K", "120", 1], ["tinykitchen", "Tiny pancakes for breakfast", "21K", "512", 4], ["nightrails", "Night train to Bodø", "5.1K", "88", 3], ["roofday", "Roof day!", "9.9K", "230", 0]];
+function shortUI7(n = 0) {
+  const [h, t, likes, cm, av] = SHORTS7[Math.abs(n) % SHORTS7.length];
+  const act = (icon, label, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.6)"><i style="display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.25)">${ico7(icon, 7)}</i>${label}</span>`;
+  return `<div class="su7" style="position:absolute;inset:0;pointer-events:none;font-size:6px;color:#fff">
+  <div style="position:absolute;right:4px;top:4px;display:flex;gap:5px">${ico7("search", 7)}${ico7("more", 7)}</div>
+  <div class="sca7" style="position:absolute;right:3px;bottom:calc(var(--sb, 18px) + 4px);display:grid;gap:3.5px;justify-items:center">${act("like", likes)}${act("dislike", "Dislike")}${act("comment", cm)}${act("share", "Share", "shr7")}${act("remix", "Remix")}<i style="width:9px;height:9px;border-radius:2px;border:1px solid #fff;background:${ART[(av + 3) % ART.length]}"></i></div>
+  <div style="position:absolute;left:5px;right:21px;bottom:calc(var(--sb, 18px) + 4px);display:grid;grid-template-columns:minmax(0,1fr);gap:2px;text-shadow:0 0 2px rgba(0,0,0,.6)">
+    <div style="display:flex;gap:3px;align-items:center"><span style="width:8px;height:8px;border-radius:50%;background:${AV[av % AV.length]};flex:none"></span><b style="font-size:5.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@${h}</b><span style="flex:none;padding:.5px 2px;border-radius:5px;background:#fff;color:#0f0f0f;font-size:4px;font-weight:600">Subscribe</span></div>
+    <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div>
+    <div style="display:flex;gap:2px;align-items:center;font-size:4.5px;color:#ddd;white-space:nowrap;overflow:hidden">${ico7("music", 5)}<span style="overflow:hidden;text-overflow:ellipsis">Original sound · ${h}</span></div></div>
+  <i style="position:absolute;left:0;bottom:calc(var(--sb, 18px) - 1px);height:1px;width:34%;background:#ff0033"></i></div>`;
+}
+const shortsNav7 = () => `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;background:#0f0f0f;display:flex;justify-content:space-around;align-items:center;z-index:2">${["home", "shorts", "plus", "subs", "you"].map(n => ico7(n, 8)).join("")}</div>`;
+// a Short that swipes (.sv7), with the Shorts screen on it
+const sv7 = (art, n = 0, inner = "") => `<div class="sv7" style="position:absolute;inset:0;background:${art};transition:transform .4s var(--ease)">${shortUI7(n)}${inner}</div>`;
+const short7 = (art, inner = "") => `<div class="pg7" style="position:absolute;inset:0"><div style="position:absolute;inset:0;background:${ART[art]};transition:background .3s"></div>${shortUI7(art)}${shortsNav7()}${inner}</div>`;
 const nav7 = (tabs = ["home", "shorts", "plus", "subs", "you"]) => `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center">${tabs.map(n => /^</.test(n) ? n : ico7(n, 8)).join("")}</div>`; // an icon name, or a button's own markup
 const sheetRows = (rows) => rows.map(r => typeof r === "string" ? `<div>${r}</div>` : item7(r[0], r[1])).join("");
 function x7(dev, el) {
@@ -125,14 +190,19 @@ const player7 = (i = 3, inner = "") => `<div class="plv7" style="height:52px;bor
 const chat7 = (rows) => rows.map(([c, n, t]) => `<div style="display:flex;gap:3px;font-size:6px;line-height:1.3"><span style="width:7px;height:7px;border-radius:50%;background:${AV[c]};flex:none"></span><span><b style="color:#aaa">${n}</b> ${t}</span></div>`).join("");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, short7, nav7, sheetRows, x7, flashX7, clock7,
-  check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 };
+export { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, morpheMenu7, ytSettings7, pageTurn7, swipeShort7, shortUI7,
+  shortsNav7, sv7, short7, nav7, sheetRows, x7, flashX7, clock7, check7, fingerOn, MARK_T, markGone, hidePage, feed7,
+  search7, you7, player7, chat7 };
 expose({ ico7: () => ico7, top7: () => top7, row7: () => row7, big7: () => big7, item7: () => item7, chip7: () => chip7,
-  chips7: () => chips7, tgt7: () => tgt7, swipeShort7: () => swipeShort7, short7: () => short7, nav7: () => nav7,
-  sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7, clock7: () => clock7, check7: () => check7,
-  calmFlash: () => calmFlash, fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T,
-  markGone: () => markGone, hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7,
-  player7: () => player7, chat7: () => chat7 },
-  { swipeShort7: v => (swipeShort7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v), check7: v => (check7 = v),
-  calmFlash: v => (calmFlash = v), fingerOn: v => (fingerOn = v), atEdges7: v => (atEdges7 = v),
-  markGone: v => (markGone = v), hidePage: v => (hidePage = v) });
+  chips7: () => chips7, tgt7: () => tgt7, morpheMenu7: () => morpheMenu7, YT_SETTINGS: () => YT_SETTINGS,
+  ytSettings7: () => ytSettings7, PAGE_TURN_MS: () => PAGE_TURN_MS, pageTurn7: () => pageTurn7, shortN: () => shortN,
+  swipeShort7: () => swipeShort7, SHORTS7: () => SHORTS7, shortUI7: () => shortUI7, shortsNav7: () => shortsNav7,
+  sv7: () => sv7, short7: () => short7, nav7: () => nav7, sheetRows: () => sheetRows, x7: () => x7,
+  flashX7: () => flashX7, clock7: () => clock7, check7: () => check7, calmFlash: () => calmFlash,
+  fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T, markGone: () => markGone,
+  hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7, player7: () => player7,
+  chat7: () => chat7 },
+  { morpheMenu7: v => (morpheMenu7 = v), pageTurn7: v => (pageTurn7 = v), shortN: v => (shortN = v),
+  swipeShort7: v => (swipeShort7 = v), shortUI7: v => (shortUI7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v),
+  check7: v => (check7 = v), calmFlash: v => (calmFlash = v), fingerOn: v => (fingerOn = v),
+  atEdges7: v => (atEdges7 = v), markGone: v => (markGone = v), hidePage: v => (hidePage = v) });

@@ -3,7 +3,7 @@ import java.security.MessageDigest
 
 plugins { base }
 
-version = "1.1.4"
+version = "1.2.1"
 
 val desktopVersion = "2.6.3"
 val patcherVersion = "2.8.2"
@@ -53,12 +53,12 @@ val compilePatches = tasks.register<JavaExec>("compilePatches") {
 }
 
 fun registerDex(name: String, input: Provider<Directory>, dependency: TaskProvider<out Task>, library: Provider<File>,
-    additionalClasspath: Provider<Directory>? = null) =
+    additionalClasspath: Provider<Directory>? = null, dependencies: FileCollection = files()) =
     tasks.register<JavaExec>(name) {
         dependsOn(dependency)
         val classes = input.map { it.asFileTree.matching { include("**/*.class") } }
         val output = layout.buildDirectory.dir("dex/$name")
-        inputs.files(classes, r8Jar, library)
+        inputs.files(classes, r8Jar, library, dependencies)
         if (name == "dexPatches") inputs.file(desktopJar)
         additionalClasspath?.let { inputs.dir(it) }
         outputs.dir(output)
@@ -70,6 +70,7 @@ fun registerDex(name: String, input: Provider<Directory>, dependency: TaskProvid
             if (name == "dexPatches") args("--classpath", desktopJar.get().path)
             additionalClasspath?.let { args("--classpath", it.get().asFile.path) }
             args(classes.get().files.sorted().map { it.path })
+            args(dependencies.files.sorted().map { it.path })
         }
     }
 
@@ -83,14 +84,55 @@ val bundle = tasks.register<Jar>("bundle") {
     isReproducibleFileOrder = true
     from(patchClasses, dexPatches)
     from("LICENSE", "NOTICE")
+    from("licenses/online") { into("licenses/online") }
     manifest.attributes(mapOf(
         "Name" to "Oto Music Patches", "Version" to project.version,
-        "Description" to "Coda prioritaria, Scrobbling Last.fm, Brani mancanti negli album, Copertine per Collegamento al telefono, Barra di navigazione fluttuante, Personalizzazione tema Glow e Gesti per la coda", "License" to "GPL-3.0",
+        "Description" to "Coda prioritaria, Scrobbling Last.fm, Brani mancanti negli album, Copertine per Collegamento al telefono, Barra di navigazione fluttuante, Personalizzazione tema Glow, Gesti per la coda, Fonti dei brani e Canvas, Ricerca e streaming online e Fonti dei testi", "License" to "GPL-3.0",
         "Patcher-Version" to patcherVersion,
     ))
 }
 
-val extensionNames = listOf("queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe")
+val onlineArtifacts = mapOf(
+    "https://jitpack.io/com/github/TeamNewPipe/NewPipeExtractor/v0.26.5/NewPipeExtractor-v0.26.5.jar" to "923bf0a60938d570ad176ed7b08fa9fec7d0772d7a386ca89a2dd3b9212979c7",
+    "https://jitpack.io/com/github/TeamNewPipe/nanojson/e9d656ddb49a412a5a0a5d5ef20ca7ef09549996/nanojson-e9d656ddb49a412a5a0a5d5ef20ca7ef09549996.jar" to "d495881a322b3c72e5d43284afd7d7021520028ca8b7c6ba861e3fd8d90614d5",
+    "https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.22.2/jsoup-1.22.2.jar" to "596785996d3c6df16f544c232d10a9a1d88783b2a4740cf5251cb616f2be704d",
+    "https://repo.maven.apache.org/maven2/com/google/re2j/re2j/1.8/re2j-1.8.jar" to "7b52c72156dd7f98b3237a5b35c1d34fba381b21048c89208913ad80a45dfbd7",
+    "https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-javalite/4.35.1/protobuf-javalite-4.35.1.jar" to "45d3769189888e491ab7d58125f2014c2a86fb8104c7aa3878c723943fce7a14",
+    "https://repo.maven.apache.org/maven2/org/mozilla/rhino/1.7.15/rhino-1.7.15.jar" to "2427fdcbc149ca0a25ccfbb7c71b01f39ad42708773a47816cd2342861766b63",
+)
+val onlineDirectory = layout.buildDirectory.dir("tools/online")
+val onlineLibraries = files(onlineDirectory.map { dir -> onlineArtifacts.keys.map { dir.file(it.substringAfterLast('/')) } })
+val onlineTools = tasks.register("onlineTools") {
+    inputs.property("artifacts", onlineArtifacts)
+    outputs.files(onlineLibraries)
+    doLast {
+        val directory = onlineDirectory.get().asFile
+        directory.mkdirs()
+        for ((url, expected) in onlineArtifacts) {
+            val artifact = directory.resolve(url.substringAfterLast('/'))
+            if (!artifact.isFile) {
+                check(!gradle.startParameter.isOffline) { "Missing online dependency ${artifact.name}. Run onlineTools with network access." }
+                val temporary = temporaryDir.resolve(artifact.name)
+                URI(url).toURL().openStream().use { input -> temporary.outputStream().use { input.copyTo(it) } }
+                temporary.copyTo(artifact, overwrite = true)
+            }
+            val actual = MessageDigest.getInstance("SHA-256").digest(artifact.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            check(actual == expected) { "Unexpected SHA-256 for ${artifact.name}: $actual" }
+        }
+    }
+}
+val upstreamExtractor = onlineDirectory.map { it.file("NewPipeExtractor-v0.26.5.jar") }
+val androidExtractor = tasks.register<Jar>("androidExtractor") {
+    dependsOn(onlineTools)
+    archiveFileName = "newpipe-extractor-android.jar"
+    destinationDirectory = layout.buildDirectory.dir("prepared")
+    from(upstreamExtractor.map { zipTree(it) }) {
+        exclude("org/schabi/newpipe/extractor/utils/JavaScript.class")
+    }
+}
+
+val extensionNames = listOf("queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics")
 val compileAlbumStubs = tasks.register<JavaCompile>("compileAlbumStubs") {
     source = fileTree("extensions/album/src/stubs/java") { include("**/*.java") }
     classpath = files(androidJar)
@@ -110,9 +152,17 @@ for (extension in extensionNames) {
         options.encoding = "UTF-8"
         destinationDirectory = classes
         if (extension == "album") classpath += files(compileAlbumStubs.flatMap { it.destinationDirectory })
+        if (extension == "online") {
+            dependsOn(onlineTools)
+            classpath += onlineLibraries
+        }
     }
     val stubs = if (extension == "album") compileAlbumStubs.flatMap { it.destinationDirectory } else null
-    val dex = registerDex("dex_$extension", classes, compile, androidJar, stubs)
+    val dexLibraries = if (extension == "online") {
+        onlineLibraries.minus(files(upstreamExtractor)) + files(androidExtractor.flatMap { it.archiveFile })
+    } else files()
+    val dex = registerDex("dex_$extension", classes, compile, androidJar, stubs, dexLibraries)
+    if (extension == "online") dex.configure { dependsOn(androidExtractor) }
     bundle.configure {
         dependsOn(dex)
         from(dex) {

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Güvenli Kurtarma Modu",
   "support_safe_recovery_desc": "İsteğe bağlı yamaları duraklat ve güvenli varsayılanları yükle",
   "support_troubleshooting": "Sorun Giderme Kılavuzu",
-  "support_troubleshooting_desc": "Başlatma, klon kurulumu, tema ve rootsuz kontrol listesi"
+  "support_troubleshooting_desc": "Başlatma, klon kurulumu, tema ve rootsuz kontrol listesi",
+  "banner_style_title": "Yama Banner Sunumu",
+  "banner_style_glass": "Aurora Camı",
+  "banner_style_compact": "Kompakt Hap",
+  "banner_style_minimal": "Minimal Çizgi",
+  "banner_glow_title": "Yama Banner Aurora Glow",
+  "banner_glow_desc": "Yama Ayarları kahraman pankartının arkasında yumuşak animasyonlu ortam parıltısı",
+  "lang_quick_switch": "Birincil Diller (Tek Dokunuşla)",
+  "lang_browse_all": "Tüm Dillere Göz Atın",
+  "lang_browse_all_desc": "%1$d farklı dilleri • %2$d bölgesel çeşitleri • %100 çevrimdışı",
+  "lang_collapse_all": "Tam Dil Listesini Gizle",
+  "lang_recommended": "Önerilen",
+  "lang_offline_badge": "%100 Çevrimdışı"
 }

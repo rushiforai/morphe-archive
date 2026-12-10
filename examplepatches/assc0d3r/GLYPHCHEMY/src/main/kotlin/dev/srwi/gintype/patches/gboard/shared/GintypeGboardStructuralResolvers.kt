@@ -4,6 +4,8 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableMethods
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -127,9 +129,9 @@ internal fun findPopupManagerClass(
     context: BytecodePatchContext,
     touchActionBundleClass: MutableClass,
 ): MutableClass {
-    val candidateTypes = touchActionBundleClass.fields
+    val candidateTypes = touchActionBundleClass.getMutableFields()
         .asSequence()
-        .filter { (it.accessFlags and AccessFlags.STATIC.value) == 0 }
+        .filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
         .map { it.type }
         .filter { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
         .distinct()
@@ -137,18 +139,18 @@ internal fun findPopupManagerClass(
 
     val matchingClasses = candidateTypes.mapNotNull { descriptor ->
         val cls = context.mutableClassDefByOrNull(descriptor) ?: return@mapNotNull null
-        val hasHandleMove = cls.methods.any { m ->
-            (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+        val hasHandleMove = cls.getMutableMethods().any { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.returnType == "Z" &&
                 m.parameterTypes == listOf("F", "F", "Z")
         }
-        val hasHide = cls.methods.any { m ->
-            (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+        val hasHide = cls.getMutableMethods().any { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.returnType == "V" &&
                 m.parameterTypes == listOf("J")
         }
-        val hasClose = cls.methods.any { m ->
-            (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+        val hasClose = cls.getMutableMethods().any { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.name == "close" &&
                 m.returnType == "V" &&
                 m.parameterTypes.isEmpty()

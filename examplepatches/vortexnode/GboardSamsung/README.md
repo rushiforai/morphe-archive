@@ -40,7 +40,7 @@
   <a href="https://github.com/vortexnode/GboardSamsung/releases"><img src="https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen" alt="Total Downloads" /></a>
   <a href="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml"><img src="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/patches-44-blue?style=flat-square" alt="44 Patches" />
-  <img src="https://img.shields.io/badge/Gboard-18.5.4%20APKM-1428A0?style=flat-square" alt="Target Gboard 18.5.4 APKM" />
+  <img src="https://img.shields.io/badge/Gboard-18.8.3%20APKM-1428A0?style=flat-square" alt="Target Gboard 18.8.3 APKM" />
   <img src="https://img.shields.io/badge/languages-20-6f42c1?style=flat-square" alt="20 Languages" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/vortexnode/GboardSamsung?style=flat-square&color=green" alt="GPL-3.0 License" /></a>
 </p>
@@ -298,7 +298,7 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
    ```text
    https://github.com/vortexnode/GboardSamsung
    ```
-2. Select the recommended stock **Gboard `18.5.4` APKM Bundle** (`arm64-v8a` — prioritized automatically by Morphe Manager & Helper so **Advanced Voice Typing** / `libdictation_jni.so` works out of the box; standalone `.apk` also works).
+2. Select the recommended stock **Gboard `18.8.3` APKM Bundle** (`18.8.3.1022711984-release-arm64-v8a`). **Important:** Morphe Helper's APKPure fallback downloads a stripped single `.apk` without `libdictation_jni.so`, so for **Advanced Voice Typing** download the `.apkm` bundle manually from APKMirror (standalone `.apk` still patches fine without Advanced Voice Typing).
 3. Pick your desired patches (keep **Package Rename** enabled to install alongside stock Gboard) and tap **Patch**.
 4. Install the patched APK and enable **GboardSamsung** in Android **Settings → System → Keyboard**.
 
@@ -306,7 +306,7 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
 > **Updating to a new release?** Install the newly patched APK **as an update over your existing app** instead of uninstalling first — your learned dictionary, slang, sound packs, and personal preferences stay completely intact.
 
 > [!NOTE]
-> **Compatibility:** Tested on **Gboard `18.5.4` APKM Bundle (`arm64-v8a`)** on Samsung Galaxy S22 / Android 16 / One UI 8. **No root required.** New releases automatically publish `.mpp` bundles and update `patches-bundle.json` for Morphe Manager.
+> **Compatibility:** Tested on **Gboard `18.8.3` APKM Bundle (`18.8.3.1022711984-release-arm64-v8a`)** on Samsung Galaxy S22 / Android 16 / One UI 8. **No root required.** New releases automatically publish `.mpp` bundles and update `patches-bundle.json` for Morphe Manager.
 
 ---
 

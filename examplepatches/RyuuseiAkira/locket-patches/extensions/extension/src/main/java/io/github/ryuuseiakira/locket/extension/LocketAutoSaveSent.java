@@ -86,14 +86,9 @@ public final class LocketAutoSaveSent {
         if (!shouldSaveForScope(scope, video)) {
             return;
         }
-        if (!video && SCOPE_ALL.equals(scope)) {
-            long lastVid = lastVideoSentAtUptimeMs;
-            if (lastVid > 0L
-                    && (nowUptime - lastVid) >= 0L
-                    && (nowUptime - lastVid) <= VIDEO_THUMB_SUPPRESS_WINDOW_MS) {
-                LocketPatchesLogger.debug("AutoSave", "Skipped redundant video poster thumbnail upload");
-                return;
-            }
+        if (shouldSuppressVideoPosterThumbnail(scope, video, lastVideoSentAtUptimeMs, nowUptime)) {
+            LocketPatchesLogger.debug("AutoSave", "Skipped redundant video poster thumbnail upload");
+            return;
         }
         final Context context = LocketLifecycle.getAppContext();
         if (context == null) {
@@ -257,11 +252,20 @@ public final class LocketAutoSaveSent {
                 if (in == null) {
                     return;
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    copied = saveViaMediaStoreApi29(context, in, displayName, mime, video);
-                } else {
-                    copied = saveViaLegacyDcimDir(context, in, displayName, mime);
-                }
+                copied = LocketGallerySaver.saveStreamToGallery(
+                        context,
+                        in,
+                        "Locket",
+                        displayName,
+                        mime,
+                        video,
+                        System.currentTimeMillis(),
+                        0L,
+                        true,
+                        false,
+                        null,
+                        "AutoSave"
+                );
             }
 
             if (copied) {
@@ -284,132 +288,18 @@ public final class LocketAutoSaveSent {
         }
     }
 
-    private static boolean saveViaMediaStoreApi29(
-            Context context,
-            InputStream in,
-            String displayName,
-            String mime,
-            boolean video
-    ) throws IOException {
-        ContentResolver resolver = context.getContentResolver();
-        Uri collection = video
-                ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-        long nowSec = System.currentTimeMillis() / 1000L;
-        values.put(MediaStore.MediaColumns.DATE_ADDED, nowSec);
-        values.put(MediaStore.MediaColumns.DATE_MODIFIED, nowSec);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + "/Locket");
-            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        }
-
-        Uri destUri = resolver.insert(collection, values);
-        if (destUri == null) {
-            LocketPatchesLogger.warn("AutoSave", "MediaStore insert returned null for " + displayName);
+    static boolean shouldSuppressVideoPosterThumbnail(
+            String scope,
+            boolean video,
+            long lastVideoSentUptimeMs,
+            long nowUptimeMs
+    ) {
+        if (video || SCOPE_VIDEOS.equals(scope)) {
             return false;
         }
-
-        boolean committed = false;
-        try {
-            long total = 0L;
-            try (OutputStream out = resolver.openOutputStream(destUri)) {
-                if (out == null) {
-                    return false;
-                }
-                byte[] buf = new byte[16384];
-                int read;
-                while ((read = in.read(buf)) != -1) {
-                    if (read > 0) {
-                        out.write(buf, 0, read);
-                        total += read;
-                    }
-                }
-                out.flush();
-            }
-            if (total <= 0L) {
-                return false;
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentValues done = new ContentValues();
-                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                resolver.update(destUri, done, null, null);
-            }
-            committed = true;
-            return true;
-        } finally {
-            if (!committed) {
-                try {
-                    resolver.delete(destUri, null, null);
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private static boolean saveViaLegacyDcimDir(
-            Context context,
-            InputStream in,
-            String displayName,
-            String mime
-    ) throws IOException {
-        if (context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            LocketPatchesLogger.warn("AutoSave",
-                    "WRITE_EXTERNAL_STORAGE not granted on API " + Build.VERSION.SDK_INT);
-            return false;
-        }
-        File dcim = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM);
-        File dir = new File(dcim, "Locket");
-        if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) {
-            return false;
-        }
-        File outFile = new File(dir, displayName);
-        File partFile = new File(dir, displayName + ".part");
-        boolean committed = false;
-        try {
-            long total = 0L;
-            try (FileOutputStream fos = new FileOutputStream(partFile, false)) {
-                byte[] buf = new byte[16384];
-                int read;
-                while ((read = in.read(buf)) != -1) {
-                    if (read > 0) {
-                        fos.write(buf, 0, read);
-                        total += read;
-                    }
-                }
-                fos.flush();
-                fos.getFD().sync();
-            }
-            if (total <= 0L) {
-                return false;
-            }
-            if (!partFile.renameTo(outFile)) {
-                if (outFile.exists() && !outFile.delete()) {
-                    return false;
-                }
-                if (!partFile.renameTo(outFile)) {
-                    return false;
-                }
-            }
-            committed = true;
-            MediaScannerConnection.scanFile(
-                    context,
-                    new String[]{outFile.getAbsolutePath()},
-                    new String[]{mime},
-                    null
-            );
-            return true;
-        } finally {
-            if (!committed && partFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                partFile.delete();
-            }
-        }
+        return lastVideoSentUptimeMs > 0L
+                && (nowUptimeMs - lastVideoSentUptimeMs) >= 0L
+                && (nowUptimeMs - lastVideoSentUptimeMs) <= VIDEO_THUMB_SUPPRESS_WINDOW_MS;
     }
 
     private static long safeUptimeMillis() {
@@ -463,15 +353,6 @@ public final class LocketAutoSaveSent {
         if (file != null && file.exists()) {
             //noinspection ResultOfMethodCallIgnored
             file.delete();
-        }
-    }
-
-    private static void closeQuietly(InputStream in) {
-        if (in != null) {
-            try {
-                in.close();
-            } catch (IOException ignored) {
-            }
         }
     }
 

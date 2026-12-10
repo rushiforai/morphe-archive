@@ -1,3 +1,129 @@
+## [1.7.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.6.0...v1.7.0) (2026-12-10)
+
+### ✨ New Features
+
+* **Pixel Studio:** 独立显示四个 SDK 禁用补丁 ([642242d](https://github.com/sjshb57/Morphe-Patches/commit/642242ddcc573a238f822917b1c2aacc04c9e1b9))
+* **Pixel Studio:** 适配 5.57 并完善 SDK 清理及原生库共享工具 ([490a18d](https://github.com/sjshb57/Morphe-Patches/commit/490a18dbfe5608d2647f70b16727b1ab7e63b9ea))
+
+### 🔧 Improvements
+
+* **Pixel Studio:** 完善 Yandex SDK 清理范围 ([fde3873](https://github.com/sjshb57/Morphe-Patches/commit/fde3873a9c438949ed8f257b27774d333e93e11d))
+* **Pixel Studio:** 整理广告及 SDK 禁用补丁目录与分类 ([a2292c1](https://github.com/sjshb57/Morphe-Patches/commit/a2292c11053aa46839c9b96b4035a4104e0fff8b))
+* **Pixel Studio:** 清理残留 SDK 查询及权限声明 ([ccd45b9](https://github.com/sjshb57/Morphe-Patches/commit/ccd45b9d2dbb0dead9c7876bbc9db7cd53947a8d))
+
+### 🐛 Bug Fixes
+
+* **Pixel Studio:** 使用 Unity Ads 备用平台避免 SDK 初始化异常 ([fb4b82f](https://github.com/sjshb57/Morphe-Patches/commit/fb4b82f3a00cd5fae311bf1964e614b14146599c))
+
+## [1.7.0-dev.6](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-10)
+
+### 🔧 Improvements
+
+* **Pixel Studio:** 整理广告及 SDK 禁用补丁目录与分类 ([a2292c1](https://github.com/sjshb57/Morphe-Patches/commit/a2292c11053aa46839c9b96b4035a4104e0fff8b))
+
+## [1.7.0-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-10)
+
+### ✨ New Features
+
+* **Pixel Studio:** 独立显示四个 SDK 禁用补丁 ([642242d](https://github.com/sjshb57/Morphe-Patches/commit/642242ddcc573a238f822917b1c2aacc04c9e1b9))
+
+## [1.7.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **Pixel Studio:** 使用 Unity Ads 备用平台避免 SDK 初始化异常 ([fb4b82f](https://github.com/sjshb57/Morphe-Patches/commit/fb4b82f3a00cd5fae311bf1964e614b14146599c))
+
+## [1.7.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-10)
+
+### 🔧 Improvements
+
+* **Pixel Studio:** 清理残留 SDK 查询及权限声明 ([ccd45b9](https://github.com/sjshb57/Morphe-Patches/commit/ccd45b9d2dbb0dead9c7876bbc9db7cd53947a8d))
+
+## [1.7.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-10)
+
+### 🔧 Improvements
+
+* **Pixel Studio:** 完善 Yandex SDK 清理范围 ([fde3873](https://github.com/sjshb57/Morphe-Patches/commit/fde3873a9c438949ed8f257b27774d333e93e11d))
+
+## [1.7.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **Pixel Studio:** 适配 5.57 并完善 SDK 清理及原生库共享工具 ([490a18d](https://github.com/sjshb57/Morphe-Patches/commit/490a18dbfe5608d2647f70b16727b1ab7e63b9ea))
+
+## [1.6.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.5.0...v1.6.0) (2026-12-10)
+
+### ✨ New Features
+
+* **vomic漫:** 新增隐藏个人页广告入口和截图反馈补丁 ([fc0ce58](https://github.com/sjshb57/Morphe-Patches/commit/fc0ce5819e7c4c2f7cb6cc41a8ea0e0525472d2e))
+* 新增 vomic漫 1.3.0 支持 ([f279f92](https://github.com/sjshb57/Morphe-Patches/commit/f279f92b38183ba746cf66ae019483447bcef3c4))
+
+### 🔧 Improvements
+
+* **Neat Reader:** 恢复原有补丁匹配逻辑 ([ee02a7f](https://github.com/sjshb57/Morphe-Patches/commit/ee02a7f5832e3d77a3aa92e1a002b91125085e12))
+* **vomic漫:** 重命名 SDK 清理补丁文件 ([69b0503](https://github.com/sjshb57/Morphe-Patches/commit/69b050371dbead3fb7d6880ff5333b476d613796))
+* 完善 Neat Reader 补丁匹配检查 ([2269664](https://github.com/sjshb57/Morphe-Patches/commit/2269664960aaa07b2a0c4414dc534b18ee410629))
+
+## [1.6.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2026-12-10)
+
+### ✨ New Features
+
+* **vomic漫:** 新增隐藏个人页广告入口和截图反馈补丁 ([fc0ce58](https://github.com/sjshb57/Morphe-Patches/commit/fc0ce5819e7c4c2f7cb6cc41a8ea0e0525472d2e))
+
+## [1.6.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-10)
+
+### 🔧 Improvements
+
+* **Neat Reader:** 恢复原有补丁匹配逻辑 ([ee02a7f](https://github.com/sjshb57/Morphe-Patches/commit/ee02a7f5832e3d77a3aa92e1a002b91125085e12))
+
+## [1.6.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-10)
+
+### 🔧 Improvements
+
+* **vomic漫:** 重命名 SDK 清理补丁文件 ([69b0503](https://github.com/sjshb57/Morphe-Patches/commit/69b050371dbead3fb7d6880ff5333b476d613796))
+
+## [1.6.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* 新增 vomic漫 1.3.0 支持 ([f279f92](https://github.com/sjshb57/Morphe-Patches/commit/f279f92b38183ba746cf66ae019483447bcef3c4))
+
+### 🔧 Improvements
+
+* 完善 Neat Reader 补丁匹配检查 ([2269664](https://github.com/sjshb57/Morphe-Patches/commit/2269664960aaa07b2a0c4414dc534b18ee410629))
+
+## [1.5.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.4.0...v1.5.0) (2026-12-09)
+
+### ✨ New Features
+
+* **Battery Guru:** 新增对'2.5.1.3'版本的补丁支持 ([40fad48](https://github.com/sjshb57/Morphe-Patches/commit/40fad48ec5185de6b98ec403921cb9e6dfd682e1))
+
+### 🔧 Improvements
+
+* 扩展 APK 辅助文件清理范围 ([0971b0b](https://github.com/sjshb57/Morphe-Patches/commit/0971b0bdee977a56c28fa95339d59f7696384767))
+
+### 🐛 Bug Fixes
+
+* 完善简繁中文语言资源保留规则 ([6dd2451](https://github.com/sjshb57/Morphe-Patches/commit/6dd2451b6407eaeae8f36a463a1b816567215823))
+
+## [1.5.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* 完善简繁中文语言资源保留规则 ([6dd2451](https://github.com/sjshb57/Morphe-Patches/commit/6dd2451b6407eaeae8f36a463a1b816567215823))
+
+## [1.5.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-09)
+
+### 🔧 Improvements
+
+* 扩展 APK 辅助文件清理范围 ([0971b0b](https://github.com/sjshb57/Morphe-Patches/commit/0971b0bdee977a56c28fa95339d59f7696384767))
+
+## [1.5.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **Battery Guru:** 新增对'2.5.1.3'版本的补丁支持 ([40fad48](https://github.com/sjshb57/Morphe-Patches/commit/40fad48ec5185de6b98ec403921cb9e6dfd682e1))
+
 ## [1.4.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.3.1...v1.4.0) (2026-12-09)
 
 ### ✨ New Features

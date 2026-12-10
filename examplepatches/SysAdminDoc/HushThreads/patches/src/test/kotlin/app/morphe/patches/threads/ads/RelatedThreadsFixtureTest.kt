@@ -167,18 +167,20 @@ class RelatedThreadsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val where = build.name
-            // Read apart from the patch: the static call right after the parse casts a related thread
-            // makes its row, and one emit in the whole build builds that row.
-            val parseBody = stockParse(build).body()
-            val row = parseBody.indices.filter {
-                parseBody[it].opcode == Opcode.CHECK_CAST && parseBody[it].getReference<TypeReference>()?.type == RELATED_THREAD
-            }.map { parseBody[it + 1].getReference<MethodReference>()!!.returnType }.single()
-            val stock = RelatedThreadsFetchFixture.classes(build).flatMap { it.methods }.single { method ->
-                method.name == "emit" && method.body().any { it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == row }
+            // Read apart from the patch: the one emit logging the query's failure builds the answer,
+            // the one type it constructs with a List last, and one emit casts what it's handed to it.
+            val methods = RelatedThreadsFetchFixture.classes(build).flatMap { it.methods }
+            val query = methods.single { it.isEmit() && it.logsFetchFailure() }
+            val answer = query.body().mapNotNull { it.getReference<MethodReference>() }
+                .filter { it.name == "<init>" && it.parameterTypes.lastOrNull()?.toString() == LIST }
+                .map { it.definingClass }.distinct().single()
+            val stock = methods.single { method ->
+                method.isEmit() && method.body().any { it.opcode == Opcode.CHECK_CAST && it.getReference<TypeReference>()?.type == answer }
             }
             val stockBody = stock.body()
             val read = stockBody.indices.single {
-                stockBody[it].opcode == Opcode.IGET_OBJECT && stockBody[it].getReference<FieldReference>()?.type == LIST
+                val field = stockBody[it].getReference<FieldReference>()
+                stockBody[it].opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == answer && field.type == LIST
             }
             val list = (stockBody[read] as OneRegisterInstruction).registerA
 
@@ -200,9 +202,9 @@ class RelatedThreadsFixtureTest {
             assertEquals(where, list, (patched[read + 2] as OneRegisterInstruction).registerA)
             assertEquals(where, stockBody.take(read + 1).map { it.kind() }, patched.take(read + 1).map { it.kind() })
             assertEquals(where, stockBody.drop(read + 1).map { it.kind() }, patched.drop(read + 3).map { it.kind() })
-            // What the collector walks into rows is now the list the extension handed back.
-            val walk = (read + 3 until patched.size).first { patched[it].calls("$LIST->iterator()Ljava/util/Iterator;") }
-            assertEquals(where, list, patched[walk].receiver())
+            // What the collector checks for none, and otherwise keeps, is now the list the extension handed back.
+            assertTrue(where, patched[read + 3].calls("$LIST->isEmpty()Z"))
+            assertEquals(where, list, patched[read + 3].receiver())
         }
     }
 
@@ -247,20 +249,47 @@ class RelatedThreadsFixtureTest {
     }
 
     @Test
-    fun `a collector walking the fetched threads as something no row is built from is refused`() {
+    fun `a collector doing something else with the fetched threads first is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            RepliesParseFingerprint.clearMatch()
+            val context = context(build)
+            val found = context.relatedThreadsFetch()
+            val collector = found.method
+            // Asked for its size where the collector asked whether it's empty.
+            collector.replaceInstruction(found.read + 1, "invoke-interface/range { v${found.list} .. v${found.list} }, $LIST->size()I")
+            RepliesParseFingerprint.clearMatch()
+            val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsFetch() }
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("doesn't ask whether the fetched suggested threads are empty"))
+            assertFalse(build.name, collector.body().any { it.calls(RELATED_THREADS_CALL) })
+        }
+    }
+
+    @Test
+    fun `a collector never keeping the fetched threads is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
             val found = context.relatedThreadsFetch()
             val collector = found.method
             val body = collector.body()
-            // The walk's first cast after the read: what each fetched thread is read as.
-            val cast = (found.read + 1 until body.size).first { body[it].opcode == Opcode.CHECK_CAST }
-            val register = (body[cast] as OneRegisterInstruction).registerA
-            collector.replaceInstruction(cast, "check-cast v$register, $RELATED_THREAD")
+            // The post's state built from the list becomes a static call taking the same registers.
+            val made = body.indices.single { at ->
+                val call = body[at].getReference<MethodReference>()
+                call != null && call.name == "<init>" && call.parameterTypes.any { it.toString() == LIST } &&
+                    found.list in body[at].registers()
+            }
+            val call = body[made].getReference<MethodReference>()!!
+            val registers = body[made].registers()
+            val params = (listOf("Ljava/lang/Object;") + call.parameterTypes.map { it.toString() }).joinToString("")
+            val passed = if (body[made] is RegisterRangeInstruction) {
+                "invoke-static/range { v${registers.first()} .. v${registers.last()} }"
+            } else {
+                "invoke-static { ${registers.joinToString { "v$it" }} }"
+            }
+            collector.replaceInstruction(made, "$passed, Lapp/morphe/hushthreads/test/State;->keep($params)V")
             RepliesParseFingerprint.clearMatch()
             val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsFetch() }
-            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("threads as $RELATED_THREAD, not one of"))
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("never hands the fetched suggested threads to a constructor"))
             assertFalse(build.name, collector.body().any { it.calls(RELATED_THREADS_CALL) })
         }
     }
@@ -302,6 +331,13 @@ class RelatedThreadsFixtureTest {
         else -> null
     }
 
+    /** The registers an invoke passes, in its five-register or its range form. */
+    private fun Instruction.registers(): List<Int> = when (this) {
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        else -> emptyList()
+    }
+
     private fun stockParse(build: File): Method = classes(build).getValue(PERMALINK_SCREEN).methods.single { it.isParse() }
 
     private fun Method.body(): List<Instruction> = implementation!!.instructions.toList()
@@ -332,27 +368,37 @@ class RelatedThreadsFixtureTest {
     }
 }
 
-/** A method taking the answer, the coordinator, two objects and two flags, and answering an object. */
-private fun Method.isParse() = returnType.startsWith("L") && parameterTypes.size == 6 &&
-    parameterTypes[0] == REPLIES_RESPONSE && parameterTypes[1] == PERMALINK_SCREEN &&
-    parameterTypes.drop(2).map { it.first() } == listOf('L', 'L', 'Z', 'Z')
+/**
+ * A method taking the answer, the coordinator, two objects and two flags, in whatever order Redex
+ * gives them (458 puts the two objects ahead of the coordinator), and answering an object.
+ */
+private fun Method.isParse(): Boolean {
+    val types = parameterTypes.map { it.toString() }
+    return returnType.startsWith("L") && types.size == 6 && types.count { it == REPLIES_RESPONSE } == 1 &&
+        types.count { it == PERMALINK_SCREEN } == 1 && types.count { it == "Z" } == 2 &&
+        types.count { it.startsWith("L") } == 4
+}
 
 /**
- * Every class of a build with an `emit` that builds the row an opened post's replies make of a
- * related thread: where the patch looks for the collector of the suggested threads Threads fetches
- * on their own, so a test context carries every candidate the patch weighs.
+ * Where the patch looks for the collector of the suggested threads Threads fetches on their own:
+ * every class of a build with an `emit` logging the query's failure, and every class with an `emit`
+ * whose first cast names a type that query builds, so a test context carries every candidate the
+ * patch weighs.
  */
 internal object RelatedThreadsFetchFixture {
     private val loaded = PerBuild<List<ClassDef>>()
 
     fun classes(build: File): List<ClassDef> = loaded.getOrPut(build) {
-        val parse = FixtureDex.classes(build, setOf(PERMALINK_SCREEN)).getValue(PERMALINK_SCREEN).methods.single { it.isParse() }
-        val row = parse.relatedThreadRow()
-        FixtureDex.classesWhere(build, { true }) { method ->
-            method.name == "emit" && method.returnType == "Ljava/lang/Object;" && method.parameterTypes.size == 2 &&
-                method.implementation?.instructions?.any {
-                    it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == row
-                } == true
+        val queries = FixtureDex.classesWhere(build, { true }) { it.isEmit() && it.logsFetchFailure() }
+        val built = queries.flatMap { it.methods }.filter { it.isEmit() }.flatMap { method ->
+            (method.implementation?.instructions?.toList() ?: emptyList())
+                .filter { it.opcode == Opcode.NEW_INSTANCE }
+                .mapNotNull { it.getReference<TypeReference>()?.type }
+        }.toSet()
+        val collectors = FixtureDex.classesWhere(build, { true }) { method ->
+            method.isEmit() && method.implementation?.instructions?.firstOrNull { it.opcode == Opcode.CHECK_CAST }
+                ?.getReference<TypeReference>()?.type?.let { it in built } == true
         }
+        (queries + collectors).distinctBy { it.type }
     }
 }

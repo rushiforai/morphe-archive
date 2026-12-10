@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.util.asSequence
 import com.feurstagram.patches.display.installSdrDisplay
 import com.feurstagram.patches.network.installFeedItemFiltering
+import com.feurstagram.patches.network.installInboxSearchRecs
 import com.feurstagram.patches.network.installLimitFeedToFollowing
 import com.feurstagram.patches.network.installNetworkBlocking
 import com.feurstagram.patches.settings.installSettingsEntryPoint
@@ -118,6 +119,7 @@ val chatOnlyPatch = bytecodePatch(
 
     execute {
         installNetworkBlocking()
+        installInboxSearchRecs()
         installFeedItemFiltering()
         installLimitFeedToFollowing()
         installPopupHiding()

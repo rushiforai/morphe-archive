@@ -11,11 +11,11 @@ commit `2d6d054b387d5b39a8d35d35d335a478a542306b`.
 
 ## Use on Android
 
-1. Copy **swiftkey-clipboard-patches-0.4.0.mpp** to your Android device.
+1. Copy **swiftkey-clipboard-patches-0.5.0.mpp** to your Android device.
 2. In Morphe, open **Sources → Add → Local** and select that file.
 3. Select an **original, unpatched SwiftKey 9.13.19.3 APK**.
-4. Select **Keep clipboard history forever**, **Restore Arabic 123 legacy layout**,
-   **Mac clipboard sync**, or any mix. Deselect any other patches you do not want.
+4. Enable **Keep pinned clipboard items at top**. Select any other patches you
+   want, including **Keep clipboard history forever** for extended retention.
 5. Patch the app and install the resulting APK through Morphe.
 6. For clipboard retention, turn on **Rich input → Clipboard → Remember copied items**.
 7. For the legacy layout, open **SwiftKey → Languages**, select your enabled Arabic
@@ -29,6 +29,13 @@ The modified APK has a different signature from Microsoft's app. Android may
 refuse to install it over the official installation. Save important clips and
 settings before any uninstall, which erases local app data. Keep Morphe's signing
 key for future updates.
+
+## Keep pinned clipboard items at top
+
+Enable this optional patch in Morphe. In SwiftKey's clipboard, pin a clip to put
+it at the top. New copies appear directly below the pinned group. Unpinning a
+clip moves it to the top of the regular list. You can reorder items within each
+group, and existing pinned clips are grouped when SwiftKey loads the clipboard.
 
 ## Behavior
 
@@ -131,7 +138,7 @@ python3 scripts/bootstrap.py
 ./scripts/patch.sh /absolute/path/to/original-9.13.19.3.apk
 ```
 
-Output: `patches/build/libs/swiftkey-clipboard-patches-0.4.0.mpp`.
+Output: `patches/build/libs/swiftkey-clipboard-patches-0.5.0.mpp`.
 Public tools are pinned with checksums; no GitHub token is needed.
 The patch script selects only the clipboard patch and verifies its emitted
 bytecode; it does not install the APK. Test APKs and signing material stay local.
@@ -142,7 +149,7 @@ The UI tests require a Robolectric-supported host; Linux ARM64 is unsupported.
 ## Maintainer releases
 
 This source is configured for `M1zir/swiftkey-clipboard-patches`.
-Release 0.4.0 is experimental; enable pre-releases in Morphe if necessary.
+Release 0.5.0 is experimental. Enable pre-releases in Morphe if necessary.
 The repository owner is Abubakr Ahmed (M1zir); upstream credit is preserved.
 
 For future releases, increment `version` in `gradle.properties`, run

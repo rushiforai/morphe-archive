@@ -2,7 +2,7 @@
 // Regression checks, part 7 (in the order they were written; reports from Dec 2 to Dec 2).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { fs, path, VE, sleep, open, ok } = h;
 
 module.exports = [
   {
@@ -13,7 +13,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_series_tracker_show_navigation_button"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 2200));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
           if (x && slot) { const a = x.getBoundingClientRect(), b = slot.getBoundingClientRect(); at = Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3; }
           const pg = d.querySelector(".pg2"); return { x: !!x, at, opened: !!pg && +getComputedStyle(pg).opacity > .5 }; });
         stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
@@ -79,7 +79,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_change_form_factor_car_display_any"; setPref("morphe_change_form_factor_car_display", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 1400));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => ({ monitor: !!d.querySelector(".scr7"), phone: !!d.querySelector(".mph7"), lit: +getComputedStyle(d.querySelector(".cs7")).opacity, auto: !!d.querySelector(".scr7 .cpg7 b") && /Home/.test(d.querySelector(".scr7 .cpg7").textContent.slice(0, 8)) }));
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => ({ monitor: !!d.querySelector(".scr7"), phone: !!d.querySelector(".mph7"), lit: +getComputedStyle(d.querySelector(".cs7")).opacity, auto: !!d.querySelector(".scr7 .cpg7 b") && /Home/.test(d.querySelector(".scr7 .cpg7").textContent.slice(0, 8)) }));
         stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
       });
       const off = r.vals.findIndex(v => v === false), on = 1 - off;
@@ -178,7 +178,7 @@ module.exports = [
         for (const v of [3, 5]) {
           setPref(k, v); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
           await new Promise(r => setTimeout(r, 3200));
-          out[v] = { vals: duoValues(k).map(x => String(x[0])), names: [...document.querySelectorAll("#canvas .dev .anm7")].map(e => e.textContent), crop: [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("crop7")) };
+          out[v] = { vals: duoValues(k).map(x => String(x[0])), names: [...document.querySelectorAll("#canvas .dev .anm7")].map(e => e.textContent), crop: [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => d.classList.contains("crop7")) };
         }
         stopScenario(); setPref(k, defaults[k]); return out;
       });
@@ -198,7 +198,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_custom_branding_icon"; setPref(k, "DARK"); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 2000));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const k7 = d.getBoundingClientRect().width / d.offsetWidth; return { crop: d.classList.contains("crop7"), apps: d.querySelectorAll(".aic7, .dic7").length, tile: Math.round(d.querySelector(".aic7").getBoundingClientRect().width / k7) }; });
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const k7 = d.getBoundingClientRect().width / d.offsetWidth; return { crop: d.classList.contains("crop7"), apps: d.querySelectorAll(".aic7, .dic7").length, tile: Math.round(d.querySelector(".aic7").getBoundingClientRect().width / k7) }; });
         stopScenario(); setPref(k, defaults[k]); return out;
       });
       ok(r.length === 2 && r.every(d => d.crop), `both phones should be faded half phones: ${JSON.stringify(r)}`);
@@ -401,7 +401,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const k = "morphe_miniplayer_docked", wait = ms => new Promise(r => setTimeout(r, ms));
+        const k = "morphe_miniplayer_docked", wait = __rt.wait;
         setPref("morphe_miniplayer_type", "MINIMAL_BAR"); renderAll(); setPicker(false); goToSetting(k); await wait(300);
         const ok0 = parentsOk(k);
         const pos = () => [...document.querySelectorAll("#canvas .mb7")].map(m => { const b = m.getBoundingClientRect(); return Math.round(b.width) + "/" + Math.round(b.bottom); }).join(" ");
@@ -478,7 +478,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const k = "morphe_miniplayer_docked", par = "morphe_miniplayer_type", w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const k = "morphe_miniplayer_docked", par = "morphe_miniplayer_type", w = __rt.wait, out = {};
         const mid = key => { const row = document.querySelector(`[data-row="${key}"]`), s = $("scroller").getBoundingClientRect(), st = $("stick").getBoundingClientRect(), b = row.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - st.bottom) / (s.bottom - st.bottom) * 100); };
         setPref(par, defaults[par]); renderAll(); setPicker(false); goToSetting(k); await w(1500);
         const g = document.querySelector(`[data-row="${k}"] .goto`); out.text = g && g.textContent.trim(); g.click(); await w(1500);
@@ -692,7 +692,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_comment_search", 1100);
         const xs = [...side(0).querySelectorAll(".x7")], out = { xs: xs.length, blinks: xs.map(x => x.getAnimations().filter(a => (a.effect.getTiming().iterations || 1) >= 2).length), words: /Not searchable/.test(document.getElementById("canvas").textContent) };
@@ -710,7 +710,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_copy_select_text", 2700);
         const w = side(1).querySelector(".dlg7 .w8"), out = { text: w && w.textContent, size: w && getComputedStyle(w).backgroundSize };
@@ -728,7 +728,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const clear = e => /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor);
         await play("morphe_copy_video_title", 250);
@@ -753,7 +753,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_do_not_remember_loop_video", 600);
         const out = { sit: (document.querySelector("#canvas .sit") || {}).textContent || "" };
@@ -770,7 +770,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_playlist_wide_drag_handles", 400);
         const glow = i => [...side(i).querySelectorAll(".hd7")].map(h => /62, 166, 255/.test(getComputedStyle(h).boxShadow));
@@ -789,7 +789,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_navigation_bar_animations", 700);
         const pg = side(1).querySelector(".pg2"), out = { ring: !!document.querySelector("#canvas .nr7"), slide: pg && pg.style.transform && pg.style.transform !== "none", pop: [...side(1).querySelectorAll(".dev *")].some(e => e.getAnimations().some(a => JSON.stringify(a.effect.getKeyframes()).includes("scale"))) };
@@ -807,16 +807,10 @@ module.exports = [
     async run() {
       const movies = "morphe_hide_movies_section";
       const once = async withAds => {
-        const ctx = await h.browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
-        const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
-        await p.addInitScript(withAds => {
-          try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
-          const rows = { morphe_hide_movies_section: true, morphe_hide_youtube_doodles: false, morphe_hide_surveys: true, morphe_hide_horizontal_shelves: true };
-          if (withAds) rows.morphe_hide_general_ads = true;
-          const meta = {}; for (const k in rows) meta[k] = { type: "boolean", default: rows[k] };
-          let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: rows, version: "21.47.483", meta }); } });
-        }, withAds);
-        await p.goto(h.BASE + "app/index.html"); await sleep(1500);
+        const rows = { morphe_hide_movies_section: true, morphe_hide_youtube_doodles: false, morphe_hide_surveys: true, morphe_hide_horizontal_shelves: true };
+        if (withAds) rows.morphe_hide_general_ads = true;
+        const meta = {}; for (const k in rows) meta[k] = { type: "boolean", default: rows[k] };
+        const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: rows, meta, version: "21.47.483" }) });
         const r = await p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1400));
           const row = document.querySelector(`.row[data-row="${k}"]`), line = row && row.querySelector(".sum.part");
           return { row: !!row, miss: PREF[k] && PREF[k].partMissing, line: line ? line.textContent : "", surveys: PREF.morphe_hide_surveys && PREF.morphe_hide_surveys.partMissing }; }, movies);
@@ -931,7 +925,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_comment_search", 1100);
         const x = side(0).querySelector(".x7"), out = { x: !!x, its: x ? x.getAnimations().map(a => String(a.effect.getTiming().iterations)) : [] };
@@ -951,7 +945,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_niconico_comments_timed_comments", 0);
         const seen = new Set(); let off = 0;
@@ -972,7 +966,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         await play("morphe_hide_comments_carousel", 300);
         const row = side(0).querySelector(".crs7").getBoundingClientRect(), pages = [...side(0).querySelectorAll(".cpg7")].map(e => e.getBoundingClientRect());

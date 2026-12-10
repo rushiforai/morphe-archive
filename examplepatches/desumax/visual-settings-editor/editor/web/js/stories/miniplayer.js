@@ -3,14 +3,15 @@
 import "./watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
-import { SCENES } from "../scenes/shared.js";
-import { glassPaint, glassAlpha } from "../scenes/nav.js";
+import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
+import { glassNavOn, glassPaint, glassAlpha } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic } from "../scenes/miniplayer.js";
 import { VE } from "./version.js";
 
 // ------------------------------------------------------------------ miniplayer, one design per type
 // the miniplayer itself stands for its type and for every look setting: selecting one rings it
 const MINI_LOOKS = "miniplayer_disable_rounded_corners miniplayer_glass miniplayer_docked miniplayer_opacity miniplayer_width_dip";
+SCENE_ABSENT.miniplayer = k => /^morphe_miniplayer_/.test(k) ? "Not part of the current miniplayer type." : "";
 SCENES.miniplayer = () => {
   const type = V("morphe_miniplayer_type");
   const round = !VE("morphe_miniplayer_disable_rounded_corners");
@@ -19,7 +20,7 @@ SCENES.miniplayer = () => {
   // changed nothing, as its tint was near opaque over a dark part of the page
   // (with the glass bars, the video behind them is a light one, so the glass shows: a glass over a dark picture looks
   // like a plain dark bar)
-  const navGlass = !!V("morphe_navigation_bar_glass") && V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar");
+  const navGlass = glassNavOn();
   const glass = !!VE("morphe_miniplayer_glass") && navGlass && /^MINIMAL_BAR/.test(type);
   const docked = !!VE("morphe_miniplayer_docked");
   const op = slid("morphe_miniplayer_opacity", VE("morphe_miniplayer_opacity")) / 100;

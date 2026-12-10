@@ -1,5 +1,7 @@
 package app.morphe.extension.syncforreddit.http;
 
+import androidx.annotation.Nullable;
+
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -10,6 +12,10 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
+import app.morphe.extension.syncforreddit.mirror.MirrorServer;
+import app.morphe.extension.syncforreddit.mirror.MirrorSite;
+import app.morphe.extension.syncforreddit.mirror.MirrorSites;
 import app.morphe.extension.shared.requests.Requester;
 
 /**
@@ -71,6 +77,73 @@ public final class ArchiveRequests {
         return get(url, accept, null);
     }
 
+    /** What a host said, whether or not it was willing to answer. */
+    public static final class Said {
+        public final int code;
+        public final String body;
+
+        Said(int code, String body) {
+            this.code = code;
+            this.body = body;
+        }
+
+        public boolean answered() {
+            return code == HttpURLConnection.HTTP_OK;
+        }
+    }
+
+    /**
+     * The same, but handing back what a refusal said rather than throwing it away.
+     *
+     * <p>For a service that explains itself. A frontend somebody hosts answers a post it cannot
+     * fetch with a page saying why — age-restricted, rate-limited, blocked — and that sentence
+     * is the only thing that tells a reader what happened. Losing it leaves them with a bare
+     * status code, or worse, whatever the app does next.
+     *
+     * <p>Restrained and rested exactly as above: a host that will not answer is still left
+     * alone, since a refusal costs it the same as an answer.
+     */
+    public static Said getEvenIfRefused(String url, String accept) throws IOException {
+        return getEvenIfRefused(url, accept, READ_TIMEOUT_MS);
+    }
+
+    /**
+     * The same, waiting longer.
+     *
+     * <p>Five seconds is right for an archive asked about something already on the screen: that
+     * wait is time a thread's comments are *not* on the screen, which is why it is short. It is
+     * wrong for a service that is the content — a mirrored post has nothing to show until it
+     * answers, so giving up at five seconds shows the reader a failure where waiting would have
+     * shown them the post. Measured: a post timed out at five and arrived on the next ask.
+     */
+    public static Said getEvenIfRefused(String url, String accept, int waitMs)
+            throws IOException {
+        return getEvenIfRefused(url, accept, waitMs, null);
+    }
+
+    /** The same, with headers of its own — a password for the reader's own server, say. */
+    public static Said getEvenIfRefused(String url, String accept, int waitMs,
+                                        @Nullable Map<String, String> alsoSend)
+            throws IOException {
+        try {
+            return new Said(HttpURLConnection.HTTP_OK, get(url, accept, alsoSend, waitMs));
+        } catch (Refused refused) {
+            return new Said(refused.code, refused.body);
+        }
+    }
+
+    /** A host that answered, but with a refusal. Carries what it said. */
+    private static final class Refused extends IOException {
+        final int code;
+        final String body;
+
+        Refused(int code, String body) {
+            super("The archive answered " + code);
+            this.code = code;
+            this.body = body;
+        }
+    }
+
     /**
      * The same, with headers of its own. Imgur's API wants the client id named in one, and it
      * is asked for an album the same way and under the same restraint as everything else here.
@@ -78,6 +151,12 @@ public final class ArchiveRequests {
      * @param alsoSend Headers to send beside the Accept, or null for none.
      */
     public static String get(String url, String accept, Map<String, String> alsoSend)
+            throws IOException {
+        return get(url, accept, alsoSend, READ_TIMEOUT_MS);
+    }
+
+    /** The same, with how long to wait for an answer. */
+    public static String get(String url, String accept, Map<String, String> alsoSend, int waitMs)
             throws IOException {
         String host = hostOf(url);
         // An archive that has just failed twice is not asked again for a while. Without this an
@@ -106,19 +185,44 @@ public final class ArchiveRequests {
                     connection.setRequestProperty(each.getKey(), each.getValue());
                 }
             }
+            // A server the reader runs themselves is very often behind one asking for a client
+            // certificate, and a certificate names whoever holds it — so it is offered to that
+            // one host and to nothing else, asked of the address rather than of the caller.
+            for (MirrorSite site : MirrorSites.all()) {
+                if (MirrorAddress.isOurAddress(site, url)) {
+                    MirrorServer.offerOn(site, connection);
+                    break;
+                }
+            }
             connection.setUseCaches(false);
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
+            connection.setReadTimeout(waitMs);
 
             int code = connection.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
-                connection.disconnect();
+                // Read before disconnecting: what a refusal says is the only thing that
+                // explains it, and `getEvenIfRefused` hands it to whoever asked.
+                String said = "";
+                try {
+                    said = Requester.parseErrorStringAndDisconnect(connection);
+                } catch (Throwable ignored) {
+                    connection.disconnect();
+                }
                 Logger.printInfo(() -> "The archive answered " + code + " for " + url);
-                throw new IOException("The archive answered " + code);
+                // **A refusal is the host answering.** It must not count against it, or a
+                // handful of posts the service genuinely will not serve — an age-restricted one
+                // answers 404 — rests the host and every request after that fails as though it
+                // were down. That is exactly what happened: a few such posts and then nothing
+                // worked for five minutes.
+                answering(host);
+                throw new Refused(code, said == null ? "" : said);
             }
             String answered = Requester.parseStringAndDisconnect(connection);
             answering(host);
             return answered;
+        } catch (Refused refused) {
+            // Answered, just not with what was asked for. Already counted as an answer above.
+            throw refused;
         } catch (IOException ex) {
             Logger.printInfo(() -> "Could not reach the archive for " + url + ": " + ex);
             notAnswering(host);

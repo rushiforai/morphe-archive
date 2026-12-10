@@ -190,5 +190,17 @@
   "support_safe_recovery": "セーフリカバリモード",
   "support_safe_recovery_desc": "任意パッチを一時停止し安全な既定値へ戻します",
   "support_troubleshooting": "トラブルシューティング",
-  "support_troubleshooting_desc": "起動・クローン・テーマ・非Root確認チェックリスト"
+  "support_troubleshooting_desc": "起動・クローン・テーマ・非Root確認チェックリスト",
+  "banner_style_title": "パッチバナーのプレゼンテーション",
+  "banner_style_glass": "オーロラグラス",
+  "banner_style_compact": "コンパクトピル",
+  "banner_style_minimal": "ミニマルライン",
+  "banner_glow_title": "パッチバナーオーロラグロー",
+  "banner_glow_desc": "パッチ設定のヒーロー バナーの背後にある柔らかなアニメーションのアンビエント グロー",
+  "lang_quick_switch": "第一言語 (1 タップ)",
+  "lang_browse_all": "すべての言語を参照",
+  "lang_browse_all_desc": "%1$d 個別言語 • %2$d 地域バリアント • 100% オフライン",
+  "lang_collapse_all": "完全な言語リストを非表示にする",
+  "lang_recommended": "おすすめ",
+  "lang_offline_badge": "100%オフライン"
 }

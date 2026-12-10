@@ -1,8 +1,8 @@
 package app.jofslash.patches.wikipedia.games
 
 import app.jofslash.patches.wikipedia.shared.Constants.COMPATIBILITY_WIKIPEDIA
-import app.jofslash.patches.wikipedia.shared.methodOf
-import app.jofslash.patches.wikipedia.shared.returnBoolean
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnBoolean
 import app.morphe.patcher.patch.bytecodePatch
 
 private const val WIKI_GAMES = "Lorg/wikipedia/games/WikiGames;"

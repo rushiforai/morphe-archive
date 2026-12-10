@@ -190,5 +190,17 @@
   "support_safe_recovery": "安全復原模式",
   "support_safe_recovery_desc": "暫停選用修補程式並於下次開啟時恢復安全預設值",
   "support_troubleshooting": "疑難排解指南",
-  "support_troubleshooting_desc": "啟動、分身安裝、主題與免 Root 檢查清單"
+  "support_troubleshooting_desc": "啟動、分身安裝、主題與免 Root 檢查清單",
+  "banner_style_title": "補丁橫幅演示",
+  "banner_style_glass": "極光玻璃",
+  "banner_style_compact": "緊湊型藥丸",
+  "banner_style_minimal": "最小線",
+  "banner_glow_title": "補丁橫幅極光發光",
+  "banner_glow_desc": "補丁設定英雄橫幅後面的柔和動畫環境光",
+  "lang_quick_switch": "主要語言（輕按 1 次）",
+  "lang_browse_all": "瀏覽所有語言",
+  "lang_browse_all_desc": "%1$d 不同的語言 • %2$d 區域變體 • 100% 離線",
+  "lang_collapse_all": "隱藏完整語言列表",
+  "lang_recommended": "推薦",
+  "lang_offline_badge": "100%離線"
 }

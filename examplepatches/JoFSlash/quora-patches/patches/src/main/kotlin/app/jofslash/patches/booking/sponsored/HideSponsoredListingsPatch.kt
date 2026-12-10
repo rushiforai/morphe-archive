@@ -2,10 +2,10 @@ package app.jofslash.patches.booking.sponsored
 
 import app.jofslash.patches.booking.shared.Constants.COMPATIBILITY_BOOKING
 import app.jofslash.patches.booking.shared.enableSabaJsonFilter
-import app.jofslash.patches.booking.shared.fieldGettersOf
-import app.jofslash.patches.booking.shared.returnEarly
+import app.jofslash.patches.shared.fieldGettersOf
+import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.booking.shared.sabaJsonFilterPatch
-import app.jofslash.patches.booking.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException

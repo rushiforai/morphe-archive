@@ -78,7 +78,7 @@ public final class TransparentStatusBarFilter {
 
     // Exportable Morphe Settings (placed in Morphe -> General -> Transparent status bar)
     public static final BooleanSetting ENABLED =
-            new BooleanSetting("morphe_music_transparent_status_bar_enabled", true, true);
+            new BooleanSetting("morphe_music_transparent_status_bar_enabled", false, true);
     public static final BooleanSetting TRANSPARENT_TOP_BAR =
             new BooleanSetting("morphe_music_tsb_transparent_top_bar", true, false, Setting.parent(ENABLED));
     public static final BooleanSetting DETAIL_PAGE_BLEED =

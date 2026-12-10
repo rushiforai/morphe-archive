@@ -104,7 +104,7 @@ val remoteConfigExplorerPatch = patch(
 
         // 5. Hook `UniversalFirebaseConfigModule.o(String)Map`: capture the FirebaseRemoteConfig
         //    singleton first (while captureInstIndex is exact), then inject overrides before every
-        //    `return-object` (ordered before UnlockOverlaysPatch custom caption preset merging).
+        //    `return-object` (ordered before CaptionOverlaysAndCopyPatch custom caption preset merging).
         if (captureInstIndex >= 0 && captureInstRawReg >= 0 &&
             !targetValuesMethod.containsCallToMethod(LOCKET_REMOTE_CONFIG_STORE_CLASS, "captureInstance")
         ) {

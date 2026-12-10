@@ -29,7 +29,7 @@ import {
 } from "./agent.ts";
 import { parseMentionCommand, runMentionCommand } from "./mention-commands.ts";
 import { loadConfig } from "./config.ts";
-import { Coordinator } from "./coordinator.ts";
+import { Coordinator, type OpeningPick, pickOpening } from "./coordinator.ts";
 import { parseLikeValue, settingsMessageView } from "./coordinator-ui.ts";
 import { safeError } from "./error-message.ts";
 import { fileResponse } from "./file-response.ts";
@@ -53,8 +53,10 @@ import {
 } from "./native-media/session.ts";
 import { ScrobbleDispatcher } from "./scrobbling.ts";
 import {
+  CHANNEL_BLOCKED_REASON,
   RecentHuddleLeaves,
   USER_IN_ANOTHER_HUDDLE_REASON,
+  channelBlockedNotice,
   findUserHuddleConflict,
   joinRefusedMessage,
   recordJoinRefused,
@@ -83,6 +85,7 @@ import { StreamRelay } from "./stream-relay.ts";
 import { forgetPreparedMedia, TrackCatalog } from "./tracks.ts";
 import { Jellyfin } from "./jellyfin.ts";
 import { likeWindowMs, RecommendationCatalog } from "./recommendations.ts";
+import { ChannelAccess } from "./channel-access.ts";
 import { ChannelManagers } from "./channel-managers.ts";
 import { WorkspaceAdmins } from "./workspace-admins.ts";
 import { openPersonalSettingsAction, UserSettings } from "./user-settings.ts";
@@ -291,6 +294,18 @@ const wrappedCleanup =
   wrapped ??
   (config.wrappedR2 ? new WrappedCleanup(store, config.wrappedR2) : undefined);
 if (wrappedCleanup) void wrappedCleanup.drainPending();
+const slackHuddle = new SlackHuddleAdapter(config);
+const channelManagers = new ChannelManagers(
+  (channelId) => slackHuddle.channelManagers(channelId),
+  { permissions: config.rolePermissions.channelManagers },
+);
+// Who may change a channel from outside any of its sessions.
+const channelAccess = new ChannelAccess({
+  managerUserId: config.managerUserId,
+  excludedUserIds: config.excludedUserIds,
+  workspaceAdmins,
+  channelManagers,
+});
 // The user's own settings, opened from a DM with the bot outside any session.
 const userSettings = new UserSettings({
   slack: slackApp,
@@ -311,13 +326,24 @@ const userSettings = new UserSettings({
       for (const coordinator of activeCoordinators())
         coordinator.keepSessionScrobbling(userId);
     },
+    channelBlocked: async (channelId, userId) => {
+      await Promise.all(
+        [...runtimes.values()]
+          // One still starting ends once it has, as joinHuddle checks again.
+          .filter(
+            (runtime) =>
+              runtime.sourceChannelId === channelId && !runtime.starting,
+          )
+          .flatMap((runtime) =>
+            runtime.coordinator
+              ? [runtime.coordinator.channelBlocked(userId)]
+              : [],
+          ),
+      );
+    },
   },
+  channelAccess,
 });
-const slackHuddle = new SlackHuddleAdapter(config);
-const channelManagers = new ChannelManagers(
-  (channelId) => slackHuddle.channelManagers(channelId),
-  { permissions: config.rolePermissions.channelManagers },
-);
 const runtimes = new Map<string, Runtime>();
 const joiningChannels = new Set<string>();
 const joiningCalls = new Set<string>();
@@ -944,6 +970,42 @@ function reconcileAllParticipants() {
     void reconcileParticipants(runtime);
 }
 
+/** A restore given up on because HuddleFM was turned off in its channel. */
+class ChannelBlockedError extends Error {
+  override name = "ChannelBlockedError";
+  constructor() {
+    super("HuddleFM is turned off in this channel");
+  }
+}
+
+/**
+ * What to tell someone refused in a channel HuddleFM is turned off in, with
+ * the button to turn it back on when they may.
+ */
+async function blockedNotice(
+  source: JoinSource,
+  channelId: string,
+  userId: string,
+) {
+  const roles = await channelAccess.roles(channelId, userId);
+  return channelBlockedNotice(source, channelId, roles.block);
+}
+
+/**
+ * What to tell someone refused a session: the text, and blocks with it for a
+ * channel HuddleFM is turned off in.
+ */
+async function refusalNotice(
+  source: JoinSource,
+  result: { reason?: string },
+  channelId: string,
+  userId: string,
+): Promise<{ text: string; blocks?: unknown[] }> {
+  if (result.reason === CHANNEL_BLOCKED_REASON)
+    return blockedNotice(source, channelId, userId);
+  return { text: joinRefusedMessage(source) };
+}
+
 /** A join refused because another session has, or is joining, the huddle. */
 class HuddleTakenError extends Error {
   override name = "HuddleTakenError";
@@ -1009,12 +1071,63 @@ async function joinHuddle(
     source,
   } = options;
   if (shuttingDown) throw new Error("HuddleFM is shutting down");
+  const isSystemRestore = Boolean(restored && !resumeActorId);
+  const actorUserId = resumeActorId ?? inviterUserId;
+  // Turned off in the channel: nothing starts there, restores included,
+  // which check this themselves to give up rather than try again. Checked
+  // before anything else, so an invitation there is never accepted.
+  if (store.channelBlock(channelId)) {
+    if (isSystemRestore) throw new ChannelBlockedError();
+    const joinSource = source ?? (autoJoined ? "auto_join" : "invite");
+    const details = {
+      reason: CHANNEL_BLOCKED_REASON,
+      source: joinSource,
+      channelId,
+      ...(callId ? { callId } : {}),
+      ...(restored ? { restoredSessionId: restored.id } : {}),
+    };
+    audit.record("huddle.join_refused", actorUserId, details);
+    log.info(
+      { event: "huddle_join_refused", userId: actorUserId, ...details },
+      "Refused huddle join because HuddleFM is turned off in the channel",
+    );
+    // Declined whether or not Slack sent the meeting with it, unless the bot
+    // is in that huddle already, in a session this block is ending.
+    if (callId && joinSource === "invite" && !huddleTaken(channelId, callId))
+      await slackHuddle
+        .decline(channelId, callId)
+        .catch((error) =>
+          log.warn(
+            { event: "invite_decline_failed", channelId, err: error },
+            "Could not decline a huddle invitation",
+          ),
+        );
+    if (joinSource === "invite") {
+      const notice = await blockedNotice("invite", channelId, actorUserId);
+      await slackApp
+        .dm(
+          actorUserId,
+          notice.text,
+          notice.blocks ? { blocks: notice.blocks } : {},
+        )
+        .catch((error) =>
+          log.warn(
+            {
+              event: "join_refused_dm_failed",
+              channelId,
+              userId: actorUserId,
+              err: error,
+            },
+            "Could not DM user about refused huddle invitation",
+          ),
+        );
+    }
+    return { refused: true as const, reason: CHANNEL_BLOCKED_REASON };
+  }
   if (huddleTaken(channelId, callId))
     throw new HuddleTakenError(
       "HuddleFM is already joining or active in this huddle",
     );
-  const isSystemRestore = Boolean(restored && !resumeActorId);
-  const actorUserId = resumeActorId ?? inviterUserId;
   const reserveJoin = () => {
     if (shuttingDown) throw new Error("HuddleFM is shutting down");
     if (huddleTaken(channelId, callId))
@@ -1109,6 +1222,9 @@ async function joinHuddle(
   let runtime: Runtime | undefined;
   let companionChannelId: string | undefined;
   let preparedParticipantIds = [inviterUserId];
+  // What Play something will start with is picked and downloaded while the
+  // huddle is joined, for whoever invited HuddleFM.
+  let opening: OpeningPick | undefined;
   try {
     if (autoJoined) {
       log.info(
@@ -1137,6 +1253,12 @@ async function joinHuddle(
       },
       restored ? "Restoring huddle session" : "Joining huddle",
     );
+    if (!restored && !config.excludedUserIds.has(inviterUserId))
+      opening = pickOpening(
+        { tracks: catalog, recommendations, store, botUserId },
+        channelId,
+        [inviterUserId],
+      );
     captureAnalytics("huddle.join_started", {
       distinctId: inviterUserId,
       sessionId: restored?.id,
@@ -1178,6 +1300,7 @@ async function joinHuddle(
         sessionId: restored?.id,
         properties: { channelId, callId },
       });
+      opening?.abort();
       return { declined: true };
     }
     const reattached = restored ? reattach?.runtime : undefined;
@@ -1333,6 +1456,7 @@ async function joinHuddle(
       wrappedCleanup,
     ));
     inFlightJoins.delete(inFlight);
+    if (opening) coordinator.holdOpening(opening);
     coordinator.autoJoined = autoJoined;
     coordinator.rejoinHuddle = huddleRejoiner(coordinator.id);
     runtime.media.tag({ owner: coordinator.id });
@@ -1412,8 +1536,14 @@ async function joinHuddle(
         durationMs: Date.now() - startedAt,
       },
     });
+    // Turned off in the channel while this was joining, too late to stop
+    // it: it ends now it has started. Sessions still starting are left to
+    // this by the block itself.
+    const blocked = store.channelBlock(channelId);
+    if (blocked) await coordinator.channelBlocked(blocked.blockedBy);
     return { sessionId: coordinator.id, huddleId: joined.huddleId };
   } catch (err) {
+    opening?.abort();
     if (companionChannelId) {
       companions.abortSetup(companionChannelId, preparedParticipantIds);
       // A restore keeps its saved session, and its controls, for the next
@@ -1482,6 +1612,11 @@ function huddleRejoiner(sessionId: string): HuddleRejoiner {
       const saved = store.savedSession(sessionId);
       if (!saved) throw new RejoinGiveUp("The session is no longer saved");
       const channelId = saved.sourceChannelId ?? saved.channelId;
+      if (store.channelBlock(channelId))
+        throw new RejoinGiveUp(
+          "HuddleFM is turned off in this channel",
+          "channel_blocked",
+        );
       // Someone invited the bot again, or it joined a new huddle by itself:
       // once that session has the huddle, this one makes way for it. One
       // still joining may yet fail, so it is waited out first.
@@ -1522,6 +1657,12 @@ function huddleRejoiner(sessionId: string): HuddleRejoiner {
         },
         "Rejoining a huddle the media dropped out of",
       );
+      // Turned off while this waited: joinHuddle would refuse it anyway.
+      if (store.channelBlock(channelId))
+        throw new RejoinGiveUp(
+          "HuddleFM is turned off in this channel",
+          "channel_blocked",
+        );
       // Tracked as a restore, so shutdown waits for it before it suspends
       // the sessions, this one among them once it has resumed.
       restoring.add(sessionId);
@@ -1595,6 +1736,12 @@ async function restoreSession(boot: SavedSession) {
       "restore_expired",
       "session.restore_expired",
       "Expired interrupted session",
+    );
+  if (store.channelBlock(saved.sourceChannelId ?? saved.channelId))
+    return abandon(
+      "restore_channel_blocked",
+      "session.restore_channel_blocked",
+      "Dropped interrupted session because HuddleFM is turned off in its channel",
     );
   const room = await savedHuddleRoom(saved);
   if (!room)
@@ -1978,12 +2125,13 @@ async function restoreEndedSession(interaction: Interaction) {
     interaction.messageTs !== session.uiTs
   )
     return;
-  const notify = (text: string) =>
+  const notify = (text: string, blocks?: unknown[]) =>
     slackApp.ephemeral(
       session.channelId,
       interaction.userId,
       text,
       session.threadTs,
+      blocks,
     );
   if (Date.now() >= session.resumeUntil) {
     await cleanupEndedSession(session.id);
@@ -2034,7 +2182,13 @@ async function restoreEndedSession(interaction: Interaction) {
       },
     );
     if ("refused" in result) {
-      await notify(joinRefusedMessage("manual_restore"));
+      const notice = await refusalNotice(
+        "manual_restore",
+        result,
+        session.sourceChannelId ?? session.channelId,
+        interaction.userId,
+      );
+      await notify(notice.text, notice.blocks);
       return;
     }
     clearTimeout(endCleanupTimers.get(session.id));
@@ -2154,8 +2308,14 @@ async function joinMentionedHuddle(
     { type: "ThreadActivity" }
   >,
 ) {
-  const notify = (text: string) =>
-    slackApp.ephemeral(event.channelId, event.userId, text, event.threadTs);
+  const notify = (text: string, blocks?: unknown[]) =>
+    slackApp.ephemeral(
+      event.channelId,
+      event.userId,
+      text,
+      event.threadTs,
+      blocks,
+    );
   const room = await slackHuddle.activeHuddleRoom(
     event.channelId,
     event.threadTs,
@@ -2191,7 +2351,13 @@ async function joinMentionedHuddle(
     source: "mention",
   });
   if ("refused" in result) {
-    await notify(joinRefusedMessage("mention"));
+    const notice = await refusalNotice(
+      "mention",
+      result,
+      event.channelId,
+      event.userId,
+    );
+    await notify(notice.text, notice.blocks);
     return false;
   }
   return true;
@@ -2205,7 +2371,12 @@ async function autoJoinHuddle(
     { type: "HuddleStarted" }
   >,
 ) {
-  if (shuttingDown || !store.channelAutoJoin(event.channelId)) return;
+  if (
+    shuttingDown ||
+    !store.channelAutoJoin(event.channelId) ||
+    store.channelBlock(event.channelId)
+  )
+    return;
   if (
     joiningChannels.has(event.channelId) ||
     joiningCalls.has(event.callId) ||
@@ -2262,11 +2433,30 @@ async function autoJoinHuddle(
     autoJoined: true,
     source: "auto_join",
   });
-  if ("refused" in result) {
-    const notice = joinRefusedMessage("auto_join");
+  // Turned off while this looked at the huddle: nobody asked for the bot,
+  // so nobody is told.
+  if ("refused" in result && result.reason !== CHANNEL_BLOCKED_REASON) {
+    const notice = await refusalNotice(
+      "auto_join",
+      result,
+      event.channelId,
+      inviterUserId,
+    );
     await slackApp
-      .ephemeral(event.channelId, inviterUserId, notice, event.threadTs)
-      .catch(() => slackApp.dm(inviterUserId, notice))
+      .ephemeral(
+        event.channelId,
+        inviterUserId,
+        notice.text,
+        event.threadTs,
+        notice.blocks,
+      )
+      .catch(() =>
+        slackApp.dm(
+          inviterUserId,
+          notice.text,
+          notice.blocks ? { blocks: notice.blocks } : {},
+        ),
+      )
       .catch(() => {});
   }
 }
@@ -2363,7 +2553,11 @@ const server = Bun.serve({
                 ok: false,
                 refused: true,
                 reason: result.reason,
-                error: joinRefusedMessage("local_api"),
+                error: joinRefusedMessage(
+                  "local_api",
+                  result.reason,
+                  channelId,
+                ),
               },
               { status: 409 },
             );

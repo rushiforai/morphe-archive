@@ -18,12 +18,16 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
+import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.extension.requireThisIntact
 import app.morphe.patches.pinterest.misc.extension.writeStub
+import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.ui.PIN_CLOSEUP_BASE_MODULE
 import app.morphe.patches.pinterest.ui.instructions
+import app.morphe.patches.pinterest.ui.mutable
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,6 +39,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -43,6 +48,11 @@ import org.w3c.dom.Element
 
 private const val PATCH = "Download pins"
 private const val DOWNLOADS = "$EXTENSION_PACKAGE/actions/PinDownloads;"
+private const val CAROUSEL_SLIDES = "$EXTENSION_PACKAGE/actions/CarouselSlides;"
+
+/** The pager and the dots of a carousel pin's closeup. Only its carousel module holds both. */
+internal const val CLOSEUP_CAROUSEL_VIEW = "Lcom/pinterest/ads/onetap/view/CloseupCarouselView;"
+internal const val CAROUSEL_INDEX_VIEW = "Lcom/pinterest/feature/pincarouselads/view/CarouselIndexView;"
 
 /** Title resource of Pinterest's own Download image row in the pin menu. */
 internal const val NATIVE_DOWNLOAD_TITLE = "save_to_device"
@@ -296,6 +306,15 @@ val downloadPinsPatch = bytecodePatch(
             "invoke-static/range { v$nativeRegister .. v$nativeRegister }, $DOWNLOADS->nativeRow(Landroid/view/View;)V")
         create.addInstructions(assignment + 1, "invoke-static/range { p0 .. p0 }, $DOWNLOADS->attach(Ljava/lang/Object;)V")
         sheet?.let { installSheet(it) }
+        carouselSlideChange(pin)?.let { change ->
+            // The slide change runs as the closeup comes on screen, after a swipe and after a tap on a
+            // thumbnail, so the extension always knows the slide a download from that closeup saves.
+            mutable(change).addInstructions(0, """
+                invoke-virtual { p0 }, $PIN_CLOSEUP_BASE_MODULE->getPin()$pin
+                move-result-object v0
+                invoke-static { p0, v0, p1 }, $CAROUSEL_SLIDES->shown(Landroid/view/View;Ljava/lang/Object;I)V
+            """)
+        } ?: patchLog.warning("$PATCH: the closeup carousel's slide change wasn't found, so a carousel saves its cover")
         enableCapability("pinDownloads")
         saves?.let {
             installSaveRoute(it)
@@ -306,6 +325,49 @@ val downloadPinsPatch = bytecodePatch(
         enableCapability("copyImage")
         enableCapability("shareImage")
         enableStatus("downloadPins")
+    }
+}
+
+/**
+ * The slide change of a carousel pin's closeup module, the one class holding both the carousel's pager
+ * and its dots: public (I)V, it returns when asked for the slide it shows already, else moves there
+ * through its own (I)V. Null, leaving downloads on the carousel's cover, unless exactly one such
+ * method sits in a module that comes from [PIN_CLOSEUP_BASE_MODULE] with its public getPin() of [pin],
+ * and it has a spare register for the pin within a call's reach.
+ */
+private fun BytecodePatchContext.carouselSlideChange(pin: String): Method? {
+    val changes = mutableListOf<Method>()
+    classDefForEach { owner ->
+        if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        val types = owner.fields.map { it.type }.toSet()
+        if (CLOSEUP_CAROUSEL_VIEW !in types || CAROUSEL_INDEX_VIEW !in types) return@classDefForEach
+        owner.methods.filterTo(changes) { method ->
+            val body = method.instructions()
+            val shown = (body.getOrNull(0) as? ReferenceInstruction)?.reference as? FieldReference
+            val check = body.getOrNull(1) as? TwoRegisterInstruction
+            val move = body.getOrNull(3)
+            val to = (move as? ReferenceInstruction)?.reference as? MethodReference
+            val registers = method.implementation?.registerCount ?: 0
+            val self = registers - 2
+            method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf("I") &&
+                AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                self in 1..14 &&
+                body.map { it.opcode } == listOf(Opcode.IGET, Opcode.IF_NE, Opcode.RETURN_VOID, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
+                shown?.definingClass == owner.type && shown.type == "I" && (body[0] as TwoRegisterInstruction).registerB == self &&
+                check != null && setOf(check.registerA, check.registerB) == setOf(self + 1, (body[0] as TwoRegisterInstruction).registerA) &&
+                to?.definingClass == owner.type && to.parameterTypes.map { it.toString() } == listOf("I") && to.returnType == "V" &&
+                (move as? FiveRegisterInstruction)?.let { it.registerCount == 2 && it.registerC == self && it.registerD == self + 1 } == true
+        }
+    }
+    val change = changes.singleOrNull() ?: return null
+    val ancestors = generateSequence(classDefByOrNull(change.definingClass)?.superclass) { classDefByOrNull(it)?.superclass }
+    if (ancestors.none { it == PIN_CLOSEUP_BASE_MODULE }) return null
+    val base = classDefByOrNull(PIN_CLOSEUP_BASE_MODULE) ?: return null
+    return change.takeIf {
+        base.methods.any { getter ->
+            getter.name == "getPin" && getter.parameterTypes.isEmpty() && getter.returnType == pin &&
+                AccessFlags.PUBLIC.isSet(getter.accessFlags) && !AccessFlags.STATIC.isSet(getter.accessFlags)
+        }
     }
 }
 

@@ -54,6 +54,22 @@ val googleAppManifestPatch = resourcePatch(
                 metaPkg.setAttribute("android:name", "app.revanced.MICROG_PACKAGE_NAME")
                 metaPkg.setAttribute("android:value", "app.revanced.android.gms")
                 appNode.appendChild(metaPkg)
+
+                // Hybrid Google Drive file picker activity (stock Drive bridge + microG fallback)
+                val drivePickerActivity = document.createElement("activity")
+                drivePickerActivity.setAttribute("android:name", "app.geminipatch.extension.DriveFilePickerActivity")
+                drivePickerActivity.setAttribute("android:exported", "false")
+                drivePickerActivity.setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+                val driveIntentFilter = document.createElement("intent-filter")
+                val driveAction = document.createElement("action")
+                driveAction.setAttribute("android:name", "com.google.android.apps.docs.GET_METADATA")
+                val driveCategory = document.createElement("category")
+                driveCategory.setAttribute("android:name", "android.intent.category.DEFAULT")
+                driveIntentFilter.appendChild(driveAction)
+                driveIntentFilter.appendChild(driveCategory)
+                drivePickerActivity.appendChild(driveIntentFilter)
+                appNode.appendChild(drivePickerActivity)
+                println("[GoogleAppManifestPatch] Registered hybrid DriveFilePickerActivity for GET_METADATA")
             }
 
             // Android 11+ Package Visibility 対策: queries に MicroG-RE パッケージを追加
@@ -68,7 +84,10 @@ val googleAppManifestPatch = resourcePatch(
             val pkgElem = document.createElement("package")
             pkgElem.setAttribute("android:name", "app.revanced.android.gms")
             queriesNode.appendChild(pkgElem)
-            println("[GoogleAppManifestPatch] Added app.revanced.android.gms to <queries>")
+            val docsPkgElem = document.createElement("package")
+            docsPkgElem.setAttribute("android:name", "com.google.android.apps.docs")
+            queriesNode.appendChild(docsPkgElem)
+            println("[GoogleAppManifestPatch] Added app.revanced.android.gms and com.google.android.apps.docs to <queries>")
 
             // Exact Alarm パーミッション追加（SecurityException によるクラッシュ防止）
             val alarmPermissions = listOf(
@@ -469,6 +488,68 @@ val gmsSignatureBypassPatch = bytecodePatch(
                 "SUCCESS",
                 "Patched $patchedLocationCount FusedLocationProviderClient methods in ${mutableLocClass.type} with LocationFallback"
             )
+        }
+
+        // 4. In-app Google Drive file picker redirect (stock Drive GetMetadataActivity rejects re-signed callers)
+        val drivePickerClasses = getAllClassesWithString("com.google.android.apps.docs.GET_METADATA")
+        if (drivePickerClasses.isNotEmpty()) {
+            check(drivePickerClasses.size == 1) {
+                "Expected 1 Drive picker helper class, found ${drivePickerClasses.map { it.type }}"
+            }
+            val driveClass = mutableClassDefBy(drivePickerClasses.single())
+            val clonePackage = "${packageMetadata.packageName}.morphe"
+            var patchedAvailability = 0
+            var patchedIntentPkg = 0
+            for (method in driveClass.methods) {
+                val impl = method.implementation ?: continue
+                val params = method.parameterTypes.toList()
+                if (params == listOf("Landroid/content/Context;") && method.returnType == "I") {
+                    check(impl.registerCount >= 1) {
+                        "Drive availability bypass requires v0 in ${driveClass.type}->${method.name}"
+                    }
+                    method.addInstructions(
+                        0,
+                        """
+                            const/4 v0, 0x4
+                            return v0
+                        """
+                    )
+                    patchedAvailability++
+                    println("[GmsSignatureBypassPatch] Patched Drive availability check ${driveClass.type}->${method.name}")
+                    continue
+                }
+                val insList = method.instructions
+                val hasGetMetadata = insList.any { ins ->
+                    (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) &&
+                        ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == "com.google.android.apps.docs.GET_METADATA"
+                }
+                if (hasGetMetadata) {
+                    for (idx in insList.indices) {
+                        val ins = insList[idx]
+                        if (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) {
+                            val ref = (ins as ReferenceInstruction).reference
+                            if (ref is StringReference && ref.string == "com.google.android.apps.docs") {
+                                val reg = (ins as OneRegisterInstruction).registerA
+                                val newRef = ImmutableStringReference(clonePackage)
+                                val newIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
+                                    BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, reg, newRef)
+                                } else {
+                                    BuilderInstruction21c(Opcode.CONST_STRING, reg, newRef)
+                                }
+                                method.replaceInstruction(idx, newIns)
+                                patchedIntentPkg++
+                                println("[GmsSignatureBypassPatch] Redirected Drive picker package in ${driveClass.type}->${method.name} to $clonePackage")
+                            }
+                        }
+                    }
+                }
+            }
+            check(patchedAvailability == 1) {
+                "Expected 1 Drive availability method in ${driveClass.type}; patched $patchedAvailability"
+            }
+            check(patchedIntentPkg == 1) {
+                "Expected 1 Drive picker package string in ${driveClass.type}; patched $patchedIntentPkg"
+            }
         }
     }
 }

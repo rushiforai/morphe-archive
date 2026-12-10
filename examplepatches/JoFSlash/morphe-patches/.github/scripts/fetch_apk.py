@@ -8,8 +8,9 @@ Where it downloads from depends on the app's "source" (see app_versions.py):
   APK it takes the release's download page.
 - apkpure: APKPure's direct endpoint, which only hands out the newest version. The download is
   used only when its version is the one asked for.
-- hand: there is nothing to download (the file is added to JoFSlash/morphe-apks by hand); only
-  --verify-only works.
+- hand: APKPure's XAPK, which also only has the newest version, repacked as an APKS (base.apk and
+  the split_config.*.apk splits). When APKPure doesn't have the version, the file is added to
+  JoFSlash/morphe-apks by hand.
 
 Before the file is used it checks that it (base.apk in a bundle) is the app's package at the asked
 version, and that every APK in it is signed only with the app's certificates: the SHA-1 in
@@ -244,7 +245,51 @@ def download_apkpure(app, version, out):
 
 
 def download_hand(app, version, out):
-    raise NotFound(f"{app.name} isn't on APKMirror; its file is added to JoFSlash/morphe-apks by hand")
+    """An app that isn't on APKMirror: APKPure's XAPK of its newest version, repacked as an APKS
+    (base.apk and the split_config.*.apk splits). APKPure only hands out the newest version."""
+    endpoint = f"https://d.apkpure.com/b/XAPK/{app.package}?version=latest"
+    latest = None
+    try:
+        latest = endpoint_version(endpoint)
+    except Blocked:
+        pass  # fall through to the full download, which also carries the version
+    if latest and latest != version:
+        raise NotFound(f"APKPure's latest {app.name} is {latest}, not {version}")
+    response, where = open_endpoint(endpoint)
+    match = re.search(r"(\d+(?:\.\d+){2,})", where)
+    served = match.group(1) if match else None
+    if served and served != version:
+        response.close()
+        raise NotFound(f"APKPure's latest {app.name} is {served}, not {version}")
+    with response:
+        data = response.read()
+    if len(data) < 1_000_000 or data[:2] != b"PK":
+        raise Blocked(f"the download wasn't an XAPK or APK ({len(data)} bytes)")
+    with tempfile.TemporaryDirectory() as work:
+        download = pathlib.Path(work) / "download"
+        download.write_bytes(data)
+        repack_apks(app, download, out)
+    print(f"Downloaded {len(data)} bytes from APKPure and repacked them as {out.name}.")
+
+
+def repack_apks(app, download, out):
+    """Writes an APKS from APKPure's file: <package>.apk becomes base.apk and each config.*.apk
+    split_config.*.apk. A plain APK (no splits) becomes base.apk alone."""
+    with zipfile.ZipFile(download) as archive:
+        names = archive.namelist()
+        if "AndroidManifest.xml" in names:
+            entries = [("base.apk", download.read_bytes())]
+        else:
+            base = f"{app.package}.apk"
+            if base not in names:
+                raise Blocked(f"the XAPK has no {base}")
+            entries = [("base.apk", archive.read(base))]
+            for name in names:
+                if name.startswith("config.") and name.endswith(".apk") and "/" not in name:
+                    entries.append(("split_" + name, archive.read(name)))
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as apks:
+        for name, content in entries:
+            apks.writestr(name, content)
 
 
 DOWNLOAD = {"apkmirror": download_apkmirror, "apkpure": download_apkpure, "hand": download_hand}
@@ -357,7 +402,7 @@ def main():
     version, out = args.first, pathlib.Path(args.second)
     if not app.valid(version):
         sys.exit(f"The version looks like {app.example}.")
-    where = {"apkmirror": "APKMirror", "apkpure": "APKPure", "hand": "APKMirror"}[app.source]
+    where = {"apkmirror": "APKMirror", "apkpure": "APKPure", "hand": "APKPure"}[app.source]
     try:
         DOWNLOAD[app.source](app, version, out)
     except NotFound as ex:

@@ -1,3 +1,9 @@
+# 0.5.0 Keep pinned clipboard items at top (2026-12-09)
+
+- Add an optional patch that keeps pinned clips above new copies in SwiftKey.
+- Group existing pins on load and move unpinned clips back to the regular list.
+- Allow manual reordering within each group.
+
 # 0.4.0 Mac clipboard sync (2026-11-24)
 
 - Add the optional Mac clipboard sync patch for SyncClipboard on macOS.

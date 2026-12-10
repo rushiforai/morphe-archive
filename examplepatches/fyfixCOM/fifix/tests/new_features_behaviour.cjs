@@ -6,7 +6,8 @@
  *   1. Safe screenshots   - the chat list serves fake names, no avatars, and blanks for secrets; the message is untouched.
  *   2. Hide a message     - a hidden message leaves the list, and comes back when it is unhidden.
  *   3. Check before send  - a message with a token is held for confirmation, and a plain one is not.
- *   4. Save attachments   - the hold menu gains a Save row only when the message carries an attachment.
+ *   4. Save attachments   - the hold menu gains a Save row only when the message carries an attachment, and every
+ *                          attachment reaches Discord's downloader.
  *   5. Remind me          - the reminder file is written and the reminder fires on time.
  *   6. Pronouns           - a profile pronoun is used; without one, only the user id is looked up.
  *   7. Typing avatars     - the typing bar gains one avatar per typist, capped, with +N for the rest.
@@ -201,6 +202,24 @@ function fakeDiscord() {
   const hasRow = message => !!findFifixRow(sheet({ message, onClose() {} }), 'fifix-save-attachment');
   if (!hasRow(withFile)) problems.push('4 save attachments: no Save row on a message with a picture');
   if (hasRow(noFile)) problems.push('4 save attachments: a Save row appeared on a message with no attachment');
+  // Discord's downloadMediaAsset is a TurboModule whose second argument is a number. React Native throws on anything
+  // else, so a file name there sends every save to the copied-link fallback.
+  const downloads = [];
+  const turboDownload = (url, flag) => {
+    if (typeof flag !== 'number') throw new TypeError('Expected argument 1 of method "downloadMediaAsset" to be a number');
+    downloads.push(url);
+    return Promise.resolve();
+  };
+  define(8633, { downloadMediaAsset: turboDownload });
+  define(1444, { default: { downloadMediaAsset: turboDownload } });
+  const twoFiles = Object.assign({}, withFile, { id: '9',
+    attachments: [withFile.attachments[0], { id: 'b', url: 'https://cdn.discordapp.com/y.pdf', filename: 'y.pdf' }] });
+  for (const message of [withFile, twoFiles]) {
+    const save = findFifixRow(sheet({ message, onClose() {} }), 'fifix-save-attachment');
+    if (save) save.props.onPress();
+  }
+  await settle(600);
+  if (downloads.length !== 3) problems.push(`4 save attachments: ${downloads.length} of 3 attachments reached Discord's downloader`);
 
   // ---------- 5. Remind me: written to its own file, and it fires -------------------------------------
   const remindRow = findFifixRow(sheet({ message: withFile, onClose() {} }), 'fifix-remind');
@@ -309,7 +328,7 @@ function fakeDiscord() {
     process.exit(1);
   }
   console.log('new features behaviour OK: screenshots redacted (names, avatars, secrets) without touching the message, '
-    + 'hidden message leaves and returns, token held for confirmation while a plain message goes, Save row only with an attachment, '
+    + 'hidden message leaves and returns, token held for confirmation while a plain message goes, Save row only with an attachment and every attachment downloaded, '
     + 'reminder written to its own file, pronouns from the profile then one lookup per person, '
     + 'typing bar gains capped avatars with +N and keeps its text');
   process.exit(0);

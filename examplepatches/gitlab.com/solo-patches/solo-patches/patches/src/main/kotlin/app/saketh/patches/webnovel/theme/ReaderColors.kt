@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -153,6 +154,35 @@ internal fun patchReaderColors() {
     changes.forEach { (method, index) -> method.hookAt(index, invalidate) }
 }
 
+internal fun patchCommunityReaderViewport() {
+    listOf("WDragFlipView" to 1, "WScrollFlipView" to 2, "WScrollFlipAllView" to 2).forEach { (name, expected) ->
+        val type = "Lcom/yuewen/webnovel/wengine/flip/$name;"
+        mutableClassDefBy(type).methods.single {
+            it.name == "onLayout" && it.parameterTypes == listOf("Z", "I", "I", "I", "I")
+        }.apply {
+            val instructions = implementation!!.instructions
+            val backgroundLayouts = instructions.withIndex().filter { (index, instruction) ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                if (call?.definingClass != "Landroid/view/View;" || call.name != "layout") return@filter false
+                val receiver = (instruction as FiveRegisterInstruction).registerC
+                val field = instructions.subList(0, index).lastOrNull {
+                    it.opcode == Opcode.IGET_OBJECT && (it as OneRegisterInstruction).registerA == receiver
+                } as? ReferenceInstruction
+                val reference = field?.reference as? FieldReference
+                reference?.definingClass == type && reference.type == "Landroid/widget/FrameLayout;"
+            }
+            check(backgroundLayouts.size == expected) { "Expected $expected reader background layouts in $name" }
+            // Parent-relative origins cannot be reused as child-relative origins in split windows.
+            backgroundLayouts.forEach { (index, instruction) ->
+                val call = instruction as FiveRegisterInstruction
+                replaceInstruction(index, "invoke-static { v${call.registerC}, v${call.registerD}, " +
+                    "v${call.registerE}, v${call.registerF}, v${call.registerG} }, " +
+                    "$HOOKS->layoutReaderBackground(Landroid/view/View;IIII)V")
+            }
+        }
+    }
+}
+
 /** Reads the persisted reader night setting. */
 private object ReaderNightSettingFingerprint : Fingerprint(
     isStatic = true,
@@ -164,7 +194,7 @@ private object ReaderNightSettingFingerprint : Fingerprint(
 /** Paints the reader page background from the active theme, night color or saved palette. */
 private object ReaderPageBackgroundFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Landroid/widget/FrameLayout;", "Ljava/lang/Integer;"),
+    parameters = listOf("Landroid/widget/FrameLayout;", "Ljava/lang/Integer;", "I", "I"),
     strings = listOf("reader targetView is null"),
 )
 
@@ -187,7 +217,7 @@ private object ReaderHeaderColorsFingerprint : Fingerprint(
 private object ReaderSpanMutedFingerprint : Fingerprint(
     definingClass = "Lcom/yuewen/webnovel/wengine/view/WTextView;",
     returnType = "Ljava/lang/CharSequence;",
-    parameters = listOf("Landroid/text/SpannableString;"),
+    parameters = listOf("Landroid/text/Spannable;"),
     filters = listOf(
         fieldAccess(name = "reader_color_text_medium"),
         methodCall(parameters = listOf("I"), returnType = "I", location = MatchAfterImmediately()),

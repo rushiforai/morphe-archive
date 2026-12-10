@@ -10,7 +10,6 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_TRUE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_TRUE_LONG
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_PARAM
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RET
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_START_GENERATOR
@@ -19,7 +18,6 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_UNREACH
 internal object SimpleMutationsRewriter {
 
     private const val MIN_REMOTE_CONFIG_CALL2_LEN: Int = 16
-    private const val MIN_CALL_STRING_ARG_LEN: Int = 14
 
     fun applyRemoteConfigReturnConst(
         doc: HbcDocument,
@@ -82,13 +80,26 @@ internal object SimpleMutationsRewriter {
         require(matchCount == 1) {
             "Expected 1 patchable Call2 site in '${mutation.functionName}' for '${mutation.configKey}', found $matchCount."
         }
+        val retOpId = mutation.returnOpcode.toInt() and 0xff
+        val retOpLen = if (retOpId in HbcOpcodes.OPCODE_LENGTHS.indices) HbcOpcodes.OPCODE_LENGTHS[retOpId] else -1
+        require(retOpLen == 2) {
+            "RemoteConfigReturnConst requires a 2-byte LoadConst opcode (got 0x${retOpId.toString(16)} with len=$retOpLen)."
+        }
 
         val absOff = fn.codeOffset + matchedRelCallOff
         val rDstByte = matchedReturnReg.toByte()
-        doc.writeBytes(
-            absOff,
-            byteArrayOf(mutation.returnOpcode, rDstByte, OP_RET, rDstByte, OP_UNREACHABLE),
+        val patchBytes = byteArrayOf(mutation.returnOpcode, rDstByte, OP_RET, rDstByte, OP_UNREACHABLE)
+        val patchedCode = code.copyOf()
+        System.arraycopy(patchBytes, 0, patchedCode, matchedRelCallOff, patchBytes.size)
+        HbcValidator.validateFunction(
+            doc = doc,
+            code = patchedCode,
+            frameSize = fn.frameSize,
+            highestReadCacheIndex = fn.highestReadCacheIndex,
+            exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+            highestWriteCacheIndex = fn.highestWriteCacheIndex,
         )
+        doc.writeBytes(absOff, patchBytes)
 
         return AppliedSite(
             label = mutation.label,
@@ -306,145 +317,5 @@ internal object SimpleMutationsRewriter {
             byteCount = jmpLen,
             register = paramReg,
         )
-    }
-
-    fun applyReplaceCallStringConst(
-        doc: HbcDocument,
-        stringIds: Map<String, Int>,
-        mutation: HermesMutation.ReplaceCallStringConst,
-    ): AppliedSite {
-        require(mutation.fromValue != mutation.toValue) {
-            "Replacement string for ${mutation.label} must differ from source string."
-        }
-        val fnNameId = stringIds.getValue(mutation.functionName)
-        val calleeId = stringIds.getValue(mutation.calleeName)
-        val fromId = stringIds.getValue(mutation.fromValue)
-        val toId = stringIds.getValue(mutation.toValue)
-        val reqIds = mutation.requiredStrings.map(stringIds::getValue)
-
-        val candidates = doc.functionsNamed(fnNameId).filter { fn ->
-            fn.codeSize >= MIN_CALL_STRING_ARG_LEN &&
-                doc.byteAt(fn.codeOffset) != OP_START_GENERATOR &&
-                HbcDecoder.containsAllStringRefs(doc, fn, reqIds)
-        }
-        require(candidates.size == 1) {
-            "Expected 1 synchronous match for ${mutation.label}, found ${candidates.size}."
-        }
-        val fn = candidates.single()
-        val code = doc.copySlice(fn.codeOffset, fn.codeSize)
-
-        var matchedRelOpOff = -1
-        var matchedWidth = 0
-        var matchedArgReg = -1
-        var matchCount = 0
-
-        var pos = 0
-        while (pos < code.size) {
-            val insLen = HbcOpcodes.stepInstruction(code, pos, code.size)
-
-            // Pattern A: GetById*(callee) -> LoadConstString*(from) -> Call2
-            val getLenA = HbcDecoder.matchGetById(code, pos, calleeId)
-            if (getLenA > 0) {
-                val rFn = code[pos + 1]
-                val strPos = pos + getLenA
-                val strLen = HbcDecoder.matchLoadConstString(code, strPos, fromId)
-                if (strLen != null) {
-                    val rArg = code[strPos + 1]
-                    val callPos = strPos + strLen
-                    if (rArg != rFn &&
-                        callPos + 5 <= code.size &&
-                        code[callPos] == OP_CALL2 &&
-                        code[callPos + 2] == rFn &&
-                        code[callPos + 4] == rArg
-                    ) {
-                        matchCount++
-                        matchedRelOpOff = strPos + 2
-                        matchedWidth = if (code[strPos] == OP_LOAD_CONST_STRING_LONG_INDEX) 4 else 2
-                        matchedArgReg = rArg.toInt() and 0xff
-                        pos = callPos + 5
-                        continue
-                    }
-                }
-            }
-
-            // Pattern B: LoadConstString*(from) -> GetById*(callee) -> Call2
-            val strLenB = HbcDecoder.matchLoadConstString(code, pos, fromId)
-            if (strLenB != null) {
-                val rArg = code[pos + 1]
-                val getPos = pos + strLenB
-                val getLenB = HbcDecoder.matchGetById(code, getPos, calleeId)
-                if (getLenB > 0) {
-                    val rFn = code[getPos + 1]
-                    val callPos = getPos + getLenB
-                    if (rArg != rFn &&
-                        callPos + 5 <= code.size &&
-                        code[callPos] == OP_CALL2 &&
-                        code[callPos + 2] == rFn &&
-                        code[callPos + 4] == rArg
-                    ) {
-                        matchCount++
-                        matchedRelOpOff = pos + 2
-                        matchedWidth = if (code[pos] == OP_LOAD_CONST_STRING_LONG_INDEX) 4 else 2
-                        matchedArgReg = rArg.toInt() and 0xff
-                        pos = callPos + 5
-                        continue
-                    }
-                }
-            }
-
-            pos += insLen
-        }
-
-        require(matchCount == 1) {
-            "Expected 1 patchable Call2 site in ${mutation.label}, found $matchCount."
-        }
-        val fitsInPlace = (matchedWidth == 2 && toId <= 0xffff) || matchedWidth == 4
-        if (fitsInPlace) {
-            val patchedCode = code.copyOf()
-            if (matchedWidth == 2) {
-                HbcOpcodes.writeU16Le(patchedCode, matchedRelOpOff, toId)
-            } else {
-                HbcOpcodes.writeU32Le(patchedCode, matchedRelOpOff, toId.toLong() and 0xffffffffL)
-            }
-            HbcValidator.validateFunction(
-                doc = doc,
-                code = patchedCode,
-                frameSize = fn.frameSize,
-                highestReadCacheIndex = fn.highestReadCacheIndex,
-                exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
-                highestWriteCacheIndex = fn.highestWriteCacheIndex,
-            )
-            val absOff = fn.codeOffset + matchedRelOpOff
-            doc.writeStringIdOperand(absOff, matchedWidth, toId, mutation.toValue)
-            return AppliedSite(
-                label = mutation.label,
-                functionIndex = fn.index,
-                patchOffset = absOff,
-                byteCount = matchedWidth,
-                register = matchedArgReg,
-            )
-        }
-
-        val strInsnPc = matchedRelOpOff - 2
-        val longLoad = ByteArray(6)
-        longLoad[0] = OP_LOAD_CONST_STRING_LONG_INDEX
-        longLoad[1] = matchedArgReg.toByte()
-        HbcOpcodes.writeU32Le(longLoad, 2, toId.toLong() and 0xffffffffL)
-        val outcome = HbcRelocator.replaceInstructionAndAdjustJumps(
-            origCode = code,
-            replaceOff = strInsnPc,
-            replacementBlock = longLoad,
-            label = mutation.label,
-        )
-        return HbcRelocator.relocateSmallFunction(
-            doc = doc,
-            orig = fn,
-            newCode = outcome.code,
-            newFrameSize = fn.frameSize,
-            newHighestReadCacheIndex = fn.highestReadCacheIndex,
-            siteLabel = mutation.label,
-            exceptionHandlerMap = outcome.origToNewPc,
-            exceptionHandlerEndMap = outcome.origEndToNewPc,
-        ).sites.single()
     }
 }

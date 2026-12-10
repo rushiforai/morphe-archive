@@ -59,6 +59,8 @@ private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
 private val MOVES = EnumSet.of(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 
+private val OBJECT_MOVES = EnumSet.of(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
 /**
  * The post row's long press override: in [method], the read at [read] of the override the row
  * was handed into [register], the null check at [guard] that decides the long press from it, the
@@ -211,7 +213,8 @@ private fun MutableMethod.overrideAt(guard: Int): LongPressOverride {
  * of that register's `Function0` field, of a type the lambda keeps a field of, tested at most one
  * other test later. 451 reads the override just before the check and its action where the check
  * jumps. 452 reads the override earlier, falls into the action and tests a boolean of the
- * override's first. Null for anything else.
+ * override's first. 458 also copies the action into another register before its test. Null for
+ * anything else.
  */
 private fun Method.overrideAction(flow: ControlFlow, guard: Int): FieldReference? {
     val body = flow.instructions
@@ -230,9 +233,13 @@ private fun Method.overrideAction(flow: ControlFlow, guard: Int): FieldReference
         val get = instruction as TwoRegisterInstruction
         if (get.registerB != register || action.type != FUNCTION0) continue
         if (implementation == null || !ownsFieldOf(action.definingClass)) return null
-        val tested = (at + 1 until minOf(at + 3, body.size)).firstOrNull { (body[it] as? OneRegisterInstruction)?.registerA == get.registerA }
+        val tested = (at + 1 until minOf(at + 4, body.size)).firstOrNull { (body[it] as? OneRegisterInstruction)?.registerA == get.registerA }
             ?: return null
-        val between = (at + 1 until tested).all { body[it].opcode == Opcode.IF_NEZ || body[it].opcode == Opcode.IF_EQZ }
+        // 458 copies the long press into another register first, ahead of a test of the override's flag.
+        val between = (at + 1 until tested).all {
+            body[it].opcode == Opcode.IF_NEZ || body[it].opcode == Opcode.IF_EQZ ||
+                body[it].opcode in OBJECT_MOVES && (body[it] as TwoRegisterInstruction).registerB == get.registerA
+        }
         val test = body[tested].opcode
         if (!between || (test != Opcode.IF_NEZ && test != Opcode.IF_EQZ)) return null
         // The long press is used past its test. 457's text lambda also null-tests the override's

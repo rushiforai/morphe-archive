@@ -1346,6 +1346,17 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_double_tap_hidden_chats", FALSE);
 
     /**
+     * A red dot on Messages' buttons while a hidden chat has a message you haven't seen
+     * ({@link app.hushgram.extension.instagram.direct.HiddenChatsDot}, Muthu build). On to start.
+     */
+    public static final BooleanSetting HIDDEN_CHATS_DOT =
+            new BooleanSetting("hushgram_hidden_chats_dot", TRUE);
+
+    /** Whether a hidden chat has a message you haven't seen. Kept on the phone, never in a backup. */
+    public static final BooleanSetting HIDDEN_CHATS_NEW =
+            new BooleanSetting("hushgram_hidden_chats_new", FALSE, false, false);
+
+    /**
      * Groups of chats you name yourself, kept on the phone
      * ({@link app.hushgram.extension.instagram.direct.ChatGroups}, discussion #838): a chat's long
      * press menu files it in one, a chat in a group leaves the main inbox, and a long press on
@@ -2766,11 +2777,10 @@ public class Settings extends BaseSettings {
     /**
      * Under {@link #GLASS_TAB_BAR_FLOAT}: the Reels tab's video runs full screen behind the pill, like Home,
      * with the caption, buttons and seek bar raised clear of it (#372). Off, the reel stops above the pill's
-     * slot. Read each frame, so a change shows without a restart. On to start, so with the Liquid Glass bar only
-     * the pill is glass and the reel shows all round it, as the feed does.
+     * slot. Read each frame, so a change shows without a restart.
      */
     public static final BooleanSetting GLASS_TAB_BAR_REELS_BEHIND =
-            new BooleanSetting("hushgram_glass_tab_bar_reels_behind", TRUE, false, parent(GLASS_TAB_BAR_FLOAT));
+            new BooleanSetting("hushgram_glass_tab_bar_reels_behind", FALSE, false, parent(GLASS_TAB_BAR_FLOAT));
 
     /**
      * Under {@link #GLASS_TAB_BAR}: a light tick each time the highlight slides across a tab, so the

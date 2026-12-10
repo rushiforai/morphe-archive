@@ -19,10 +19,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * Best Mix order and Restore order (best-mix.md rules 1, 2, 7) on YouTube Music's queue, through
- * Morphe's Jam bridge (YouTubeMusicBridge.QueueAccess): the queue's songs after the playing one
- * (not the Autoplay lane), and that part put in a new order by YT's own queue moves, the ones its
- * drag-to-reorder makes. Each entry is moved, never fetched again; the playing one keeps its place.
+ * Best Mix order and Restore order (best-mix.md rules 1, 2, 7, 9) on YouTube Music's queue, through
+ * Morphe's Jam bridge (YouTubeMusicBridge.QueueAccess). Pressed once it keeps going: the pool is the
+ * whole playlist the song plays from (PlaylistSongs), the first block starts a queue of Best Mix's own
+ * (Automix.freshQueue: the playing song goes on, the block behind it, no part of the playlist loads
+ * after it), the next block is added with YT's "Add to queue" once 5 or fewer songs are left. It ends
+ * when another queue plays, on Shuffle, on Restore and on Play these mixes.
  */
 public final class QueueOrder {
     private static final String TAG = "AyhamBestMix";
@@ -35,20 +37,64 @@ public final class QueueOrder {
     private QueueOrder() {
     }
 
-    /** What Restore puts back (BestMix.Undo), null: nothing. */
-    private static volatile BestMix.Undo undo;
+    /** The Best Mix run going on (rule 9), or null. */
+    private static volatile BestMix.Run run;
     private static volatile boolean busy;
+    /** The ids up to the playing one at the last check (rule 9.6, Shuffle). */
+    private static List<String> lastEarlier;
+    /** The overview's line, kept for when it opens again; [noted] hears each new one (main thread). */
+    private static volatile String note;
+    public static volatile Consumer<String> noted;
+    /** The playlist the latest player response came from (Morphe's player response hook), or null. */
+    private static volatile String playlistId;
+    /**
+     * Each recent player response's video, playlist and place in it, by video (the next song's response comes
+     * early, during a crossfade): the playing song's own is looked up by its id. Its entry there may be another
+     * version of it (music-only plays the song): then its place is not known and the Run leaves it out by id.
+     */
+    private static final Map<String, Object[]> responses = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<String, Object[]>(8, 0.75f, false) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Object[]> e) {
+            return size() > 6;
+        }
+    });
+    /** Each run's checks carry its number: a check left over from an ended run stops (a press again within 4 s). */
+    private static volatile int generation;
+    /** The playlist Best Mix last read and its songs: its own queue, played on, is tied to none. */
+    private static volatile String origin;
+    private static volatile java.util.Set<String> originIds = new java.util.HashSet<>();
+    private static final Map<String, String[]> listedNames = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long CHECK_MS = 4000;
+    private static final java.util.Random random = new java.util.Random();
+
+    /** Injection point (Morphe's QueueLikeFilterPatch.onPlaylistChanged): each player response's video and playlist. */
+    public static void onPlaylist(String videoId, String newPlaylistId, int index) {
+        playlistId = newPlaylistId;
+        if (videoId == null) return;
+        synchronized (responses) {
+            responses.remove(videoId); // put again: the latest last
+            responses.put(videoId, new Object[]{newPlaylistId, index});
+        }
+    }
 
     /**
-     * Rule 1: Restore is offered while the queue Best Mix sorted still plays (the playing song is one
-     * of it, also one before the sorted songs after going back) and not while a sort runs. Restore
-     * itself checks the rest on YT's queue: fewer than half of its songs left there, and it is dropped.
+     * The playlist and place the player response for [videoId] gave. None for it (music-only: the response is
+     * the song version's): the latest one that isn't for a song [upcoming] (an early response for the next song);
+     * {latest list, -1} when there is none.
      */
+    static Object[] placeOf(String videoId, java.util.Collection<String> upcoming) {
+        synchronized (responses) {
+            Object[] r = videoId == null ? null : responses.get(videoId);
+            if (r != null) return r;
+            Object[] latest = null;
+            for (Map.Entry<String, Object[]> e : responses.entrySet()) if (!upcoming.contains(e.getKey())) latest = e.getValue();
+            return latest != null ? latest : new Object[]{playlistId, -1};
+        }
+    }
+
+    /** Rule 1: Restore is offered while Best Mix keeps going (rule 9.6) and nothing is being written. */
     public static boolean canRestore() {
-        BestMix.Undo u = undo;
-        if (busy || u == null || u.alive().size() * 2 < u.size()) return false;
-        String cur = Automix.currentId();
-        return cur == null || cur.equals(u.current) || u.ids.contains(cur) || u.earlier.contains(cur);
+        return run != null && !busy;
     }
 
     /** Rule 1: a mix is being built, armed or playing; rewriting the queue now would change its next song or end it. */
@@ -58,6 +104,29 @@ public final class QueueOrder {
 
     public static boolean busy() {
         return busy;
+    }
+
+    /** The overview's last line about Best Mix, or null. */
+    public static String note() {
+        return note;
+    }
+
+    private static void say(String line) {
+        note = line;
+        main.post(() -> {
+            Consumer<String> n = noted;
+            if (n != null) n.accept(line);
+        });
+    }
+
+    /** Rule 9.6: the run ends (Shuffle, the queue replaced, Restore, Play these mixes). */
+    static void end(String why) {
+        if (run == null) return;
+        run = null;
+        generation++;
+        lastEarlier = null;
+        Log.i(TAG, "Best Mix stopped: " + why);
+        say("Best Mix stopped: " + why + ".");
     }
 
     /** YT's queue through the Jam bridge, or null when no player has made one yet. */
@@ -146,14 +215,10 @@ public final class QueueOrder {
 
     /** The queue as it is now (on YT's queue thread): its entries, the playing one, and the ones after it with their ids and names. */
     private static final class Snapshot {
-        int index;
         String current;
-        List<Object> items;
         List<String> ids = new ArrayList<>(), titles = new ArrayList<>(), artists = new ArrayList<>();
-        List<Object> upcoming = new ArrayList<>();
         String currentTitle, currentArtist;
-        /** The playing entry, and the ids of the songs up to it (for the undo: going back a song). */
-        Object currentEntry;
+        /** The ids of the songs up to the playing one (rule 9.6, Shuffle). */
         List<String> earlier = new ArrayList<>();
     }
 
@@ -163,15 +228,11 @@ public final class QueueOrder {
         int cur = j.current();
         if (items.length == 0 || cur < 0 || cur >= items.length) throw new Refused("YouTube Music's queue isn't ready");
         Snapshot s = new Snapshot();
-        s.index = cur;
-        s.items = Arrays.asList(items);
         s.current = j.id(items[cur]);
-        s.currentEntry = items[cur];
         for (int i = 0; i <= cur; i++) s.earlier.add(j.id(items[i]));
         s.currentTitle = j.name(j.title, items[cur]);
         s.currentArtist = j.name(j.artist, items[cur]);
         for (int i = cur + 1; i < items.length; i++) {
-            s.upcoming.add(items[i]);
             s.ids.add(j.id(items[i]));
             s.titles.add(j.name(j.title, items[i]));
             s.artists.add(j.name(j.artist, items[i]));
@@ -186,42 +247,56 @@ public final class QueueOrder {
         }
     }
 
-    /**
-     * Rule 7: the entries after the playing one in [s] put in the order [want], in one go on YT's
-     * queue thread, [before] run just before the first move. Answers how many entries moved; refused
-     * when YT's queue reads back in another order than sent.
-     */
-    private static int write(Jam j, Snapshot s, List<Object> want, Runnable before) throws Exception {
-        List<int[]> moves = BestMix.moves(s.upcoming, want);
-        if (moves.isEmpty()) return 0;
-        Method move;
-        try {
-            move = j.type.getMethod("patch_jamMove", int.class, int.class);
-        } catch (NoSuchMethodException e) {
-            throw new Refused("this Morphe version can't move songs in the queue");
-        }
-        int base = s.index + 1;
-        try {
-            BestMix.play(moves, before, (from, to) -> move.invoke(j.access, base + from, base + to));
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            Log.w(TAG, "a queue move failed", e.getCause());
-            throw new Refused("YouTube Music's queue refused the new order");
-        }
-        // checked as YT lists it now
-        Object[] after = j.items();
-        int idx = j.current();
-        if (idx != s.index) Log.w(TAG, "the queue's index moved from " + s.index + " to " + idx);
-        boolean same = after.length == base + want.size();
-        for (int k = 0; same && k < want.size(); k++) same = after[base + k] == want.get(k);
-        if (!same) {
-            Log.w(TAG, "the queue reads back in another order than sent");
-            throw new Refused("YouTube Music's queue came back in another order");
-        }
-        Log.i(TAG, moves.size() + " queue moves for the " + s.upcoming.size() + " songs after the playing one");
-        return moves.size();
+    /** The queue now, on YT's queue thread, handed to [then] off it; null when it can't be read. */
+    private static void readNow(Jam j, Consumer<Snapshot> then) {
+        if (!j.run(() -> {
+            Snapshot s;
+            try {
+                s = snapshot(j);
+            } catch (Throwable t) {
+                s = null;
+            }
+            Snapshot f = s;
+            new Thread(() -> then.accept(f), "AyhamBestMix").start();
+        })) then.accept(null);
     }
 
-    /** Best Mix order (rules 2-8): [done] gets the overview's line, on the main thread. */
+    /** The block drawn, picked and sorted after [before] (rule 9.2), its songs out of the pool; the sort's numbers in [r]. */
+    private static List<String> nextBlock(Context c, BestMix.Run r, String before, BestMix.Result[] said) {
+        List<String> drawn = r.draw(random);
+        Map<String, String[]> names = new HashMap<>(listedNames);
+        Map<String, Analysis> analyses = new HashMap<>();
+        Map<String, BestMix.Summary> summaries = summaries(c, before, drawn, names, analyses);
+        List<BestMix.Song> songs = new ArrayList<>();
+        for (String id : drawn) songs.add(song(id, summaries, analyses));
+        BestMix.Song prev = song(before, summaries, analyses);
+        BestMix.Block b = BestMix.pickBlock(songs, prev, BestMix.MAX_SONGS);
+        List<String> ids = new ArrayList<>();
+        List<BestMix.Song> picked = new ArrayList<>();
+        for (int i : b.take) {
+            ids.add(drawn.get(i));
+            picked.add(songs.get(i));
+        }
+        r.taken(ids);
+        Planner.Settings s = BestMix.planSettings();
+        BestMix.PlanPair plan = (from, to) -> BestMix.planCost(s, from, to, analyses.get(from), analyses.get(to));
+        BestMix.Result res = BestMix.sortQueue(picked, prev, plan);
+        said[0] = res;
+        List<String> order = new ArrayList<>();
+        if (res.refused != null) order.addAll(ids);
+        else for (int i : res.order) order.add(ids.get(i));
+        Log.i(TAG, "Best Mix: block of " + order.size() + " after " + before + " (" + drawn.size() + " drawn, " + countIn(ids, summaries)
+                + " with a summary) | " + (res.refused != null ? "not sorted: " + res.refused : res.planned + " pairs planned, " + res.beatMatched + " on the beat")
+                + " | pool left " + r.pool.size());
+        return order;
+    }
+
+    /**
+     * Best Mix order (rules 2-9): the whole playlist the song plays from is the pool; the first block
+     * starts a queue of Best Mix's own (the playing song goes on from where it is, the block behind it:
+     * mix-file.md rule 7's fresh queue, so no part of the playlist loads after it), and it keeps going
+     * (check). [done] gets the overview's line, on the main thread.
+     */
     public static void bestMix(Consumer<String> done) {
         Jam j = jam();
         Context c = Automix.context();
@@ -237,94 +312,214 @@ public final class QueueOrder {
             done.accept("Not sorted: a mix is playing.");
             return;
         }
+        end("pressed again");
         busy = true;
-        Consumer<String> end = line -> main.post(() -> {
+        String[] listNow = new String[1];
+        int[] listIndex = new int[1];
+        Consumer<String> finish = line -> main.post(() -> {
             busy = false;
+            note = line;
             done.accept(line);
         });
-        String refused = "Not sorted: YouTube Music's queue is busy, try again.";
-        if (!j.run(() -> {
-            Snapshot q;
+        readNow(j, q -> {
             try {
-                q = snapshot(j);
-            } catch (Throwable t) {
-                end.accept("Not sorted: " + why(t) + ".");
-                return;
-            }
-            // the sort off YT's queue thread: saved analyses read from disk, Apple's from the network
-            new Thread(() -> {
-                try {
-                    int n = Math.min(BestMix.MAX_SONGS, q.ids.size());
-                    List<String> ids = q.ids.subList(0, n);
-                    Map<String, String[]> names = new HashMap<>();
-                    names.put(q.current, new String[]{q.currentTitle, q.currentArtist});
-                    for (int i = 0; i < n; i++) names.putIfAbsent(q.ids.get(i), new String[]{q.titles.get(i), q.artists.get(i)});
-                    Map<String, Analysis> analyses = new HashMap<>();
-                    Map<String, BestMix.Summary> summaries = summaries(c, q.current, ids, names, analyses);
-                    // the bench's way (rule 6): Auto, default settings, no mixes heard lately
-                    Planner.Settings s = BestMix.planSettings();
-                    BestMix.PlanPair plan = (from, to) -> BestMix.planCost(s, from, to, analyses.get(from), analyses.get(to));
-                    List<BestMix.Song> songs = new ArrayList<>();
-                    for (String id : ids) songs.add(song(id, summaries, analyses));
-                    long t0 = System.nanoTime();
-                    BestMix.Result r = BestMix.sortQueue(songs, song(q.current, summaries, analyses), plan);
-                    if (r.refused != null) {
-                        end.accept("Not sorted: " + r.refused + ".");
-                        return;
-                    }
-                    List<String> order = new ArrayList<>();
-                    for (int i : r.order) order.add(ids.get(i));
-                    int apple = 0;
-                    for (BestMix.Summary x : summaries.values()) if ("apple".equals(x.source)) apple++;
-                    Log.i(TAG, BestMix.said(r) + " in " + (System.nanoTime() - t0) / 1000000 + " ms | from Apple: " + apple
-                            + " | no data: " + (ids.size() - countIn(ids, summaries)));
-                    if (order.equals(ids)) {
-                        end.accept(BestMix.ALREADY + ".");
-                        return;
-                    }
-                    if (!j.run(() -> {
-                        try {
-                            // the queue as it is now: songs added since the read stay after the sorted ones
-                            Snapshot now = snapshot(j);
-                            if (!q.current.equals(now.current)) throw new Refused("another song is playing now");
-                            // a mix may have armed while the songs were sorted
-                            if (mixPlaying()) throw new Refused("a mix is playing");
-                            int moved = write(j, now, reordered(now, order), () -> undo = BestMix.undoFor(undo, now.items, now.current, now.ids,
-                                    now.upcoming, now.currentEntry, now.earlier));
-                            if (moved > 0) {
-                                Automix.refreshQueueNow();
-                                end.accept(BestMix.said(r) + ".");
-                            } else end.accept(BestMix.ALREADY + ".");
-                        } catch (Throwable t) {
-                            if (!(t instanceof Refused)) Log.w(TAG, "Best Mix failed", t);
-                            // a move made before the failure stays undoable (the undo was saved first)
-                            if (undo != null) Automix.refreshQueueNow();
-                            end.accept("Not sorted: " + why(t) + ".");
-                        }
-                    })) end.accept(refused);
-                } catch (Throwable t) {
-                    Log.w(TAG, "Best Mix failed", t);
-                    end.accept("Not sorted: " + why(t) + ".");
+                if (q == null) {
+                    finish.accept("Not sorted: YouTube Music's queue isn't ready.");
+                    return;
                 }
-            }, "AyhamBestMix").start();
-        })) end.accept(refused);
+                Object[] place = placeOf(q.current, q.ids);
+                listNow[0] = (String) place[0];
+                listIndex[0] = (int) place[1];
+                String list = listNow[0];
+                // rule 2: the whole playlist (analyse-queue.md rule 1), its own pages; the playing song's entry there left
+                // out (YT's queue may hold another version of it, music-only playing the song). Without pages: the queue
+                listedNames.clear();
+                for (int i = 0; i < q.ids.size(); i++) listedNames.put(q.ids.get(i), new String[]{q.titles.get(i), q.artists.get(i)});
+                // (the entry dropped by its row: greyed out rows, left out of the pool, count in the player's index)
+                List<String> pages = PlaylistSongs.fetch(list, listedNames, null, listIndex[0]);
+                if (pages == null && origin != null && !origin.equals(list) && originIds.contains(q.current)) {
+                    // Best Mix's own queue plays (YT gives it a queue id, QPoL..., with no pages): the playlist its songs came from
+                    // (the playing song's entry left out by its id, as a Run does)
+                    Log.i(TAG, "Best Mix: the queue it wrote plays: the playlist it came from again");
+                    list = origin;
+                    pages = PlaylistSongs.fetch(origin, listedNames, null, -1);
+                }
+                if (pages != null) {
+                    origin = list;
+                    originIds = new java.util.HashSet<>(pages);
+                    originIds.add(q.current);
+                }
+                List<String> all = new ArrayList<>();
+                if (pages != null) {
+                    all.addAll(pages);
+                } else {
+                    all.addAll(q.earlier);
+                    all.addAll(q.ids);
+                }
+                if (pages == null) Log.i(TAG, "Best Mix: " + (PlaylistSongs.listed(list) ? "the playlist's pages not read" : "no playlist with an end") + ": the queue alone");
+                BestMix.Run r = new BestMix.Run(all, q.current);
+                if (r.pool.size() < 3) {
+                    finish.accept("Not sorted: not enough songs in the queue.");
+                    return;
+                }
+                BestMix.Result[] said = new BestMix.Result[1];
+                long t0 = System.nanoTime();
+                List<String> ids = nextBlock(c, r, q.current, said);
+                Log.i(TAG, "Best Mix: first block in " + (System.nanoTime() - t0) / 1000000 + " ms, " + r.total + " songs in the pool");
+                if (mixPlaying()) {
+                    finish.accept("Not sorted: a mix is playing.");
+                    return;
+                }
+                if (!q.current.equals(Automix.currentId())) {
+                    finish.accept("Not sorted: another song is playing now.");
+                    return;
+                }
+                List<String> queue = new ArrayList<>();
+                queue.add(q.current);
+                queue.addAll(ids);
+                main.post(() -> Automix.freshQueue(queue, true, why -> {
+                    if (why != null) {
+                        finish.accept("Not sorted: " + why + ".");
+                        return;
+                    }
+                    r.written.addAll(queue);
+                    r.block = 1;
+                    run = r;
+                    int gen = ++generation;
+                    lastEarlier = null;
+                    Automix.refreshQueueNow();
+                    Automix.askNext(ids.get(0));
+                    BestMix.Result res = said[0];
+                    String text = res.refused != null ? "Best Mix: " + ids.size() + " songs queued at random (" + res.refused + ")" : BestMix.said(res);
+                    finish.accept(text + ". It keeps going: " + r.queued() + " of " + r.total + " songs queued.");
+                    main.postDelayed(() -> check(gen), CHECK_MS);
+                }));
+            } catch (Throwable t) {
+                Log.w(TAG, "Best Mix failed", t);
+                finish.accept("Not sorted: " + why(t) + ".");
+            }
+        });
     }
 
-    /** The snapshot's upcoming entries in the order of [ids] (its own ids: no bridge call per comparison). */
-    private static List<Object> reordered(Snapshot s, List<String> ids) {
-        List<Integer> at = new ArrayList<>();
-        for (int i = 0; i < s.upcoming.size(); i++) at.add(i);
-        List<Object> want = new ArrayList<>();
-        for (int i : BestMix.reordered(at, ids, s.ids::get)) want.add(s.upcoming.get(i));
-        return want;
-    }
-
-    /** Restore order (rule 1): the songs Best Mix moved back in their old order; songs added since stay after them. */
-    public static void restore(Consumer<String> done) {
-        BestMix.Undo u = undo;
+    /** Rule 9.4, 9.6: every 4 s while it keeps going: the ends, and the next block once 5 or fewer songs are left. */
+    private static void check(int gen) {
+        BestMix.Run r = run;
+        if (r == null || gen != generation) return;
         Jam j = jam();
-        if (u == null) {
-            done.accept("Not restored: nothing to restore.");
+        if (busy || j == null || mixPlaying()) {
+            main.postDelayed(() -> check(gen), CHECK_MS);
+            return;
+        }
+        busy = true;
+        List<String> block = new ArrayList<>();
+        boolean[] sent = new boolean[1];
+        readNow(j, q -> {
+            boolean again = true;
+            try {
+                if (q == null || run != r) return;
+                boolean shuffled = BestMix.shuffled(lastEarlier, q.earlier) || r.outOfOrder(q.ids);
+                lastEarlier = q.earlier;
+                if (r.versionOfOurs(q.current, q.currentTitle, q.currentArtist, listedNames))
+                    Log.i(TAG, "Best Mix: " + q.current + " is the song version of a queue entry, that entry");
+                String ended = r.ended(q.current, shuffled, q.ids);
+                if (ended != null) {
+                    again = false;
+                    end(ended);
+                    return;
+                }
+                int left = q.ids.size();
+                if (r.fresh) {
+                    int[] d = r.descents(q.ids);
+                    Log.i(TAG, "Best Mix: the queue it wrote: " + q.ids.size() + " songs after the playing one, " + d[1] + " of " + d[0] + " pairs out of the order written");
+                }
+                int keptBefore = r.kept.size();
+                List<Integer> foreign = r.foreignTail(q.ids, r.fresh);
+                if (r.kept.size() > keptBefore) Log.i(TAG, "Best Mix: " + (r.kept.size() - keptBefore) + " songs the listener added kept");
+                r.fresh = false;
+                if (!foreign.isEmpty()) {
+                    java.util.concurrent.CountDownLatch out = new java.util.concurrent.CountDownLatch(1);
+                    int[] gone = new int[1];
+                    main.post(() -> Automix.removeAfterCurrent(foreign, q.ids, k -> {
+                        gone[0] = k;
+                        out.countDown();
+                    }));
+                    out.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    left -= gone[0];
+                    Log.i(TAG, "Best Mix: " + gone[0] + " of " + foreign.size() + " songs YouTube Music added after ours taken out");
+                    Automix.refreshQueueNow();
+                }
+                if (!BestMix.Run.due(left)) return;
+                if (r.pool.isEmpty()) {
+                    again = false;
+                    end("every song of the playlist has been queued");
+                    return;
+                }
+                String last = q.current;
+                for (int i = 0; i < q.ids.size(); i++) if (!foreign.contains(i)) last = q.ids.get(i);
+                List<String> ids = nextBlock(Automix.context(), r, last, new BestMix.Result[1]);
+                block.addAll(ids);
+                if (mixPlaying() || run != r) {
+                    // (a mix armed while it was drawn: the block goes back, drawn again after it)
+                    r.pool.addAll(ids);
+                    block.clear();
+                    return;
+                }
+                java.util.concurrent.CountDownLatch added = new java.util.concurrent.CountDownLatch(1);
+                int[] n = new int[1];
+                sent[0] = true;
+                main.post(() -> Automix.appendSongs(ids, k -> {
+                    n[0] = k;
+                    added.countDown();
+                }));
+                // each song waits 3 s at most to be listed: the appends are over well before this
+                if (!added.await(10, java.util.concurrent.TimeUnit.MINUTES)) Log.w(TAG, "Best Mix: the block's appends didn't end in 10 min");
+                Snapshot after = null;
+                for (int tries = 0; tries < 2 && after == null; tries++) { // read again once more when it fails (rule 9.4)
+                    java.util.concurrent.CountDownLatch read = new java.util.concurrent.CountDownLatch(1);
+                    Snapshot[] got = new Snapshot[1];
+                    readNow(j, s -> {
+                        got[0] = s;
+                        read.countDown();
+                    });
+                    read.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    after = got[0];
+                }
+                if (after == null) {
+                    // not read again: none of it back to the pool, a song that did land would be queued twice (rule 9.1)
+                    r.unread(ids);
+                    Log.i(TAG, "Best Mix: block appended, " + n[0] + " of " + ids.size() + " sent, the queue not read again: counted as written, pool " + r.pool.size());
+                    say(r.said() + ".");
+                    return;
+                }
+                boolean ok = r.landed(ids, after.ids);
+                Log.i(TAG, "Best Mix: block appended, " + n[0] + " of " + ids.size() + " added, " + (ok ? r.written.size() : 0) + " written so far, pool " + r.pool.size());
+                if (!ok && r.misses >= BestMix.MISSES) {
+                    again = false;
+                    end("the next block could not be added");
+                    return;
+                }
+                if (ok) say(r.said() + ".");
+                Automix.refreshQueueNow();
+            } catch (Throwable t) {
+                Log.w(TAG, "Best Mix: the next block failed: " + t.getClass().getSimpleName());
+                // drawn but never sent: back to the pool (sent: some may have landed, so not, rule 9.1)
+                if (!sent[0] && !block.isEmpty()) for (String id : block) if (!r.pool.contains(id)) r.pool.add(id);
+            } finally {
+                boolean more = again;
+                main.post(() -> {
+                    busy = false;
+                    if (more && run == r && gen == generation) main.postDelayed(() -> check(gen), CHECK_MS);
+                });
+            }
+        });
+    }
+
+    /** Restore order (rule 9.6): the songs not played yet back in the playlist's order after the playing one; it ends Best Mix. */
+    public static void restore(Consumer<String> done) {
+        BestMix.Run r = run;
+        Jam j = jam();
+        if (r == null) {
+            done.accept("Not restored: Best Mix is not running.");
             return;
         }
         if (j == null) {
@@ -340,30 +535,63 @@ public final class QueueOrder {
             return;
         }
         busy = true;
-        Consumer<String> end = line -> main.post(() -> {
+        Consumer<String> finish = line -> main.post(() -> {
             busy = false;
+            note = line;
             done.accept(line);
         });
-        if (!j.run(() -> {
-            String line;
-            try {
-                Snapshot s = snapshot(j);
-                BestMix.Restore r = BestMix.restore(u, s.items, s.upcoming);
-                if (r.refused != null) {
-                    if (r.spent && undo == u) undo = null;
-                    line = "Not restored: " + r.refused + ".";
-                } else {
-                    int moved = write(j, s, r.want, null);
-                    if (undo == u) undo = null;
-                    if (moved > 0) Automix.refreshQueueNow();
-                    line = moved > 0 ? "Best Mix: the queue is back in its old order." : "Best Mix: the queue is already in its old order.";
-                }
-            } catch (Throwable t) {
-                if (!(t instanceof Refused)) Log.w(TAG, "restore failed", t);
-                line = "Not restored: " + why(t) + ".";
+        readNow(j, q -> {
+            if (q == null) {
+                finish.accept("Not restored: YouTube Music's queue isn't ready.");
+                return;
             }
-            end.accept(line);
-        })) end.accept("Not restored: YouTube Music's queue is busy, try again.");
+            List<String> ids = r.restore(q.current, q.ids);
+            end("Restore order");
+            List<String> queue = new ArrayList<>();
+            queue.add(q.current);
+            queue.addAll(ids);
+            main.post(() -> Automix.freshQueue(queue, true, why -> {
+                if (why != null) {
+                    finish.accept("Not restored: " + why + ".");
+                    return;
+                }
+                Automix.refreshQueueNow();
+                if (!ids.isEmpty()) Automix.askNext(ids.get(0));
+                finish.accept("Best Mix: the playlist's order is back (" + ids.size() + " songs after this one).");
+            }));
+        });
+    }
+
+    /** The playlist the playing song was started from, or null (analyse-queue.md rule 1). */
+    static String playlist() {
+        return playlistId;
+    }
+
+    /**
+     * analyse-queue.md rule 1: the queue now, the playing song first and then the songs after it, with
+     * the queue's title and artist of each; null, null when it can't be read. [then] runs off YT's queue thread.
+     */
+    static void queueSongs(java.util.function.BiConsumer<List<String>, Map<String, String[]>> then) {
+        Jam j = jam();
+        if (j == null) {
+            new Thread(() -> then.accept(null, null), "AyhamAnalyseQueue").start();
+            return;
+        }
+        readNow(j, q -> {
+            if (q == null) {
+                then.accept(null, null);
+                return;
+            }
+            List<String> ids = new ArrayList<>();
+            Map<String, String[]> names = new HashMap<>();
+            ids.add(q.current);
+            names.put(q.current, new String[]{q.currentTitle, q.currentArtist});
+            for (int i = 0; i < q.ids.size(); i++) {
+                ids.add(q.ids.get(i));
+                names.put(q.ids.get(i), new String[]{q.titles.get(i), q.artists.get(i)});
+            }
+            then.accept(ids, names);
+        });
     }
 
     private static String why(Throwable t) {

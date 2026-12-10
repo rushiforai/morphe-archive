@@ -304,6 +304,7 @@ public final class RamblerWaveformRuntime {
 
             float widthDp = bounds.width() / Math.max(1.0f, density);
             computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
+            RamblerCloseButton.reserveWaveformSpace(hostView, density, session.edgeInsets);
             float windowFadeDp = widthDp >= 220.0f ? 28.0f : 16.0f;
 
             if (settings.isAndroidWaveListening()

@@ -233,46 +233,68 @@ internal fun hookPivotBarTabSelectedIfNeeded() {
 // Shared Morphe Settings XML Registration & Submenu Injection Helpers
 // =========================================================================
 
+private const val MAX_YT_XML_SCAN_NODES = 4096
+
 internal fun XmlElement.findByKey(key: String): XmlElement? {
-    children.forEach { element ->
+    val queue = ArrayDeque<XmlElement>()
+    queue.addAll(children)
+    var visited = 0
+    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
+        val element = queue.removeFirst()
+        visited++
         val elementKey = element.attribute("android:key").orEmpty()
         if (elementKey == key || elementKey.startsWith("${key}_sort_by")) {
             return element
         }
-        element.findByKey(key)?.let { return it }
+        queue.addAll(element.children)
     }
     return null
 }
 
 internal fun XmlElement.findByKeyContains(vararg fragments: String): XmlElement? {
-    children.forEach { element ->
+    val queue = ArrayDeque<XmlElement>()
+    queue.addAll(children)
+    var visited = 0
+    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
+        val element = queue.removeFirst()
+        visited++
         val elementKey = element.attribute("android:key").orEmpty().lowercase()
         if (elementKey.isNotEmpty() && fragments.all { elementKey.contains(it) }) {
             return element
         }
-        element.findByKeyContains(*fragments)?.let { return it }
+        queue.addAll(element.children)
     }
     return null
 }
 
 internal fun XmlElement.findParentOfKey(key: String): XmlElement? {
-    children.forEach { element ->
+    val queue = ArrayDeque<Pair<XmlElement, XmlElement>>()
+    children.forEach { queue.addLast(this to it) }
+    var visited = 0
+    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
+        val (parent, element) = queue.removeFirst()
+        visited++
         val elementKey = element.attribute("android:key").orEmpty()
         if (elementKey == key || elementKey.startsWith("${key}_sort_by")) {
-            return this
+            return parent
         }
-        element.findParentOfKey(key)?.let { return it }
+        element.children.forEach { child -> queue.addLast(element to child) }
     }
     return null
 }
 
 internal fun XmlElement.findParentOfKeyContains(vararg fragments: String): XmlElement? {
-    children.forEach { element ->
+    val queue = ArrayDeque<Pair<XmlElement, XmlElement>>()
+    children.forEach { queue.addLast(this to it) }
+    var visited = 0
+    while (queue.isNotEmpty() && visited < MAX_YT_XML_SCAN_NODES) {
+        val (parent, element) = queue.removeFirst()
+        visited++
         val elementKey = element.attribute("android:key").orEmpty().lowercase()
         if (elementKey.isNotEmpty() && fragments.all { elementKey.contains(it) }) {
-            return this
+            return parent
         }
-        element.findParentOfKeyContains(*fragments)?.let { return it }
+        element.children.forEach { child -> queue.addLast(element to child) }
     }
     return null
 }
@@ -298,12 +320,23 @@ internal fun registerYouTubeAddonPreference(
         if (xml.root.findByKey(preferenceKey) != null) {
             return@use
         }
-        xml.root.appendChild("screen") {
-            setAttribute("key", targetScreenKey)
-            appendChild(preferenceTag) {
+        val existingScreen = xml.root.children.firstOrNull { child ->
+            child.attribute("key") == targetScreenKey && child.attribute("after") == null
+        }
+        if (existingScreen != null) {
+            existingScreen.appendChild(preferenceTag) {
                 setAttribute("android:key", preferenceKey)
                 setAttribute("android:title", title)
                 setAttribute("android:selectable", "true")
+            }
+        } else {
+            xml.root.appendChild("screen") {
+                setAttribute("key", targetScreenKey)
+                appendChild(preferenceTag) {
+                    setAttribute("android:key", preferenceKey)
+                    setAttribute("android:title", title)
+                    setAttribute("android:selectable", "true")
+                }
             }
         }
     }
@@ -317,7 +350,7 @@ internal fun injectYouTubeAddonPreferenceIntoPrefs(
 ) {
     YOUTUBE_PREF_XML_PATHS.forEach { prefPath ->
         resourceXmlOrNull(prefPath)?.use { xml ->
-            val rootNode = xml.elements("PreferenceScreen").firstOrNull() ?: return@use
+            val rootNode = xml.root
             if (rootNode.findByKey(preferenceKey) != null) {
                 return@use
             }
@@ -349,7 +382,7 @@ internal fun injectYouTubeGlassBlurPreferenceIntoPrefs(
 ) {
     YOUTUBE_PREF_XML_PATHS.forEach { prefPath ->
         resourceXmlOrNull(prefPath)?.use { xml ->
-            val rootNode = xml.elements("PreferenceScreen").firstOrNull() ?: return@use
+            val rootNode = xml.root
             if (rootNode.findByKey(preferenceKey) != null) {
                 return@use
             }

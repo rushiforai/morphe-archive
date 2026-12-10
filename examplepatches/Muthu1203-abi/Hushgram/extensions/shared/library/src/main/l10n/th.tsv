@@ -3849,7 +3849,6 @@ These settings are locked. Tap to unlock them with your PIN.	การตั้�
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	ปลดล็อกการตั้งค่า HushGram
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	เบลอเนื้อหาที่มองเห็นผ่านแถบ Liquid Glass รวมถึง Reels ปิดไว้เพื่อให้ชัดเจน
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	เลือกไฟล์ JSON id_name_mapping ของ Instagram รีสตาร์ท Instagram หลังอัปโหลดเพื่อแสดงชื่อใน MetaConfig
 Choose the Ghost mode button tint. Restart Instagram to see a change.	เลือกสีปุ่มโหมดผี รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Continue through liked Reels	ดู Reels ที่ถูกใจต่อไป
@@ -3861,7 +3860,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	นำเข้ารายการจับคู่ %1$d รายการแล้ว รีสตาร์ท Instagram เพื่อแสดงชื่อใน MetaConfig
 Instagram	Instagram
 Invisible Share touch area	พื้นที่แตะแชร์ที่มองไม่เห็น
-Liquid Glass navigation bar	แถบนำทาง Liquid Glass
 No app can translate this	ไม่มีแอปที่แปลข้อความนี้ได้
 Open MetaConfig directly when long pressing Home.	เปิด MetaConfig โดยตรงเมื่อแตะค้างที่หน้าหลัก
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	เปิด reel จากกิจกรรมของคุณ > การถูกใจ แล้วปัดขึ้นจะไปต่อที่ reel ที่คุณถูกใจแทนฟีด Reels เปิด reel ใหม่หลังเปลี่ยนการตั้งค่า
@@ -3873,5 +3871,24 @@ There's no file picker. Try again.	ไม่มีตัวเลือกไฟ
 Translate chat messages	แปลข้อความแชท
 Unlocks Instagram's developer options by long pressing the Home tab.	ปลดล็อกตัวเลือกสำหรับนักพัฒนาของ Instagram ด้วยการแตะค้างที่แท็บหน้าหลัก
 Upload developer names mapping	อัปโหลดการจับคู่ชื่อของนักพัฒนา
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	ใช้แถบ Liquid Glass ที่หดลงเมื่อเลื่อนและลากเพื่อเลือกแท็บได้ เปิดปุ่มแถบเลื่อนในโปรไฟล์ของคุณเพื่อปรับแต่งสไตล์ กระจก รูปทรง และการเลือก
 White text over dark chat themes	ข้อความสีขาวบนธีมแชทสีเข้ม
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	มีการสั่นเบาๆ ทุกครั้งที่ไฮไลต์เลื่อนผ่านแท็บ เพื่อให้การสั่นตอบสนองสัมพันธ์กับแถบเมื่อคุณแตะหรือปัดระหว่างหน้าจอ
+Slide across the tabs	เลื่อนผ่านแท็บต่างๆ
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	วางนิ้วลงบนแถบแท็บแล้วเลื่อนไปด้านข้าง ไฮไลต์จะเลื่อนตามนิ้วของคุณ และเมื่อปล่อยนิ้วจะเป็นการเปิดแท็บที่อยู่ใต้นิ้ว การแตะและการกดค้างบนแท็บจะยังคงทำงานตามเดิม ใช้ได้ทั้งแบบมีหรือไม่มีแถบแท็บกระจก โปรดรีสตาร์ท Instagram หลังจากเปลี่ยนการตั้งค่านี้
+Haptics on the tab bar	การสั่นตอบสนองบนแถบแท็บ
+Hide the tab bar as you scroll	ซ่อนแถบแท็บขณะเลื่อนหน้าจอ
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	การเลื่อนรายการลงจะเลื่อนแถบแท็บให้พ้นสายตา การเลื่อนขึ้น การเลื่อนถึงด้านบนสุด หรือการเปลี่ยนแท็บจะทำให้แถบแท็บกลับมา ใช้ได้ทั้งแบบมีหรือไม่มีแถบแท็บกระจก โปรดรีสตาร์ท Instagram หลังจากเปลี่ยนการตั้งค่านี้
+Tap sound on the tab bar	เสียงแตะบนแถบแท็บ
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	เสียงคลิกทุกครั้งที่ไฮไลต์ย้ายไปยังแท็บอื่น แม้ปิดเสียงสัมผัสของโทรศัพท์ไว้ก็ตาม โหมดปิดเสียงและโหมดสั่นจะไม่มีเสียงนี้
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	ข้อความแจ้งเหนือแถบแท็บ
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	ข้อความสั้นของ HushGram เอง เช่น "บันทึกแล้ว" จะแสดงเหนือแถบแท็บพอดีและมีหน้าตาแบบเดียวกับแถบ เมื่อเปิด "แถบแท็บกระจก" จะเป็นกระจก และเมื่อปิดจะใช้สีของแถบ หน้าจอที่ไม่มีแถบแท็บและข้อความของ Instagram เองจะยังแสดงที่เดิม
+Developer option names	ชื่อตัวเลือกสำหรับนักพัฒนา
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	ไม่มีไฟล์การจับคู่สำหรับ Instagram เวอร์ชันนี้ ดาวน์โหลดเพื่อแสดงชื่อการตั้งค่าใน MetaConfig ไหม
+Couldn't download the mapping for this Instagram version. Try again later.	ดาวน์โหลดการจับคู่สำหรับ Instagram เวอร์ชันนี้ไม่ได้ ลองอีกครั้งภายหลัง
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	ดาวน์โหลดการจับคู่แล้ว รีสตาร์ท Instagram เพื่อแสดงชื่อใน MetaConfig
+Restart	รีสตาร์ท
+Later	ภายหลัง
+Red dot for new hidden messages	จุดแดงสำหรับข้อความใหม่ที่ซ่อนไว้
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	จุดแดงบนปุ่มข้อความเมื่อแชทที่ซ่อนไว้ได้รับข้อความ จุดจะหายไปเมื่อคุณแสดงแชทที่ซ่อนไว้

@@ -3,7 +3,7 @@ group = "app.v4n1x"
 patches {
     about {
         name = "V4n1X Patches"
-        description = "Patches for SoundCloud and Parcello"
+        description = "Patches for SoundCloud, Parcello and Native Camera"
         source = "https://github.com/V4n1X/morphe-patches.git"
         author = "V4n1X"
         contact = "na"
@@ -54,6 +54,18 @@ tasks {
         providers.gradleProperty("soundcloudApk").orNull?.let { args(it) }
     }
 
+    val testRawCameraPremium = register<JavaExec>("testRawCameraPremium") {
+        group = "verification"
+        description = "Checks the Native Camera Pro patch; optionally applies it to -PrawcamApk=<XAPK path>."
+        dependsOn(testClasses, buildAndroid)
+        classpath = sourceSets["test"].runtimeClasspath
+        mainClass.set("app.v4n1x.patches.rawcam.premium.RawCameraPremiumTestKt")
+        workingDir = rootProject.projectDir
+        maxHeapSize = "2g"
+        systemProperty("rawcamPatchBundle", jar.get().archiveFile.get().asFile.absolutePath)
+        providers.gradleProperty("rawcamApk").orNull?.let { args(it) }
+    }
+
     val testSoundCloudCompatibility = register<JavaExec>("testSoundCloudCompatibility") {
         group = "verification"
         description = "Verifies all SoundCloud patches against -PsoundcloudApk=<APK/APKM path>."
@@ -70,12 +82,12 @@ tasks {
 
     test {
         // Run our standalone checks even when no JUnit framework is configured.
-        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility)
+        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium)
         failOnNoDiscoveredTests = false
     }
 
     check {
-        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility)
+        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium)
     }
 
     register<JavaExec>("generatePatchesList") {
@@ -88,7 +100,7 @@ tasks {
         args(jar.get().archiveFile.get().asFile.absolutePath)
     }
 
-    // Used by gradle-semantic-release-plugin.
+    // Used by the semantic-release workflow.
     publish {
         dependsOn("generatePatchesList")
     }

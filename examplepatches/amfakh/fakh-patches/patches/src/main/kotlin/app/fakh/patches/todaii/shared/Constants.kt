@@ -16,6 +16,6 @@ object Constants {
         signatures = setOf("3859708fe49914e2bcefdb5ef2bf74d427b5b10a040d7eb98ec5433316d75e91"),
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x4B405C,
-        targets = listOf(AppTarget(version = "5.6.1", versionCode = 100014434)),
+        targets = listOf(AppTarget(version = "5.6.1", versionCode = 100014434), AppTarget(version = "5.6.2", versionCode = 100014435)),
     )
 }

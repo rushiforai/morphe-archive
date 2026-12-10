@@ -64,8 +64,8 @@ internal object AutoCheckInModalFingerprint : Fingerprint(
 internal object RatingPromptFingerprint : Fingerprint(
     isStatic = true,
     returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
-    strings = listOf("SettingHasRatingNew"),
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;", "Z"),
+    strings = listOf("RatingGuide launch source="),
     filters = listOf(
         string("profile"),
         methodCall(definingClass = "Ljava/lang/String;", name = "equals", location = MatchAfterImmediately()),

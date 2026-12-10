@@ -125,12 +125,16 @@ public final class SBrowserXHooks {
         if (app == null || !isMainBrowserProcess()) return;
         try {
             SBrowserXPrefs.init(app);
+            onCommandLineCustomFeatures();
             SBrowserXStartPageServer.ensureStarted(app);
             SBrowserXSearchEngineManager.syncSearchEnginesJson(app);
             SBrowserXRestartManager.init(app);
             SBrowserXWebRtcManager.applyToProfile(app);
             SBrowserXBackupManager.runAutoBackupIfDue(app);
             SBrowserXGoogleTranslator.warmUpIfNeeded(app);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try { SBrowserXBookmarkBackup.fetchMissingBookmarkIconsAsync(app); } catch (Throwable ignored) {}
+            }, 4000L);
         } catch (Throwable t) {
             Log.e(TAG, "onApplicationCreate failed", t);
         }
@@ -138,6 +142,7 @@ public final class SBrowserXHooks {
 
     private static final String COMPACT_STATUS_SCRIM_TAG = "sbrowserx_compact_status_scrim";
     private static volatile boolean sInCommandLineInit = false;
+    private static volatile boolean sCommandLineCustomFeaturesApplied = false;
     private static volatile boolean sBlinkForceDarkAtBoot = false;
     private static int sLastMainWindowBgColor = 0;
 
@@ -150,7 +155,11 @@ public final class SBrowserXHooks {
             ensureTerraceAutofillEnabled(activity);
             View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
             if (decor != null) {
-                decor.postDelayed(() -> SBrowserXChangelogDialog.showIfNeeded(activity), 950L);
+                SBrowserXLogManager.installCrashHandler(activity);
+                decor.postDelayed(() -> {
+                    SBrowserXChangelogDialog.showIfNeeded(activity);
+                    SBrowserXLogManager.showPendingCrashDialogIfNeeded(activity);
+                }, 950L);
             }
         }
     }
@@ -1387,34 +1396,82 @@ public final class SBrowserXHooks {
     }
 
     public static void onCommandLineCustomFeatures() {
-        if (!isMainBrowserProcess()) return;
+        if (!isMainBrowserProcess() || sCommandLineCustomFeaturesApplied) return;
         try {
             Context ctx = SBrowserXPrefs.getAppContext();
-            if (ctx == null) return;
-
-            Class<?> cmdClass = Class.forName("com.sec.android.app.sbrowser.init.SBrowserCommandLine");
-            Method appendFeature = cmdClass.getMethod("appendEnableFeature", String.class);
-
-            if (SBrowserXPrefs.isFingerprintProtectionEnabled(ctx)) {
-                appendFeature.invoke(null, "WebAudioAntiFingerprint");
-                appendFeature.invoke(null, "ScreenAntiFingerprint");
-                appendFeature.invoke(null, "EnableScreenAntiFingerprintingV2");
-                Log.i(TAG, "Enabled native anti-fingerprint features");
+            if (ctx == null) {
+                try {
+                    Object appObj = Class.forName("android.app.ActivityThread")
+                            .getMethod("currentApplication").invoke(null);
+                    if (appObj instanceof Context) {
+                        ctx = ((Context) appObj).getApplicationContext();
+                    }
+                } catch (Throwable ignored) {}
             }
-            // v1.0.0: Verified native Chromium smoothness & download performance flags
+
+            boolean fpEnabled = (ctx == null) || SBrowserXPrefs.isFingerprintProtectionEnabled(ctx);
+
+            java.util.LinkedHashSet<String> features = new java.util.LinkedHashSet<>();
+            if (fpEnabled) {
+                features.add("WebAudioAntiFingerprint");
+                features.add("ScreenAntiFingerprint");
+                features.add("EnableScreenAntiFingerprintingV2");
+            }
+            features.add("ParallelDownloading");
+            features.add("BackForwardCache");
+            features.add("Prerender2");
+            features.add("SpeculationRulesPrefetchFuture");
+            features.add("GlobalPrivacyControl");
+            features.add("OptimizeBackgroundPlayback");
+
             try {
-                appendFeature.invoke(null, "ParallelDownloading");
-                appendFeature.invoke(null, "BackForwardCache");
                 Class<?> tcl = Class.forName("com.sec.terrace.TerraceCommandLine");
+                try {
+                    if (!Boolean.TRUE.equals(tcl.getMethod("isInitialized").invoke(null))) {
+                        return;
+                    }
+                } catch (Throwable ignored) {}
+                Method hasSwitch = tcl.getMethod("hasSwitch", String.class);
                 Method appendSwitch = tcl.getMethod("appendSwitch", String.class);
-                appendSwitch.invoke(null, "enable-gpu-rasterization");
-                appendSwitch.invoke(null, "enable-zero-copy");
-                appendSwitch.invoke(null, "enable-smooth-scrolling");
-            } catch (Throwable ignored) {}
+                if (!Boolean.TRUE.equals(hasSwitch.invoke(null, "enable-gpu-rasterization"))) {
+                    appendSwitch.invoke(null, "enable-gpu-rasterization");
+                }
+                if (!Boolean.TRUE.equals(hasSwitch.invoke(null, "enable-zero-copy"))) {
+                    appendSwitch.invoke(null, "enable-zero-copy");
+                }
+                if (!Boolean.TRUE.equals(hasSwitch.invoke(null, "enable-smooth-scrolling"))) {
+                    appendSwitch.invoke(null, "enable-smooth-scrolling");
+                }
+
+                String existing = null;
+                try {
+                    Object exObj = tcl.getMethod("getSwitchValue", String.class).invoke(null, "enable-features");
+                    if (exObj instanceof String) existing = (String) exObj;
+                } catch (Throwable ignored) {}
+
+                java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>();
+                if (existing != null && !existing.trim().isEmpty()) {
+                    for (String part : existing.split(",")) {
+                        String p = part.trim();
+                        if (!p.isEmpty()) merged.add(p);
+                    }
+                }
+                merged.addAll(features);
+                StringBuilder sb = new StringBuilder();
+                for (String f : merged) {
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(f);
+                }
+                tcl.getMethod("appendSwitchWithValue", String.class, String.class)
+                        .invoke(null, "enable-features", sb.toString());
+            } catch (Throwable t) {
+                Log.w(TAG, "TerraceCommandLine switches failed", t);
+            }
             // Native Blink CIELAB Force Dark is wired directly to live setNightMode() inside libterrace.so
-            // (ApplyWebPreferences 0x5ca2688), while setForceDarkBehavior(2) keeps Samsung's VAX shader off
+            // (ApplyWebPreferences 0x5ca3648), while setForceDarkBehavior(2) keeps Samsung's VAX shader off
             // and preserves prefers-color-scheme: dark/light dynamically with zero command-line flags.
             sBlinkForceDarkAtBoot = false;
+            sCommandLineCustomFeaturesApplied = true;
         } catch (Throwable t) {
             Log.e(TAG, "onCommandLineCustomFeatures failed", t);
         }
@@ -2121,6 +2178,43 @@ public final class SBrowserXHooks {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    public static boolean applySemBlurInfoPublic(View target, int blurRadius, int tintColor, float cornerPx) {
+        return applySemBlurInfo(target, blurRadius, tintColor, cornerPx);
+    }
+
+    public static int getPillGlassColorPublic(Context ctx, boolean night) {
+        int baseAlpha = getGlassBaseAlpha();
+        int alpha = Math.max(night ? 218 : 228, Math.min(244, Math.round(baseAlpha * 1.15f)));
+        int rgb = night ? normalizeGlassBaseRgb(0xFF16181E) : 0xFFF4F6FA;
+        return withAlpha(rgb, alpha);
+    }
+
+    public static boolean applyPillWindowBlur(View target, boolean night, float cornerPx) {
+        if (target == null) return false;
+        Context ctx = target.getContext();
+        float d = ctx != null ? ctx.getResources().getDisplayMetrics().density : 3f;
+        int baseRgb = night ? (isAmoledBlackEnabled() ? 0x000000 : 0x1E1E22) : 0xF6F6F8;
+        int baseAlpha = getGlassBaseAlpha();
+        int targetAlpha = clampByte(Math.round(baseAlpha * (night ? 0.85f : 0.92f)));
+        boolean semBlurApplied = false;
+        if (isOneUiWindowBlurHardwareSupported()) {
+            int tintColor = withAlpha(baseRgb, targetAlpha);
+            semBlurApplied = applySemBlurInfo(target, 120, tintColor, cornerPx);
+        } else {
+            clearSemBlurEffect(target);
+        }
+        int strokePx = Math.max(1, Math.round(d * 0.85f));
+        int strokeColor = night ? 0x38FFFFFF : 0x55FFFFFF;
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.RECTANGLE);
+        gd.setCornerRadius(cornerPx);
+        gd.setColor(semBlurApplied ? 0x00000000 : withAlpha(baseRgb, Math.max(220, targetAlpha)));
+        gd.setStroke(strokePx, strokeColor);
+        target.setBackground(gd);
+        target.setClipToOutline(true);
+        return semBlurApplied;
     }
 
     private static boolean applySemBlurInfo(View target, int blurRadius, int tintColor, float cornerPx) {
@@ -3927,7 +4021,17 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FORCE_READER_MODE)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_EXPERIMENTAL_PIP)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PILL_TIMEOUT));
+            try {
+                boolean spNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                Object mainScreen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
+                Object hpPref = findHomepagePreferenceRecursive(mainScreen);
+                if (hpPref != null) {
+                    applyTealDotToExistingTitle(hpPref, spNew);
+                }
+            } catch (Throwable ignored) {}
 
             // Bottom "About SBrowserX" items with One UI accent summaries & direct URL click handlers
             Object aboutVer = findPref.invoke(fragment, "sbrowserx_about_version");
@@ -4101,6 +4205,17 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isVaRememberBrightnessEnabled(ctx),
                     checked -> SBrowserXPrefs.setVaRememberBrightnessEnabled(ctx, checked));
 
+            bindNativeSwitch(findPref, fragment, "sbrowserx_va_experimental_pip",
+                    SBrowserXVideoLocales.getExperimentalPipTitle(),
+                    SBrowserXVideoLocales.getExperimentalPipSummary(),
+                    SBrowserXPrefs.isVaExperimentalPipEnabled(ctx),
+                    checked -> {
+                        SBrowserXPrefs.setVaExperimentalPipEnabled(ctx, checked);
+                        applyTealDotToKey(findPref, fragment, "sbrowserx_va_experimental_pip", false);
+                    });
+            applyTealDotToKey(findPref, fragment, "sbrowserx_va_experimental_pip",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_EXPERIMENTAL_PIP));
+
             try {
                 final Object stepPref = findPref.invoke(fragment, "sbrowserx_va_double_tap_step");
                 if (stepPref != null) {
@@ -4153,6 +4268,64 @@ public final class SBrowserXHooks {
                         );
                         setClickMethod.invoke(stepPref, clickProxy);
                     }
+                }
+            } catch (Throwable ignored) {}
+
+            try {
+                final Object pillTimeoutPref = findPref.invoke(fragment, "sbrowserx_va_pill_timeout");
+                if (pillTimeoutPref != null) {
+                    int curTimeout = SBrowserXVideoHelper.getPillTimeoutSec(ctx);
+                    pillTimeoutPref.getClass().getMethod("setTitle", CharSequence.class).invoke(
+                            pillTimeoutPref,
+                            SBrowserXVideoLocales.getPillTimeoutTitle()
+                    );
+                    pillTimeoutPref.getClass().getMethod("setSummary", CharSequence.class).invoke(
+                            pillTimeoutPref,
+                            SBrowserXVideoLocales.getPillTimeoutSummary(curTimeout)
+                    );
+                    try {
+                        pillTimeoutPref.getClass().getMethod("seslSetSummaryColor", int.class).invoke(pillTimeoutPref, 0xFF0381FE);
+                    } catch (Throwable ignored) {}
+                    Method setClickMethod = null;
+                    for (Method m : pillTimeoutPref.getClass().getMethods()) {
+                        if ("setOnPreferenceClickListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                            setClickMethod = m;
+                            break;
+                        }
+                    }
+                    if (setClickMethod != null) {
+                        Class<?> clickIface = setClickMethod.getParameterTypes()[0];
+                        Object clickProxy = Proxy.newProxyInstance(
+                                clickIface.getClassLoader(),
+                                new Class<?>[]{clickIface},
+                                (proxy, method, args) -> {
+                                    if (method.getReturnType() == boolean.class) {
+                                        Context dlgCtx = null;
+                                        try {
+                                            Object actObj = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                                            if (actObj instanceof Context) dlgCtx = (Context) actObj;
+                                        } catch (Throwable ignored) {}
+                                        if (dlgCtx == null) dlgCtx = ctx;
+                                        final Context fDlgCtx = dlgCtx;
+                                        SBrowserXVideoHelper.showPillTimeoutDialog(fDlgCtx, () -> {
+                                            try {
+                                                int updated = SBrowserXVideoHelper.getPillTimeoutSec(fDlgCtx);
+                                                pillTimeoutPref.getClass().getMethod("setSummary", CharSequence.class).invoke(
+                                                        pillTimeoutPref,
+                                                        SBrowserXVideoLocales.getPillTimeoutSummary(updated)
+                                                );
+                                                applyTealDotToKey(findPref, fragment, "sbrowserx_va_pill_timeout", false);
+                                            } catch (Throwable ignored) {}
+                                        });
+                                        return true;
+                                    }
+                                    return null;
+                                }
+                        );
+                        setClickMethod.invoke(pillTimeoutPref, clickProxy);
+                    }
+                    applyTealDotToKey(findPref, fragment, "sbrowserx_va_pill_timeout",
+                            SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PILL_TIMEOUT));
                 }
             } catch (Throwable ignored) {}
 
@@ -5129,6 +5302,74 @@ public final class SBrowserXHooks {
         return false;
     }
 
+    private static boolean isTabGroupedOrLocked(Object tab) {
+        if (tab == null) return false;
+        try {
+            Object gidObj = tab.getClass().getMethod("getGroupId").invoke(tab);
+            if (gidObj instanceof Integer && ((Integer) gidObj) > 0) return true;
+        } catch (Throwable ignored) {}
+        try {
+            Object lockedObj = tab.getClass().getMethod("isLocked").invoke(tab);
+            if (Boolean.TRUE.equals(lockedObj)) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static boolean tryReuseEmptyStartPageTab(Object mainViewImpl, boolean isIncognito) {
+        if (mainViewImpl == null) return false;
+        try {
+            try {
+                Object multiTab = mainViewImpl.getClass().getMethod("isMultiTabShowing").invoke(mainViewImpl);
+                if (Boolean.TRUE.equals(multiTab)) return false;
+            } catch (Throwable ignored) {}
+
+            Object currentTab = null;
+            try {
+                currentTab = mainViewImpl.getClass().getMethod("getCurrentTab").invoke(mainViewImpl);
+            } catch (Throwable ignored) {}
+            if (currentTab != null && isExplicitStartPageTab(currentTab) && !isTabGroupedOrLocked(currentTab)) {
+                return true;
+            }
+
+            Object tm = null;
+            try {
+                tm = mainViewImpl.getClass().getMethod("getTabManager").invoke(mainViewImpl);
+            } catch (Throwable ignored) {}
+            if (tm == null) return false;
+
+            Object listObj = tm.getClass().getMethod("getTabList", boolean.class).invoke(tm, isIncognito);
+            if (!(listObj instanceof java.util.List)) return false;
+            java.util.List<?> tabs = (java.util.List<?>) listObj;
+
+            Class<?> tabClass = Class.forName(
+                    "com.sec.android.app.sbrowser.sbrowser_tab.SBrowserTab",
+                    false,
+                    mainViewImpl.getClass().getClassLoader());
+            Method setCurrent = tm.getClass().getMethod("setCurrentTab", tabClass);
+
+            for (int i = tabs.size() - 1; i >= 0; i--) {
+                Object tab = tabs.get(i);
+                if (tab == null || isTabGroupedOrLocked(tab)) continue;
+                boolean isStart = isExplicitStartPageTab(tab);
+                if (!isStart) {
+                    try {
+                        Object uObj = tab.getClass().getMethod("getUrl").invoke(tab);
+                        if (uObj instanceof String && isStartPageOmniboxUrl((String) uObj)) {
+                            isStart = true;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                if (isStart) {
+                    setCurrent.invoke(tm, tab);
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "tryReuseEmptyStartPageTab failed", t);
+        }
+        return false;
+    }
+
     public static void onMainViewTabStateLoaded(final Object mainViewImpl) {
         if (!sPendingCleanStartTab) return;
         sPendingCleanStartTab = false;
@@ -5231,14 +5472,28 @@ public final class SBrowserXHooks {
                     boolean spOn = (hpCtx == null) || SBrowserXPrefs.isStartPageEnabled(hpCtx);
                     if (spOn && ("quick_access".equals(key) || (pinnedIdx >= 0 && i == pinnedIdx))) {
                         String spTitle = SBrowserXStrings.get(SBrowserXStrings.SP_TITLE);
+                        boolean showWpDot = hpCtx != null && SBrowserXPrefs.isFeatureNew(hpCtx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                        CharSequence spTitleDisplay = showWpDot ? titleWithTealDot(spTitle, true) : spTitle;
                         String spSummary = SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY);
                         try {
                             Field fTitle = pref.getClass().getDeclaredField("mTitle");
                             fTitle.setAccessible(true);
-                            fTitle.set(pref, spTitle);
+                            if (fTitle.getType() == String.class) {
+                                fTitle.set(pref, spTitle);
+                            } else {
+                                fTitle.set(pref, spTitleDisplay);
+                            }
                         } catch (Throwable ignored) {}
                         try {
-                            pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, spTitle);
+                            pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, spTitleDisplay);
+                        } catch (Throwable ignored) {}
+                        try {
+                            Field fTitleView = pref.getClass().getDeclaredField("mTitleView");
+                            fTitleView.setAccessible(true);
+                            Object tv = fTitleView.get(pref);
+                            if (tv instanceof TextView) {
+                                ((TextView) tv).setText(spTitleDisplay);
+                            }
                         } catch (Throwable ignored) {}
                         try {
                             pref.getClass().getMethod("setPreferenceSummary", String.class).invoke(pref, spSummary);
@@ -6156,6 +6411,37 @@ public final class SBrowserXHooks {
                 setT.invoke(pref, updated);
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static Object findHomepagePreferenceRecursive(Object group) {
+        if (group == null) return null;
+        try {
+            int cnt = (Integer) group.getClass().getMethod("getPreferenceCount").invoke(group);
+            Method getP = group.getClass().getMethod("getPreference", int.class);
+            for (int i = 0; i < cnt; i++) {
+                Object p = getP.invoke(group, i);
+                if (p == null) continue;
+                try {
+                    Object frag = p.getClass().getMethod("getFragment").invoke(p);
+                    if (frag instanceof String && ((String) frag).toLowerCase(java.util.Locale.US).contains("homepage")) {
+                        return p;
+                    }
+                    Object k = p.getClass().getMethod("getKey").invoke(p);
+                    if (k instanceof String) {
+                        String ks = ((String) k).toLowerCase(java.util.Locale.US);
+                        if ("home_page".equals(ks) || "homepage".equals(ks) || "pref_home_page".equals(ks) || "pref_homepage".equals(ks)) {
+                            return p;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                try {
+                    p.getClass().getMethod("getPreferenceCount");
+                    Object nested = findHomepagePreferenceRecursive(p);
+                    if (nested != null) return nested;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static void applyTealDotToKey(Method findPref, Object fragment, String key, boolean showDot) {

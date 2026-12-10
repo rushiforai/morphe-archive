@@ -423,14 +423,22 @@ final class NativeDialogMirror {
     }
 
     /** Every window root of the app, read the way test frameworks do; empty on any failure. */
+    private static Object windowGlobal;
+    private static Field windowViews;
+
     private static List<View> roots() {
         List<View> out = new ArrayList<>();
         try {
-            Class<?> global = Class.forName("android.view.WindowManagerGlobal");
-            Object instance = global.getMethod("getInstance").invoke(null);
-            Field field = global.getDeclaredField("mViews");
-            field.setAccessible(true);
-            Object views = field.get(instance);
+            // looked up once (a singleton and its field): roots() runs after every row action, several times
+            if (windowViews == null) {
+                Class<?> global = Class.forName("android.view.WindowManagerGlobal");
+                Object instance = global.getMethod("getInstance").invoke(null);
+                Field field = global.getDeclaredField("mViews");
+                field.setAccessible(true);
+                windowGlobal = instance;
+                windowViews = field;
+            }
+            Object views = windowViews.get(windowGlobal);
             if (views instanceof List) {
                 for (Object o : new ArrayList<>((List<?>) views)) if (o instanceof View) out.add((View) o);
             } else if (views instanceof View[]) {

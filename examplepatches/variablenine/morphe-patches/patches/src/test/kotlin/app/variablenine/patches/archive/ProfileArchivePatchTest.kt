@@ -1,0 +1,647 @@
+package app.variablenine.patches.archive
+
+import app.morphe.patcher.Patcher
+import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.loadPatchesFromJar
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceXml
+import app.variablenine.patches.duet.StubApk
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+private const val REDDIT = "com.reddit.frontpage"
+private const val BUILDER = "Lokhttp3/OkHttpClient\$Builder;"
+private const val HOOK_CLASS = "Lapp/variablenine/archive/net/ClientHook;"
+private const val PROVIDER = "app.variablenine.archive.ArchiveProvider"
+private const val KEEPER = "Lstub/keeper;"
+private const val REPORT = "Lapp/variablenine/archive/core/Viewer;->keeper"
+
+/**
+ * A method's code, one line for each instruction: where it stands, what it is, the
+ * registers it names, what it refers to, and for a jump, where to.
+ */
+internal fun code(method: Method): List<String> {
+    var address = 0
+    return method.implementation!!.instructions.map { instruction ->
+        val at = address
+        address += instruction.codeUnits
+        val registers = when (instruction) {
+            is FiveRegisterInstruction -> listOf(
+                instruction.registerC, instruction.registerD, instruction.registerE, instruction.registerF,
+                instruction.registerG,
+            ).take(instruction.registerCount)
+            is TwoRegisterInstruction -> listOf(instruction.registerA, instruction.registerB)
+            is OneRegisterInstruction -> listOf(instruction.registerA)
+            else -> emptyList()
+        }.joinToString("") { " v$it" }
+        val reference = when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+            is MethodReference -> " ${reference.definingClass}->${reference.name}"
+            is StringReference -> " \"${reference.string}\""
+            else -> ""
+        }
+        val target = (instruction as? OffsetInstruction)?.let { " to ${at + it.codeOffset}" } ?: ""
+        "$at: ${(instruction.opcode as Enum<*>).name}$registers$reference$target"
+    }
+}
+
+/** What the tests read back out of a patched app. */
+private class Facts(
+    /** The methods called by build(), in order, as "Lclass;->name". */
+    val callsInBuild: List<String>,
+    val hasExtension: Boolean,
+    val authorities: List<String>,
+    val providerExported: String?,
+    val duetProviders: Int,
+)
+
+/**
+ * Applies the bundle, exactly as it is released, to a stand-in app that contains OkHttp
+ * as far as its classes and method signatures go, and checks what comes out.
+ *
+ * That the patch fits the real Reddit app is a different question, answered by
+ * [ProfileArchiveRealAppTest] for whoever has the app file (see docs/MAINTENANCE.md).
+ */
+class ProfileArchivePatchTest {
+
+    private val bundle = File(System.getProperty("duet.bundle"))
+
+    private val patches: Set<Patch> by lazy { loadPatchesFromJar(setOf(bundle)) }
+
+    private val archive: Patch get() = patches.single { it.name == "Profile archive" }
+
+    private fun run(apk: File, vararg selected: Patch, out: File? = null) {
+        val work = createTempDirectory("archive-patcher").toFile()
+        try {
+            Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = work)).use { patcher ->
+                patcher += selected.toSet()
+                runBlocking {
+                    patcher().collect { result -> result.exception?.let { throw it } }
+                }
+                out?.let { patcher.writeApk(it) }
+            }
+        } finally {
+            work.deleteRecursively()
+        }
+    }
+
+    private fun failure(apk: File, vararg selected: Patch): String {
+        try {
+            run(apk, *selected)
+        } catch (e: Exception) {
+            return generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
+        }
+        fail("the patch was applied to an app it must refuse")
+    }
+
+    /**
+     * Applies patches the way a manager does that goes on after one of them has failed,
+     * and writes the app that the others made.
+     *
+     * @return what the patches that failed said
+     */
+    private fun runRegardless(apk: File, out: File, vararg selected: Patch): List<String> {
+        val failures = ArrayList<String>()
+        val work = createTempDirectory("archive-patcher").toFile()
+        try {
+            Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = work)).use { patcher ->
+                patcher += selected.toSet()
+                runBlocking {
+                    patcher().collect { result -> result.exception?.let { failures += it.message.orEmpty() } }
+                }
+                patcher.writeApk(out)
+            }
+        } finally {
+            work.deleteRecursively()
+        }
+        return failures
+    }
+
+    private fun inspect(apk: File): Facts {
+        lateinit var facts: Facts
+        val reader = patch(name = "Read back", description = "Test only", default = true) {
+            execute {
+                val build = classDefBy(BUILDER).methods.single { it.name == "build" && it.parameterTypes.isEmpty() }
+                val calls = build.implementation!!.instructions
+                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                    .map { "${it.definingClass}->${it.name}" }
+                resourceXml("AndroidManifest.xml").use { manifest ->
+                    val providers = manifest.root.children("application").single().children("provider")
+                    val ours = providers.filter { it.attribute("android:name") == PROVIDER }
+                    facts = Facts(
+                        callsInBuild = calls,
+                        hasExtension = classDefByOrNull(HOOK_CLASS) != null &&
+                            classDefByOrNull("Lapp/variablenine/archive/net/ArchiveInterceptor;") != null &&
+                            classDefByOrNull("Lapp/variablenine/archive/ArchiveProvider;") != null,
+                        authorities = ours.mapNotNull { it.attribute("android:authorities") },
+                        providerExported = ours.firstOrNull()?.attribute("android:exported"),
+                        duetProviders = providers.count { it.attribute("android:name") == "app.variablenine.nudge.NudgeProvider" },
+                    )
+                }
+            }
+        }
+        run(apk, reader)
+        return facts
+    }
+
+    private fun tempDir() = createTempDirectory("archive-test").toFile()
+
+    /**
+     * The stand-in app: OkHttp, the two lists asked for by name, the keeper of the
+     * account's settings among things that look like it, and whatever a test adds.
+     */
+    private fun app(
+        dir: File,
+        vararg more: ClassDef,
+        okHttp: Set<ClassDef> = OkHttpStub.classes(),
+        settings: Set<ClassDef> = setOf(ReadingStub.settings()),
+    ): File = StubApk.build(dir, REDDIT, okHttp + ReadingStub.operations() + ReadingStub.lookalikes() + settings + more)
+
+    /** The code of every constructor of a class, and of its other methods by name, read out of an app. */
+    private class Code(val constructors: List<List<String>>, val methods: Map<String, List<String>>)
+
+    private fun codeOf(apk: File, type: String = KEEPER): Code {
+        lateinit var read: Code
+        val reader = patch(name = "Read code", description = "Test only", default = true) {
+            execute {
+                val classDef = classDefBy(type)
+                read = Code(
+                    classDef.methods.filter { it.name == "<init>" }.map(::code),
+                    classDef.methods.filter { it.name != "<init>" }.associate { it.name to code(it) },
+                )
+            }
+        }
+        run(apk, reader)
+        return read
+    }
+
+    @Test
+    fun `the bundle offers the patch for Reddit, switched off until someone chooses it`() {
+        assertEquals(3, patches.size)
+        val patch = archive
+        // It sends the names of the profiles a person opens to a third party. That is theirs to decide.
+        assertFalse(patch.default)
+        assertTrue(patch.description!!.contains("arctic-shift.photon-reddit.com"))
+        val compatibility = patch.compatibility!!.single()
+        assertEquals(REDDIT, compatibility.packageName)
+        // Morphe Manager matches this exact name against the changelog.
+        assertEquals("Reddit", compatibility.name)
+        assertTrue(compatibility.targets.all { it.version == null })
+    }
+
+    @Test
+    fun `the client builder calls the hook first, and the app gains the extension and the provider`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        run(app(dir), archive, out = out)
+        val facts = inspect(out)
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), facts.callsInBuild)
+        assertTrue(facts.hasExtension, "extension classes merged into the app")
+        assertEquals(listOf("$REDDIT.profilearchive"), facts.authorities)
+        assertEquals("false", facts.providerExported)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `patching an already patched app adds nothing twice`() {
+        val dir = tempDir()
+        val once = dir.resolve("once.apk")
+        run(app(dir), archive, out = once)
+        val twice = dir.resolve("twice.apk")
+        run(once, archive, out = twice)
+        val facts = inspect(twice)
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), facts.callsInBuild)
+        assertEquals(listOf("$REDDIT.profilearchive"), facts.authorities)
+        assertEquals(codeOf(once).constructors, codeOf(twice).constructors)
+        assertEquals(1, codeOf(twice).constructors.single().count { it.contains(REPORT) })
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `it goes together with Duet reminders`() {
+        val dir = tempDir()
+        val out = dir.resolve("both.apk")
+        val duet = patches.single { p -> p.name == "Duet reminders" && p.compatibility!!.any { it.packageName == REDDIT } }
+        run(app(dir), archive, duet, out = out)
+        val facts = inspect(out)
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), facts.callsInBuild)
+        assertEquals(listOf("$REDDIT.profilearchive"), facts.authorities)
+        assertEquals(1, facts.duetProviders)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app without OkHttp is refused with a reason`() {
+        val dir = tempDir()
+        val message = failure(StubApk.build(dir, REDDIT), archive)
+        assertTrue(message.contains("OkHttp"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app whose OkHttp lacks a method the extension calls is refused, and the method is named`() {
+        val dir = tempDir()
+        val without = OkHttpStub.classes { owner, name, flags ->
+            if (owner == "Lokhttp3/ResponseBody;" && name == "string") null else flags
+        }
+        val message = failure(app(dir, okHttp = without), archive)
+        assertTrue(message.contains("okhttp3.ResponseBody.string"), message)
+        assertTrue(message.contains("was not applied"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a method that exists but has to be called differently is refused too`() {
+        val dir = tempDir()
+        // The method the extension makes answers with, no longer static.
+        val changed = OkHttpStub.classes { owner, name, flags ->
+            if (owner == "Lokhttp3/ResponseBody;" && name == "create") flags and AccessFlags.STATIC.value.inv() else flags
+        }
+        val message = failure(app(dir, okHttp = changed), archive)
+        assertTrue(message.contains("okhttp3.ResponseBody.create"), message)
+        assertTrue(message.contains("not static"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `what the extension looks up by name while running is checked as well`() {
+        val dir = tempDir()
+        val without = OkHttpStub.classes { owner, name, flags ->
+            if (owner == "Lokhttp3/RequestBody;" && name == "writeTo") null else flags
+        }
+        val message = failure(app(dir, okHttp = without), archive)
+        assertTrue(message.contains("okhttp3.RequestBody.writeTo"), message)
+        dir.deleteRecursively()
+    }
+
+    /** What the patch finds out about the code with which an app reads rows. */
+    private fun rowCheck(apk: File): RowCheck {
+        lateinit var check: RowCheck
+        val reader = patch(name = "Read rows", description = "Test only", default = true) {
+            execute { check = checkRows() }
+        }
+        run(apk, reader)
+        return check
+    }
+
+    @Test
+    fun `an app that reads a row the way the patch writes it is patched`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        run(app(dir, ReadingStub.metadataCell()), archive, out = out)
+        // The list of what is written comes out of the extension, which is part of the app by now.
+        val check = rowCheck(out)
+        assertEquals(emptyList(), check.problems)
+        assertEquals(12, check.readings.size)
+        val metadata = check.readings.single { it.kind.name == "MetadataCell" }
+        assertEquals(1, metadata.readers)
+        assertTrue(metadata.kind.written.containsAll(listOf("__typename", "createdAt", "statusIndicators", "trend")))
+        // Nothing else of the kind is in the stand-in app, and that says nothing against it.
+        assertTrue(check.readings.filter { it.kind.name != "MetadataCell" }.all { it.readers == 0 && it.lacking.isEmpty() })
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app that insists on a field the patch does not write is refused, and the field is named`() {
+        val dir = tempDir()
+        val message = failure(app(dir, ReadingStub.metadataCell(alsoInsistsOn = listOf("somethingNew"))), archive)
+        assertTrue(message.contains("somethingNew in a MetadataCell"), message)
+        assertTrue(message.contains("was not applied"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `code that reads something else by the same field names does not stand in the way`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        val other = ReadingStub.metadataCell("Lstub/other;", alsoInsistsOn = listOf("somethingElse"))
+        run(app(dir, ReadingStub.metadataCell(), other), archive, out = out)
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), inspect(out).callsInBuild)
+        assertEquals(2, rowCheck(out).readings.single { it.kind.name == "MetadataCell" }.readers)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a check of an argument is not taken for a field that is insisted on`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        // Kotlin's code checks every argument that must not be null, by its name.
+        val checksItsArguments = ReadingStub.reader(
+            "Lstub/checks;",
+            names = listOf("isOverflowButtonHidden", "statusIndicators"),
+            insistsOn = listOf("reader"),
+            report = "Lkotlin/jvm/internal/Intrinsics;" to "Ljava/lang/Object;",
+        )
+        run(app(dir, checksItsArguments), archive, out = out)
+        assertEquals(0, rowCheck(out).readings.single { it.kind.name == "MetadataCell" }.readers)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app that asks for its lists under other names is refused`() {
+        val dir = tempDir()
+        val renamed = StubApk.build(dir, REDDIT, OkHttpStub.classes() + ReadingStub.operations("SubmittedPostsFeedSdui"))
+        val message = failure(renamed, archive)
+        assertTrue(message.contains("no longer asks for a list named SubmittedComments"), message)
+        assertFalse(message.contains("SubmittedPostsFeedSdui"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the keeper of the account's settings reports to the extension when it is made`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        val before = codeOf(app(dir))
+        run(app(dir), archive, out = out)
+        val after = codeOf(out)
+        // The object is in v0 here, where the call wants it. The name goes over the first parameter,
+        // which nothing reads any more where a method returns.
+        assertEquals(
+            listOf(
+                listOf(
+                    "0: INVOKE_DIRECT v0 Ljava/lang/Object;-><init>",
+                    "3: CONST_STRING v1 \"j\"",
+                    "5: INVOKE_STATIC v0 v1 $REPORT",
+                    "8: RETURN_VOID",
+                ),
+            ),
+            after.constructors,
+        )
+        // The method that is asked is not touched. Other patches change it, and it stays theirs.
+        assertEquals(before.methods, after.methods)
+        // Neither is anything that only looks like the keeper.
+        assertEquals(codeOf(app(dir), "Lstub/lookalikes;").methods, codeOf(out, "Lstub/lookalikes;").methods)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the name the extension is told is the one the method has in the app at hand`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        val renamed = ReadingStub.settings(type = "Lstub/renamed;", getter = "zz")
+        run(app(dir, settings = setOf(renamed)), archive, out = out)
+        assertTrue(codeOf(out, "Lstub/renamed;").constructors.single().contains("3: CONST_STRING v1 \"zz\""))
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `every way out of a constructor reports, and a jump to a way out arrives at the report`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        val keeper = ReadingStub.settings(constructors = arrayOf(ReadingStub.Made.twoWaysOut()))
+        run(app(dir, settings = setOf(keeper)), archive, out = out)
+        assertEquals(
+            listOf(
+                "0: INVOKE_DIRECT v2 Ljava/lang/Object;-><init>",
+                // It went to the second return, at 6. That is where the second report begins now.
+                "3: IF_EQZ v3 to 13",
+                "5: MOVE_OBJECT_FROM16 v0 v2",
+                "7: CONST_STRING v1 \"j\"",
+                "9: INVOKE_STATIC v0 v1 $REPORT",
+                "12: RETURN_VOID",
+                "13: MOVE_OBJECT_FROM16 v0 v2",
+                "15: CONST_STRING v1 \"j\"",
+                "17: INVOKE_STATIC v0 v1 $REPORT",
+                "20: RETURN_VOID",
+            ),
+            codeOf(out).constructors.single(),
+        )
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the object is taken out of its register before the name goes into it`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        val keeper = ReadingStub.settings(constructors = arrayOf(ReadingStub.Made.oneToSpare()))
+        run(app(dir, settings = setOf(keeper)), archive, out = out)
+        assertEquals(
+            listOf(
+                "0: INVOKE_DIRECT v1 Ljava/lang/Object;-><init>",
+                "3: MOVE_OBJECT_FROM16 v0 v1",
+                "5: CONST_STRING v1 \"j\"",
+                "7: INVOKE_STATIC v0 v1 $REPORT",
+                "10: RETURN_VOID",
+            ),
+            codeOf(out).constructors.single(),
+        )
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `whichever constructor makes the keeper, it reports`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        val keeper = ReadingStub.settings(
+            constructors = arrayOf(ReadingStub.Made.plain(), ReadingStub.Made.plain("I", "I"), ReadingStub.Made.oneToSpare()),
+        )
+        run(app(dir, settings = setOf(keeper)), archive, out = out)
+        val constructors = codeOf(out).constructors
+        assertEquals(3, constructors.size)
+        constructors.forEach { code ->
+            assertEquals(1, code.count { it.contains(REPORT) }, code.toString())
+            assertTrue(code[code.size - 2].contains(REPORT) && code.last().endsWith("RETURN_VOID"), code.toString())
+        }
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app in which the setting for mature content is not found is refused`() {
+        val dir = tempDir()
+        // The things that look like the keeper are in it. None of them is taken for it.
+        val message = failure(app(dir, settings = emptySet()), archive)
+        assertTrue(message.contains("does not keep its setting for mature content"), message)
+        assertTrue(message.contains("was not applied"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app with two places that say whether mature content is shown is refused, and both are named`() {
+        val dir = tempDir()
+        val two = setOf(ReadingStub.settings(), ReadingStub.settings(type = "Lstub/other;", getter = "k"))
+        val message = failure(app(dir, settings = two), archive)
+        assertTrue(message.contains("more than one place"), message)
+        assertTrue(message.contains("stub.keeper.j") && message.contains("stub.other.k"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app whose keeper has a constructor that cannot be changed safely is refused, and the reason is named`() {
+        val reasons = mapOf(
+            ReadingStub.Made.catching() to "catches errors",
+            ReadingStub.Made.reusingItsRegister() to "reuses the register",
+            ReadingStub.Made.reusingItsRegisterForAWideNumber() to "reuses the register",
+            ReadingStub.Made.single() to "single register",
+        )
+        for ((made, reason) in reasons) {
+            val dir = tempDir()
+            // A constructor that could be changed stands beside it. One that cannot is enough.
+            val keeper = ReadingStub.settings(constructors = arrayOf(ReadingStub.Made.plain("I"), made))
+            val message = failure(app(dir, settings = setOf(keeper)), archive)
+            assertTrue(message.contains(reason), "$reason: $message")
+            assertTrue(message.contains("stub.keeper") && message.contains("was not applied"), message)
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `an app that is refused comes out as it went in`() {
+        // Each of the three things that are looked at before anything is changed, wrong in turn.
+        val refused: Map<String, (File) -> File> = mapOf(
+            "catches errors" to { dir ->
+                val keeper = ReadingStub.settings(
+                    constructors = arrayOf(ReadingStub.Made.plain("I"), ReadingStub.Made.catching()),
+                )
+                app(dir, settings = setOf(keeper))
+            },
+            "somethingNew in a MetadataCell" to { dir ->
+                app(dir, ReadingStub.metadataCell(alsoInsistsOn = listOf("somethingNew")))
+            },
+            "okhttp3.ResponseBody.string" to { dir ->
+                app(
+                    dir,
+                    okHttp = OkHttpStub.classes { owner, name, flags ->
+                        if (owner == "Lokhttp3/ResponseBody;" && name == "string") null else flags
+                    },
+                )
+            },
+        )
+        for ((reason, build) in refused) {
+            val dir = tempDir()
+            val apk = build(dir)
+            val out = dir.resolve("refused.apk")
+            val failures = runRegardless(apk, out, archive)
+            assertEquals(1, failures.size, failures.toString())
+            assertTrue(failures.single().contains(reason), failures.single())
+
+            // Not a line of the app's code is different, and nothing calls the extension.
+            val builder = codeOf(out, BUILDER)
+            assertEquals(codeOf(apk, BUILDER).constructors, builder.constructors, reason)
+            assertEquals(codeOf(apk, BUILDER).methods, builder.methods, reason)
+            assertEquals(codeOf(apk).constructors, codeOf(out).constructors, reason)
+            assertEquals(codeOf(apk).methods, codeOf(out).methods, reason)
+            val facts = inspect(out)
+            assertFalse(facts.callsInBuild.any { it.startsWith(HOOK_CLASS) }, reason)
+            assertEquals(emptyList(), facts.authorities, reason)
+            dir.deleteRecursively()
+        }
+    }
+
+    /**
+     * Stands in for a patch of somebody else's that changes the method the extension
+     * asks, the way Morphe's own "Permanently disable NSFW content" does: a way out with
+     * the answer no, in front of everything the method did before.
+     */
+    private fun block(name: String, sawTheReport: (Boolean) -> Unit) =
+        patch(name = name, description = "Test only", default = true) {
+            execute {
+                val keeper = mutableClassDefBy(KEEPER)
+                sawTheReport(keeper.methods.filter { it.name == "<init>" }.any { made -> code(made).any { it.contains(REPORT) } })
+                val asked = keeper.methods.single { it.name == "j" }
+                val whatItDidBefore = asked.implementation!!.newLabelForIndex(0)
+                listOf(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
+                        ImmutableMethodReference("Lstub/block;", "isEnabled", emptyList(), "Z"),
+                    ),
+                    BuilderInstruction11x(Opcode.MOVE_RESULT, 0),
+                    BuilderInstruction21t(Opcode.IF_EQZ, 0, whatItDidBefore),
+                    BuilderInstruction11n(Opcode.CONST_4, 0, 0),
+                    BuilderInstruction11x(Opcode.RETURN, 0),
+                ).forEachIndexed { i, instruction -> asked.addInstruction(i, instruction) }
+            }
+        }
+
+    @Test
+    fun `it goes together with a patch that changes the method that is asked, whichever of the two runs first`() {
+        // Patches run in the order of their names. Morphe's own comes before this one.
+        val names = mapOf("Permanently disable NSFW content" to false, "Zz, the same after this patch" to true)
+        for ((name, afterThisPatch) in names) {
+            val dir = tempDir()
+            val out = dir.resolve("both.apk")
+            val before = codeOf(app(dir))
+            var sawTheReport: Boolean? = null
+            run(app(dir), archive, block(name) { sawTheReport = it }, out = out)
+            assertEquals(afterThisPatch, sawTheReport, name)
+
+            val after = codeOf(out)
+            // The keeper reports, once, and is told the same name.
+            assertEquals(
+                listOf(
+                    listOf(
+                        "0: INVOKE_DIRECT v0 Ljava/lang/Object;-><init>",
+                        "3: CONST_STRING v1 \"j\"",
+                        "5: INVOKE_STATIC v0 v1 $REPORT",
+                        "8: RETURN_VOID",
+                    ),
+                ),
+                after.constructors,
+                name,
+            )
+            // The other patch's way out stands in front of what the method did before, and all of that is still there.
+            val asked = after.methods.getValue("j")
+            assertEquals(
+                listOf(
+                    "0: INVOKE_STATIC Lstub/block;->isEnabled",
+                    "3: MOVE_RESULT v0",
+                    "4: IF_EQZ v0 to 8",
+                    "6: CONST_4 v0",
+                    "7: RETURN v0",
+                ),
+                asked.take(5),
+                name,
+            )
+            assertEquals(
+                before.methods.getValue("j").map { it.substringAfter(": ") },
+                asked.drop(5).map { it.substringAfter(": ") },
+                name,
+            )
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a keeper that nothing makes is refused`() {
+        val dir = tempDir()
+        val message = failure(app(dir, settings = setOf(ReadingStub.settings(constructors = emptyArray()))), archive)
+        assertTrue(message.contains("nothing in the app makes it"), message)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the stand-in OkHttp is the real one as far as names go`() {
+        val classes = OkHttpStub.classes().associateBy { it.type }
+        assertNotNull(classes[BUILDER])
+        assertTrue(classes.size > 50, "only ${classes.size} classes")
+        val chain = classes["Lokhttp3/Interceptor\$Chain;"]!!
+        assertTrue(AccessFlags.INTERFACE.isSet(chain.accessFlags))
+        assertTrue(chain.methods.any { it.name == "proceed" && it.implementation == null })
+    }
+}

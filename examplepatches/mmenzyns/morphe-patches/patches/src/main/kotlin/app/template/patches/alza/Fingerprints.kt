@@ -36,6 +36,22 @@ object ProductDetailParamsWithMetaFingerprint : Fingerprint(
     )
 )
 
+/**
+ * Product detail data model, built from the API response once the detail has loaded.
+ * Carries the real product id and name regardless of how the screen was opened
+ * (deep links use ProductDetailParams$WithMeta whose href has no product id).
+ */
+object ProductDetailDataInitFingerprint : Fingerprint(
+    definingClass = "Lcz/alza/base/lib/product/detail/model/general/data/ProductDetail;",
+    name = "<init>",
+    parameters = listOf(
+        "Lcz/alza/base/utils/action/model/data/Descriptor;",
+        "I",
+        "Ljava/lang/String;",
+        "Lcz/alza/base/lib/product/detail/model/general/data/Gallery;"
+    )
+)
+
 object AndroidViewFingerprint : Fingerprint(
     returnType = "V",
     isStatic = true,

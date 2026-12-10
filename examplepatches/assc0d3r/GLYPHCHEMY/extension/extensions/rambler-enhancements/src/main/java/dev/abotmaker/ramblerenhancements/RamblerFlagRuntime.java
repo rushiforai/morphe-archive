@@ -373,9 +373,7 @@ public final class RamblerFlagRuntime {
             case ENABLE_JETSON_IN_TOOLBAR_FLAG:
             case ENABLE_RAMBLER_AL_TOOLBAR_FLAG:
             case ENABLE_RAMBLER_TOOLBAR_AT_CURSOR_FLAG:
-                return (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                        || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
-                        || RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                return (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                         || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
                         || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)
                         ? enableBoolean(rawValue)
@@ -383,9 +381,7 @@ public final class RamblerFlagRuntime {
 
             case AD_ACTIVATION_TYPE_FLAG:
                 if (rawValue instanceof Long
-                        && (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                                || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
-                                || RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                        && (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                                 || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
                                 || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)) {
                     return Long.valueOf(2L);

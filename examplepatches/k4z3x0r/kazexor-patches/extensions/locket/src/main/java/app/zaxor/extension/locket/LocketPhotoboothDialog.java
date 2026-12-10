@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPhotoboothDialog.java
 // Java / Android API 26+ / Interactive Photobooth Collage (2x2, 1x2, 4-Strip, Polaroid Duo) Studio
 
@@ -65,6 +73,8 @@ final class LocketPhotoboothDialog extends Dialog {
 
     static final String LAYOUT_GRID_2X2 = "grid_2x2";
     static final String LAYOUT_SPLIT_1X2 = "split_1x2";
+    static final String LAYOUT_SPLIT_2X1 = "split_2x1";
+    static final String LAYOUT_STRIP_3 = "strip_3";
     static final String LAYOUT_STRIP_4 = "strip_4";
     static final String LAYOUT_POLAROID_DUO = "polaroid_duo";
 
@@ -72,9 +82,23 @@ final class LocketPhotoboothDialog extends Dialog {
     static final String THEME_BLACK = "black";
     static final String THEME_CREAM = "cream";
     static final String THEME_PINK = "pink";
+    static final String THEME_LAVENDER = "lavender";
+    static final String THEME_CHARCOAL = "charcoal";
+    static final String THEME_MINT = "mint";
+    static final String THEME_SKY = "sky";
+    static final String THEME_GOLD = "gold";
+    static final String THEME_CHERRY = "cherry";
+    static final String THEME_HOLO = "holo";
+    static final String THEME_PEACH = "peach";
 
-    private static final int EXPORT_SIZE_PX = 1440;
+    private static final int EXPORT_SIZE_PX = 2160;
     private static final int PREVIEW_SIZE_PX = 640;
+    private static final java.util.concurrent.ExecutorService PREVIEW_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "LocketPhotoboothPreview");
+                t.setDaemon(true);
+                return t;
+            });
 
     private final Activity hostActivity;
     private final LocketTheme theme;
@@ -106,12 +130,11 @@ final class LocketPhotoboothDialog extends Dialog {
         this.theme = theme;
         this.ui = new LocketSheetComponents(theme);
         String savedLayout = LocketPatchesSettings.getOptionString(LocketPatchOption.BURST_PHOTOBOOTH_LAYOUT);
-        if (LAYOUT_GRID_2X2.equals(savedLayout) || LAYOUT_SPLIT_1X2.equals(savedLayout)
-                || LAYOUT_STRIP_4.equals(savedLayout) || LAYOUT_POLAROID_DUO.equals(savedLayout)) {
+        if (isSupportedLayout(savedLayout)) {
             this.selectedLayout = savedLayout;
         }
         String savedTheme = LocketPatchesSettings.getOptionString(LocketPatchOption.BURST_PHOTOBOOTH_THEME);
-        if (THEME_WHITE.equals(savedTheme) || THEME_BLACK.equals(savedTheme) || THEME_CREAM.equals(savedTheme) || THEME_PINK.equals(savedTheme)) {
+        if (isSupportedTheme(savedTheme)) {
             this.selectedTheme = savedTheme;
         }
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -249,10 +272,12 @@ final class LocketPhotoboothDialog extends Dialog {
                 new String[]{
                         LocketI18n.tr("Lưới 2×2", "2×2 Grid"),
                         LocketI18n.tr("Đôi 1×2", "1×2 Split"),
+                        LocketI18n.tr("Trên-Dưới 2×1", "2×1 Top-Bottom"),
+                        LocketI18n.tr("3 ảnh Triptych", "3-Shot Triptych"),
                         LocketI18n.tr("Dải 4 ảnh", "4-Strip"),
                         LocketI18n.tr("Polaroid Đôi", "Polaroid Duo"),
                 },
-                new String[]{LAYOUT_GRID_2X2, LAYOUT_SPLIT_1X2, LAYOUT_STRIP_4, LAYOUT_POLAROID_DUO},
+                new String[]{LAYOUT_GRID_2X2, LAYOUT_SPLIT_1X2, LAYOUT_SPLIT_2X1, LAYOUT_STRIP_3, LAYOUT_STRIP_4, LAYOUT_POLAROID_DUO},
                 true
         );
         ui.addSection(content, LocketI18n.tr("BỐ CỤC GHÉP ẢNH", "COLLAGE LAYOUT"), layoutCard);
@@ -266,8 +291,16 @@ final class LocketPhotoboothDialog extends Dialog {
                         LocketI18n.tr("Đen Darkroom", "Darkroom Black"),
                         LocketI18n.tr("Kem Film", "Cream Film"),
                         LocketI18n.tr("Hồng Pastel", "Pastel Pink"),
+                        LocketI18n.tr("Tím Lavender", "Soft Lavender"),
+                        LocketI18n.tr("Than Film", "Film Charcoal"),
+                        LocketI18n.tr("Bạc Hà Pastel", "Pastel Mint"),
+                        LocketI18n.tr("Xanh Trời", "Pastel Sky"),
+                        LocketI18n.tr("Locket Gold", "Locket Gold"),
+                        LocketI18n.tr("Cherry Kem", "Cherry Cream"),
+                        LocketI18n.tr("Holo Prism", "Holo Prism"),
+                        LocketI18n.tr("Đào Sorbet", "Peach Sorbet"),
                 },
-                new String[]{THEME_WHITE, THEME_BLACK, THEME_CREAM, THEME_PINK},
+                new String[]{THEME_WHITE, THEME_BLACK, THEME_CREAM, THEME_PINK, THEME_LAVENDER, THEME_CHARCOAL, THEME_MINT, THEME_SKY, THEME_GOLD, THEME_CHERRY, THEME_HOLO, THEME_PEACH},
                 false
         );
         ui.addSection(content, LocketI18n.tr("MÀU KHUNG PHOTOBOOTH", "FRAME PALETTE"), themeCard);
@@ -295,8 +328,13 @@ final class LocketPhotoboothDialog extends Dialog {
         fclp.topMargin = theme.dp(10);
         content.addView(filterCard, fclp);
 
-        // Live 4-Shot Burst Camera Arming Card
+        // Live Burst Camera Arming Card (auto-arms when opening Photobooth if no other multi-shot mode is armed)
         if (LocketBurstPhotoboothEngine.isFeatureActive()) {
+            if (!LocketBurstPhotoboothEngine.isArmed()
+                    && !LocketDualCamEngine.isArmed()
+                    && !LocketHalfFrameEngine.isArmed()) {
+                LocketBurstPhotoboothEngine.setArmed(true);
+            }
             LinearLayout burstCard = ui.buildCard();
             burstCard.setPadding(theme.dp(14), theme.dp(12), theme.dp(14), theme.dp(12));
 
@@ -319,8 +357,8 @@ final class LocketPhotoboothDialog extends Dialog {
                 burstStatus.setText(armed
                         ? LocketBurstPhotoboothEngine.formatProgressLabel(buf, target, LocketI18n.isVietnamese())
                         : LocketI18n.tr(
-                                "Chụp " + target + " tấm liên tiếp trực tiếp trên camera — tự ghép Photobooth 1440px vào màn hình đăng!",
-                                "Capture " + target + " sequential camera snaps — auto-composes a 1440px Photobooth on the review screen!"
+                                "Chụp " + target + " tấm liên tiếp trực tiếp trên camera — tự ghép Photobooth 2160px (4K XL) vào màn hình đăng!",
+                                "Capture " + target + " sequential camera snaps — auto-composes a 2160px (4K XL) Photobooth on the review screen!"
                         ));
                 burstToggleBtn.setText(armed
                         ? LocketI18n.tr("⏹ Tắt chế độ chụp liên tiếp Live Burst (" + buf + "/" + target + ")", "⏹ Disarm Live Burst Camera (" + buf + "/" + target + ")")
@@ -354,7 +392,7 @@ final class LocketPhotoboothDialog extends Dialog {
 
         // Export CTA
         exportButton = buildButton(
-                LocketI18n.tr("Lưu ảnh ghép 1440px vào DCIM/Locket", "Save 1440px Collage to DCIM/Locket"),
+                LocketI18n.tr("Lưu ảnh ghép 2160px (4K XL) vào DCIM/Locket", "Save 2160px (4K XL) Collage to DCIM/Locket"),
                 0xFF121212,
                 LocketTheme.COLOR_GOLD
         );
@@ -390,8 +428,7 @@ final class LocketPhotoboothDialog extends Dialog {
                 chip.setOnClickListener(v -> {
                     if (isLayout) {
                         selectedLayout = val;
-                        if (LAYOUT_GRID_2X2.equals(val) || LAYOUT_SPLIT_1X2.equals(val)
-                                || LAYOUT_STRIP_4.equals(val) || LAYOUT_POLAROID_DUO.equals(val)) {
+                        if (isSupportedLayout(val)) {
                             LocketPatchesSettings.setOptionString(hostActivity, LocketPatchOption.BURST_PHOTOBOOTH_LAYOUT, val);
                         }
                         refreshStatusLabel();
@@ -510,8 +547,34 @@ final class LocketPhotoboothDialog extends Dialog {
         ));
     }
 
+    private static boolean isSupportedLayout(String layout) {
+        return LAYOUT_GRID_2X2.equals(layout)
+                || LAYOUT_SPLIT_1X2.equals(layout)
+                || LAYOUT_SPLIT_2X1.equals(layout)
+                || LAYOUT_STRIP_3.equals(layout)
+                || LAYOUT_STRIP_4.equals(layout)
+                || LAYOUT_POLAROID_DUO.equals(layout);
+    }
+
+    private static boolean isSupportedTheme(String themeId) {
+        return THEME_WHITE.equals(themeId)
+                || THEME_BLACK.equals(themeId)
+                || THEME_CREAM.equals(themeId)
+                || THEME_PINK.equals(themeId)
+                || THEME_LAVENDER.equals(themeId)
+                || THEME_CHARCOAL.equals(themeId)
+                || THEME_MINT.equals(themeId)
+                || THEME_SKY.equals(themeId)
+                || THEME_GOLD.equals(themeId)
+                || THEME_CHERRY.equals(themeId)
+                || THEME_HOLO.equals(themeId)
+                || THEME_PEACH.equals(themeId);
+    }
+
     private static String layoutDisplayName(String layout) {
         if (LAYOUT_SPLIT_1X2.equals(layout)) return LocketI18n.tr("Đôi 1×2", "1×2 Split");
+        if (LAYOUT_SPLIT_2X1.equals(layout)) return LocketI18n.tr("Trên-Dưới 2×1", "2×1 Top-Bottom");
+        if (LAYOUT_STRIP_3.equals(layout)) return LocketI18n.tr("3 ảnh Triptych", "3-Shot Triptych");
         if (LAYOUT_STRIP_4.equals(layout)) return LocketI18n.tr("Dải 4 ảnh", "4-Strip");
         if (LAYOUT_POLAROID_DUO.equals(layout)) return LocketI18n.tr("Polaroid Đôi", "Polaroid Duo");
         return LocketI18n.tr("Lưới 2×2", "2×2 Grid");
@@ -563,13 +626,22 @@ final class LocketPhotoboothDialog extends Dialog {
         final String layout = selectedLayout;
         final String frameTheme = selectedTheme;
         final boolean gradePhotos = applyActiveFilter;
-        new Thread(() -> {
+        PREVIEW_EXECUTOR.execute(() -> {
+            if (gen != previewGeneration.get() || dismissed) {
+                return;
+            }
             List<Bitmap> loaded = decodeSources(filesCopy, urisCopy, PREVIEW_SIZE_PX / 2);
             List<Bitmap> graded = new ArrayList<>(loaded.size());
             try {
+                if (gen != previewGeneration.get() || dismissed) {
+                    return;
+                }
                 for (Bitmap src : loaded) {
                     Bitmap proc = gradePhotos ? LocketPhotoProcessor.applyExternalEffectsIfEnabled(src) : src;
                     graded.add(proc != null ? proc : src);
+                }
+                if (gen != previewGeneration.get() || dismissed) {
+                    return;
                 }
                 final Bitmap rendered = renderCollageBitmap(graded, PREVIEW_SIZE_PX, layout, frameTheme);
                 mainHandler.post(() -> {
@@ -597,7 +669,7 @@ final class LocketPhotoboothDialog extends Dialog {
                 }
                 recycleAll(loaded);
             }
-        }, "LocketPhotoboothPreview").start();
+        });
     }
 
     private void exportCollageAsync() {
@@ -724,6 +796,38 @@ final class LocketPhotoboothDialog extends Dialog {
             bgColor = 0xFFFCE8EE;
             inkColor = 0xCC5C2D3C;
             cellPlaceholder = 0xFFF0D0DA;
+        } else if (THEME_LAVENDER.equals(themeId)) {
+            bgColor = 0xFFF0EBF8;
+            inkColor = 0xCC433262;
+            cellPlaceholder = 0xFFDFD5F0;
+        } else if (THEME_CHARCOAL.equals(themeId)) {
+            bgColor = 0xFF22252B;
+            inkColor = 0xCCEBECEE;
+            cellPlaceholder = 0xFF32363F;
+        } else if (THEME_MINT.equals(themeId)) {
+            bgColor = 0xFFE6F7F2;
+            inkColor = 0xCC1D5B4C;
+            cellPlaceholder = 0xFFCBECE2;
+        } else if (THEME_SKY.equals(themeId)) {
+            bgColor = 0xFFE8F3FC;
+            inkColor = 0xCC1D4B73;
+            cellPlaceholder = 0xFFD0E4F7;
+        } else if (THEME_GOLD.equals(themeId)) {
+            bgColor = 0xFF1B170D;
+            inkColor = 0xFFFFC13B;
+            cellPlaceholder = 0xFF2B2415;
+        } else if (THEME_CHERRY.equals(themeId)) {
+            bgColor = 0xFFFFEAD6;
+            inkColor = 0xCC960C27;
+            cellPlaceholder = 0xFFFFD9C8;
+        } else if (THEME_HOLO.equals(themeId)) {
+            bgColor = 0xFFF4EBFF;
+            inkColor = 0xCC4A2B7A;
+            cellPlaceholder = 0xFFE3D5FF;
+        } else if (THEME_PEACH.equals(themeId)) {
+            bgColor = 0xFFFFE6C2;
+            inkColor = 0xCCA84312;
+            cellPlaceholder = 0xFFFFD2A0;
         } else {
             bgColor = 0xFFFAF9F6;
             inkColor = 0xCC222226;
@@ -744,19 +848,40 @@ final class LocketPhotoboothDialog extends Dialog {
         Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(Math.max(1.5f, size * 0.002f));
-        borderPaint.setColor(THEME_BLACK.equals(themeId) ? 0x26FFFFFF : 0x1E000000);
+        borderPaint.setColor(THEME_GOLD.equals(themeId) ? 0x66FFB000
+                : ((THEME_BLACK.equals(themeId) || THEME_CHARCOAL.equals(themeId)) ? 0x26FFFFFF : 0x1E000000));
 
+        float cellRadius = size * 0.016f;
         for (int i = 0; i < slots.size(); i++) {
             RectF dst = slots.get(i);
-            canvas.drawRect(dst, phPaint);
+            canvas.drawRoundRect(dst, cellRadius, cellRadius, phPaint);
             if (photos != null && !photos.isEmpty()) {
                 Bitmap src = photos.get(i % photos.size());
                 if (src != null && !src.isRecycled()) {
                     Rect srcRect = computeCenterCropRect(src.getWidth(), src.getHeight(), dst.width() / Math.max(1f, dst.height()));
+                    android.graphics.Path clip = new android.graphics.Path();
+                    clip.addRoundRect(dst, cellRadius, cellRadius, android.graphics.Path.Direction.CW);
+                    canvas.save();
+                    canvas.clipPath(clip);
                     canvas.drawBitmap(src, srcRect, dst, cellPaint);
+                    canvas.restore();
                 }
             }
-            canvas.drawRect(dst, borderPaint);
+            canvas.drawRoundRect(dst, cellRadius, cellRadius, borderPaint);
+        }
+
+        if (LAYOUT_STRIP_4.equals(layout)) {
+            Paint sprocket = new Paint(Paint.ANTI_ALIAS_FLAG);
+            sprocket.setColor((THEME_BLACK.equals(themeId) || THEME_CHARCOAL.equals(themeId) || THEME_GOLD.equals(themeId))
+                    ? 0x38FFFFFF : 0x28000000);
+            float holeW = size * 0.014f;
+            float holeH = size * 0.022f;
+            float leftX = pad * 0.36f;
+            float rightX = size - pad * 0.36f - holeW;
+            for (float y = pad; y < size - footerH; y += holeH * 2.2f) {
+                canvas.drawRoundRect(new RectF(leftX, y, leftX + holeW, y + holeH), holeW * 0.25f, holeW * 0.25f, sprocket);
+                canvas.drawRoundRect(new RectF(rightX, y, rightX + holeW, y + holeH), holeW * 0.25f, holeW * 0.25f, sprocket);
+            }
         }
 
         // Authentic archival photobooth footer strip
@@ -781,6 +906,18 @@ final class LocketPhotoboothDialog extends Dialog {
             float cellW = (w - gap) * 0.5f;
             slots.add(new RectF(pad, pad, pad + cellW, pad + h));
             slots.add(new RectF(pad + cellW + gap, pad, pad + w, pad + h));
+        } else if (LAYOUT_SPLIT_2X1.equals(layout)) {
+            float cellH = (h - gap) * 0.5f;
+            slots.add(new RectF(pad, pad, pad + w, pad + cellH));
+            slots.add(new RectF(pad, pad + cellH + gap, pad + w, pad + h));
+        } else if (LAYOUT_STRIP_3.equals(layout)) {
+            // Editorial 3-shot triptych: 1 wide hero panel on top + 2 balanced panels below
+            float topH = (h - gap) * 0.52f;
+            float botH = h - gap - topH;
+            float cellW = (w - gap) * 0.5f;
+            slots.add(new RectF(pad, pad, pad + w, pad + topH));
+            slots.add(new RectF(pad, pad + topH + gap, pad + cellW, pad + h));
+            slots.add(new RectF(pad + cellW + gap, pad + topH + gap, pad + w, pad + h));
         } else if (LAYOUT_STRIP_4.equals(layout)) {
             // Classic twin vertical 4-photo strip aesthetic centered inside square canvas
             float stripW = w * 0.44f;

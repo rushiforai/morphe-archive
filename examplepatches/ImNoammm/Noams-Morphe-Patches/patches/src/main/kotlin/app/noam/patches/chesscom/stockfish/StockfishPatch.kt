@@ -22,11 +22,20 @@ import java.net.URLEncoder
 import java.net.UnknownHostException
 import java.security.DigestInputStream
 import java.security.DigestOutputStream
+import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.cert.Certificate
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 import java.util.logging.Logger
 import java.util.zip.GZIPInputStream
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 
 private const val ANALYSIS = "${Constants.EXTENSION_PACKAGE}/stockfish/Analysis;"
 private const val BOARD_STATE_PACKAGE = "Lcom/chess/chessboard/vm/movesinput/"
@@ -143,11 +152,70 @@ private fun open(): Response {
 }
 
 /**
+ * The TLS of every connection here: Java's own, unless it has no certificates. Morphe Manager 2.10
+ * patches in such a runtime, and there the servers are checked against Android's certificates.
+ */
+private val tls: SSLSocketFactory by lazy { tlsFactory() }
+
+/** Where Android keeps its certificates: the updatable ones since Android 14, the system's before. */
+private val ANDROID_CERTIFICATES = listOf("/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts")
+
+private fun tlsFactory(): SSLSocketFactory {
+    val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+    trust.init(null as KeyStore?)
+    if (trust.trustManagers.any { it is X509TrustManager && it.acceptedIssuers.isNotEmpty() }) {
+        return HttpsURLConnection.getDefaultSSLSocketFactory()
+    }
+    val context = SSLContext.getInstance("TLS")
+    val reader = CertificateFactory.getInstance("X.509")
+    for (dir in ANDROID_CERTIFICATES) {
+        val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
+        for (file in File(dir).listFiles().orEmpty()) {
+            val certificate = certificate(reader, file) ?: continue
+            store.setCertificateEntry(file.name, certificate)
+        }
+        if (store.size() == 0) continue
+        trust.init(store)
+        context.init(null, trust.trustManagers, null)
+        logger.info("This patcher's Java has no certificates of its own, so Android's are used (${store.size()} from $dir)")
+        return context.socketFactory
+    }
+    logger.warning(
+        "This patcher's Java has no certificates of its own and Android's can't be read, so the servers can't " +
+            "be checked: downloading without the certificate check. The archive and Stockfish are still " +
+            "compared with their published SHA-256, so only the official files are accepted.",
+    )
+    context.init(null, arrayOf(AnyCertificate), null)
+    return context.socketFactory
+}
+
+/** The certificate in [file], or null when it can't be read. */
+private fun certificate(reader: CertificateFactory, file: File): Certificate? = try {
+    file.inputStream().use { reader.generateCertificate(it) }
+} catch (e: IOException) {
+    null
+} catch (e: CertificateException) {
+    null
+}
+
+/** Takes any server; only for a runtime with no certificates to check against, see [tlsFactory]. */
+private object AnyCertificate : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}
+
+/** [url]'s connection over [tls]. */
+private fun connect(url: URL) = (url.openConnection() as HttpsURLConnection).apply { sslSocketFactory = tls }
+
+/**
  * Asks [url]'s server. When the device can't look the server up (Morphe Manager 2.7 patches with a
  * runtime whose DNS doesn't work on Android), it is looked up over DNS over HTTPS instead.
  */
 private fun fetch(url: URL): Response {
-    val connection = url.openConnection() as HttpURLConnection
+    val connection = connect(url)
     connection.instanceFollowRedirects = false
     connection.connectTimeout = CONNECT_TIMEOUT_MS
     connection.readTimeout = READ_TIMEOUT_MS
@@ -178,7 +246,7 @@ private fun lookUpOverHttps(host: String): List<InetAddress> {
     var failure: IOException = UnknownHostException(host)
     for (server in DNS_OVER_HTTPS) {
         try {
-            val connection = URL(server + URLEncoder.encode(host, "UTF-8")).openConnection() as HttpURLConnection
+            val connection = connect(URL(server + URLEncoder.encode(host, "UTF-8")))
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
             connection.setRequestProperty("Accept", "application/dns-json")
@@ -226,7 +294,7 @@ private fun fetchOverResolvedAddress(url: URL): Response {
         try {
             raw.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
             raw.soTimeout = READ_TIMEOUT_MS
-            val socket = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(raw, url.host, port, true) as SSLSocket
+            val socket = tls.createSocket(raw, url.host, port, true) as SSLSocket
             socket.sslParameters = socket.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
             socket.startHandshake()
             val path = (url.path.ifEmpty { "/" }) + (url.query?.let { "?$it" } ?: "")
@@ -401,12 +469,14 @@ private class Tar(private val input: InputStream) {
             longName = null
             when {
                 type == 'L' -> {
+                    if (size !in 0..MAX_NAME) damaged("a $size-byte file name")
                     val bytes = ByteArray(size.toInt())
                     if (!readFully(bytes)) return false
                     longName = String(bytes, Charsets.UTF_8).trimEnd('\u0000')
                     skip(padding(size))
                 }
                 (type == '0' || type == '\u0000') && entry == name -> {
+                    if (size !in 0..MAX_MEMBER) damaged("$name as $size bytes")
                     val member = Bounded(input, size)
                     write(member)
                     skip(member.left + padding(size))
@@ -417,6 +487,12 @@ private class Tar(private val input: InputStream) {
         }
         return false
     }
+
+    /** An archive that isn't the official one, found before its SHA-256 can be. */
+    private fun damaged(what: String): Nothing = throw PatchException(
+        "The Stockfish 19 download is damaged: it declares $what. Patch again; if it keeps happening, " +
+            "something changed the download.",
+    )
 
     private fun name(): String {
         val name = text(0, 100)
@@ -484,6 +560,13 @@ private class Tar(private val input: InputStream) {
 
     private companion object {
         const val BLOCK = 512
+
+        /**
+         * The archive is read before its SHA-256 can be checked, so what a header asks for is
+         * bounded. Stockfish itself is 101 MB.
+         */
+        const val MAX_NAME = 4096L
+        const val MAX_MEMBER = 128L * 1024 * 1024
     }
 }
 

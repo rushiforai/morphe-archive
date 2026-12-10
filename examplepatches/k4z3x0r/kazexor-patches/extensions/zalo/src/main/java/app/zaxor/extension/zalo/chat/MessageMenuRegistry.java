@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.chat;
 
 import android.content.Context;
@@ -71,6 +79,11 @@ public final class MessageMenuRegistry {
 
     /** Baked to {@code true} by {@code MediaInfoPatch}. */
     public static boolean isMediaInfoPatchApplied() {
+        return false;
+    }
+
+    /** Baked to {@code true} by {@code ImageOcrPatch}. */
+    public static boolean isImageOcrPatchApplied() {
         return false;
     }
 
@@ -296,6 +309,7 @@ public final class MessageMenuRegistry {
                 if (isBookmarksPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.MessageBookmarks");
                 if (isSaveStickerPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.StickerSaver");
                 if (isMediaInfoPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.MediaInfoInspector");
+                if (isImageOcrPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.ImageOcrTool");
             } finally {
                 defaultsRegistered = true;
             }

@@ -13,11 +13,35 @@ on:
       - 'extensions/**'
       - 'patches/**'
       - 'shared-ui/**'
+      - 'docs/l10n/**'
+      - 'docs/compatibility/**'
+      - 'docs/LOCALIZATION_GUIDE.md'
+      - 'docs/PORTFOLIO_COMPATIBILITY.md'
+      - 'docs/RELEASE_CHECKLIST.md'
       - 'scripts/**'
       - 'gradle/**'
+      - 'package.json'
+      - 'package-lock.json'
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/open_pull_request.yml'
+      - '.github/workflows/codeql.yml'
+      - '.github/workflows/upstream-version-watch.yml'
+      - '.github/workflows/android-device-matrix.yml'
+      - '.github/workflows/canary-rollback.yml'
+      - '.releaserc'
+      - 'README.md'
+      - 'NOTICE'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'AGENTS.md'
+      - 'docs/PATCHES.md'
+      - 'docs/PROVENANCE.md'
+      - 'docs/UPSTREAM.md'
+      - 'docs/ANDROID_DEVICE_TESTING.md'
+      - 'docs/CANARY_AND_ROLLBACK.md'
+      - 'docs/CRASH_FEEDBACK_PRIVACY.md'
       - '.github/dependabot.yml'
   workflow_dispatch:
 
@@ -30,6 +54,60 @@ permissions:
   packages: read
 
 jobs:
+  fast-gates:
+    name: Fast Static & Python Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.12'
+          cache: npm
+      - name: Run static, localization, compatibility and privacy gates
+        run: |
+          python3 scripts/portfolio_quality_gate.py --root . --strict-warnings
+          python3 scripts/localization_quality_gate.py --root . --strict
+          python3 scripts/translation_review_gate.py --root .
+          python3 scripts/portfolio_compatibility_report.py --root .
+          python3 scripts/patch_health_report.py --root . --out build/patch-health-report.json
+          python3 scripts/test_patch_health_report.py
+          python3 scripts/support_center_gate.py --root . --strict
+          python3 scripts/feature_gap_gate.py --root . --strict
+          python3 scripts/verify_return_hooks_audit.py --root . --strict
+          python3 scripts/provenance_attribution_gate.py --root . --strict
+          python3 scripts/test_provenance_attribution_gate.py
+          python3 scripts/test_device_coordinator.py
+          python3 scripts/test_crash_triage_engine.py
+          python3 scripts/test_diagnostic_processor.py
+          python3 scripts/test_apk_device_smoke.py
+          python3 scripts/test_workflow_dispatch_security.py
+      - name: Check compatibility watcher syntax
+        run: node --check scripts/upstream_version_watch.mjs
+      - name: Audit release tooling and publish machine-readable status
+        run: |
+          npm ci
+          python3 scripts/npm_security_gate.py --out build/npm-audit-report.json
+      - name: Upload npm audit report
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-audit-${{ github.run_id }}
+          path: build/npm-audit-report.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload patch health report
+        uses: actions/upload-artifact@v7
+        with:
+          name: patch-health-${{ github.run_id }}
+          path: build/patch-health-report.json
+          if-no-files-found: error
+          retention-days: 30
   verify:
     name: Build, Test & Verify API 26
     runs-on: ubuntu-latest
@@ -45,13 +123,13 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
 
       - name: Cache Robolectric Android SDK jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
-          key: ${{ runner.os }}-robolectric-${{ hashFiles('extensions/maps/build.gradle.kts') }}
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('extensions/zalo/build.gradle.kts', 'extensions/locket/build.gradle.kts', 'shared-ui/build.gradle.kts') }}
           restore-keys: |
             ${{ runner.os }}-robolectric-
 
@@ -66,17 +144,9 @@ jobs:
             ./gradlew $GRADLE_ARGS
           fi
 
-      - name: Run All 9 Portfolio, Security, Bytecode & Localization Quality Gates
+      - name: Run Artifact-Dependent Performance Gate
         run: |
-          python3 scripts/portfolio_quality_gate.py --root . --strict-warnings
-          python3 scripts/localization_quality_gate.py --root . --strict
-          python3 scripts/support_center_gate.py --root . --strict
-          python3 scripts/feature_gap_gate.py --root . --strict
-          python3 scripts/verify_return_hooks_audit.py --root . --strict
-          node scripts/test_discord_bootstrap.mjs
-          python3 scripts/test_device_coordinator.py
-          python3 scripts/test_crash_triage_engine.py
-          python3 scripts/test_diagnostic_processor.py
+          python3 scripts/aurora_performance_gate.py --root .
 
       - name: Verify patch metadata & write summary
         run: |

@@ -2,47 +2,67 @@
 package app.w3s.patches.w3schools.misc.debug
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
 import app.w3s.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
+import app.w3s.patches.w3schools.shared.AkiraRuntime
+import app.w3s.patches.w3schools.shared.AkiraToggleSpec
+import app.w3s.patches.w3schools.shared.ChunkRule
+import app.w3s.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
 import app.w3s.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-
-private const val CHUNKS_PREFIX = "assets/public/_next/static/chunks/"
-private const val IDENT = """[A-Za-z_${'$'}][\w${'$'}]*"""
+import app.w3s.patches.w3schools.shared.Constants.IDENT
+import app.w3s.patches.w3schools.shared.JsChunkWorkspace
+import app.w3s.patches.w3schools.shared.jsChunkWorkspacePatch
+import app.w3s.patches.w3schools.shared.stubReturnBoolean
 
 private val DEBUG_TOOLS_ENV_REGEX = Regex(
-    """function ($IDENT)\(($IDENT)\)\{return(?:(?:"develop"===\2|\2==="develop")\|\|(?:"staging"===\2|\2==="staging")|(?:"staging"===\2|\2==="staging")\|\|(?:"develop"===\2|\2==="develop"))\}""",
+    """function ($IDENT)\(($IDENT)\)\{return((?:"develop"===\2|\2==="develop")\|\|(?:"staging"===\2|\2==="staging")|(?:"staging"===\2|\2==="staging")\|\|(?:"develop"===\2|\2==="develop"))\}""",
 )
+
+internal val ENABLE_DEV_TOOLS_TOGGLE = AkiraToggleSpec(
+    key = AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
+    title = "Developer tools",
+    description = "Show Billing Debug and Developer Console in Settings",
+    category = CATEGORY_SYSTEM,
+    defaultEnabled = true,
+)
+
+internal fun enableDeveloperToolsRules(): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(
+        ENABLE_DEV_TOOLS_TOGGLE.key,
+        ENABLE_DEV_TOOLS_TOGGLE.defaultEnabled,
+    )
+    return listOf(
+        ChunkRule(
+            id = "EnableDeveloperTools.debugToolsEnv",
+            prefilter = { it.contains("isDebugToolsEnv") },
+            regex = DEBUG_TOOLS_ENV_REGEX,
+            transform = { match ->
+                val fnName = match.groupValues[1]
+                val argName = match.groupValues[2]
+                val origCond = match.groupValues[3]
+                "function $fnName($argName){return $enabledCheck||$origCond}"
+            },
+        ),
+    )
+}
 
 @Suppress("unused")
 val enableDeveloperToolsPatch = patch(
     name = "Enable developer tools",
-    description = "Unlocks the hidden Billing Debug and Developer Console screens in Settings without switching away from production APIs.",
+    description = "Unlocks the hidden Billing Debug and Developer Console screens in Settings and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> Akira patches.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
+    category(CATEGORY_SYSTEM)
 
-    dependsOn(pairipLicenseBypassPatch)
+    dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val chunkEntries = listApkEntries(CHUNKS_PREFIX).filter { it.endsWith(".js") }
-        var patchedCount = 0
-
-        for (entry in chunkEntries) {
-            val file = resourceFile(entry)
-            val content = file.readText()
-            if (!content.contains("isDebugToolsEnv")) continue
-
-            val match = DEBUG_TOOLS_ENV_REGEX.find(content) ?: continue
-
-            val fnName = match.groupValues[1]
-            file.writeText(content.replaceRange(match.range, "function $fnName(){return!0}"))
-            patchedCount++
+        if (!CapConfigWebContentsDebuggingFingerprint.stubReturnBoolean(true)) {
+            throw PatchException("Could not find CapConfig.isWebContentsDebuggingEnabled()Z.")
         }
 
-        if (patchedCount == 0) {
-            throw PatchException("Could not find isDebugToolsEnv in $CHUNKS_PREFIX.")
-        }
+        JsChunkWorkspace.registerToggle(ENABLE_DEV_TOOLS_TOGGLE)
+        JsChunkWorkspace.registerRules("Enable developer tools", enableDeveloperToolsRules())
     }
 }

@@ -35,7 +35,7 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testFeatureCountAndUniqueIds() {
-        assertEquals(59, PhotosPatchFeature.values().length);
+        assertEquals(58, PhotosPatchFeature.values().length);
         Set<String> ids = new HashSet<>();
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             assertTrue("Duplicate id: " + f.id, ids.add(f.id));
@@ -362,26 +362,6 @@ public class PhotosExtensionLogicTest {
 
         assertTrue(PhotosHooks.isExynosEncoderName("OMX.Exynos.avc.encoder"));
         assertFalse(PhotosHooks.isExynosEncoderName("OMX.qcom.video.encoder.avc"));
-    }
-
-    @Test
-    public void testSpoofFeaturesProfilesAndSystemFeatures() {
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.SPOOF_FEATURES, true);
-        PhotosSettings.setSpoofProfile("auto");
-        assertEquals("Pixel XL", PhotosHooks.spoofBuildField("MODEL", "Galaxy S24"));
-        assertEquals("marlin", PhotosHooks.spoofBuildField("DEVICE", "e3q"));
-        assertEquals(Boolean.TRUE, PhotosHooks.checkSpoofedSystemFeature("com.google.android.apps.photos.NEXUS_PRELOAD"));
-        assertEquals(Boolean.TRUE, PhotosHooks.checkSpoofedSystemFeature("com.google.android.apps.photos.PIXEL_2016_PRELOAD"));
-
-        PhotosSettings.setSpoofProfile("pixel_5");
-        assertEquals("Pixel 5", PhotosHooks.spoofBuildField("MODEL", "Galaxy S24"));
-        assertEquals("redfin", PhotosHooks.spoofBuildField("PRODUCT", "e3q"));
-        assertEquals(Boolean.TRUE, PhotosHooks.checkSpoofedSystemFeature("com.google.android.apps.photos.PIXEL_2020_MIDYEAR_EXPERIENCE"));
-        assertEquals(Boolean.FALSE, PhotosHooks.checkSpoofedSystemFeature("com.google.android.apps.photos.PIXEL_2024_EXPERIENCE"));
-
-        PhotosSettings.setSpoofProfile("pixel_9_pro_xl");
-        assertEquals("Pixel 9 Pro XL", PhotosHooks.spoofBuildField("MODEL", "Galaxy S24"));
-        assertEquals(Boolean.TRUE, PhotosHooks.checkSpoofedSystemFeature("com.google.android.apps.photos.PIXEL_2024_EXPERIENCE"));
     }
 
     @Test

@@ -77,6 +77,9 @@ public final class GboardTopRowSwipeStrings {
     final String javaScriptStorageLimitError;
     final String swipeGestureTitle;
     final String swipeGestureSummary;
+    final String swipeGroupTitle;
+    final String swipeGroupSummary;
+    final String swipeGroupAllOption;
     final String zhuyinLayoutTitle;
     final String zhuyinLayoutSummary;
     final String englishQwertyLayoutTitle;
@@ -174,6 +177,9 @@ public final class GboardTopRowSwipeStrings {
     final String javaScriptGuideExamplesApplyConfirmTitle;
     final String javaScriptGuideExamplesApplyConfirmMessageFormat;
     final String javaScriptGuideExamplesAppliedFormat;
+    final String javaScriptGuideExamplesAddNewTitle;
+    final String javaScriptGuideExamplesAddNewSummaryFormat;
+    final String javaScriptGuideExamplesAddedFormat;
     final String javaScriptGuideExamplesExpandButton;
     final String javaScriptGuideExamplesCollapseButton;
     final String javaScriptGuideExamplesCopiedFormat;
@@ -407,6 +413,12 @@ public final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_swipe_gesture_title);
         swipeGestureSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_swipe_gesture_summary);
+        swipeGroupTitle = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_swipe_group_title);
+        swipeGroupSummary = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_swipe_group_summary);
+        swipeGroupAllOption = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_swipe_group_all);
         zhuyinLayoutTitle = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_layout_zhuyin_title);
         zhuyinLayoutSummary = GboardSettingsText.get(context,
@@ -603,6 +615,12 @@ public final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_js_guide_examples_apply_confirm_message);
         javaScriptGuideExamplesAppliedFormat = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_js_guide_examples_applied_format);
+        javaScriptGuideExamplesAddNewTitle = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_guide_examples_add_new_title);
+        javaScriptGuideExamplesAddNewSummaryFormat = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_guide_examples_add_new_summary);
+        javaScriptGuideExamplesAddedFormat = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_guide_examples_added_format);
         javaScriptGuideExamplesExpandButton = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_js_guide_examples_expand_button);
         javaScriptGuideExamplesCollapseButton = GboardSettingsText.get(context,
@@ -832,7 +850,20 @@ public final class GboardTopRowSwipeStrings {
     }
 
     String actionRowTitle(int localIndex, String displayText, int globalIndex) {
-        return "#" + (localIndex + 1);
+        return actionRowTitle(localIndex, displayText, globalIndex, false);
+    }
+
+    String actionRowTitle(int localIndex, String displayText, int globalIndex,
+            boolean showTopRowBadge) {
+        String base = "#" + (localIndex + 1);
+        if (showTopRowBadge
+                && globalIndex >= 0
+                && globalIndex < GboardTopRowSwipeSettings.SLOT_COUNT
+                && actionTopRowBadgeFormat != null
+                && !actionTopRowBadgeFormat.isEmpty()) {
+            return base + " · " + String.format(actionTopRowBadgeFormat, globalIndex + 1);
+        }
+        return base;
     }
 
     String panelColumnsOption(int columns) {
@@ -869,6 +900,14 @@ public final class GboardTopRowSwipeStrings {
             }
         }
         return defaultGroupName;
+    }
+
+    String swipeGroupDisplayName(List<GboardTopRowSwipeSettings.ActionGroup> groups,
+            String swipeGroupId) {
+        if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(swipeGroupId)) {
+            return swipeGroupAllOption;
+        }
+        return groupDisplayNameById(groups, swipeGroupId);
     }
 
     String groupsOverviewSummary(List<GboardTopRowSwipeSettings.ActionGroup> groups) {

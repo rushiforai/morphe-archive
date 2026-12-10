@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.nav
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.SYNC_ACTIONS
 import org.w3c.dom.Element
@@ -50,6 +51,13 @@ internal val bottomNavigationItemsSettingsPatch = resourcePatch(
             "to the Bottom navigation category.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Navigation bar",
+            "What the bar along the bottom shows",
+            ours = listOf("sync_up_nav_"),
+            icon = "outline_menu_24",
+        )
+
         // What each row chooses between. The numbers are Sync's own for its actions, and the two
         // negatives are ours; nothing but the extension reads them, so they only have to agree
         // with it.

@@ -17,6 +17,6 @@ If useful, type only the short error message after manually removing private dat
 
 ## Privacy and scope
 
-- [ ] I searched existing issues and checked the supported **8.24.2 APKM** target and required compatibility setup.
+- [ ] I searched existing issues and checked the supported **8.26.0 APKM** target and required compatibility setup.
 - [ ] This report contains no account/credential/session/token values, account/consent screens, chapter text, app data, APKs, screen dumps or attachments containing account/reading data.
 - [ ] I did not uninstall, clear app data or disclose signing keys to reproduce this issue.

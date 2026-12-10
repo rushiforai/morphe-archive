@@ -10,7 +10,6 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -27,10 +26,10 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
+import io.github.ryuuseiakira.locket.patches.shared.resolveFcmOnMessageReceived
 
 private const val DAILY_REMINDER_MODULE_CLASS = "Lcom/locket/Locket/DailyReminder/DailyReminderModule;"
 private const val DAILY_REMINDER_WORKER_CLASS = "Lcom/locket/Locket/DailyReminder/DailyReminderWorker;"
-private const val NOTIFICATION_HANDLER_CLASS = "Lcom/locket/Locket/NotificationHandler;"
 private const val REACT_PROMISE_TYPE = "Lcom/facebook/react/bridge/Promise;"
 private const val MAP_TYPE = "Ljava/util/Map;"
 
@@ -214,44 +213,8 @@ val streakNudgeSilencerPatch = patch(
         )
 
         // 4. DEX: NotificationHandler.onMessageReceived — drop ONLY rollcall-prompt / daily-reminder FCM nudges.
-        val notificationHandler = mutableClassDefBy(NOTIFICATION_HANDLER_CLASS)
-        val onMessageReceived = notificationHandler.methods.firstOrNull { method ->
-            method.name == "onMessageReceived" &&
-                method.returnType == "V" &&
-                method.parameterTypes.size == 1 &&
-                method.implementation != null
-        } ?: throw PatchException("Could not locate onMessageReceived(RemoteMessage)V on $NOTIFICATION_HANDLER_CLASS.")
-        if (onMessageReceived.localRegisterCount() < 1) {
-            throw PatchException("$NOTIFICATION_HANDLER_CLASS->onMessageReceived needs >= 1 local register.")
-        }
-
-        val remoteMessageType = onMessageReceived.parameterTypes[0].toString()
-        val getDataRef = onMessageReceived.instructions.firstNotNullOfOrNull { insn ->
-            if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                if (ref != null &&
-                    ref.definingClass == remoteMessageType &&
-                    ref.parameterTypes.isEmpty() &&
-                    ref.returnType == MAP_TYPE
-                ) {
-                    ref
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
-        } ?: throw PatchException("Could not locate getData()Map on $remoteMessageType from $NOTIFICATION_HANDLER_CLASS.")
-
-        val remoteMessageClass = runCatching { mutableClassDefBy(remoteMessageType) }.getOrNull()
-        val innerPrefix = remoteMessageType.removeSuffix(";") + "$"
-        val notifGetters = remoteMessageClass?.methods?.filter { method ->
-            !AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType.startsWith(innerPrefix) &&
-                method.returnType.endsWith(";")
-        }.orEmpty()
-        val getNotifMethod = notifGetters.singleOrNull()
+        val (onMessageReceived, remoteMessageType, getDataRef, getNotifMethod) =
+            resolveFcmOnMessageReceived(minLocalRegisters = 1)
 
         if (getNotifMethod != null && onMessageReceived.localRegisterCount() >= 2) {
             onMessageReceived.addInstructions(

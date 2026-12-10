@@ -75,7 +75,7 @@ object MediaCompressor {
                 require(eq(kind, "image") || eq(kind, "audio")) { "Unknown media kind" }
                 val limit = command.getLong("limit")
                 val budget = command.getLong("budget")
-                require(limit > 0 && budget in 1..limit) { "Invalid size limits" }
+                require(limit > 0 && budget >= 1L && budget <= limit) { "Invalid size limits" }
                 val cancelled = AtomicBoolean(false)
                 check(jobs.putIfAbsent(id, cancelled) == null) { "Compression job already exists" }
                 try {
@@ -209,7 +209,7 @@ object MediaCompressor {
     private fun compressImage(context: Context, uri: Uri, limit: Long, budget: Long, id: String, cancelled: AtomicBoolean): JSONObject {
         check(!cancelled.get()) { "Compression cancelled" }
         val size = sourceSize(context, uri)
-        if (size in 0..limit) return unchanged(size)
+        if (size >= 0L && size <= limit) return unchanged(size)
         val bounds = BitmapFactory.Options()
         bounds.inJustDecodeBounds = true
         val boundsStream = open(context, uri)
@@ -471,7 +471,7 @@ object MediaCompressor {
     private fun compressAudio(context: Context, uri: Uri, limit: Long, budget: Long, id: String, cancelled: AtomicBoolean): JSONObject {
         check(!cancelled.get()) { "Compression cancelled" }
         val size = sourceSize(context, uri)
-        if (size in 0..limit) return unchanged(size)
+        if (size >= 0L && size <= limit) return unchanged(size)
         val directory = outputDirectory(context)
         val output = File(directory, "$id.m4a")
         val extractor = MediaExtractor()
@@ -504,7 +504,7 @@ object MediaCompressor {
             // Bits for the sound itself: the budget less the container's own overhead (about 3%).
             val available = (budget * 8.0 / seconds * 0.97).toInt()
             val sourceChannels = if (inputFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
-            require(sourceChannels in 1..2) { "More than two channels is not supported" }
+            require(sourceChannels >= 1 && sourceChannels <= 2) { "More than two channels is not supported" }
             // Stereo while it can have 80 kbps or more (below that two channels sound worse than one good one), else mono.
             val channels = if (sourceChannels == 2 && available >= 80000) 2 else 1
             val bitrate = Math.min(available, if (channels == 2) 256000 else 160000)
@@ -553,7 +553,7 @@ object MediaCompressor {
                     st.inFloat = pcm == AudioFormat.ENCODING_PCM_FLOAT
                     val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                     val count = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                    require(count in 1..2) { "More than two channels is not supported" }
+                    require(count >= 1 && count <= 2) { "More than two channels is not supported" }
                     st.factor = decimation(rate)
                     require(st.factor > 0) { "Unsupported sample rate" }
                     // The encoder is set up once, from the first real layout; a later change is not followed.

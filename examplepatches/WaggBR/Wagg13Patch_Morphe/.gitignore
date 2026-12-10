@@ -136,3 +136,5 @@ IA-TOOLS-LOCATION.md
 
 # Local dev helper scripts (not part of the repo)
 check_missing.ps1
+AGENTS.md
+/scratch

@@ -5,8 +5,11 @@ import { join } from "node:path";
 import { Analytics } from "./analytics.ts";
 import { AuditLog } from "./audit-log.ts";
 import {
+  CHANNEL_BLOCKED_REASON,
   RecentHuddleLeaves,
   USER_IN_ANOTHER_HUDDLE_REASON,
+  allowChannelAction,
+  channelBlockedNotice,
   findUserHuddleConflict,
   joinRefusedMessage,
   recordJoinRefused,
@@ -525,4 +528,18 @@ test("recordJoinRefused writes to the audit log, PostHog analytics, and logger",
   });
 
   rmSync(directory, { recursive: true });
+});
+
+test("a refusal in a blocked channel offers to allow it only to whoever may", () => {
+  expect(joinRefusedMessage("mention", CHANNEL_BLOCKED_REASON, "C1")).toBe(
+    "HuddleFM is turned off in <#C1>, so I can’t start a session there.",
+  );
+  expect(channelBlockedNotice("invite", "C1", false)).toEqual({
+    text: joinRefusedMessage("invite", CHANNEL_BLOCKED_REASON, "C1"),
+  });
+  const allowed = channelBlockedNotice("invite", "C1", true);
+  expect(JSON.stringify(allowed.blocks)).toContain(
+    `"action_id":"${allowChannelAction}"`,
+  );
+  expect(JSON.stringify(allowed.blocks)).toContain('"value":"C1"');
 });

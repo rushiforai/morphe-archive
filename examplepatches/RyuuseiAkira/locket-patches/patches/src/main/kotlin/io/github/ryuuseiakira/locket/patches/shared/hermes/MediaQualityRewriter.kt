@@ -124,9 +124,7 @@ internal object MediaQualityRewriter {
         snapAsm.loadConstInt(patchedReg, 100)
 
         snapAsm.bind(lblResume)
-        val backOff = snapAsm.pc
-        snapAsm.emitByte(OP_JMP_LONG)
-        snapAsm.emitI32Le(resumePc - backOff)
+        snapAsm.jmpAbsolute(resumePc)
 
         val snapResult = HbcRelocator.relocateSmallFunction(
             doc = doc,

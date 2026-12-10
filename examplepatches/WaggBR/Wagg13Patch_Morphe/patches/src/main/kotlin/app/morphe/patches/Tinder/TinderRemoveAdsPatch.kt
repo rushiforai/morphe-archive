@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 import app.morphe.patches.tinder.tinderTelegramLinkPatch
 
 // ============================================================================
@@ -94,6 +95,7 @@ val tinderRemoveAdsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
     dependsOn(tinderTelegramLinkPatch)
 
     execute {

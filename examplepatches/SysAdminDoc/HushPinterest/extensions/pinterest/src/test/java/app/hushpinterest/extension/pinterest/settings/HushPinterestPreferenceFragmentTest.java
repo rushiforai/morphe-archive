@@ -732,16 +732,31 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Hide tips and tooltips", String.valueOf(tips.getTitle()));
             assertFalse("Hide tips and tooltips starts off", tips.isChecked());
             assertEquals(indexOfKey(rows, Settings.HIDE_OFFLINE_BANNER.key) + 1, indexOfKey(rows, Settings.HIDE_TIPS.key));
+            SwitchPreference hint = (SwitchPreference) page.findPreference(Settings.HIDE_SAVE_BUTTON_HINT.key);
+            assertEquals("Hide Save button hint", String.valueOf(hint.getTitle()));
+            assertFalse("Hide Save button hint starts off", hint.isChecked());
+            assertEquals(indexOfKey(rows, Settings.HIDE_TIPS.key) + 1, indexOfKey(rows, Settings.HIDE_SAVE_BUTTON_HINT.key));
+        }
+        // A build whose experience list has no save-for-later hint keeps Hide tips and tooltips and no hint row.
+        Set<PatchFamily.Capability> noHint = EnumSet.allOf(PatchFamily.Capability.class);
+        noHint.remove(PatchFamily.Capability.SAVE_BUTTON_HINT);
+        PatchFamily.capabilitiesForTests = noHint;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.HIDE_SAVE_BUTTON_HINT.key));
+            assertNotNull(page.findPreference(Settings.HIDE_TIPS.key));
         }
         Set<PatchFamily.Capability> without = EnumSet.allOf(PatchFamily.Capability.class);
         without.remove(PatchFamily.Capability.NAV_BADGE);
         without.remove(PatchFamily.Capability.TIPS);
+        without.remove(PatchFamily.Capability.SAVE_BUTTON_HINT);
         PatchFamily.capabilitiesForTests = without;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.HIDE_NAV_BADGE.key));
             assertNull(page.findPreference("action_nav_badge_color"));
             assertNull(page.findPreference(Settings.HIDE_TIPS.key));
+            assertNull(page.findPreference(Settings.HIDE_SAVE_BUTTON_HINT.key));
             assertNotNull(page.findPreference(Settings.SEARCH_TAB_KEYBOARD.key));
             assertNotNull(page.findPreference(Settings.HIDE_OFFLINE_BANNER.key));
         }

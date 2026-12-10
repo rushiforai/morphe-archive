@@ -190,5 +190,17 @@
   "support_safe_recovery": "ໂໝດກູ້ຄືນທີ່ປອດໄພ",
   "support_safe_recovery_desc": "ຢຸດແພັດເສີມຊົ່ວຄາວ ແລະ ກູ້ຄືນຄ່າເລີ່ມຕົ້ນທີ່ປອດໄພໃນການເປີດຄັ້ງຕໍ່ໄປ",
   "support_troubleshooting": "ຄູ່ມືແກ້ໄຂບັນຫາ",
-  "support_troubleshooting_desc": "ລາຍການກວດສອບການເປີດແອັບ, ການຕິດຕັ້ງໂຄລນ, ທີມ ແລະ ການກວດສອບບໍ່ໃຊ້ root"
+  "support_troubleshooting_desc": "ລາຍການກວດສອບການເປີດແອັບ, ການຕິດຕັ້ງໂຄລນ, ທີມ ແລະ ການກວດສອບບໍ່ໃຊ້ root",
+  "banner_style_title": "Patch ການນໍາສະເຫນີປ້າຍໂຄສະນາ",
+  "banner_style_glass": "ແກ້ວແສງດາວ",
+  "banner_style_compact": "ຢາຄຸມກຳເນີດ",
+  "banner_style_minimal": "ເສັ້ນຫນ້ອຍ",
+  "banner_glow_title": "ປ້າຍໂຄສະນາ Patch Aurora Glow",
+  "banner_glow_desc": "ແສງແວດລ້ອມແບບເຄື່ອນໄຫວແບບອ່ອນໆຢູ່ເບື້ອງຫຼັງປ້າຍໂຄສະນາວິລະຊົນຂອງ Patch Settings",
+  "lang_quick_switch": "ພາສາຫຼັກ (1-ແຕະ)",
+  "lang_browse_all": "ຊອກຫາທຸກພາສາ",
+  "lang_browse_all_desc": "ພາສາທີ່ແຕກຕ່າງ %1$d • ພາສາທ້ອງຖິ່ນ %2$d • 100% ອອບລາຍ",
+  "lang_collapse_all": "ເຊື່ອງລາຍຊື່ພາສາເຕັມ",
+  "lang_recommended": "ແນະນຳ",
+  "lang_offline_badge": "100% ອອບໄລນ໌"
 }

@@ -26,7 +26,7 @@ object BisbiVersionFingerprint : Fingerprint(
 
 val testPremiumPatch = bytecodePatch(
     name = "Enable Premium",
-    description = "Unlocks premium features in Bisbi.",
+    description = "Unlocks all of Bisbi's paid Premium features for free.",
     default = true,
 ) {
     compatibleWith(

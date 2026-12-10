@@ -32,15 +32,15 @@ import java.util.WeakHashMap;
 /** Decodes English glide strokes on Gboard Japanese QWERTY ABC through Mozc. */
 public final class GboardJapaneseQwertyGlideRuntime {
     static final String TAG = "GboardJaGlide";
-    static final int ABC_KEYBOARD_DEF = 0x7f1706ec;
-    static final int KANA_KEYBOARD_DEF = 0x7f1706ed;
+    static final int ABC_KEYBOARD_DEF = 0x7f1706f1;
+    static final int KANA_KEYBOARD_DEF = 0x7f1706f2;
     static final String BODY_VIEW_TYPE = "BODY";
     static final String GESTURE_HANDLER_CLASS =
             "com.google.android.apps.inputmethod.libs.latin5.handler.LatinGestureMotionEventHandler";
     static final String GESTURE_PREFERENCE_KEY = "enable_gesture_input";
     private static final String GESTURE_HANDLER_SUFFIX = ".LatinGestureMotionEventHandler";
     private static final String SPATIAL_MODEL_SUFFIX = ".SpatialModelMotionEventHandler";
-    private static final String HANDLER_CONTEXT_CLASS = "pml";
+    private static final String HANDLER_CONTEXT_CLASS = "ppd";
     private static final String XML_KEYBOARD_SOURCE =
             "com.google.android.libraries.inputmethod.metadata.KeyboardSource$Xml";
     private static final String DELIGHT5_CLASS =
@@ -126,7 +126,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
             if (!(root instanceof View)) {
                 return;
             }
-            View strip = ((View) root).findViewById(0x7f0b14e8);
+            View strip = ((View) root).findViewById(0x7f0b14d0);
             if (!(strip instanceof ViewGroup)) {
                 return;
             }
@@ -183,10 +183,10 @@ public final class GboardJapaneseQwertyGlideRuntime {
             this.context = context;
             this.manager = manager;
             keyboard = field(manager, "e");
-            editor = field(keyboard, "H");
+            editor = field(keyboard, "G");
             view = field(manager, "j");
             layout = bridge.layout;
-            keyboardState = ((Number) field(keyboard, "F")).longValue();
+            keyboardState = ((Number) field(keyboard, "E")).longValue();
             epoch = inputEpoch;
             generation = bridge.generation;
             editVersion = bridge.editVersion;
@@ -403,15 +403,15 @@ public final class GboardJapaneseQwertyGlideRuntime {
     private static void renderPreview(Object keyboard, List<String> words) throws ReflectiveOperationException {
         alignPreview(keyboard, false);
         ClassLoader loader = keyboard.getClass().getClassLoader();
-        Class<?> candidateType = Class.forName("owu", false, loader);
-        Class<?> builderType = Class.forName("owr", false, loader);
+        Class<?> candidateType = Class.forName("ozm", false, loader);
+        Class<?> builderType = Class.forName("ozj", false, loader);
         List<Object> candidates = new ArrayList<Object>();
         for (String word : words) {
             Object builder = builderType.getConstructor().newInstance();
             builderType.getField("a").set(builder, word);
             candidates.add(invoke(builder, "a", new Class<?>[0]));
         }
-        // pkr.c renders candidates only. A null selected candidate avoids auto-selection.
+        // JapanesePrimeKeyboard.c renders candidates only. A null selected candidate avoids auto-selection.
         invoke(keyboard, "c", new Class<?>[] {List.class, candidateType, boolean.class},
                 candidates, null, false);
         alignPreview(keyboard, !words.isEmpty());
@@ -522,17 +522,17 @@ public final class GboardJapaneseQwertyGlideRuntime {
                     }
                     GboardJapaneseQwertyGlideSpacing.submitPrevious(request.manager, inputEpoch);
                     ClassLoader loader = request.context.getClass().getClassLoader();
-                    Class<?> actionType = Class.forName("qbc", false, loader);
+                    Class<?> actionType = Class.forName("qey", false, loader);
                     Object action = actionType.getConstructor(int.class,
-                            Class.forName("qbb", false, loader), Object.class, int.class)
+                            Class.forName("qex", false, loader), Object.class, int.class)
                             .newInstance(-10009, null, word, Integer.MAX_VALUE);
-                    Class<?> eventType = Class.forName("ohe", false, loader);
+                    Class<?> eventType = Class.forName("ojj", false, loader);
                     Object event = eventType.getMethod("d", actionType).invoke(null, action);
                     OWN_INPUT.set(Boolean.TRUE);
                     try {
                         GboardJapaneseQwertyGlideSpacing.beginDelivery(request.manager,
                                 request.keyboard, request.editor, inputEpoch);
-                        invoke(request.context, "n", new Class<?>[] {eventType}, event);
+                        invoke(request.context, "o", new Class<?>[] {eventType}, event);
                     } finally {
                         GboardJapaneseQwertyGlideSpacing.endDelivery();
                         OWN_INPUT.remove();
@@ -559,11 +559,11 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 && bridge != null && bridge.generation == request.generation && bridge.layout == request.layout
                 && request.editor != null && request.view != null
                 && Boolean.TRUE.equals(field(request.manager, "m"))
-                && Boolean.TRUE.equals(field(request.keyboard, "G"))
-                && field(request.keyboard, "H") == request.editor
+                && Boolean.TRUE.equals(field(request.keyboard, "F"))
+                && field(request.keyboard, "G") == request.editor
                 && field(request.manager, "j") == request.view
                 && layoutMatchesView(request.layout, request.view)
-                && ((Number) field(request.keyboard, "F")).longValue() == request.keyboardState;
+                && ((Number) field(request.keyboard, "E")).longValue() == request.keyboardState;
     }
 
     private static boolean currentFinal(DecodeRequest request) throws ReflectiveOperationException {
@@ -572,8 +572,8 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 && bridge != null && bridge.editVersion == request.editVersion && bridge.layout == request.layout
                 && request.editor != null && request.view != null
                 && Boolean.TRUE.equals(field(request.manager, "m"))
-                && Boolean.TRUE.equals(field(request.keyboard, "G"))
-                && field(request.keyboard, "H") == request.editor
+                && Boolean.TRUE.equals(field(request.keyboard, "F"))
+                && field(request.keyboard, "G") == request.editor
                 && field(request.manager, "j") == request.view
                 && layoutMatchesView(request.layout, request.view);
     }
@@ -774,7 +774,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
         }
     }
 
-    /** Observer, from pml.n(ohe): logs glide events a Japanese-host handler sends to the IME. */
+    /** Observer, from ppd.o(ojj): logs glide events a Japanese-host handler sends to the IME. */
     public static void observeHandlerEvent(Object manager, Object event) {
         if (!japaneseManagerSeen || manager == null || event == null) {
             return;
@@ -972,7 +972,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
             details.append(", decoderProbe=").append(probeFailure(failure));
         }
         try {
-            Object proxy = decoder != null ? field(decoder, "y") : null;
+            Object proxy = decoder != null ? field(decoder, "A") : null;
             details.append(", proxyPresent=").append(proxy != null);
             details.append(", proxyValid=").append(proxy != null ? field(proxy, "f") : "unavailable");
         } catch (Throwable failure) {

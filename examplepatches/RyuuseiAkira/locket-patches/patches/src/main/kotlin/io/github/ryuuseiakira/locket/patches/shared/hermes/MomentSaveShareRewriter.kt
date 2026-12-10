@@ -148,9 +148,7 @@ internal object MomentSaveShareRewriter {
         asm.loadConstOp(OP_LOAD_CONST_TRUE, canShareReg)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -242,9 +240,7 @@ internal object MomentSaveShareRewriter {
         asm.loadConstOp(OP_LOAD_CONST_FALSE, site.valReg)
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -427,9 +423,7 @@ internal object MomentSaveShareRewriter {
         asm.jmpFalse(a0, lbl1Resume)
         asm.mov(urlReg, a0)
         asm.bind(lbl1Resume)
-        val j1 = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume1Pc - j1)
+        asm.jmpAbsolute(resume1Pc)
 
         // Trampoline 2: if (active && moment.video_url) jpgReg = "mp4"
         val tramp2Off = asm.pc
@@ -442,9 +436,7 @@ internal object MomentSaveShareRewriter {
         asm.jmpFalse(b0, lbl2Resume)
         asm.loadConstString(jpgReg, mp4Id)
         asm.bind(lbl2Resume)
-        val j2 = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume2Pc - j2)
+        asm.jmpAbsolute(resume2Pc)
 
         // Trampoline 3: if (active && moment.video_url) goto Share.open (skip markImage)
         val tramp3Off = asm.pc
@@ -455,13 +447,9 @@ internal object MomentSaveShareRewriter {
         asm.bind(lbl3Check)
         asm.getById(c0, momentReg, videoUrlId)
         asm.jmpFalse(c0, lbl3Resume)
-        val j3Open = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(openTargetPc - j3Open)
+        asm.jmpAbsolute(openTargetPc)
         asm.bind(lbl3Resume)
-        val j3 = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume3Pc - j3)
+        asm.jmpAbsolute(resume3Pc)
 
         // Trampoline 4: if (active && moment.video_url) shareOptions["type"] = "video/mp4" before Share.open
         val tramp4Off = asm.pc
@@ -476,9 +464,7 @@ internal object MomentSaveShareRewriter {
         asm.loadConstString(d1, videoMp4Id)
         asm.putByVal(shareOpenOptionsReg, d0, d1)
         asm.bind(lbl4Resume)
-        val j4 = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume4Pc - j4)
+        asm.jmpAbsolute(resume4Pc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stub1Pc + 1, (tramp1Off - stub1Pc).toLong() and 0xffffffffL)

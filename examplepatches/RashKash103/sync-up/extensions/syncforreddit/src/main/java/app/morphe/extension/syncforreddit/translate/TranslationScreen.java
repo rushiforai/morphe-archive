@@ -12,6 +12,7 @@ import androidx.preference.Preference;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.settings.PrivateSettings;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 
@@ -174,6 +175,10 @@ public class TranslationScreen extends pa.d {
     }
 
     private void ask(Preference row, String key, String title, boolean overLines) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(row.k())) {
+            return;
+        }
         Context context = row.k();
         EditText typing = new EditText(context);
         typing.setText(TranslationSettings.text(context, key, ""));
@@ -196,13 +201,17 @@ public class TranslationScreen extends pa.d {
         around.setPadding(edge, edge / 2, edge, 0);
         around.addView(typing);
 
-        new AlertDialog.Builder(context)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(around)
                 .setPositiveButton("Save", (dialog, which) -> {
-                    TranslationSettings.store(context).edit()
-                            .putString(key, typing.getText().toString().trim())
-                            .apply();
+                    String typed = typing.getText().toString().trim();
+                    if (PrivateSettings.isPrivate(key)) {
+                        // Into a file of our own, never Sync's: Sync's is what a backup carries.
+                        PrivateSettings.put(context, key, typed);
+                    } else {
+                        TranslationSettings.store(context).edit().putString(key, typed).apply();
+                    }
                     sayWhetherItIsSet(row, key, overLines);
                     if (TranslationSettings.DEEPL_KEY.equals(key)) {
                         // A new key has an allowance of its own to report.
@@ -210,7 +219,7 @@ public class TranslationScreen extends pa.d {
                     }
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
+                );
     }
 
     /** Says whether there is something there, never what it is: a key is not for showing. */

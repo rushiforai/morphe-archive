@@ -12,10 +12,11 @@ import app.morphe.patcher.patch.bytecodePatch
 @Suppress("unused")
 val removeTrackersPatch = bytecodePatch(
     name = "Remove Telegraph trackers",
-    description = "Disables AppMetrica (usage analytics and crash reports).",
+    description = "Stops hidden services from collecting how you use the app and from sending crash/usage reports.",
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(disableAnalyticsManifestPatch)
 
     val appMetricaCallFingerprint = Fingerprint(
         filters = listOf(

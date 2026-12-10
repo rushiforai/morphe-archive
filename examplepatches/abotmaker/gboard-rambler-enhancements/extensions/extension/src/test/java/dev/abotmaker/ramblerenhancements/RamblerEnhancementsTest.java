@@ -38,6 +38,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, manifest = Config.NONE)
@@ -48,12 +49,15 @@ public final class RamblerEnhancementsTest {
         RamblerWaveformRuntime.clearForTesting();
         RamblerFlagRuntime.clearForTesting();
         RamblerPreferenceLauncher.clearForTesting();
+        RamblerPatchesHostBridge.clearForTesting();
         RamblerCustomInstructionRules.clearForTesting();
         RamblerTextPipeline.clearForTesting();
         RamblerDictationStats.clearForTesting();
         RamblerDictationSounds.clearForTesting();
         RamblerLearnedFixesTracker.clearForTesting();
         RamblerMuseStatsBridge.setBackendForTesting(null);
+        setAllFeatureFlagsForUiTest(false);
+        RamblerWaveformPreviewView.disableAutoTickForTesting = false;
         RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "b";
         RamblerDynamicConfig.AGENTIC_EDITOR_INFO_FIELD = "h";
         RamblerDynamicConfig.PCN_GET_EDITOR_INFO_METHOD = "k";
@@ -68,6 +72,7 @@ public final class RamblerEnhancementsTest {
         RamblerDynamicConfig.FEATURE_CURSOR_EDITING = false;
         RamblerDynamicConfig.FEATURE_APP_CONTEXT = false;
         RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
+        RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON = false;
         RamblerDynamicConfig.FLAG_NAME_FIELD = "a";
         RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD = "x";
         RamblerDynamicConfig.FLAG_NOTIFY_METHOD = "t";
@@ -82,6 +87,8 @@ public final class RamblerEnhancementsTest {
         RamblerDynamicConfig.SHADER_COLLAPSING_FIELD = "i";
         RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD = "j";
         RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD = "o";
+        RamblerDynamicConfig.PREF_KEY_FIELD = "r";
+        RamblerDynamicConfig.PREF_SET_VISIBLE_METHOD = "W";
     }
 
     @Test
@@ -190,6 +197,8 @@ public final class RamblerEnhancementsTest {
                 RamblerToolbarAccessPoint.class,
                 RamblerSpacebarTrigger.class,
                 RamblerLearnedFixesTracker.class,
+                RamblerPatchesHostBridge.class,
+                RamblerWidgetThemeHelper.class,
                 RamblerEnhancementsActivity.class
         };
         for (Class<?> cls : hookedClasses) {
@@ -197,10 +206,22 @@ public final class RamblerEnhancementsTest {
                     "Smali-hooked class must be public: " + cls.getName(),
                     java.lang.reflect.Modifier.isPublic(cls.getModifiers()));
         }
-        java.lang.reflect.Method suppressMethod =
-                RamblerDictationSounds.class.getMethod("shouldSuppressStockVoiceSound");
-        assertTrue(java.lang.reflect.Modifier.isPublic(suppressMethod.getModifiers()));
-        assertTrue(java.lang.reflect.Modifier.isStatic(suppressMethod.getModifiers()));
+        java.lang.reflect.Method[] staticEntrypoints = {
+                RamblerDictationSounds.class.getMethod("shouldSuppressStockVoiceSound"),
+                RamblerPatchesHostBridge.class.getMethod("install", Application.class),
+                RamblerPreferenceLauncher.class.getMethod(
+                        "syncVoiceSettingsVisibilityFromSelector", boolean.class, Object.class),
+                RamblerPreferenceLauncher.class.getMethod(
+                        "syncVoiceSettingsVisibilityFromFragment", Object.class),
+                RamblerFlagRuntime.class.getMethod("overrideRamblerAlToolbar", boolean.class),
+                RamblerFlagRuntime.class.getMethod("overrideRamblerToolbarAtCursor", boolean.class),
+                RamblerWidgetThemeHelper.class.getMethod(
+                        "ensureCollapsedWidgetTheme", android.view.View.class)
+        };
+        for (java.lang.reflect.Method method : staticEntrypoints) {
+            assertTrue(java.lang.reflect.Modifier.isPublic(method.getModifiers()));
+            assertTrue(java.lang.reflect.Modifier.isStatic(method.getModifiers()));
+        }
     }
 
     @Test
@@ -1108,6 +1129,107 @@ public final class RamblerEnhancementsTest {
     }
 
     @Test
+    public void scriptPreferenceChangesOnlyRecognizedStockPrompts() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerFlagRuntime.seedApplicationContext(context);
+        String dictation = "<language_requirements>Existing rules.{HINGLISH_OVERRIDE_RULE}"
+                + "</language_requirements>{CURRENT_TEXT}";
+        String cleanup = "<system_role>\nYou are an AI text cleanup engine for Google Gboard.\n"
+                + "1. SCRIPT GATE: Enforce active keyboard script (transliterate Indic scripts to "
+                + "ASCII Latin; preserve valid foreign scripts without translation; "
+                + "recover/delete hallucinations).\n"
+                + "Strictly adhere to alphabets and writing scripts associated with "
+                + "{ENABLED_LANGUAGES}.\n"
+                + "   * Mandatory Indic Romanization (Anti-Gravity Gate): Romanize Indic speech.\n"
+                + "     - If input text already contains all latin characters, "
+                + "then NEVER revert Romanized Indic words back into native scripts!\n"
+                + "   * Case 1 (Indic to ASCII): Use Romanized Hindi.\n"
+                + "   * Case 2 (Romaji to Native): Keep Japanese.\n"
+                + "2. DISFLUENCIES AND FILLERS (PRIORITY 2)\n"
+                + "Remove disfluencies. {PERSONAL_DICTIONARY_BULLETS}";
+        assertEquals(dictation, RamblerScriptOutput.applyPreference(dictation));
+        assertEquals(cleanup, RamblerScriptOutput.applyPreference(cleanup));
+
+        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, true));
+        String preferredDictation = RamblerScriptOutput.applyPreference(dictation);
+        assertTrue(preferredDictation.contains("Keep spoken English and French in Latin"));
+        assertTrue(preferredDictation.contains("प्रणाम भाई"));
+        assertTrue(preferredDictation.endsWith("</language_requirements>{CURRENT_TEXT}"));
+        assertFalse(preferredDictation.contains("{HINGLISH_OVERRIDE_RULE}"));
+        String preferredCleanup = RamblerScriptOutput.applyPreference(cleanup);
+        assertTrue(preferredCleanup.contains("आप कैसे हैं? I'll call tomorrow."));
+        assertTrue(preferredCleanup.contains("Case 2 (Romaji to Native): Keep Japanese."));
+        assertTrue(preferredCleanup.endsWith("Remove disfluencies. {PERSONAL_DICTIONARY_BULLETS}"));
+        assertFalse(preferredCleanup.contains("Mandatory Indic Romanization"));
+        assertFalse(preferredCleanup.contains("transliterate Indic scripts to ASCII Latin"));
+        assertFalse(preferredCleanup.contains("NEVER revert Romanized Indic words"));
+        assertFalse(preferredCleanup.contains("Indic to ASCII"));
+        String unknownCleanup = cleanup.replace("Case 1 (Indic to ASCII)", "New example");
+        assertEquals(unknownCleanup, RamblerScriptOutput.applyPreference(unknownCleanup));
+
+        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, false));
+        assertEquals(dictation, RamblerScriptOutput.applyPreference(dictation));
+        assertEquals(cleanup, RamblerScriptOutput.applyPreference(cleanup));
+    }
+
+    @Test
+    public void hindiKeyboardLocalesUseTheVoiceRecognitionTag() {
+        Locale hindiIndia = Locale.forLanguageTag("hi-IN");
+        assertEquals(hindiIndia, RamblerScriptOutput.nativeHindiSpeechLocale(
+                Locale.forLanguageTag("hi-Deva-IN")));
+        assertEquals(hindiIndia, RamblerScriptOutput.nativeHindiSpeechLocale(
+                Locale.forLanguageTag("hi-Latn-IN")));
+        assertEquals(hindiIndia, RamblerScriptOutput.nativeHindiSpeechLocale(hindiIndia));
+        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(Locale.ENGLISH));
+        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(Locale.FRENCH));
+        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(Locale.forLanguageTag("mr-Deva-IN")));
+        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(null));
+    }
+
+    @Test
+    public void scriptPreferenceReachesSessionBundleAndRespectsDisabledApps() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS = true;
+        RamblerDynamicConfig.FEATURE_SCRIPT_OUTPUT = true;
+        RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "ctx";
+        RamblerDynamicConfig.AGENTIC_EDITOR_INFO_FIELD = "editor";
+        android.view.inputmethod.EditorInfo editor = new android.view.inputmethod.EditorInfo();
+        editor.packageName = "com.example.chat";
+        FakeAgenticExtension extension = new FakeAgenticExtension(context, editor);
+        String key = RamblerCustomInstructionRules.BUNDLE_USER_PREFERENCES_KEY;
+        String appContext = "<app_context>Chat</app_context>";
+        String custom = RamblerCustomInstructionRules.wrapCustomInstruction("Use casual wording.");
+        android.os.Bundle bundle = new android.os.Bundle();
+        bundle.putStringArrayList(key, new java.util.ArrayList<>(Arrays.asList(appContext, custom)));
+
+        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, false));
+        RamblerCustomInstructionRules.captureSessionContext(extension);
+        RamblerCustomInstructionRules.applyPerAppCustomInstruction(bundle);
+        assertEquals(Arrays.asList(appContext, custom), bundle.getStringArrayList(key));
+
+        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, true));
+        RamblerCustomInstructionRules.captureSessionContext(extension);
+        RamblerCustomInstructionRules.applyPerAppCustomInstruction(bundle);
+        List<String> preferences = bundle.getStringArrayList(key);
+        assertEquals(2, preferences.size());
+        assertEquals(appContext, preferences.get(0));
+        assertEquals(RamblerCustomInstructionRules.wrapCustomInstruction(
+                "Use casual wording.\n" + RamblerScriptOutput.NATIVE_INDIC_GUIDANCE), preferences.get(1));
+
+        android.os.Bundle emptyBundle = new android.os.Bundle();
+        RamblerCustomInstructionRules.captureSessionContext(extension);
+        RamblerCustomInstructionRules.applyPerAppCustomInstruction(emptyBundle);
+        assertEquals(Collections.singletonList(RamblerCustomInstructionRules.wrapCustomInstruction(
+                RamblerScriptOutput.NATIVE_INDIC_GUIDANCE)), emptyBundle.getStringArrayList(key));
+
+        assertTrue(RamblerCustomInstructionRules.writeDisabledApps(
+                context, Collections.singletonList(editor.packageName)));
+        RamblerCustomInstructionRules.captureSessionContext(extension);
+        RamblerCustomInstructionRules.applyPerAppCustomInstruction(bundle);
+        assertEquals(Collections.singletonList(appContext), bundle.getStringArrayList(key));
+    }
+
+    @Test
     public void backupManagerRoundTripsAllSettingsCleanly() {
         Context context = RuntimeEnvironment.getApplication();
         RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
@@ -1162,6 +1284,7 @@ public final class RamblerEnhancementsTest {
         RamblerEnhancementsSettings.writeAppendOnly(context, true);
         RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(context, true);
         RamblerEnhancementsSettings.writeMaxSessionSeconds(context, 900);
+        RamblerEnhancementsSettings.writePreferNativeIndicScript(context, true);
         RamblerEnhancementsSettings.writeDictationHapticsEnabled(context, true);
         RamblerEnhancementsSettings.writeDictationSoundsEnabled(context, true);
         RamblerEnhancementsSettings.writeDictationSoundsStyle(
@@ -1205,6 +1328,7 @@ public final class RamblerEnhancementsTest {
         assertTrue(RamblerEnhancementsSettings.readAppendOnly(context));
         assertTrue(RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context));
         assertEquals(900, RamblerEnhancementsSettings.readMaxSessionSeconds(context));
+        assertTrue(RamblerEnhancementsSettings.readPreferNativeIndicScript(context));
         assertTrue(RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
         assertTrue(RamblerEnhancementsSettings.readDictationSoundsEnabled(context));
         assertEquals(RamblerEnhancementsSettings.SOUND_STYLE_WOOD,
@@ -3008,6 +3132,1167 @@ public final class RamblerEnhancementsTest {
         @Override
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    @Test
+    public void materialYouPaletteAndUiKitPrimitivesRenderCleanly() {
+        Context context = RuntimeEnvironment.getApplication();
+
+        RamblerWaveformDialogs.Palette dynamicPal = RamblerWaveformDialogs.palette(context);
+        assertTrue(Color.alpha(dynamicPal.background) == 255);
+        assertTrue(Color.alpha(dynamicPal.primary) == 255);
+        assertTrue(Color.alpha(dynamicPal.accent) == 255);
+        assertTrue(Color.alpha(dynamicPal.onAccent) == 255);
+
+        RamblerWaveformDialogs.Palette darkFallback = RamblerWaveformDialogs.staticPalette(true);
+        RamblerWaveformDialogs.Palette lightFallback = RamblerWaveformDialogs.staticPalette(false);
+        assertTrue(darkFallback.isDark);
+        assertFalse(lightFallback.isDark);
+        assertTrue(darkFallback.background != lightFallback.background);
+
+        // Custom Material 3 PillSwitchView
+        RamblerUiKit.PillSwitchView pillSwitch = new RamblerUiKit.PillSwitchView(context);
+        int[] changeCount = {0};
+        boolean[] lastState = {false};
+        pillSwitch.setCheckedSilent(false);
+        pillSwitch.setOnCheckedChangeListener((view, checked) -> {
+            changeCount[0]++;
+            lastState[0] = checked;
+        });
+        pillSwitch.setCheckedSilent(true);
+        assertEquals(0, changeCount[0]);
+        assertTrue(pillSwitch.isChecked());
+
+        pillSwitch.performClick();
+        assertEquals(1, changeCount[0]);
+        assertFalse(lastState[0]);
+        assertFalse(pillSwitch.isChecked());
+
+        pillSwitch.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(200, android.view.View.MeasureSpec.AT_MOST),
+                android.view.View.MeasureSpec.makeMeasureSpec(100, android.view.View.MeasureSpec.AT_MOST));
+        pillSwitch.layout(0, 0, pillSwitch.getMeasuredWidth(), pillSwitch.getMeasuredHeight());
+        Bitmap swBmp = Bitmap.createBitmap(
+                Math.max(1, pillSwitch.getMeasuredWidth()),
+                Math.max(1, pillSwitch.getMeasuredHeight()),
+                Bitmap.Config.ARGB_8888);
+        pillSwitch.draw(new Canvas(swBmp));
+
+        // M3 Expressive grouped card corner assignment across dynamic visibility
+        android.widget.LinearLayout group = RamblerUiKit.createCardGroup(context, false);
+        android.view.View v1 = new android.view.View(context);
+        android.view.View v2 = new android.view.View(context);
+        android.view.View v3 = new android.view.View(context);
+        group.addView(v1, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        group.addView(v2, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        group.addView(v3, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        RamblerUiKit.updateGroupCorners(context, group);
+        assertEquals(RamblerUiKit.CardPosition.TOP, RamblerUiKit.getCardPosition(v1));
+        assertEquals(RamblerUiKit.CardPosition.MIDDLE, RamblerUiKit.getCardPosition(v2));
+        assertEquals(RamblerUiKit.CardPosition.BOTTOM, RamblerUiKit.getCardPosition(v3));
+
+        v2.setVisibility(android.view.View.GONE);
+        v3.setVisibility(android.view.View.GONE);
+        RamblerUiKit.updateGroupCorners(context, group);
+        assertEquals(RamblerUiKit.CardPosition.SINGLE, RamblerUiKit.getCardPosition(v1));
+
+        // Every procedural VectorIconView draws cleanly
+        Bitmap iconBmp = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
+        Canvas iconCanvas = new Canvas(iconBmp);
+        for (RamblerUiKit.IconType type : RamblerUiKit.IconType.values()) {
+            RamblerUiKit.VectorIconView icon =
+                    new RamblerUiKit.VectorIconView(context, type, dynamicPal.accent);
+            icon.layout(0, 0, 48, 48);
+            icon.draw(iconCanvas);
+        }
+    }
+
+    @Test
+    public void behaviorSectionNoFlickerInPlaceTogglesAndInlineChoiceChips() {
+        setAllFeatureFlagsForUiTest(true);
+        Context appCtx = RuntimeEnvironment.getApplication();
+        RamblerEnhancementsSettings.writeDictationSoundsEnabled(appCtx, false);
+        RamblerEnhancementsSettings.writeDictationSoundsStyle(
+                appCtx, RamblerEnhancementsSettings.SOUND_STYLE_SOFT);
+        RamblerEnhancementsSettings.writeDictationSoundsVolume(
+                appCtx, RamblerEnhancementsSettings.SOUND_VOLUME_SUBTLE);
+        RamblerEnhancementsSettings.writeSpacebarLongPressRamblerEnabled(appCtx, false);
+        RamblerEnhancementsSettings.writeSpacebarLongPressMode(
+                appCtx, RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID);
+
+        java.util.List<String> playedCues = new java.util.ArrayList<String>();
+        RamblerDictationSounds.setRingerModeOverrideForTesting(AudioManager.RINGER_MODE_NORMAL);
+        RamblerDictationSounds.setPlayerOverrideForTesting((style, cue, gain, pcm) ->
+                playedCues.add(style + ":" + cue.name()));
+
+        android.content.Intent intent = new android.content.Intent(
+                appCtx, RamblerEnhancementsActivity.class);
+        intent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_BEHAVIOR);
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> ctrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, intent)
+                        .setup();
+        RamblerEnhancementsActivity activity = ctrl.get();
+
+        android.view.View soundsRowBefore = activity.findRegisteredRowForTesting("dictation_sounds");
+        android.view.View soundStyleRow = activity.findRegisteredRowForTesting("sound_style");
+        android.view.View soundVolumeRow = activity.findRegisteredRowForTesting("sound_volume");
+        android.view.View headphonesRow = activity.findRegisteredRowForTesting("headphones_only");
+        assertEquals(android.view.View.GONE, soundStyleRow.getVisibility());
+        assertEquals(android.view.View.GONE, soundVolumeRow.getVisibility());
+        assertEquals(android.view.View.GONE, headphonesRow.getVisibility());
+
+        // Toggle Dictation sounds ON in place -> NO view hierarchy teardown!
+        RamblerUiKit.PillSwitchView soundsSwitch =
+                soundsRowBefore.findViewWithTag("switch_dictation_sounds");
+        soundsSwitch.performClick();
+        assertTrue(RamblerEnhancementsSettings.readDictationSoundsEnabled(appCtx));
+        assertTrue(
+                "Toggling Dictation sounds must update in place without recreating rows",
+                soundsRowBefore == activity.findRegisteredRowForTesting("dictation_sounds"));
+        assertEquals(android.view.View.VISIBLE, soundStyleRow.getVisibility());
+        assertEquals(android.view.View.VISIBLE, soundVolumeRow.getVisibility());
+        assertEquals(android.view.View.VISIBLE, headphonesRow.getVisibility());
+        assertTrue(playedCues.contains("soft:START"));
+
+        // Tap inline "Thock" style chip -> saves immediately & plays Start cue
+        playedCues.clear();
+        android.view.View thockChip = findViewWithText(soundStyleRow, "Thock");
+        assertTrue(thockChip != null);
+        ((android.view.View) thockChip.getParent()).performClick();
+        assertEquals(
+                RamblerEnhancementsSettings.SOUND_STYLE_THOCK,
+                RamblerEnhancementsSettings.readDictationSoundsStyle(appCtx));
+        assertTrue(playedCues.contains("thock:START"));
+
+        // Tap inline "▶ Commit" preview pill -> plays Commit (DONE) cue
+        playedCues.clear();
+        android.view.View commitBtn = soundStyleRow.findViewWithTag("sound_style_commit_preview");
+        assertTrue(commitBtn != null);
+        commitBtn.performClick();
+        assertTrue(playedCues.contains("thock:DONE"));
+
+        // Tap inline "Crisp" sound volume chip -> maps to SOUND_VOLUME_LOUD and previews
+        playedCues.clear();
+        android.view.View crispChip = findViewWithText(soundVolumeRow, "Crisp");
+        assertTrue(crispChip != null);
+        ((android.view.View) crispChip.getParent()).performClick();
+        assertEquals(
+                RamblerEnhancementsSettings.SOUND_VOLUME_LOUD,
+                RamblerEnhancementsSettings.readDictationSoundsVolume(appCtx));
+        assertTrue(playedCues.contains("thock:START"));
+
+        // Toggle Long-press spacebar ON in place, then pick inline "Hold" chip
+        android.view.View spacebarRow = activity.findRegisteredRowForTesting("spacebar_long_press");
+        android.view.View spacebarModeRow = activity.findRegisteredRowForTesting("spacebar_mode");
+        assertEquals(android.view.View.GONE, spacebarModeRow.getVisibility());
+        spacebarRow.performClick();
+        assertTrue(RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(appCtx));
+        assertEquals(android.view.View.VISIBLE, spacebarModeRow.getVisibility());
+        android.view.View holdChip = findViewWithText(spacebarModeRow, "Hold");
+        assertTrue(holdChip != null);
+        ((android.view.View) holdChip.getParent()).performClick();
+        assertEquals(
+                RamblerEnhancementsSettings.SPACEBAR_MODE_HOLD,
+                RamblerEnhancementsSettings.readSpacebarLongPressMode(appCtx));
+
+        // Toggle Dictation sounds OFF in place -> dependent rows collapse cleanly
+        soundsSwitch.performClick();
+        assertFalse(RamblerEnhancementsSettings.readDictationSoundsEnabled(appCtx));
+        assertEquals(android.view.View.GONE, soundStyleRow.getVisibility());
+        assertEquals(android.view.View.GONE, soundVolumeRow.getVisibility());
+        assertEquals(android.view.View.GONE, headphonesRow.getVisibility());
+
+        ctrl.pause().stop().destroy();
+    }
+
+    @Test
+    public void waveformSectionSegmentedPreviewCommitStageAndOneTapPresets() {
+        setAllFeatureFlagsForUiTest(true);
+        RamblerWaveformPreviewView.disableAutoTickForTesting = true;
+        Context appCtx = RuntimeEnvironment.getApplication();
+        RamblerWaveformSettings.writePreset(
+                appCtx, RamblerSettingsCatalog.findPresetById("hex_pearl").snapshot);
+
+        android.content.Intent intent = new android.content.Intent(
+                appCtx, RamblerEnhancementsActivity.class);
+        intent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_WAVEFORM);
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> ctrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, intent)
+                        .setup();
+        RamblerEnhancementsActivity activity = ctrl.get();
+
+        android.widget.LinearLayout content = activity.getContentContainerForTesting();
+        RamblerWaveformPreviewView previewBefore = content.findViewWithTag("waveform_live_preview");
+        android.view.View segmentBar = content.findViewWithTag("waveform_stage_segment");
+        assertTrue(previewBefore != null && segmentBar != null);
+        assertEquals(HexDotScopeSimulation.Stage.RECORDING, previewBefore.getPreviewStage());
+
+        // Tap Processing and Commit segments -> keeps same preview instance alive!
+        findViewWithText(segmentBar, "Processing").performClick();
+        assertTrue(previewBefore == content.findViewWithTag("waveform_live_preview"));
+        assertEquals(HexDotScopeSimulation.Stage.PROCESSING, previewBefore.getPreviewStage());
+
+        findViewWithText(segmentBar, "Commit").performClick();
+        assertTrue(previewBefore == content.findViewWithTag("waveform_live_preview"));
+        assertEquals(HexDotScopeSimulation.Stage.DONE, previewBefore.getPreviewStage());
+
+        // Verify Commit Sweep preview draws cleanly across frames
+        previewBefore.layout(0, 0, 600, 120);
+        Bitmap bmp = Bitmap.createBitmap(600, 120, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        for (int i = 0; i < 6; i++) {
+            previewBefore.draw(canvas);
+        }
+
+        // Tap "Ocean Glow" 1-tap preset -> updates snapshot & live preview in place
+        android.view.View presetsCard = activity.findRegisteredRowForTesting("waveform_presets");
+        android.view.View oceanText = findViewWithText(presetsCard, "Ocean Glow");
+        assertTrue(oceanText != null);
+        ((android.view.View) oceanText.getParent()).performClick();
+
+        RamblerWaveformSettings.SettingsSnapshot afterOcean = RamblerWaveformSettings.snapshot(appCtx);
+        assertEquals(RamblerWaveformSettings.PRESET_CYAN, afterOcean.getListeningColorValue());
+        assertEquals(RamblerWaveformSettings.PRESET_AGENT_BLUE, afterOcean.getProcessingColorValue());
+        assertEquals(RamblerWaveformSettings.PROCESSING_PULSE, afterOcean.getProcessingStyle());
+        assertEquals(RamblerWaveformSettings.GLOW_LOOK_IOS_HALO, afterOcean.getGlowLook());
+        assertEquals("ocean_glow", RamblerSettingsCatalog.findMatchingPresetId(afterOcean));
+        assertTrue(previewBefore == content.findViewWithTag("waveform_live_preview"));
+
+        // Tap "Neon Matrix" 1-tap preset -> applies Hex Android Wave + Emerald
+        android.view.View neonText = findViewWithText(presetsCard, "Neon Matrix");
+        assertTrue(neonText != null);
+        ((android.view.View) neonText.getParent()).performClick();
+        RamblerWaveformSettings.SettingsSnapshot afterNeon = RamblerWaveformSettings.snapshot(appCtx);
+        assertEquals(RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE, afterNeon.getListeningStyle());
+        assertEquals(RamblerWaveformSettings.PRESET_EMERALD, afterNeon.getListeningColorValue());
+        assertEquals("neon_matrix", RamblerSettingsCatalog.findMatchingPresetId(afterNeon));
+
+        ctrl.pause().stop().destroy();
+    }
+
+    @Test
+    public void hubSettingsSearchDeepJumpAndTryRamblerSandboxWithSearchBarMode() {
+        setAllFeatureFlagsForUiTest(true);
+        Context appCtx = RuntimeEnvironment.getApplication();
+
+        // Search catalog relevance checks
+        assertFalse(RamblerSettingsCatalog.filterSettings("thock").isEmpty());
+        assertEquals("sound_style", RamblerSettingsCatalog.filterSettings("thock").get(0).key);
+        assertFalse(RamblerSettingsCatalog.filterSettings("ocean").isEmpty());
+        assertEquals("waveform_presets", RamblerSettingsCatalog.filterSettings("ocean").get(0).key);
+        assertFalse(RamblerSettingsCatalog.filterSettings("sandbox").isEmpty());
+        assertEquals(
+                RamblerSettingsCatalog.KEY_TRY_SANDBOX,
+                RamblerSettingsCatalog.filterSettings("sandbox").get(0).key);
+
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> hubCtrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup();
+        RamblerEnhancementsActivity hub = hubCtrl.get();
+        android.widget.LinearLayout content = hub.getContentContainerForTesting();
+
+        android.widget.EditText searchInput = content.findViewWithTag("hub_search_input");
+        android.view.View hubBody = content.findViewWithTag("hub_body_container");
+        android.view.View searchResults = content.findViewWithTag("hub_search_results");
+        assertEquals(android.view.View.VISIBLE, hubBody.getVisibility());
+        assertEquals(android.view.View.GONE, searchResults.getVisibility());
+
+        // Typing into Hub search bar filters in place
+        searchInput.setText("spacebar");
+        assertEquals(android.view.View.GONE, hubBody.getVisibility());
+        assertEquals(android.view.View.VISIBLE, searchResults.getVisibility());
+        assertTrue(findViewWithText(searchResults, "Spacebar trigger mode") != null);
+
+        // Clearing search returns cleanly to Hub body
+        searchInput.setText("");
+        assertEquals(android.view.View.VISIBLE, hubBody.getVisibility());
+        assertEquals(android.view.View.GONE, searchResults.getVisibility());
+
+        // Collapsible "Try Rambler here" sandbox + Search bar mode toggle
+        android.view.View sandboxHeader = content.findViewWithTag("try_sandbox_header");
+        android.view.View sandboxBody = content.findViewWithTag("try_sandbox_body");
+        android.widget.EditText sandboxInput = content.findViewWithTag("try_sandbox_input");
+        android.view.View searchModeToggle = content.findViewWithTag("try_sandbox_search_mode_toggle");
+        android.widget.TextView feedbackView = content.findViewWithTag("try_sandbox_feedback");
+        android.view.View clearBtn = content.findViewWithTag("try_sandbox_clear");
+
+        assertEquals(android.view.View.GONE, sandboxBody.getVisibility());
+        sandboxHeader.performClick();
+        assertEquals(android.view.View.VISIBLE, sandboxBody.getVisibility());
+
+        // Multi-line draft text flattens cleanly when switching into Search bar mode
+        sandboxInput.setText("weather\nin tokyo");
+        searchModeToggle.performClick();
+        assertEquals("weather in tokyo", sandboxInput.getText().toString());
+        android.view.inputmethod.EditorInfo outAttrs = new android.view.inputmethod.EditorInfo();
+        sandboxInput.onCreateInputConnection(outAttrs);
+        assertEquals(
+                android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH,
+                outAttrs.imeOptions & android.view.inputmethod.EditorInfo.IME_MASK_ACTION);
+        assertTrue(RamblerTextPipeline.isSearchBarField(outAttrs));
+
+        sandboxInput.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        assertEquals(android.view.View.VISIBLE, feedbackView.getVisibility());
+        assertTrue(feedbackView.getText().toString().contains("weather in tokyo"));
+
+        clearBtn.performClick();
+        assertEquals("", sandboxInput.getText().toString());
+        assertEquals(android.view.View.GONE, feedbackView.getVisibility());
+        hubCtrl.pause().stop().destroy();
+
+        // Deep-jump fallback highlight: jump to sound_style while sounds are OFF -> highlights dictation_sounds
+        RamblerEnhancementsSettings.writeDictationSoundsEnabled(appCtx, false);
+        android.content.Intent deepIntent = new android.content.Intent(
+                appCtx, RamblerEnhancementsActivity.class);
+        deepIntent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_BEHAVIOR);
+        deepIntent.putExtra(RamblerEnhancementsActivity.EXTRA_HIGHLIGHT_KEY, "sound_style");
+        deepIntent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_FALLBACK_HIGHLIGHT_KEY, "dictation_sounds");
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> deepCtrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, deepIntent)
+                        .setup();
+        RamblerEnhancementsActivity deepAct = deepCtrl.get();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).runOneTask();
+        android.view.View fallbackRow = deepAct.findRegisteredRowForTesting("dictation_sounds");
+        assertTrue(fallbackRow.isSelected());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofMillis(2000));
+        assertFalse(fallbackRow.isSelected());
+        deepCtrl.pause().stop().destroy();
+    }
+
+    @Test
+    public void historyListPillTouchTargetsAndUndoDeleteRestoration() {
+        setAllFeatureFlagsForUiTest(true);
+        Context appCtx = RuntimeEnvironment.getApplication();
+        RamblerTextPipeline.clearHistory(appCtx);
+        RamblerTextPipeline.recordHistory(appCtx, "com.example.one", "First dictated line", 1000L);
+        RamblerTextPipeline.recordHistory(appCtx, "com.example.two", "Second dictated line", 5000L);
+        RamblerTextPipeline.recordHistory(appCtx, "com.example.three", "Third dictated line", 9000L);
+        assertEquals(3, RamblerTextPipeline.readHistory(appCtx).size());
+
+        android.content.Intent intent = new android.content.Intent(
+                appCtx, RamblerEnhancementsActivity.class);
+        intent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_HISTORY_LIST);
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> ctrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, intent)
+                        .setup();
+        RamblerEnhancementsActivity activity = ctrl.get();
+        android.widget.LinearLayout content = activity.getContentContainerForTesting();
+
+        android.view.View listBox = content.findViewWithTag("history_list_box");
+        android.view.View fixBtn = listBox.findViewWithTag("history_fix_btn");
+        android.view.View delBtn = listBox.findViewWithTag("history_delete_btn");
+        android.view.View undoBanner = content.findViewWithTag("history_undo_banner");
+        android.view.View undoBtn = content.findViewWithTag("history_undo_button");
+
+        int minTouchPx = RamblerWaveformDialogs.dp(activity, 36);
+        assertTrue("Fix & learn pill must be >= 36dp tall", fixBtn.getMinimumHeight() >= minTouchPx);
+        assertTrue("Delete pill must be >= 36dp tall", delBtn.getMinimumHeight() >= minTouchPx);
+        assertEquals(android.view.View.GONE, undoBanner.getVisibility());
+
+        // Delete top entry -> persists deletion and reveals inline Undo banner
+        delBtn.performClick();
+        assertEquals(2, RamblerTextPipeline.readHistory(appCtx).size());
+        assertEquals(android.view.View.VISIBLE, undoBanner.getVisibility());
+
+        // Tap Undo -> restores exact deleted entry at original top position
+        undoBtn.performClick();
+        assertEquals(android.view.View.GONE, undoBanner.getVisibility());
+        List<RamblerTextPipeline.HistoryEntry> restored = RamblerTextPipeline.readHistory(appCtx);
+        assertEquals(3, restored.size());
+        assertEquals("Third dictated line", restored.get(0).text);
+        assertEquals("com.example.three", restored.get(0).packageName);
+
+        ctrl.pause().stop().destroy();
+    }
+
+    private static void setAllFeatureFlagsForUiTest(boolean enabled) {
+        RamblerDynamicConfig.FEATURE_WAVEFORM = enabled;
+        RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS = enabled;
+        RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY = enabled;
+        RamblerDynamicConfig.FEATURE_CONTACT_NAMES = enabled;
+        RamblerDynamicConfig.FEATURE_CURSOR_EDITING = enabled;
+        RamblerDynamicConfig.FEATURE_APP_CONTEXT = enabled;
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = enabled;
+        RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON = enabled;
+    }
+
+    @Test
+    public void starterTemplatesAutoUpdateSwitchingModesPreserveCustomValuesAndTrackActiveChip() {
+        setAllFeatureFlagsForUiTest(true);
+        Context appCtx = RuntimeEnvironment.getApplication();
+        android.content.Intent intent = new android.content.Intent(
+                appCtx, RamblerEnhancementsActivity.class);
+        intent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_CUSTOM_INSTRUCTIONS);
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> ctrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, intent)
+                        .setup();
+        RamblerEnhancementsActivity activity = ctrl.get();
+
+        // 1. Default custom instruction starter templates: active chip tracks selection and clears on edit
+        activity.findRegisteredRowForTesting("default_instruction").performClick();
+        android.app.AlertDialog defDialog =
+                org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(defDialog != null && defDialog.isShowing());
+        android.view.View defRoot = defDialog.getWindow().getDecorView();
+        android.view.View britishChip = findViewWithText(defRoot, "British English");
+        android.view.View bulletChip = findViewWithText(defRoot, "Bullet notes");
+        assertTrue(britishChip != null && bulletChip != null);
+        assertFalse(britishChip.isSelected());
+        assertFalse(bulletChip.isSelected());
+        britishChip.performClick();
+        android.widget.EditText defInput = findFirstEditText(defRoot);
+        assertTrue(defInput.getText().toString().contains("British English"));
+        assertTrue(britishChip.isSelected());
+        assertFalse(bulletChip.isSelected());
+        bulletChip.performClick();
+        assertTrue(defInput.getText().toString().contains("bullet points"));
+        assertFalse(britishChip.isSelected());
+        assertTrue(bulletChip.isSelected());
+        defInput.setText("My custom prompt");
+        assertFalse(bulletChip.isSelected());
+        defDialog.dismiss();
+
+        // 2. Per-App rule editor: Rule name auto-updates across template switches, preserves custom names
+        RamblerAppRuleDialogs.showRuleEditorDialog(
+                activity,
+                null,
+                "",
+                "",
+                Collections.<RamblerCustomInstructionRules.AppEntry>emptyList(),
+                Collections.<String, String>emptyMap(),
+                rule -> {},
+                null);
+        android.app.AlertDialog ruleDialog =
+                org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(ruleDialog != null && ruleDialog.isShowing());
+        android.view.View ruleRoot = ruleDialog.getWindow().getDecorView();
+        java.util.List<android.widget.EditText> ruleEdits = findAllEditTexts(ruleRoot);
+        assertTrue(ruleEdits.size() >= 2);
+        android.widget.EditText ruleNameInput = ruleEdits.get(0);
+        android.widget.EditText ruleInstrInput = ruleEdits.get(1);
+
+        android.view.View casualChip = findViewWithText(ruleRoot, "Casual chat");
+        android.view.View workChip = findViewWithText(ruleRoot, "Work email");
+        android.view.View techChip = findViewWithText(ruleRoot, "Technical");
+        android.view.View notesChip = findViewWithText(ruleRoot, "Bullet notes");
+        android.view.View cleanChip = findViewWithText(ruleRoot, "Clean & concise");
+        assertFalse(casualChip.isSelected());
+
+        casualChip.performClick();
+        assertEquals("Casual chat", ruleNameInput.getText().toString());
+        assertTrue(ruleInstrInput.getText().toString().contains("conversational"));
+        assertTrue(casualChip.isSelected());
+        assertFalse(workChip.isSelected());
+
+        // Switching starter templates must auto-update Rule name (reproduces reported bug)
+        workChip.performClick();
+        assertEquals("Work email", ruleNameInput.getText().toString());
+        assertTrue(ruleInstrInput.getText().toString().contains("professional prose"));
+        assertFalse(casualChip.isSelected());
+        assertTrue(workChip.isSelected());
+
+        techChip.performClick();
+        assertEquals("Technical", ruleNameInput.getText().toString());
+        assertTrue(techChip.isSelected());
+        assertFalse(workChip.isSelected());
+
+        // User-typed custom Rule name must be preserved when switching templates
+        ruleNameInput.setText("Slack team");
+        notesChip.performClick();
+        assertEquals("Slack team", ruleNameInput.getText().toString());
+        assertTrue(ruleInstrInput.getText().toString().contains("bullet points"));
+        assertTrue(notesChip.isSelected());
+
+        // Manual edit to instruction clears active template chip selection
+        ruleInstrInput.setText("Custom Slack style");
+        assertFalse(notesChip.isSelected());
+
+        // Clearing Rule name re-enables auto-fill on next template tap
+        ruleNameInput.setText("");
+        cleanChip.performClick();
+        assertEquals("Clean & concise", ruleNameInput.getText().toString());
+        assertTrue(cleanChip.isSelected());
+        ruleDialog.dismiss();
+
+        // 3. Per-Language rule editor: switching language templates updates tag; switching to generic restores prior tag
+        RamblerAppRuleDialogs.showLocaleRuleEditorDialog(activity, null, rule -> {}, null);
+        android.app.AlertDialog localeDialog =
+                org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(localeDialog != null && localeDialog.isShowing());
+        android.view.View localeRoot = localeDialog.getWindow().getDecorView();
+        java.util.List<android.widget.EditText> localeEdits = findAllEditTexts(localeRoot);
+        assertTrue(localeEdits.size() >= 2);
+        android.view.View ukLocaleChip = findViewWithText(localeRoot, "British English");
+        android.view.View esLocaleChip = findViewWithText(localeRoot, "Spanish (casual)");
+        android.view.View genericLocaleChip = findViewWithText(localeRoot, "Clean & concise");
+
+        ukLocaleChip.performClick();
+        assertEquals("en-gb", localeEdits.get(0).getText().toString());
+        assertTrue(ukLocaleChip.isSelected());
+
+        esLocaleChip.performClick();
+        assertEquals("es", localeEdits.get(0).getText().toString());
+        assertTrue(localeEdits.get(1).getText().toString().contains("español"));
+        assertFalse(ukLocaleChip.isSelected());
+        assertTrue(esLocaleChip.isSelected());
+
+        // Switching from Spanish to language-neutral Clean & concise clears auto-filled "es" back to ""
+        genericLocaleChip.performClick();
+        assertEquals("", localeEdits.get(0).getText().toString());
+        assertTrue(genericLocaleChip.isSelected());
+
+        // User-entered locale tag is kept when tapping Clean & concise
+        localeEdits.get(0).setText("ja");
+        genericLocaleChip.performClick();
+        assertEquals("ja", localeEdits.get(0).getText().toString());
+        localeDialog.dismiss();
+
+        // Editing existing locale rule restores original tag if user browses a language template then switches to Clean & concise
+        RamblerAppRuleDialogs.showLocaleRuleEditorDialog(
+                activity,
+                new RamblerCustomInstructionRules.LocaleRule("ja", "Existing Japanese prompt", true),
+                rule -> {},
+                null);
+        android.app.AlertDialog editLocaleDialog =
+                org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        android.view.View editLocaleRoot = editLocaleDialog.getWindow().getDecorView();
+        java.util.List<android.widget.EditText> editLocaleEdits = findAllEditTexts(editLocaleRoot);
+        findViewWithText(editLocaleRoot, "German (formal)").performClick();
+        assertEquals("de", editLocaleEdits.get(0).getText().toString());
+        findViewWithText(editLocaleRoot, "Clean & concise").performClick();
+        assertEquals("ja", editLocaleEdits.get(0).getText().toString());
+        editLocaleDialog.dismiss();
+
+        // 4. Snippet editor: switching templates updates trigger & expansion, preserves custom trigger
+        RamblerProductivityDialogs.showSnippetEditorDialog(activity, null, rule -> {}, null);
+        android.app.AlertDialog snipDialog =
+                org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(snipDialog != null && snipDialog.isShowing());
+        android.view.View snipRoot = snipDialog.getWindow().getDecorView();
+        java.util.List<android.widget.EditText> snipEdits = findAllEditTexts(snipRoot);
+        assertTrue(snipEdits.size() >= 2);
+        android.view.View calChip = findViewWithText(snipRoot, "Calendar link");
+        android.view.View phoneChip = findViewWithText(snipRoot, "Phone");
+        android.view.View emailChip = findViewWithText(snipRoot, "Email");
+
+        calChip.performClick();
+        assertEquals("my calendar", snipEdits.get(0).getText().toString());
+        assertTrue(snipEdits.get(1).getText().toString().startsWith("https://"));
+        assertTrue(calChip.isSelected());
+
+        phoneChip.performClick();
+        assertEquals("my phone", snipEdits.get(0).getText().toString());
+        assertTrue(snipEdits.get(1).getText().toString().contains("555"));
+        assertFalse(calChip.isSelected());
+        assertTrue(phoneChip.isSelected());
+
+        // Custom spoken trigger must not be clobbered when picking a starter expansion template
+        snipEdits.get(0).setText("work email");
+        emailChip.performClick();
+        assertEquals("work email", snipEdits.get(0).getText().toString());
+        assertEquals("name@example.com", snipEdits.get(1).getText().toString());
+        assertTrue(emailChip.isSelected());
+        snipEdits.get(1).setText("custom@company.com");
+        assertFalse(emailChip.isSelected());
+        snipDialog.dismiss();
+
+        ctrl.pause().stop().destroy();
+    }
+
+    private static android.view.View findViewWithText(android.view.View root, String text) {
+        if (root == null || text == null) {
+            return null;
+        }
+        if (root instanceof android.widget.TextView) {
+            CharSequence cs = ((android.widget.TextView) root).getText();
+            if (cs != null && text.equals(cs.toString())) {
+                return root;
+            }
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                android.view.View found = findViewWithText(vg.getChildAt(i), text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static android.widget.EditText findFirstEditText(android.view.View root) {
+        java.util.List<android.widget.EditText> all = findAllEditTexts(root);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    private static java.util.List<android.widget.EditText> findAllEditTexts(android.view.View root) {
+        java.util.List<android.widget.EditText> out = new java.util.ArrayList<android.widget.EditText>();
+        collectEditTexts(root, out);
+        return out;
+    }
+
+    private static void collectEditTexts(
+            android.view.View node, java.util.List<android.widget.EditText> out) {
+        if (node == null) {
+            return;
+        }
+        if (node instanceof android.widget.EditText) {
+            out.add((android.widget.EditText) node);
+            return;
+        }
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                collectEditTexts(vg.getChildAt(i), out);
+            }
+        }
+    }
+
+    @Test
+    public void voiceTypingEntryVisibilityTracksRamblerVsStandardSelection() {
+        RamblerDynamicConfig.PREF_KEY_FIELD = "r";
+        RamblerDynamicConfig.PREF_SET_VISIBLE_METHOD = "W";
+
+        FakeVoicePreferenceGroup screen = new FakeVoicePreferenceGroup(null, "voice_screen");
+        FakeVoicePreferenceGroup modeCategory = new FakeVoicePreferenceGroup(screen, "voice_mode_cat");
+        FakeVoiceTwoStatePref jetsonPref =
+                new FakeVoiceTwoStatePref(modeCategory, RamblerPreferenceLauncher.KEY_DICTATION_TYPE_JETSON, false);
+        FakeVoiceTwoStatePref traditionalPref =
+                new FakeVoiceTwoStatePref(modeCategory, "dictation_type_traditional", true);
+        modeCategory.children.add(jetsonPref);
+        modeCategory.children.add(traditionalPref);
+
+        FakeVoicePreferenceGroup entryCategory = new FakeVoicePreferenceGroup(
+                screen, RamblerPreferenceLauncher.KEY_VOICE_ENTRY_CATEGORY);
+        FakeVoiceTwoStatePref entryPref = new FakeVoiceTwoStatePref(
+                entryCategory, RamblerPreferenceLauncher.KEY_VOICE_ENTRY_PREFERENCE, false);
+        entryCategory.children.add(entryPref);
+
+        screen.children.add(modeCategory);
+        screen.children.add(entryCategory);
+        FakeVoiceSettingsFragment fragment = new FakeVoiceSettingsFragment(screen);
+
+        // Initial unified layout load with Standard selected -> Rambler Enhancements entry hides.
+        assertTrue(entryCategory.visible);
+        assertTrue(entryPref.visible);
+        RamblerPreferenceLauncher.syncVoiceSettingsVisibilityFromFragment(fragment);
+        assertFalse(entryCategory.visible);
+        assertFalse(entryPref.visible);
+
+        // User selects Rambler -> Rambler Enhancements entry appears immediately.
+        jetsonPref.checked = true;
+        traditionalPref.checked = false;
+        RamblerPreferenceLauncher.syncVoiceSettingsVisibilityFromSelector(true, jetsonPref);
+        assertTrue(entryCategory.visible);
+        assertTrue(entryPref.visible);
+
+        // User switches back to Standard -> Rambler Enhancements entry disappears automatically.
+        jetsonPref.checked = false;
+        traditionalPref.checked = true;
+        RamblerPreferenceLauncher.syncVoiceSettingsVisibilityFromSelector(false, jetsonPref);
+        assertFalse(entryCategory.visible);
+        assertFalse(entryPref.visible);
+
+        // Re-opening Voice typing while Rambler is selected restores visibility on initial setup.
+        jetsonPref.checked = true;
+        RamblerPreferenceLauncher.syncVoiceSettingsVisibilityFromFragment(fragment);
+        assertTrue(entryCategory.visible);
+        assertTrue(entryPref.visible);
+    }
+
+    @Test
+    public void patchesHostBridgeInjectsTopSectionOnRootHidesOnSubpageAndSearchAndLaunchesHub() {
+        Application app = RuntimeEnvironment.getApplication();
+        // Idempotent lifecycle registration on Application startup.
+        RamblerPatchesHostBridge.install(app);
+        RamblerPatchesHostBridge.install(app);
+
+        org.robolectric.android.controller.ActivityController<FakePatchesHostActivity> ctrl =
+                org.robolectric.Robolectric.buildActivity(FakePatchesHostActivity.class).setup();
+        FakePatchesHostActivity host = ctrl.get();
+
+        android.widget.TextView featuresSection = new android.widget.TextView(host);
+        featuresSection.setText("Features");
+        host.panelContainer.addView(featuresSection);
+
+        assertTrue(RamblerPatchesHostBridge.attachToPatchesActivity(host));
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+
+        // Top section is injected at index 0 above GboardWu's Features section.
+        assertEquals(2, host.panelContainer.getChildCount());
+        android.view.View topSection = host.panelContainer.getChildAt(0);
+        assertEquals(RamblerPatchesHostBridge.TOP_SECTION_TAG, topSection.getTag());
+        assertTrue(findViewWithText(topSection, RamblerPatchesHostBridge.SECTION_TITLE) != null);
+        assertTrue(findViewWithText(topSection, RamblerPatchesHostBridge.CARD_TITLE) != null);
+        assertEquals(featuresSection, host.panelContainer.getChildAt(1));
+
+        // Tapping the injected card launches RamblerEnhancementsActivity explicitly.
+        android.view.View topCard = topSection.findViewWithTag(RamblerPatchesHostBridge.TOP_CARD_TAG);
+        assertTrue(topCard != null);
+        topCard.performClick();
+        android.content.Intent launched = Shadows.shadowOf(host).getNextStartedActivity();
+        assertTrue(launched != null);
+        assertEquals(RamblerPreferenceLauncher.ACTION_OPEN_SETTINGS, launched.getAction());
+        assertEquals(
+                RamblerEnhancementsActivity.class.getName(),
+                launched.getComponent().getClassName());
+
+        // Navigating to a GboardWu feature subpage removes the root-only top section.
+        host.rootScreen = false;
+        host.panelContainer.removeAllViews();
+        android.widget.TextView subpageView = new android.widget.TextView(host);
+        subpageView.setText("Subpage");
+        host.panelContainer.addView(subpageView);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals(1, host.panelContainer.getChildCount());
+        assertNull(host.panelContainer.findViewWithTag(RamblerPatchesHostBridge.TOP_SECTION_TAG));
+
+        // Opening search also keeps the top section hidden.
+        host.rootScreen = true;
+        host.searching = true;
+        host.panelContainer.removeAllViews();
+        android.widget.TextView searchView = new android.widget.TextView(host);
+        searchView.setText("Search");
+        host.panelContainer.addView(searchView);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals(1, host.panelContainer.getChildCount());
+        assertNull(host.panelContainer.findViewWithTag(RamblerPatchesHostBridge.TOP_SECTION_TAG));
+
+        // Returning to root screen re-injects our dedicated top section at index 0.
+        host.rootScreen = true;
+        host.searching = false;
+        host.panelContainer.removeAllViews();
+        host.panelContainer.addView(featuresSection);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals(2, host.panelContainer.getChildCount());
+        assertEquals(
+                RamblerPatchesHostBridge.TOP_SECTION_TAG,
+                host.panelContainer.getChildAt(0).getTag());
+
+        ctrl.pause().stop().destroy();
+    }
+
+    @Test
+    public void hubScreenDisplaysAbotmakerSubtitleAndOpensGitHubAndXLinks() {
+        setAllFeatureFlagsForUiTest(true);
+        Context appCtx = RuntimeEnvironment.getApplication();
+
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> hubCtrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup();
+        RamblerEnhancementsActivity hub = hubCtrl.get();
+
+        android.view.View decor = hub.getWindow().getDecorView();
+        android.widget.TextView subtitleView = decor.findViewWithTag("topbar_subtitle");
+        assertTrue("Hub top bar should display abotmaker patches subtitle", subtitleView != null);
+        assertEquals(RamblerEnhancementsActivity.HUB_SUBTITLE, subtitleView.getText().toString());
+
+        android.widget.LinearLayout content = hub.getContentContainerForTesting();
+        assertTrue(findViewWithText(content, "Community & support") != null);
+        android.view.View githubRow = content.findViewWithTag("hub_github_issues_row");
+        android.view.View xRow = content.findViewWithTag("hub_x_follow_row");
+        assertTrue(githubRow != null && xRow != null);
+        assertTrue(findViewWithText(githubRow, "Issues & feedback on GitHub") != null);
+        assertTrue(findViewWithText(xRow, "Want to pay?") != null);
+        assertTrue(findViewWithText(xRow, "Pay me by following on X (@akhileshutup)") != null);
+
+        githubRow.performClick();
+        android.content.Intent githubIntent = Shadows.shadowOf(hub).getNextStartedActivity();
+        assertTrue(githubIntent != null);
+        assertEquals(android.content.Intent.ACTION_VIEW, githubIntent.getAction());
+        assertEquals(
+                android.net.Uri.parse(RamblerEnhancementsActivity.GITHUB_ISSUES_URL),
+                githubIntent.getData());
+
+        xRow.performClick();
+        android.content.Intent xIntent = Shadows.shadowOf(hub).getNextStartedActivity();
+        assertTrue(xIntent != null);
+        assertEquals(android.content.Intent.ACTION_VIEW, xIntent.getAction());
+        assertEquals(
+                android.net.Uri.parse(RamblerEnhancementsActivity.X_PROFILE_URL),
+                xIntent.getData());
+        hubCtrl.pause().stop().destroy();
+
+        // Sub-pages omit the Hub subtitle so section headers stay focused.
+        android.content.Intent subIntent = new android.content.Intent(
+                appCtx, RamblerEnhancementsActivity.class);
+        subIntent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_WAVEFORM);
+        RamblerWaveformPreviewView.disableAutoTickForTesting = true;
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> subCtrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, subIntent)
+                        .setup();
+        assertNull(subCtrl.get().getWindow().getDecorView().findViewWithTag("topbar_subtitle"));
+        subCtrl.pause().stop().destroy();
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeVoicePreferenceGroup {
+        final FakeVoicePreferenceGroup parent;
+        final String r;
+        final java.util.List<Object> children = new java.util.ArrayList<Object>();
+        boolean visible = true;
+
+        FakeVoicePreferenceGroup(FakeVoicePreferenceGroup parent, String key) {
+            this.parent = parent;
+            this.r = key;
+        }
+
+        public void W(boolean visible) {
+            this.visible = visible;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeVoiceTwoStatePref {
+        final FakeVoicePreferenceGroup parent;
+        final String r;
+        boolean checked;
+        boolean visible = true;
+
+        FakeVoiceTwoStatePref(FakeVoicePreferenceGroup parent, String key, boolean checked) {
+            this.parent = parent;
+            this.r = key;
+            this.checked = checked;
+        }
+
+        public boolean isChecked() {
+            return checked;
+        }
+
+        public void W(boolean visible) {
+            this.visible = visible;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeVoiceSettingsFragment {
+        private final FakeVoicePreferenceGroup screen;
+
+        FakeVoiceSettingsFragment(FakeVoicePreferenceGroup screen) {
+            this.screen = screen;
+        }
+
+        FakeVoicePreferenceGroup getPreferenceScreen() {
+            return screen;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static final class FakePatchesHostActivity extends android.app.Activity {
+        android.widget.LinearLayout panelContainer;
+        FakeHostPalette palette;
+        boolean rootScreen = true;
+        boolean searching = false;
+
+        @Override
+        protected void onCreate(android.os.Bundle savedInstanceState) {
+            super.onCreate(savedInstanceState);
+            palette = new FakeHostPalette();
+            panelContainer = new android.widget.LinearLayout(this);
+            panelContainer.setOrientation(android.widget.LinearLayout.VERTICAL);
+            setContentView(panelContainer);
+        }
+
+        private boolean isShowingRootScreen() {
+            return rootScreen;
+        }
+
+        private boolean isSearching() {
+            return searching;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeHostPalette {
+        final int surface = 0xFF1E1F22;
+        final int accent = 0xFF8AB4F8;
+        final int accentContainer = 0xFF284777;
+        final int onAccentContainer = 0xFFD6E3FF;
+        final int textPrimary = 0xFFE8EAED;
+        final int textSecondary = 0xFF9AA0A6;
+    }
+
+    @Test
+    public void minimizeKeyboardButtonOverridesAlToolbarAndCursorFlagsAndRoundTripsBackup()
+            throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        RamblerFlagRuntime.seedApplicationContext(app);
+
+        // 1. When patch hook is inactive, interceptors pass stock/GboardWu values through untouched
+        //    and the setting stays hidden from Hub search.
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+        RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON = false;
+        assertTrue(RamblerFlagRuntime.overrideRamblerAlToolbar(true));
+        assertFalse(RamblerFlagRuntime.overrideRamblerAlToolbar(false));
+        assertTrue(RamblerFlagRuntime.overrideRamblerToolbarAtCursor(true));
+        assertTrue(RamblerSettingsCatalog.filterSettings("minimize keyboard").stream()
+                .noneMatch(item -> "minimize_keyboard_button".equals(item.key)));
+
+        // 2. With no saved preference, enable the Rambler bar and its collapse control.
+        RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON = true;
+        RamblerDynamicConfig.FLAG_NAME_FIELD = "flagName";
+        RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD = "recompute";
+        RamblerDynamicConfig.FLAG_NOTIFY_METHOD = "notifyListeners";
+        assertTrue(RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(app));
+        FakeOkiFlag jetsonToolbarFlag = new FakeOkiFlag(
+                RamblerFlagRuntime.JETSON_IN_TOOLBAR_FLAG, Boolean.FALSE);
+        assertFalse(RamblerFlagRuntime.overrideRamblerAlToolbar(true));
+        assertFalse(RamblerFlagRuntime.overrideRamblerAlToolbar(false));
+        assertFalse(RamblerFlagRuntime.overrideRamblerToolbarAtCursor(true));
+        assertEquals(
+                Boolean.TRUE,
+                RamblerFlagRuntime.applyResolvedFlag(jetsonToolbarFlag, Boolean.FALSE));
+
+        // 3. An explicit opt-out preserves the stock or GboardWu values.
+        assertTrue(RamblerEnhancementsSettings.writeMinimizeKeyboardButtonEnabled(app, false));
+        assertFalse(RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(app));
+        assertTrue(RamblerFlagRuntime.overrideRamblerAlToolbar(true));
+        assertFalse(RamblerFlagRuntime.overrideRamblerAlToolbar(false));
+        assertTrue(RamblerFlagRuntime.overrideRamblerToolbarAtCursor(true));
+        assertEquals(
+                Boolean.FALSE,
+                RamblerFlagRuntime.applyResolvedFlag(jetsonToolbarFlag, Boolean.FALSE));
+
+        // 4. Search catalog & Dictation behavior screen expose the toggle row.
+        assertTrue(RamblerSettingsCatalog.filterSettings("minimize keyboard").stream()
+                .anyMatch(item -> "minimize_keyboard_button".equals(item.key)));
+        android.content.Intent intent = new android.content.Intent(
+                app, RamblerEnhancementsActivity.class);
+        intent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_BEHAVIOR);
+        org.robolectric.android.controller.ActivityController<RamblerEnhancementsActivity> ctrl =
+                org.robolectric.Robolectric.buildActivity(RamblerEnhancementsActivity.class, intent)
+                        .setup();
+        assertTrue(ctrl.get().findRegisteredRowForTesting("minimize_keyboard_button") != null);
+
+        // 5. JSON backup & restore preserves the explicit opt-out.
+        String exported = RamblerBackupManager.exportJson(app);
+        org.json.JSONObject exportedBehavior = new org.json.JSONObject(exported)
+                .getJSONObject("behavior");
+        assertFalse(exportedBehavior.getBoolean("minimizeKeyboardButton"));
+        assertTrue(RamblerEnhancementsSettings.writeMinimizeKeyboardButtonEnabled(app, true));
+        assertTrue(RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(app));
+        assertFalse(RamblerFlagRuntime.overrideRamblerAlToolbar(true));
+
+        RamblerBackupManager.ImportResult imported = RamblerBackupManager.importJson(app, exported);
+        assertTrue(imported.success);
+        assertFalse(RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(app));
+        assertTrue(RamblerFlagRuntime.overrideRamblerAlToolbar(true));
+    }
+
+    @Test
+    public void ramblerCloseCancelsOnceAndLeavesTheBarAndExpandKeyAvailable() {
+        android.app.Activity activity = org.robolectric.Robolectric
+                .buildActivity(android.app.Activity.class).setup().get();
+        RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON = true;
+        RamblerFlagRuntime.setMinimizeKeyboardButtonOverrideForTesting(false);
+        FrameLayout bar = new FrameLayout(activity);
+        activity.setContentView(bar);
+        android.view.View waveform = new android.view.View(activity);
+        android.view.View expand = new android.view.View(activity);
+        expand.setId(android.view.View.generateViewId());
+        int[] cancelCount = {0};
+        int[] expandCount = {0};
+        expand.setOnClickListener(view -> expandCount[0]++);
+        bar.addView(waveform, new FrameLayout.LayoutParams(600, 100));
+        bar.addView(expand, new FrameLayout.LayoutParams(56, 100));
+        Runnable cancel = () -> cancelCount[0]++;
+
+        RamblerCloseButton.update(bar, waveform, expand.getId(), CloseTestState.LISTENING, cancel);
+        assertEquals(2, bar.getChildCount());
+        RamblerFlagRuntime.setMinimizeKeyboardButtonOverrideForTesting(true);
+
+        RamblerCloseButton.update(bar, waveform, expand.getId(), CloseTestState.IDLING, cancel);
+        assertEquals(2, bar.getChildCount());
+        RamblerCloseButton.update(bar, waveform, expand.getId(), CloseTestState.WAITING, cancel);
+        RamblerCloseButton.update(bar, waveform, expand.getId(), CloseTestState.LISTENING, cancel);
+        assertEquals(3, bar.getChildCount());
+        RamblerCloseButton close = (RamblerCloseButton) bar.getChildAt(2);
+        int exact = android.view.View.MeasureSpec.EXACTLY;
+        bar.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, exact),
+                android.view.View.MeasureSpec.makeMeasureSpec(100, exact));
+        bar.layout(0, 0, 600, 100);
+        close.onPreDraw();
+        assertEquals(expand.getRight(), close.getX(), 0f);
+        float[] insets = new float[2];
+        RamblerCloseButton.reserveWaveformSpace(waveform, 1f, insets);
+        assertEquals(close.getX() + close.getWidth(), insets[0], 0f);
+
+        expand.setTranslationX(544);
+        close.onPreDraw();
+        assertEquals(544f, close.getX() + close.getWidth(), 0f);
+        RamblerCloseButton.reserveWaveformSpace(waveform, 1f, insets);
+        assertEquals(600f - close.getX(), insets[1], 0f);
+        expand.setTranslationX(0);
+        close.onPreDraw();
+
+        android.view.MotionEvent expandDown = android.view.MotionEvent.obtain(
+                0, 0, android.view.MotionEvent.ACTION_DOWN, 10, 50, 0);
+        android.view.MotionEvent closeDown = android.view.MotionEvent.obtain(
+                1, 1, android.view.MotionEvent.ACTION_DOWN, close.getX() + 10, close.getY() + 10, 0);
+        android.view.MotionEvent closeUp = android.view.MotionEvent.obtain(
+                1, 2, android.view.MotionEvent.ACTION_UP, close.getX() + 10, close.getY() + 10, 0);
+        try {
+            assertFalse(RamblerCloseButton.dispatchTouchEvent(bar, expandDown));
+            assertTrue(RamblerCloseButton.dispatchTouchEvent(bar, closeDown));
+            assertTrue(RamblerCloseButton.dispatchTouchEvent(bar, closeUp));
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals(1, cancelCount[0]);
+            assertEquals(2, bar.getChildCount());
+            assertTrue(bar.isShown());
+            assertTrue(expand.performClick());
+            assertEquals(1, expandCount[0]);
+            assertFalse(RamblerCloseButton.dispatchTouchEvent(bar, closeDown));
+        } finally {
+            expandDown.recycle();
+            closeDown.recycle();
+            closeUp.recycle();
+        }
+    }
+
+    private enum CloseTestState {
+        IDLING, WAITING, LISTENING
+    }
+
+    @Test
+    public void collapsedWidgetThemeFixesUnthemedWhitePillAndPreservesProperlyThemedPill() {
+        Application app = RuntimeEnvironment.getApplication();
+        String prevBgMethod = RamblerDynamicConfig.STYLED_INFLATER_BG_COLOR_METHOD;
+        String prevFgMethod = RamblerDynamicConfig.STYLED_INFLATER_FG_COLOR_METHOD;
+        RamblerWidgetThemeHelper.clearForTesting();
+        try {
+            RamblerDynamicConfig.STYLED_INFLATER_BG_COLOR_METHOD = "bg";
+            RamblerDynamicConfig.STYLED_INFLATER_FG_COLOR_METHOD = "fg";
+
+            // 1. Dark custom/AMOLED theme where WidgetSoftKeyboardView + inner container kept XML
+            //    @android:color/white (#FFFFFF) while icons are light gray (#EBEBEB).
+            FakeStyledLayoutInflater amoledInflater = new FakeStyledLayoutInflater();
+            amoledInflater.fgColors.put(".icon", 0xFFEBEBEB);
+            amoledInflater.bgColors.put(".keyboard-header-area", 0xFF141414);
+            Context amoledContext = new android.content.ContextWrapper(app) {
+                @Override
+                public Object getSystemService(String name) {
+                    if (Context.LAYOUT_INFLATER_SERVICE.equals(name)) {
+                        return amoledInflater;
+                    }
+                    return super.getSystemService(name);
+                }
+            };
+
+            android.widget.FrameLayout root = new android.widget.FrameLayout(amoledContext);
+            root.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+            root.layout(0, 0, 1080, 144);
+            android.widget.FrameLayout inner = new android.widget.FrameLayout(amoledContext);
+            inner.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+            root.addView(inner);
+
+            RamblerWidgetThemeHelper.applyCollapsedWidgetTheme(root);
+
+            assertNull("Stray white ColorDrawable on inner container must be cleared", inner.getBackground());
+            assertTrue(
+                    "Root pill background must be replaced with themed PillBackgroundDrawable",
+                    root.getBackground() instanceof RamblerWidgetThemeHelper.PillBackgroundDrawable);
+            RamblerWidgetThemeHelper.PillBackgroundDrawable pill =
+                    (RamblerWidgetThemeHelper.PillBackgroundDrawable) root.getBackground();
+            assertEquals(0xFF141414, pill.fillColor);
+            assertEquals("Very dark pill should get a subtle hairline outline", 0x2EFFFFFF, pill.strokeColor);
+            assertEquals(72.0f, pill.cornerRadiusPx, 0.5f);
+
+            // Repeated layout pass with unchanged theme/height must reuse the same drawable (no realloc).
+            RamblerWidgetThemeHelper.applyCollapsedWidgetTheme(root);
+            org.junit.Assert.assertSame(pill, root.getBackground());
+
+            // 2. Active custom waveform drawable on inner container must NEVER be cleared.
+            Drawable fakeWaveform = new android.graphics.drawable.ShapeDrawable();
+            inner.setBackground(fakeWaveform);
+            RamblerWidgetThemeHelper.applyCollapsedWidgetTheme(root);
+            org.junit.Assert.assertSame(fakeWaveform, inner.getBackground());
+
+            // 3. Dark gradient theme where .keyboard-header-area / .keyboard-body-area are transparent (0)
+            //    falls through to .widget-inner-for-al-rambler.
+            FakeStyledLayoutInflater gradientInflater = new FakeStyledLayoutInflater();
+            gradientInflater.fgColors.put(".icon", 0xFFEBEBEB);
+            gradientInflater.bgColors.put(".keyboard-header-area", 0x00000000);
+            gradientInflater.bgColors.put(".keyboard-body-area", 0x00000000);
+            gradientInflater.bgColors.put(".widget-inner-for-al-rambler", 0xFF2B323C);
+            Context gradientContext = new android.content.ContextWrapper(app) {
+                @Override
+                public Object getSystemService(String name) {
+                    if (Context.LAYOUT_INFLATER_SERVICE.equals(name)) {
+                        return gradientInflater;
+                    }
+                    return super.getSystemService(name);
+                }
+            };
+            android.widget.FrameLayout gradientRoot = new android.widget.FrameLayout(gradientContext);
+            gradientRoot.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+            gradientRoot.layout(0, 0, 1080, 144);
+            RamblerWidgetThemeHelper.applyCollapsedWidgetTheme(gradientRoot);
+            RamblerWidgetThemeHelper.PillBackgroundDrawable gradientPill =
+                    (RamblerWidgetThemeHelper.PillBackgroundDrawable) gradientRoot.getBackground();
+            assertEquals(0xFF2B323C, gradientPill.fillColor);
+
+            // 4. Already properly themed Dynamic Color Dark (#333A42 with #E3E2E6 icons) &
+            //    Light Material (#FFFFFF with #1F1F1F icons) are left untouched.
+            android.graphics.drawable.ColorDrawable stockDarkBg =
+                    new android.graphics.drawable.ColorDrawable(0xFF333A42);
+            android.widget.FrameLayout stockDarkRoot = new android.widget.FrameLayout(amoledContext);
+            stockDarkRoot.setBackground(stockDarkBg);
+            RamblerWidgetThemeHelper.applyCollapsedWidgetTheme(stockDarkRoot);
+            org.junit.Assert.assertSame(stockDarkBg, stockDarkRoot.getBackground());
+
+            FakeStyledLayoutInflater lightInflater = new FakeStyledLayoutInflater();
+            lightInflater.fgColors.put(".icon", 0xFF1F1F1F);
+            Context lightContext = new android.content.ContextWrapper(app) {
+                @Override
+                public Object getSystemService(String name) {
+                    if (Context.LAYOUT_INFLATER_SERVICE.equals(name)) {
+                        return lightInflater;
+                    }
+                    return super.getSystemService(name);
+                }
+            };
+            android.graphics.drawable.ColorDrawable stockLightBg =
+                    new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE);
+            android.widget.FrameLayout stockLightRoot = new android.widget.FrameLayout(lightContext);
+            stockLightRoot.setBackground(stockLightBg);
+            RamblerWidgetThemeHelper.applyCollapsedWidgetTheme(stockLightRoot);
+            org.junit.Assert.assertSame(stockLightBg, stockLightRoot.getBackground());
+        } finally {
+            RamblerWidgetThemeHelper.clearForTesting();
+            RamblerDynamicConfig.STYLED_INFLATER_BG_COLOR_METHOD = prevBgMethod;
+            RamblerDynamicConfig.STYLED_INFLATER_FG_COLOR_METHOD = prevFgMethod;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static final class FakeStyledLayoutInflater {
+        final java.util.Map<String, Integer> bgColors = new java.util.HashMap<String, Integer>();
+        final java.util.Map<String, Integer> fgColors = new java.util.HashMap<String, Integer>();
+
+        public android.content.res.ColorStateList bg(String tag) {
+            Integer color = bgColors.get(tag);
+            return color == null ? null : android.content.res.ColorStateList.valueOf(color);
+        }
+
+        public android.content.res.ColorStateList fg(String tag) {
+            Integer color = fgColors.get(tag);
+            return color == null ? null : android.content.res.ColorStateList.valueOf(color);
         }
     }
 

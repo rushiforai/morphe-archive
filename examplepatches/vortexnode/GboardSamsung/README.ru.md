@@ -40,7 +40,7 @@
   <a href="https://github.com/vortexnode/GboardSamsung/releases"><img src="https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen" alt="Скачивания" /></a>
   <a href="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml"><img src="https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/patches-44-blue?style=flat-square" alt="44 патча" />
-  <img src="https://img.shields.io/badge/Gboard-18.5.4%20APKM-1428A0?style=flat-square" alt="Целевой Gboard 18.5.4 APKM" />
+  <img src="https://img.shields.io/badge/Gboard-18.8.3%20APKM-1428A0?style=flat-square" alt="Целевой Gboard 18.8.3 APKM" />
   <img src="https://img.shields.io/badge/languages-20-6f42c1?style=flat-square" alt="20 языков" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/vortexnode/GboardSamsung?style=flat-square&color=green" alt="Лицензия GPL-3.0" /></a>
 </p>
@@ -298,7 +298,7 @@
    ```text
    https://github.com/vortexnode/GboardSamsung
    ```
-2. Выбери рекомендуемый стоковый **Gboard `18.5.4` APKM Bundle** (`arm64-v8a` — выбирается автоматически для работы расширенного голосового ввода `libdictation_jni.so`; обычный `.apk` тоже поддерживается).
+2. Выбери рекомендуемый стоковый **Gboard `18.8.3` APKM Bundle** (`18.8.3.1022711984-release-arm64-v8a`). **Важно:** при откате Morphe Helper на APKPure скачивается обрезанный одиночный `.apk` без `libdictation_jni.so`, поэтому для работы **расширенного голосового ввода** скачивай `.apkm` бандл вручную с APKMirror (обычный `.apk` тоже патчится, но без расширенного голосового ввода).
 3. Отметь нужные патчи (оставь **Package Rename**, чтобы ставить рядом со стоковым Gboard) и нажми **Патчить**.
 4. Установи пропатченный APK и включи **GboardSamsung** в **Настройки → Система → Клавиатура**.
 
@@ -306,7 +306,7 @@
 > **Обновляешься на новый релиз?** Ставь новый APK **поверх уже установленного** без удаления — личный словарь, звуковые паки, ярлыки и все настройки останутся на месте.
 
 > [!NOTE]
-> **Совместимость:** Протестировано на **Gboard `18.5.4` APKM Bundle (`arm64-v8a`)** на Samsung Galaxy S22 / Android 16 / One UI 8. **Root не требуется.**
+> **Совместимость:** Протестировано на **Gboard `18.8.3` APKM Bundle (`18.8.3.1022711984-release-arm64-v8a`)** на Samsung Galaxy S22 / Android 16 / One UI 8. **Root не требуется.**
 
 ---
 

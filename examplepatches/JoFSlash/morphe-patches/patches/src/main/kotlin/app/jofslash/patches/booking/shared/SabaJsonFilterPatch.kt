@@ -1,5 +1,6 @@
 package app.jofslash.patches.booking.shared
 
+import app.jofslash.patches.shared.methodOf
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException

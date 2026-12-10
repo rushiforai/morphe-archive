@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -78,7 +79,7 @@ internal class GboardFieldTarget(
         resolve(context.mutableClass(owner))
 
     fun resolve(ownerClass: MutableClass): MutableField =
-        ownerClass.fields.firstOrNull(::matches)
+        ownerClass.getMutableFields().firstOrNull(::matches)
             ?: error("Could not find $reference")
 
     fun resolveOrNull(context: BytecodePatchContext): MutableField? = runCatching {
@@ -87,7 +88,7 @@ internal class GboardFieldTarget(
     }.getOrNull()
 
     fun resolveOrNull(ownerClass: MutableClass): MutableField? = runCatching {
-        ownerClass.fields.firstOrNull(::matches)
+        ownerClass.getMutableFields().firstOrNull(::matches)
     }.getOrNull()
 
     fun matches(field: FieldReference): Boolean =

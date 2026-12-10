@@ -3633,3 +3633,45 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	ซ่อนปุ่มค้นพบในกลุ่ม
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	เอาค้นพบออกจากปุ่มด้านบนของแท็บกลุ่ม ถ้าแท็บเคยเปิดที่ค้นพบ จะเปิดที่ปุ่มแรกที่เหลืออยู่แทน
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	กำลังบันทึกรูปภาพ %1$d รูป Facebook ไม่ได้โหลดอีก %2$d รูปมาพร้อมกับโพสต์ โปรดเปิดอัลบั้มเพื่อบันทึกรูปเหล่านั้น
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	แตะค้างที่สตอรี่วิดีโอเพื่อเล่น 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	การแตะค้างที่ด้านขวาของสตอรี่วิดีโอจะเล่นด้วยความเร็วสองเท่าจนกว่าคุณจะปล่อยมือ ลากลงก่อนปล่อยมือเพื่อคงไว้ที่ 2x แล้วแตะสตอรี่เพื่อกลับ การแตะยังคงเปลี่ยนสตอรี่ และการแตะค้างที่อื่นยังคงหยุดชั่วคราว
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	จีบนิ้วเพื่อซูม Reels
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	เมื่อเปิด จีบนิ้วเพื่อซูม ให้จีบนิ้วบนคลิปในแท็บ Reels หรือคลิปที่เปิดเต็มหน้าจอเพื่อซูมเข้าขณะที่เล่นอยู่ คลิปจะกลับเป็นเหมือนเดิมเมื่อคุณปล่อยนิ้ว และทุกอย่างที่ทำด้วยนิ้วเดียวยังใช้ได้เหมือนเดิม เมื่อเปิด ให้ Reels เต็มหน้าจอ การซูมนี้จะใช้แทนการจีบนิ้วที่แสดงคลิปทั้งหมด
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	หน่วงเวลาเสียง
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	เล่นเสียงของวิดีโอและ Reels ช้ากว่าหรือเร็วกว่าภาพตามค่าหน่วงด้านล่าง สำหรับวิดีโอที่เสียงไม่ตรงกับภาพ การเปลี่ยนแปลงจะเห็นได้ในวิดีโอที่กำลังเล่น ปิดไว้ตามค่าเริ่มต้น
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	ค่าหน่วงเสียง
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	จำนวนมิลลิวินาทีที่เสียงจะเล่นหลังภาพ สูงสุด %1$s ใส่เครื่องหมายลบไว้ข้างหน้าเพื่อให้เสียงเล่นก่อนภาพเท่านั้นแทน เว้นว่างไว้สำหรับ 0
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	เสียงเล่นหลังภาพ %1$s ms
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	เสียงเล่นก่อนภาพ %1$s ms
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	เสียงเล่นพร้อมภาพ
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	ใช้สีดำหรือสีพื้นหลังที่คุณเลือกในโหมดมืด ปิดเพื่อกลับไปใช้สีเทาเข้มของ Facebook โดยไม่ต้องแพตช์ใหม่ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	ลำดับเมนูจุดสามจุดของโพสต์
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	ลำดับเมนูจุดสามจุดของ Reels
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	ตามที่ Facebook กำหนด แตะเพื่อเลือกรายการที่จะอยู่ด้านบน ตามลำดับที่คุณต้องการ
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	อยู่ด้านบนตามลำดับนี้: %1$s แต่ละรายการจะย้ายได้เฉพาะในส่วนของตัวเองในเมนู และรายการที่เหลือจะคงลำดับของ Facebook ไว้
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	แตะรายการเพื่อวางไว้ด้านบน แตะอีกครั้งเพื่อเลื่อนขึ้น
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	ดาวน์โหลด บันทึกรูปภาพ ค้นหารูปภาพ และเปิดในแอปอื่น
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจุดของคุณจะคงลำดับของ Facebook ไว้
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน

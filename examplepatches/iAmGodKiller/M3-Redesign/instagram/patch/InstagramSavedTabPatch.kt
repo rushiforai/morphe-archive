@@ -213,7 +213,7 @@ val savedTabOnTabBarPatch = patch(
 
     val enabledByDefault by stringOption(
         key = "savedTabEnabledByDefault",
-        default = "true",
+        default = "false",
         values = SAVED_TAB_DEFAULT_ENABLED_VALUES,
         title = "Show Saved tab by default",
         description = "Whether the Saved bookmark button starts enabled on the bottom tab bar. Can be toggled live anytime inside HushGram Settings > Tab bar or by long-pressing the Saved button.",
@@ -233,7 +233,7 @@ val savedTabOnTabBarPatch = patch(
 
     val swapProfilePhotoIcon by stringOption(
         key = "swapProfilePhotoIcon",
-        default = "true",
+        default = "false",
         values = FEATURE_TOGGLE_VALUES,
         title = "Replace profile photo with icon",
         description = "Replaces your profile photo on Instagram's bottom tab bar with a clean vector profile icon matching the other tab icons. Can be toggled live inside HushGram Settings > Tab bar.",
@@ -243,7 +243,7 @@ val savedTabOnTabBarPatch = patch(
 
     val reelsHandleOnTop by stringOption(
         key = "reelsHandleOnTop",
-        default = "true",
+        default = "false",
         values = FEATURE_TOGGLE_VALUES,
         title = "Move Reels handle to top",
         description = "Moves the creator's @handle and Follow button from the bottom of Reels all the way to the top of the screen while keeping taps and Follow working natively. Can be toggled live inside HushGram Settings > Tab bar.",
@@ -252,10 +252,10 @@ val savedTabOnTabBarPatch = patch(
     }
 
     finalize {
-        val initialEnabled = enabledByDefault != "false"
+        val initialEnabled = enabledByDefault == "true"
         val initialPosition = defaultTabPosition ?: "before_profile"
-        val initialSwapProfile = swapProfilePhotoIcon != "false"
-        val initialReelsHandleTop = reelsHandleOnTop != "false"
+        val initialSwapProfile = swapProfilePhotoIcon == "true"
+        val initialReelsHandleTop = reelsHandleOnTop == "true"
 
         SavedTabDefaultEnabledFingerprint.clearMatch()
         SavedTabDefaultEnabledFingerprint.method.returnEarly(initialEnabled)

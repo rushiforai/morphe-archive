@@ -7,7 +7,7 @@ Unified Ghost Mode for Locket moments and Chat, with independent sub-toggles for
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + `LocketPatchesRuntime`
 
 ## Options
@@ -35,4 +35,4 @@ Unified Ghost Mode for Locket moments and Chat, with independent sub-toggles for
 
 ## Notes
 
-- Enabled by default in Morphe (`default: true`); **defaults OFF in Locket Patches Settings** (sub-options are pre-configurable while OFF; `Restart` required to apply).
+- Enabled by default in Morphe (`default: true`); **defaults OFF in Akira Patches Settings** (sub-options are pre-configurable while OFF; `Restart` required to apply).

@@ -55,23 +55,19 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.commentAwardsModelHook
         hideGoldLogger.warning("The comment awards model constructor is missing; the Hide Reddit Gold switch leaves comment award counts shown")
         return
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
-            invoke-static { }, $HIDE_GOLD_EXTENSION_CLASS->hidden()Z
-            move-result v0
-            if-eqz v0, :show_awards
-            invoke-static { }, Ljava/util/Collections;->emptyList()Ljava/util/List;
+            invoke-static { p1 }, $HIDE_GOLD_EXTENSION_CLASS->awardsList(Ljava/util/List;)Ljava/util/List;
             move-result-object p1
-            const/4 v1, 0
-            iput-object p1, p0, Lcom/reddit/ui/awards/model/CommentAwardsUiModel;->b:Ljava/util/List;
-            iput v1, p0, Lcom/reddit/ui/awards/model/CommentAwardsUiModel;->a:Z
-            iput v1, p0, Lcom/reddit/ui/awards/model/CommentAwardsUiModel;->c:Z
-            iput v1, p0, Lcom/reddit/ui/awards/model/CommentAwardsUiModel;->d:Z
-            iput v1, p0, Lcom/reddit/ui/awards/model/CommentAwardsUiModel;->e:Z
-            return-void
-            :show_awards
-            nop
+            invoke-static { p2 }, $HIDE_GOLD_EXTENSION_CLASS->flag(Z)Z
+            move-result p2
+            invoke-static { p3 }, $HIDE_GOLD_EXTENSION_CLASS->flag(Z)Z
+            move-result p3
+            invoke-static { p4 }, $HIDE_GOLD_EXTENSION_CLASS->flag(Z)Z
+            move-result p4
+            invoke-static { p5 }, $HIDE_GOLD_EXTENSION_CLASS->flag(Z)Z
+            move-result p5
         """
     )
     hideGoldLogger.info("Hide Reddit Gold: comment awards models are built empty while the switch is on")
@@ -87,16 +83,15 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.postAwardModelHook() {
         return
     }
     method.addInstructionsWithLabels(
-        0,
+        method.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID },
         """
             invoke-static { }, $HIDE_GOLD_EXTENSION_CLASS->hidden()Z
-            move-result v0
-            if-eqz v0, :show_awards
-            const/4 v1, 0
-            iput-object v1, p0, Lvb50;->a:Ljava/lang/String;
-            iput v1, p0, Lvb50;->b:I
-            return-void
-            :show_awards
+            move-result p1
+            if-eqz p1, :keep_awards
+            const/4 p1, 0
+            iput-object p1, p0, Lvb50;->a:Ljava/lang/String;
+            iput p1, p0, Lvb50;->b:I
+            :keep_awards
             nop
         """
     )
@@ -113,18 +108,17 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.postActionBarDataHook(
         return
     }
     method.addInstructionsWithLabels(
-        0,
+        method.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID },
         """
             invoke-static { }, $HIDE_GOLD_EXTENSION_CLASS->hidden()Z
-            move-result v0
-            if-eqz v0, :show_awards
+            move-result p1
+            if-eqz p1, :keep_awards
             invoke-static { }, Ljava/util/Collections;->emptyList()Ljava/util/List;
-            move-result-object v1
-            invoke-static { v1 }, $AWARDS_LIST_FACTORY->e0(Ljava/lang/Iterable;)Lp7q;
-            move-result-object v2
-            iput-object v2, p0, Ler20;->p:Lp7q;
-            return-void
-            :show_awards
+            move-result-object p1
+            invoke-static/range { p1 .. p1 }, $AWARDS_LIST_FACTORY->e0(Ljava/lang/Iterable;)Lp7q;
+            move-result-object p1
+            iput-object p1, p0, Ler20;->p:Lp7q;
+            :keep_awards
             nop
         """
     )

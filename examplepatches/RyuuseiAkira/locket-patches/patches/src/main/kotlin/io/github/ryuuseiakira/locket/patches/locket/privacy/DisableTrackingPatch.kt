@@ -9,7 +9,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -35,6 +34,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.hookBeforeInstructionPreservingLabels
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.withManifestApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 import io.github.ryuuseiakira.locket.patches.shared.setOrAppendMetaData
 import io.github.ryuuseiakira.locket.patches.shared.smaliRegisterName
@@ -708,11 +708,9 @@ val disableTrackingPatch = patch(
             returnType = "Landroid/os/IBinder;",
         ).method.guardNullReturnEarly(PatchFeatureId.DISABLE_TRACKING)
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val application = manifest.elements("application").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
+        withManifestApplication {
             for ((metaName, metaValue) in MANIFEST_TRACKING_META_DATA) {
-                application.setOrAppendMetaData(metaName, metaValue)
+                setOrAppendMetaData(metaName, metaValue)
             }
         }
     }

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.aurora;
 
 import android.animation.Animator;
@@ -493,6 +501,7 @@ public final class AuroraGraphics {
         private float phase;
         private float radiusPx;
         private long lastFrameNs;
+        private boolean plainSurfaceMode;
         private final View gpuBlurBackdrop;
 
         public AuroraHeroContainer(Context context, AuroraTokens.AuroraPalette palette) {
@@ -534,7 +543,19 @@ public final class AuroraGraphics {
         }
 
         public boolean isAgslActive() {
-            return agslActive;
+            return !plainSurfaceMode && agslActive;
+        }
+
+        public void setBannerSurfaceMode(boolean plainSurface) {
+            if (this.plainSurfaceMode == plainSurface) return;
+            this.plainSurfaceMode = plainSurface;
+            gpuBlurBackdrop.setVisibility(plainSurface ? GONE : VISIBLE);
+            if (plainSurface) {
+                stopAmbientLoop();
+            } else if (isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
+                startAmbientLoopIfEnabled();
+            }
+            invalidate();
         }
 
         private void applyBackdropBlur() {
@@ -638,7 +659,9 @@ public final class AuroraGraphics {
             canvas.clipPath(clipPath);
             super.dispatchDraw(canvas);
             canvas.restoreToCount(save);
-            canvas.drawRoundRect(bounds, radiusPx, radiusPx, rimPaint);
+            if (!plainSurfaceMode) {
+                canvas.drawRoundRect(bounds, radiusPx, radiusPx, rimPaint);
+            }
         }
 
         private void drawAmbientMesh(Canvas canvas, int w, int h) {
@@ -686,7 +709,7 @@ public final class AuroraGraphics {
         }
 
         private void startAmbientLoopIfEnabled() {
-            if (!palette.ambientEffects || AuroraMotion.isReducedMotion(getContext(), palette)) {
+            if (plainSurfaceMode || !palette.ambientEffects || AuroraMotion.isReducedMotion(getContext(), palette)) {
                 gpuBlurBackdrop.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 return;
             }

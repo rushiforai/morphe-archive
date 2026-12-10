@@ -92,7 +92,7 @@ public final class BrowsingHistory {
             // returns. Mutating its source in that stack can remove the next
             // row or leave a stale selection after the final starred row.
             if (!legacy) markArchived(board,threadId);
-            try{HiddenDroppedThreads.removeRememberedThread(board,threadId,true);}
+            try{HiddenDroppedThreads.removeRememberedThread(board,threadId,true,legacy);}
             catch(RuntimeException error){Log.w("Haiagaru","Deleted history source update unavailable",error);}
             try{removeDeletedHistoryThread(board,threadId,removedVisited);}
             catch(RuntimeException error){Log.w("Haiagaru","Deleted history display update unavailable",error);}
@@ -131,7 +131,7 @@ public final class BrowsingHistory {
 
     static List<?> legacyIncomingRows(Object fragment, List<?> rows) {
         if (!hasArchivedThreads()) return rows;
-        return withoutArchivedThreads(rows, trackedLegacyMode(fragment));
+        return withoutArchivedThreads(rows, trackedLegacyMode(fragment), true);
     }
 
     private static boolean hasArchivedThreads() {
@@ -142,7 +142,7 @@ public final class BrowsingHistory {
         if (!legacyHome(fragment)) return;
         int mode = HomeThreadOrder.mode(fragment);
         if (mode == 0) mode = trackedMode;
-        if (!fullDeleteMode(mode)) return;
+        if (!fullDeleteMode(mode, true)) return;
         prepareLegacy(fragment, mode);
         try {
             boolean old = fragment.getClass().getName().equals("o.r8lambdaTb_p0z6z2AqSZIga1YhmAVmiTPk");
@@ -151,7 +151,7 @@ public final class BrowsingHistory {
             // The reader can close after HOME's last sort. Inspect the actual visible rows,
             // which can differ from the projection or the source kept for a later rebuild.
             Object rows = field(adapter, old ? "j" : "d").get(adapter);
-            if (rows instanceof List<?> && withoutArchivedThreads((List<?>)rows, mode) != rows) {
+            if (rows instanceof List<?> && withoutArchivedThreads((List<?>)rows, mode, true) != rows) {
                 applyLegacy(fragment, mode);
             }
         } catch (Exception error) {
@@ -235,12 +235,12 @@ public final class BrowsingHistory {
         return copy;
     }
     private static List<?> transformValues(List<?> input,int mode){
-        return transformValues(input, mode, null);
+        return transformValues(input, mode, null, false);
     }
 
-    private static List<?> transformValues(List<?> input,int mode,HomeThreadOrder.ProjectionBatch batch){
+    private static List<?> transformValues(List<?> input,int mode,HomeThreadOrder.ProjectionBatch batch,boolean legacy){
         boolean search = GlobalSearchHome.isModernSearchResult(input);
-        input=withoutArchivedThreads(GlobalSearchHome.rows(input),mode);
+        input=withoutArchivedThreads(GlobalSearchHome.rows(input),mode,legacy);
         if(HiddenDroppedThreads.historyMode(mode))input=withoutRecentlyDeleted(input);
         input=HiddenDroppedThreads.filter(input,mode);
         if (search) return HomeThreadOrder.applyModernSearch(input, mode);
@@ -301,14 +301,15 @@ public final class BrowsingHistory {
             while(archivedThreads.size()>512)archivedThreads.remove(archivedThreads.keySet().iterator().next());
         }
     }
-    static boolean fullDeleteMode(int mode) {
+    static boolean fullDeleteMode(int mode, boolean legacy) {
         int screen = HomeThreadOrder.logicalMode(mode);
         return screen == 100 || screen == 101 || screen == 102 || screen == 103
-                || screen == 108 || screen == 109;
+                || screen == 108 || screen == 109 || (legacy && screen == 104);
     }
-    static List<?> withoutArchivedThreads(List<?> rows,int mode){
-        // Removing a thread log does not remove its saved posts or drafts.
-        if(rows==null||!fullDeleteMode(mode))return rows;
+    static List<?> withoutArchivedThreads(List<?> rows,int mode,boolean legacy){
+        // In legacy post history the thread summary uses a thread row. Sent posts
+        // and drafts have separate row types without a HomeThreadOrder thread key.
+        if(rows==null||!fullDeleteMode(mode,legacy))return rows;
         synchronized(archivedThreads){
             if(archivedThreads.isEmpty())return rows;
             long now=System.currentTimeMillis();
@@ -321,6 +322,8 @@ public final class BrowsingHistory {
                     if(kept==null)kept=new ArrayList<>(rows.subList(0,i));
                 }else if(kept!=null)kept.add(row);
             }
+            if(kept!=null&&HomeThreadOrder.logicalMode(mode)==104)HiddenDroppedThreads.removeEmptyPostHeadings(kept);
+            if(kept!=null&&HiddenDroppedThreads.historyMode(mode))HiddenDroppedThreads.removeEmptyTimeHeadings(kept);
             return kept==null?rows:kept;
         }
     }
@@ -351,6 +354,7 @@ public final class BrowsingHistory {
                     if(kept==null){kept=new ArrayList<>(rows.size());for(int i=0;i<index;i++)kept.add(rows.get(i));}
                 }else if(kept!=null)kept.add(row);
             }
+            if(kept!=null)HiddenDroppedThreads.removeEmptyTimeHeadings(kept);
             return kept==null?rows:kept;
         }
     }
@@ -439,11 +443,15 @@ public final class BrowsingHistory {
                         Haiagaru.applicationContextForExtension(), source)) alreadyProjected = false;
                 // Notification must preserve the native search result/order. The full sort
                 // path restores from its source; the final boundary only removes dropped rows.
-                List<?> ordered = group ? transformValues(source, mode, batch)
+                List<?> ordered = group ? transformValues(source, mode, batch, true)
                         : HiddenDroppedThreads.active(mode) && HiddenDroppedThreads.target(mode)
                                 ? HiddenDroppedThreads.filter((List<?>)original, mode) : source;
                 // transformValues already runs both passes for the full sort.
-                if(!group){ordered=withoutArchivedThreads(GlobalSearchHome.rows(ordered),mode);ordered=HomeThreadOrder.apply(ordered,mode,batch);}
+                if(!group){
+                    ordered=withoutArchivedThreads(GlobalSearchHome.rows(ordered),mode,true);
+                    if(HiddenDroppedThreads.historyMode(mode))ordered=withoutRecentlyDeleted(ordered);
+                    ordered=HomeThreadOrder.apply(ordered,mode,batch);
+                }
                 List<?> expanded=HomeThreadOrder.expandedForDisplay();
                 if(expanded!=null)expandedCopies.put(original,expanded);
                 if(expanded!=null)foldSources.computeIfAbsent(adapter,k->new java.util.HashMap<>()).put(fields[i],expanded);

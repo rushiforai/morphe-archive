@@ -136,9 +136,9 @@ final class Settings {
                 "記録したグライドの候補にMozcの変換コストを付けて glide_costs.jsonl に書きます。終わると自動でオフに戻ります", false);
         }
 
-        Section meltype = section("日英自動判別（Meltype）");
+        Section meltype = section("日英自動判別（Meltype・実験的）");
         bool(meltype, MELTYPE_AUTO_DETECT, "日本語と英語を自動で判別する",
-            "QWERTY ローマ字・物理キーボードで google や I want などを自動判別します（12キー・グライド入力には影響しません）", true);
+            "実験的な機能です。QWERTY ローマ字・物理キーボードで google や I want などを自動判別します（12キー・グライド入力には影響しません）", false);
         bool(meltype, MELTYPE_AUTO_CANONICAL, "固有名詞の大文字・小文字を自動補正",
             "iphone → iPhone、github → GitHub のように自動で正しい表記にします", true)
             .dependsOn = MELTYPE_AUTO_DETECT;
@@ -170,9 +170,8 @@ final class Settings {
             a("ASCII_INPUT_MODE", "KATAKANA_INPUT_MODE", "OFF"), a("英字", "カタカナ", "切り替えない"));
         bool(conv, "auto_switch_composition_mode", "入力モードの自動切り替え",
             "特定の英単語を打ったときに英字入力に切り替えます", true);
-        bool(conv, "use_auto_conversion", "句読点などで自動変換", null, false);
-        flags(conv, "auto_conversion_key", "自動変換する文字", null, "13",
-            a("1", "2", "4", "8"), a("。", "、", "？", "！")).dependsOn = "use_auto_conversion";
+        // No "use_auto_conversion" (句読点などで自動変換): the engine turns live conversion
+        // off for it, and the strip is built on live conversion (mozcjni.cc forces it off).
         bool(conv, BRACKET_CURSOR, "括弧の中にカーソルを置く",
             "（）や【】に変換したとき、カーソルを括弧の間に移します", true);
         bool(conv, HALFWIDTH_ALNUM, "英数字を半角にする",

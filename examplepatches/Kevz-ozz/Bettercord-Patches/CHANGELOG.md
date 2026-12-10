@@ -1,3 +1,31 @@
+## [0.0.12](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.11...v0.0.12) (2026-12-10)
+
+### ✨ New Features
+
+* **Discord - 8 Better UI override patches:** Added **Better message menu** (`betterMessageMenu`), **Better media viewer** (`betterMediaViewer`), **Better chat composer** (`betterComposer`), **Better user profile card** (`betterProfile`), **Better voice control bar** (`betterVoicePanel`), **Better channel menu** (`betterChannelMenu`), **Better server menu** (`betterServerMenu`), and **Better settings quick jump** (`betterSettingsNav`) (`185` total patches, `172` Safe)
+* **Discord - Built-in image editor (`imageEditor`):** Added Telegram-grade native Android image editor (`#19`, thanks `@2kshoka` for the feature request) from the media viewer, composer, and pre-upload attachment flow with EXIF auto-orientation, pinch-to-zoom & pan, aspect-locked crop (`Free` / `1:1` / `4:3` / `16:9`), rotate, flip, pen/highlighter/shapes (`Arrow`, `Box`, `Circle`), real mosaic/soft privacy blur, sticker stamps, styled draggable text overlays, brightness/contrast/saturation/warmth/vignette adjustments, quick filter presets, undo/redo, reset, and 1-tap attach-to-chat (`#11153` / `#8873`)
+* **Discord - Link shortener, Quest badge & composer safety:** Added **Built-in link shortener** (`linkShortener` `/shorten: <url>` + hold-menu shortener via TinyURL / is.gd / v.gd, `#30`, thanks `@FexFIZZ`), **Quest rewards claim badge** (`questRewardsBadge` Hub/Quests claimable counter, `#29`, thanks `@FexFIZZ`), **Confirm before sending stickers** (`stickerConfirm`), **Confirm before joining servers** (`inviteConfirm`), **Disable swipe-to-reply** (`noSwipeToReply`), and **Disable auto-emoji conversion** (`noAutoEmoji`)
+* **Discord - Human-like Quest timing (`quests`):** Added customizable human-like pause cadence (`questsHumanMode`), min/max delay range, break frequency, and randomized heartbeat jitter
+* **Discord - Bettercord Hub navigation & Quick Jump:** Added command-palette **Quick Jump**, tabbed Hub browsing, pinned favorites, health cards, and live `useLanguage()` reactivity across 63 Settings pages
+
+### 🐛 Bug Fixes
+
+* **Discord - Keep media playing (`backgroundMedia`):** Fixed `355.10` R8 class, field, and Media3/ExoPlayer reflection names in `BackgroundMedia.kt` (`#32`, thanks `@HUE-Stern` for the bug report; awaits Android 17 verification)
+* **Discord - AMOLED theme contrast (`amoledPreset`):** Fixed selected channel background contrast against unread channel labels on pitch-black OLED displays (`#25`, thanks `@farizmohd70` for the bug report)
+* **Discord - Voice volume boost (`voiceVolumeBoost`):** Fixed boosting one speaker above `200%` muting other users by clamping `PreloadedUserSettings` sync volumes at `200` and capping WebRTC gain cleanly (`#26`, thanks `@Zolnyx` for the bug report)
+* **Discord - Chat GIF scroll performance (`ScrollPerf.kt`):** Fixed animated GIF and sticker scroll stutters by pausing Fresco drawables during active drags/flings and resuming on idle (`#27`, thanks `@Del235` for the bug report)
+* **Discord - Animation speed & smoothness (`smoothAnimations`):** Fixed Reanimated `TransitionSpecs` timing/spring ghosting artifacts (`#13`, thanks `@NMBlanco` for the bug report; awaits device confirmation)
+* **Discord - Extension & settings reliability:** Fixed edge nullability/crash guards in `Diagnostics.kt`, `MediaCompressor.kt`, `PcmFileInput.kt`, and `PcmTools.kt`, plus missing `useLanguage()` hooks on 63 settings pages
+
+### 🔧 Improvements
+
+* **Discord - Custom Rich Presence Studio & GoLive streaming (`customRPC`, `unlockStreamQuality`):** Upgraded Custom Rich Presence Studio UX and asset URL/CDN normalization (`#18`, thanks `@CreeperboytriGM`, `@ilickft`, and `@keydolt`) and expanded `1080p` / `1440p` / `Source` `60 FPS` and WebRTC stream bitrate hooks (`#31`, thanks `@ha5680162-source`)
+* **Discord - Contributors & bug report credits:** Full credits added in README and changelog for all bug reporters and feature contributors (`#1`–`#32`)
+
+### ⚡ Performance Improvements
+
+* **Discord - Scroll-time Fresco GIF throttling:** Eliminated chat fling frame drops by halting idle/off-rest animated drawable updates while scrolling
+
 ## [0.0.11](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.10...v0.0.11) (2026-12-07)
 
 ### ✨ New Features

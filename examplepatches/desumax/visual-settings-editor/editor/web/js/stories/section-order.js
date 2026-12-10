@@ -8,7 +8,7 @@ import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, de
 import { SCENES } from "../scenes/shared.js";
 import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
   setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
-  toldInside, scCollect, setScCollect, startCollected } from "./kit.js";
+  toldInside, setLiveRedraw, scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage } from "../list-menu.js";
@@ -52,10 +52,10 @@ const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_play
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
-const DUO_OTHER = { morphe_video_effect: "Black and white", morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
+const DUO_OTHER = { morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
   // far apart until the slider is moved (seekbar stories need "more difference on the comparison")
   morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25 };
-const DUO_UNIT = { morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
+const DUO_UNIT = { morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
 const duoShown = (k, v) => { const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own
@@ -65,6 +65,28 @@ const DUO_LABEL = {
   morphe_continue_watching_prompt: { DEFAULT: "Asks to continue", DISABLED: "Never asks", ALWAYS_COUNTDOWN: "Countdown only" },
   morphe_niconico_comments_max_length: { 100: "No limit" }, // Settings.NICONICO_COMMENTS_MAX_LENGTH_NO_LIMIT
 };
+// a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
+// shows it: the whole name was cut off over the phone, Spoof app version target)
+const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
+  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : "")); };
+// The room every label of a list setting keeps beside its phone: the default choice's label, which every pair
+// shows under its left phone. Each label keeps that room, unseen (preview.css span[data-sz]), so the pair is drawn
+// at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters: "the second loop changes the
+// scale of the two phones, this is not allowed ... the rest like text must adapt to the space provided"), and the
+// phones as large as that pair gets: a longer choice's words get smaller inside it (kit.js fitDuoText), they don't
+// take the phones' room (Max, Dec 9: "no, maximize the phone sizes. work on reducing pill size/width and text size
+// inside the pill"; the longest choice's room had drawn every pair 15 % smaller). A list of 3 to 12 choices; an
+// on/off setting has its two words and needs none.
+const DUO_SIZER_MAX = 12;
+function duoSizer(k) {
+  const p = PREF[k]; if (!p || p.type === "boolean") return "";
+  const ents = entriesFor(k); if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
+  const labs = ents.map(e => String(duoLabel(k, e.value, ents))), d = String(duoLabel(k, defaults[k], ents));
+  // beside the phones the room is as narrow as its longest word (preview.css): the longest word of any choice, so no
+  // choice has a word wider than the room
+  const word = labs.join(" ").split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "");
+  return d.split(/\s+/).some(w => w.length >= word.length) ? d : d + " " + word;
+}
 function duoValues(k, prev) {
   const p = PREF[k];
   // an on/off setting is compared under the same words, on the same sides, as its card's toggle
@@ -75,10 +97,7 @@ function duoValues(k, prev) {
     if (!c) return [[false, "Off"], [true, "On"]];
     const [l0, l1] = c.labels; return NEG_WORD.has(l0) ? [[false, l0], [true, l1]] : [[true, l1], [false, l0]];
   }
-  // (a choice named "version - what it brings back" is labelled by its version, as its phone shows it: the whole name
-  // was cut off over the phone, Spoof app version target)
-  const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
-  const ents = entriesFor(k), lab = v => DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""));
+  const ents = entriesFor(k), lab = v => duoLabel(k, v, ents);
   const d = defaults[k], cur = V(k);
   // a clearer contrast than the next step up for a few settings (2x vs 4x speed)
   if (DUO_OTHER[k] !== undefined && sameVal(cur, d) && (prev === undefined || sameVal(prev, d))) return [[d, lab(d)], [DUO_OTHER[k], lab(DUO_OTHER[k])]];
@@ -106,7 +125,7 @@ function liveGlide(k, v) {
 }
 function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
-  liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; } });
+  liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
 }
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
@@ -131,11 +150,13 @@ function playScenario(k, prevValue) {
   const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
-  // A list setting with several choices, opened on its default (tapping the card or its value):
-  // instead of guessing which choice to compare, the right side asks. The story starts once one
-  // is picked. Picking a choice in the list itself compares straight away.
+  // A list setting with several choices, on its default (tapping the card or its value, or picking the
+  // default again after another choice): instead of guessing which choice to compare, the right side
+  // asks. The story starts once another one is picked. Picking a choice in the list itself compares
+  // straight away. (Dec 9, Max: back on the default it used to keep the last choice's phone and its
+  // green label, "when the default option is selected [they] should disappear")
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
-  const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d) && (prevValue === undefined || sameVal(prevValue, d));
+  const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d);
   let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
   const draw = () => {
     setScAgain(drawn++ > 0 || prevValue !== undefined || scLive);
@@ -156,14 +177,15 @@ function playScenario(k, prevValue) {
     // its label keeps its room, unseen, so the outline sits level with the phone beside it
     cell.querySelector("span").style.visibility = "hidden";
     const dev = box.querySelector(".dl7 .dev"), c = cropOf(dev), dw = dev ? dev.style.width : "92px", dh = dev ? dev.style.height : "172px";
-    cell.querySelector(".side").innerHTML = `<div class="ask7${c ? " ask" + c + "7" : ""}" style="width:${dw};height:${c ? `calc(${dh} - ${cropCut(dev)}px)` : dh}"><span>Select an option</span></div>`;
+    cell.querySelector(".side").innerHTML = `<div class="ask7${c ? " ask" + c + "7" : ""}" style="width:${dw};height:${c ? `calc(${dh} - ${cropCut(dev)}px)` : dh}"><span>Choose an option</span></div>`;
   };
   const drawSides = () => {
     if (self) {
       const foot = fn(box, V(k), prevValue);
       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
     } else {
-      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${String(l).length > 14 ? "xlong" : String(l).length > 8 ? "long" : ""}`)}>${esc(l)}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
+      const sz = duoSizer(k), len = l => sz ? sz.length : String(l).length; // (every label the size class of the room it keeps)
+      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ` data-sz="${esc(sz)}"><span class="dlx7">${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)
         const side = { i, foot: cell.querySelector(".sf7") };
@@ -209,10 +231,12 @@ export { DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE,
   stopScenario };
 expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askOnly, SCN_NO_FLASH: () => SCN_NO_FLASH,
   SCN_SELF_DUO: () => SCN_SELF_DUO, SCN_RUNS: () => SCN_RUNS, DUO_OTHER: () => DUO_OTHER, DUO_UNIT: () => DUO_UNIT,
-  duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoValues: () => duoValues, scLive: () => scLive,
-  liveRaf: () => liveRaf, liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
+  duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoLabel: () => duoLabel, DUO_SIZER_MAX: () => DUO_SIZER_MAX,
+  duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
+  liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
   LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
   playScenario: () => playScenario, scClose: () => scClose, stopScenario: () => stopScenario },
-  { askOnly: v => (askOnly = v), duoValues: v => (duoValues = v), scLive: v => (scLive = v),
-  liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v), liveScenario: v => (liveScenario = v),
-  playScenario: v => (playScenario = v), scClose: v => (scClose = v), stopScenario: v => (stopScenario = v) });
+  { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
+  scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),
+  liveScenario: v => (liveScenario = v), playScenario: v => (playScenario = v), scClose: v => (scClose = v),
+  stopScenario: v => (stopScenario = v) });

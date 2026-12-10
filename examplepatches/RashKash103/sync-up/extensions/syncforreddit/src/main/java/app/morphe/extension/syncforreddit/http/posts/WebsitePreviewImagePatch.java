@@ -136,9 +136,11 @@ public class WebsitePreviewImagePatch extends PatchedditInterceptor {
         }
 
         String found = null;
+        boolean read = false;
         try {
             String head = headOf(page);
             if (head != null) {
+                read = true;
                 Matcher names = NAMES_A_PICTURE.matcher(head);
                 if (names.find()) {
                     found = names.group(1);
@@ -155,7 +157,15 @@ public class WebsitePreviewImagePatch extends PatchedditInterceptor {
 
 
         String picture = whereThatPoints(page, found);
-        named.put(page, picture == null ? NAMED_NONE : picture);
+        // **Only a page that was read is remembered.** A page that could not be reached — no
+        // connection, a timeout, a server busy for a moment — has said nothing about whether it
+        // names a picture, and remembering it as naming none would leave its preview without one
+        // for as long as the app runs, however many times the card asked again. Measured with the
+        // connection dropped as a post opened: every later try was answered from here, without
+        // the page being asked at all.
+        if (read || picture != null) {
+            named.put(page, picture == null ? NAMED_NONE : picture);
+        }
         return picture;
     }
 

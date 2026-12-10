@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 // ============================================================================
 // VERSÃO SUPORTADA: 17.41.0 (travada via TinderCompatibility)
@@ -38,10 +39,11 @@ private object CmpPromptIfNecessaryFingerprint : Fingerprint(
 @Suppress("unused")
 val tinderDisableConsentPromptPatch = bytecodePatch(
     name = "Tinder Disable Consent Prompt",
-    description = "Suppresses Tinder's in-house privacy/consent (TCF) pop-up. No consent is granted.",
+    description = "Hides Tinder's privacy pop-up. Nothing is accepted on your behalf.",
     default = false,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         CmpPromptIfNecessaryFingerprint.method.addInstructions(

@@ -3,7 +3,7 @@ package app.jofslash.patches.yallashoot.ads
 import app.jofslash.patches.yallashoot.shared.Constants.ADS_PLUGIN
 import app.jofslash.patches.yallashoot.shared.Constants.COMPATIBILITY_YALLA_SHOOT
 import app.jofslash.patches.yallashoot.shared.editManifest
-import app.jofslash.patches.yallashoot.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.jofslash.patches.yallashoot.shared.removeNamed
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch

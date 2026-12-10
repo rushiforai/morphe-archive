@@ -1,10 +1,43 @@
 "use strict";
 // The home feed.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, selected, V, C } from "../core.js";
-import { SCENES } from "./shared.js";
+import { SCENES, SCENE_SEL } from "./shared.js";
 
+// the Default layout's note shows while Feed card layout is selected (abNote);
+// Minimum / Maximum views draw the feed of view counts (viewsFeed)
+const feedSel = x => x === "morphe_feed_card_layout" || /^morphe_hide_videos_by_views_(minimum|maximum)$/.test(x || "");
+SCENE_SEL.feed = (k, prev) => feedSel(k) || feedSel(prev);
+// View count filter, Minimum views and Maximum views (ViewCountFilter; New tab review: "need some kind of light rejection
+// animation as I scroll the wheel"). A live UI icon: while one of them is picked, the Home feed lists videos whose
+// view counts run from a few hundred to millions (rounded as YouTube shows them, so 4.8K counts as 4,800). A video
+// with fewer views than Minimum or more than Maximum (0 = none) is rejected the moment the value passes its count:
+// a small shake as it fades to grey, its count in red; one let back in fades up again. Each draw remembers what was
+// rejected (VIEW_WAS), so only a video whose state just changed moves.
+const VIEW_KEYS = new Set(["morphe_hide_videos_by_views_minimum", "morphe_hide_videos_by_views_maximum"]);
+const VIEW_FEED = [[2, 2900000, "2.9M"], [1, 486000, "486K"], [3, 48000, "48K"], [5, 4800, "4.8K"], [0, 860, "860"]]; // (all five in view)
+const VIEW_WAS = {}, VIEW_MOVE_MS = 340; // (the longer of the two motions, base.css rjin7)
+const viewRejected = (n, min, max) => (min > 0 && n < min) || (max > 0 && n > max); // ViewCountFilter isOutsideRange
+function viewsFeed() {
+  const min = +V("morphe_hide_videos_by_views_minimum") || 0, max = +V("morphe_hide_videos_by_views_maximum") || 0;
+  const rows = VIEW_FEED.map(([i, n, short]) => {
+    // a redraw while it still moves (the next value of a fast turn) carries the motion on where it was
+    const out = viewRejected(n, min, max), now = performance.now(), was = VIEW_WAS[i];
+    if (!was || was.out !== out) VIEW_WAS[i] = { out, t: was ? now : -1e9 };
+    const age = now - VIEW_WAS[i].t, moving = age < VIEW_MOVE_MS;
+    const cls = (out ? "rj7" : "") + (moving ? (out ? " rjin7" : " rjout7") : "");
+    return `<div class="vrow7 ${cls}" data-views="${n}" style="${moving ? `animation-delay:${-Math.round(age)}ms;` : ""}display:flex;gap:10px;padding:0 12px 8px">${thumb(i, "width:90px;flex:none;border-radius:6px", `<span class="dur">${VIDEOS[i].d}</span>`)}
+      <div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[i].t)}</div>
+      <div class="t2" style="margin-top:2px">${esc(VIDEOS[i].c)}</div><div class="t2"><span class="vc7">${short} views</span> · ${VIDEOS[i].a}</div></div></div>`;
+  }).join("");
+  const logo = `<div style="width:28px;height:20px;border-radius:6px;background:#ff0033;display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.5px">YouTube</b>`;
+  return `<div style="background:#0f0f0f;height:350px;overflow-y:auto;scrollbar-width:thin" class="inner-scroll">
+    <div style="display:flex;align-items:center;padding:8px 6px 10px 12px;gap:4px">${logo}<div style="flex:1"></div>${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}</div>
+    ${C("hide_videos_by_views_minimum", rows, { also: "hide_videos_by_views_maximum" })}</div>`;
+}
 SCENES.feed = () => {
+  if (VIEW_KEYS.has(selected)) return viewsFeed();
   const layout = V("morphe_feed_card_layout");
   // Default leaves it to YouTube's A/B test, which on most accounts now sends the card layout
   const cards = layout === "CARDS" || layout === "CARDS_WITH_ACTION_BUTTONS" || layout === "DEFAULT";
@@ -30,15 +63,20 @@ SCENES.feed = () => {
     ${abNote}
     <div style="display:flex;align-items:center;padding:8px 6px 4px 12px;gap:4px">
       ${C("hide_youtube_doodles", doodle, { style: "display:flex;align-items:center" })}<div class="plainlogo" style="display:flex;align-items:center;gap:4px">${logo}</div>
-      <div style="flex:1"></div>${C("hide_cast_button", I("cast", "ico", 'style="margin:0 8px"'))}${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}
+      <div style="flex:1"></div>${C("hide_toolbar_cast_button", I("cast", "ico", 'style="margin:0 8px"'))}${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}
     </div>
     ${C("hide_filter_bar_in_feed", `<div style="display:flex;gap:8px;padding:10px 12px;overflow-x:auto;scrollbar-width:none">${["All", "Music", "Live", "Gaming", "Podcasts", "Trains"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>`, { blk: 1 })}
     ${vcard(0, { prog: 64 })}
     ${C("hide_shorts_home", `<div style="padding:4px 12px 14px"><div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">${I("shorts", "ico", 'style="fill:#ff0033"')}<b style="font-size:16px">Shorts</b></div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[5, 6, 7].map(i => `<div style="aspect-ratio:9/16;border-radius:8px;background:${ART[i]};position:relative"><div style="position:absolute;left:6px;bottom:6px;right:6px;font-size:11px;font-weight:500">${["Snow in 3 seconds", "Cat vs cucumber", "Tiny pancakes"][i - 5]}</div></div>`).join("")}</div></div>`, { blk: 1 })}
-    ${C("hide_community_posts", `<div style="margin:0 12px 14px;border:1px solid #333;border-radius:12px;padding:12px"><div style="display:flex;gap:8px;align-items:center">${av(3, 24)}<span class="t1" style="font-size:13px">Pocket Science</span><span class="t2">· 1 day ago</span></div><div style="font-size:13.5px;margin-top:8px;line-height:1.4">Next week: why ice is slippery. Guess the answer below!</div><div style="display:flex;gap:16px;margin-top:10px" class="t2">${I("like", "ico", 'style="width:18px;height:18px;fill:#aaa"')} 2.1K ${I("comment", "ico", 'style="width:18px;height:18px;fill:#aaa"')} 340</div></div>`, { blk: 1 })}
+    ${C("hide_community_posts_home", `<div style="margin:0 12px 14px;border:1px solid #333;border-radius:12px;padding:12px"><div style="display:flex;gap:8px;align-items:center">${av(3, 24)}<span class="t1" style="font-size:13px">Pocket Science</span><span class="t2">· 1 day ago</span></div><div style="font-size:13.5px;margin-top:8px;line-height:1.4">Next week: why ice is slippery. Guess the answer below!</div><div style="display:flex;gap:16px;margin-top:10px" class="t2">${I("like", "ico", 'style="width:18px;height:18px;fill:#aaa"')} 2.1K ${I("comment", "ico", 'style="width:18px;height:18px;fill:#aaa"')} 340</div></div>`, { blk: 1 })}
     ${C("hide_mix_playlists", `<div style="display:flex;gap:10px;padding:0 12px 14px"><div style="width:150px;flex:none;position:relative">${thumb(4)}<div style="position:absolute;right:0;top:0;bottom:0;width:44%;background:rgba(0,0,0,.7);display:grid;place-items:center;border-radius:0 8px 8px 0">${I("queue")}</div></div><div><div class="t1" style="font-size:13px">Mix: Lo-fi beats</div><div class="t2">Midnight Tapes, Nujabes and more</div></div></div>`, { blk: 1 })}
     ${vcard(1)}
     ${C("hide_live_streams", `<div style="position:relative">${vcard(2)}<span style="position:absolute;left:${cards ? 18 : 8}px;top:8px;background:#cc0000;font-size:11px;font-weight:700;padding:1px 5px;border-radius:3px">LIVE</span></div>`, { blk: 1 })}
   </div>`;
 };
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+expose({ feedSel: () => feedSel, VIEW_KEYS: () => VIEW_KEYS, VIEW_FEED: () => VIEW_FEED, VIEW_WAS: () => VIEW_WAS,
+  VIEW_MOVE_MS: () => VIEW_MOVE_MS, viewRejected: () => viewRejected, viewsFeed: () => viewsFeed },
+  { viewsFeed: v => (viewsFeed = v) });

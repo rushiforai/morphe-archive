@@ -9,8 +9,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
-import app.morphe.patches.instagram.layout.liquidglass.liquidGlassNavBarPatch
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.misc.glass.glassTabBarPatch
 import app.morphe.patches.instagram.misc.theme.THREAD_BACKGROUND_IDS
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -75,11 +75,11 @@ class FullScreenBarsHookTest {
         }
     }
 
-    /** Full screen and Liquid Glass navigation bar shares the one routing, so the listener asks once per height whichever is in (#144). */
+    /** Full screen and Glass tab bar share the one routing, so the listener asks once per height whichever is in (#144). */
     @Test
     fun bothPatchesShareTheRouting() {
         assertTrue(barHeightsPatch in fullScreenBarsPatch.dependencies)
-        assertTrue(barHeightsPatch in liquidGlassNavBarPatch.dependencies)
+        assertTrue(barHeightsPatch in glassTabBarPatch.dependencies)
     }
 
     /** In each declared build both stores ask first, whether the classes are copied or read as the patcher reads an APK. */

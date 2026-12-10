@@ -1,6 +1,6 @@
 # Contributing to Solo Patches
 
-Solo Patches targets WebNovel `com.qidian.Int.reader` **8.24.2 APKM**. Search [GitLab issues](https://gitlab.com/solo-patches/solo-patches/-/issues) before reporting a bug or proposing a feature. Source is public; patch-bundle release publication is still being prepared.
+Solo Patches targets WebNovel `com.qidian.Int.reader` **8.26.0 APKM**. Search [GitLab issues](https://gitlab.com/solo-patches/solo-patches/-/issues) before reporting a bug or proposing a feature. Source is public; patch-bundle release publication is still being prepared.
 
 ## Reports and requests
 

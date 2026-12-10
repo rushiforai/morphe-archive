@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Morphe Manager icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"/><stop offset="1" stop-color="#283593"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="14" y="22" width="44" height="5" rx="2.5" fill="white"/><circle cx="27" cy="24.5" r="6" fill="white"/><rect x="14" y="45" width="44" height="5" rx="2.5" fill="white"/><circle cx="45" cy="47.5" r="6" fill="white"/>
+</svg>

@@ -1,6 +1,6 @@
 # Per-friend notification mute
 
-**Patch name:** `Per-friend notification mute` · **Default:** `ON` · **In-App Settings:** `Live` (under **FEED & PRIVACY**)
+**Patch name:** `Friend muting (feed & notifications)` *(sub-feature: Per-friend notification mute)* · **Default:** `ON` · **In-App Settings:** `Live` (under **FEED & PRIVACY**)
 
 Silences incoming FCM push notifications from chosen friends live on-device — covering moments, reactions, Group Chat activity, and Rollcalls — while optionally still delivering their 1-on-1 direct message notifications.
 

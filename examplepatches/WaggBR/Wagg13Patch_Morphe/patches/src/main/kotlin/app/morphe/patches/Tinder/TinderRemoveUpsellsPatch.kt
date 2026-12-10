@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 // ============================================================================
 // VERSÃO SUPORTADA: 17.41.0 (travada via TinderCompatibility)
@@ -73,10 +74,11 @@ private const val RETURN_FALSE_SMALI = """
 @Suppress("unused")
 val tinderRemoveUpsellsPatch = bytecodePatch(
     name = "Tinder Remove Upsells",
-    description = "Removes sponsored chat messages and upsell pop-ups (Likes You, Boost).",
+    description = "Removes sponsored messages in chats and pop-ups pushing paid features such as Likes You and Boost.",
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         SponsoredMessageFingerprint.method.addInstructions(0, RETURN_VOID_SMALI)

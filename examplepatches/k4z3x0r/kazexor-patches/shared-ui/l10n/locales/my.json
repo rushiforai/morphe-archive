@@ -190,5 +190,17 @@
   "support_safe_recovery": "လုံခြုံသော ပြန်လည်ကုစားမှု မုဒ်",
   "support_safe_recovery_desc": "နောက်တစ်ကြိမ် ဖွင့်ချိန်တွင် ရွေးချယ်နိုင်သော ပက်ချ်များကို ယာယီရပ်နားပြီး လုံခြုံသော မူလဆက်တင်များ ပြန်လည်ရယူရန်",
   "support_troubleshooting": "ပြဿနာဖြေရှင်းရေး လမ်းညွှန်",
-  "support_troubleshooting_desc": "စတင်ဖွင့်ခြင်း၊ ကလုန်းထည့်သွင်းခြင်း၊ အပြင်အဆင်နှင့် Root မလိုသော စစ်ဆေးမှု စာရင်း"
+  "support_troubleshooting_desc": "စတင်ဖွင့်ခြင်း၊ ကလုန်းထည့်သွင်းခြင်း၊ အပြင်အဆင်နှင့် Root မလိုသော စစ်ဆေးမှု စာရင်း",
+  "banner_style_title": "Patch Banner တင်ပြခြင်း။",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill ပါ။",
+  "banner_style_minimal": "အနည်းဆုံးလိုင်း",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Patch ဆက်တင်များ ဟီးရိုးနဖူးစည်းနောက်ကွယ်ရှိ ပျော့ပျောင်းသောကာတွန်းပတ်ဝန်းကျင် တောက်ပမှု",
+  "lang_quick_switch": "မူလဘာသာစကားများ (1-ထိပုတ်ပါ)",
+  "lang_browse_all": "ဘာသာစကားအားလုံးကို ရှာဖွေပါ။",
+  "lang_browse_all_desc": "%1$d ကွဲပြားသောဘာသာစကားများ • %2$d ဒေသဆိုင်ရာမျိုးကွဲများ • 100% အော့ဖ်လိုင်း",
+  "lang_collapse_all": "ဘာသာစကား အပြည့်အစုံကို ဝှက်ပါ။",
+  "lang_recommended": "အကြံပြုသည်။",
+  "lang_offline_badge": "100% အော့ဖ်လိုင်း"
 }

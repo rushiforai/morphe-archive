@@ -1,3 +1,9 @@
+## [4.23.0](https://github.com/vortexnode/GboardSamsung/compare/v4.22.0...v4.23.0) (2026-12-10)
+
+### ✨ New Features
+
+* v4.23.0 — Gboard 18.8.3 Support (41 patches) / Поддержка Gboard 18.8.3 (41 патч) ([#66](https://github.com/vortexnode/GboardSamsung/issues/66)) ([219a21a](https://github.com/vortexnode/GboardSamsung/commit/219a21a2b9ff6bfd2b33fd1715d2eb526e54f731))
+
 ## [4.22.0](https://github.com/vortexnode/GboardSamsung/compare/v4.21.0...v4.22.0) (2026-12-08)
 
 ### ✨ New Features

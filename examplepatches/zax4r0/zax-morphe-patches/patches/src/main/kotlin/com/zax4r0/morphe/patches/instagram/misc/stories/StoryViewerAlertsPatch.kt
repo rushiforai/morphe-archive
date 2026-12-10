@@ -1,6 +1,6 @@
 package com.zax4r0.morphe.patches.instagram.misc.stories
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.classDefBy
@@ -10,8 +10,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.returnEarly
+import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.zax4r0.morphe.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
@@ -120,11 +122,37 @@ val storyViewerAlertsPatch = patch(
             smaliTypeToJavaClassName(friendshipStatusClass),
         )
 
-        // 4. Hook Instagram's story-viewer list callback.
-        StoryViewerResponseFingerprint.method.addInstruction(
+        val viewerUserField = classDefByStrings("XDTViewerFeedbackDict")
+            .flatMap { it.instanceFields }
+            .singleOrNull { it.type == USER_MODEL_CLASS }
+            ?: throw PatchException("Expected one user field on the story viewer record")
+        GetViewerUserFieldNameExtensionFingerprint.method.returnEarly(viewerUserField.name)
+
+        // Instagram reads the story ID and viewer list together to log fetched_ig_viewers_count.
+        val callback = StoryViewerResponseFingerprint.method
+        val code = callback.implementation!!
+        val (storyId, viewers) = code.instructions.windowed(3).mapNotNull { (id, list, size) ->
+            val idField = id.getReference<FieldReference>()
+            val listField = list.getReference<FieldReference>()
+            val count = size.getReference<MethodReference>()
+            if (id.opcode == Opcode.IGET_OBJECT && idField?.definingClass == callback.definingClass &&
+                idField.type == "Ljava/lang/String;" && list.opcode == Opcode.IGET_OBJECT &&
+                listField?.type == "Ljava/util/List;" && count?.definingClass == listField.type &&
+                count.name == "size" && size.registersUsed.singleOrNull() == list.registersUsed.first()
+            ) idField to listField else null
+        }.singleOrNull() ?: throw PatchException("Could not identify the counted Instagram viewer list")
+
+        if (code.registerCount < 4) throw PatchException("Expected two local registers in viewer callback")
+        callback.addInstructions(
             0,
-            "invoke-static/range { p0 .. p1 }, " +
-                "$EXTENSION_CLASS->onViewerResponse(Ljava/lang/Object;Ljava/lang/Object;)V",
+            """
+                move-object/from16 v0, p0
+                iget-object v0, v0, $storyId
+                move-object/from16 v1, p1
+                check-cast v1, ${viewers.definingClass}
+                iget-object v1, v1, $viewers
+                invoke-static {v0, v1}, $EXTENSION_CLASS->onViewerResponse(Ljava/lang/String;Ljava/util/List;)V
+            """,
         )
     }
 }

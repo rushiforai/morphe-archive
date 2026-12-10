@@ -1059,9 +1059,9 @@ public final class AddonDirect {
 
     /**
      * adb shell am broadcast -p PKG -a app.ayham.ADDON_TEST [--ef speed 1.05] [--el seekMs 60000 | --el leftMs 45000]
-     * [--es fail release|truncate] [--es upgrade VIDEO_ID] [--es playNext ID,ID,...]: YT's speed or position, or a failure
-     * of our player (released as by a crash; its file cut short and read again); the menu's Upgrade quality; Mix files'
-     * "Play these mixes".
+     * [--es fail release|truncate] [--es upgrade VIDEO_ID] [--es playNext ID,ID,...] [--ez queue true]: YT's speed or
+     * position, or a failure of our player (released as by a crash; its file cut short and read again); the menu's Upgrade
+     * quality; Mix files' "Play these mixes"; YT's queue length logged.
      */
     private static void registerTest() {
         BroadcastReceiver r = new BroadcastReceiver() {
@@ -1079,6 +1079,35 @@ public final class AddonDirect {
                         java.util.List<String> ids = java.util.Arrays.asList(i.getStringExtra("playNext").split(","));
                         Log.i(TAG, "test: play next " + ids);
                         Automix.playNext(ids, why -> Log.i(TAG, "test: play next: " + (why == null ? "queued" : why)));
+                        return;
+                    }
+                    if (i.hasExtra("queue")) {
+                        Log.i(TAG, "test: queue: " + Automix.queueLine());
+                        return;
+                    }
+                    if (i.hasExtra("bestMix")) {
+                        // the overview's "Best Mix order" (rule 9), or with restore its "Restore order"
+                        boolean restore = "restore".equals(i.getStringExtra("bestMix"));
+                        Log.i(TAG, "test: best mix " + (restore ? "restore" : "order"));
+                        java.util.function.Consumer<String> said = line -> Log.i(TAG, "test: best mix: " + line);
+                        QueueOrder.noted = said;
+                        if (restore) QueueOrder.restore(said);
+                        else QueueOrder.bestMix(said);
+                        return;
+                    }
+                    if (i.hasExtra("analyseQueue")) {
+                        // the overview's "Analyse the queue" / "Stop analysing" (analyse-queue.md rule 6)
+                        java.util.function.Consumer<String> said = line -> Log.i(TAG, "test: analyse the queue: " + line);
+                        AnalyseQueue.noted = said;
+                        AnalyseQueue.press(said);
+                        return;
+                    }
+                    if (i.hasExtra("preview")) {
+                        // the overview's ▶ Preview, pressed as its button does (editor.md §6)
+                        Overview s = Automix.overview();
+                        Log.i(TAG, "test: preview: " + (s == null ? "no overview" : s.why != null ? s.why
+                                : String.format(java.util.Locale.US, "seek %.2f s (late %.2f s), editable %b", s.previewAt, s.previewLateAt, s.editable)));
+                        Automix.preview(s);
                         return;
                     }
                     Object host = PlayerTap.current();

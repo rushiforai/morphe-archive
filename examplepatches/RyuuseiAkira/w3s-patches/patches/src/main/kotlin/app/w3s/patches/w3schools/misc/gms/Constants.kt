@@ -15,6 +15,7 @@ internal object GmsConstants {
         "com.google.android.c2dm.permission.RECEIVE",
         "com.google.android.c2dm.permission.SEND",
         "com.google.android.gms.auth.api.phone.permission.SEND",
+        "com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION",
         "com.google.android.gms.permission.AD_ID",
         "com.google.android.gms.permission.AD_ID_NOTIFICATION",
         "com.google.android.googleapps.permission.GOOGLE_AUTH",

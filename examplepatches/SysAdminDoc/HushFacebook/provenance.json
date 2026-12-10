@@ -420,6 +420,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/MenuOrder.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MenuOrderRow.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #705: 3-dot menu order, a list for a post's three-dot menu and one for a reel's More sheet. It rides on Post menu items' hooks, the post menu sheet's holder and each reel sheet section's list, and puts the rows of the kinds listed first in each list, in the list's order, the rest after them in Facebook's order. Hushfacebook's own rows are placed by the ids their patches give them on a reel and by the MenuItem each one adds to a post's menu. The rows to pick use Tab order's tap control."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetItems.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetGroups.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetPeople.java",
@@ -1476,6 +1486,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/AudioDelay.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/media/audiodelay/AudioDelayPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Audio delay, for issue #696, from Facebook 589. Facebook's players time the picture by the sound: each audio renderer is the player's clock and reads it from its audio output. The patch looks in the classes that call the kept name isEnded for a method calling Math.max that asks isEnded, hands the answer to an interface method taking a boolean and answering a long, moves the long out and compares it with Long.MIN_VALUE, which is each renderer's clock read (on 589 the MediaCodec audio renderer's updateCurrentPosition and the other two renderers' getPositionUs and onStopped). Every read is checked for a jump past its move before any is changed, then the position goes to the extension right after the move and the answer takes its place. The extension's AudioDelay adds the delay, held to a second either way, so a positive delay shows the picture earlier and the sound comes after it, and hands back Long.MIN_VALUE, every read while the switch is off or paused, before the settings are ready, or when anything in it fails, as it came."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/FeedSound.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/media/feedsound/KeepFeedVideosMutedPatch.kt"
       ],
@@ -1635,6 +1655,13 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook, for issue #214: the AMOLED theme's Background color row, which changes the dark background after patching. AmoledBackground is the patch's Background colour option rule in Java, so the row takes the colours the option takes and gives each the same surfaces. AmoledResources gives each activity's resources a colour table for the colour resources the patch wrote its background over, listed by the patch, through a ResourcesLoader on the Resources Accent color's route five keeps for the same assets, so views inflated from layout XML take the row's colour too."
+    },
+    {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/AmoledSwitch.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #704: the AMOLED theme's switch, which gives dark mode Facebook's own gray back without patching again. It's read once per start, like Material You's switch from discussion #527, and with it off every AMOLED route answers Facebook's colour, the fields route three reads (one per grey, named for it) take Facebook's greys back, and AmoledResources puts Facebook's colours back where route two wrote, from a list the patch writes beside them."
     },
     {
       "paths": [
@@ -2226,6 +2253,13 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: Hide the tab bar on the Reels tab, a switch of the tab bar patch. In Facebook 586 one static (fragment, tab bar holder, TabTag, Boolean) method restyles the tab bar for each selected tab and ends by storing a flag on the TabBarContainerLayout. Right before that store the extension is handed the container and the TabTag, and hides the bar on the Video tab and shows it again elsewhere. The scroll-away content manager, the class tracing ScrollAwayNavigationContentFragmentManager.maybeSetupScrollableContentPadding, adds the bottom scroll-away entries' height to a page's bottom padding in a no-argument int method; that height goes through the extension, which answers 0 while it has the bar hidden."
+    },
+    {
+      "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/ReelsShelfCards.kt"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #531, after Arnab11's pull request 680, which scaled the Home Reels shelf's views down on a tablet. In Facebook 589 the shelf's section builder, the method naming the ifu_tray_hscroll_perf trace, takes the cards' size as a class of two floats, and one lambda makes it from the screen's width turned into dp by a static (Context, float) helper. Right after that helper answers, the width goes to Center the feed on big screens with the same Context, which answers a phone's 411 dp on a tablet or an unfolded phone, so the cards come out as a phone has them."
     },
     {
       "paths": [

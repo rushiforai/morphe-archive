@@ -133,14 +133,21 @@ public final class ForsighSettings {
     // ------------------------------------------------------------------ pending restart
 
     public static void markPending(Context context, String key) {
-        Set<String> pending = prefs(context).getStringSet("pending", null);
+        Set<String> pending = prefs(context).getInt("pending_pid", -1) == android.os.Process.myPid()
+                ? prefs(context).getStringSet("pending", null) : null;
         java.util.HashSet<String> next = pending == null
                 ? new java.util.HashSet<>() : new java.util.HashSet<>(pending);
         next.add(key);
-        prefs(context).edit().putStringSet("pending", next).apply();
+        prefs(context).edit().putStringSet("pending", next)
+                .putInt("pending_pid", android.os.Process.myPid()).apply();
     }
 
     public static int pendingCount(Context context) {
+        // Every pending change applies at start-up, so any restart settles them, not only the
+        // panel's own button: a count left by an earlier process is stale.
+        if (prefs(context).getInt("pending_pid", -1) != android.os.Process.myPid()) {
+            return 0;
+        }
         Set<String> pending = prefs(context).getStringSet("pending", null);
         return pending == null ? 0 : pending.size();
     }
@@ -180,7 +187,7 @@ public final class ForsighSettings {
         }
     }
 
-    private static Context appContext() {
+    static Context appContext() {
         try {
             Class<?> globals = Class.forName("android.app.AppGlobals");
             Method get = globals.getMethod("getInitialApplication");

@@ -34,10 +34,20 @@ private const val MEDIA_CODEC_TYPE = "Landroid/media/MediaCodec;"
 private const val MEDIA_FORMAT_TYPE = "Landroid/media/MediaFormat;"
 private const val AUDIO_TRACK_TYPE = "Landroid/media/AudioTrack;"
 
-// 0. FormatStreamModel constructor used to attach patch_audioStreamInfoGetProtoBytes without reflection
+// 0a. Exact FormatStreamModel constructor (matched via matchAll() since FormatStreamModel has multiple <init> overloads)
 private object FormatStreamModelConstructorFingerprint : Fingerprint(
     definingClass = FORMAT_STREAM_MODEL_TYPE,
     name = "<init>"
+)
+
+// 0b. R8-immune fallback for FormatStreamModel via its invariant toString() label
+private object FormatStreamModelToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    filters = listOf(
+        string("FormatStreamModel")
+    )
 )
 
 // 1. Active FormatStreamModel via QoE / Stats-for-Nerds "afmt" methods
@@ -120,13 +130,15 @@ val audioStreamInfoPatch = patch(
         hookMusicPlayerAttach(AUDIO_STREAM_INFO_CLASS, "onAttach")
 
         // Expose FormatStreamModel's wrapped protobuf bytes via a direct patch_ interface method
-        attachFormatStreamProtoBridge()
+        val resolvedFormatStreamType = attachFormatStreamProtoBridge()
 
         val hookedMethods = HashSet<String>()
         var streamHooksInstalled = 0
 
         // Hook 1: Active FormatStreamModel inside QoE / Stats-for-Nerds "afmt" methods
-        streamHooksInstalled += hookActiveFormatStreamModels(hookedMethods)
+        if (resolvedFormatStreamType != null) {
+            streamHooksInstalled += hookActiveFormatStreamModels(hookedMethods, resolvedFormatStreamType)
+        }
 
         // Hook 2: Active ExoPlayer / Media3 audio Format at MediaCodecAudioRenderer & LibopusAudioRenderer
         streamHooksInstalled += hookExoAudioFormatDecoders(hookedMethods)
@@ -143,27 +155,82 @@ val audioStreamInfoPatch = patch(
     }
 }
 
-private fun attachFormatStreamProtoBridge() {
+private fun attachFormatStreamProtoBridge(): String? {
+    // Tier 1: Exact FormatStreamModel class (matchAll() handles multiple <init> overloads cleanly).
     FormatStreamModelConstructorFingerprint.clearMatch()
-    val modelClass = FormatStreamModelConstructorFingerprint.classDef
-    val protoAccessor = findWrappedProtoFieldAndToByteArray(modelClass)
-        ?: throw PatchException("Audio stream info: failed to locate FormatStreamModel proto field")
+    var modelMatch = runCatching { FormatStreamModelConstructorFingerprint.matchAll() }
+        .getOrElse { emptyList() }
+        .firstOrNull { !isOwnExtension(it.originalClassDef.type) }
 
-    val (protoField, toByteArrayMethod) = protoAccessor
-    modelClass.addPatchInterface(
-        FORMAT_STREAM_BRIDGE_INTERFACE,
-        "patch_audioStreamInfoGetProtoBytes",
-        """
-            iget-object v0, p0, $protoField
-            if-eqz v0, :null_ret
-            invoke-virtual { v0 }, $toByteArrayMethod
-            move-result-object v0
-            return-object v0
-            :null_ret
-            const/4 v0, 0x0
-            return-object v0
-        """
-    )
+    // Tier 2: R8-immune FormatStreamModel.toString() containing "FormatStreamModel".
+    if (modelMatch == null) {
+        FormatStreamModelToStringFingerprint.clearMatch()
+        modelMatch = runCatching { FormatStreamModelToStringFingerprint.matchAll() }
+            .getOrElse { emptyList() }
+            .firstOrNull { cand ->
+                !isOwnExtension(cand.originalClassDef.type) &&
+                    findWrappedProtoFieldAndToByteArray(cand.originalClassDef) != null
+            }
+    }
+
+    // Tier 3: Discover Parcelable+Proto FormatStreamModel type directly from QoE "afmt" methods.
+    if (modelMatch == null) {
+        val candidateType = discoverFormatStreamTypeFromAfmt()
+        if (candidateType != null) {
+            modelMatch = runCatching {
+                Fingerprint(definingClass = candidateType, name = "<init>").matchAll()
+            }.getOrElse { emptyList() }.firstOrNull()
+        }
+    }
+
+    val resolvedMatch = modelMatch ?: return null
+    val modelClass = resolvedMatch.classDef
+    val protoAccessor = findWrappedProtoFieldAndToByteArray(modelClass) ?: return null
+
+    if (!modelClass.interfaces.contains(FORMAT_STREAM_BRIDGE_INTERFACE)) {
+        val (protoField, toByteArrayMethod) = protoAccessor
+        modelClass.addPatchInterface(
+            FORMAT_STREAM_BRIDGE_INTERFACE,
+            "patch_audioStreamInfoGetProtoBytes",
+            """
+                iget-object v0, p0, $protoField
+                if-eqz v0, :null_ret
+                invoke-virtual { v0 }, $toByteArrayMethod
+                move-result-object v0
+                return-object v0
+                :null_ret
+                const/4 v0, 0x0
+                return-object v0
+            """
+        )
+    }
+    return modelClass.type
+}
+
+private fun discoverFormatStreamTypeFromAfmt(): String? {
+    ActiveAudioFormatAfmtFingerprint.clearMatch()
+    val matches = runCatching { ActiveAudioFormatAfmtFingerprint.matchAll() }
+        .getOrElse { emptyList() }
+    val checkedTypes = HashSet<String>()
+    for (match in matches) {
+        val method = match.originalMethod
+        if (isOwnExtension(method.definingClass)) continue
+        val candidateTypes = ArrayList<String>()
+        method.parameterTypes.forEach { candidateTypes.add(it.toString()) }
+        method.implementation?.instructions?.forEach { insn ->
+            insn.methodRef()?.returnType?.let(candidateTypes::add)
+        }
+        for (type in candidateTypes) {
+            if (!type.startsWith("L") || isFrameworkType(type) || isOwnExtension(type)) continue
+            if (!checkedTypes.add(type)) continue
+            val def = runCatching { classDefBy(type) }.getOrNull() ?: continue
+            if (!def.interfaces.contains("Landroid/os/Parcelable;")) continue
+            if (findWrappedProtoFieldAndToByteArray(def) != null) {
+                return type
+            }
+        }
+    }
+    return null
 }
 
 private fun findWrappedProtoFieldAndToByteArray(modelClass: ClassDef): Pair<Field, Method>? {
@@ -210,10 +277,14 @@ private fun findToByteArrayMethod(type: String): Method? {
     return null
 }
 
-private fun hookActiveFormatStreamModels(hookedMethods: MutableSet<String>): Int {
+private fun hookActiveFormatStreamModels(
+    hookedMethods: MutableSet<String>,
+    formatStreamModelType: String
+): Int {
     var count = 0
     ActiveAudioFormatAfmtFingerprint.clearMatch()
-    val matches = ActiveAudioFormatAfmtFingerprint.matchAll()
+    val matches = runCatching { ActiveAudioFormatAfmtFingerprint.matchAll() }
+        .getOrElse { emptyList() }
     for (match in matches) {
         val method = match.method
         if (isOwnExtension(method.definingClass)) continue
@@ -226,7 +297,7 @@ private fun hookActiveFormatStreamModels(hookedMethods: MutableSet<String>): Int
         var methodHooked = false
 
         // Case A: Method directly receives FormatStreamModel as a parameter
-        val paramIndex = method.parameterTypes.indexOfFirst { it.toString() == FORMAT_STREAM_MODEL_TYPE }
+        val paramIndex = method.parameterTypes.indexOfFirst { it.toString() == formatStreamModelType }
         if (paramIndex >= 0 && method.name != "<init>") {
             val pReg = parameterSlot(method, paramIndex)
             method.addInstruction(
@@ -242,7 +313,7 @@ private fun hookActiveFormatStreamModels(hookedMethods: MutableSet<String>): Int
             val insertPoints = ArrayList<Pair<Int, Int>>()
             for (i in 0 until code.size - 1) {
                 val ref = code[i].methodRef() ?: continue
-                if (ref.returnType != FORMAT_STREAM_MODEL_TYPE) continue
+                if (ref.returnType != formatStreamModelType) continue
                 val moveInsn = code[i + 1]
                 if (moveInsn.opcode != Opcode.MOVE_RESULT_OBJECT) continue
                 val hookAt = i + 2
@@ -267,7 +338,8 @@ private fun hookActiveFormatStreamModels(hookedMethods: MutableSet<String>): Int
 
 private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
     ExoFormatToStringFingerprint.clearMatch()
-    val formatClassMatches = ExoFormatToStringFingerprint.matchAll()
+    val formatClassMatches = runCatching { ExoFormatToStringFingerprint.matchAll() }
+        .getOrElse { emptyList() }
     val exoFormatTypes = formatClassMatches
         .map { it.originalClassDef.type }
         .filterNot(::isOwnExtension)
@@ -278,7 +350,8 @@ private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
 
     // Site 2A: MediaCodecAudioRenderer.getMediaFormat(Format, ...) -> MediaFormat
     AudioMediaFormatBuilderFingerprint.clearMatch()
-    val builderMatches = AudioMediaFormatBuilderFingerprint.matchAll()
+    val builderMatches = runCatching { AudioMediaFormatBuilderFingerprint.matchAll() }
+        .getOrElse { emptyList() }
     for (match in builderMatches) {
         val method = match.method
         if (isOwnExtension(method.definingClass) || method.implementation == null || method.name == "<init>") continue
@@ -336,7 +409,8 @@ private fun hookExoAudioFormatDecoders(hookedMethods: MutableSet<String>): Int {
 private fun hookMediaCodecConfigureCalls(hookedMethods: MutableSet<String>): Int {
     var count = 0
     MediaCodecConfigureCallFingerprint.clearMatch()
-    val matches = MediaCodecConfigureCallFingerprint.matchAll()
+    val matches = runCatching { MediaCodecConfigureCallFingerprint.matchAll() }
+        .getOrElse { emptyList() }
     for (match in matches) {
         val method = match.method
         if (isOwnExtension(method.definingClass)) continue
@@ -374,7 +448,8 @@ private fun hookMediaCodecConfigureCalls(hookedMethods: MutableSet<String>): Int
 private fun hookAudioTrackPlayCalls(hookedMethods: MutableSet<String>): Int {
     var count = 0
     AudioTrackPlayCallFingerprint.clearMatch()
-    val matches = AudioTrackPlayCallFingerprint.matchAll()
+    val matches = runCatching { AudioTrackPlayCallFingerprint.matchAll() }
+        .getOrElse { emptyList() }
     for (match in matches) {
         val method = match.method
         if (isOwnExtension(method.definingClass)) continue

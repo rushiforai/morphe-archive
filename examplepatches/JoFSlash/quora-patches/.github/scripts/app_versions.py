@@ -14,9 +14,10 @@ The "versions" settings:
                              out the newest version); "apkpure" is the app's page there.
                   hand       the app isn't on APKMirror: the version on Google Play ("play_country")
                              is watched, with APKPure's page ("apkpure") when Google Play can't be
-                             read, and the file is added to JoFSlash/morphe-apks by hand.
+                             read. The file is APKPure's XAPK, repacked as an APKS, when APKPure
+                             has the version, else it is added to JoFSlash/morphe-apks by hand.
   file          apkm (an APKMirror bundle), apk (one APK) or apks (a zip of base.apk and its
-                splits, added by hand).
+                splits; for "hand").
   shows         what the patched app shows on the emulator, for the pull request ("shows its own
                 screen").
   phone_test    what to try on a phone before merging, for the pull request.

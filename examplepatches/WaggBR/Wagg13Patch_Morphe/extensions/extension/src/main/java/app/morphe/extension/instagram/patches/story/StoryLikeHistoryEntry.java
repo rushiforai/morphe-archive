@@ -1,4 +1,4 @@
-package app.morphe.extension.instagram.patches.story;
+package app.morphe.extension.wagg13.stories;
 
 /**
  * One recorded story like. Pure data + the two-clock expiry rules:

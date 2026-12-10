@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="OmeTV icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AB47BC"/><stop offset="1" stop-color="#6A1B9A"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="13" y="24" width="32" height="26" rx="7" fill="white"/><path d="M47 32l12-7v24l-12-7z" fill="white"/><circle cx="29" cy="37" r="6" fill="#6A1B9A"/>
+</svg>

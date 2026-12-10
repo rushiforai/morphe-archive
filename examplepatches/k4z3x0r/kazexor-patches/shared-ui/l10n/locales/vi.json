@@ -190,5 +190,17 @@
   "support_safe_recovery": "Chế độ khôi phục an toàn",
   "support_safe_recovery_desc": "Tạm dừng bản vá tùy chọn và khôi phục mặc định an toàn",
   "support_troubleshooting": "Hướng dẫn khắc phục sự cố",
-  "support_troubleshooting_desc": "Danh sách kiểm tra khởi động, bản sao, giao diện và không root"
+  "support_troubleshooting_desc": "Danh sách kiểm tra khởi động, bản sao, giao diện và không root",
+  "banner_style_title": "Hiển thị Biểu ngữ Bản vá",
+  "banner_style_glass": "Kính Cực quang",
+  "banner_style_compact": "Thanh gọn",
+  "banner_style_minimal": "Đường mảnh",
+  "banner_glow_title": "Hào quang Biểu ngữ Bản vá",
+  "banner_glow_desc": "Hiệu ứng hào quang mềm phía sau biểu ngữ đầu trang Cài đặt Bản vá",
+  "lang_quick_switch": "Ngôn ngữ chính (1 chạm)",
+  "lang_browse_all": "Duyệt tất cả ngôn ngữ",
+  "lang_browse_all_desc": "%1$d ngôn ngữ độc lập • %2$d biến thể vùng • 100% ngoại tuyến",
+  "lang_collapse_all": "Thu gọn danh sách ngôn ngữ",
+  "lang_recommended": "Đề xuất",
+  "lang_offline_badge": "100% Ngoại tuyến"
 }

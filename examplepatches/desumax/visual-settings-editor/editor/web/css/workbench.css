@@ -51,7 +51,6 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } } /* one pass: a looping pulse or spinner stops on its last frame instead of restarting every frame */
 
 /* search */
-.appbar { position: relative; }
 .searchbar { position: absolute; left: 48px; right: 10px; top: 6px; height: 40px; display: flex; align-items: center; gap: 4px; padding-left: 14px; border-radius: 999px; background: var(--m-c-high); z-index: 2;
   clip-path: inset(0 var(--cr, 0px) 0 var(--cl, calc(100% - 40px)) round 20px); opacity: 0; pointer-events: none; transition: clip-path 300ms var(--ease), opacity 120ms linear 180ms; }
 .searchbar svg { width: 20px; height: 20px; fill: var(--m-on-var); flex: none; }
@@ -100,14 +99,13 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .row .side > .lt7, .row .side > .sw { margin-right: -6px; }
 .row:has(.side > .lt7, .side > .sw) { gap: 10px; }
 .row .lk { width: 14px; height: 14px; fill: var(--m-warning); vertical-align: -1px; margin-left: 6px; }
-.row .need2 { font-size: calc(12px * var(--tx, 1)); color: var(--m-warning); line-height: 1.35; margin-top: 3px; }
 .row .side .need3 { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-warning); line-height: 1.3; max-width: 112px; text-align: center; align-self: flex-end; }
 .row .side :is(.need3, .goto) { translate: var(--lkx, 0px) 0; } /* centred under the locked control (fitLocks in list-fit.js) */
 #list .gone { display: none; }
 .row .over { font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); letter-spacing: .02em; margin-bottom: 1px; }
 .goto { height: 26px; padding: 0 calc(8px - (var(--tx, 1) - 1) * 20px) 0 calc(10px - (var(--tx, 1) - 1) * 20px); font-size: calc(11.5px * var(--tx, 1)); white-space: nowrap; }
 /* sub-options */
-.kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms var(--ease); }
+.kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--kid-turn) var(--ease); }
 .kids.open { grid-template-rows: 1fr; }
 .kids > .kin { overflow: hidden; min-height: 0; }
 .kids .row { padding-left: 25px; border-top: 1px solid rgba(67,71,78,.35); }
@@ -195,7 +193,7 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .row.segcol .ctl .opt[aria-pressed="true"]:not(.neg, [data-val="ignore"]), .theme-glass .row.segcol .ctl .opt[aria-pressed="true"]:not(.neg, [data-val="ignore"]) { background-color: var(--seg-col); border-color: var(--seg-col); color: var(--seg-ink); }
 .seg3 button[aria-disabled="true"] { opacity: .38; cursor: not-allowed; } /* a choice this device can't use (Glass on an old Android) */
 .kidbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; min-width: 51px; padding: 0 8px; margin-left: 6px; border-radius: 10px; border: 0; background: var(--m-c-highest); color: var(--m-on-var); font-size: calc(11px * var(--tx, 1)); line-height: 1; font-weight: 600; cursor: pointer; vertical-align: 2px; }
-.kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transition: transform 280ms var(--ease); }
+.kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transition: transform var(--kid-turn) var(--ease); }
 .kidbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* unlock */
 /* in step with the lock, now .56 s: 20% faster than .7 s. The green comes and goes on a layer of its own
@@ -263,7 +261,7 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 
 /* live preview: no scrollbars (space is scarce), scrolling still works */
 .stage *, .canvas *, .phone, .phone * { scrollbar-width: none !important; }
-.stage .inner-scroll { overflow-x: hidden !important; }
+.stage .inner-scroll { overflow-x: hidden; }
 .navbar .ntab { flex: 1 1 0; min-width: 0; transition: flex .5s var(--ease), opacity var(--dur) var(--ease); }
 .navbar.narrow .ntab { flex: 0 0 52px; }
 .navbar .ntab.sizing { flex: 0 0 auto !important; }
@@ -284,14 +282,13 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !important; scale: 1.04; animation: none; will-change: translate; }
 .arranging .pick:not(.lifted) { animation: wig .28s ease-in-out infinite alternate; }
 @keyframes wig { from { rotate: -.6deg; } to { rotate: .6deg; } }
-.themerow { gap: 8px !important; padding: 6px 4px 2px !important; cursor: default !important; }
 .themetog { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
 .themetog .lt7 { margin-left: auto; flex: none; }
 .themetog .lt7 > span { min-width: 52px; } /* Group screens into tabs: half as long again as the usual Off / On toggle */
 .ordreset { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid rgba(255,255,255,.18); color: inherit; border-radius: 18px; padding: 7px 12px; font: 500 calc(12.5px * var(--tx, 1)) var(--font, inherit); cursor: pointer; }
 .ordreset svg { width: 16px; height: 16px; fill: currentColor; }
 .ordreset:disabled { opacity: .38; cursor: default; }
-.themerow.ordrow { justify-content: flex-end; padding-top: 4px !important; }
+.themerow.ordrow { justify-content: flex-end; padding-top: 4px; }
 .doodle { display: flex; gap: 1px; font: 800 calc(15px * var(--tx, 1))/1 inherit; }
 .doodle span { color: #fff; padding: 3px 3px; border-radius: 4px; display: inline-block; animation: dood 1.6s ease-in-out infinite; }
 .doodle span:nth-child(2) { animation-delay: .12s; } .doodle span:nth-child(3) { animation-delay: .24s; } .doodle span:nth-child(4) { animation-delay: .36s; } .doodle span:nth-child(5) { animation-delay: .48s; }

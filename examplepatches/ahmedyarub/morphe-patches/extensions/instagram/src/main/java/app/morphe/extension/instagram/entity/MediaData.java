@@ -20,6 +20,11 @@ import app.morphe.extension.instagram.constants.PostType;
 
 import com.instagram.common.session.UserSession;
 
+/**
+ * A media item. Its own fields are read by json key ({@link Entity#byKey}): 458 inlined the media
+ * getters into their callers. The models it holds (caption, image info, music, audio) keep their
+ * getters, whose names the patch fills in.
+ */
 public class MediaData extends Entity {
     private final Object obj;
     private final UserSession userSession;
@@ -36,13 +41,8 @@ public class MediaData extends Entity {
         this.userSession = userSession;
     }
 
-    private Class<?> getHelperClass() throws Exception {
-        return Class.forName("className");
-    }
-
-    /** The object carrying the media getters: the media itself, since v441 folded the media dict into it. */
-    private Object getExtendedData() {
-        return this.obj;
+    private Object key(String jsonKey) throws Exception {
+        return Entity.byKey(this.obj, jsonKey);
     }
 
     public String getShortcode() {
@@ -68,7 +68,7 @@ public class MediaData extends Entity {
 
     public String getPostID() {
         try {
-            String postId_ts = (String) super.getMethod(this.getExtendedData(), "getId");
+            String postId_ts = String.valueOf(this.key("id"));
             return postId_ts.split("_")[0];
         } catch (Exception e) {
         }
@@ -94,7 +94,7 @@ public class MediaData extends Entity {
     }
 
     private String getPostTypeKey() throws Exception {
-        return (String) super.getField(this.getMoreExtendedData(), "A7Q");
+        return (String) this.key("product_type");
     }
 
     private List<MediaData> getCarouselMediaData() throws Exception {
@@ -111,11 +111,16 @@ public class MediaData extends Entity {
     }
 
     public String getMediaPkId() throws Exception {
-        return (String) super.getMethod("methodName");
+        Object pk = this.key("pk");
+        return pk != null ? String.valueOf(pk) : null;
     }
 
+    /** MediaType.VIDEO's id, the value "media_type" holds for a video (the patch checks it). */
+    private static final int VIDEO_MEDIA_TYPE = 2;
+
     public boolean isVideo() throws Exception {
-        return (boolean) super.getMethod(this.obj, "methodName");
+        Object type = this.key("media_type");
+        return type instanceof Integer && (Integer) type == VIDEO_MEDIA_TYPE;
     }
 
     public boolean hasAudio() throws Exception {
@@ -157,32 +162,20 @@ public class MediaData extends Entity {
         return mediaPkId + "_" +variantTag + extension;
     }
 
-    public UserData getUserDataWithoutUserSession() throws Exception {
-        Object userData = super.getMethod(this.getExtendedData(), "methodName");
-        return new UserData(userData);
-    }
-
-    public UserData getUserDataWithUserSession() throws Exception {
-        Class<?> helperClass = this.getHelperClass();
-        Object result = super.getMethod(helperClass, "methodname", this.userSession, this.obj);
-        return result != null ? new UserData(result) : null;
-    }
-
+    /** The media's owner. (The session-aware helper piko used for it is gone from 458.) */
     public UserData getUserData() throws Exception {
-        UserSession userSession = this.userSession;
-        if(userSession!=null){
-            return this.getUserDataWithUserSession();
-        }
-        return this.getUserDataWithoutUserSession();
+        Object user = this.key("user");
+        return user != null ? new UserData(user) : null;
     }
 
+    /** The users mentioned in a story: each mention's user, through the mention's getter (name set by the patch). */
     public HashSet<UserData> getMentionSet() throws Exception {
-        Object result =  super.getMethod(this.getExtendedData(), "methodName");
+        Object result = this.key("reel_mentions");
         if (result != null) {
             List userInteractionList = (List) result;
             HashSet<UserData> userDataHashSet = new HashSet<>();
             for(Object data:userInteractionList){
-                Object userData = super.getMethod(data, "methodName2");
+                Object userData = super.getMethod(data, "mentionUserGetter");
                 userDataHashSet.add(new UserData(userData));
             }
             return userDataHashSet;
@@ -191,7 +184,7 @@ public class MediaData extends Entity {
     }
 
     public List<Object> getMediaList() throws Exception {
-        List mediaList = (List) super.getMethod(this.getExtendedData(), "methodName");
+        List mediaList = (List) this.key("carousel_media");
         if (mediaList != null) {
             return mediaList;
         }
@@ -209,42 +202,19 @@ public class MediaData extends Entity {
         return mediaList.get(safePosition);
     }
 
-    private Object getMoreExtendedData() throws Exception {
-        return super.getField(this.getExtendedData(), "fieldName");
-    }
-
-    private List getVideoVariantsV1() throws Exception {
-        Object variantObject = super.getMethod(this.getExtendedData(), "methodName");
-        if (variantObject != null){
-            List variantList = (List) variantObject;
-
-            List<VideoData> videoList = new ArrayList<>();
-            variantList.forEach(item -> videoList.add(new VideoData(item)));
-            return videoList;
-
-        }
-        return null;
-    }
-
-    private List getVideoVariantsV2() throws Exception {
-        List variantList = (List) super.getField(this.getMoreExtendedData(), "fieldName");
+    public List getVideoVariants() throws Exception {
+        List variantList = (List) this.key("video_versions");
+        if (variantList == null) return null;
 
         List<VideoData> videoList = new ArrayList<>();
         variantList.forEach(item -> videoList.add(new VideoData(item)));
         return videoList;
     }
 
-    public List getVideoVariants() throws Exception {
-        try {
-            return this.getVideoVariantsV2();
-        } catch (Exception e) {
-            return this.getVideoVariantsV1();
-        }
-    }
-
+    /** The image candidates: the media's image info, then its candidates getter (name set by the patch). */
     public List getImageVariants() throws Exception {
-        Object imageInfoObject = (Object) super.getField(this.getMoreExtendedData(), "fieldName");
-        List variantList = (List) super.getMethod(imageInfoObject, "methodName");
+        Object imageInfoObject = this.key("image_versions2");
+        List variantList = (List) super.getMethod(imageInfoObject, "candidatesGetter");
 
         List<ImageData> imageList = new ArrayList<>();
         variantList.forEach(item -> imageList.add(new ImageData(item)));
@@ -258,7 +228,7 @@ public class MediaData extends Entity {
         }
         return null;
     }
-    
+
     public String getImageLink() throws Exception {
         List<ImageData> imageDataList = this.getImageVariants();
         if(imageDataList!=null){
@@ -272,9 +242,11 @@ public class MediaData extends Entity {
         return this.isVideo() ? this.getVideoLink() : this.getImageLink();
     }
 
+    /** A reel's original sound: its clips metadata, then that model's original sound getter (name set by the patch). */
     private OriginalSoundDataIntf getOriginalSoundDataIntf() throws Exception {
-        Class<?> helperClass = this.getHelperClass();
-        Object result = super.getMethod(helperClass, "A06", this.obj);
+        Object clipsMetadata = this.key("clips_metadata");
+        if (clipsMetadata == null) return null;
+        Object result = clipsMetadata.getClass().getMethod("originalSoundGetter").invoke(clipsMetadata);
         if (result != null) {
             return new OriginalSoundDataIntf(result);
         }
@@ -282,18 +254,17 @@ public class MediaData extends Entity {
     }
 
     /**
-     * The media's music, from the first of its two music-carrying models that has one. The
-     * strings are placeholders the patch replaces, in order: each model's getter on the media,
-     * then its MusicInfo getter.
+     * The media's music, from the first of its two music-carrying models that has one: each
+     * model by its json key, then its MusicInfo getter (names set by the patch).
      */
     private TrackDataIntf getTrackDataIntf() throws Exception {
-        Object musicInfo = musicInfoOf("firstMusicModelGetter", "firstMusicInfoGetter");
-        if (musicInfo == null) musicInfo = musicInfoOf("secondMusicModelGetter", "secondMusicInfoGetter");
+        Object musicInfo = musicInfoOf("clips_metadata", "clipsMusicInfoGetter");
+        if (musicInfo == null) musicInfo = musicInfoOf("music_metadata", "musicMusicInfoGetter");
         return musicInfo == null ? null : new TrackDataIntf(musicInfo);
     }
 
-    private Object musicInfoOf(String modelGetter, String musicInfoGetter) throws Exception {
-        Object model = super.getMethod(this.obj, modelGetter);
+    private Object musicInfoOf(String modelKey, String musicInfoGetter) throws Exception {
+        Object model = this.key(modelKey);
         return model == null ? null : model.getClass().getMethod(musicInfoGetter).invoke(model);
     }
 
@@ -310,15 +281,16 @@ public class MediaData extends Entity {
         return null;
     }
 
-    /** The caption: the media's caption getter, then the caption's text getter (names set by the patch). */
+    /** The caption: the media's caption, then the caption's text getter (name set by the patch). */
     public String getDescriptionText() throws Exception {
-        Object caption = super.getMethod(this.obj, "captionGetter");
+        Object caption = this.key("caption");
         return caption != null ? (String) caption.getClass().getMethod("captionTextGetter").invoke(caption) : null;
     }
 
+    /** A voice note's URL: the media's audio, then the audio's URL getter (name set by the patch). */
     public String getMessageAudioUrl() throws Exception {
-        Object audioIntfObject = super.getMethod(this.getExtendedData(), "methodName");
-        return audioIntfObject != null ? (String) super.getMethod(audioIntfObject, "BAj") : null;
+        Object audioIntfObject = this.key("audio");
+        return audioIntfObject != null ? (String) super.getMethod(audioIntfObject, "audioUrlGetter") : null;
     }
 
 }

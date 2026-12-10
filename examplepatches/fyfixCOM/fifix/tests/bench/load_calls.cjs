@@ -10,7 +10,7 @@ const option = (name, fallback) => { const i = process.argv.indexOf(name); retur
 const features = option("--features", "{picker:true,voice:true,noDelete:true,freeNitro:true,hiddenChannels:true," +
     "platformIndicators:true,quests:true,customThemes:true,translate:true,userNotif:true,messageHighlight:true}");
 const acorn = require(path.join(ROOT, "work/tools/acorn.js"));
-const code = fs.readFileSync(path.join(ROOT, "patches/build/bootstrap.js"), "utf8").replace("/*__FEATURES__*/", features);
+const code = fs.readFileSync(path.join(ROOT, "patches/build/bootstrap.js"), "utf8").replace("/*__FEATURES__*/{}", features);
 const ast = acorn.parse(code, {ecmaVersion: "latest"});
 const fns = [];
 (function visit(node) {

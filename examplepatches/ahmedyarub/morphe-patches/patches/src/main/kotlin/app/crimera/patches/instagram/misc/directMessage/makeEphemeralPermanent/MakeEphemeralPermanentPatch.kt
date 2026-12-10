@@ -7,6 +7,8 @@
 package app.crimera.patches.instagram.misc.directMessage.makeEphemeralPermanent
 
 import app.ahmedyarub.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
+import app.crimera.patches.instagram.entity.decoder.USER_MODEL_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.mediaClassEntity
 import app.crimera.patches.instagram.entity.directItem.directItemEntity
 import app.crimera.patches.instagram.entity.messageInfoEntity.messageInfoEntity
 import app.crimera.patches.instagram.misc.directMessage.saveAllMessages.saveAllMessagesPatch
@@ -52,7 +54,7 @@ val makeEphemeralPermanentPatch =
     ) {
         dependsOn(instagramExtensionPatch)
         compatibleWith(COMPATIBILITY_INSTAGRAM)
-        dependsOn(messageInfoEntity, saveAllMessagesPatch, directItemEntity)
+        dependsOn(messageInfoEntity, saveAllMessagesPatch, directItemEntity, mediaClassEntity)
         execute {
             suppressSeenReceipts()
 
@@ -118,7 +120,6 @@ val makeEphemeralPermanentPatch =
 
 private const val EXTENSION = "$PATCHES_DESCRIPTOR/dm/EphemeralMediaPatch;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
-private const val USER_MODEL = "Lcom/instagram/user/model/User;"
 
 // The request that tells the server a visual message was seen. Its handler casts the event to
 // the type the viewer builds.
@@ -160,7 +161,7 @@ private fun suppressSeenReceipts() {
         (0 until creationIndex).singleOrNull { index ->
             val reference = code[index].getReference<MethodReference>()
             code[index].opcode == Opcode.INVOKE_VIRTUAL && reference?.returnType == "Z" &&
-                reference.parameterTypes.map { it.toString() } == listOf(USER_MODEL)
+                reference.parameterTypes.map { it.toString() } == listOf(USER_MODEL_CLASS_NAME)
         } ?: throw PatchException("The viewer does not ask the item whether it is unseen once")
     val unseenReference = code[unseenIndex].getReference<MethodReference>()!!
     val itemRegister = code[unseenIndex].registersUsed.first()
@@ -194,7 +195,7 @@ private fun suppressSeenReceipts() {
             definingClass = unseenReference.definingClass,
             name = unseenReference.name,
             returnType = "Z",
-            parameters = listOf(USER_MODEL),
+            parameters = listOf(USER_MODEL_CLASS_NAME),
         ).method
     if (unseen.instructions.none { it.getReference<FieldReference>() == seenField }) {
         throw PatchException("The unseen predicate does not read the seen count")

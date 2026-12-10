@@ -11,7 +11,7 @@ public final class ShizukuMigrationInstrumentation extends Instrumentation {
   Context app=getTargetContext();Activity activity=startActivitySync(new Intent().setClassName(app.getPackageName(),"jp.syoboi.a2chMate.activity.HomeActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
   work=new File(app.getCacheDir(),"migration-fixture-"+System.nanoTime());File source=new File(work,"source"),destination=new File(work,"destination");
   write(new File(source,"archive/thread.dat"),"new archive");write(new File(source,"dat/thread.dat"),"new dat");write(new File(destination,"archive/thread.dat"),"old archive");write(new File(destination,"dat/thread.dat"),"untouched dat");
-  ClassLoader loader=activity.getClassLoader();Class<?> client=loader.loadClass("app.morphe.extension.chmate.PackageDataMigration"),api=loader.loadClass("app.morphe.extension.chmate.ILegacyDataMigrationService");
+  ClassLoader loader=activity.getClassLoader();Class<?> client=loader.loadClass("app.morphe.extension.shizuku.migration.PackageDataMigration"),api=loader.loadClass("app.morphe.extension.shizuku.migration.ILegacyDataMigrationService");
   Object service=java.lang.reflect.Proxy.newProxyInstance(loader,new Class<?>[]{api},(p,m,a)->{
    String path=a!=null&&a.length>0?(String)a[0]:"";File f=new File(source,path);
    switch(m.getName()){
@@ -26,7 +26,7 @@ public final class ShizukuMigrationInstrumentation extends Instrumentation {
   copy.invoke(null,service,"dat",destination.getCanonicalFile(),count);check(read(new File(destination,"dat/thread.dat")).equals("new dat"),"other selected folder copied");
   try{copy.invoke(null,service,"missing.dat",destination.getCanonicalFile(),count);throw new AssertionError("missing source accepted");}catch(InvocationTargetException expected){check(read(new File(destination,"archive/thread.dat")).equals("new archive"),"read failure preserves existing data");}
   try{copy.invoke(null,service,"../escape",destination.getCanonicalFile(),count);throw new AssertionError("escape accepted");}catch(InvocationTargetException expected){check(expected.getCause() instanceof SecurityException,"destination boundary enforced");}
-  Object nativeService=loader.loadClass("app.morphe.extension.chmate.LegacyDataMigrationService").getConstructor().newInstance();
+  Object nativeService=loader.loadClass("app.morphe.extension.shizuku.migration.LegacyDataMigrationService").getConstructor().newInstance();
   try{api.getMethod("selectSourcePackage",String.class).invoke(nativeService,"../bad");throw new AssertionError("invalid package accepted");}catch(InvocationTargetException expected){check(expected.getCause() instanceof android.os.RemoteException,"source package validated");}
   FutureTask<Void> ui=new FutureTask<>(()->{LinearLayout box=new LinearLayout(activity);method(client,"addControl",Activity.class,LinearLayout.class).invoke(null,activity,box);check(box.getChildCount()>=1,"optional migration settings opens");return null;});runOnMainSync(ui);ui.get(15,TimeUnit.SECONDS);
   result.putString("result","PASS "+checks+" optional Shizuku migration checks (synthetic AIDL, no real source app)");finish(Activity.RESULT_OK,result);

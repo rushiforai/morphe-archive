@@ -29,7 +29,7 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.5.4";
+    public static final String CURRENT_VERSION = "1.6.0";
     private static final String ACK_KEY_VERSION = CURRENT_VERSION + "-release";
     private static volatile boolean sShowing = false;
 
@@ -145,25 +145,18 @@ public final class SBrowserXChangelogDialog {
             cards.setOrientation(LinearLayout.VERTICAL);
 
             int cardStroke = Math.max(2, dp(d, 1));
-            String[] card1Media = null;
-            String[] card2Media = null;
-            String[] card3Media = null;
 
             if (hPromo != null && !hPromo.isEmpty() && promoBody != null && !promoBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, promoBg, promoBorder,
-                        promoHeader, textPrimary, hPromo, promoBody, cardStroke, night, card1Media));
+                        promoHeader, textPrimary, hPromo, promoBody, cardStroke, night, null));
             }
             if (hAdded != null && !hAdded.isEmpty() && addedBody != null && !addedBody.isEmpty()) {
-                LinearLayout addedCard = buildSectionCard(act, d, addedBg, addedBorder,
-                        addedHeader, textPrimary, hAdded, addedBody, cardStroke, night, card2Media);
-                if (!freshInstall) {
-                    addTelegramBadgeAndLink(act, d, addedCard, night);
-                }
-                cards.addView(addedCard);
+                cards.addView(buildSectionCard(act, d, addedBg, addedBorder,
+                        addedHeader, textPrimary, hAdded, addedBody, cardStroke, night, null));
             }
             if (hImproved != null && !hImproved.isEmpty() && improvedBody != null && !improvedBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, improvedBg, improvedBorder,
-                        improvedHeader, textPrimary, hImproved, improvedBody, cardStroke, night, card3Media));
+                        improvedHeader, textPrimary, hImproved, improvedBody, cardStroke, night, null));
             }
             if (!freshInstall) {
                 String[][] historyEntries = SBrowserXChangelogLocales.getHistory(lang);
@@ -176,6 +169,12 @@ public final class SBrowserXChangelogDialog {
             if (!freshInstall && hIssues != null && !hIssues.isEmpty() && issuesBody != null && !issuesBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, issuesBg, issuesBorder,
                         issuesHeader, textPrimary, hIssues, issuesBody, cardStroke));
+            }
+            if (!freshInstall) {
+                String tgPromo = SBrowserXChangelogLocales.getTelegramPromo(lang);
+                if (tgPromo != null && !tgPromo.isEmpty()) {
+                    cards.addView(buildTelegramCard(act, d, textPrimary, night, tgPromo, cardStroke));
+                }
             }
             if (hRemoved != null && !hRemoved.isEmpty() && removedBody != null && !removedBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, removedBg, removedBorder,
@@ -293,6 +292,16 @@ public final class SBrowserXChangelogDialog {
         }
     }
 
+    private static LinearLayout buildTelegramCard(Activity act, float d, int textPrimary, boolean night, String body, int strokePx) {
+        int tgBgCol = night ? 0x2826A5E4 : 0x140284C7;
+        int tgBorderCol = night ? 0x7A38BDF8 : 0x550284C7;
+        int tgHeaderCol = night ? 0xFF38BDF8 : 0xFF0284C7;
+        LinearLayout card = buildSectionCard(act, d, tgBgCol, tgBorderCol,
+                tgHeaderCol, textPrimary, "Telegram", body, strokePx, night, null);
+        addTelegramBadgeAndLink(act, d, card, night);
+        return card;
+    }
+
     private static void addTelegramBadgeAndLink(Activity act, float d, LinearLayout card, boolean night) {
         final String tgUrl = SBrowserXSupportDialog.TELEGRAM_URL;
 
@@ -394,40 +403,112 @@ public final class SBrowserXChangelogDialog {
         tvH.setPadding(0, 0, 0, dp(d, 6));
         card.addView(tvH);
 
-        TextView tvB = new TextView(act);
-        tvB.setText(body);
-        tvB.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        tvB.setLineSpacing(dp(d, 3), 1.04f);
-        tvB.setTextColor(bodyColor);
-        card.addView(tvB);
+        if (body != null && body.contains("[[img:")) {
+            String[] parts = body.split("\n\n");
+            StringBuilder textBuf = new StringBuilder();
+            boolean firstBlock = true;
+            for (int pIdx = 0; pIdx < parts.length; pIdx++) {
+                String part = parts[pIdx].trim();
+                if (part.startsWith("[[img:") && part.endsWith("]]")) {
+                    if (textBuf.length() > 0) {
+                        TextView tvPart = new TextView(act);
+                        tvPart.setText(textBuf.toString());
+                        tvPart.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                        tvPart.setLineSpacing(dp(d, 3), 1.04f);
+                        tvPart.setTextColor(bodyColor);
+                        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        if (!firstBlock) tlp.topMargin = dp(d, 10);
+                        card.addView(tvPart, tlp);
+                        textBuf.setLength(0);
+                        firstBlock = false;
+                    }
+                    String mKey = part.substring(6, part.length() - 2).trim();
+                    final Bitmap bmp = SBrowserXChangelogMedia.decode(mKey);
+                    if (bmp != null) {
+                        boolean isWide = bmp.getWidth() > bmp.getHeight() * 2;
+                        FrameLayout imgBox = new FrameLayout(act);
+                        GradientDrawable ibBg = new GradientDrawable();
+                        ibBg.setCornerRadius(dp(d, 14));
+                        ibBg.setColor(night ? 0x33000000 : 0x14000000);
+                        ibBg.setStroke(Math.max(1, dp(d, 1)), night ? 0x38FFFFFF : 0x28000000);
+                        imgBox.setBackground(ibBg);
+                        imgBox.setClipToOutline(true);
+                        imgBox.setPadding(dp(d, 1), dp(d, 1), dp(d, 1), dp(d, 1));
+                        imgBox.setClickable(true);
+
+                        ImageView iv = new ImageView(act);
+                        iv.setImageBitmap(bmp);
+                        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        iv.setAdjustViewBounds(true);
+                        if (!isWide) {
+                            iv.setMaxHeight(dp(d, 250));
+                        }
+                        iv.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
+                        imgBox.addView(iv, new FrameLayout.LayoutParams(
+                                isWide ? FrameLayout.LayoutParams.MATCH_PARENT : FrameLayout.LayoutParams.WRAP_CONTENT,
+                                FrameLayout.LayoutParams.WRAP_CONTENT,
+                                Gravity.CENTER));
+                        imgBox.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
+
+                        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
+                                isWide ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT);
+                        if (!isWide) boxLp.gravity = Gravity.CENTER_HORIZONTAL;
+                        boxLp.topMargin = dp(d, 8);
+                        boxLp.bottomMargin = dp(d, 2);
+                        card.addView(imgBox, boxLp);
+                        firstBlock = false;
+                    }
+                } else {
+                    if (textBuf.length() > 0) textBuf.append("\n\n");
+                    textBuf.append(part);
+                }
+            }
+            if (textBuf.length() > 0) {
+                TextView tvPart = new TextView(act);
+                tvPart.setText(textBuf.toString());
+                tvPart.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                tvPart.setLineSpacing(dp(d, 3), 1.04f);
+                tvPart.setTextColor(bodyColor);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                if (!firstBlock) tlp.topMargin = dp(d, 10);
+                card.addView(tvPart, tlp);
+            }
+        } else {
+            TextView tvB = new TextView(act);
+            tvB.setText(body);
+            tvB.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            tvB.setLineSpacing(dp(d, 3), 1.04f);
+            tvB.setTextColor(bodyColor);
+            card.addView(tvB);
+        }
 
         if (mediaKeys != null && mediaKeys.length > 0) {
             Bitmap[] bmps = new Bitmap[mediaKeys.length];
             int validCount = 0;
-            boolean allWide = true;
             for (int i = 0; i < mediaKeys.length; i++) {
                 bmps[i] = SBrowserXChangelogMedia.decode(mediaKeys[i]);
-                if (bmps[i] != null) {
-                    validCount++;
-                    if (bmps[i].getWidth() <= bmps[i].getHeight() * 2) {
-                        allWide = false;
-                    }
-                }
+                if (bmps[i] != null) validCount++;
             }
             if (validCount > 0) {
-                LinearLayout mediaRow = new LinearLayout(act);
-                mediaRow.setOrientation(allWide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-                mediaRow.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(
+                LinearLayout mediaCol = new LinearLayout(act);
+                mediaCol.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams mcLp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                mrLp.topMargin = dp(d, 12);
-                mediaRow.setLayoutParams(mrLp);
+                mcLp.topMargin = dp(d, 12);
+                mediaCol.setLayoutParams(mcLp);
 
-                int addedImgs = 0;
                 int imgBorder = night ? 0x38FFFFFF : 0x28000000;
+                LinearLayout currentRow = null;
+                int rowCount = 0;
+                int colRowsAdded = 0;
+
                 for (int i = 0; i < bmps.length; i++) {
                     final Bitmap bmp = bmps[i];
                     if (bmp == null) continue;
+                    boolean isWide = bmp.getWidth() > bmp.getHeight() * 2;
 
                     FrameLayout imgBox = new FrameLayout(act);
                     GradientDrawable ibBg = new GradientDrawable();
@@ -444,21 +525,37 @@ public final class SBrowserXChangelogDialog {
                     iv.setAdjustViewBounds(true);
                     imgBox.addView(iv, new FrameLayout.LayoutParams(
                             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-
                     imgBox.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
 
-                    LinearLayout.LayoutParams boxLp = allWide
-                            ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                            : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                    if (addedImgs > 0) {
-                        if (allWide) boxLp.topMargin = dp(d, 8);
-                        else boxLp.leftMargin = dp(d, 8);
+                    if (isWide) {
+                        currentRow = null;
+                        rowCount = 0;
+                        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                        if (colRowsAdded > 0) boxLp.topMargin = dp(d, 8);
+                        mediaCol.addView(imgBox, boxLp);
+                        colRowsAdded++;
+                    } else {
+                        if (currentRow == null || rowCount >= 2) {
+                            currentRow = new LinearLayout(act);
+                            currentRow.setOrientation(LinearLayout.HORIZONTAL);
+                            currentRow.setGravity(Gravity.CENTER_VERTICAL);
+                            LinearLayout.LayoutParams rlLp = new LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                            if (colRowsAdded > 0) rlLp.topMargin = dp(d, 8);
+                            mediaCol.addView(currentRow, rlLp);
+                            colRowsAdded++;
+                            rowCount = 0;
+                        }
+                        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
+                                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                        if (rowCount > 0) boxLp.leftMargin = dp(d, 8);
+                        currentRow.addView(imgBox, boxLp);
+                        rowCount++;
                     }
-                    mediaRow.addView(imgBox, boxLp);
-                    addedImgs++;
                 }
-                if (addedImgs > 0) {
-                    card.addView(mediaRow);
+                if (colRowsAdded > 0) {
+                    card.addView(mediaCol);
                 }
             }
         }
@@ -486,6 +583,7 @@ public final class SBrowserXChangelogDialog {
             iv.setImageBitmap(bmp);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iv.setAdjustViewBounds(true);
+            iv.setMaxHeight(Math.round(act.getResources().getDisplayMetrics().heightPixels * 0.82f));
             iv.setOnClickListener(v -> zoomDlg.dismiss());
             frame.addView(iv, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));

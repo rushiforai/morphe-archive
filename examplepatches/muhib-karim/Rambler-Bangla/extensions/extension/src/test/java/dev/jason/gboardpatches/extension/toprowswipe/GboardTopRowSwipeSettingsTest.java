@@ -72,7 +72,19 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_JS_MEMORY_LIMIT_BYTES));
         assertTrue(preferences.contains(
                 GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_JS_MAX_STACK_BYTES));
+        assertTrue(preferences.contains(
+                GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_GESTURE_ENABLED));
+        assertFalse(GboardTopRowSwipeSettings.readSwipeGestureEnabled(preferences));
+        assertTrue(preferences.contains(
+                GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_SWIPE_GROUP_ID));
+        assertEquals(GboardTopRowSwipeSettings.DEFAULT_GROUP_ID,
+                GboardTopRowSwipeSettings.readSwipeGroupId(preferences));
+        assertTrue(preferences.contains(
+                GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ZHUYIN_ENABLED));
+        assertTrue(preferences.contains(
+                GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ENGLISH_QWERTY_ENABLED));
         assertFalse(preferences.contains("pref_top_row_swipe_gesture_enabled"));
+        assertFalse(preferences.contains("pref_top_row_swipe_group_id"));
         assertFalse(preferences.contains("pref_top_row_swipe_zhuyin_enabled"));
         assertFalse(preferences.contains("pref_top_row_swipe_english_qwerty_enabled"));
 
@@ -81,6 +93,8 @@ public final class GboardTopRowSwipeSettingsTest {
         legacy.edit()
                 .putBoolean("pref_top_row_swipe_enabled", false)
                 .putBoolean("pref_top_row_swipe_gesture_enabled", true)
+                .putString("pref_top_row_swipe_swipe_group_id",
+                        GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL)
                 .putBoolean("pref_top_row_swipe_zhuyin_enabled", true)
                 .putBoolean("pref_top_row_swipe_toolbar_panel_enabled", true)
                 .putInt("pref_top_row_swipe_panel_columns", 3)
@@ -88,10 +102,15 @@ public final class GboardTopRowSwipeSettingsTest {
                 .apply();
         GboardTopRowSwipeSettings.ensureDefaults(legacy);
         assertFalse(GboardTopRowSwipeSettings.readEnabled(legacy));
+        assertTrue(GboardTopRowSwipeSettings.readSwipeGestureEnabled(legacy));
+        assertEquals(GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL,
+                GboardTopRowSwipeSettings.readSwipeGroupId(legacy));
+        assertTrue(GboardTopRowSwipeSettings.readZhuyinEnabled(legacy));
         assertEquals(3, GboardTopRowSwipeSettings.readPanelColumns(legacy));
         assertEquals("const migrated = 1;", GboardTopRowSwipeSettings.readGlobalJavaScript(legacy));
         assertFalse(legacy.contains("pref_top_row_swipe_enabled"));
         assertFalse(legacy.contains("pref_top_row_swipe_gesture_enabled"));
+        assertFalse(legacy.contains("pref_top_row_swipe_swipe_group_id"));
         assertFalse(legacy.contains("pref_top_row_swipe_zhuyin_enabled"));
     }
 
@@ -415,13 +434,14 @@ public final class GboardTopRowSwipeSettingsTest {
         GboardPatchesSettingsContract.Screen screen = feature.buildScreen(
                 new TestHost(preferences));
 
-        assertEquals(5, screen.getSections().size());
+        assertEquals(6, screen.getSections().size());
         assertEquals("General", screen.getSections().get(0).getTitle());
         assertEquals("Floating panel", screen.getSections().get(1).getTitle());
-        assertEquals("JavaScript", screen.getSections().get(2).getTitle());
-        assertEquals("Transfer", screen.getSections().get(3).getTitle());
-        assertEquals("JavaScript Guide", screen.getSections().get(4).getTitle());
-        assertNull(screen.getSections().get(4).getDescription());
+        assertEquals("Top-row horizontal swipe", screen.getSections().get(2).getTitle());
+        assertEquals("JavaScript", screen.getSections().get(3).getTitle());
+        assertEquals("Transfer", screen.getSections().get(4).getTitle());
+        assertEquals("JavaScript Guide", screen.getSections().get(5).getTitle());
+        assertNull(screen.getSections().get(5).getDescription());
         assertEquals("Enabled", screen.getRows().get(0).getTitle());
         assertTrue(screen.getRows().get(0).isEnabled());
         assertEquals("Manage actions & groups", screen.getRows().get(1).getTitle());
@@ -433,24 +453,29 @@ public final class GboardTopRowSwipeSettingsTest {
                 screen.getRows().get(2).getRestartKey());
         assertEquals("Auto-close panel after tap", screen.getRows().get(3).getTitle());
         assertEquals("Panel columns", screen.getRows().get(4).getTitle());
-        assertEquals("Script persistent storage", screen.getRows().get(7).getTitle());
-        for (int index = 1; index < 10; index++) {
+        assertEquals("Top-row horizontal swipe", screen.getRows().get(5).getTitle());
+        assertEquals("Top-row swipe group", screen.getRows().get(6).getTitle());
+        assertTrue(screen.getRows().get(6) instanceof GboardPatchesSettingsContract.SelectorRow);
+        assertEquals("English QWERTY", screen.getRows().get(7).getTitle());
+        assertEquals("Zhuyin", screen.getRows().get(8).getTitle());
+        assertEquals("Script persistent storage", screen.getRows().get(11).getTitle());
+        for (int index = 1; index < 14; index++) {
             assertFalse("Row should be disabled when master switch is off: "
                     + screen.getRows().get(index).getTitle(),
                     screen.getRows().get(index).isEnabled());
         }
-        assertEquals("Host APIs", screen.getRows().get(10).getTitle());
-        assertTrue(screen.getRows().get(10) instanceof GboardPatchesSettingsContract.NavigationRow);
-        assertEquals("Examples", screen.getRows().get(11).getTitle());
-        assertTrue(screen.getRows().get(11) instanceof GboardPatchesSettingsContract.NavigationRow);
-        assertEquals("Execution Model", screen.getRows().get(12).getTitle());
+        assertEquals("Host APIs", screen.getRows().get(14).getTitle());
+        assertTrue(screen.getRows().get(14) instanceof GboardPatchesSettingsContract.NavigationRow);
+        assertEquals("Examples", screen.getRows().get(15).getTitle());
+        assertTrue(screen.getRows().get(15) instanceof GboardPatchesSettingsContract.NavigationRow);
+        assertEquals("Execution Model", screen.getRows().get(16).getTitle());
         assertEquals(
                 "Use input for selected text. Return a string to commit it. Each tap starts a fresh QuickJS runtime.",
-                screen.getRows().get(12).getSummary());
-        assertEquals("Return & Commit", screen.getRows().get(13).getTitle());
-        assertEquals("Limits & Fail-Closed", screen.getRows().get(14).getTitle());
-        assertEquals("QuickJS-NG Documentation", screen.getRows().get(15).getTitle());
-        for (int index = 10; index <= 15; index++) {
+                screen.getRows().get(16).getSummary());
+        assertEquals("Return & Commit", screen.getRows().get(17).getTitle());
+        assertEquals("Limits & Fail-Closed", screen.getRows().get(18).getTitle());
+        assertEquals("QuickJS-NG Documentation", screen.getRows().get(19).getTitle());
+        for (int index = 14; index <= 19; index++) {
             assertTrue("Guide row should stay readable when master switch is off: "
                     + screen.getRows().get(index).getTitle(),
                     screen.getRows().get(index).isEnabled());
@@ -466,15 +491,19 @@ public final class GboardTopRowSwipeSettingsTest {
         List<GboardTopRowSwipeSlotActions.JavaScriptExampleSnippet> all =
                 GboardTopRowSwipeSlotActions.buildJavaScriptExamples(
                         GboardTopRowSwipeStrings.from(null));
-        assertEquals(14, all.size());
+        assertEquals(15, all.size());
         assertEquals(2, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_BASICS, "").size());
-        assertEquals(6, GboardTopRowExamplesFeature.filterExamples(
+        assertEquals(7, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_HOST_APIS, "").size());
         assertEquals(4, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_NETWORK, "").size());
         assertEquals(2, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_UTILS, "").size());
+        assertEquals(1, GboardTopRowExamplesFeature.filterExamples(
+                all, GboardTopRowExamplesFeature.CATEGORY_HOST_APIS, "showSingleChoice").size());
+        assertEquals(1, GboardTopRowExamplesFeature.filterExamples(
+                all, GboardTopRowExamplesFeature.CATEGORY_HOST_APIS, "showMultiChoice").size());
 
         List<GboardTopRowSwipeSlotActions.JavaScriptExampleSnippet> ipMatches =
                 GboardTopRowExamplesFeature.filterExamples(
@@ -497,8 +526,8 @@ public final class GboardTopRowSwipeSettingsTest {
     public void hostApiDocsCatalogCoversAllNewApisAndUtilitiesCategory() {
         List<GboardTopRowHostApiDocsFeature.ApiDocEntry> catalog =
                 GboardTopRowHostApiDocsFeature.buildCatalog(GboardTopRowSwipeStrings.from(null));
-        assertEquals(32, catalog.size());
-        assertEquals(6, GboardTopRowHostApiDocsFeature.filterCatalog(
+        assertEquals(34, catalog.size());
+        assertEquals(8, GboardTopRowHostApiDocsFeature.filterCatalog(
                 catalog, GboardTopRowHostApiDocsFeature.CATEGORY_IO, "").size());
         assertEquals(4, GboardTopRowHostApiDocsFeature.filterCatalog(
                 catalog, GboardTopRowHostApiDocsFeature.CATEGORY_HTTP, "").size());
@@ -512,6 +541,10 @@ public final class GboardTopRowSwipeSettingsTest {
                 catalog, GboardTopRowHostApiDocsFeature.CATEGORY_ALL, "formatDate").size());
         assertEquals(1, GboardTopRowHostApiDocsFeature.filterCatalog(
                 catalog, GboardTopRowHostApiDocsFeature.CATEGORY_ALL, "getEditorInfo").size());
+        assertEquals(1, GboardTopRowHostApiDocsFeature.filterCatalog(
+                catalog, GboardTopRowHostApiDocsFeature.CATEGORY_IO, "showSingleChoice").size());
+        assertEquals(1, GboardTopRowHostApiDocsFeature.filterCatalog(
+                catalog, GboardTopRowHostApiDocsFeature.CATEGORY_IO, "showMultiChoice").size());
     }
 
     @Test
@@ -600,6 +633,28 @@ public final class GboardTopRowSwipeSettingsTest {
         assertEquals("W3", updatedActions.get(3).displayText);
         assertEquals("D0", updatedActions.get(4).displayText);
 
+        // Default swipe group is "default": moving "work" ahead keeps top-row swipe strictly on "default"
+        // so adding or reordering scripts in other groups never displaces default top-row emojis/slots.
+        List<GboardTopRowSwipeSettings.SlotText> defaultOnlySlots =
+                GboardTopRowSwipeSettings.readSlots(preferences);
+        assertEquals(10, defaultOnlySlots.size());
+        assertEquals("D0", defaultOnlySlots.get(0).displayText);
+        assertEquals("D7", defaultOnlySlots.get(7).displayText);
+        assertEquals("😉", defaultOnlySlots.get(8).displayText);
+        assertEquals("😊", defaultOnlySlots.get(9).displayText);
+
+        // Selecting "work" binds the top-row swipe slots exclusively to "work".
+        GboardTopRowSwipeSettings.writeSwipeGroupId(preferences, "work");
+        List<GboardTopRowSwipeSettings.SlotText> workSlots =
+                GboardTopRowSwipeSettings.readSlots(preferences);
+        assertEquals(10, workSlots.size());
+        assertEquals("W0", workSlots.get(0).displayText);
+        assertEquals("W3", workSlots.get(3).displayText);
+        assertEquals("😃", workSlots.get(4).displayText);
+
+        // Selecting All groups restores cross-group first-10 ordering.
+        GboardTopRowSwipeSettings.writeSwipeGroupId(
+                preferences, GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL);
         List<GboardTopRowSwipeSettings.SlotText> topTen =
                 GboardTopRowSwipeSettings.readSlots(preferences);
         assertEquals(10, topTen.size());
@@ -607,6 +662,138 @@ public final class GboardTopRowSwipeSettingsTest {
         assertEquals("W3", topTen.get(3).displayText);
         assertEquals("D0", topTen.get(4).displayText);
         assertEquals("D5", topTen.get(9).displayText);
+
+        // Deleting the currently bound swipe group cleanly falls back to "default".
+        GboardTopRowSwipeSettings.writeSwipeGroupId(preferences, "work");
+        assertEquals("work", GboardTopRowSwipeSettings.readSwipeGroupId(preferences));
+        GboardTopRowSwipeSettings.writeGroups(preferences, Collections.singletonList(
+                new GboardTopRowSwipeSettings.ActionGroup("default", "")));
+        assertEquals(GboardTopRowSwipeSettings.DEFAULT_GROUP_ID,
+                GboardTopRowSwipeSettings.readSwipeGroupId(preferences));
+    }
+
+    @Test
+    public void swipeGroupSelectorExportsImportsAndScopesActionBadges() {
+        InMemorySharedPreferences preferences = new InMemorySharedPreferences();
+        GboardTopRowSwipeSettings.ensureDefaults(preferences);
+        List<GboardTopRowSwipeSettings.ActionGroup> groups = Arrays.asList(
+                new GboardTopRowSwipeSettings.ActionGroup("scripts", "Scripts"),
+                new GboardTopRowSwipeSettings.ActionGroup("default", ""));
+        GboardTopRowSwipeSettings.writeGroups(preferences, groups);
+        List<GboardTopRowSwipeSettings.SlotText> actions = Arrays.asList(
+                new GboardTopRowSwipeSettings.SlotText("s1", "scripts", "AI", "AI", true, "return 'ok';", 1000),
+                new GboardTopRowSwipeSettings.SlotText("d1", "default", "😀", "😀", false, "", 1000),
+                new GboardTopRowSwipeSettings.SlotText("d2", "default", "😂", "😂", false, "", 1000));
+        GboardTopRowSwipeSettings.writeActions(preferences, actions);
+        GboardTopRowSwipeSettings.writeSwipeGestureEnabled(preferences, true);
+
+        // With swipe group bound to "default", Scripts group has NO Top row badge even though it is first.
+        GboardTopRowSwipeActionsFeature actionsFeature = new GboardTopRowSwipeActionsFeature();
+        actionsFeature.setSelectedGroupId("scripts");
+        GboardPatchesSettingsContract.Screen scriptsScreen =
+                actionsFeature.buildScreen(new TestHost(preferences));
+        assertEquals("#1", scriptsScreen.getSections().get(2).getItems().get(0).getTitle().toString());
+
+        actionsFeature.setSelectedGroupId("default");
+        GboardPatchesSettingsContract.Screen defaultScreen =
+                actionsFeature.buildScreen(new TestHost(preferences));
+        assertTrue(defaultScreen.getSections().get(2).getItems().get(0).getTitle().toString()
+                .contains("Top row #1"));
+        assertTrue(defaultScreen.getSections().get(2).getItems().get(1).getTitle().toString()
+                .contains("Top row #2"));
+
+        // Main settings screen renders Top-row swipe group SelectorRow showing active group name.
+        GboardTopRowSwipeSettingsFeature settingsFeature = new GboardTopRowSwipeSettingsFeature();
+        GboardPatchesSettingsContract.Screen mainScreen =
+                settingsFeature.buildScreen(new TestHost(preferences));
+        GboardPatchesSettingsContract.SelectorRow groupRow =
+                (GboardPatchesSettingsContract.SelectorRow) mainScreen.getRows().get(6);
+        assertEquals("Top-row swipe group", groupRow.getTitle());
+        assertEquals("Default", groupRow.getCurrentValue());
+        assertTrue(groupRow.isEnabled());
+
+        // Switching to "scripts" updates SelectorRow label and moves badges to "scripts".
+        GboardTopRowSwipeSettings.writeSwipeGroupId(preferences, "scripts");
+        mainScreen = settingsFeature.buildScreen(new TestHost(preferences));
+        assertEquals("Scripts",
+                ((GboardPatchesSettingsContract.SelectorRow) mainScreen.getRows().get(6))
+                        .getCurrentValue());
+        actionsFeature.setSelectedGroupId("scripts");
+        scriptsScreen = actionsFeature.buildScreen(new TestHost(preferences));
+        assertTrue(scriptsScreen.getSections().get(2).getItems().get(0).getTitle().toString()
+                .contains("Top row #1"));
+        actionsFeature.setSelectedGroupId("default");
+        defaultScreen = actionsFeature.buildScreen(new TestHost(preferences));
+        assertEquals("#1", defaultScreen.getSections().get(2).getItems().get(0).getTitle().toString());
+
+        // Export / import preserves swipeGroupId cleanly.
+        String exported = GboardTopRowSwipeSettings.exportSettings(
+                "",
+                GboardTopRowSwipeSettings.defaultJavaScriptRuntimeLimits(),
+                groups,
+                GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS,
+                "scripts",
+                actions);
+        GboardTopRowSwipeSettings.ExportedSettings parsed =
+                GboardTopRowSwipeSettings.parseExportedSettings(exported);
+        assertEquals("scripts", parsed.swipeGroupId);
+
+        InMemorySharedPreferences importedPrefs = new InMemorySharedPreferences();
+        GboardTopRowSwipeSettings.ensureDefaults(importedPrefs);
+        GboardTopRowSwipeSettings.writeImportedSettings(importedPrefs, parsed);
+        assertEquals("scripts", GboardTopRowSwipeSettings.readSwipeGroupId(importedPrefs));
+        GboardTopRowSwipeSettings.RuntimeSettings runtime =
+                GboardTopRowSwipeSettings.readStrictRuntimeSettings(importedPrefs);
+        assertTrue(runtime.available);
+        assertEquals("scripts", runtime.swipeGroupId);
+        assertEquals("AI", runtime.slots.get(0).displayText);
+
+        // Importing a hand-crafted backup whose custom group ID collides with SWIPE_GROUP_ID_ALL ("__all__")
+        // migrates that custom group to a disjoint ID so it remains independently selectable.
+        String collidingBackup = "{\n"
+                + "  \"format\": \"gboardpatches.snippets-scripts\",\n"
+                + "  \"version\": 1,\n"
+                + "  \"swipeGroupId\": \"__all__\",\n"
+                + "  \"groups\": [\n"
+                + "    {\"id\": \"default\", \"name\": \"\"},\n"
+                + "    {\"id\": \"__all__\", \"name\": \"CustomAll\"}\n"
+                + "  ],\n"
+                + "  \"actions\": [\n"
+                + "    {\"id\": \"d1\", \"groupId\": \"default\", \"displayText\": \"D1\", \"commitText\": \"D1\"},\n"
+                + "    {\"id\": \"c1\", \"groupId\": \"__all__\", \"displayText\": \"C1\", \"commitText\": \"C1\"}\n"
+                + "  ]\n"
+                + "}";
+        GboardTopRowSwipeSettings.ExportedSettings migrated =
+                GboardTopRowSwipeSettings.parseExportedSettings(collidingBackup);
+        assertEquals(2, migrated.groups.size());
+        String customGroupId = migrated.groups.get(1).id;
+        assertFalse(GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(customGroupId));
+        assertEquals("CustomAll", migrated.groups.get(1).name);
+        assertEquals(customGroupId, migrated.slots.get(1).groupId);
+        assertEquals(GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL, migrated.swipeGroupId);
+        List<GboardTopRowSwipeSettings.SlotText> customOnly =
+                GboardTopRowSwipeSettings.resolveSwipeSlots(
+                        migrated.slots, migrated.groups, customGroupId, 30_000);
+        assertEquals("C1", customOnly.get(0).displayText);
+    }
+
+    @Test
+    public void addExampleAsNewActionAppendsToSelectedGroupWithoutReplacingExistingSlots() {
+        List<GboardTopRowSwipeSettings.SlotText> original = Arrays.asList(
+                new GboardTopRowSwipeSettings.SlotText("s1", "default", "😀", "😀", false, "", 1000),
+                new GboardTopRowSwipeSettings.SlotText("s2", "default", "😂", "😂", false, "", 1000));
+        List<GboardTopRowSwipeSettings.SlotText> updated =
+                GboardTopRowSwipeSlotActions.addExampleAsNewAction(
+                        original, "scripts", "Study Prompt", "return showSingleChoice('T', ['A']);");
+        assertEquals(3, updated.size());
+        assertEquals("😀", updated.get(0).displayText);
+        assertEquals("😂", updated.get(1).displayText);
+        GboardTopRowSwipeSettings.SlotText added = updated.get(2);
+        assertEquals("scripts", added.groupId);
+        assertEquals("Study Prompt", added.displayText);
+        assertTrue(added.isJavaScript);
+        assertEquals("return showSingleChoice('T', ['A']);", added.scriptText);
+        assertFalse("s1".equals(added.id) || "s2".equals(added.id));
     }
 
     @Test
@@ -697,7 +884,8 @@ public final class GboardTopRowSwipeSettingsTest {
                 panelPreviewImage.getAssetPath());
         assertEquals("", panelPreviewImage.getCaption());
 
-        assertEquals("JavaScript", screen.getSections().get(2).getTitle());
+        assertEquals("Top-row horizontal swipe", screen.getSections().get(2).getTitle());
+        assertEquals("JavaScript", screen.getSections().get(3).getTitle());
     }
 
     @Test
@@ -1109,6 +1297,10 @@ public final class GboardTopRowSwipeSettingsTest {
         assertFalse(GboardTopRowSwipeSettings.strictRuntimeSettingsFromValues(values).available);
 
         values = validPersistedRuntimeValues();
+        values.put(GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_SWIPE_GROUP_ID, 123);
+        assertFalse(GboardTopRowSwipeSettings.strictRuntimeSettingsFromValues(values).available);
+
+        values = validPersistedRuntimeValues();
         values.put(GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON, Boolean.TRUE);
         assertFalse(GboardTopRowSwipeSettings.strictRuntimeSettingsFromValues(values).available);
 
@@ -1220,6 +1412,8 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ENABLED, null));
         assertEquals("true", remotePreferences.getString(
                 GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_TOOLBAR_PANEL_ENABLED, null));
+        assertEquals(GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID, remotePreferences.getString(
+                GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_SWIPE_GROUP_ID, null));
         assertEquals("false", remotePreferences.getString(
                 GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_PANEL_AUTO_CLOSE, null));
         assertEquals("function helper(value) { return value; }", remotePreferences.getString(
@@ -1428,7 +1622,7 @@ public final class GboardTopRowSwipeSettingsTest {
         assertTrue(english.contains(
                 "<string name=\"gboard_patches_top_row_js_guide_http_title\">Host APIs</string>"));
         assertTrue(english.contains(
-                "Browse all 32 built-in Host APIs covering I/O, HTTP, clipboard, cursor, "
+                "Browse all 34 built-in Host APIs covering I/O, interactive pop-ups, HTTP, clipboard, cursor, "
                         + "persistent storage, and offline utilities."));
         assertTrue(english.contains(
                 "Beyond standard QuickJS features, this patch provides these extra host APIs:"));
@@ -1479,7 +1673,7 @@ public final class GboardTopRowSwipeSettingsTest {
             throws Exception {
         List<?> examples = buildJavaScriptExamples();
 
-        assertEquals(14, examples.size());
+        assertEquals(15, examples.size());
         assertEquals("Hello World", readExampleField(examples.get(0), "title"));
         assertEquals("return \"Hello World!\";", readExampleField(examples.get(0), "code"));
         assertEquals("Return Input", readExampleField(examples.get(1), "title"));

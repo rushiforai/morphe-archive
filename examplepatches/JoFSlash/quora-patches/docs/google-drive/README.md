@@ -42,7 +42,7 @@ those.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.14.0, 11 patches. Supported Google Drive versions: 2.26.492.0.all.alldpi.
+Version 1.15.0, 11 patches. Supported Google Drive versions: 2.26.492.0.all.alldpi.
 
 <details>
 <summary><b>App</b> (3)</summary>

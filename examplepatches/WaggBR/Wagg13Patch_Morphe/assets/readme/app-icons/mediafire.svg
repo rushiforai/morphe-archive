@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="MediaFire icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6B35"/><stop offset="1" stop-color="#C62828"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<path d="M39 12c2 9-5 12-5 19 0 3 2 5 5 5 4 0 6-4 6-8 5 4 8 10 8 16 0 10-8 16-17 16S19 53 19 43c0-14 12-22 20-31z" fill="white"/><path d="M36 40c1 4-2 6-2 9 0 2 1 4 3 4 3 0 4-3 4-5 3 2 4 5 4 8 0 5-4 8-9 8s-9-4-9-9c0-7 6-12 9-15z" fill="#FFE0B2" opacity=".65"/>
+</svg>

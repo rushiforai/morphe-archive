@@ -1,48 +1,19 @@
 package me.toidicakhia.patches.locket.captions
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
-import me.toidicakhia.patches.locket.HERMES_BUNDLE_PATH
-import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.hermesStringId
-import me.toidicakhia.patches.locket.requireHermes96
-import me.toidicakhia.patches.locket.stubHermesBoolGetter
+import app.morphe.patcher.util.matchSingle
+import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import me.toidicakhia.patches.util.hexToByteArray
 
-private const val MUSIC_CAPTION_KEY = "android_music_caption_send_enabled"
-
-/**
- * The stock getter reads `android_music_caption_send_enabled` from Remote
- * Config, whose shipped default hides the Now Playing caption card. Replacing
- * the getter with a constant true keeps the card available on every platform.
- */
-private val MUSIC_CAPTION_GETTER_PREFIX =
-    "2900002e000002360100015c76005102010037010202c56d7300".hexToByteArray()
-private val MUSIC_CAPTION_GETTER_SUFFIX = "53000102005c00".hexToByteArray()
-
-internal val locketMusicCaptionCodePatch = resourcePatch(
-    description = "Forces Locket's Now Playing caption getter on."
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-
-    finalize {
-        val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
-        bytecode.requireHermes96(HERMES_BUNDLE_PATH)
-
-        val keyId = bytecode.hermesStringId(MUSIC_CAPTION_KEY)
-        val pattern = MUSIC_CAPTION_GETTER_PREFIX +
-            byteArrayOf((keyId and 0xFF).toByte(), ((keyId ushr 8) and 0xFF).toByte()) +
-            MUSIC_CAPTION_GETTER_SUFFIX
-        bytecode.stubHermesBoolGetter(pattern, true, "androidMusicCaptionSendEnabled()")
-        bundle.writeBytes(bytecode)
-    }
-}
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * Music captions were gated to iOS by a Remote Config flag. This patch keeps
- * the Now Playing card in the Android caption picker.
+ * Music captions were gated to iOS by the
+ * `android_music_caption_send_enabled` Remote Config flag. This patch keeps
+ * the Now Playing card in the Android caption picker by publishing the flag
+ * as true into the native feature configuration. Applies after restart.
  */
 @Suppress("unused")
 val locketMusicCaptionPatch = bytecodePatch(
@@ -52,5 +23,14 @@ val locketMusicCaptionPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAPTIONS)
-    dependsOn(locketMusicCaptionCodePatch)
+    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketConfigConstantsPatch)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markMusicCaptionPatchApplied()V")
+        }
+    }
 }

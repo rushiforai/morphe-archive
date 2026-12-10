@@ -32,9 +32,12 @@ import oto.lastfm.DeliveryQueue;
 import oto.lastfm.LastFmClient;
 import oto.lastfm.Listening;
 import oto.lastfm.ScrobblePrefsTests;
+import oto.lyrics.LyricsTests;
+import oto.online.OnlineTrackTests;
 import oto.queue.GenreOrder;
 import oto.queue.QueueOrder;
 import oto.queue.QueueSections;
+import oto.sources.CatalogLinks;
 
 public final class PatchTests {
     private static int assertions;
@@ -49,14 +52,42 @@ public final class PatchTests {
         queueReorder();
         queueRemoval();
         upcomingPick();
+        upcomingPickWithEarlier();
         queueSections();
         rewindQueue();
         listening();
         lastFm();
         mobileLogin();
+        trackSources();
         assertions += ScrobblePrefsTests.run();
         assertions += TracklistTests.run();
-        System.out.println("PASS: " + assertions + " checks (queue, Last.fm, album tracklists)");
+        assertions += OnlineTrackTests.run();
+        assertions += LyricsTests.run();
+        System.out.println("PASS: " + assertions + " checks (queue, Last.fm, album tracklists, track sources, lyrics)");
+    }
+
+    private static void trackSources() {
+        eq(true, CatalogLinks.matches("Déjà Vu", "Beyoncé", 240000, "Deja Vu", "Beyonce", 239000));
+        eq(false, CatalogLinks.matches("Déjà Vu", "Beyoncé", 240000, "Déjà Vu (Live)", "Beyoncé", 240000));
+        eq(false, CatalogLinks.matches("Déjà Vu", "Beyoncé", 240000, "Déjà Vu", "Beyoncé", 248000));
+        eq(false, CatalogLinks.matches("Déjà Vu", "Beyoncé", 240000, "Déjà Vu", "Olivia Rodrigo", 240000));
+        String path = "/track/3OHfY25tqY28d16oZczHc8";
+        eq("https://open.spotify.com" + path, CatalogLinks.spotifyTrack("https://open.spotify.com/intl-it" + path + "?si=demo"));
+        eq("https://open.spotify.com" + path, CatalogLinks.spotifyTrack("https://open.spotify.com" + path + "/"));
+        eq("https://open.spotify.com" + path, CatalogLinks.spotifyTrack("spotify:track:3OHfY25tqY28d16oZczHc8"));
+        eq("", CatalogLinks.spotifyTrack("spotify:album:3OHfY25tqY28d16oZczHc8"));
+        eq("", CatalogLinks.spotifyTrack("spotify:track:3OHfY25tqY28d16oZczHc8?extra"));
+        eq("", CatalogLinks.spotifyTrack("https://open.spotify.com.example.org" + path));
+        eq("", CatalogLinks.spotifyTrack("https://open.spotify.com@other.example" + path));
+        eq("https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+                CatalogLinks.youtubeMusicTrack("https://www.youtube.com/watch?list=demo&v=dQw4w9WgXcQ"));
+        eq("https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+                CatalogLinks.youtubeMusicTrack("https://youtu.be/dQw4w9WgXcQ?t=5"));
+        eq("", CatalogLinks.youtubeMusicTrack("https://music.youtube.com/watch?v=wrong"));
+        eq("https://canvaz.scdn.co/upload/video/example.cnvs.mp4",
+                CatalogLinks.canvasVideo("https://canvaz.scdn.co/upload/video/example.cnvs.mp4"));
+        eq("", CatalogLinks.canvasVideo("https://canvaz.scdn.co.example.org/example.mp4"));
+        eq("", CatalogLinks.canvasVideo("http://canvaz.scdn.co/example.mp4"));
     }
 
     private static void genrePlayback() {
@@ -201,6 +232,20 @@ public final class PatchTests {
         eq(-1, QueueOrder.upcomingPickPosition(playing, Long::longValue, current, -1));
         eq(6, QueueOrder.upcomingPickPosition(playing, Long::longValue, current, 6));
         eq(List.of(a, c, x, y, b, d), playing);
+    }
+
+    private static void upcomingPickWithEarlier() {
+        long a = SHUFFLE | 1, b = SHUFFLE | 2, c = SHUFFLE | 3, d = SHUFFLE | 4;
+        long manual = MANUAL | 5;
+        long selected = c | QueueOrder.HISTORY_END;
+        List<Long> playing = List.of(a, manual, b, selected, d);
+        QueueSections sections = QueueSections.forTimeline(playing, Long::longValue, 3);
+        eq(QueueSections.MANUAL, sections.before(a));
+        eq(0, sections.before(b));
+        eq(0, sections.before(selected));
+        eq(QueueSections.UPCOMING, sections.before(d));
+        eq(manual, playing.get(next(playing, 3, "NONE", false)));
+        eq(QueueSections.UPCOMING, QueueSections.forTimeline(playing, Long::longValue, 2).before(d));
     }
 
     private static void queueSections() {

@@ -359,7 +359,7 @@ internal fun BytecodePatchContext.saveRowSite(): SaveRowSite {
         .singleOrPatchException("$PATCH: the post menu's $what, its field of type $type")
     val site = SaveRowSite(
         menu, rowAt, rowCall, composerType, row, base, role, roleArgument, clickModifier, enabled, style, icon, iconArguments,
-        field(MEDIA, "post"), field(ACTIVITY, "activity"), field(controllerType, "controller"), dismiss,
+        field(postModel(PATCH).type, "post"), field(ACTIVITY, "activity"), field(controllerType, "controller"), dismiss,
     )
     listOf(site.row, site.role, site.clickModifier, site.style, site.icon, site.dismiss).forEach { requirePublic(it) }
     listOf(site.base, site.media, site.activity, site.controller).forEach { requirePublic(it) }

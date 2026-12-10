@@ -56,7 +56,7 @@ subscription.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.14.0, 12 patches. Supported Google Health versions: 5.14.health-mobile-1104154603-1032483574, 5.13.health-mobile-1104148438-1023845615.
+Version 1.15.0, 12 patches. Supported Google Health versions: 5.14.health-mobile-1104154603-1032483574, 5.13.health-mobile-1104148438-1023845615.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

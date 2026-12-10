@@ -131,6 +131,7 @@ val storyMentionIconPatch = bytecodePatch(
     name = "Story mention indicator",
     description = "Shows an \"@N mention\" pill in the story header when the story mentions someone. " +
         "Tap it to list and open the mentioned profiles.",
+    // 439/452-only layout: keep it opt-in so a newer-target run never aborts on it.
     default = false,
 ) {
     compatibleWith(

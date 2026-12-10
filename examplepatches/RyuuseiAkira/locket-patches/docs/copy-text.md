@@ -1,6 +1,6 @@
 # Long-press copy captions
 
-**Patch name:** `Long-press copy captions` · **Default:** `ON` · **In-App Settings:** `Live` (under **CAPTIONS**)
+**Patch name:** `Caption overlays, polls & copy` *(sub-feature: Long-press copy captions)* · **Default:** `ON` · **In-App Settings:** `Live` (under **CAPTIONS**)
 
 Lets you long-press any moment caption to copy it straight to the Android clipboard, and extends Locket's built-in Group Chat Copy menu to copy captions on group moments.
 

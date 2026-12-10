@@ -31,14 +31,17 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * "Download dictionaries from Google" (off by default). Only English comes with Gboard: the other
- * languages' dictionaries (word suggestions, autocorrect) are downloaded from Google when a language is
- * used. With the switch on, Gboard's own downloader gets them through the network helper app, which for
- * this reaches only Google's dictionary folder. With it off, a language without a dictionary shows a hint.
+ * "Download dictionaries from Google" and "Download handwriting models from Google" (both off by
+ * default). Only English's dictionary comes with Gboard: the other languages' dictionaries (word
+ * suggestions, autocorrect) are downloaded from Google when a language is used, and so are the models
+ * that read handwriting (writing with a stylus). With a switch on, Gboard's own downloader gets those
+ * files through the network helper app, which for this reaches only that Google folder. With it off, a
+ * language without a dictionary, or stylus writing without its model, shows a hint.
  */
 public final class Dictionaries {
     private static final String TAG = "NoGoogleDict";
     static final String FOLDER = "https://www.gstatic.com/android/keyboard/dictionarypack/";
+    static final String HANDWRITING_FOLDER = "https://dl.google.com/handwriting/models/";
     // A language's manifest, fetched before its dictionary: <metadata url>-perlang/<language tag>.json?v=...
     private static final String PER_LANGUAGE = "-perlang/";
     private static final Map<String, Boolean> BUNDLED = new ConcurrentHashMap<>(); // language tag: comes with Gboard
@@ -57,8 +60,9 @@ public final class Dictionaries {
 
     /** Patched over the result of the downloader's INTERNET permission check (0: granted). */
     public static int permission(int granted, String url) {
-        if (granted == PackageManager.PERMISSION_GRANTED || !isDictionary(url)) return granted;
-        if (NoGoogleSettings.bool(NoGoogleSettings.DICTIONARY_DOWNLOADS)) return PackageManager.PERMISSION_GRANTED;
+        String setting = setting(url);
+        if (granted == PackageManager.PERMISSION_GRANTED || setting == null) return granted;
+        if (NoGoogleSettings.bool(setting)) return PackageManager.PERMISSION_GRANTED;
         String tag = language(url);
         if (tag != null && Boolean.FALSE.equals(BUNDLED.get(tag))) {
             hint(tag, "No word suggestions for " + Locale.forLanguageTag(tag).getDisplayName()
@@ -67,20 +71,40 @@ public final class Dictionaries {
         return granted;
     }
 
-    /** Patched in after the downloader creates its connection (not yet connected): dictionaries come through the helper. */
+    /**
+     * Patched in after the downloader creates its connection (not yet connected): dictionaries and
+     * handwriting models come through the helper.
+     */
     public static HttpURLConnection connection(HttpURLConnection stock) {
         Context c = NoGoogleSettings.context();
-        if (stock == null || c == null || !isDictionary(stock.getURL().toString())
+        String setting = stock == null ? null : setting(stock.getURL().toString());
+        if (setting == null || c == null
                 || c.checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED
-                || !NoGoogleSettings.bool(NoGoogleSettings.DICTIONARY_DOWNLOADS)) {
+                || !NoGoogleSettings.bool(setting)) {
             return stock;
         }
         Log.i(TAG, "downloading " + stock.getURL());
         return new HelperConnection(stock.getURL());
     }
 
-    private static boolean isDictionary(String url) {
-        return url != null && url.startsWith(FOLDER);
+    /** The switch that lets Gboard download this file from Google, or null for any other file. */
+    private static String setting(String url) {
+        if (url == null) return null;
+        if (url.startsWith(FOLDER)) return NoGoogleSettings.DICTIONARY_DOWNLOADS;
+        if (url.startsWith(HANDWRITING_FOLDER)) return NoGoogleSettings.HANDWRITING_DOWNLOADS;
+        return null;
+    }
+
+    /**
+     * Patched in where Gboard logs that stylus writing couldn't start: without the language's
+     * handwriting model (status NOT_DOWNLOADED), a hint names the switch that downloads it.
+     */
+    public static void stylusFailed(Object status) {
+        if ("NOT_DOWNLOADED".equals(String.valueOf(status))
+                && !NoGoogleSettings.bool(NoGoogleSettings.HANDWRITING_DOWNLOADS)) {
+            hint("handwriting", "Writing with a stylus needs Google's handwriting model: turn on "
+                    + "\"Download handwriting models from Google\" in No-Google settings");
+        }
     }
 
     /** The language of a manifest URL, as Locale tags it, or null for any other file. */
@@ -176,7 +200,8 @@ public final class Dictionaries {
                 String m = String.valueOf(e.getMessage());
                 String fix = m.startsWith("blocked") ? "update" : m.startsWith("reinstall") ? "reinstall"
                         : m.startsWith("install") ? "install" : null;
-                if (fix != null) hint("helper", "To download dictionaries, " + fix + " the network helper app in No-Google settings");
+                String what = url.toString().startsWith(HANDWRITING_FOLDER) ? "handwriting models" : "dictionaries";
+                if (fix != null) hint("helper", "To download " + what + ", " + fix + " the network helper app in No-Google settings");
                 throw e;
             }
             synchronized (lock) {

@@ -250,18 +250,29 @@ val muteAllNotificationsPatch = patch(
         check(holderResult.opcode == Opcode.MOVE_RESULT_OBJECT)
         val holderRegister = (holderResult as OneRegisterInstruction).registerA
 
-        // Continue target: the original next instruction, which overwrites the first scratch register.
+        // Continue target: whatever sits right after the holder builder now. That is the native chat-head
+        // field read, or the first instruction of the Notification keyword filter gate when that patch
+        // inserted at the same spot first; either way this block falls through into it.
         val insertIndex = builderIndex + 2
         val resume = instructions[insertIndex]
-        check(resume.opcode == Opcode.IGET_OBJECT)
-        val scratchA = (resume as OneRegisterInstruction).registerA
-        // Chat-head call k2m.u(ContactProfile, vv3, p44)Z then move-result, which overwrites the second scratch register.
-        check(instructions[insertIndex + 1].opcode == Opcode.INVOKE_VIRTUAL)
-        val chatHead = instructions[insertIndex + 2]
-        check(chatHead.opcode == Opcode.INVOKE_VIRTUAL &&
-            chatHead.methodReference!!.parameterTypes.lastOrNull()?.toString() == holderClass.type)
-        check(instructions[insertIndex + 3].opcode == Opcode.MOVE_RESULT)
-        val scratchB = (instructions[insertIndex + 3] as OneRegisterInstruction).registerA
+        // Scratch registers come from the native chat-head sequence, found by scanning forward so a gate
+        // inserted before it by another patch does not matter: iget-object (the k2m field, scratch A),
+        // getClass null check, k2m.u(ContactProfile, vv3, p44)Z, then move-result (scratch B). Both are
+        // overwritten there before any read.
+        val chatHeadStart = (insertIndex until instructions.size - 3).firstOrNull { index ->
+            val fieldRead = instructions[index]
+            val chatHead = instructions[index + 2]
+            fieldRead.opcode == Opcode.IGET_OBJECT &&
+                fieldRead.fieldReference?.definingClass == notification.definingClass &&
+                instructions[index + 1].opcode == Opcode.INVOKE_VIRTUAL &&
+                chatHead.opcode == Opcode.INVOKE_VIRTUAL && chatHead.methodReference!!.returnType == "Z" &&
+                chatHead.methodReference!!.parameterTypes.lastOrNull()?.toString() == holderClass.type &&
+                (chatHead as FiveRegisterInstruction).registerC == (fieldRead as OneRegisterInstruction).registerA &&
+                instructions[index + 3].opcode == Opcode.MOVE_RESULT
+        }
+        checkNotNull(chatHeadStart) { "Chat-head call after the notification holder builder not found" }
+        val scratchA = (instructions[chatHeadStart] as OneRegisterInstruction).registerA
+        val scratchB = (instructions[chatHeadStart + 3] as OneRegisterInstruction).registerA
 
         // Thread uid: ContactProfile's String field read from the profile parameter, written once.
         val uidRead = instructions.first {

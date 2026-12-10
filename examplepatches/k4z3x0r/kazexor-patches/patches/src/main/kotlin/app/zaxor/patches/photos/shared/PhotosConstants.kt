@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt
 // Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Canonical Photos X0R constants & 39 Feature IDs
 
@@ -42,7 +50,7 @@ internal object PhotosConstants {
     val COMPATIBILITY_PHOTOS = Compatibility(
         name = "Google Photos",
         packageName = PACKAGE_NAME,
-        description = "Customize Google Photos with Photos X0R (60 non-root patches, Aurora X0R v3.6 · 80 languages + 8 RTL): Hide AI/Gemini/Ask Photos, Hide Google One/Storage/Memories/Print promos, Remove Telemetry, Only DCIM/Camera counts as Camera, DCIM Backup Control, Independent Media Scanner, Local Duplicate Hash Inspector, AMOLED Pure Black, Grayscale Monochrome Viewing, Custom UI Font Scale, Viewer Brightness Boost, Viewer Orientation Lock, Viewer Double-Back Guard, EXIF HUD, Pre-Share EXIF Privacy Audit Badge, Video Loudness Normalizer, Viewing Session Timer & Eye-Rest Guard, 120Hz with Thermal/Battery Governor, OLED Night & Viewer Comfort Dimmer, WCAG AA High-Contrast Date Headers, Low-Memory Thumbnail Trim Guard, Lossless EXIF/GPS Scrubber, Offline Photo Notes & Journal Vaults, .nomedia Cache Shield, Per-App Proxy Router, Headphone Auto-Pause, Metered Backup Reminder, Share Link Sanitizer, Biometric/PIN App Lock, Recents Shield, MicroG-RE Support, and Side-by-Side Clone.",
+        description = "Customize Google Photos with Photos X0R (59 non-root patches, Aurora X0R v4.0 · 222 languages + 26 variants, 17 RTL): Hide AI/Gemini/Ask Photos, Hide Google One/Storage/Memories/Print promos, Remove Telemetry, Only DCIM/Camera counts as Camera, DCIM Backup Control, Independent Media Scanner, Local Duplicate Hash Inspector, AMOLED Pure Black, Grayscale Monochrome Viewing, Custom UI Font Scale, Viewer Brightness Boost, Viewer Orientation Lock, Viewer Double-Back Guard, EXIF HUD, Pre-Share EXIF Privacy Audit Badge, Video Loudness Normalizer, Viewing Session Timer & Eye-Rest Guard, 120Hz with Thermal/Battery Governor, OLED Night & Viewer Comfort Dimmer, WCAG AA High-Contrast Date Headers, Low-Memory Thumbnail Trim Guard, Lossless EXIF/GPS Scrubber, Offline Photo Notes & Journal Vaults, .nomedia Cache Shield, Per-App Proxy Router, Headphone Auto-Pause, Metered Backup Reminder, Share Link Sanitizer, Biometric/PIN App Lock, Recents Shield, MicroG-RE Support, and Side-by-Side Clone.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,
         formFactor = FormFactor.MOBILE,
@@ -124,7 +132,6 @@ internal object PhotosFeatureId {
     const val CRASH_HANDLER_LOGS = "crash_handler_logs"
     const val PHOTOS_TOOLKIT = "photos_toolkit"
     const val PHENOTYPE_FLAG_MANAGER = "phenotype_flag_manager"
-    const val SPOOF_FEATURES = "spoof_features"
     const val HEADPHONE_AUTOPAUSE = "headphone_autopause"
     const val METERED_BACKUP_REMINDER = "metered_backup_reminder"
     const val THERMAL_BATTERY_GOVERNOR = "thermal_battery_governor"

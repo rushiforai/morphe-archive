@@ -7,3 +7,4 @@ local.properties
 *.iml
 .DS_Store
 release-notes.md
+STANDALONE_PATCHES_DECISION.md

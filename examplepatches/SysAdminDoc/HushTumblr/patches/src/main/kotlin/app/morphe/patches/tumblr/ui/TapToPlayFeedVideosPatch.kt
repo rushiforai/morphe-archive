@@ -75,7 +75,7 @@ internal class FeedVideoTapPlan(
 )
 
 /**
- * Tumblr's video overlay (`bbm` in 47.4.1.100) sends a tap anywhere on a feed video to its callback,
+ * Tumblr's video overlay (`rem` in 47.5.0.107) sends a tap anywhere on a feed video to its callback,
  * and the feed's callback (`pom$b`) opens the full-screen player, even over a stopped video showing
  * a play button. The overlay's own play and replay handlers are only wired to that button for ads.
  * The tap now asks the extension first, and the overlay answers it with those same handlers.

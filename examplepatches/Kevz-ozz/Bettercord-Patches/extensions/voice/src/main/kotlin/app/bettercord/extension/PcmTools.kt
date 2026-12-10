@@ -81,7 +81,7 @@ class Waveform {
 /** Streaming downmix/resample to 48 kHz mono PCM16; no whole-file PCM buffering. */
 class PcmResampler(private var rate: Int, private var channels: Int, private var floating: Boolean) {
     init {
-        require(rate in 8000..192000 && channels in 1..8) { "Unsupported PCM layout" }
+        require(rate >= 8000 && rate <= 192000 && channels >= 1 && channels <= 8) { "Unsupported PCM layout" }
     }
     val waveform = Waveform()
     var outputFrames = 0L
@@ -100,7 +100,7 @@ class PcmResampler(private var rate: Int, private var channels: Int, private var
      * output clock and waveform continuous, and returns the PCM still to be encoded.
      */
     fun reconfigure(rate: Int, channels: Int, floating: Boolean): ByteArray {
-        require(rate in 8000..192000 && channels in 1..8) { "Unsupported PCM layout" }
+        require(rate >= 8000 && rate <= 192000 && channels >= 1 && channels <= 8) { "Unsupported PCM layout" }
         val tail = finish()
         this.rate = rate
         this.channels = channels

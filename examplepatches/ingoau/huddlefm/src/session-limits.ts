@@ -8,12 +8,60 @@ export const USER_IN_ANOTHER_HUDDLE_REASON = "user_in_another_huddle" as const;
 export const defaultLeaveRecheckDelayMs = 1_500;
 export const defaultRecentLeaveWindowMs = 10_000;
 
-export function joinRefusedMessage(source: JoinSource) {
+export const CHANNEL_BLOCKED_REASON = "channel_blocked" as const;
+
+export type JoinRefusedReason =
+  typeof USER_IN_ANOTHER_HUDDLE_REASON | typeof CHANNEL_BLOCKED_REASON;
+
+/** The button that turns HuddleFM back on in a channel it was refused in. */
+export const allowChannelAction = "allow_channel";
+
+export function joinRefusedMessage(
+  source: JoinSource,
+  reason: JoinRefusedReason = USER_IN_ANOTHER_HUDDLE_REASON,
+  channelId?: string,
+) {
+  if (reason === CHANNEL_BLOCKED_REASON) {
+    const where = channelId ? `<#${channelId}>` : "this channel";
+    return `HuddleFM is turned off in ${where}, so I can’t start a session there.`;
+  }
   if (source === "auto_join")
     return "I didn’t auto-join this huddle because you’re already in another huddle with HuddleFM.";
   if (source === "manual_restore")
     return "You’re already in a huddle with HuddleFM. Leave that huddle first before restoring another session.";
   return "You’re already in a huddle with HuddleFM. Leave that huddle first before starting another session.";
+}
+
+/**
+ * What to tell someone HuddleFM was refused to in a blocked channel: with a
+ * button to turn it back on for whoever may.
+ */
+export function channelBlockedNotice(
+  source: JoinSource,
+  channelId: string,
+  canAllow: boolean,
+) {
+  const text = joinRefusedMessage(source, CHANNEL_BLOCKED_REASON, channelId);
+  if (!canAllow) return { text };
+  return {
+    text,
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `${text} You can turn it back on.`,
+        },
+        accessory: {
+          type: "button",
+          action_id: allowChannelAction,
+          text: { type: "plain_text", text: "Allow HuddleFM here" },
+          style: "primary",
+          value: channelId,
+        },
+      },
+    ],
+  };
 }
 
 export type HuddleTarget = {

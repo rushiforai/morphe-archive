@@ -2,6 +2,8 @@
 
 ## User behavior
 
+- 242 dev の **Haiagaru設定 → スレの操作・更新 → 自動スクロールの長押しを191／226と同じ動作にする** は初期オンです。
+  オフにすると、長押しは242標準の動作に戻ります。
 - Long-press the auto-scroll toolbar button to start; long-press again to stop.
 - Start scrolling at the current position, using ChMate's current auto-scroll speed.
 - Preserve response ordering and filters; do not jump to the last response.
@@ -29,6 +31,10 @@ to `LegacyAutoReload`. The tailing state remains idle, so both collectors are
 bypassed without altering normal filtering/sorting code. Default timing literals
 are replaced with the user preference; the explicit board-limit branch uses a
 bounded maximum of the board limit and user preference.
+
+On 242 dev, the disabled branch calls a copy of the native long-click handler,
+including the native controller and its original timing. Disabling the setting
+also stops an active Haiagaru auto-reload session at its next check.
 
 The adapter uses verified mappings, resolved once at startup:
 

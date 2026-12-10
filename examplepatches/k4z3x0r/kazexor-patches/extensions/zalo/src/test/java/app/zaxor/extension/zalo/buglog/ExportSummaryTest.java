@@ -27,19 +27,19 @@ public class ExportSummaryTest {
     }
 
     private static final String OLD_SESSION = "===== Zaxor bug log =====\n"
-        + header(100, "2026-11-27 09:00:00.000", "keep-recalled-messages [hook]", "save-media [hook]")
+        + header(100, "2026-11-27 09:00:00.000", "hide-read-receipts [hook]", "save-media [hook]")
         + line("2026-11-27 09:00:01.000", 'I', "save-media", "Hook", "hook fired")
-        + line("2026-11-27 09:00:02.000", 'E', "keep-recalled-messages", "RecalledMessages", "first failure")
+        + line("2026-11-27 09:00:02.000", 'E', "hide-read-receipts", "MarkAsRead", "first failure")
         + "java.lang.IllegalStateException: boom\n\tat a.b.C.d(C.java:1)\n"
         + line("2026-11-27 09:00:03.000", 'E', "core", "CrashCapture",
-            "uncaught exception in thread \"main\" [patched-by: keep-recalled-messages] [zaxor: keep-recalled-messages]");
+            "uncaught exception in thread \"main\" [patched-by: hide-read-receipts] [zaxor: hide-read-receipts]");
 
     private static final String NEW_SESSION =
-        header(200, "2026-11-27 10:00:00.000", "keep-recalled-messages [hook]", "save-media [hook]",
+        header(200, "2026-11-27 10:00:00.000", "hide-read-receipts [hook]", "save-media [hook]",
             "clone-package [no-hook] packageName=com.zing.zalo.clone, appName=Zalo Clone")
-        + line("2026-11-27 10:00:01.000", 'I', "keep-recalled-messages", "Hook", "hook fired")
-        + line("2026-11-27 10:00:02.000", 'W', "keep-recalled-messages", "RecalledMessages", "row refresh unavailable")
-        + line("2026-11-27 10:00:03.000", 'E', "keep-recalled-messages", "RecalledMessages", "second failure")
+        + line("2026-11-27 10:00:01.000", 'I', "hide-read-receipts", "Hook", "hook fired")
+        + line("2026-11-27 10:00:02.000", 'W', "hide-read-receipts", "MarkAsRead", "row refresh unavailable")
+        + line("2026-11-27 10:00:03.000", 'E', "hide-read-receipts", "MarkAsRead", "second failure")
         + line("2026-11-27 10:00:04.000", 'W', "core", "BugLog", "dropped 3 lines")
         + line("2026-11-27 10:00:05.000", 'E', "core", "ExitReasons", "[previous run] ANR at 2026-11-27 09:30:00.000 [patched-by: save-media]");
 
@@ -58,19 +58,19 @@ public class ExportSummaryTest {
 
     @Test
     public void countsErrorsAndWarningsPerPatch() {
-        String row = row(build(), "keep-recalled-messages");
+        String row = row(build(), "hide-read-receipts");
         String[] columns = row.trim().split("\\s+");
         assertEquals("2", columns[1]);
         assertEquals("1", columns[2]);
         assertTrue(row, row.contains("2026-11-27 10:00:03.000"));
         // First error by time, prefixed with its tag.
-        assertTrue(row, row.contains("RecalledMessages: first failure"));
+        assertTrue(row, row.contains("MarkAsRead: first failure"));
     }
 
     @Test
     public void hookStatusComesFromTheLatestSessionOnly() {
         String summary = build();
-        assertTrue(row(summary, "keep-recalled-messages").contains(" yes "));
+        assertTrue(row(summary, "hide-read-receipts").contains(" yes "));
         // save-media fired only in the older session.
         assertTrue(row(summary, "save-media").contains(ExportSummary.NOT_SEEN));
         assertTrue(row(summary, "clone-package").contains(" n/a "));
@@ -80,7 +80,7 @@ public class ExportSummaryTest {
     public void listsCrashesAndAnrsWithTheirLabels() {
         String summary = build();
         String crashes = summary.substring(summary.indexOf("Crashes and ANRs:"), summary.indexOf("Latest session:"));
-        assertTrue(crashes, crashes.contains("[zaxor] uncaught exception in thread \"main\" [patched-by: keep-recalled-messages]"));
+        assertTrue(crashes, crashes.contains("[zaxor] uncaught exception in thread \"main\" [patched-by: hide-read-receipts]"));
         assertTrue(crashes, crashes.contains("ANR at 2026-11-27 09:30:00.000 [patched-by: save-media]"));
     }
 
@@ -133,17 +133,17 @@ public class ExportSummaryTest {
 
     @Test
     public void hookFiredInASecondaryProcessCountsAsYes() {
-        String main = header(300, "2026-11-27 11:00:00.000", "keep-recalled-messages [hook]",
+        String main = header(300, "2026-11-27 11:00:00.000", "hide-read-receipts [hook]",
             "mark-as-read-from-notifications [hook]")
-            + line("2026-11-27 11:00:01.000", 'I', "keep-recalled-messages", "Hook", "hook fired");
+            + line("2026-11-27 11:00:01.000", 'I', "hide-read-receipts", "Hook", "hook fired");
         String push = "===== Zaxor bug log =====\n"
-            + header(301, "2026-11-27 11:00:02.000", "keep-recalled-messages [hook]",
+            + header(301, "2026-11-27 11:00:02.000", "hide-read-receipts [hook]",
                 "mark-as-read-from-notifications [hook]")
             + line("2026-11-27 11:00:03.000", 'I', "mark-as-read-from-notifications", "Hook", "hook fired");
         String summary = ExportSummary.build(Arrays.asList(
             new ExportSummary.LogFile("zaxor.log", main),
             new ExportSummary.LogFile("zaxor-push.log", push)));
-        assertTrue(row(summary, "keep-recalled-messages").contains(" yes "));
+        assertTrue(row(summary, "hide-read-receipts").contains(" yes "));
         assertTrue(row(summary, "mark-as-read-from-notifications").contains(" yes "));
         // The header shown is still the main process's.
         assertTrue(summary.substring(summary.indexOf("Latest session:")).contains("session 300 start"));

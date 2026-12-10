@@ -1,0 +1,3 @@
+-keep class app.bin0culars.extension.gboard.** { *; }
+-dontwarn **
+-dontobfuscate

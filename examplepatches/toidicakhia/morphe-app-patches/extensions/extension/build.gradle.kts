@@ -23,4 +23,5 @@ dependencies {
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
     compileOnly("com.facebook.react:react-android:0.81.0")
     compileOnly("com.google.android.gms:play-services-tasks:18.2.0")
+    compileOnly("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
 }

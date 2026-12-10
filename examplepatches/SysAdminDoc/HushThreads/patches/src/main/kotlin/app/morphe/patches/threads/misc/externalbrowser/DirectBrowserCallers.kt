@@ -38,6 +38,7 @@ private const val INTENT = "Landroid/content/Intent;"
 private const val URI = "Landroid/net/Uri;"
 private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val STATE = "Landroidx/compose/runtime/MutableState;"
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private const val VIEW_MODE = "Lcom/facebook/browser/common/viewmode/IABViewModeLaunchConfig;"
 
 /** Two of the strings Threads' browser Intent factory puts in the Intent it makes. Only the factory has both. */
@@ -247,8 +248,8 @@ private fun BytecodePatchContext.browserFactory(): Method {
  * The media viewer's swipe up on an ad, a coroutine whose captured context, post and state it reads
  * from its own fields. It opens the web link of the post's first call to action in a sheet, then
  * sets its state to true. Without a web link it skips the sheet and sets the state from a flag it
- * computed earlier. The hook goes in front of
- * its factory call, and a link that went out goes on to the true ending.
+ * computed earlier. The hook goes in front of its factory call, and a link that went out goes on to
+ * the true ending.
  */
 private fun BytecodePatchContext.mediaSite(media: MutableMethod, factory: Method, webUrl: FieldReference): DirectBrowserSite {
     val code = media.body()
@@ -264,17 +265,21 @@ private fun BytecodePatchContext.mediaSite(media: MutableMethod, factory: Method
     media.viewModes(at, "the media viewer's swipe up")
 
     // The true ending loads true with a const/4 right before the state setter: invoke (MutableState, Z)V;
-    // sget-object Unit; return-object. The no-web branches jump past the const to the setter, which runs
-    // with the flag the viewer computed before them.
+    // sget-object Unit; return-object. 458 loads the state into the setter's register between the two.
+    // The no-web branches jump past the const, and run the rest with the flag the viewer computed before them.
+    fun Int.loadsState() = code[this].opcode in OBJECT_MOVES && (code[this] as OneRegisterInstruction).registerA == code[this + 1].namedRegisters().firstOrNull()
     val setter = code.indices.filter { n ->
-        n > 0 && n + 2 < code.size && code[n - 1].opcode == Opcode.CONST_4 &&
+        n > 1 && n + 2 < code.size &&
             code[n].method()?.parameterTypes?.map(CharSequence::toString) == listOf(STATE, "Z") &&
-            code[n + 1].opcode == Opcode.SGET_OBJECT && code[n + 2].opcode == Opcode.RETURN_OBJECT
+            code[n + 1].opcode == Opcode.SGET_OBJECT && code[n + 2].opcode == Opcode.RETURN_OBJECT &&
+            (code[n - 1].opcode == Opcode.CONST_4 || (n - 1).loadsState() && code[n - 2].opcode == Opcode.CONST_4)
     }.one("the media viewer's ending for an opened browser")
-    val done = setter - 1
-    val (held, flag) = code[setter].namedRegisters()
+    val done = if (code[setter - 1].opcode == Opcode.CONST_4) setter - 1 else setter - 2
+    val (set, flag) = code[setter].namedRegisters()
+    // The state the setter gets: the register the move reads when there's one.
+    val held = if (done == setter - 1) set else (code[setter - 1] as TwoRegisterInstruction).registerB
     ensure(
-        (code[done] as NarrowLiteralInstruction).narrowLiteral == 1 && (code[done] as OneRegisterInstruction).registerA == flag,
+        (code[done] as NarrowLiteralInstruction).narrowLiteral == 1 && (code[done] as OneRegisterInstruction).registerA == flag && held != flag,
         "the media viewer's ending for an opened browser doesn't set its state to true",
     )
     val state = media.origins(done, held).singleOrNull()?.first ?: refuse("the media viewer's state has more than one source")
@@ -282,7 +287,7 @@ private fun BytecodePatchContext.mediaSite(media: MutableMethod, factory: Method
         state >= 0 && code[state].field()?.type == STATE && media.captured(state) && media.origins(at, held) == media.origins(done, held),
         "the media viewer's state isn't its captured state before the browser opens",
     )
-    ensure(failed == setter, "the media viewer's ending for an ad with no web link no longer reaches its state setter")
+    ensure(failed == done + 1, "the media viewer's ending for an ad with no web link no longer reaches its state setter")
     return DirectBrowserSite(media, at, done, args[0], args[5])
 }
 

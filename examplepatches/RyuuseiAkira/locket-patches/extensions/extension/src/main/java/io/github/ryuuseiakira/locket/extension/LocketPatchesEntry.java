@@ -5,15 +5,11 @@ package io.github.ryuuseiakira.locket.extension;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.ShortcutInfo;
-import android.content.pm.ShortcutManager;
-import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.view.Window;
 import android.view.WindowManager;
 
 import java.lang.ref.WeakReference;
-import java.util.Collections;
 
 /**
  * Intercepts {@code com.locket.locket://x/extras} from the inserted "Locket Patches" row in
@@ -63,6 +59,9 @@ public final class LocketPatchesEntry {
             LocketShortcutsManager.syncShortcuts(activity.getApplicationContext());
         }
         handleIntent(activity, activity.getIntent());
+        if (!LocketAppLock.isLocked()) {
+            LocketShareReceiver.flushPendingIfReady();
+        }
     }
 
     /** Strips {@code FLAG_SECURE} from the Activity window when Screenshot Privacy is active. */
@@ -94,6 +93,10 @@ public final class LocketPatchesEntry {
 
         if (intent.hasExtra(LocketShortcutsManager.EXTRA_SHORTCUT_TARGET)) {
             LocketShortcutsManager.handleLaunchIntent(activity, intent);
+        }
+
+        if (LocketShareReceiver.handleShareIntent(activity, intent)) {
+            return;
         }
 
         Uri data = intent.getData();

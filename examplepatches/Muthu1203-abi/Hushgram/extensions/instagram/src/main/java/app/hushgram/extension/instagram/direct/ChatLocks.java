@@ -433,6 +433,7 @@ public final class ChatLocks {
             if (ids.isEmpty()) return false;
             String account = ChatAccounts.clean(recipient);
             if (HiddenChats.hides(ids, account)) {
+                HiddenChatsDot.mark();
                 return true;
             }
             if (!any()) return false;

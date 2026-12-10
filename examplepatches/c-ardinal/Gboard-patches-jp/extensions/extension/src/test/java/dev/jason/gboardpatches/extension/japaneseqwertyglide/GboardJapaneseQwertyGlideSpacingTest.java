@@ -64,12 +64,12 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
         Fixture fixture = new Fixture();
         fixture.deliver("hello");
         Command commit = new Command("hello");
-        fixture.ime.H = new Object();
+        fixture.ime.J = new Object();
         Assert.assertSame(commit, GboardJapaneseQwertyGlideSpacing.appendCommit(
                 fixture.ime.d.c, commit, fixture.editor));
-        fixture.ime.H = fixture.editor;
+        fixture.ime.J = fixture.editor;
         Assert.assertSame(commit, GboardJapaneseQwertyGlideSpacing.appendCommit(
-                new Renderer(fixture.ime.E), commit, fixture.editor));
+                new Renderer(fixture.ime.G), commit, fixture.editor));
         GboardJapaneseQwertyGlideSpacing.cancel(fixture.manager);
         Assert.assertSame(commit, GboardJapaneseQwertyGlideSpacing.appendCommit(
                 fixture.ime.d.c, commit, fixture.editor));
@@ -136,10 +136,10 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
         Assert.assertSame(command, GboardJapaneseQwertyGlideSpacing.appendCommit(
                 fixture.ime.d.c, command, fixture.editor));
         fixture.manager.m = true;
-        fixture.keyboard.G = false;
+        fixture.keyboard.F = false;
         Assert.assertSame(command, GboardJapaneseQwertyGlideSpacing.appendCommit(
                 fixture.ime.d.c, command, fixture.editor));
-        fixture.keyboard.G = true;
+        fixture.keyboard.F = true;
         fixture.ime.d.c.h = new Object();
         Assert.assertSame(command, GboardJapaneseQwertyGlideSpacing.appendCommit(
                 fixture.ime.d.c, command, fixture.editor));
@@ -159,9 +159,9 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
     }
 
     public static final class Keyboard {
-        public Object H;
-        public boolean G = true;
-        Keyboard(Object editor) { H = editor; }
+        public Object G;
+        public boolean F = true;
+        Keyboard(Object editor) { G = editor; }
     }
 
     public static final class Manager {
@@ -172,10 +172,10 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
     public static final class Ime {
         public Object b = new Object();
         public Object h = new Object();
-        public Object H;
-        public Object E = new Object();
+        public Object J;
+        public Object G = new Object();
         public State d;
-        Ime(Object editor) { H = editor; d = new State(new Renderer(E)); }
+        Ime(Object editor) { J = editor; d = new State(new Renderer(G)); }
     }
 
     public static final class State {
@@ -204,7 +204,7 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
         public Result e;
         public Object f = new Object();
         Command(String text) { e = new Result(text); }
-        public CommandBuilder G() {
+        public CommandBuilder q() {
             Command copy = new Command(e.c);
             copy.e = e;
             copy.f = f;
@@ -217,7 +217,7 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
         public String c;
         public int e;
         Result(String text) { c = text; }
-        public ResultBuilder G() {
+        public ResultBuilder q() {
             Result copy = new Result(c);
             copy.e = e;
             return new ResultBuilder(copy);
@@ -227,14 +227,14 @@ public final class GboardJapaneseQwertyGlideSpacingTest {
     public static final class CommandBuilder {
         public Command b;
         CommandBuilder(Command command) { b = command; }
-        public void t() { }
-        public Command q() { return b; }
+        public void O() { }
+        public Command J() { return b; }
     }
 
     public static final class ResultBuilder {
         public Result b;
         ResultBuilder(Result result) { b = result; }
-        public void t() { }
-        public Result q() { return b; }
+        public void O() { }
+        public Result J() { return b; }
     }
 }

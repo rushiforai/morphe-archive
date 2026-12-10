@@ -3,7 +3,7 @@
 A patch bundle for YouTube Music, applied next to the official Morphe bundle in Morphe Manager.
 It is not a fork of Morphe: it adds its own patches and calls into Morphe's where needed.
 
-Targets YouTube Music 9.30.53 with Morphe 2.4.0.
+Targets YouTube Music 9.30.53 with Morphe 2.5.0.
 
 ## Install
 1. Add the source to Morphe Manager: [add-source link](https://morphe.software/add-source?github=ayhamo/ytmusic-patches), or add `https://github.com/ayhamo/ytmusic-patches` by hand.

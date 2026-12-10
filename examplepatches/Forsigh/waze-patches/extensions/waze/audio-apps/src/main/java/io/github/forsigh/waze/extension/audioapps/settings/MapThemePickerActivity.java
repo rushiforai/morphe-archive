@@ -33,6 +33,7 @@ public final class MapThemePickerActivity extends Activity {
     private boolean night;
     private String slot;
     private String current;
+    private boolean picked;
 
     private int dp(float value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
@@ -58,6 +59,7 @@ public final class MapThemePickerActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        KeepWazeForeground.apply(this);
         palette = Brand.palette(this, getIntent());
         night = palette.night;
         slot = getIntent() == null ? MapThemeHook.KEY_DAY : getIntent().getStringExtra("slot");
@@ -165,14 +167,30 @@ public final class MapThemePickerActivity extends Activity {
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (picked) {
+                    return;
+                }
+                picked = true;
                 ForsighSettings.setText(MapThemePickerActivity.this, slot, name);
                 ForsighSettings.markPending(MapThemePickerActivity.this, slot);
                 // Write the palette now, while nothing is reading it: Waze runs its own skin unpack
                 // during start-up, so a launch-time rewrite can land in the middle of that and leave
                 // the map surface blank. Picking is the one moment the files are ours to touch.
-                MapThemeHook.prepare(MapThemePickerActivity.this);
-                setResult(RESULT_OK);
-                finish();
+                // Off the main thread (eight skin files), and the panel closes only once they are written.
+                final android.content.Context app = getApplicationContext();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        MapThemeHook.prepare(app);
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                setResult(RESULT_OK);
+                                finish();
+                            }
+                        });
+                    }
+                }, "forsigh-map-theme").start();
             }
         });
         return row;

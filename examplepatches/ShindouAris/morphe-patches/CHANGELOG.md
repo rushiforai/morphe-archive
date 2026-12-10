@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/ShindouAris/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-10)
+
+### ✨ New Features
+
+* **maps:** add OLED mode and follow the Android Auto theme ([747eb7f](https://github.com/ShindouAris/morphe-patches/commit/747eb7f2cd5011c2ad2bef2c80a95fe1f6eaeac6))
+
 ## [1.11.0](https://github.com/ShindouAris/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-09)
 
 ### ✨ New Features

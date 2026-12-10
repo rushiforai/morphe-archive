@@ -571,7 +571,17 @@ final class ChoiceSheets {
             scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(),
                     Math.max(scroll.getPaddingBottom(), list.getPaddingBottom()));
         }
-        parent.addView(column, parent.indexOfChild(list) + 1, list.getLayoutParams());
+        // The column fills the page even when the grid is short, so a preview's background reaches the bottom.
+        ViewGroup.LayoutParams params = list.getLayoutParams();
+        params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        parent.addView(column, parent.indexOfChild(list) + 1, params);
+        // The list's container wraps its content; on this page it takes the rest of the screen.
+        if (parent.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams fill = (LinearLayout.LayoutParams) parent.getLayoutParams();
+            fill.height = 0;
+            fill.weight = 1f;
+            parent.setLayoutParams(fill);
+        }
         // A restart bar drawn before the column was there padded the hidden list; it pads the column now.
         column.post(() -> MaterialYou.refreshRestartBar(from));
     }
@@ -646,6 +656,12 @@ final class ChoiceSheets {
     /** Asks, in a card at the bottom of the screen, whether to remove a saved extension from the phone. */
     static void confirmDelete(Activity from, int[] colors, String title, String[] details, Bitmap logo,
             Runnable onDelete) {
+        confirmDelete(from, colors, title, details, logo, I18n.tr("Delete Pack"), onDelete);
+    }
+
+    /** Asks, in a card at the bottom of the screen, whether to go on with a deletion that the button [action] names. */
+    static void confirmDelete(Activity from, int[] colors, String title, String[] details, Bitmap logo,
+            String action, Runnable onDelete) {
         float density = from.getResources().getDisplayMetrics().density;
         int pad = Math.round(24 * density);
         Dialog dialog = new Dialog(from);
@@ -693,8 +709,10 @@ final class ChoiceSheets {
         int padH = Math.round(20 * density);
         int padV = Math.round(10 * density);
         TextView cancel = pill(from, I18n.tr("Cancel"), Color.TRANSPARENT, colors[1], density, padH, padV);
+        ripple(cancel, colors[1], density);
         cancel.setOnClickListener(v -> dialog.dismiss());
-        TextView delete = pill(from, I18n.tr("Delete Pack"), 0xFFD1242F, Color.WHITE, density, padH, padV);
+        TextView delete = pill(from, action, 0xFFD1242F, Color.WHITE, density, padH, padV);
+        ripple(delete, Color.WHITE, density);
         delete.setOnClickListener(v -> {
             dialog.dismiss();
             onDelete.run();
@@ -845,6 +863,15 @@ final class ChoiceSheets {
         line.setPadding(Math.round(4 * density), Math.round(2 * density), 0, 0);
         card.addView(line);
         return card;
+    }
+
+    /** Lays a press ripple of the color over the button's own background, clipped to a rounded rectangle. */
+    private static void ripple(View button, int color, float density) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(12 * density);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf((color & 0x00FFFFFF) | 0x33000000), button.getBackground(), mask));
     }
 
     /** A rounded button: filled with [fill] unless it is 0, in which case it is plain text. */

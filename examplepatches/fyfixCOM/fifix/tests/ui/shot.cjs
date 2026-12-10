@@ -5,7 +5,6 @@
 // Prints the page's console warnings, errors, dialogs and toasts. Set DPR=2 for sharper shots, WIDTH for another width.
 // STRICT=1 exits with 1 when any shot had a page error, a React error or a stand-in warning (tests/test_all.sh uses it).
 const { chromium } = require("../../work/ui/node_modules/playwright-core");
-const { execFileSync } = require("child_process");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "../.."), UI = path.join(ROOT, "work/ui");
 // Every option page, read from bootstrap.js's withOptions(group, key, "FIFIX_ID", ...) calls, so --all never misses a new one.
@@ -28,8 +27,8 @@ function build() {
   const layered = fs.readdirSync(path.join(UI, "icons")).map(f => /images_(.+)primary\.png$/.exec(f)).filter(Boolean).map(m => m[1]);
   fs.writeFileSync(path.join(UI, "main.jsx"), `window.__fifixLayered = new Set(${JSON.stringify(layered)});\n` +
     `import(${JSON.stringify(path.join(__dirname, "entry.jsx"))}).then(() => import("./bootstrap.gen.js")).then(() => window.__fifixStart());\n`);
-  execFileSync(process.execPath, [path.join(UI, "node_modules/esbuild/bin/esbuild"), "main.jsx", "--bundle", "--outfile=out.js", "--loader:.js=jsx", "--define:global=window",
-    "--define:process.env.NODE_ENV=\"development\"", "--log-level=error", "--format=iife"], { cwd: UI, stdio: "inherit", env: Object.assign({}, process.env, { NODE_PATH: path.join(UI, "node_modules") }) });
+  require(path.join(UI, "node_modules/esbuild")).buildSync({ absWorkingDir: UI, entryPoints: ["main.jsx"], bundle: true, outfile: "out.js", loader: { ".js": "jsx" },
+    define: { global: "window", "process.env.NODE_ENV": "\"development\"" }, logLevel: "error", format: "iife", nodePaths: [path.join(UI, "node_modules")] });
   // Also under the names Discord's Fonts constants (1096) use, e.g. fontFamily "ggsans-Bold, NotoSans-Bold".
   const face = (w, f) => `@font-face{font-family:ggsans;font-weight:${w};src:url(fonts/ggsans-${f}.ttf)}` +
     `@font-face{font-family:"ggsans-${f}";src:url(fonts/ggsans-${f}.ttf)}`;

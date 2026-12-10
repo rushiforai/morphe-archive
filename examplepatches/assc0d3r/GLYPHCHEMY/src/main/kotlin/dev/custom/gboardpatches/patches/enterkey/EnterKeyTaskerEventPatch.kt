@@ -57,16 +57,16 @@ val enterKeyTaskerEventPatch = bytecodePatch(
         val eventParamType = targetMethod.parameterTypes[0].toString() // e.g. "Lnur;"
 
         // Discover KeyData class type from Event class methods (e.g. g() returns Lpnu;)
-        val eventClass = classDefByOrNull(eventParamType)
-        val getKeyDataMethod = eventClass?.methods?.firstOrNull { it.name == "g" }
-        val keyDataParamType = getKeyDataMethod?.returnType?.toString() ?: "Lpnu;"
+        val eventClass = mutableClassDefByOrNull(eventParamType)
+        val getKeyDataMethod = eventClass?.getMethods()?.firstOrNull { it.getName() == "g" }
+        val keyDataParamType = getKeyDataMethod?.getReturnType()?.toString() ?: "Lpnu;"
 
         // Discover data field on KeyData class (Object field, typically e)
-        val keyDataClass = classDefByOrNull(keyDataParamType)
-        val dataFieldName = keyDataClass?.fields?.firstOrNull { it.type == "Ljava/lang/Object;" }?.name ?: "e"
+        val keyDataClass = mutableClassDefByOrNull(keyDataParamType)
+        val dataFieldName = keyDataClass?.getFields()?.firstOrNull { it.getType() == "Ljava/lang/Object;" }?.getName() ?: "e"
 
         val helperMethodName = "morpheSendEnterTaskerEvent"
-        val helperMethodExists = ownerClass.methods.any { it.name == helperMethodName }
+        val helperMethodExists = ownerClass.getMethods().any { it.getName() == helperMethodName }
 
         if (!helperMethodExists) {
             val helperBody = """

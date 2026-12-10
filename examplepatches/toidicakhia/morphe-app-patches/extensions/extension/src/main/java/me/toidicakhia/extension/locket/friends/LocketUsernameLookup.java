@@ -83,6 +83,210 @@ public final class LocketUsernameLookup {
         });
     }
 
+    /**
+     * Native (2.2.0) entry point called from the callable invoker with the
+     * callable name and its serialized JSON payload. Returns the raw JSON
+     * response string the stock invoker would produce, or null when the
+     * stock callable should run (not a username lookup, App Check works, or
+     * the fallback failed).
+     */
+    public static String lookupUsernameJson(String callableName, String dataJson) {
+        if (!"getUserByUsername".equals(callableName) || dataJson == null) {
+            return null;
+        }
+        String username;
+        try {
+            JSONObject data = new JSONObject(dataJson);
+            username = data.optString("username", "").trim().replaceFirst("^@", "");
+        } catch (Exception ignored) {
+            return null;
+        }
+        if (TextUtils.isEmpty(username) || !HANDLE.matcher(username).matches()) {
+            return null;
+        }
+        // The callable invoker runs on the main thread in 2.2.0; run the
+        // blocking fallback on the background executor and wait briefly.
+        try {
+            return EXECUTOR.submit(() -> lookupUsernameJsonBlocking(username)).get(
+                    45, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String lookupUsernameJsonBlocking(String username) {
+        if (hasAppCheckToken()) {
+            return null;
+        }
+        try {
+            java.util.List<String> candidates = resolveUidCandidates(username);
+            if (candidates.isEmpty()) {
+                return errorJson("No Locket user named @" + username + ".", 404);
+            }
+            String authToken = authToken();
+            if (TextUtils.isEmpty(authToken)) {
+                return null;
+            }
+            JSONObject lastResult = null;
+            for (String uid : candidates) {
+                LocketLogger.d(TAG, "fetchUserV2 try " + uid + " via " + functionsHost());
+                JSONObject response = postJson(
+                        new URL("https://" + functionsHost() + "/fetchUserV2"),
+                        authToken,
+                        "{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+                JSONObject result = response.optJSONObject("result");
+                if (result == null) {
+                    continue;
+                }
+                lastResult = result;
+                int status = result.optInt("status", 0);
+                LocketLogger.d(TAG, "fetchUserV2 candidate " + uid + " -> status " + status);
+                JSONObject user = result.optJSONObject("data");
+                if (status == 200 && user != null) {
+                    JSONObject out = new JSONObject();
+                    out.put("data", user);
+                    out.put("status", 200);
+                    return out.toString();
+                }
+            }
+            if (lastResult != null) {
+                int status = lastResult.optInt("status", 0);
+                return errorJson(
+                        errorText(lastResult, "Locket could not load @" + username + "."),
+                        status == 0 ? 502 : status);
+            }
+            return errorJson("Locket returned an invalid user response.", 502);
+        } catch (Exception error) {
+            LocketLogger.w(TAG, "Username fallback failed for @" + username, error);
+            return errorJson(message(error), 502);
+        }
+    }
+
+    /** Functions host for the default region, from the Firebase project id. */
+    private static String functionsHost() throws Exception {
+        Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");
+        Object app = appClass.getMethod("getInstance").invoke(null);
+        Object options = appClass.getMethod("getOptions").invoke(app);
+        Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
+        return "us-central1-" + projectId + ".cloudfunctions.net";
+    }
+
+    /**
+     * True only when Firebase App Check returns a real Play Integrity token
+     * (a long three-segment JWT). Modified/emulator builds often receive a
+     * short placeholder or debug token that the server rejects, which the
+     * stock callable would send anyway and fail with 401.
+     */
+    private static boolean hasAppCheckToken() {
+        try {
+            Class<?> appCheck = Class.forName("com.google.firebase.appcheck.FirebaseAppCheck");
+            Object instance = appCheck.getMethod("getInstance").invoke(null);
+            Object task = appCheck.getMethod("getToken", boolean.class).invoke(instance, false);
+            Object result = Tasks.await((Task<?>) task, 3, java.util.concurrent.TimeUnit.SECONDS);
+            if (result == null) {
+                LocketLogger.d(TAG, "AppCheck token unavailable (null result), using fallback");
+                return false;
+            }
+            Object token = result.getClass().getMethod("getToken").invoke(result);
+            String value = token == null ? "" : String.valueOf(token);
+            boolean usable = value.length() > 100 && value.split("\\.").length == 3;
+            LocketLogger.d(TAG, "AppCheck token usable=" + usable
+                    + " (length=" + value.length() + "), fallback=" + !usable);
+            return usable;
+        } catch (Throwable error) {
+            LocketLogger.d(TAG, "AppCheck token unavailable (" + error + "), using fallback");
+            return false;
+        }
+    }
+
+    private static volatile String cachedAuthToken;
+
+    /**
+     * Warms the cached Firebase ID token on a background thread at process
+     * start. The token task needs the main thread to complete, so fetching
+     * it lazily inside the (main-thread) callable hook would deadlock.
+     */
+    public static void warmUp() {
+        if (cachedAuthToken != null) {
+            return;
+        }
+        EXECUTOR.submit(() -> {
+            // FirebaseApp initializes lazily in this build; retry until it
+            // is ready or the process has had ample time to initialize it.
+            for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
+                String token = fetchAuthTokenBlocking();
+                if (token != null && !token.isEmpty()) {
+                    cachedAuthToken = token;
+                    LocketLogger.d(TAG, "Warmed Firebase ID token cache");
+                    return;
+                }
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        });
+    }
+
+    private static String authToken() {
+        String cached = cachedAuthToken;
+        if (cached != null && !cached.isEmpty()) {
+            return cached;
+        }
+        return fetchAuthTokenBlocking();
+    }
+
+    private static String fetchAuthTokenBlocking() {
+        try {
+            Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
+            Object instance = auth.getMethod("getInstance").invoke(null);
+            // Current user lives in field "f" in the flattened build; its
+            // no-arg "e" method is the getIdToken task.
+            java.lang.reflect.Field userField = auth.getDeclaredField("f");
+            userField.setAccessible(true);
+            Object user = userField.get(instance);
+            if (user == null) {
+                LocketLogger.d(TAG, "No current Firebase user for fetchUserV2");
+                return null;
+            }
+            Object task = user.getClass().getMethod("e").invoke(user);
+            Object result = Tasks.await((Task<?>) task, 20, java.util.concurrent.TimeUnit.SECONDS);
+            if (result == null) {
+                return null;
+            }
+            if (result instanceof String) {
+                return (String) result;
+            }
+            LocketLogger.d(TAG, "ID token result class: " + result.getClass().getName());
+            try {
+                Object token = result.getClass().getMethod("getToken").invoke(result);
+                return token == null ? null : String.valueOf(token);
+            } catch (NoSuchMethodException ignored) {
+                return String.valueOf(result);
+            }
+        } catch (IllegalStateException notReady) {
+            // FirebaseApp initializes lazily; warm-up retries handle this.
+            LocketLogger.d(TAG, "Firebase not ready yet: " + notReady.getMessage());
+            return null;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Failed to obtain Firebase auth token", error);
+            return null;
+        }
+    }
+
+    private static String errorJson(String messageText, int status) {
+        try {
+            JSONObject out = new JSONObject();
+            out.put("errors", new JSONArray().put(messageText));
+            out.put("status", status);
+            return out.toString();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     private static String username(Object data) {
         Object value = null;
         if (data instanceof Map) {
@@ -124,11 +328,17 @@ public final class LocketUsernameLookup {
         return out;
     }
 
+    private static final Pattern INVITE_TOKEN = Pattern.compile(
+            "invites(?:%2F|/)([A-Za-z0-9]{16,64})");
+
     /**
-     * Resolves a username to a uid through the public profile page. This page
-     * is the documented no-App-Check path for username lookup.
+     * Collects uid candidates from the public profile page. Older pages
+     * embedded `users/<uid>`; current pages redirect through an invite link
+     * whose token starts with the uid, so several prefixes are tried in
+     * order against `fetchUserV2`.
      */
-    private static String resolveUid(String username) throws Exception {
+    private static java.util.List<String> resolveUidCandidates(String username) throws Exception {
+        java.util.List<String> candidates = new java.util.ArrayList<>();
         URL url = new URL(PUBLIC_PROFILE + URLEncoder.encode(username, "UTF-8")
                 .replace("+", "%20"));
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
@@ -142,21 +352,48 @@ public final class LocketUsernameLookup {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
                 LocketLogger.d(TAG, "Public page for @" + username + " returned HTTP " + status);
-                return null;
+                return candidates;
             }
             String page = read(connection.getInputStream());
-            Matcher matcher = PUBLIC_UID.matcher(page);
-            return matcher.find() ? matcher.group(1) : null;
+            Matcher uidMatcher = PUBLIC_UID.matcher(page);
+            while (uidMatcher.find()) {
+                addCandidate(candidates, uidMatcher.group(1));
+            }
+            Matcher inviteMatcher = INVITE_TOKEN.matcher(page);
+            while (inviteMatcher.find()) {
+                String token = inviteMatcher.group(1);
+                addCandidate(candidates, token);
+                if (token.length() > 28) {
+                    addCandidate(candidates, token.substring(0, 28));
+                }
+                if (token.length() > 26) {
+                    addCandidate(candidates, token.substring(0, 26));
+                }
+            }
+            LocketLogger.d(TAG, "Public page for @" + username + " yielded candidates " + candidates);
+            return candidates;
         } finally {
             connection.disconnect();
         }
     }
 
+    private static void addCandidate(java.util.List<String> candidates, String value) {
+        if (value != null && !value.isEmpty() && !candidates.contains(value)) {
+            candidates.add(value);
+        }
+    }
+
+    /** First candidate only; kept for the legacy Task-based fallback. */
+    private static String resolveUid(String username) throws Exception {
+        java.util.List<String> candidates = resolveUidCandidates(username);
+        return candidates.isEmpty() ? null : candidates.get(0);
+    }
+
     private static JSONObject postJson(URL url, String authToken, String body) throws Exception {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(12000);
-        connection.setReadTimeout(12000);
+        connection.setConnectTimeout(6000);
+        connection.setReadTimeout(6000);
         connection.setRequestMethod("POST");
         connection.setDoOutput(true);
         connection.setFixedLengthStreamingMode(bytes.length);

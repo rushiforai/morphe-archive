@@ -190,5 +190,17 @@
   "support_safe_recovery": "Қауіпсіз қалпына келтіру режімі",
   "support_safe_recovery_desc": "Қосымша патчтарды кідіртіп, келесі ашуда қауіпсіз әдепкі мәндерді қалпына келтіру",
   "support_troubleshooting": "Ақауларды жою нұсқаулығы",
-  "support_troubleshooting_desc": "Іске қосу, клон орнату, тақырыптар және root-сыз тексеру тізімі"
+  "support_troubleshooting_desc": "Іске қосу, клон орнату, тақырыптар және root-сыз тексеру тізімі",
+  "banner_style_title": "Патч баннерінің презентациясы",
+  "banner_style_glass": "Аврора шыны",
+  "banner_style_compact": "Шағын таблетка",
+  "banner_style_minimal": "Минималды сызық",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Patch Settings батыр баннерінің артында жұмсақ анимациялық қоршаған орта жарқырауы",
+  "lang_quick_switch": "Негізгі тілдер (1-түрту)",
+  "lang_browse_all": "Барлық тілдерді шолу",
+  "lang_browse_all_desc": "%1$d әртүрлі тілдері • %2$d аймақтық нұсқалары • 100% офлайн",
+  "lang_collapse_all": "Толық тілдер тізімін жасыру",
+  "lang_recommended": "Ұсынылады",
+  "lang_offline_badge": "100% офлайн"
 }

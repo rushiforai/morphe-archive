@@ -2,7 +2,8 @@
 // The YouTube version model (which settings and defaults a version has), and settings' availability rules.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "../env.js";
-import { STOCK, PREF, CAT, selected, setSelected, state, setPref, defaults, V, parentsOk, unitOf } from "../core.js";
+import { STOCK, PREF, CAT, selected, setSelected, state, setPref, COMPUTED_DEFAULTS, defaults, V, parentsOk,
+  unitOf } from "../core.js";
 import { baseline } from "../scenes/sections.js";
 
 // ------------------------------------------------------------------ YouTube version model
@@ -144,8 +145,10 @@ function versionDefault(k) { const d = PREF[k].versionDefault; return d ? (evalR
 function applyVersion() {
   for (const k in PREF) {
     const p = PREF[k];
-    const nd = versionDefault(k);
     const vals = entriesFor(k).map(e => e.value);
+    // a default Morphe works out from what the app has (COMPUTED_DEFAULTS, core.js) is worked out from this version's choices:
+    // Startup animation's is Morphe Glow 1 where the Rive styles are (21.30+), not Morphe Color from the oldest list
+    const nd = versionDefault(k) ?? (COMPUTED_DEFAULTS[k] && p.default == null ? COMPUTED_DEFAULTS[k].find(v => vals.includes(v)) : undefined);
     const target = nd !== undefined ? nd : defaults[k];
     const fix = v => { let x = v === defaults[k] ? target : v; if (vals.length && !vals.includes(String(x))) x = vals.includes(String(target)) ? target : vals[0]; return x; };
     if (nd !== undefined || (p.entryVariants && vals.length)) {

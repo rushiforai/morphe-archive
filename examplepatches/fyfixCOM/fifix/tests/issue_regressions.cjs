@@ -3210,6 +3210,76 @@ async function run() {
         ok('revealMaskedLinks hides phantom Discord CDN hints on Nitro emojis/stickers while Mask links with name is cleanly labeled');
     }
 
+    // 79. shareMediaAsFile (#10234): the file-share experiment reads on only while the switch is on, and the original always runs.
+    {
+        const h = createHarness({ shareMediaAsFile: true });
+        const { ctx, __r, internal } = h;
+        const calls = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                getMobileMediaViewerShareExperimentEnabled: () => { calls.push('get'); return false; },
+                useMobileMediaViewerShareExperimentEnabled: () => { calls.push('use'); return false; },
+            };
+        }, 10234, []);
+        const mod = __r(10234);
+        assert.equal(mod.getMobileMediaViewerShareExperimentEnabled(), false, 'off: Discord decides the share sheet');
+        assert.equal(mod.useMobileMediaViewerShareExperimentEnabled(), false, 'off: Discord decides the viewer actions');
+        internal.setSetting('shareMediaAsFile', true);
+        assert.equal(mod.getMobileMediaViewerShareExperimentEnabled(), true, 'on: the share sheet stages the file');
+        assert.equal(mod.useMobileMediaViewerShareExperimentEnabled(), true, 'on: the viewer uses the file share');
+        assert.deepEqual(calls, ['get', 'use', 'get', 'use'], 'the original runs on every call, on or off');
+        ok('shareMediaAsFile (#10234) turns on Discord\'s own file share only while the switch is on');
+    }
+
+    // 80. originalQuality (#8873, #8889, #8892): allowOptimization, the video transcode skip and HEIC quality change only while the switch is on.
+    {
+        const h = createHarness({ originalQuality: true });
+        const { ctx, __r, internal } = h;
+        const seen = [];
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = { CloudUpload: class {
+                constructor() { this.allowOptimization = true; }
+                reactNativeCompressAndExtractData() { seen.push(this.allowOptimization); return 'prepared'; }
+            } };
+        }, 8873, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { canSkipVideoTranscode: () => false }; }, 8889, []);
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getAdaptiveImageCompressionQuality: () => 0.4 }; }, 8892, []);
+        const { CloudUpload } = __r(8873), video = __r(8889), image = __r(8892);
+        const skip = (size, limit) => video.canSkipVideoTranscode({}, { width: 1920, height: 1080 }, size, limit);
+        assert.equal(new CloudUpload().reactNativeCompressAndExtractData(), 'prepared', 'off: the upload is prepared as before');
+        assert.equal(skip(5e6, 10e6), false, 'off: Discord decides the transcode');
+        assert.equal(image.getAdaptiveImageCompressionQuality(1e7), 0.4, 'off: Discord picks the HEIC quality');
+        internal.setSetting('originalQuality', true);
+        new CloudUpload().reactNativeCompressAndExtractData();
+        assert.deepEqual(seen, [true, false], 'on: Discord reads allowOptimization off');
+        assert.equal(skip(5e6, 10e6), true, 'on: a video under the limit goes up as it is');
+        assert.equal(skip(15e6, 10e6), false, 'on: a video over the limit is still made to fit');
+        assert.equal(image.getAdaptiveImageCompressionQuality(1e7), 0.95, 'on: HEIC converts at 0.95');
+        {
+            const h2 = createHarness({ originalQuality: true });
+            const seen2 = [];
+            let fileSize = 5e6;
+            h2.ctx.__d((g, r, id, ia, m) => {
+                m.exports = { default: { getSize: async () => fileSize, readFile: async () => '{}', writeFile: async () => true, fileExists: async () => false } };
+            }, 1149, []);
+            h2.ctx.__d((g, r, id, ia, m) => { m.exports = { FREE_UPLOAD_LIMIT_BYTES: 10e6 }; }, 8890, []);
+            h2.__r(1149);
+            class PhotoUpload {
+                constructor(uri) { this.allowOptimization = true; this.item = { uri }; }
+                reactNativeCompressAndExtractData() { seen2.push(this.allowOptimization); return 'prepared'; }
+            }
+            h2.ctx.__d((g, r, id, ia, m) => { m.exports = { CloudUpload: PhotoUpload }; }, 8873, []);
+            const photoCloud = h2.__r(8873).CloudUpload;
+            h2.internal.setSetting('originalQuality', true);
+            fileSize = 5e6;
+            await new photoCloud('file:///small.jpg').reactNativeCompressAndExtractData();
+            fileSize = 15e6;
+            await new photoCloud('file:///huge.jpg').reactNativeCompressAndExtractData();
+            assert.deepEqual(seen2, [false, true], 'on without compressUploads: keeps allowOptimization true when photo exceeds upload limit');
+        }
+        ok('originalQuality (#8873, #8889, #8892) sends photos and videos as they are only while the switch is on');
+    }
+
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);
     process.exit(0);
 }

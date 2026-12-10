@@ -75,11 +75,12 @@ class ZaloExtensionSyncTest {
         val settingsFile = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java")
         val settingsText = settingsFile.readText()
 
-        val featureLineRe = Regex("""^\s*static\s+final\s+long\s+(FEATURE2?_[A-Z0-9_]+)\s*=\s*([^;]+);""", RegexOption.MULTILINE)
+        val featureLineRe = Regex("""^\s*static\s+final\s+long\s+(FEATURE[23]?_[A-Z0-9_]+)\s*=\s*([^;]+);""", RegexOption.MULTILINE)
         val validMaskRe = Regex("""^1L(?:\s*<<\s*(\d+))?$""")
 
         val seenMask1 = mutableMapOf<Int, String>()
         val seenMask2 = mutableMapOf<Int, String>()
+        val seenMask3 = mutableMapOf<Int, String>()
         for (m in featureLineRe.findAll(settingsText)) {
             val name = m.groupValues[1]
             val expr = m.groupValues[2].trim()
@@ -87,12 +88,17 @@ class ZaloExtensionSyncTest {
             assertTrue(vm != null, "Malformed bitmask expression for $name: '$expr' (expected 1L or 1L << N)")
             val shift = vm.groupValues[1].ifEmpty { "0" }.toInt()
             assertTrue(shift in 0..62, "Bit shift out of signed 64-bit range for $name: $shift")
-            val targetMap = if (name.startsWith("FEATURE2_")) seenMask2 else seenMask1
+            val targetMap = when {
+                name.startsWith("FEATURE3_") -> seenMask3
+                name.startsWith("FEATURE2_") -> seenMask2
+                else -> seenMask1
+            }
             val prev = targetMap.put(shift, name)
             assertTrue(prev == null, "Bit collision at shift $shift between $prev and $name")
         }
         assertTrue(seenMask1.size >= 40, "Expected >= 40 FEATURE_* bitmask constants, found ${seenMask1.size}")
         assertTrue(seenMask2.size >= 20, "Expected >= 20 FEATURE2_* bitmask constants, found ${seenMask2.size}")
+        assertTrue(seenMask3.size >= 4, "Expected >= 4 FEATURE3_* bitmask constants, found ${seenMask3.size}")
     }
 
     @Test
@@ -134,6 +140,10 @@ class ZaloExtensionSyncTest {
         assertTrue(
             drivePatch.contains("GMS_AUTH_AVAILABILITY_MIN_VERSION") && drivePatch.contains("->ensureMicroGAvailable(Landroid/content/Context;)Z"),
             "DriveBackupMicroGPatch must guard GoogleAuthUtil.ensurePlayServicesAvailable (8400000) with ZaloMicroGSupport.ensureMicroGAvailable",
+        )
+        assertTrue(
+            drivePatch.contains("->interceptSyncActivityResult(Ljava/lang/Object;IILandroid/content/Intent;)Z"),
+            "DriveBackupMicroGPatch must intercept SyncGoogleAccountBaseView.onActivityResult so microG OAuth consent RESULT_OK without authAccount extra recovers cleanly (#27)",
         )
         val extrasSrc = File(repoRoot, "extensions/zalo/src/main/java/app/zaxor/extension/zalo/extras/ZaxorExtras.java").readText()
         assertTrue(

@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.longpressquickactions;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
@@ -80,7 +81,7 @@ public final class GboardLongPressQuickActionsRuntime {
                         "inserted " + (shortcutFirst ? "first" : "last")
                                 + " keycode=" + action.actionCode
                                 + ", name=" + action.debugName
-                                + ", icon=0x" + Integer.toHexString(action.iconResId));
+                                + ", icon=" + action.iconResName);
             }
             return patched;
         });
@@ -148,15 +149,15 @@ public final class GboardLongPressQuickActionsRuntime {
             if (!enabled) {
                 return false;
             }
-            Integer contextMenuAction =
-                    GboardLongPressQuickActionsPolicy.contextMenuActionFor(
+            Integer routeCode =
+                    GboardLongPressQuickActionsPolicy.routeCodeFor(
                             keyId, pressText, actionTypeName, selectedCode);
-            if (contextMenuAction == null) {
+            if (routeCode == null) {
                 return false;
             }
-            return consumeRecognizedContextMenuAction(
-                    service::getCurrentInputConnection, contextMenuAction.intValue(),
-                    GboardLongPressQuickActionsRuntimeSettings.isSelectAllWhenUnselectedEnabled(), service);
+            return dispatchRouteCode(
+                    service, routeCode.intValue(),
+                    GboardLongPressQuickActionsRuntimeSettings.isSelectAllWhenUnselectedEnabled());
         } catch (Throwable throwable) {
             logError("input event handling failed", throwable);
             return false;
@@ -230,6 +231,64 @@ public final class GboardLongPressQuickActionsRuntime {
             logError("editor connection or action failed", throwable);
         }
         return true;
+    }
+
+    /**
+     * Dispatches a resolved routeCode: raw KeyEvent (0x40000000\|keyCode), KeyShortcutHelper
+     * special action (0x20000000\|ordinal), snippet slot (0x20000000\|0x100\|digit), or
+     * context-menu action (any other value).
+     */
+    static boolean dispatchRouteCode(InputMethodService service, int routeCode,
+            boolean selectAllWhenUnselected) {
+        try {
+            if (GboardLongPressQuickActionsPolicy.isRawKeyEventDispatch(routeCode)) {
+                int keyCode = GboardLongPressQuickActionsPolicy.keyCodeFromRawRoute(routeCode);
+                if (keyCode <= 0) {
+                    return false;
+                }
+                return GboardEditorActions.sendKey(service, keyCode, () -> true);
+            }
+            if (GboardLongPressQuickActionsPolicy.isShortcutHelperAction(routeCode)) {
+                int ordinal = GboardLongPressQuickActionsPolicy.ordinalFromHelperRoute(routeCode);
+                return dispatchShortcutHelperAction(service, ordinal, selectAllWhenUnselected);
+            }
+            if (GboardLongPressQuickActionsPolicy.isSnippetSlot(routeCode)) {
+                int digit = GboardLongPressQuickActionsPolicy.digitFromSnippetRoute(routeCode);
+                return dispatchSnippetSlot(service, digit);
+            }
+            return consumeRecognizedContextMenuAction(
+                    service::getCurrentInputConnection, routeCode, selectAllWhenUnselected, service);
+        } catch (Throwable throwable) {
+            logError("route dispatch failed", throwable);
+            return false;
+        }
+    }
+
+    private static boolean dispatchShortcutHelperAction(InputMethodService service, int ordinal,
+            boolean selectAllWhenUnselected) {
+        try {
+            InputConnection connection = service.getCurrentInputConnection();
+            if (connection == null) {
+                return false;
+            }
+            return connection.performContextMenuAction(ordinal);
+        } catch (Throwable throwable) {
+            logError("shortcut helper action failed", throwable);
+            return false;
+        }
+    }
+
+    private static boolean dispatchSnippetSlot(InputMethodService service, int digit) {
+        try {
+            InputConnection connection = service.getCurrentInputConnection();
+            if (connection == null) {
+                return false;
+            }
+            return connection.commitText("★" + digit, 1);
+        } catch (Throwable throwable) {
+            logError("snippet slot dispatch failed", throwable);
+            return false;
+        }
     }
 
     interface InputConnectionSupplier {

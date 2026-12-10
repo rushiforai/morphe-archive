@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
 
 /**
  * Animated covers' lookup: BitChord's AppleMusicCanvas ported to plain
- * Java. Scrapes the web player's anonymous token, searches the catalog, scores the hits the same
+ * Java. Takes the web player's anonymous token from Morphe's catalog lookup (UpstreamAppleToken), else
+ * scrapes it itself, searches the catalog, scores the hits the same
  * way (artist gate, title, album, edition words, compilations dropped) and returns the square
  * motion clip (HLS) of the song's album, or null.
  */
@@ -309,6 +310,12 @@ public final class AppleCanvas {
     private static synchronized String token() throws Exception {
         long now = System.currentTimeMillis();
         if (token != null && now < tokenExpires - 60_000) return token;
+        // Morphe's own catalog token first (its scrape, kept current upstream); ours when it has none
+        String upstream = UpstreamAppleToken.get();
+        if (upstream != null && !rejected.contains(upstream) && now < expiry(upstream) - 60_000) {
+            if (!upstream.equals(token)) Log.i(TAG, "canvas: token from Morphe's Apple catalog");
+            return use(upstream);
+        }
         if (token == null) {
             // the backup copy from an earlier run, until it expires or gets a 401
             String[] saved = CanvasCache.token();
@@ -465,7 +472,8 @@ public final class AppleCanvas {
                     token = null;
                     retryAfter = 0;
                     CanvasCache.token(null, 0);
-                    Log.i(TAG, "canvas: token refused (401), scraping again next time");
+                    UpstreamAppleToken.clear(bearer); // Morphe's copy too, when it is the same one
+                    Log.i(TAG, "canvas: token refused (401), a fresh one next time");
                 }
             }
             if (code == 429 && bearer != null) {

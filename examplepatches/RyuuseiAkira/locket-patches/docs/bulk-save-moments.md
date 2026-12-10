@@ -1,6 +1,6 @@
 # Bulk save moments
 
-**Patch name:** `Bulk save moments` · **Default:** `ON` · **In-App Settings:** `Live` (under **CAMERA & MEDIA**, launchers under **TOOLS**)
+**Patch name:** `Moment saving, sharing & watermarks` *(sub-feature: Bulk save moments)* · **Default:** `ON` · **In-App Settings:** `Live` (under **CAMERA & MEDIA**, launchers under **TOOLS**)
 
 Batch-downloads photos and videos from your loaded History feed in full resolution to `DCIM/Locket`, and optionally archives incoming full-resolution photos and videos from starred **VIP friends** automatically to `DCIM/Locket/VIP` — preserving original capture timestamps and skipping duplicates automatically.
 
@@ -21,13 +21,13 @@ Batch-downloads photos and videos from your loaded History feed in full resoluti
    - Writes to `DCIM/Locket` via `MediaStore` (`IS_PENDING = 1 -> 0` and `DATE_TAKEN` / `DATE_MODIFIED` set to the moment's original timestamp) on Android 10+ (API 29+), or `Environment.getExternalStoragePublicDirectory(DIRECTORY_DCIM)/Locket` + `MediaScannerConnection.scanFile` on Android 8.0–9 (API 26–28).
    - Records saved `canonical_uid`s in `files/locket_patches_saved_moments.txt` when **Skip already-saved moments** is enabled.
 3. **VIP friends incoming auto-save (`LocketVipStore` + `LocketVipDialog`):**
-   - Star specific friends in **Locket Patches → TOOLS → Manage VIP auto-save friends** and turn on **Auto-save VIP friends' incoming moments** under **Bulk save moments**.
+   - Star specific friends in **Akira Patches → TOOLS → Manage VIP auto-save friends** and turn on **Auto-save VIP friends' incoming moments** under **Bulk save moments**.
    - Whenever new incoming moments from starred VIP UIDs are indexed, they are archived automatically to `DCIM/Locket/VIP` (or `DCIM/Locket` if the subfolder option is off) with persistent `canonical_uid` deduplication so each moment is saved once.
 
 ## Controls & Scope Notes
 
-- **Bulk save moments** (in **Locket Patches → TOOLS**): Choose scope, optional friend, and duplicate-skip behavior, then monitor progress or cancel cleanly at any time.
-- **Manage VIP auto-save friends** (in **Locket Patches → TOOLS**): Star or unstar VIP friends and trigger an immediate sync.
+- **Bulk save moments** (in **Akira Patches → TOOLS**): Choose scope, optional friend, and duplicate-skip behavior, then monitor progress or cancel cleanly at any time.
+- **Manage VIP auto-save friends** (in **Akira Patches → TOOLS**): Star or unstar VIP friends and trigger an immediate sync.
 - **Loaded History scope:** Exports moments currently present in `HistoryProvider`'s local cache/memory map. To include older moments that have not been paged from Locket's servers yet, scroll back through History first before opening the downloader.
 
 ## Attribution

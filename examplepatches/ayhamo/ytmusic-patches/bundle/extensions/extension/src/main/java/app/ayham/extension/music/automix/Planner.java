@@ -57,6 +57,8 @@ public final class Planner {
     public static final class Plan implements Cloneable {
         public String style;            // blend | filter | crossfade | loop
         public boolean fallback;
+        /** A saved mix planned before both songs were analysed (editor.md §6): planned again once they are. */
+        public boolean unanalysed;
         public String reason;
         /** The editor's preset whose curves replaced the planner's (editor.md §9), or null. */
         public String preset;
@@ -85,6 +87,8 @@ public final class Planner {
         /** B's late entry (mix-file.md rule 2, plan.schema.json): silent and unstarted this long into the mix, then from mixInTrackTime; 0: with the mix. */
         public double inDelaySec;
         public double rate = 1, outRate = 1;
+        /** Sync's glide back after the blend, B's rate change a second (editor.md §4, plan.schema.json); 0: Mix's own 1%. */
+        public double glideBackPerSec;
         public int rampBeats;
         public double rampSongSec, beatSec = Double.NaN;
         /** The Looping lane (editor.md §13): A's seconds looped from mixOutTrackTime, 0: none. */
@@ -241,6 +245,8 @@ public final class Planner {
     static final int FULL_SWAP_MIN_BARS = 8;
     static final double MAX_SLOW_DOWN = 0.1, MAX_SPEED_UP = 0.25;
     public static final double TEMPO_STEP_PER_BEAT = 0.0075;
+    /** Sync's glide back after the window, a rate a second (Spotify's, measured 2026-12-08: about 0.5%). */
+    static final double SYNC_BACK_PER_SEC = 0.005;
     static final int FILTER_MAX_BARS = 8;
 
     /** The length picked for the pair being planned, in bars (automix.js pinnedBars); 0: none. */
@@ -399,13 +405,17 @@ public final class Planner {
                 String u = undecoded(p, from, to);
                 if (u != null) warnings.add(u);
             }
+            // (said, not dropped in silence: a plain fade plays until both songs are analysed)
+            if (p.fallback && (from == null || to == null) && ov.preset != null && !ov.preset.equals("auto") && !ov.noTransition())
+                warnings.add("a song not analysed in time: a plain fade instead of the saved mix");
             if (!warnings.isEmpty()) p.warnings = warnings;
             if (ov.in != null && "blend".equals(p.style)) p.windowIn = true; // placed by the user: the kick lock leaves it
             boolean both = from != null && to != null;
             // a drawing's beats (editor.md §10 rule 4): the mix's beat of A, its glide steps; with no beat match, A's own beat
             boolean matched = !p.style.equals("crossfade") && p.barSec > 0;
-            Grid aGrid = matched || from == null ? null : gridOf(asOutgoing(from));
-            double drawBeat = matched ? p.barSec / 4 : aGrid != null && aGrid.beatSec > 0 ? aGrid.beatSec : 0.5;
+            // (a saved mix's beats on its file's tempo: the same seconds as its length, overlap; editor.md §6, ruled 2026-12-08 [all])
+            Grid aGrid = matched || from == null || ov.gridBpm > 0 ? null : gridOf(asOutgoing(from));
+            double drawBeat = matched ? p.barSec / 4 : ov.gridBpm > 0 ? 60 / ov.gridBpm : aGrid != null && aGrid.beatSec > 0 ? aGrid.beatSec : 0.5;
             Curves pc = !(p.fallback && !both) ? MixOverride.presetCurves(ov, p.durationSec, p.style.equals("crossfade") ? Double.NaN : p.beatSec,
                     drawBeat, matched ? p.glide : null) : null;
             if (pc != null) {
@@ -501,18 +511,25 @@ public final class Planner {
             if (warnings != null) warnings.add("no room left in this song for the window asked for");
             return base;
         }
-        double want = bars > 0 && fromGrid != null ? bars * fromGrid.barSec : base.durationSec > 0 ? base.durationSec : FALLBACK_SEC;
-        if (bars > 0 && fromGrid != null && want > room + 0.01 && warnings != null) {
+        // a saved mix's length in the file's seconds (its bars on gridBpm: Spotify's own seconds, whatever
+        // tempo this app reads, folded or not: editor.md §6, ruled 2026-12-08 [all]); else on A's grid
+        double barSec = ov != null && ov.gridBpm > 0 ? 240 / ov.gridBpm : fromGrid != null ? fromGrid.barSec : Double.NaN;
+        boolean counted = bars > 0 && barSec > 0;
+        double want = counted ? bars * barSec : base.durationSec > 0 ? base.durationSec : FALLBACK_SEC;
+        if (counted && outW == null && want > room + 0.01 && warnings != null) {
             warnings.add(String.format(Locale.US, "%d bars don't fit before the end: %.1f s", bars, room));
         }
-        double D = Math.min(want, room), hi = Math.max(earliest, end - 0.3 - D);
+        // a placed mix-out keeps the whole length and may run past A's end (lastBar); a length alone fits
+        double D = outW != null ? want : Math.min(want, room), hi = Math.max(earliest, end - 0.3 - (outW != null ? lastBar(D, barSec) : D));
         double mixOut = hi;
         if (outW != null && outW.sec < earliest - 0.01) {
             if (warnings != null) warnings.add(playedNote(outW.sec));
         } else if (outW != null) {
             mixOut = clampWindow(outW.sec, earliest, hi, "the mix-out", warnings, fromGrid);
         }
-        double mixIn = inW != null ? clampWindow(inW.sec, 0, Math.max(0, next.durationSec - 0.3 - D), "the mix-in", warnings, gridOf(next)) : base.mixInTrackTime;
+        // (a next song not analysed yet has no length here: its mix-in as saved)
+        double mixIn = inW != null ? clampWindow(inW.sec, 0, next.stub ? Double.POSITIVE_INFINITY : Math.max(0, next.durationSec - 0.3 - D),
+                "the mix-in", warnings, gridOf(next)) : base.mixInTrackTime;
         base.fallback = false;
         base.mixOutTrackTime = mixOut;
         base.durationSec = D;
@@ -577,6 +594,15 @@ public final class Planner {
         String bm = pick != null ? pick.beatMatchOrAuto() : "auto";
         String family = pick != null ? pick.family : null;
 
+        // A saved mix and a song not analysed yet (editor.md §6, extension 8556df1): the mix as saved, on its
+        // window in seconds and its file's tempo, without beat match; marked, so the tick plans it again once
+        // both are analysed. The phone's decks play it from the decoded audio, which comes before the analysis
+        if (!both && forced && !pick.loop() && !pick.noTransition() && (pick.out != null || pick.in != null || pick.pinnedBars() > 0)) {
+            warnings.add("a song not analysed in time: the saved mix plays without beat match");
+            Plan p = overlap(cur, next, null, pick, earliest, "songs not analysed in time", warnings);
+            if (!p.fallback) p.unanalysed = true;
+            return p;
+        }
         if (bm.equals("off") && both) {
             return overlap(cur, next, fromGrid, pick, earliest, family != null || pick.migrated ? "picked in the overview" : "beat match off", warnings);
         }
@@ -653,8 +679,12 @@ public final class Planner {
                 : bm.equals("glide") ? (Math.abs(ratio - 1) > 1e-4 ? 1 / ratio : Double.NaN)
                 : v3 && stretchOf(ratio) > V2_MAX_CONSTANT ? 1 / ratio : Double.NaN;
         boolean gliding = !Double.isNaN(glideQ);
-        double rate = sp != null ? foldRate(sp[0] * fromGrid.bpm / toGrid.bpm) : gliding ? 1 : ratio < 1 ? 1 : ratio;
-        double outRate = sp != null ? sp[0] : gliding ? 1 : ratio < 1 ? 1 / ratio : 1;
+        // Sync picked (an imported mix plays as Sync): Spotify's way (DJ club Mixes, editor.md §4, ruled
+        // 2026-12-08 [all]): A at its own tempo through the window, B at A's tempo, slowed or sped up, then
+        // B back to its own after the window at SYNC_BACK_PER_SEC. Auto keeps "only up".
+        boolean sync = bm.equals("sync") && sp == null;
+        double rate = sp != null ? foldRate(sp[0] * fromGrid.bpm / toGrid.bpm) : gliding ? 1 : sync || ratio >= 1 ? ratio : 1;
+        double outRate = sp != null ? sp[0] : gliding ? 1 : sync || ratio >= 1 ? 1 : 1 / ratio;
         int rampBeats = sp == null && outRate > 1.0001 ? (int) Math.ceil((outRate - 1) / TEMPO_STEP_PER_BEAT) : 0;
         double rampSongSec = rampBeats * fromGrid.beatSec;
         // AutoDJ's key-aware length (its own toggle); Automix v2: Orchard's key score, always on
@@ -701,10 +731,13 @@ public final class Planner {
         } else if (wOut != null) {
             // up to A's real end, not its music end: a saved or imported window may run through the
             // outro, as Spotify's do (editor.md §6, ruled 2026-11-26 on Lush Life → Lean On)
-            mixOut = clampWindow(wOut.sec, first, Math.max(first, cur.durationSec - 0.3 - outSpan), "the mix-out", warnings, fromGrid);
+            // (and past it, A playing out inside the mix as Spotify's do: A still plays a bar of the window,
+            // editor.md §6, ruled 2026-12-08 [all] on Sorry -> One Dance)
+            mixOut = clampWindow(wOut.sec, first, Math.max(first, cur.durationSec - 0.3 - lastBar(outSpan, fromGrid.barSec)), "the mix-out", warnings, fromGrid);
         }
         if (wOut != null && wOut.moved) warnings.add("the mix-out moved with a new beat grid");
-        if (mixOut + outSpan > cur.durationSec - 0.3) {
+        boolean placed = wOut != null && wOut.sec >= first - 0.01;
+        if (!placed && mixOut + outSpan > cur.durationSec - 0.3) {
             if (forced) {
                 warnings.add("too close to the end for the window asked for");
                 return overlap(cur, next, fromGrid, pick, earliest, "too close to the end for a blend", warnings);
@@ -868,6 +901,7 @@ public final class Planner {
         p.rampBeats = rampBeats;
         p.rampSongSec = rampSongSec;
         p.beatSec = fromGrid.beatSec;
+        if (sync && glide == null && Math.abs(p.rate - 1) >= 0.002) p.glideBackPerSec = SYNC_BACK_PER_SEC;
         p.bars = effBars;
         p.swapDb = effBars >= FULL_SWAP_MIN_BARS ? KILL_DB : SHORT_BLEND_KILL_DB;
         p.barSec = glide != null ? dur / effBars : fromGrid.barSec / outRate;
@@ -966,9 +1000,9 @@ public final class Planner {
     /**
      * The window's limits as the planner clamps them (editor.md §6, automix.js windowLimits), in song
      * seconds, {outLo, outHi, inLo, inHi}: A's mix-out from the earliest it can still start (with the
-     * tempo ramp before a blend) to where the window ends 0.3 s before A's real end (its length, even
-     * through a fading outro: a placed window may run there, as Spotify's do); B's mix-in from 0 to
-     * where the window ends 0.3 s before B's end.
+     * tempo ramp before a blend) to where A still plays a bar of the window (length − 0.3 − a bar: a
+     * placed window may run through a fading outro and past A's end, as Spotify's do, A playing out
+     * inside the mix); B's mix-in from 0 to where the window ends 0.3 s before B's end.
      */
     public static double[] windowLimits(Plan m, double outDur, double inDur, double earliest) {
         boolean blend = m != null && "blend".equals(m.style) && m.beatSec > 0 && m.bars > 0;
@@ -976,8 +1010,17 @@ public final class Planner {
         double inSpan = blend ? outSpan * (m.glide != null && m.glide.q > 0 ? 1 / m.glide.q : m.rate / m.outRate) : outSpan;
         double dur = outDur > 0 ? outDur : 0;
         double lo = Math.max(0, earliest > 0 ? earliest : 0) + (blend && m.rampSongSec > 0 ? m.rampSongSec : 0);
-        double hi = dur - 0.3 - outSpan;
+        double hi = dur - 0.3 - lastBar(outSpan, blend ? 4 * m.beatSec : m != null ? m.barSec : 0);
         return new double[]{lo, Math.max(lo, hi), 0, Math.max(0, (inDur > 0 ? inDur : 0) - 0.3 - inSpan)};
+    }
+
+    /**
+     * What of a placed window A must still play (editor.md §6, ruled 2026-12-08 [all]): a bar of it,
+     * the span itself when shorter, 2 s with no tempo. The rest may run past A's end (Spotify's Sorry
+     * -> One Dance, 6 s past Sorry's end on its DJ club Mixes): A plays out inside the mix.
+     */
+    static double lastBar(double span, double barSec) {
+        return Math.min(span, barSec > 0 ? barSec : 2);
     }
 
     static Analysis musicEnd(Analysis a) {
@@ -1141,7 +1184,9 @@ public final class Planner {
     static final double V2_MAX_STRETCH = 0.12, V2_LOOP_MAX_STRETCH = 0.08, V2_MAX_CONSTANT = 0.04;
     static final double V2_SUB_BASS_VETO = 0.9;
     public static final double V2_SWITCH_SEC = 1.5;
-    static final double SWAP_SINGING = 0.5, SWAP_CLEAR = 0.3;
+    static final double SWAP_SINGING = 0.5;
+    /** Not final only so analysis-cases' threshold test (AnalysisCases.layer2) can move it by 5%; nothing else writes it. */
+    static double SWAP_CLEAR = 0.3;
     static final double V2_CLASH_MAX = 0.3;
     /** The curator blend: 8 bars from the downbeat nearest 31 s before the music ends, songs of 2 min or more. */
     static final int CURATOR_BARS = 8;

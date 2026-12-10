@@ -450,6 +450,7 @@ public final class Haiagaru {
     public static void onApplicationPreCreate(Application application) {
         if (application == null) return;
         initializeApplicationContext(application);
+        NativeThemeSync.initialize(application);
         syncHissiMenuEntry(application);
         FoldLayout.install(application);
         SiteBoardGateway.initialize(application);
@@ -468,10 +469,11 @@ public final class Haiagaru {
             synchronized (Haiagaru.class) {
                 if (!activityTrackingInstalled) {
                     application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-                        @Override public void onActivityCreated(Activity activity, Bundle state) { NativeToolTabs.created(activity); }
+                        @Override public void onActivityCreated(Activity activity, Bundle state) { NativeThemeSync.created(activity); NativeToolTabs.created(activity); }
                         @Override public void onActivityStarted(Activity activity) { }
                         @Override public void onActivityResumed(Activity activity) {
                             resumedActivity = new WeakReference<>(activity);
+                            NativeThemeSync.resumed(activity);
                             scheduleStartupAfterDraw(activity, application);
                             if (startupJobsStarted.get()) AppTrafficUsage.sampleSoon(activity);
                             MediaUploadHosts.resumed(activity);
@@ -484,6 +486,7 @@ public final class Haiagaru {
                             StringReplacement.reload(activity, false, null);
                         }
                         @Override public void onActivityPaused(Activity activity) {
+                            NativeThemeSync.paused(activity);
                             BackgroundPostingUi.activityPaused(activity);
                         }
                         @Override public void onActivityStopped(Activity activity) { }
@@ -1029,6 +1032,11 @@ public final class Haiagaru {
         return ExternalEmojiPost.prepareBody(url, body);
     }
 
+    /** 191 passes the thread subject as the second constructor argument. */
+    public static String prepareLegacyKenmoSubject(String url, String subject) {
+        return ExternalEmojiPost.prepareSubject(url, subject);
+    }
+
     /** The legacy constructor passes nine adjacent strings; keep a range invoke valid. */
     public static String prepareExternalEmojiBodyFromPostFields(
             String url, String first, String second, String third, String body,
@@ -1129,6 +1137,7 @@ public final class Haiagaru {
                 }
             }
         });
+        AnrMainThreadSampler.start(crashContext);
         crashLoggerInstalled = true;
     }
 
@@ -3851,6 +3860,7 @@ public final class Haiagaru {
         importThemes.setText(text("自作テーマをファイル／フォルダから取り込み・削除", "Import / delete custom themes from files / folder"));
         importThemes.setOnClickListener(view -> activity.startActivity(new Intent(activity, ThemeImportActivity.class)));
         appearance.addView(importThemes);
+        if (NativeThemeSync.supported(activity)) NativeThemeSync.addControls(activity, appearance, live);
         Switch topAlignShortThreads = null;
         if (supportsModernThreadList(activity)) {
             topAlignShortThreads = addSwitch(
@@ -3861,6 +3871,16 @@ public final class Haiagaru {
         final Switch topAlignShortThreadsSwitch = topAlignShortThreads;
         EditText autoReloadIntervalField = null;
         if (LegacyAutoReload.supported(activity)) {
+            if (LegacyAutoReload.supportsToggle(activity)) {
+                live.toggle(addSwitch(behavior, activity,
+                        text("自動スクロールの長押しを191／226と同じ動作にする",
+                                "Use 191/226-style long-press auto-scroll"),
+                        legacyAutoReloadEnabled()), LegacyAutoReload.KEY);
+                TextView modeHelp = new TextView(activity);
+                modeHelp.setText(text("オンでは末尾までスクロールしてから間隔を空けて更新します。オフでは242標準の長押し動作に戻ります。",
+                        "When on, scrolls to the bottom and waits before refreshing. When off, uses 242's standard long-press behavior."));
+                behavior.addView(modeHelp);
+            }
             autoReloadIntervalField = addTextField(behavior, activity,
                     text("自動リロードの最小間隔（秒、10〜1800）", "Minimum auto-reload interval (seconds, 10–1800)"),
                     Integer.toString(autoReloadIntervalSeconds()));
@@ -5225,6 +5245,17 @@ public final class Haiagaru {
             layout.addView(description, rowParams(activity));
         }
         final EditText postedThreadDisplayCount = postedThreads;
+        if ("0.8.10.191 dev".equals(chMateVersion) || "0.8.10.226 dev".equals(chMateVersion)
+                || "0.8.10.242 dev".equals(chMateVersion)) {
+            live.toggle(addSwitch(layout, activity,
+                    text("書込履歴からスレを削除しても閲覧履歴に残す",
+                            "Keep browsing history when removing a posted thread"),
+                    preferences.getBoolean(PostedHistoryDeletion.KEY, false)), PostedHistoryDeletion.KEY);
+            TextView description = new TextView(activity);
+            description.setText(text("オンにすると、書込履歴の「書き込んだスレ」からだけ削除し、閲覧履歴と取得済みのスレ本文を残します。",
+                    "When on, removing a thread from Posted threads keeps its browsing history and downloaded posts."));
+            layout.addView(description, rowParams(activity));
+        }
         final HistoryLimits.Settings historyLimits = HistoryLimits.addSettings(layout, activity);
 
 
@@ -5259,7 +5290,7 @@ public final class Haiagaru {
                 () -> HaiagaruMegaSync.addSettingsButton(layout, activity)
         );
         addOptionalSettingsSection("package data migration",()->{
-            try{Class.forName("app.morphe.extension.chmate.PackageDataMigration")
+            try{Class.forName("app.morphe.extension.shizuku.migration.PackageDataMigration")
                     .getDeclaredMethod("addControl",Activity.class,LinearLayout.class).invoke(null,activity,layout);}
             catch(ClassNotFoundException ignored){}
             catch(ReflectiveOperationException error){Log.w(LOG_TAG,"Unable to add migration controls",error);}
@@ -5811,7 +5842,7 @@ public final class Haiagaru {
         }
     }
 
-    private static Switch addSwitch(
+    static Switch addSwitch(
             LinearLayout layout,
             Context context,
             String title,
@@ -6156,6 +6187,11 @@ public final class Haiagaru {
     public static int gifAutoFetchMode() {
         if (MobileMediaPolicy.manualMediaOnly()) return 3;
         return MobileMediaPolicy.gifMode(MobileMediaPolicy.gifConfigured(),MobileMediaPolicy.wifi(),mediaImageFetchEnabled());
+    }
+
+    static boolean legacyAutoReloadEnabled() {
+        SharedPreferences prefs = preferencesOrNull();
+        return prefs == null || prefs.getBoolean(LegacyAutoReload.KEY, true);
     }
 
     public static int autoReloadIntervalSeconds() {

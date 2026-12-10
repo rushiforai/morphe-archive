@@ -97,7 +97,7 @@ public final class GboardJapaneseQwertyGlideDecoder {
         return kind == 1 && locale instanceof Locale && "en".equals(((Locale) locale).getLanguage());
     }
 
-    /** Returns a yst diff without calling any stock global decoder or input-context proxy. */
+    /** Returns a zdz diff without calling any stock global decoder or input-context proxy. */
     public static Object decode(ClassLoader loader, Object snapshot, Object layout, Object touch, long requestId)
             throws Exception {
         if (!(snapshot instanceof Snapshot) || layout == null || touch == null) {
@@ -173,22 +173,22 @@ public final class GboardJapaneseQwertyGlideDecoder {
         Throwable failure = null;
         try {
             checkInterrupted();
-            Object parameters = wire.parse("yse", snapshot.parameters);
-            Object reset = wire.message("yui", 7, "c", parameters, "d", 1L, "e", requestId);
+            Object parameters = wire.parse("zdk", snapshot.parameters);
+            Object reset = wire.message("zfo", 7, "c", parameters, "d", 1L, "e", requestId);
             transport.invoke("createDecoderWithHandleNative", handle, wire.bytes(reset));
             if (snapshot.experiments != null) {
-                Object experiments = wire.message("yqc", 3, "c",
-                        wire.parse("yqb", snapshot.experiments), "d", 2L);
+                Object experiments = wire.message("zbh", 3, "c",
+                        wire.parse("zbg", snapshot.experiments), "d", 2L);
                 transport.invoke("setDecoderExperimentParamsWithHandleNative", handle, wire.bytes(experiments));
             }
             if (snapshot.runtime != null) {
-                Object runtime = wire.message("yxf", 3, "c", wire.parse("yxe", snapshot.runtime), "d", 3L);
+                Object runtime = wire.message("zij", 3, "c", wire.parse("zii", snapshot.runtime), "d", 3L);
                 transport.invoke("setRuntimeParamsWithHandleNative", handle, wire.bytes(runtime));
             }
             long metricId = 4;
             for (byte[] model : snapshot.models) {
                 checkInterrupted();
-                Object load = wire.message("yxk", 3, "c", wire.parse("yxj", model), "d", metricId++);
+                Object load = wire.message("zio", 3, "c", wire.parse("zin", model), "d", metricId++);
                 if (!Boolean.TRUE.equals(transport.invoke("loadLanguageModelWithHandleNative", handle,
                         wire.bytes(load)))) {
                     throw new ModelLoadFailure();
@@ -196,15 +196,15 @@ public final class GboardJapaneseQwertyGlideDecoder {
             }
             // Stock create/reset does not invoke beginSession; mirror that verified initialization path.
             Object alphabetLayout = wire.copy(layout, 4096, "q", 1);
-            Object geometry = wire.message("ysd", 3, "c", alphabetLayout, "d", metricId++);
+            Object geometry = wire.message("zdj", 3, "c", alphabetLayout, "d", metricId++);
             transport.invoke("setKeyboardLayoutWithHandleNative", handle, wire.bytes(geometry));
             checkInterrupted();
             Object initial = inputState(wire, -1, 0, requestId);
             // Stock input-context parsing uses reason 0, initial state -1 and empty cursor strings.
-            Object parseRequest = wire.message("yut", 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256 | 512,
+            Object parseRequest = wire.message("zga", 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256 | 512,
                     "c", "", "d", "", "e", "", "f", false, "g", false, "h", false,
                     "i", initial, "j", metricId++, "k", 0);
-            Object parsed = wire.parse("yuu", (byte[]) transport.invoke("parseInputContextWithHandleNative",
+            Object parsed = wire.parse("zgb", (byte[]) transport.invoke("parseInputContextWithHandleNative",
                     handle, wire.bytes(parseRequest)));
             int parsedPresence = ((Number) wire.field(parsed, "b")).intValue();
             int parseCode = ((Number) wire.field(parsed, "f")).intValue();
@@ -215,9 +215,9 @@ public final class GboardJapaneseQwertyGlideDecoder {
                     || mode < 0 || mode > 2) throw new IllegalStateException("Dedicated empty context rejected");
             checkInterrupted();
             Object input = inputState(wire, stateId, mode, requestId + 1);
-            Object decode = wire.message("yuj", 1 | 2 | 16 | 32,
+            Object decode = wire.message("zfp", 1 | 2 | 16 | 32,
                     "c", 10, "d", touch, "f", input, "g", metricId);
-            Object result = wire.parse("yuk", (byte[]) transport.invoke("decodeWithHandleNative", handle,
+            Object result = wire.parse("zfq", (byte[]) transport.invoke("decodeWithHandleNative", handle,
                     wire.bytes(decode)));
             if (((Number) wire.field(result, "e")).intValue() != 0
                     || (((Number) wire.field(result, "b")).intValue() & 2) == 0) {
@@ -242,7 +242,7 @@ public final class GboardJapaneseQwertyGlideDecoder {
     }
 
     private static Object inputState(Wire wire, int stateId, int mode, long requestId) throws Exception {
-        return wire.message("ytd", 1 | 2 | 4 | 256 | 512,
+        return wire.message("zej", 1 | 2 | 4 | 256 | 512,
                 "c", mode, "d", stateId, "e", requestId, "k", false, "l", 0L);
     }
 
@@ -295,34 +295,34 @@ public final class GboardJapaneseQwertyGlideDecoder {
 
         ReflectiveWire(ClassLoader loader) throws ReflectiveOperationException {
             this.loader = loader;
-            parser = Class.forName("aaln", false, loader).getMethod("H", Class.class);
-            Class<?> registryType = Class.forName("aalc", false, loader);
+            parser = Class.forName("aaxe", false, loader).getMethod("H", Class.class);
+            Class<?> registryType = Class.forName("aawt", false, loader);
             registry = registryType.getMethod("a").invoke(null);
-            fromBytes = Class.forName("aamx", false, loader).getMethod("j", byte[].class, registryType);
+            fromBytes = Class.forName("aayo", false, loader).getMethod("j", byte[].class, registryType);
         }
 
         @Override
         public Object message(String type, int presence, Object... fields)
                 throws ReflectiveOperationException {
             Object defaultInstance = readStatic(Class.forName(type, false, loader), "a");
-            return build(call(defaultInstance, "l", new Class<?>[0]), presence, fields);
+            return build(call(defaultInstance, "n", new Class<?>[0]), presence, fields);
         }
 
         @Override
         public Object copy(Object message, int addPresence, Object... fields)
                 throws ReflectiveOperationException {
-            return build(call(message, "G", new Class<?>[0]),
+            return build(call(message, "q", new Class<?>[0]),
                     ((Number) read(message, "b")).intValue() | addPresence, fields);
         }
 
         private Object build(Object builder, int presence, Object... fields) throws ReflectiveOperationException {
-            call(builder, "t", new Class<?>[0]);
+            call(builder, "O", new Class<?>[0]);
             Object mutable = read(builder, "b");
             findField(mutable.getClass(), "b").setInt(mutable, presence);
             for (int index = 0; index < fields.length; index += 2) {
                 findField(mutable.getClass(), (String) fields[index]).set(mutable, fields[index + 1]);
             }
-            return call(builder, "q", new Class<?>[0]);
+            return call(builder, "J", new Class<?>[0]);
         }
 
         @Override
@@ -330,7 +330,7 @@ public final class GboardJapaneseQwertyGlideDecoder {
             if (message == null) {
                 throw new IllegalStateException("Missing required proto");
             }
-            byte[] bytes = (byte[]) call(message, "g", new Class<?>[0]);
+            byte[] bytes = (byte[]) call(message, "j", new Class<?>[0]);
             if (bytes == null) {
                 throw new IllegalStateException("Proto serialization failed");
             }

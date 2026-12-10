@@ -13,6 +13,7 @@ import androidx.preference.Preference;
  */
 public class SyncPreference extends Preference {
     public SyncPreference(Context context, AttributeSet attributes) {
+        super(context, attributes);
         throw new UnsupportedOperationException("Stub");
     }
 

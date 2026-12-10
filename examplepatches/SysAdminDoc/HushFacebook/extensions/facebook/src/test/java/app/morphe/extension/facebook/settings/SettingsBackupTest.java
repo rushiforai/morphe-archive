@@ -305,10 +305,12 @@ public class SettingsBackupTest {
         Settings.POST_PICTURE_SIZE.resetToDefault();
         Settings.COMMENT_PICTURE_SIZE.resetToDefault();
         Settings.REEL_PICTURE_SIZE.resetToDefault();
+        Settings.AUDIO_DELAY_MS.resetToDefault();
         Settings.SEEN_MENU_TILES.resetToDefault();
         Settings.SEEN_SHARE_ITEMS.resetToDefault();
         Settings.HIDDEN_POST_MENU_ITEMS.resetToDefault();
         Settings.SEEN_POST_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
         Settings.RESET_UNDO.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
@@ -352,11 +354,11 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
-                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.QUIET_HOURS_FROM,
+                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
                 Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
@@ -1820,6 +1822,54 @@ public class SettingsBackupTest {
     }
 
     /**
+     * Sound delay (#696) is the one number row with a minus sign: a delay either way goes out and
+     * comes back as the row keeps it, and a sign or number the row wouldn't keep refuses the file.
+     */
+    @Test
+    public void theSoundDelayRoundTripsWithItsSign() throws Exception {
+        Settings.AUDIO_DELAY.save(true);
+        Settings.AUDIO_DELAY_MS.save("-250");
+        String file = SettingsBackup.create();
+        JSONObject carried = new JSONObject(file).getJSONObject("settings");
+        assertEquals("-250", carried.get(Settings.AUDIO_DELAY_MS.key));
+        assertTrue(carried.getBoolean(Settings.AUDIO_DELAY.key));
+        Settings.AUDIO_DELAY.resetToDefault();
+        Settings.AUDIO_DELAY_MS.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals("-250", snapshot.numberChanges().get(SettingsBackup.SOUND_DELAY));
+        SettingsBackup.apply(snapshot);
+        assertEquals("-250", Settings.AUDIO_DELAY_MS.savedValue());
+        assertTrue(Settings.AUDIO_DELAY.savedValue());
+        assertEquals("The Sound delay row will be set to -250.",
+                SettingsBackupPreference.numberSentence(SettingsBackup.SOUND_DELAY, "-250"));
+
+        // A delay saved some other way goes out as the row would keep it.
+        Settings.AUDIO_DELAY_MS.save(" -0080 ");
+        assertEquals("-80", new JSONObject(SettingsBackup.create()).getJSONObject("settings")
+                .get(Settings.AUDIO_DELAY_MS.key));
+        Settings.AUDIO_DELAY_MS.save("-250");
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"+250", "--5", "-", "-0", "-080", "250ms", "-10000", -250, JSONObject.NULL}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(Settings.AUDIO_DELAY_MS.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the Sound delay " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+        for (String kept : new String[]{"", "0", "1000", "-1000"}) {
+            JSONObject fine = new JSONObject(file);
+            fine.getJSONObject("settings").put(Settings.AUDIO_DELAY_MS.key, kept);
+            assertEquals(kept, SettingsBackup.parse(fine.toString()).numbers.get(SettingsBackup.SOUND_DELAY));
+        }
+    }
+
+    /**
      * The share sheet items to hide go out and come back as their row stores them, a type this
      * build doesn't name included, so a newer Facebook's survive the trip. A file can clear the
      * list, an older file leaves it alone, the types Facebook offered on this phone stay on it, and
@@ -1961,6 +2011,66 @@ public class SettingsBackupTest {
         assertEquals(picks, SettingsBackup.Snapshot.fromBundle(state).postMenuItems);
         state.putString("hidden_post_menu_items", "CAST,CAST");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).postMenuItems);
+    }
+
+    /**
+     * #705: the 3-dot menu order goes out and comes back as its rows store it, both menus' lists in
+     * one value. A file can clear it, an older file leaves it alone, and an order the rows would
+     * store differently refuses the whole file.
+     */
+    @Test
+    public void menuOrderRoundTripsBothMenusLists() throws Exception {
+        String order = "DOWNLOAD,ASK_META_AI;COPY_CAPTION,PLAYBACK_SPEED";
+        Settings.MENU_ORDER.save(order);
+        String file = SettingsBackup.create();
+        assertEquals(order, new JSONObject(file).getJSONObject("settings").get(SettingsBackup.MENU_ORDER.key));
+        Settings.MENU_ORDER.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(0, snapshot.unknown);
+        assertEquals(order, snapshot.menuOrderChange());
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals(order, Settings.MENU_ORDER.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals("the same order again changes nothing", 0, SettingsBackup.parse(file).changes().size());
+        assertEquals("Your 3-dot menus will put the rows you picked on top.",
+                SettingsBackupPreference.menuOrderSentence(snapshot.menuOrder));
+        assertEquals("Your 3-dot menus will keep Facebook's order.", SettingsBackupPreference.menuOrderSentence(""));
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"SAVE;", "SAVE,SAVE", "save", "SEE_MORE", " SAVE", "SAVE;CAST;REPORT", 5,
+                true, JSONObject.NULL, new JSONObject()}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.MENU_ORDER.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the order " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject emptied = new JSONObject(file);
+        emptied.getJSONObject("settings").put(SettingsBackup.MENU_ORDER.key, "");
+        SettingsBackup.Snapshot clearing = SettingsBackup.parse(emptied.toString());
+        assertEquals("", clearing.menuOrderChange());
+        assertEquals(1, SettingsBackup.apply(clearing));
+        assertEquals("", Settings.MENU_ORDER.savedValue());
+
+        Settings.MENU_ORDER.save(";SAVE");
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(SettingsBackup.MENU_ORDER.key);
+        SettingsBackup.Snapshot fromOlder = SettingsBackup.parse(older.toString());
+        assertNull(fromOlder.menuOrder);
+        assertNull(fromOlder.menuOrderChange());
+        SettingsBackup.apply(fromOlder);
+        assertEquals(";SAVE", Settings.MENU_ORDER.savedValue());
+
+        Bundle state = snapshot.toBundle();
+        assertEquals(order, SettingsBackup.Snapshot.fromBundle(state).menuOrder);
+        state.putString("menu_order", "SAVE,SAVE");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).menuOrder);
     }
 
     /** Clean share item types, commas between, one type past [length] chars. */

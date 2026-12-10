@@ -33,11 +33,14 @@ import app.morphed.extension.twitch.settings.PatchSettings;
  * Muted players (feed previews) are never listened to.
  */
 public final class SongRemoval {
-    static final long LATENCY_US = (Canceller.DELAY + Canceller.HOP) * 1_000_000L / Canceller.RATE;
+    /** The sound's delay: the filter's, then the Ear condom's look-ahead (always held back, on or off). */
+    static final int LATENCY_FRAMES = Canceller.DELAY + Canceller.HOP + new EarCondom(Canceller.RATE, 0).delay;
+    static final long LATENCY_US = LATENCY_FRAMES * 1_000_000L / Canceller.RATE;
     private static final int QUEUE = 16384;
     private static final long STALE_MS = 3_000;
     /** A session heard nothing for this long (the stream was left, or paused): ended, its song's copy let go. */
     private static final long IDLE_MS = 3 * 60_000;
+    static final int REMOVAL_LOG_S = 10; // seconds of removal gathered into a log line
     static final String WAITING = StatusWords.WAITING;
 
     /**
@@ -51,8 +54,15 @@ public final class SongRemoval {
         public final long stepEndsAt;
         public final String problem;
         public final long problemEndsAt;
+        /** The song being taken out ("Title by Artist"), or null: shown under the step in the Options. */
+        public final String song;
 
         Status(boolean filtering, String step, long stepEndsAt, String problem, long problemEndsAt) {
+            this(filtering, step, stepEndsAt, problem, problemEndsAt, null);
+        }
+
+        Status(boolean filtering, String step, long stepEndsAt, String problem, long problemEndsAt, String song) {
+            this.song = song;
             this.filtering = filtering;
             this.step = step;
             this.stepEndsAt = stepEndsAt;
@@ -170,8 +180,23 @@ public final class SongRemoval {
         ByteBuffer out; // writable: the decoder's own buffer is read-only
         Session feeding; // the session this one's sound goes to, or null
         boolean failed;
-        short[] delay; // after a failure: the plain sound, still LATENCY behind (stays in step with the picture)
+        short[] delay; // after a failure: the plain sound, still the filter's delay behind (in step with the picture)
         int delayAt;
+        final EarCondom condom = new EarCondom(Canceller.RATE, PatchSettings.EAR_CONDOM_DEFAULT_DB);
+        int condomDb = PatchSettings.EAR_CONDOM_DEFAULT_DB;
+
+        /** The Ear condom over a block of the sound going out (after the filter), in place. */
+        void limit(float[] left, float[] right, int frames, float volume, boolean heard) {
+            int db = PatchSettings.earCondomDb();
+            if (db != condomDb) {
+                condomDb = db;
+                condom.setLimit(db);
+            }
+            boolean on = PatchSettings.earCondom();
+            // (the graph's levels: only while it's on, the graph shows only then)
+            // (only the stream heard: a muted preview or the last stream's player playing out isn't in the graph)
+            condom.process(left, right, frames, volume, on, on && heard ? EarCondomLevels.REPORT : null);
+        }
 
         Renderer(int rate, int channels) {
             this.rate = rate;
@@ -180,7 +205,10 @@ public final class SongRemoval {
             filter = new Filter((mono, length) -> {
                 Session to = feeding;
                 if (to != null) to.heard.add(mono, length);
-            }, SongRemoval::filterBroke);
+            }, SongRemoval::filterBroke, removal -> {
+                Session to = feeding;
+                if (to != null) to.removal(removal);
+            });
             queueLength = Canceller.HOP; // a HOP of silence ahead: a whole buffer's worth is always ready
         }
 
@@ -215,9 +243,16 @@ public final class SongRemoval {
         Renderer state = null;
         try {
             state = state(renderer);
+            if (state != null) {
+                try {
+                    condomFormat(renderer, state);
+                } catch (RuntimeException e) { // (only a line in the Options: never the sound's failure)
+                    DebugLog.log("Ear condom: the sound's format couldn't be told (" + e + ")");
+                }
+            }
             if (state == null || !state.usable) return buffer;
             synchronized (state) {
-                if (state.failed) return delayed(state, buffer, size);
+                if (state.failed) return delayed(state, buffer, size, volume(renderer));
                 return process(renderer, state, buffer, size);
             }
         } catch (Throwable t) {
@@ -329,6 +364,11 @@ public final class SongRemoval {
 
     /** After a failure: the sound as it is, LATENCY behind like the filter's, so the picture stays in step. */
     static ByteBuffer delayed(Renderer state, ByteBuffer buffer, int size) {
+        return delayed(state, buffer, size, 1f);
+    }
+
+    /** volume: the player's, for the Ear condom (which still works after the filter broke). */
+    static ByteBuffer delayed(Renderer state, ByteBuffer buffer, int size, float volume) {
         int latency = (Canceller.DELAY + Canceller.HOP) * state.channels; // exactly the filter's delay
         if (state.delay == null) state.delay = new short[latency];
         ByteBuffer in = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
@@ -339,6 +379,27 @@ public final class SongRemoval {
             out.putShort(2 * i, state.delay[state.delayAt]);
             state.delay[state.delayAt] = sample;
             state.delayAt = (state.delayAt + 1) % latency;
+        }
+        int frames = size / (2 * state.channels);
+        if (state.left.length < frames) {
+            state.left = new float[frames];
+            state.right = new float[frames];
+        }
+        for (int f = 0; f < frames; f++) {
+            int at = f * 2 * state.channels;
+            float l = out.getShort(at) / 32768f;
+            state.left[f] = l;
+            state.right[f] = state.channels > 1 ? out.getShort(at + 2) / 32768f : l;
+        }
+        state.limit(state.left, state.right, frames, volume, volume > 0.001f);
+        for (int f = 0; f < frames; f++) {
+            int at = f * 2 * state.channels;
+            if (state.channels > 1) {
+                out.putShort(at, toShort(state.left[f]));
+                out.putShort(at + 2, toShort(state.right[f]));
+            } else {
+                out.putShort(at, toShort((state.left[f] + state.right[f]) / 2));
+            }
         }
         return out;
     }
@@ -410,6 +471,12 @@ public final class SongRemoval {
                 l = state.queue[0][slot];
                 r = state.queue[1][slot];
             }
+            state.left[f] = l;
+            state.right[f] = r;
+        }
+        state.limit(state.left, state.right, frames, volume(renderer), audible && thisStream); // (last: what's heard)
+        for (int f = 0; f < frames; f++) {
+            float l = state.left[f], r = state.right[f];
             int at = f * 2 * state.channels;
             if (state.channels > 1) {
                 out.putShort(at, toShort(l));
@@ -618,6 +685,40 @@ public final class SongRemoval {
             DebugLog.log("Song removal: following a new player for " + key);
         }
 
+        // this second's removal gathered toward a log line every REMOVAL_LOG_S (on the audio thread only)
+        private final StringBuilder removals = new StringBuilder(), leftEar = new StringBuilder(),
+                rightEar = new StringBuilder();
+        private int removalCount;
+
+        /**
+         * How far the filter turned the sound down the last second (from the audio thread): to the tracker (a copy
+         * that takes nothing out is changed), and to the log every REMOVAL_LOG_S.
+         */
+        void removal(Filter.Removal r) {
+            tracker.removal(r.removed, r.clear);
+            for (int ch : r.fresh) {
+                DebugLog.log(String.format(java.util.Locale.ROOT, "Song removal: the %s ear took nothing out while "
+                        + "the other did (its canceller heard the song at %.3f, the other's at %.3f): it starts "
+                        + "afresh", ch == 0 ? "left" : "right", r.volumes[ch], r.volumes[1 - ch]));
+            }
+            removals.append(removals.length() > 0 ? " " : "").append(Math.round(r.removed));
+            leftEar.append(leftEar.length() > 0 ? " " : "").append(db(r.ears[0]));
+            rightEar.append(rightEar.length() > 0 ? " " : "").append(db(r.ears[1]));
+            if (++removalCount < REMOVAL_LOG_S) return;
+            DebugLog.log(String.format(java.util.Locale.ROOT, "Song removal: removing: %s dB the last %d s (left %s, "
+                    + "right %s; song heard at %.3f/%.3f), the song %.0f ppm fast against its copy%s", removals,
+                    removalCount, leftEar, rightEar, r.volumes[0], r.volumes[1], r.rate * 1e6,
+                    Double.isNaN(r.gap) ? "" : String.format(java.util.Locale.ROOT, ", %+.2f samples off", r.gap)));
+            removals.setLength(0);
+            leftEar.setLength(0);
+            rightEar.setLength(0);
+            removalCount = 0;
+        }
+
+        private static String db(double value) {
+            return Double.isNaN(value) ? "?" : String.valueOf(Math.round(value));
+        }
+
         void stop() {
             running = false;
             tracker.stop();
@@ -629,7 +730,10 @@ public final class SongRemoval {
         private void update() {
             if (!running || session != this) return;
             String shown = shownProblem(problem, libraryProblem, soundProblem);
-            publish(new Status(filtering, step, stepEndsAt, shown, shown != null && shown.equals(problem) ? problemEndsAt : 0));
+            Playing playing = tracker.playing;
+            String song = filtering && playing != null ? playing.song.toString() : null;
+            publish(new Status(filtering, step, stepEndsAt, shown, shown != null && shown.equals(problem) ? problemEndsAt : 0,
+                    song));
         }
 
         @Override
@@ -684,6 +788,27 @@ public final class SongRemoval {
         public void timing(String text) {
             DebugLog.log("Song removal: " + text);
         }
+    }
+
+    private static volatile String condomProblem;
+
+    /** The Ear condom's line follows the player heard (not a muted preview's format). */
+    private static void condomFormat(Object renderer, Renderer state) {
+        if (volume(renderer) <= 0.001f) return;
+        String condom = condomProblemFor(state.rate, state.channels, state.usable);
+        if (java.util.Objects.equals(condom, condomProblem)) return;
+        condomProblem = condom;
+        publish(status); // (the Options' Ear condom line says it, or stops saying it)
+    }
+
+    /** Why the Ear condom can't work on the newest player's sound, or null. */
+    public static String earCondomProblem() {
+        return condomProblem;
+    }
+
+    static String condomProblemFor(int rate, int channels, boolean usable) {
+        return usable ? null : "Works on 48 kHz mono or stereo sound only, this stream's is " + rate + " Hz with "
+                + channels + (channels == 1 ? " channel" : " channels");
     }
 
     private static void publish(Status next) {

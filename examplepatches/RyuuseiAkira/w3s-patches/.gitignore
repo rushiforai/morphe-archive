@@ -117,8 +117,15 @@ gradle-app.setting
 # # Work around https://youtrack.jetbrains.com/issue/IDEA-116898
 # gradle/wrapper/gradle-wrapper.properties
 
-# Potentially copyrighted test APK
+# Potentially copyrighted test APK / split bundles
 *.apk
+*.apks
+*.apkm
+*.xapk
+
+# Python caches
+__pycache__/
+*.py[cod]
 
 # Ignore vscode config
 .vscode/

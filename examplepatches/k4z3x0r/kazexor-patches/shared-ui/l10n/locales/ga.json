@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mód slánaithe sábháilte",
   "support_safe_recovery_desc": "Cuir paistí roghnacha ar sos agus athchóirigh réamhshocruithe sábháilte ar an gcéad oscailt eile",
   "support_troubleshooting": "Treoir fhabhtcheartaithe",
-  "support_troubleshooting_desc": "Seicliosta le haghaidh tosaithe, suiteála clóin, téamaí agus seiceálacha gan root"
+  "support_troubleshooting_desc": "Seicliosta le haghaidh tosaithe, suiteála clóin, téamaí agus seiceálacha gan root",
+  "banner_style_title": "Cur i láthair Bratach Paiste",
+  "banner_style_glass": "Gloine Aurora",
+  "banner_style_compact": "Pill Dlúth",
+  "banner_style_minimal": "Líne Íosta",
+  "banner_glow_title": "Bratach Paiste Aurora Glow",
+  "banner_glow_desc": "Glow bog comhthimpeallach bog taobh thiar de bhratach laoch na Socruithe Patch",
+  "lang_quick_switch": "Príomhtheangacha (1-Tap)",
+  "lang_browse_all": "Brabhsáil Gach Teanga",
+  "lang_browse_all_desc": "Teangacha ar leith %1$d • Leaganacha réigiúnacha %2$d • 100% as líne",
+  "lang_collapse_all": "Folaigh Liosta Teanga Iomlán",
+  "lang_recommended": "Molta",
+  "lang_offline_badge": "100% As Líne"
 }

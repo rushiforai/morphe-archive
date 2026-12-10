@@ -1084,8 +1084,8 @@ public final class SBrowserXStrings {
         putOne("en", SP_WP_PICK_PHONE_SUM, "Open gallery / file manager to pick any image");
         putOne("en", SP_WP_DAILY_TITLE, "Auto-change wallpaper every day");
         putOne("en", SP_WP_DAILY_SUM, "Automatically refreshes online HD wallpaper once a day");
-        putOne("en", SP_WP_NEXT_ONLINE, "Next online wallpaper now");
-        putOne("en", SP_WP_NEXT_ONLINE_SUM, "Download a fresh HD wallpaper from the daily gallery");
+        putOne("en", SP_WP_NEXT_ONLINE, "Online wallpaper gallery");
+        putOne("en", SP_WP_NEXT_ONLINE_SUM, "Browse and pick Bing wallpapers");
         putOne("en", SP_WP_DIM, "Wallpaper dimming");
         putOne("en", SP_WP_LOADING, "Loading wallpaper...");
         putOne("en", SP_WP_UPDATED, "Wallpaper updated");
@@ -1201,8 +1201,8 @@ public final class SBrowserXStrings {
         putOne("ru", SP_WP_PICK_PHONE_SUM, "Открыть галерею или файловый менеджер");
         putOne("ru", SP_WP_DAILY_TITLE, "Автосмена обоев каждый день");
         putOne("ru", SP_WP_DAILY_SUM, "Ежедневно загружает новые HD-обои в онлайн-режиме");
-        putOne("ru", SP_WP_NEXT_ONLINE, "Сменить онлайн-обои сейчас");
-        putOne("ru", SP_WP_NEXT_ONLINE_SUM, "Загрузить следующую фотографию из свежей подборки");
+        putOne("ru", SP_WP_NEXT_ONLINE, "Галерея онлайн-обоев");
+        putOne("ru", SP_WP_NEXT_ONLINE_SUM, "Просмотр и выбор обоев Bing в карусели");
         putOne("ru", SP_WP_DIM, "Затемнение обоев");
         putOne("ru", SP_WP_LOADING, "Загрузка обоев...");
         putOne("ru", SP_WP_UPDATED, "Обои обновлены");

@@ -134,15 +134,43 @@ a fraction `x` of the window's length `D` (t = x·D).
 
 | Name | Value | Note |
 |---|---|---|
-| `CUT_DB` | −18 dB | the planner's `BASS_CUT_DB` |
+| `CUT_DB` | −18 dB | the highs' cut (the planner's `BASS_CUT_DB`) |
+| `KILL` | −54 dB | the bass band out (`BASS_KILL_DB`, below) |
 | shelves | low shelf 250 Hz, high shelf 4 kHz | slope 1, the Web Audio default; both apps already use these |
+| bass peaks | peaking 309 Hz, Q 0.585; peaking 1475 Hz, Q 0.85 | after the low shelf (`BASS_PEAK`, `BASS_DIP`, below) |
 | `LP_CLOSED` | 400 Hz | |
 | `HP_CLOSED` | 1000 Hz | |
 | open filters | LP 20 kHz, HP 20 Hz | |
 | `CUT_RAMP_SEC` | 0.008 s | the cut ramp, `e = 0.008 / D` as a fraction |
 
 `hb` is half a beat as a fraction of the window: `0.5 · beatSec / D`. With beat match Off it is
-`0.02`.
+`0.02`. `h2` is one beat, `min(0.5, 2 · hb)`.
+
+**The bass band** (measured 2026-12-08 on Spotify's own playback of DJ club Mixes,
+`research/spotify-mixes/club-recordings`, 88 pairs; the presets' EQ and every imported `eq.low`).
+Spotify's EQ low is an isolator: the band under 300 Hz, a 4th-order Linkwitz-Riley split, taken out
+entirely at y = 0 (measured −45 dB at 85 Hz, −33 at 120, −20 at 170, −10 at 240, −3.4 at 340, −1 at
+480). `bassDb` is that band's level:
+
+- `bassDbOfY(y)`: `KILL` at 0; `30·log10(y / 0.5)` below 0.5 (gain `(y / 0.5)^1.5`); 0 at 0.5;
+  `20·log10(y / 0.5)` above (gain `y / 0.5`, +6.02 dB at 1, `BASS_BOOST_DB`). `yOfBassDb` is its
+  inverse. Measured: flat steps 0.0 ± 0.3 dB, the cut side within 2 dB of the curve.
+- Played on three filters per deck: the 250 Hz low shelf, then peaking filters at 309 Hz (Q 0.585)
+  and 1475 Hz (Q 0.85). `bassStages(bassDb)` gives their gains, interpolated in this table (fitted
+  to the split over 30 Hz-16 kHz, 0.33 dB rms; the kill reads −50 at 50 Hz, −40.7 at 85, −32 at 120,
+  −22 at 170, −10.5 at 240, −2.4 at 340, within 0.6 dB of flat above 800 Hz; a shelf and one peak
+  alone left the mids +1.6 dB at 2 kHz):
+
+  | bassDb | −54 | −48 | −42 | −36 | −30 | −24 | −18 | −15 | −12 | −9 | −6 | −3 | −1.5 | 0 | 1.5 | 3 | 4.5 | 6.02 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | shelf | −56.06 | −49.87 | −43.56 | −37.2 | −30.85 | −24.53 | −18.28 | −15.17 | −12.09 | −9.03 | −5.99 | −2.98 | −1.49 | 0 | 1.48 | 2.96 | 4.43 | 5.91 |
+  | peak 309 | 20.94 | 16.77 | 12.79 | 9.13 | 5.92 | 3.26 | 1.26 | 0.54 | 0.01 | −0.31 | −0.42 | −0.31 | −0.18 | 0 | 0.24 | 0.52 | 0.86 | 1.25 |
+  | peak 1475 | −2.13 | −1.94 | −1.65 | −1.3 | −0.91 | −0.53 | −0.2 | −0.08 | 0.02 | 0.08 | 0.09 | 0.07 | 0.04 | 0 | −0.05 | −0.11 | −0.17 | −0.25 |
+
+  All are 0 at 0 dB, so at rest the samples pass unchanged. A ramp is cut at each depth of the
+  table it crosses, so the filters' straight ramps follow the fit.
+- Auto's own bass swap (the planner's `KILL_DB`, the loop mix's `BASS_CUT_DB`) stays on the low shelf
+  alone, as before.
 
 ### Volume (`gain` per deck)
 
@@ -165,14 +193,19 @@ a fraction `x` of the window's length `D` (t = x·D).
 
 | Shape | Outgoing | Incoming |
 |---|---|---|
-| centerBassSwap | bass [0.5−hb, 0] [0.5+hb, CUT] | bass [0, CUT] [0.5−hb, CUT] [0.5+hb, 0] |
-| endBassSwap | bass [0.875−hb, 0] [0.875+hb, CUT] | bass [0, CUT] [0.875−hb, CUT] [0.875+hb, 0] |
+| centerBassSwap | bass [0.5−hb, 0] [0.5+hb, KILL] | bass [0, KILL] [0.5−hb, KILL] [0.5+hb, 0] |
+| endBassSwap | bass [1−h2, 0] [1, KILL] | bass [0, KILL] [1−h2, KILL] [1, 0] |
 | threeBandFade | as centerBassSwap, plus high [0.5, 0] [1, CUT] | as centerBassSwap, plus high [0, CUT] [0.5, 0] |
-| quickBassCut | bass [0, 0] [2·hb, CUT] | none |
-| startBassSwap | bass [0.125−hb, 0] [0.125+hb, CUT] | bass [0, CUT] [0.125−hb, CUT] [0.125+hb, 0] |
-| longBassCut | bass [0, 0] [0.5, CUT] | none |
-| bassFadeOut | bass CUT · (1 − cos(t·π)) / 2 at x = t / 2, t = 0, 1/16 … 1 (17 points; an S-curve to CUT at 0.5) | none |
+| quickBassCut | bass [0, 0] [2·hb, KILL] | none |
+| startBassSwap | bass [0, 0] [h2, KILL] | bass [0, KILL] [h2, 0] |
+| longBassCut | bass [0, 0] [0.5, KILL] | none |
+| bassFadeOut | bass `bassDbOfY(0.25 · (1 + cos(t·π)))` at x = t / 2, t = 0, 1/16 … 1 (17 points; an S-curve on the knob, y 0.5 to 0 at 0.5) | none |
 | none | none | none |
+
+Swap timing as Spotify's (measured 2026-12-08): Center swaps at 0.49-0.51 (12 of 14 pairs); Start
+over the window's first beat (7 of 8 pairs at 0.00-0.05); End over its last beat, B's bass in at
+0.98-1.01 (3 of 3). Quick bass cut was heard on one pair only (A faded out from 0.65 to 0.9), so it
+stays this app's. The highs' cut stays at `CUT`: no recorded mix draws a mid or high curve below flat.
 
 **Question 3: the mid band.** "3-band fade" uses the two shelves plus the volume lane; no shape
 moves the mids. A drawing can (`mid`, plan `midDb`: §12), since Spotify's mixes draw it.
@@ -203,8 +236,9 @@ ending at bar 4).
 ### Rate (`rate`), from the beat-match mode (§4)
 
 - The planner's rate curves stay as they are for Auto.
-- Sync: the incoming deck at `r = A's BPM / B's BPM` for the whole window, then its glide back to
-  ×1.0, as the planner's blend does today: [0, r] [D, r] [D + glide, 1].
+- Sync: A at ×1.0 and the incoming deck at `r = A's BPM / B's BPM` for the whole window, slower or
+  faster, then its glide back to ×1.0 at 0.5% a second (`glideBackPerSec` 0.005; Auto's blend: 1%):
+  [0, r] [D, r] [D + |r − 1| / 0.005, 1].
 - Glide: the planner's glide (`glideSteps`), one tempo step per beat on both songs: A goes from ×1.0
   towards B's tempo and B from A's tempo to ×1.0, geometrically, so the two meet on every beat and B
   ends at ×1.0. Both engines play the plan's rate points; editor-cases.json checks that the plan
@@ -216,7 +250,7 @@ ending at bar 4).
 | Mode | What plays |
 |---|---|
 | Auto | the planner's choice, as today: a stretched blend when the tempos fit, else a hand-over |
-| Sync | one tempo over the whole window (key lock), then B glides back to its own. Tempo only ever moves up, as in Auto: B faster, A is brought up to it before the window; B slower, B is sped up to A |
+| Sync | A's tempo over the whole window (key lock): B slowed or sped up to A, then B glides back to its own after the window, 0.5% a second. As Spotify's mixes play (ruled 2026-12-08 [all], on its DJ club Mixes: A held through the mix and B's ramp after it, 7.5-16.5 s for 5-8%). Until then Sync moved tempo only up, as Auto still does: B faster, A was brought up to it before the window, the mix shorter than Spotify's (Sorry → One Dance 18.5 s, Spotify 19.2 s) and B ahead of Spotify's by up to 1.5 s |
 | Glide | B's tempo goes from A's to its own across the window |
 | Off | both at their own tempo; a plain overlap with no snapping to beats |
 
@@ -253,6 +287,13 @@ far apart"). Prism `MixMoves` `ECHO_OUT`.
 **What can move:** A's mix-out and B's mix-in, the window's start in each song. The length comes
 from `bars`.
 
+**[all] Where A ends:** A is heard up to the window's end and not after it, whatever its volume
+curve holds there: a fader still up at the end closes within 10 ms, as Spotify cuts it (its
+Love Me Like You Do -> Closer keeps A's volume full to the end). B can still glide back to its own
+speed after the window (§4 Sync); A is not heard meanwhile. Effect returns ring on (§12 rule 3).
+**[PC]** `closeOut` in `crossfade.js`. (Until 2026-12-09 A played on behind B until the player took
+over, about 5 s after an 8-bar Sync mix.)
+
 **Snapping:** each position snaps to its own song's grid.
 - A's mix-out snaps to A's end grid (`tailGrid`); B's mix-in snaps to B's opening grid.
 - Downbeats by default, beats on a long-press (phone) or with Shift (extension).
@@ -284,7 +325,9 @@ from `bars`.
   grid's nearest downbeat, and the result says `moved: true` so the editor can mark it.
 - **[all] Seconds only** (`{sec}` with no `bar`, as a mix file from another app gives it, mix-file.md
   rule 2): the position plays at that song's nearest beat to `sec − nudgeMs/1000`, plus the nudge,
-  never `moved`. With no grid it plays at `sec`. The readout leaves out the bar. A drag saves a
+  never `moved`. With no grid it plays at `sec`, and so does a `sec` of 0 or more whose nearest beat
+  is before the song's 0:00 (ruled 2026-12-08 [all]: Spotify's SexyBack → Gimme More starts B at
+  0.003 s; snapped and clamped it started at B's first downbeat, 2.0 s). The readout leaves out the bar. A drag saves a
   normal position (with its bar); a nudge keeps it seconds only.
 
 **Limits (a drag past one is held there, and the readout says why).** These are the planner's
@@ -308,7 +351,10 @@ from `bars`.
   - For anything else, both spans are the plan's `durationSec`.
 - **A's mix-out:**
   - from `earliest`, plus `rampSongSec` for a blend;
-  - up to length − 0.3 − A's span (never below the lower limit).
+  - up to length − 0.3 − a bar of A's span (the span itself when shorter; 2 s with no tempo), never
+    below the lower limit. The window may run past A's end: A plays out inside the mix and B goes on
+    (ruled 2026-12-08 [all], on Spotify's DJ club Mixes: Sorry → One Dance plays its saved mix-out
+    187.5 s, 6 s of its 19.2 s past Sorry's end; we moved it to 180.2 s).
 - **B's mix-in:** from 0 up to B's length − 0.3 − B's span (never below 0). (It was − 10 until
   2026-11-26; ruled [all]: a placed or imported window is played as placed, only the songs' ends
   bound it.)
@@ -321,14 +367,27 @@ from `bars`.
   inside.
 
 What the limits are, in words:
-- A's mix-out: no earlier than the planner's `earliest`, and early enough that the window ends 0.3 s
-  before A's end (its length, even past where its music fades).
+- A's mix-out: no earlier than the planner's `earliest`, and early enough that A still plays a bar of
+  the window (its length − 0.3, even past where its music fades). The window itself may end after A.
 - B's mix-in: 0 or later, the window ending 0.3 s before B's end.
 - A saved position past a limit moves to the nearest downbeat inside it (the clamped second itself
   when the song has no grid there), with the reason shown.
 - A saved mix-out the playhead has already passed isn't moved to "now": the planner's own mix-out
   plays instead, with "the mix-out at X s has already played" shown.
-- A length that doesn't fit before A's end plays as long as there is room, with the reason shown.
+- A length that doesn't fit before A's end: with a placed mix-out, the whole length plays, A ending
+  inside it; a length alone (no window) plays as long as there is room, with the reason shown.
+- **A saved mix played without beat match** (beat match Off, no grid on either song, a grid too weak,
+  a song not analysed yet): its length and its drawn beats count on the file's `gridBpm`, Spotify's
+  own seconds, whatever tempo this app reads for A (ruled 2026-12-08 [all]: Just Can't Get Enough →
+  One Kiss, 16 bars drawn at 128 BPM, read here at 90, played 42.5 s for Spotify's 30.0 s). With no
+  `gridBpm`, on A's grid as before.
+- **A song not analysed yet** (live 2026-12-03, The Hills → After Hours): a saved mix with a
+  window or a length still plays as saved, on its window in seconds, its length and drawn beats on
+  the file's `gridBpm` (else 0.5 s a beat), without beat match, with "a song not analysed in time:
+  the saved mix plays without beat match" shown. Once both songs are analysed, up to 10 s before its
+  mix-out, it is planned again with beat match. A saved preset with neither window nor length
+  plays the plain fade, with "a plain fade instead of the saved mix" shown. Before, either played
+  the plain fade and said nothing.
 - **No cap on a length picked** (ruled 2026-11-26 [all]: only Automix's own choices have rules): a
   length picked plays as picked, however long against either song. It was shortened to a third of
   either song before. Only the songs' ends bound it ("doesn't fit before the end", above).
@@ -343,11 +402,23 @@ What the limits are, in words:
   - **[PC]** The overview's ▶ Preview: it seeks to 10 s before the mix is heard (the mix-out, or
     the start of a blend's tempo ramp), the user's wish of 2026-12-02 (it was about 21 s). The PC
     plays A's last part from a decoded copy from the hand-over, 4 s before the blend, so Preview asks
-    for that copy first and seeks once it is in hand (from the downloaded song: milliseconds). If it
+    for that copy first and seeks once it is in hand. Its decode took 2-3 s on the user's Firefox
+    (2026-12-08), so the copy is asked for as soon as the overview shows an editable mix, once per
+    song and only from the downloaded song (`warmPreview`): the press then seeks at once. That early
+    ask is the tick's copy too; a failed one changes nothing (the tick asks in its own time). If it
     isn't in hand within 5 s, the old jump: the 4 s hand lead + the 14 s tail copy lead + 3 s + the
     ramp (8 s instead of the tail lead for a loop), which leaves time to ask for it. A loop mix's copy
     is cut from its loop deck, ready before its plan: it seeks at once. Greyed out while the plan
     isn't editable or under 25 s are left.
+  - **[phone]** The same seek point, 10 s before the mix is heard (2026-12-08; it was the old jump).
+    The phone plays the mix on its own decks, which must be built and armed before the takeover, 6 s
+    after that point; the tick builds them only 14 s before the takeover. The decoded copies they are
+    built from are kept by the analysis, so they are already there when the overview shows a mix.
+    The press asks the tick to build and arm the mix at once, and seeks once it is armed. It is not
+    built ahead of the press: an armed mix fixes the next song (Best Mix and Restore wait) and an
+    edit throws it away. Not armed within 5 s, or not built (decoded audio missing): the old jump.
+    The old jump at once for Morphe's crossfade (nothing of ours to build); while a loop mix is still
+    being looked for, the build waits for it, so that press ends in the old jump too.
 - The first window edit of one side (a drag or a nudge) saves the other side too, where the plan has
   it at that moment. With one side saved, the planner would still move the other (B's skip cap, the
   vocal re-route), and B's mix-in could jump bars under a 10 ms nudge of A.
@@ -431,8 +502,8 @@ the window.
    - It keeps the planner's tempo ramp before the mix and the rate curve for the beat-match mode.
 4. `family` (migrated picks only) forces the planner's own blend or filter mix, as today.
 
-Both engines play `plan.curves`. The extension's engine plays gain, the low and high shelves, HP, LP
-and rate on both decks. The phone's blend engine plays the same six.
+Both engines play `plan.curves`. The extension's engine plays gain, the low and high shelves (the
+bass on the shelf and its two peaks, §3 "The bass band"), HP, LP and rate on both decks. The phone's blend engine plays the same six.
 
 ## 10. Drawn curves
 
@@ -460,7 +531,8 @@ drawing:
   | Lane | Per deck | Plan curve | Range |
   |---|---|---|---|
   | volume | the list itself | `gain` | 0..1 |
-  | eq | `bass`, `mid`, `high` | `bassDb`, `midDb`, `highDb` | −18..0 dB |
+  | eq | `bass` | `bassDb` | −54..+6.02 dB (`KILL`..`BASS_BOOST_DB`, §3 "The bass band") |
+  | eq | `mid`, `high` | `midDb`, `highDb` | −18..0 dB |
   | effect | `lp`, `hp` | `lowpassHz`, `highpassHz` | 20..20000 Hz |
   | effect | `noise` | `noise` | 0..1 |
   | fx (§12) | `echo`, `reverb`, `delay` | `echoSend`, `reverbSend`, `delaySend` | 0..1 |
@@ -713,6 +785,10 @@ the overview reads from the planner.
    | Filter (`effect`: low-pass, high-pass, noise) | pink `#EF97FF`, its sweep a straight diagonal where the curve is one |
    | Effects (echo, reverb, delay sends) | grey-white `#DADADA` |
    | Looping | orange `#FFA500` |
+
+   The EQ's heights: mid and high 0 dB at the top, −18 dB at the bottom. The bass on Spotify's knob:
+   drawing it, `yOfBassDb` (the band out at the bottom, flat in the middle, +6 dB at the top, §3 "The
+   bass band"); the plan's curve in the overview, `2 · yOfBassDb` (flat at the top, a boost held there).
 
    Every lane is a solid line, as Spotify draws them (the filter's dashes go). A lane with more
    than one curve (EQ's bass, mid and high; the filter's low-pass and high-pass; the three sends)

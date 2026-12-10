@@ -54,6 +54,10 @@ private const val CHAT_OBJECT = "Lorg/telegram/messenger/ChatObject;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val CANVAS = "Landroid/graphics/Canvas;"
 private const val VIEW = "Landroid/view/View;"
+// Float constants as their bit patterns: nothing here converts a float while patching, since Morphe
+// Manager's 32-bit ARM JVM gets floating-point intrinsics wrong (PatchTimeFloatCallsTest).
+private const val PULL_DISTANCE_DP = 0x42dc0000 // 110f
+private const val ONE = 0x3f800000 // 1f
 
 @Suppress("unused")
 val disableChannelPullPatch = bytecodePatch(
@@ -250,10 +254,10 @@ internal fun BytecodePatchContext.resolveChannelPullSites(): ChannelPullSites {
     val progress = touchBody.indices.filter { touchBody[it].call()?.toString() == "Ljava/lang/Math;->min(FF)F" }.one("release progress", ::refuse)
     shape(progress >= 7 && progress + 12 < touchBody.size &&
         touchBody[progress - 7].opcode == Opcode.IGET && touchBody[progress - 7].field() == offset &&
-        touchBody[progress - 6].let { it is NarrowLiteralInstruction && it.narrowLiteral == 110f.toBits() } &&
+        touchBody[progress - 6].let { it is NarrowLiteralInstruction && it.narrowLiteral == PULL_DISTANCE_DP } &&
         touchBody[progress - 5].call()?.origString() == "Lorg/telegram/messenger/AndroidUtilities;->dp(F)I" &&
         touchBody[progress - 2].opcode == Opcode.DIV_FLOAT_2ADDR &&
-        touchBody[progress - 1].let { it is NarrowLiteralInstruction && it.narrowLiteral == 1f.toBits() } &&
+        touchBody[progress - 1].let { it is NarrowLiteralInstruction && it.narrowLiteral == ONE } &&
         touchBody[progress + 1].opcode == Opcode.MOVE_RESULT && touchBody[progress + 2].call()?.toString() == "$MOTION_EVENT->getAction()I" &&
         touchBody[progress + 3].opcode == Opcode.MOVE_RESULT && touchBody[progress + 5].opcode == Opcode.IF_NE,
         "release progress no longer checks ACTION_UP")

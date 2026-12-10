@@ -135,6 +135,10 @@ public final class CertificateDialog {
      *                   state of it. May be null.
      */
     public static void ask(Context context, Holder holder, @Nullable Runnable afterwards) {
+        // A field holding a secret is not put on a screen that is being recorded.
+        if (app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.refuseEditing(context)) {
+            return;
+        }
         try {
             int edge = Math.round(AN_EDGE * context.getResources().getDisplayMetrics().density);
 
@@ -198,7 +202,7 @@ public final class CertificateDialog {
                     }
                 });
             }
-            asking.show();
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(asking);
         } catch (Exception ex) {
             Logger.printInfo(() -> "certificate: could not ask for one: " + ex);
         }

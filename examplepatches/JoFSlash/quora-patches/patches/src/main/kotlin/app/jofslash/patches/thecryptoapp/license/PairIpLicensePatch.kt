@@ -1,8 +1,8 @@
 package app.jofslash.patches.thecryptoapp.license
 
 import app.jofslash.patches.thecryptoapp.shared.Constants.COMPATIBILITY_THECRYPTOAPP
-import app.jofslash.patches.thecryptoapp.shared.methodOf
-import app.jofslash.patches.thecryptoapp.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.patch.bytecodePatch
 
 // PairIP's Java-only license check. com.pairip.application.Application.attachBaseContext() calls

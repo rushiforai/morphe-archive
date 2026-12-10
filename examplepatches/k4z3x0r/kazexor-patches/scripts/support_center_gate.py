@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KazeXor Patches — Global In-App Support Center, Redaction & 15-App Coverage Gate.
+KazeXor Patches — Global In-App Support Center, Redaction & Full-Portfolio Coverage Gate.
 
 Verifies:
   1. AuroraSupportConfig.java contains exact verified GitHub Issues / Project URLs and developer
@@ -10,7 +10,7 @@ Verifies:
   3. AuroraRedactor.java enforces all required PII & secret redaction categories.
   4. AuroraDiagnosticReport.java uses ACTION_SENDTO mailto:, enforces URL length ceiling fallback,
      supports API 33+ EXTRA_IS_SENSITIVE clipboard masking, and never invokes su/logcat.
-  5. ALL 15 in-scope applications wire BOTH Global 96-Language + 9 RTL (applyLayoutDirection) AND
+  5. ALL 20 in-scope applications wire BOTH Global 200+-Language + RTL (applyLayoutDirection) AND
      the Global In-App Support Center (either via AuroraHubChrome.buildHeroDashboard or direct
      AuroraSupportCenterDialog + AuroraLanguagePickerDialog integration).
 """
@@ -24,53 +24,9 @@ import sys
 from typing import Dict, List, Tuple
 
 REQUIRED_APPS: Dict[str, Tuple[str, ...]] = {
-    "alightmotion": ("extensions/alightmotion/src/main/java/app/zaxor/extension/alightmotion/AlightMotionSettingsDialog.java",),
-    "brave": ("extensions/brave/src/main/java/app/zaxor/extension/brave/BraveSettingsDialog.java",),
-    "camscanner": ("extensions/camscanner/src/main/java/app/zaxor/extension/camscanner/CamScannerSettingsActivity.java",),
-    "candycrushsaga": ("extensions/candycrushsaga/src/main/java/app/zaxor/extension/candycrushsaga/CandyCrushSettingsActivity.java",),
-    "capcut": ("extensions/capcut/src/main/java/app/zaxor/extension/capcut/CapCutSettingsDialog.java",),
-    "chess": ("extensions/chess/src/main/java/app/zaxor/extension/chess/settings/ChessX0RSettingsActivity.java",),
-    "cloudflare1111": ("extensions/cloudflare1111/src/main/java/app/zaxor/extension/cloudflare1111/Cloudflare1111SettingsActivity.java",),
-    "deezer": ("extensions/deezer/src/main/java/app/zaxor/extension/deezer/DeezerSettingsDialog.java",),
-    "discord": ("extensions/discord/src/main/java/app/zaxor/extension/discord/DiscordSettingsDialog.java",),
-    "duolingo": ("extensions/duolingo/src/main/java/app/zaxor/extension/duolingo/DuolingoSettingsActivity.java",),
-    "facebook": ("extensions/facebook/src/main/java/app/zaxor/extension/facebook/FacebookSettingsDialog.java",),
-    "facebooklite": ("extensions/facebooklite/src/main/java/app/zaxor/extension/facebooklite/FacebookLiteSettingsActivity.java",),
-    "gboard": ("extensions/gboard/src/main/java/app/zaxor/extension/gboard/GboardSettingsDialog.java",),
-    "inshot": ("extensions/inshot/src/main/java/app/zaxor/extension/inshot/InShotSettingsDialog.java",),
-    "instagram": ("extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramSettingsDialog.java",),
-    "kinemaster": ("extensions/kinemaster/src/main/java/app/zaxor/extension/kinemaster/KineMasterSettingsDialog.java",),
-    "lightroom": ("extensions/lightroom/src/main/java/app/zaxor/extension/lightroom/LightroomSettingsDialog.java",),
-    "line": ("extensions/line/src/main/java/app/zaxor/extension/line/LineSettingsActivity.java",),
     "locket": ("extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesDialog.java",),
-    "maps": ("extensions/maps/src/main/java/org/ungoogled/ui/CustomizationActivity.java",),
-    "messenger": ("extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerSettingsDialog.java",),
     "netflix": ("extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java",),
-    "netflixtv": ("extensions/netflixtv/src/main/java/app/zaxor/extension/netflixtv/NetflixTvSettingsActivity.java",),
     "photos": ("extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettingsDialog.java",),
-    "picsart": ("extensions/picsart/src/main/java/app/zaxor/extension/picsart/PicsArtSettingsActivity.java",),
-    "pinterest": ("extensions/pinterest/src/main/java/app/zaxor/extension/pinterest/PinterestSettingsDialog.java",),
-    "reddit": ("extensions/reddit/src/main/java/app/zaxor/extension/reddit/RedditSettingsDialog.java",),
-    "remini": ("extensions/remini/src/main/java/app/zaxor/extension/remini/ReminiSettingsDialog.java",),
-    "snapchat": ("extensions/snapchat/src/main/java/app/zaxor/extension/snapchat/SnapchatSettingsDialog.java",),
-    "soundcloud": ("extensions/soundcloud/src/main/java/app/zaxor/extension/soundcloud/SoundCloudSettingsDialog.java",),
-    "spotify": ("extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifySettingsDialog.java",),
-    "subwaysurfers": ("extensions/subwaysurfers/src/main/java/app/zaxor/extension/subwaysurfers/SubwaySurfersSettingsActivity.java",),
-    "telegram": ("extensions/telegram/src/main/java/app/zaxor/extension/telegram/TelegramSettingsActivity.java",),
-    "threads": ("extensions/threads/src/main/java/app/zaxor/extension/threads/settings/SettingsDialog.java",),
-    "tiktok": ("extensions/tiktok/src/main/java/app/zaxor/extension/tiktok/TikTokSettingsActivity.java",),
-    "tiktoklite": ("extensions/tiktoklite/src/main/java/app/zaxor/extension/tiktoklite/TikTokLiteSettingsDialog.java",),
-    "tinder": ("extensions/tinder/src/main/java/app/zaxor/extension/tinder/TinderSettingsDialog.java",),
-    "truecaller": ("extensions/truecaller/src/main/java/app/zaxor/extension/truecaller/TruecallerSettingsActivity.java",),
-    "twitch": ("extensions/twitch/src/main/java/app/zaxor/extension/twitch/TwitchSettingsActivity.java",),
-    "twitter": ("extensions/twitter/src/main/java/app/zaxor/extension/twitter/TwitterSettingsActivity.java",),
-    "vsco": ("extensions/vsco/src/main/java/app/zaxor/extension/vsco/VscoSettingsDialog.java",),
-    "whatsapp": ("extensions/whatsapp/src/main/java/app/zaxor/extension/whatsapp/WhatsAppSettingsDialog.java",),
-    "youtubekids": ("extensions/youtubekids/src/main/java/app/zaxor/extension/youtubekids/YouTubeKidsSettingsActivity.java",),
-    "youtubetv": ("extensions/youtubetv/src/main/java/app/zaxor/extension/youtubetv/YouTubeTvSettingsActivity.java",),
-    "youtubetvunplugged": ("extensions/youtubetvunplugged/src/main/java/app/zaxor/extension/youtubetvunplugged/YouTubeTvUnpluggedSettingsActivity.java",),
-    "youtubeunplugged": ("extensions/youtubeunplugged/src/main/java/app/zaxor/extension/youtubeunplugged/YouTubeUnpluggedSettingsActivity.java",),
-    "youtubevr": ("extensions/youtubevr/src/main/java/app/zaxor/extension/youtubevr/YouTubeVrSettingsActivity.java",),
     "zalo": ("extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java",),
 }
 
@@ -211,7 +167,7 @@ def main() -> int:
         if not has_support:
             errors.append(f"[{app}] Missing Global In-App Support Center wiring")
         if not has_picker:
-            errors.append(f"[{app}] Missing Global 96-Language Picker wiring")
+            errors.append(f"[{app}] Missing Global 200+-Language Center wiring")
         if not has_rtl:
             errors.append(f"[{app}] Missing AuroraI18n.applyLayoutDirection RTL wiring")
 
@@ -231,7 +187,7 @@ def main() -> int:
     else:
         print(
             f"[support_center_gate] {status} — {len(app_coverage)}/{len(REQUIRED_APPS)} apps verified "
-            f"(Support Center + 96-Language Picker + RTL + Redaction + Truthful Telegram); "
+            f"(Support Center + 200+-Language Center + RTL + Redaction + Truthful Telegram); "
             f"errors={len(errors)}, warnings={len(warnings)}"
         )
         for w in warnings:

@@ -53,6 +53,12 @@
   🌐 <b>Live Interactive Showcase &amp; Neon Studio:</b> <a href="https://smartworldarafath.github.io/Gboard_Pro/">smartworldarafath.github.io/Gboard_Pro</a> &bull; <a href="https://smartworldarafath.github.io/Gboard_Pro/neon.html">Try Neon Medium Live Demo &rarr;</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/smartworldarafath/Gboard_Pro/releases"><img src="https://img.shields.io/github/downloads/smartworldarafath/Gboard_Pro/total?style=for-the-badge&logo=github&color=0ea5e9&label=Downloads" alt="Total Downloads" /></a>
+  <a href="https://github.com/smartworldarafath/Gboard_Pro/graphs/traffic"><img src="https://raw.githubusercontent.com/smartworldarafath/smartworldarafath/main/assets/visits/Gboard_Pro.svg" alt="Total Visits" /></a>
+  <a href="https://github.com/smartworldarafath/Gboard_Pro/watchers"><img src="https://img.shields.io/github/watchers/smartworldarafath/Gboard_Pro?style=for-the-badge&logo=github&color=10b981&label=Watching" alt="Watching" /></a>
+</p>
+
 </div>
 
 ---

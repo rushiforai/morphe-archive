@@ -5,9 +5,9 @@ import { expose } from "../env.js";
 import { esc, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
-import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chips7, tgt7, nav7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
-  hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
+import { pageRows, cmt7, toast7, sheet7, holdAt, midOf } from "../demos/more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7, fingerOn,
+  MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -542,14 +542,161 @@ const durSec = t => { const p = String(t).split(/[:.]/); return p.length < 2 || 
 const durOut = (sec, min, max) => sec > 0 && ((min > 0 && sec < min * 60) || (max > 0 && sec > max * 60)); // isOutsideRange
 const durRange = () => { const min = +V("morphe_hide_videos_by_duration_minimum") || 0, max = +V("morphe_hide_videos_by_duration_maximum") || 0; return min <= 0 && max <= 0 ? [5, 0] : [min, max]; };
 const durBadge = t => `<span style="position:absolute;right:1px;bottom:1px;padding:0 1.5px;border-radius:1.5px;background:${t === "LIVE" ? "#cc0000" : "rgba(0,0,0,.8)"};font-size:4.5px;line-height:1.3;font-weight:600">${t}</span>`;
-const durRows = (min, max) => DUR_VIDS.map(([i, t, d]) => { const r = row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : ""); return durOut(durSec(d), min, max) ? tgt7(r) : r; }).join("");
+// A live stream in these feeds follows Hide live streams, the related setting (New tab review: "livestreams here are to
+// be affected by the livestream hide in home setting"). Its filter (LayoutComponentsFilter liveStream: a feed or search
+// lockup with the LIVE badge icon) checks no page, so on it is gone from both phones in all three feeds
+const liveGone = place => !!place && !!V("morphe_hide_live_streams");
+const durRows = (min, max, place) => DUR_VIDS.filter(v => !(v[2] === "LIVE" && liveGone(place))).map(([i, t, d]) => { const r = row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : ""); return durOut(durSec(d), min, max) ? tgt7(r) : r; }).join("");
 for (const [k, page] of Object.entries({
   home: rows => feed7(rows),
   search: rows => search7("cabin", rows),
   subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
-})) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange())));
+})) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange(), k)));
 // Minimum and Maximum: plain rows with no animation (New tab review: "no animation needed for this, skip")
 def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_maximum");
+
+// View count filter (ViewCountFilter, Morphe 2.6; New tab batch 2f, from Morphe's code): the same three places as the
+// duration filter, read from the video's shortened view count ("4.7M", rounded: 1.2K is 1200). A video with fewer views
+// than Minimum or more than Maximum (0 = none) is removed where its switch is on; Shorts too; live streams show viewers,
+// so they stay. Minimum's default is 1,000; with both at 0 nothing goes, so the stories use that 1,000 then.
+const VIEW_VIDS = [[3, "Building a tiny cabin", 48000, "48K views"], [1, "First try at a knot", 312, "312 views"], [4, "Night train to Bodø", 4700000, "4.7M views"], [2, "Rain on a tin roof", 860, "860 views"], [6, "Fjord timelapse", 0, "1.2K watching"]];
+const viewRange = () => { const min = +V("morphe_hide_videos_by_views_minimum") || 0, max = +V("morphe_hide_videos_by_views_maximum") || 0; return min <= 0 && max <= 0 ? [1000, 0] : [min, max]; };
+const viewOut = (n, min, max) => n > 0 && ((min > 0 && n < min) || (max > 0 && n > max));
+const viewRows = (min, max, place) => VIEW_VIDS.filter(v => !(!v[2] && liveGone(place))).map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber · " + sub); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
+for (const [k, page] of Object.entries({
+  home: rows => feed7(rows),
+  search: rows => search7("cabin", rows),
+  subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
+})) hidePage("feed", "hide_videos_by_views_" + k, "", () => page(viewRows(...viewRange(), k)));
+// Minimum and Maximum: plain rows like the duration filter's
+def("feed", "list", "hide_videos_by_views_minimum hide_videos_by_views_maximum");
+
+// Return YouTube Username (ReturnYouTubeUsernamePatch, Morphe 2.6; New tab batch 2f, from Morphe's code): where YouTube
+// shows only a channel's handle (a comment's author, the line under a video's title, a Short's channel, a feed card's
+// first line), the handle is swapped for the channel's name, in the chosen format: the name, "name (@handle)" or
+// "@handle (name)". The handle shows until the name is fetched. Drawn on a video's page with its comments.
+const RYU = [["@fjordtimber", "Fjord & Timber"], ["@maya.builds", "Maya Builds"], ["@railnorth", "Rail North"]];
+const ryuName = (h, n, on, fmt) => !on ? h : fmt === "CHANNEL_NAME_AND_HANDLE" ? `${n} (${h})` : fmt === "HANDLE_AND_CHANNEL_NAME" ? `${h} (${n})` : n;
+function ryuPage7(box, on, fmt) {
+  const nm = i => `<span class="${on ? "new7" : ""}">${esc(ryuName(...RYU[i], on, fmt))}</span>`;
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">${nm(0)} · 48K views</div>`
+    + top7("Comments", ["sort", "close"]) + cmt7(2, `<span style="font-size:5.5px;color:#aaa">${nm(1)} · 2h</span><br>Lovely build!`) + cmt7(4, `<span style="font-size:5.5px;color:#aaa">${nm(2)} · 5h</span><br>That view at 3:12`)));
+  return "";
+}
+scen("comments", "return_youtube_username", (box, on) => ryuPage7(box, on, String(V("morphe_return_youtube_username_display_format") || "CHANNEL_NAME")));
+scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(box, true, String(v || "CHANNEL_NAME")));
+
+// Comments (CommentsFilter, VideoActionButtonsFilter; New tab batch 2g, from Morphe's code)
+// (the three chips a little smaller, so Topics fits the phone)
+// Hide 'Topics': the Topics option of the comments' filter bar (CommentsElements.removeTopicsFilter) and the Topic
+// comment previews in the carousel below the video (filterCarousel) go
+hidePage("comments", "hide_comments_topics", "", `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>` + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
+// Hide disabled Comments button: the action bar's Comments button when it is disabled (a video that cannot have
+// comments: BUTTON_STATE_DISABLED), drawn greyed; a working Comments button stays
+hidePage("watch", "hide_disabled_comments_button", "", player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="display:flex;gap:3px;overflow:hidden">${chip7(ico7("like", 6) + " 48K")}${tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)}${chip7(ico7("share", 6) + " Share")}${chip7(ico7("save", 6) + " Save")}</div>` + row7(2, "Roof day!") + row7(4, "Night train to Bodø"));
+// Disable collapsing of replies (CommentsElements.setRepliesCollapse / removeReplyShortening / removeRepliesPageCommands):
+// tapping a comment with its replies open folds them away (or opens them on their own page); On, the tap does nothing
+// and the replies stay below it, and a long reply is shown whole instead of cut to a few lines
+scen("comments", "disable_comment_replies_collapse", (box, on) => {
+  const reply = (i, t) => `<div style="margin-left:14px">${cmt7(i, t)}</div>`;
+  box.innerHTML = device("port", pageRows(top7("Comments", ["sort", "close"]) + `<div class="rc7">${cmt7(2, "Lovely build! What wood is the roof?")}</div><div class="rp7" style="display:grid;gap:2px;transition:opacity .25s">${reply(5, "Spruce, from the valley")}${reply(1, on ? "Same here! We used spruce for ours last summer and it held up through two storms and a lot of snow" : "Same here! We used spruce for ours last summer and it…")}</div>` + cmt7(3, "Subscribed for part 2")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(400, () => { const [x, y] = midOf(dev, dev.querySelector(".rc7")); fingerTo(f, x, y); });
+  at(750, () => tapF(f));
+  at(900, () => { f.classList.remove("show"); if (!on) { const r = dev.querySelector(".rp7"); r.style.opacity = "0"; later(() => { r.style.display = "none"; }, 260); } });
+  return "";
+});
+
+// ---------- New tab batch 2g (from Morphe's code)
+// Account switcher shortcut (NavigationBarPatch: YOU_BUTTON_ACCOUNT_SWITCHER sets a long press action on the You
+// button, openAccountSwitcher). Stock, holding the You button does nothing; On, the account switcher opens.
+scen("nav", "you_button_account_switcher", (box, on) => {
+  const you = `<span class="yb7" style="display:grid">${ico7("you", 8)}</span>`;
+  box.innerHTML = device("port", pageRows(feed7(`${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}`)) + nav7(["home", "shorts", "plus", "subs", you]));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(350, () => { const [x, y] = midOf(dev, dev.querySelector(".yb7")); holdAt(f, x, y); });
+  at(1250, () => { f.classList.remove("hold", "show"); if (on) sheet7(dev, `<b style="font-size:7px">Accounts</b>` + `<div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[1]};flex:none"></span><span style="flex:1">Kari N.</span>${ico7("check", 7)}</div><div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[4]};flex:none"></span><span style="flex:1">Fjord & Timber</span></div>` + item7("plus", "Add account")); });
+  return "";
+});
+// Show mark as watched in menus (MarkAsWatchedPatch.addFlyoutButton): a "Mark as watched" item in the menus of
+// videos in the feeds (added among Morphe's items at the top); it adds the video to the watch history as if watched
+// to the end, without playing it, and toasts "Marked as watched". Needs a signed-in account.
+scen("feed", "mark_as_watched_flyout_button", (box, on) => {
+  const prog = `<i class="wp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033;transition:width .5s var(--ease)"></i>`;
+  box.innerHTML = device("port", pageRows(feed7(`<div style="position:relative">${big7(3, "Tiny cabin build", prog)}<span class="mo7" style="position:absolute;right:0;bottom:1px;display:grid">${ico7("more", 8)}</span></div>${row7(4, "Night train to Bodø")}`)));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(300, () => fingerOn(dev, f, dev.querySelector(".mo7"))); at(650, () => tapF(f));
+  at(900, () => { f.classList.remove("show"); sheet7(dev, sheetRows([...(on ? [["check", "Mark as watched"]] : []), ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download"], ["share", "Share"], ["close", "Not interested"]])); if (on) dev.querySelector(".sh7 > div").classList.add("new7"); });
+  if (!on) return "";
+  at(1700, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .3)); at(2050, () => tapF(f));
+  at(2300, () => { f.classList.remove("show"); pageTurn7(dev, () => dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove()), "fade"); dev.querySelector(".wp7").style.width = "100%"; toast7(dev, "Marked as watched"); }); // (the menu goes away, not cut)
+  return "";
+});
+SCN_HOLD.morphe_mark_as_watched_flyout_button = 3000;
+// Open post images in fullscreen (OpenPostImagesFullscreenPatch.onElementLoaded): stock, tapping the image of a post
+// opens the posts feed, where the image must be tapped again to open it in fullscreen. On, the first tap opens it.
+const POSTIMG7 = `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div class="pi7" style="height:44px;border-radius:4px;background:${ART[0]}"></div>`;
+scen("feed", "open_post_images_fullscreen", (box, on) => {
+  box.innerHTML = device("port", pageRows(feed7(`${row7(4, "Night train to Bodø")}${POSTIMG7}`)));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  const full = () => dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:#000;display:grid;align-items:center;z-index:6;animation:ghostin .25s var(--ease)"><div style="height:64px;background:${ART[0]}"></div><span style="position:absolute;left:6px;top:6px;display:grid">${ico7("close", 8)}</span></div>`);
+  at(350, () => fingerOn(dev, f, dev.querySelector(".pi7"))); at(700, () => tapF(f));
+  if (on) { at(900, () => { f.classList.remove("show"); full(); }); return ""; }
+  at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="pp7" style="position:absolute;inset:0;z-index:5;animation:ghostin .25s var(--ease)">${pageRows(top7("Posts", ["search", "more"]) + POSTIMG7 + `<div style="font-size:6.5px;color:#aaa">View all posts</div>`)}</div>`); });
+  at(1700, () => fingerOn(dev, f, dev.querySelector(".pp7 .pi7"))); at(2050, () => tapF(f));
+  at(2250, () => { f.classList.remove("show"); full(); });
+  return "";
+});
+SCN_HOLD.morphe_open_post_images_fullscreen = 3000;
+// Show seek buttons in feeds (PlaybackInFeedsPatch.showSeekButtons: original || setting): a video playing in a feed
+// shows its seek back / forward buttons only when YouTube's server enables them for the video; On, always.
+// The video here is one YouTube sends without them.
+scen("feed", "playback_in_feeds_seek_buttons", (box, on) => {
+  const sk = (n, cls) => `<span class="${cls}" style="display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7(n, 8)}</span>`;
+  const over = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:22px">${on ? sk("seekb", "skb7") + sk("seekf", "skf7") : ""}</div><span class="tm7" style="position:absolute;right:3px;bottom:3px;padding:0 2px;border-radius:2px;background:rgba(0,0,0,.7);font-size:5.5px">0:12</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:6%;background:#ff0033" class="pb7"></i>`;
+  box.innerHTML = device("port", pageRows(feed7(`${big7(3, "Building a tiny cabin", over, "height:52px")}${row7(4, "Night train to Bodø")}`)));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  if (!on) return "";
+  at(500, () => fingerOn(dev, f, dev.querySelector(".skf7"))); at(850, () => tapF(f));
+  at(1000, () => { f.classList.remove("show"); dev.querySelector(".tm7").textContent = "0:22"; dev.querySelector(".pb7").style.width = "11%"; });
+  return "";
+});
+// Show full video title (RestoreOldVideoActionBarPatch.setVideoMetadata > showFullTitle): a long title below the
+// player takes two lines instead of being cut to one.
+scen("watch", "show_full_video_title", (box, on) => {
+  const t = "I built a tiny cabin in the woods with only hand tools, from the first tree to the wood stove";
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(2, "Roof day!") + row7(4, "Night train to Bodø")));
+  return "";
+});
+// Disable Home button feed refresh (DisableAutoFeedRefreshPatch.refreshFeedWithHomeButton): stock, the first tap of
+// the Home button scrolls the Home feed to the top and the second refreshes it with new videos. On, the Home button
+// only scrolls to the top.
+SCN_HOLD.morphe_disable_home_button_feed_refresh = 3600;
+scen("feed", "disable_home_button_feed_refresh", (box, on) => {
+  const home = `<span class="hb7" style="display:grid">${ico7("home", 8)}</span>`;
+  const vids = `${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}${row7(5, "Why ice is slippery")}${row7(2, "Lo-fi beats")}${row7(6, "Stove install, part 2")}${row7(7, "Top 10 axes")}`;
+  box.innerHTML = device("port", pageRows(`<div class="fs7" style="display:grid;gap:5px;transform:translateY(-62px);transition:transform .5s var(--ease)">${feed7(`<div class="fd7" style="display:grid;gap:5px;transition:opacity .25s">${vids}</div>`)}</div>`) + nav7([home, "shorts", "plus", "subs", "you"]));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(350, () => { const [x, y] = midOf(dev, dev.querySelector(".hb7")); fingerTo(f, x, y); });
+  at(650, () => tapF(f));
+  at(750, () => { dev.querySelector(".fs7").style.transform = "none"; });
+  at(1600, () => tapF(f));
+  if (on) { at(1800, () => f.classList.remove("show")); return ""; }
+  at(1750, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="spin7"><i></i></div>`); });
+  at(2400, () => { const fd = dev.querySelector(".fd7"); fd.style.opacity = 0; later(() => { fd.innerHTML = `${big7(6, "Stove install, part 2")}${row7(0, "Shorts you missed")}${row7(1, "Live: northern lights")}${row7(7, "Top 10 axes")}`; fd.style.opacity = 1; dev.querySelector(".spin7")?.remove(); }, 260); });
+  return "";
+});
+// Clean up titles (DeArrow TitleCleanup.cleanUpTitle, for videos without a DeArrow title): words in capitals go to
+// normal case, emojis, fancy text and repeated marks are removed. The cleaned titles are Morphe's own output for
+// these titles (TitleCleanup run on them).
+const DA_TITLES = [["I BUILT A TINY HOUSE IN 24 HOURS!!! 🔥🔥", "I built a tiny house in 24 hours"], ["𝗧𝗵𝗲 𝗕𝗘𝗦𝗧 Ramen in Tokyo 😱😱", "The Best Ramen in Tokyo"], ["We Tried The NEW iPhone 17 Pro... (SHOCKING)", "We Tried The New iPhone 17 Pro... (Shocking)"]];
+scen("dearrow", "dearrow_clean_up_titles", (box, on) => {
+  box.innerHTML = device("port", pageRows(feed7(DA_TITLES.map(([raw, clean], i) => `<div style="display:grid;gap:2px"><div style="height:22px;border-radius:2px;background:${ART[(i + 2) % ART.length]}"></div><div class="dt7" data-c="${esc(clean)}" style="font-size:6.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:opacity .25s">${esc(raw)}</div></div>`).join(""))));
+  const dev = box.querySelector(".dev");
+  if (on) at(900, () => dev.querySelectorAll(".dt7").forEach(t => { t.style.opacity = 0; later(() => { t.textContent = t.dataset.c; t.style.opacity = 1; }, 260); }));
+  return "";
+});
+SCN_HOLD.morphe_dearrow_clean_up_titles = 2400;
 
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
@@ -581,6 +728,9 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
   kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES,
   DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
-  durBadge: () => durBadge, durRows: () => durRows },
+  durBadge: () => durBadge, liveGone: () => liveGone, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS,
+  viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
+  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
-  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });
+  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
+  ryuPage7: v => (ryuPage7 = v) });

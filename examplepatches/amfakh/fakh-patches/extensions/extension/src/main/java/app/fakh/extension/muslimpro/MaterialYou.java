@@ -13,7 +13,7 @@ import java.util.Map;
 
 /** Wallpaper colors for Muslim Pro, which only has a dark theme. */
 public final class MaterialYou {
-    /** Brand color (0xRRGGBB) to the Material role that replaces it, as `android:color` names (Android 14+ role, then the Android 12 tone). */
+    /** Brand color (0xRRGGBB, including the tonal greens of the app's color scheme) to the Material role that replaces it, as `android:color` names (Android 14+ role, then the Android 12 tone). */
     private static final Map<Integer, String[]> ROLES = new HashMap<>();
 
     private static final Map<Integer, Integer> RESOLVED = new HashMap<>();
@@ -28,6 +28,14 @@ public final class MaterialYou {
         for (int rgb : new int[] {0x194746, 0x1A4747, 0x0D3C3C}) ROLES.put(rgb, card);
         String[] high = {"system_surface_container_high_dark", "system_neutral2_800"};
         for (int rgb : new int[] {0x315959, 0x335B5B, 0x254F4F}) ROLES.put(rgb, high);
+        int[] greens = {0x002415, 0x003D24, 0x005733, 0x007042, 0x008951, 0x33B580, 0x66C8A0, 0x99DBBF};
+        int[] tones = {900, 800, 700, 600, 500, 400, 300, 200};
+        for (int i = 0; i < greens.length; i++) {
+            String tone = "system_accent1_" + tones[i];
+            ROLES.put(greens[i], new String[] {tone, tone});
+        }
+        String[] variant = {"system_on_surface_variant_dark", "system_neutral2_400"};
+        ROLES.put(0x668484, variant);
         for (int rgb : new int[] {0x062424, 0x041E1E, 0x0F1613}) ROLES.put(rgb, lowest);
     }
 

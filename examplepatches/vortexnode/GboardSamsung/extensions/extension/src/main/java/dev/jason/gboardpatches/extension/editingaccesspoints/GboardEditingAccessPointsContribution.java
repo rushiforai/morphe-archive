@@ -23,7 +23,7 @@ public final class GboardEditingAccessPointsContribution {
             prepare(context.getClassLoader());
             List<String> result = extend(stock,
                     action -> GboardEditingAccessPointsRuntime.enabled(context, action));
-            Class<?> catalog = Class.forName("wpa", false, original.getClass().getClassLoader());
+            Class<?> catalog = Class.forName("xaf", false, original.getClass().getClassLoader());
             Method copy = catalog.getDeclaredMethod("n", Collection.class);
             copy.setAccessible(true);
             return copy.invoke(null, result);
@@ -67,10 +67,10 @@ public final class GboardEditingAccessPointsContribution {
 
     static int icon(EditorAction action) {
         return switch (action) {
-            case SELECT_ALL -> 0x7f0804c1;
-            case COPY -> 0x7f08042b;
-            case CUT -> 0x7f08042c;
-            case PASTE -> 0x7f08042e;
+            case SELECT_ALL -> 0x7f0804c6;
+            case COPY -> 0x7f080435;
+            case CUT -> 0x7f080436;
+            case PASTE -> 0x7f080438;
         };
     }
 
@@ -91,9 +91,9 @@ public final class GboardEditingAccessPointsContribution {
 
         Handles(ClassLoader loader) throws ReflectiveOperationException {
             this.loader = loader;
-            Class<?> descriptor = Class.forName("mtr", false, loader);
-            Class<?> builder = Class.forName("mtm", false, loader);
-            Class<?> controller = Class.forName("mwv", false, loader);
+            Class<?> descriptor = Class.forName("mvd", false, loader);
+            Class<?> builder = Class.forName("muy", false, loader);
+            Class<?> controller = Class.forName("myf", false, loader);
             factory = method(descriptor, "c", builder, true);
             token = method(builder, "l", void.class, false, String.class);
             icon = method(builder, "i", void.class, false, int.class);

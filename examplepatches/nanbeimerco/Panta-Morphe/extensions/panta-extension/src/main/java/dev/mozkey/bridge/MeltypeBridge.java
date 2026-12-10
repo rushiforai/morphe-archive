@@ -86,7 +86,7 @@ public final class MeltypeBridge {
 
     static void refreshSettings(Context ctx) {
         if (ctx == null) return;
-        autoDetect = Settings.bool(ctx, Settings.MELTYPE_AUTO_DETECT, true);
+        autoDetect = Settings.bool(ctx, Settings.MELTYPE_AUTO_DETECT, false);
         autoCanonical = Settings.bool(ctx, Settings.MELTYPE_AUTO_CANONICAL, true);
         useLearning = Settings.bool(ctx, Settings.MELTYPE_USE_LEARNING, true);
     }

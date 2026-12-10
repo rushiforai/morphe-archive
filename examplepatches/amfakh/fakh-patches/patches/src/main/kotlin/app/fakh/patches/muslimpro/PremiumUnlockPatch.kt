@@ -154,6 +154,16 @@ private object CarouselBuilderFingerprint : Fingerprint(
     },
 )
 
+/**
+ * `PrayerTimesFragment`'s handler of "View Monthly Timetable" (found by the paywall placement `MONTH_PT_PDF`). It asks the
+ * premium manager, by reflection, whether `MuslimPro` and then `MuslimProAndQalbox` are enabled, and shows the paywall
+ * when neither is.
+ */
+private object MonthlyTimetableFingerprint : Fingerprint(
+    definingClass = "Lcom/bitsmedia/android/prayer/prayers/PrayerTimesFragment;",
+    strings = listOf("MONTH_PT_PDF"),
+)
+
 private const val STRING_UPGRADE = 0x7f150e1b
 private const val STRING_GO_PREMIUM = 0x7f1504ca
 private const val STRING_MY_PREMIUM = 0x7f150782
@@ -245,9 +255,9 @@ val premiumUnlockPatch = patch(
         }
 
         // The profile list keeps a bottom padding for the hidden ad strip, which clips its last rows.
-        // The two window-insets handlers of the profile screen (R8 names) are the methods that read the strip padding.
+        // The two window-insets handlers of the profile screen (R8 names, one of them an Object[] dispatcher) are the methods that read the strip padding.
         val handlers = mutableClassDefBy("Lcom/bitsmedia/android/profile/ProfileActivity;").methods.filter { method ->
-            method.returnType == "Landroidx/core/view/WindowInsetsCompat;" &&
+            (method.returnType == "Landroidx/core/view/WindowInsetsCompat;" || method.returnType == "Ljava/lang/Object;") &&
                 method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == DIMEN_PROFILE_STRIP_PADDING } == true
         }
         if (handlers.size != 2) throw PatchException("Expected 2 profile insets handlers, found ${handlers.size}")
@@ -263,6 +273,20 @@ val premiumUnlockPatch = patch(
                 "invoke-static { v${args.registerC}, v${args.registerD}, v${args.registerE}, v${args.registerF}, v${args.registerG} }, " +
                     "Lapp/fakh/extension/muslimpro/Rows;->padRelative(Landroid/view/View;IIII)V",
             )
+        }
+
+        // The timetable is computed on the device, so both answers are forced to "enabled" and the screen opens.
+        val timetable = MonthlyTimetableFingerprint.method
+        val timetableCode = timetable.implementation!!.instructions.toList()
+        val paywall = timetableCode.indexOfFirst {
+            (it as? ReferenceInstruction)?.reference.toString() == "MONTH_PT_PDF"
+        }
+        val answers = (0 until paywall).filter {
+            ((timetableCode[it] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "booleanValue"
+        }.takeLast(2)
+        if (paywall < 0 || answers.size != 2) throw PatchException("Monthly timetable premium checks not found")
+        answers.reversed().forEach {
+            timetable.addInstructions(it + 2, "const/4 v${(timetableCode[it + 1] as OneRegisterInstruction).registerA}, 0x1")
         }
 
         AdStripSetupFingerprint.method.addInstructions(

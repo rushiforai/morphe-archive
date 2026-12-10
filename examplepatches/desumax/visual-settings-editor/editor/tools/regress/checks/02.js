@@ -535,7 +535,7 @@ module.exports = [
       });
       ok(r.afterBottom === "morphe_hide_player_control_buttons_background", `after the Bottom area box comes ${r.afterBottom}`);
       ok(r.flyBox.length >= 8 && r.flyBox.includes("morphe_hide_player_flyout_speed"), `Player menu hide switches aren't boxed: ${r.flyBox.join(", ")}`);
-      ok(JSON.stringify(r.shortsMenu) === JSON.stringify(["shorts_playback_speed_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]), `Shorts menu order: ${r.shortsMenu.join(", ")}`);
+      ok(JSON.stringify(r.shortsMenu) === JSON.stringify(["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]), `Shorts menu order: ${r.shortsMenu.join(", ")}`);
       await ctx.close();
     },
   },
@@ -547,7 +547,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_native_snackbar";
         setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 600)); select(k, "list");
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const seen = [0, 0], was = [false, false], bad = [];
         for (let t = 0; t < 9200; t += 100) {
           await new Promise(r => setTimeout(r, 100));
@@ -579,7 +579,7 @@ module.exports = [
       const r = await p.evaluate(() => {
         let cur = null; const real = window.startCollected, bad = [];
         window.startCollected = list => { cur = list; };
-        const texts = () => [...document.querySelectorAll("#canvas .dev")].slice(0, 2).map(d => [...d.querySelectorAll(".toastin")].filter(e => e.style.opacity !== "0").map(e => e.textContent.trim()).join("|"));
+        const texts = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2).map(d => [...d.querySelectorAll(".toastin")].filter(e => e.style.opacity !== "0").map(e => e.textContent.trim()).join("|"));
         let n = 0;
         try {
           for (const k of Object.keys(SCN)) {
@@ -673,7 +673,7 @@ module.exports = [
           const seen = new Set();
           for (let t = 0; t < 2600; t += 130) {
             await wait(130); words().forEach(w => seen.add(w));
-            const devs = [...document.querySelectorAll("#canvas .dev")];
+            const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
             if (k === "morphe_channel_search") { if (devs.some(d => d.innerHTML.includes("M3,11a8,8"))) out.icon = true; if (devs.length && devs.every(d => d.classList.contains("crop7"))) out.crop = true; }
             if (k === "morphe_enhanced_ambient_mode_dim_while_scrolling") devs.forEach((d, i) => {
               const c = d.querySelector(".acn7"), l = d.querySelector(".aml7"); if (!c || !l) return;
@@ -770,15 +770,10 @@ module.exports = [
     name: "entering-is-leaving-reversed",
     report: "Nov 26: leaving the redesign is smooth; entering was clunky with a hitch: make it the same animation in reverse, equally smooth. Dec 5 (Max): the animation in and out matches the timing of the official YouTube app navigation (Android's screen motion: 450 ms fast_out_extra_slow_in, fade 83 ms from 50 ms in, out from 35 ms in)",
     async run() {
-      const ctx = await h.browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
-      const p = await ctx.newPage();
-      await routeFonts(p);
-      await p.addInitScript(() => {
-        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+      const { ctx, p } = await open("app/index.html", { touch: true, init: () => {
         window.__anims = []; const real = Element.prototype.animate;
         Element.prototype.animate = function (kf, o) { if (this.id === "app") window.__anims.push({ kf: JSON.parse(JSON.stringify(kf)), d: typeof o === "number" ? o : o && o.duration, delay: (o && o.delay) || 0, e: o && o.easing }); return real.call(this, kf, o); };
-      });
-      await p.goto(h.BASE + "app/index.html"); await sleep(1500);
+      } });
       const r = await p.evaluate(async () => {
         const enter = window.__anims.slice();
         window.MorpheApp = Object.assign(window.MorpheApp || {}, { close() {} });

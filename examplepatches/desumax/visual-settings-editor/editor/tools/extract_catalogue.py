@@ -27,6 +27,14 @@ OUT = Path(sys.argv[2])
 SINCE = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 
 # --------------------------------------------------------------- strings
+# Android string resources escape @ ? ' " with a backslash, and write \n \t \uXXXX: the escapes are not part of the text
+# (Max, Dec 8: Channel name format showed "\@handle (Channel name)"). Array items too, which kept every escape.
+def android_unescape(v):
+    v = v.strip()
+    if len(v) > 1 and v[0] == '"' and v[-1] == '"': v = v[1:-1]
+    return re.sub(r'\\(u[0-9a-fA-F]{4}|.)', lambda m: chr(int(m.group(1)[1:], 16)) if m.group(1)[0] == "u" and len(m.group(1)) == 5
+                  else {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), v)
+
 def load_strings():
     strings, arrays = {}, {}
     base = ROOT / "patches/src/main/resources/addresources/values"
@@ -43,9 +51,9 @@ def load_strings():
                 if el.tag == "string":
                     v = "".join(el.itertext()).strip()
                     if len(v) > 1 and v[0] == '"' and v[-1] == '"': v = v[1:-1]
-                    strings[name] = v.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
+                    strings[name] = android_unescape(v)
                 elif el.tag == "string-array":
-                    arrays[name] = [ "".join(i.itertext()).strip() for i in el.findall("item") ]
+                    arrays[name] = [android_unescape("".join(i.itertext()).strip()) for i in el.findall("item")]
     return strings, arrays
 
 STRINGS, ARRAYS = load_strings()
@@ -154,9 +162,6 @@ def load_settings():
         text = (ROOT / f).read_text()
         texts.append(text)
         # remember the "// Section" comment that precedes each declaration
-        section = None
-        for line_no, line in enumerate(text.splitlines()):
-            pass
         sections = [(m.start(), m.group(1).strip()) for m in re.finditer(r'^\s*//\s*([A-Z][^\n]{0,40})$', text, re.M)]
         for m in SETTING_RE.finditer(text):
             decl_t, field, cls, key, rest = m.groups()
@@ -408,6 +413,17 @@ def guard_at(text, pos, close_of):
     conds = []
     for o, cl in close_of.items():
         if o < pos < cl: conds += _header_conds(text, o, close_of)
+    # an earlier `if (cond) { ... return@execute }` in the same block: what comes after it runs only when cond does not
+    # hold (Wide search bar: legacy targets register their own list and return, 20.31+ the full one after it; the full
+    # list was read as the legacy one's, so Wide was missing on Max's phone, Dec 9)
+    inner = min((o for o, cl in close_of.items() if o < pos < cl), key=lambda o: close_of[o] - o, default=None)
+    for o, cl in close_of.items():
+        if not (cl < pos and (inner is None or inner < o)): continue
+        if any(o2 < o < cl2 and cl2 < pos for o2, cl2 in close_of.items() if o2 != o and (inner is None or inner < o2)): continue # (only blocks directly in the same block)
+        body = text[o + 1:cl].rstrip()
+        if not re.search(r'\breturn(?:@\w+)?\s*$', body): continue
+        hc = _header_conds(text, o, close_of)
+        if hc and not re.search(r'\belse\s+if\s*\((?:[^()]|\([^()]*\))*\)$', text[max(0, o - 300):o].rstrip()): conds.append("!" + hc[0])
     line = text[text.rfind("\n", 0, pos) + 1:pos]
     m = re.search(r'if\s*\(((?:[^()]|\([^()]*\))*)\)\s*(?:preferences|\w+)?\s*(?:\+=|\.add)?', line)
     if m and _cond_js(m.group(1)): conds.append("(" + _cond_js(m.group(1)) + ")")
@@ -460,7 +476,12 @@ def named_arg(body, name):
     m = re.search(r'\b%s\s*=\s*"([^"]+)"' % name, body)
     return m.group(1) if m else None
 
-PATCH_NAME_RE = re.compile(r'(?:val\s+(\w+)\s*=\s*)?(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"(?:\s*,\s*description\s*=\s*((?:"[^"]*"\s*\+?\s*)+))?', re.S)
+# a Kotlin description written as "..." + "..." literals, with their escapes (\" inside cut the description short)
+def kotlin_text(src):
+    if not src: return ""
+    lits = re.findall(r'"((?:[^"\\]|\\.)*)"', src)
+    return re.sub(r'\\(.)', lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), "".join(lits)).strip()
+PATCH_NAME_RE = re.compile(r'(?:val\s+(\w+)\s*=\s*)?(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"(?:\s*,\s*description\s*=\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+))?', re.S)
 
 SCREEN_REF = re.compile(r'\bPreferenceScreen\.([A-Z][A-Z_]+)\b')
 
@@ -513,11 +534,30 @@ def resolve_var(var, f, texts, calls_cache, groups):
         if len(m) == 1: return m.pop(), None
     return None
 
+def expand_ranges(text):
+    """Kotlin builds a few preferences in a loop, `*(1..5).map { slot -> ListPreference(key = "x_$slot", ...) }`
+    (Hold gesture's launcher actions): written out once per number, as if listed by hand, so each one is a setting of
+    its own with its own title (the loop left one setting keyed "..._$slot" with no title, Dec 9)."""
+    out, pos = [], 0
+    for m in re.finditer(r'\*\((\d+)\.\.(\d+)\)\.map\s*\{\s*(\w+)\s*->', text):
+        if m.start() < pos: continue
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0); i += 1
+        body, end = text[m.end():i - 1].strip(), i
+        tail = re.match(r'\s*\.toTypedArray\(\)', text[end:])
+        if tail: end += tail.end()
+        v = m.group(3)
+        copies = [re.sub(r'\$\{' + v + r'\}|\$' + v + r'\b', str(n), body) for n in range(int(m.group(1)), int(m.group(2)) + 1)]
+        out.append(text[pos:m.start()]); out.append(",\n".join(copies)); pos = end
+    out.append(text[pos:])
+    return "".join(out)
+
 def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
     files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
-    texts = {f: f.read_text() for f in files}
+    texts = {f: expand_ranges(f.read_text()) for f in files}
     GROUPS, FACTORY_SCREEN = build_indirections(files, texts)
     calls_cache = {}
     for f in files:
@@ -525,7 +565,7 @@ def load_prefs():
         rel = str(f.relative_to(ROOT))
         calls = calls_cache.setdefault(f, scan_calls(text))
         close_of = brace_map(text)
-        patch_names = [(m.start(), m.group(2), re.sub(r'"\s*\+\s*"', "", (m.group(3) or "")).strip().strip('"')) for m in PATCH_NAME_RE.finditer(text)]
+        patch_names = [(m.start(), m.group(2), kotlin_text(m.group(3))) for m in PATCH_NAME_RE.finditer(text)]
         file_screens = sorted(set(SCREEN_REF.findall(text)) - {"SHORTS_PLAYER"})
         file_helpers = [h for h in SCREEN_HELPERS if re.search(r'\b%s\(' % h, text)]
         for callee, o, c in calls:
@@ -618,7 +658,7 @@ def load_also_in():
     depends on is left out. The result per key is a list of groups: any one patch of a group is enough.
     """
     kts = sorted((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
-    ktxt = {f: f.read_text(errors="ignore") for f in kts}
+    ktxt = {f: expand_ranges(f.read_text(errors="ignore")) for f in kts}
     pv = {}  # patch val -> (file, name or None, deps)
     for f, t in ktxt.items():
         for m in re.finditer(r'\bval\s+(\w+)\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(', t):
@@ -773,9 +813,12 @@ def suffix_variants(ek, evk, rel):
     src = (ROOT / rel).read_text(errors="ignore") if (ROOT / rel).exists() else ""
     fn = re.search(r'val\s+%s\s*=\s*(\w+)\(\)' % var, src)
     lam = fn.group(1) if fn else var
-    for f in YT_KT:
-        t = f.read_text(errors="ignore")
-        b = re.search(r'\b%s\s*=\s*\{\s*when\s*\{(.*?)\}\s*\}' % lam, t, re.S)
+    # (or the suffix picked right there: `val arrayKeySuffix = when { is_21_39_or_greater -> "_21_39" ... }`, Startup
+    # animation, whose 21.30+ and 21.39+ styles were missing, Dec 9)
+    inline = re.search(r'val\s+%s\s*=\s*when\s*\{(.*?)\}' % var, src, re.S)
+    for f in ([None] if inline else []) + YT_KT:
+        t = src if f is None else f.read_text(errors="ignore")
+        b = inline if f is None else re.search(r'\b%s\s*=\s*\{\s*when\s*\{(.*?)\}\s*\}' % lam, t, re.S)
         if not b: continue
         arms = re.findall(r'is_(\d+)_(\d+)_or_greater\s*->\s*"([^"]*)"', b.group(1))
         other = re.search(r'else\s*->\s*"([^"]*)"', b.group(1))
@@ -861,7 +904,8 @@ for key, p in PREFS.items():
         rules.append((None, {"js": " || ".join('S("%s") === "%s"' % (vr["key"], v) for v in vr["values"]), "parents": [vr["key"]], "unknown": [], "param": None}))
     def bind(a, r):
         js, arg = r["js"], s.get("availabilityArgs", {}).get(a)
-        if r.get("param") and arg: js = re.sub(r'\b%s\b' % r["param"], '"%s"' % arg, js)
+        # (a number handed over stays a number: LauncherSlotAvailability(3) compares the action count with 3)
+        if r.get("param") and arg: js = re.sub(r'\b%s\b' % r["param"], arg if re.fullmatch(r'-?\d+', arg) else '"%s"' % arg, js)
         if "@param@" in js: js = js.replace("@param@", FIELD_TO_KEY.get(arg, "")) if arg in FIELD_TO_KEY else "true"
         return js
     if rules:
@@ -971,7 +1015,9 @@ if SINCE:
         before = was.get(p["key"]) or was.get(renamed_from.get(p["key"], ""))
         if not before: new_keys.append(p["key"]); continue
         if vals(before):
-            added = [str(e["value"]) for e in p.get("entries") or [] if str(e["value"]) not in vals(before)]
+            # (every version's list counts: Wide search bar and the 21.30+ startup animations were only in a version's
+            # list, so they were never tagged New, Dec 9)
+            added = list(dict.fromkeys(v for v in sorted(vals(p), key=lambda v: [str(e["value"]) for e in (p.get("entries") or []) + [e for x in (p.get("entryVariants") or []) for e in x["entries"]]].index(v)) if v not in vals(before)))
             if added: new_vals[p["key"]] = added
     # what the catalogue being replaced still had waiting for review stays New, whatever baseline was found
     # (the watcher's baseline search can miss the reviewed version: the New list must never shrink by itself)

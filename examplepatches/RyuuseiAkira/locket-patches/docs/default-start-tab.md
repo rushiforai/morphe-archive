@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`MainActivity.onCreate` plain-launcher classifier) + `LocketPatchesRuntime` + Hermes HBC v96 (`HomeTabs` `Navigator` props, `Home` mount `useEffect`)
 
 ## Mechanism
@@ -23,4 +23,4 @@
 
 ## Notes
 
-- Enabled by default (`default: true`) with `camera` as the stock-matching initial value; switch to **History feed** or **Chat** anytime in **Locket Patches → APPEARANCE**.
+- Enabled by default (`default: true`) with `camera` as the stock-matching initial value; switch to **History feed** or **Chat** anytime in **Akira Patches → APPEARANCE**.

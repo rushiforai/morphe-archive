@@ -4,7 +4,7 @@ import "./list-words.js"; // runs first: the files keep their old order (tools/e
 import { expose } from "./env.js";
 import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, V, parentsOk, design, shownTitle,
   NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
-import { ORDER_KEYS, orderList } from "./btnorder.js";
+import { fixedParts, ORDER_KEYS, orderList } from "./btnorder.js";
 import { OFF_LIST, entriesFor } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { SEL_ENTS, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
@@ -71,7 +71,10 @@ function controlFor(k) {
     if (isListBox(k)) return listBox(k, dis);
     // Navigation buttons order, Toolbar buttons order: the buttons in their order, and a press opens Morphe's dialog
     // of drag handles (orderDialog; the description says to drag buttons, and there were none)
-    if (ORDER_KEYS.has(k)) return `<div class="ctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}"><span class="ordic">${orderList(k).filter(b => b.shown).map(b => b.icon ? I(b.icon) : `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`;
+    // The pill sits in the middle of the card, and shows the whole bar: the parts Morphe can't move (Cast, Companion, Ghost
+    // mode in the toolbar: menu items and added views, not the guide's buttons NavigationBarPatch.applyToolbarButtonsOrder
+    // sorts) come first, faded, behind a line, as the bar draws them (fixedParts)
+    if (ORDER_KEYS.has(k)) { const fx = fixedParts(k); return `<div class="ctl ordctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}">${fx.length ? `<span class="ordfix" aria-hidden="true">${fx.map(i => I(i)).join("")}</span>` : ""}<span class="ordic">${orderList(k).filter(b => b.shown).map(b => b.icon ? I(b.icon) : `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`; }
     // a text value (API endpoint, Submitter name): a box that opens the value in one of the editor's dialogs, grown
     // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;)
     return `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>`;

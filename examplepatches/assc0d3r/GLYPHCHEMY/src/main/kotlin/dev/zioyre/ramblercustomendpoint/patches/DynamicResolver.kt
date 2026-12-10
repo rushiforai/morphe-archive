@@ -3,6 +3,9 @@ package dev.zioyre.ramblercustomendpoint.patches
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableImplementation
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableMethods
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -122,7 +125,7 @@ internal object DynamicResolver {
         val ext = agentic.extensionClass
         val fieldName = agentic.uiManagerField ?: return null
         val getterName = agentic.uiStateGetter ?: return null
-        val uiType = ext.fields.firstOrNull { it.name == fieldName && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        val uiType = ext.getMutableFields().firstOrNull { it.name == fieldName && !AccessFlags.STATIC.isSet(it.accessFlags) }
             ?.type ?: return null
         val uiDef = index.classByType(uiType) ?: return null
         if (!uiDef.containsStringLiteral(UI_MANAGER_LOG_TAG)) return null
@@ -175,7 +178,7 @@ internal object DynamicResolver {
     fun resolveImeConstructor(index: ClassIndex): MutableMethod? {
         if (index.classByType(LATIN_IME_TYPE) == null) return null
         val cls = index.mutable(LATIN_IME_TYPE)
-        return cls.methods.singleOrNull { m ->
+        return cls.getMutableMethods().singleOrNull { m ->
             m.name == "<init>" && m.parameterTypes.isEmpty() && m.returnType == "V"
         }
     }
@@ -192,14 +195,14 @@ internal object DynamicResolver {
         )
         val cls = index.mutable(def.type)
 
-        val trigger = cls.methods.filter { m ->
+        val trigger = cls.getMutableMethods().filter { m ->
             !m.isStatic() && m.parameterTypes.isEmpty() && m.returnType == "Z" &&
                 m.containsString(TRIGGER_ANCHOR)
         }.singleOrNull() ?: throw PatchException(
             "Could not uniquely locate the Rambler trigger ()Z containing '$TRIGGER_ANCHOR' on ${cls.type}",
         )
 
-        val activate = cls.methods.filter { m ->
+        val activate = cls.getMutableMethods().filter { m ->
             !m.isStatic() && m.returnType == "V" &&
                 m.parameterTypes.map { it.toString() } == listOf(EDITOR_INFO_TYPE) &&
                 m.containsString(ACTIVATE_ANCHOR)
@@ -207,19 +210,19 @@ internal object DynamicResolver {
             "Could not uniquely locate onActivateInternal(EditorInfo)V on ${cls.type}",
         )
 
-        val deactivate = cls.methods.filter { m ->
+        val deactivate = cls.getMutableMethods().filter { m ->
             !m.isStatic() && m.returnType == "V" && m.parameterTypes.isEmpty() &&
                 m.containsString(DEACTIVATE_ANCHOR)
         }.singleOrNull()
 
-        val contextField = cls.fields.firstOrNull { f ->
-            !AccessFlags.STATIC.isSet(f.accessFlags) && f.type == CONTEXT_TYPE
-        }?.name ?: throw PatchException("No Context field on ${cls.type}")
+        val contextField = cls.getFields().firstOrNull { f ->
+            !AccessFlags.STATIC.isSet(f.getAccessFlags()) && f.getType() == CONTEXT_TYPE
+        }?.getName() ?: throw PatchException("No Context field on ${cls.getType()}")
 
         // UI manager + state getter from the trigger's own `c.h() != IDLING` guard (optional).
         var uiField: String? = null
         var uiGetter: String? = null
-        val insns = trigger.implementation?.instructions?.toList().orEmpty()
+        val insns = trigger.getMutableImplementation()?.instructions?.toList().orEmpty()
         loop@ for (i in insns.indices) {
             val f = insns[i].fieldRef() ?: continue
             if (insns[i].opcode != Opcode.IGET_OBJECT || f.definingClass != cls.type) continue
@@ -306,7 +309,7 @@ internal object DynamicResolver {
         index.classByType(ANDROIDX_PREFERENCE_TYPE)
             ?: throw PatchException("Could not locate $ANDROIDX_PREFERENCE_TYPE in target APK")
         val cls = index.mutable(ANDROIDX_PREFERENCE_TYPE)
-        val candidates = cls.methods.filter { m ->
+        val candidates = cls.getMutableMethods().filter { m ->
             !m.isStatic() && m.parameterTypes.isEmpty() && m.returnType == "V" &&
                 m.hasInstruction { insn ->
                     val ref = insn.methodRef()
@@ -318,7 +321,7 @@ internal object DynamicResolver {
             "Expected one Preference.performClick()V calling Context.startActivity(Intent), " +
                 "found ${candidates.map { it.name }}",
         )
-        val insns = performClick.implementation?.instructions?.toList().orEmpty()
+        val insns = performClick.getMutableImplementation()?.instructions?.toList().orEmpty()
         fun lastFieldOfType(type: String): String? = insns.asReversed().firstNotNullOfOrNull { insn ->
             val f = insn.fieldRef()
             if (insn.opcode == Opcode.IGET_OBJECT && f?.definingClass == ANDROIDX_PREFERENCE_TYPE &&
@@ -330,10 +333,10 @@ internal object DynamicResolver {
             }
         }
         val intentField = lastFieldOfType(INTENT_TYPE)
-            ?: cls.fields.firstOrNull { it.type == INTENT_TYPE }?.name
+            ?: cls.getMutableFields().firstOrNull { it.type == INTENT_TYPE }?.name
             ?: throw PatchException("Could not locate Intent field on $ANDROIDX_PREFERENCE_TYPE")
         val contextField = lastFieldOfType(CONTEXT_TYPE)
-            ?: cls.fields.firstOrNull { it.type == CONTEXT_TYPE }?.name
+            ?: cls.getMutableFields().firstOrNull { it.type == CONTEXT_TYPE }?.name
             ?: throw PatchException("Could not locate Context field on $ANDROIDX_PREFERENCE_TYPE")
         return PreferenceTargets(performClick, contextField, intentField)
     }

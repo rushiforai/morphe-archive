@@ -41,6 +41,10 @@ final class OnScreen {
                 if (PlayerEvents.applied(Features.DANMAKU_CHAT)) Danmaku.player(shown, theatre);
                 if (PlayerEvents.applied(Features.PLAYBACK_LANDSCAPE)) Landscape.turn(shown);
                 if (PlayerEvents.applied(Features.PLAYBACK_RELOAD)) Reload.reset();
+                if (PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY)) AudioOnly.attached(shown);
+                if (PlayerEvents.applied(Features.PLAYBACK_HIDE_LENGTH)) HideLength.tick(player, shown);
+                if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) ChannelMemory.volume(player, shown.getContext());
+                if (PlayerEvents.applied(Features.PLAYBACK_STREAM_RHYTHM)) StreamRhythm.tick(player, shown);
                 if (!ticking) {
                     ticking = true;
                     main().postDelayed(OnScreen::tick, TICK_MILLIS);
@@ -56,12 +60,21 @@ final class OnScreen {
         View shown = view();
         if (player == null || shown == null || !shown.isAttachedToWindow()) {
             ticking = false;
+            if (PlayerEvents.applied(Features.PLAYBACK_EVEN_SOUND)) EvenSound.left();
             if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(null);
             return;
         }
         if (PlayerEvents.applied(Features.PLAYBACK_RELOAD)) Reload.tick(player, shown);
         if (PlayerEvents.applied(Features.PLAYBACK_SPEED)) Speed.tick(player, shown);
         if (PlayerEvents.applied(Features.PLAYBACK_KEEP_LATENCY)) KeepLatency.tick(player);
+        if (PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY)) AudioOnly.tick(shown);
+        if (PlayerEvents.applied(Features.PLAYBACK_WEAK_NETWORK)) WeakNetwork.tick(player, shown);
+        if (PlayerEvents.applied(Features.PLAYBACK_KEEP_PLACE)) KeepPlace.tick(player, shown.getContext());
+        if (PlayerEvents.applied(Features.PLAYBACK_EVEN_SOUND)) EvenSound.tick(player);
+        if (PlayerEvents.applied(Features.PLAYBACK_SKIP_MUTED)) MutedParts.tick(player, shown.getContext());
+        if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) ChannelMemory.tick(player, shown.getContext());
+        if (PlayerEvents.applied(Features.PLAYBACK_HIDE_LENGTH)) HideLength.tick(player, shown);
+        if (PlayerEvents.applied(Features.PLAYBACK_STREAM_RHYTHM)) StreamRhythm.tick(player, shown);
         if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(shown);
         if (PlayerEvents.applied(Features.PLAYBACK_LANDSCAPE)) Landscape.tick();
         main().postDelayed(OnScreen::tick, TICK_MILLIS);

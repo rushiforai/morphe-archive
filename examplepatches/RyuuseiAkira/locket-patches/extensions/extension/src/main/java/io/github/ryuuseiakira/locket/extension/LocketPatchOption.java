@@ -1228,7 +1228,7 @@ public enum LocketPatchOption {
             "Custom caption presets",
             "Injects your ⭐ Custom gradient caption cards into Locket's caption picker alongside live overlays",
             new Preset[0],
-            false
+            true
     ),
     NO_CROP_PHOTO_FIT(
             "no_crop_photo_fit",
@@ -1793,6 +1793,124 @@ public enum LocketPatchOption {
             "Enables Birthday profile menu entry and birthday photo frame",
             new Preset[0],
             false
+    ),
+    RECIPIENTS_MODE(
+            "recipients_mode",
+            LocketPatchFeature.REMEMBER_RECIPIENTS,
+            "lp_opt_recipients_mode",
+            null,
+            Type.PRESET_CHOICE,
+            0,
+            0,
+            "remember_last",
+            "",
+            "Recipient auto-select mode",
+            "Restore your last-used recipients or always apply your active friend preset after capture",
+            new Preset[]{
+                    new Preset("Remember last recipients", "remember_last"),
+                    new Preset("Always use active preset", "active_preset"),
+            },
+            true
+    ),
+    CONFIRM_SEND_SCOPE(
+            "confirm_send_scope",
+            LocketPatchFeature.CONFIRM_BEFORE_SEND,
+            "lp_opt_confirm_send_scope",
+            "everyone",
+            Type.PRESET_CHOICE,
+            0,
+            0,
+            "everyone_only",
+            "",
+            "Confirmation scope",
+            "Confirm only when sending to Everyone, or require a second tap on every send",
+            new Preset[]{
+                    new Preset("Everyone only", "everyone_only"),
+                    new Preset("Always confirm", "always"),
+            },
+            true
+    ),
+    DOUBLE_TAP_REACT_EMOJI(
+            "double_tap_react_emoji",
+            LocketPatchFeature.DOUBLE_TAP_QUICK_REACT,
+            "lp_opt_double_tap_react_emoji",
+            "reactionEmoji",
+            Type.EMOJI_TEXT,
+            1,
+            1,
+            "❤️",
+            "",
+            "Double-tap reaction emoji",
+            "Emoji sent when double-tapping a History moment (1 emoji, live)",
+            new Preset[]{
+                    new Preset("❤️ Heart (Default)", "❤️"),
+                    new Preset("🔥 Fire", "🔥"),
+                    new Preset("😂 Laugh", "😂"),
+                    new Preset("😭 Cry", "😭"),
+                    new Preset("💀 Skull", "💀"),
+                    new Preset("🫶 Heart hands", "🫶"),
+            },
+            true
+    ),
+    SHOW_MOMENT_ACTION_PILL(
+            "show_moment_action_pill",
+            LocketPatchFeature.BOOKMARKS_VAULT,
+            "lp_opt_show_moment_action_pill",
+            null,
+            Type.BOOL,
+            0,
+            1,
+            "true",
+            "",
+            "Quick-action pill",
+            "Show the floating quick-action pill on History moments & the camera viewfinder (bookmark, search, VIP)",
+            new Preset[0],
+            true
+    ),
+    PILL_SHOW_BOOKMARK_ICON(
+            "pill_show_bookmark_icon",
+            LocketPatchFeature.BOOKMARKS_VAULT,
+            "lp_opt_pill_show_bookmark_icon",
+            null,
+            Type.BOOL,
+            0,
+            1,
+            "true",
+            "",
+            "Bookmark button",
+            "Tap to bookmark moment (icon fills when saved); hold to open Bookmarks feed (on viewfinder, tap opens Bookmarks feed)",
+            new Preset[0],
+            true
+    ),
+    PILL_SHOW_SEARCH_ICON(
+            "pill_show_search_icon",
+            LocketPatchFeature.BOOKMARKS_VAULT,
+            "lp_opt_pill_show_search_icon",
+            null,
+            Type.BOOL,
+            0,
+            1,
+            "true",
+            "",
+            "Search button",
+            "Tap to search & filter History; hold to clear active search",
+            new Preset[0],
+            true
+    ),
+    PILL_SHOW_VIP_ICON(
+            "pill_show_vip_icon",
+            LocketPatchFeature.BOOKMARKS_VAULT,
+            "lp_opt_pill_show_vip_icon",
+            null,
+            Type.BOOL,
+            0,
+            1,
+            "true",
+            "",
+            "Add to VIP button",
+            "Tap on a friend's moment to confirm adding or removing VIP auto-save",
+            new Preset[0],
+            true
     );
 
     public enum Type {
@@ -1939,6 +2057,14 @@ public enum LocketPatchOption {
                 || opt == MIC_QUICK_TOGGLE
                 || opt == EXPOSURE_QUICK_TOGGLE
                 || opt == DRAFTS_QUICK_TOGGLE;
+    }
+
+    /** Returns {@code true} when {@code opt} belongs to the Master Quick-action pill controls. */
+    public static boolean isQuickActionPillOption(LocketPatchOption opt) {
+        return opt == SHOW_MOMENT_ACTION_PILL
+                || opt == PILL_SHOW_BOOKMARK_ICON
+                || opt == PILL_SHOW_SEARCH_ICON
+                || opt == PILL_SHOW_VIP_ICON;
     }
 
     public static LocketPatchOption fromId(String id) {

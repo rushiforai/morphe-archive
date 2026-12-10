@@ -52,7 +52,7 @@ internal const val AUTHOR_CUT = "f2"
  * The post card binder: it picks the rows a post card draws, and with [HEIGHT_CUT_CHECK] whether
  * Tumblr's height cut (the fade with View post or Expand post) applies.
  */
-internal const val POST_CARD_BINDER = "Lhm2;"
+internal const val POST_CARD_BINDER = "Lpm2;"
 
 /** A post's answer to whether it was opened, which spares it the height cut. */
 private const val OPENED = "k2"

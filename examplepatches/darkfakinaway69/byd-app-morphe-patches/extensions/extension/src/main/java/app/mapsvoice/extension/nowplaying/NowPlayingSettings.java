@@ -9,8 +9,9 @@ import android.view.View;
 import android.widget.Button;
 
 /**
- * Maps' Settings → "Now playing card": which card styles a tap on the card goes through (small, large). At least
- * one stays on. The card listens to the choice, so it changes at once.
+ * Maps' Settings → "Now playing card": which card styles a tap on the card goes through (small, large; at least one
+ * stays on) and the map centre (beside the open card, or Maps' own). The card listens to both, so it changes at once.
+ * The card's side isn't a setting: it keeps away from Maps' own controls (see NowPlayingCard).
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
@@ -19,6 +20,9 @@ public final class NowPlayingSettings {
             "Small: title, artist and controls",
             "Large: the tall card, with lyrics",
     };
+
+    /** The driving side setting before 1.14.1 ("left" or "right"): only read, for the card's first side. */
+    static final String OLD_DRIVE_KEY = "drive";
 
     private NowPlayingSettings() {
     }
@@ -41,6 +45,7 @@ public final class NowPlayingSettings {
                 text.append(names[i]);
                 first = false;
             }
+            if (MapCentre.enabled(prefs(context))) text.append(" · map centre beside the card");
             return text.toString();
         } catch (Throwable error) {
             return "";
@@ -52,8 +57,41 @@ public final class NowPlayingSettings {
             Activity activity = activity(context);
             if (activity == null && container != null) activity = activity(container.getContext());
             if (activity == null || activity.isFinishing()) return;
-            showChooser(activity);
+            showMenu(activity);
         };
+    }
+
+    private static void showMenu(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        String[] items = {
+                "Card styles",
+                "Map centre: " + (MapCentre.enabled(preferences) ? "beside the card" : "Maps' own (behind the card)"),
+        };
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Now playing card")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) showChooser(host);
+                    else showMapCentre(host);
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    /** Map centre: beside the open card (the default), or Maps' own centre, which the card can cover. */
+    private static void showMapCentre(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        String[] labels = {
+                "Beside the card: the map and the car stay clear of the open card",
+                "Maps' own: the middle of the screen (the card can cover it)",
+        };
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Map centre")
+                .setSingleChoiceItems(labels, MapCentre.enabled(preferences) ? 0 : 1, (d, which) -> {
+                    preferences.edit().putBoolean(MapCentre.KEY, which == 0).apply();
+                    d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private static void showChooser(Activity host) {

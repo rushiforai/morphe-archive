@@ -190,5 +190,17 @@
   "support_safe_recovery": "Təhlükəsiz bərpa rejimi",
   "support_safe_recovery_desc": "İstəyə bağlı yamaqları dayandır və növbəti açılışda təhlükəsiz standartları bərpa et",
   "support_troubleshooting": "Problemlərin həlli bələdçisi",
-  "support_troubleshooting_desc": "Başlatma, klon quraşdırma, mövzular və rootsuz yoxlamalar siyahısı"
+  "support_troubleshooting_desc": "Başlatma, klon quraşdırma, mövzular və rootsuz yoxlamalar siyahısı",
+  "banner_style_title": "Yamaq banner təqdimatı",
+  "banner_style_glass": "Aurora şüşəsi",
+  "banner_style_compact": "Kompakt həb",
+  "banner_style_minimal": "Minimal xətt",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Patch Settings qəhrəman bannerinin arxasında yumşaq animasiyalı mühit parıltısı",
+  "lang_quick_switch": "Əsas Dillər (1-Tik)",
+  "lang_browse_all": "Bütün Dillərə Baxın",
+  "lang_browse_all_desc": "%1$d fərqli dillər • %2$d regional variantlar • 100% oflayn",
+  "lang_collapse_all": "Tam Dil Siyahısını Gizlət",
+  "lang_recommended": "Tövsiyə olunur",
+  "lang_offline_badge": "100% Offline"
 }

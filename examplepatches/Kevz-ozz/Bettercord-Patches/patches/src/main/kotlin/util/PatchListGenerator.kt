@@ -29,7 +29,7 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
 
     val patchesMap = patches.sortedBy { it.name }.map { patch ->
         JsonPatch(
-            name = patch.name!!,
+            name = requireNotNull(patch.name),
             description = patch.description,
             default = patch.default,
             category = patch.category,
@@ -38,7 +38,7 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
             // Patches with null compatiblePackages are universal (apply to any app).
             compatiblePackages = patch.compatibility?.map { compat ->
                 JsonCompatibility(
-                    packageName = compat.packageName!!,
+                    packageName = requireNotNull(compat.packageName),
                     name = compat.name,
                     description = compat.description,
                     apkFileType = compat.apkFileType?.name,

@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`classes4.dex`, Nitro Camera `HybridCameraPhotoOutputSpec`)
 
 ## Mechanism
@@ -16,4 +16,4 @@ Guarded live behind `LocketPatchesSettings.isActive("force_silent_shutter")`:
 ## Notes
 
 - Stock Locket is already silent unless Firebase Remote Config sets `shutterSound="on"` or the device triggers the `jp`/`kr` regional shutter default. `HomeFauxFlash` is untouched.
-- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Live`).
+- Enabled by default (`default: true`), toggleable in **Akira Patches** (`Live`).

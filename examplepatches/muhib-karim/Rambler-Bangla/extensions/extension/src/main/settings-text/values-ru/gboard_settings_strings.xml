@@ -176,6 +176,12 @@
     <string name="gboard_patches_top_row_panel_auto_close_summary">Автоматически закрывать плавающую панель после нажатия на слот.</string>
     <string name="gboard_patches_top_row_swipe_gesture_title">Горизонтальный свайп по верхнему ряду</string>
     <string name="gboard_patches_top_row_swipe_gesture_summary">Свайп по верхнему ряду для переключения страниц. Отключите, если пользуетесь непрерывным вводом.</string>
+    <string name="gboard_patches_top_row_swipe_group_title">Группа для верхнего ряда</string>
+    <string name="gboard_patches_top_row_swipe_group_summary">Выберите группу действий, которая отображается при свайпе по верхнему ряду.</string>
+    <string name="gboard_patches_top_row_swipe_group_all">Все группы (первые 10)</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_title">Добавить как новое действие</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_summary">Добавить в «%1$s» без замены существующих элементов.</string>
+    <string name="gboard_patches_top_row_js_guide_examples_added_format">«%1$s» добавлено в %2$s</string>
     <string name="gboard_patches_top_row_layout_zhuyin_title">Чжуинь</string>
     <string name="gboard_patches_top_row_layout_zhuyin_summary">Включить горизонтальный свайп по верхнему ряду раскладки Чжуинь.</string>
     <string name="gboard_patches_top_row_layout_english_qwerty_title">Английская QWERTY</string>

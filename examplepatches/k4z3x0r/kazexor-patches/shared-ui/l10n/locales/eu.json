@@ -190,5 +190,17 @@
   "support_safe_recovery": "Berreskuratze modu segurua",
   "support_safe_recovery_desc": "Pausatu aukerako adabakiak eta leheneratu balio seguruak hurrengo irekieran",
   "support_troubleshooting": "Arazoak konpontzeko gida",
-  "support_troubleshooting_desc": "Abiarazte, klon instalazio, gai eta root gabeko egiaztapenen zerrenda"
+  "support_troubleshooting_desc": "Abiarazte, klon instalazio, gai eta root gabeko egiaztapenen zerrenda",
+  "banner_style_title": "Patch Banner Aurkezpena",
+  "banner_style_glass": "Aurora beira",
+  "banner_style_compact": "Pilula trinkoa",
+  "banner_style_minimal": "Lerro minimoa",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Animaziozko giro distira leuna Patch Settings heroi pankartaren atzean",
+  "lang_quick_switch": "Lehen hizkuntzak (sakatu bakarra)",
+  "lang_browse_all": "Arakatu hizkuntza guztiak",
+  "lang_browse_all_desc": "%1$d hizkuntza desberdinak • %2$d eskualdeko aldaerak • % 100 lineaz kanpo",
+  "lang_collapse_all": "Ezkutatu hizkuntzen zerrenda osoa",
+  "lang_recommended": "Gomendagarria",
+  "lang_offline_badge": "100% Lineaz kanpo"
 }

@@ -81,9 +81,10 @@ public final class ReturnRefresh {
     }
 
     /**
-     * Called first thing in the hot-start decision BarcelonaActivity's onStart asks for. True makes
-     * it answer null, which is what it answers when no stop time was recorded: no background
-     * refresh of For you and no home-tab badge. A failure lets Threads decide, as it would unpatched.
+     * Called right before the hot-start helper keeps the decision BarcelonaActivity's onStart reads
+     * back. True keeps null instead, which is what it keeps when no stop time was recorded: no
+     * background refresh of For you and no home-tab badge. A failure lets Threads decide, as it
+     * would unpatched.
      */
     public static boolean holdHotStart() {
         return ask(HOT_START, KEPT_ON_HOT_START);

@@ -41,7 +41,20 @@ public final class RestartBar {
      * @param dynamic  whether the user turned Material You on
      */
     public static void show(Activity activity, int bottom, boolean dynamic) {
-        View bar = keep(activity, bottom, dynamic);
+        show(keep(activity, bottom, dynamic), activity);
+    }
+
+    /**
+     * Like {@link #show(Activity, int)}, with the Restart action in a color of the caller's choosing.
+     *
+     * @param action the color of the Restart action
+     */
+    public static void show(Activity activity, int bottom, Integer action) {
+        show(keep(activity, bottom, action), activity);
+    }
+
+    /** Removes [bar] from [activity] after six seconds; does nothing when there is no bar. */
+    private static void show(View bar, Activity activity) {
         if (bar == null) return;
         ViewGroup root = activity.findViewById(android.R.id.content);
         bar.postDelayed(() -> root.removeView(bar), 6000);

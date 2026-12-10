@@ -107,7 +107,8 @@ final class MixOverview {
         owner = null;
         sub = msg = clock = note = play = pill = workText = lock = reset = badge = winReset = customToggle = filesResult = null;
         app.ayham.extension.music.automix.MixFilesPreference.changed = null;
-        bestChip = restoreChip = queueResult = null;
+        bestChip = restoreChip = queueResult = analyseChip = null;
+        app.ayham.extension.music.automix.AnalyseQueue.noted = null;
         songOut = songIn = work = customBox = null;
         workBar = null;
         view = null;
@@ -505,11 +506,31 @@ final class MixOverview {
         });
         queue.addView(restoreChip, chipLp(a));
         card.addView(queue);
+        // analyse-queue.md rule 6: "Analyse the queue", the same chip stops it; its note in the queue row's line
+        LinearLayout analyse = new LinearLayout(a);
+        analyse.setGravity(Gravity.CENTER_VERTICAL);
+        analyse.setPadding(0, dp(a, 6), 0, 0);
+        analyseChip = chip(a, "Analyse the queue");
+        analyseChip.setOnClickListener(v -> {
+            if (!v.isEnabled()) return;
+            if (!app.ayham.extension.music.automix.AnalyseQueue.running()) queueProgress("Reading the queue…");
+            app.ayham.extension.music.automix.AnalyseQueue.press(MixOverview::showQueueResult);
+            showQueueChips();
+        });
+        analyse.addView(analyseChip, chipLp(a));
+        card.addView(analyse);
         // a line about a queue no longer playing (another song now, nothing to restore) is not shown again
         if (!QueueOrder.busy() && lastQueueFor != null && !lastQueueFor.equals(Automix.currentId()) && !QueueOrder.canRestore()) {
             lastQueueResult = QUEUE_HINT;
             lastQueueFor = null;
         }
+        // best-mix.md rule 9.7: while it keeps going, its latest line (a block added, or why it stopped)
+        if (QueueOrder.canRestore() && QueueOrder.note() != null) lastQueueResult = QueueOrder.note();
+        QueueOrder.noted = MixOverview::showQueueResult;
+        // analyse-queue.md rule 7: reopened during a run, its count again
+        if (app.ayham.extension.music.automix.AnalyseQueue.running() && app.ayham.extension.music.automix.AnalyseQueue.note() != null)
+            lastQueueResult = app.ayham.extension.music.automix.AnalyseQueue.note();
+        app.ayham.extension.music.automix.AnalyseQueue.noted = MixOverview::showQueueResult;
         queueResult = text(a, lastQueueResult, 12, 0xFFB3B3B3, false);
         queueResult.setPadding(0, dp(a, 4), 0, 0);
         card.addView(queueResult);
@@ -661,7 +682,9 @@ final class MixOverview {
 
     /** The Queue row (best-mix.md): its chips, and the last sort's or restore's line (kept while the app runs). */
     private static TextView bestChip, restoreChip, queueResult;
-    private static final String QUEUE_HINT = "Put the next songs (up to 50) in the order that mixes best.";
+    /** analyse-queue.md rule 6: "Analyse the queue" / "Stop analysing". */
+    private static TextView analyseChip;
+    private static final String QUEUE_HINT = "Put the playlist's songs in the order that mixes best, 50 at a time, adding more as the queue runs low.";
     private static String lastQueueResult = QUEUE_HINT;
     /** The song playing when the last line came (null: the hint). */
     private static String lastQueueFor;
@@ -684,6 +707,11 @@ final class MixOverview {
         boolean idle = !QueueOrder.busy();
         if (bestChip != null) enable(bestChip, idle);
         if (restoreChip != null) enable(restoreChip, idle && QueueOrder.canRestore());
+        if (analyseChip != null) {
+            boolean on = app.ayham.extension.music.automix.AnalyseQueue.running();
+            analyseChip.setText(on ? "Stop analysing" : "Analyse the queue");
+            enable(analyseChip, !app.ayham.extension.music.automix.AnalyseQueue.stopping());
+        }
     }
 
     private static void showFilesResult() {
@@ -809,7 +837,8 @@ final class MixOverview {
         switch (playMode) {
             case "preview": {
                 Overview s = Automix.overview();
-                if (s.why == null && s.editable && s.previewAt > 0) Automix.seekTo(s.previewAt);
+                // seeks once the mix is built (10 s before it is heard), else the old jump
+                if (s.why == null && s.editable && s.previewAt > 0) Automix.preview(s);
                 break;
             }
             case "stop":
@@ -2146,7 +2175,7 @@ final class MixOverview {
             if (o.curves != null && o.loop == null) {
                 for (int lane = 0; lane < 2; lane++) {
                     Map<String, double[][]> side = lane == 0 ? o.curves.out : o.curves.in;
-                    curve(g, p, side.get("bassDb"), top[lane], laneH, fx0, fx1, w, EQ, 0);
+                    curve(g, p, side.get("bassDb"), top[lane], laneH, fx0, fx1, w, EQ, 4);
                     curve(g, p, side.get("highDb"), top[lane], laneH, fx0, fx1, w, (EQ & 0x00FFFFFF) | 0xAA000000, 0);
                     curve(g, p, side.get("lowpassHz"), top[lane], laneH, fx0, fx1, w, EFFECT, 1);
                     curve(g, p, side.get("highpassHz"), top[lane], laneH, fx0, fx1, w, (EFFECT & 0x00FFFFFF) | 0xAA000000, 2);
@@ -2166,7 +2195,10 @@ final class MixOverview {
             return lane == 0 ? o.outDrawTrack(t) : o.inDrawTrack(t);
         }
 
-        /** One lane's curve inside the window. kind 0: dB (0 at the top, the cut at the bottom); 1: low-pass Hz; 2: high-pass Hz; 3: an amount 0..1. */
+        /**
+         * One lane's curve inside the window. kind 0: dB (0 at the top, the cut at the bottom); 1: low-pass Hz; 2: high-pass Hz;
+         * 3: an amount 0..1; 4: the bass on Spotify's knob (editor.md §3 "The bass band": out at the bottom, flat at the top, a boost held there).
+         */
         private void curve(Canvas g, Paint p, double[][] pts, float top, float laneH, float fx0, float fx1, int w, int color, int kind) {
             if (pts == null || pts.length == 0) return;
             float d = getResources().getDisplayMetrics().density;
@@ -2178,6 +2210,7 @@ final class MixOverview {
             for (float x = Math.max(0, fx0); x <= Math.min(w, fx1); x += 2 * d) {
                 double val = valueAt(pts, T(x, w), kind == 1 || kind == 2);
                 double f = kind == 3 ? Math.min(1, Math.max(0, val)) : kind == 0 ? 1 - Math.min(1, Math.max(0, val / cutDb()))
+                        : kind == 4 ? Math.min(1, 2 * app.ayham.extension.music.automix.MixOverride.yOfBassDb(val))
                         : Math.log(Math.max(20, val) / 20) / Math.log(1000);
                 if (kind == 2) f = 1 - f;
                 float y = (float) (y0 + (1 - f) * span);

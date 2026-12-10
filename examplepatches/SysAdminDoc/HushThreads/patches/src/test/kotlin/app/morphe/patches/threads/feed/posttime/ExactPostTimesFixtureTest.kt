@@ -10,9 +10,12 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.threads.misc.extension.holdsNote
 import app.morphe.patches.threads.misc.extension.noteSmali
@@ -20,6 +23,7 @@ import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -39,9 +43,10 @@ import java.io.File
 /**
  * Show exact post times on each declared build: the static function next to the post header's
  * time composable, the one that writes "3h", "2d" or a date, asks the extension first thing and
- * returns its answer unless that's null, when Threads' own code runs untouched. A second candidate
- * for the function, a second holder of the note, or a function that doesn't build a date is
- * refused before anything changes.
+ * returns its answer unless that's null, when Threads' own code runs, and each of Threads' two
+ * answers passes the extension right before it's returned. A second candidate for the function, a
+ * second holder of the note, a function that doesn't build a date, a return that isn't a call's
+ * text or a jump onto a return is refused before anything changes.
  */
 class ExactPostTimesFixtureTest {
     @Test
@@ -54,6 +59,12 @@ class ExactPostTimesFixtureTest {
         assertTrue(AccessFlags.STATIC.isSet(spokenExtension.accessFlags) && AccessFlags.PUBLIC.isSet(spokenExtension.accessFlags))
         assertEquals("Ljava/lang/String;Landroid/content/Context;D", spokenExtension.parameterTypes.joinToString(""))
         assertEquals("Ljava/lang/String;", spokenExtension.returnType)
+        for (name in listOf("recent", "older")) {
+            val answer = ExtensionDex.classDef(POST_TIME).methods.single { it.name == name }
+            assertTrue(name, AccessFlags.STATIC.isSet(answer.accessFlags) && AccessFlags.PUBLIC.isSet(answer.accessFlags))
+            assertEquals(name, "Ljava/lang/String;", answer.parameterTypes.joinToString(""))
+            assertEquals(name, "Ljava/lang/String;", answer.returnType)
+        }
 
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
@@ -73,6 +84,35 @@ class ExactPostTimesFixtureTest {
             assertTrue("$where: builds a date", stock.body().any { it.getReference<MethodReference>()?.toString() == DATE_FROM_MILLIS })
             val stockBody = stock.body()
             val locals = stock.implementation!!.registerCount - 3
+            // Threads' two answers, each returned right after the call that wrote it: an older
+            // post's from a date, a recent one's from another class's writer of the same shape.
+            // No try block, no switch, and nothing jumps onto either return.
+            assertTrue(where, stock.implementation!!.tryBlocks.isEmpty())
+            val stockReturns = stockBody.indices.filter { stockBody[it].opcode == Opcode.RETURN_OBJECT }
+            assertEquals("$where: returns", 2, stockReturns.size)
+            val stockAnswers = stockReturns.associateWith { at ->
+                val register = (stockBody[at] as OneRegisterInstruction).registerA
+                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, stockBody[at - 1].opcode)
+                assertEquals(where, register, (stockBody[at - 1] as OneRegisterInstruction).registerA)
+                val call = stockBody[at - 2].getReference<MethodReference>()!!
+                assertEquals(where, "Ljava/lang/String;", call.returnType)
+                if (call.parameterTypes.any { it.toString() == "Ljava/util/Date;" }) {
+                    OLDER
+                } else {
+                    assertEquals(where, "Landroid/content/Context;D", call.parameterTypes.joinToString(""))
+                    assertFalse(where, call.definingClass == stock.definingClass)
+                    RECENT
+                }
+            }
+            assertEquals(where, setOf(OLDER, RECENT), stockAnswers.values.toSet())
+            val stockAddresses = stockBody.runningFold(0) { address, it -> address + it.codeUnits }
+            stockBody.forEachIndexed { i, it ->
+                assertFalse(where, it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH)
+                if (it is OffsetInstruction) {
+                    val lands = stockAddresses.indexOf(stockAddresses[i] + it.codeOffset)
+                    assertFalse("$where: a jump onto a return", lands in stockReturns)
+                }
+            }
             // A recent post's spoken time: the composable's one call of that shape into another
             // class, its answer kept by the move-result right after it.
             val composableBody = composable.body()
@@ -107,7 +147,7 @@ class ExactPostTimesFixtureTest {
             val patched = context.mutable(stock)
             val body = patched.body()
             assertEquals(where, stock.implementation!!.registerCount, patched.implementation!!.registerCount)
-            assertEquals(where, stockBody.size + 4, body.size)
+            assertEquals(where, stockBody.size + 8, body.size)
             // The context and both halves of the time, as the function got them.
             assertEquals(where, Opcode.INVOKE_STATIC_RANGE, body[0].opcode)
             assertEquals(where, EXACT, body[0].getReference<MethodReference>().toString())
@@ -121,7 +161,29 @@ class ExactPostTimesFixtureTest {
             assertEquals(where, 3, (body[2] as OffsetInstruction).codeOffset)
             assertEquals(where, Opcode.RETURN_OBJECT, body[3].opcode)
             assertEquals(where, 0, (body[3] as OneRegisterInstruction).registerA)
-            assertEquals(where, stockBody.map { it.opcode }, body.drop(4).map { it.opcode })
+            // Each of Threads' answers goes through the extension between its move-result and its
+            // return, in the register it was kept in: an older post's to older, a recent one's to recent.
+            val hooks = body.indices.filter { body[it].getReference<MethodReference>()?.toString() in setOf(RECENT, OLDER) }
+            assertEquals("$where: answer hooks", 2, hooks.size)
+            for (at in hooks) {
+                val hook = body[at] as RegisterRangeInstruction
+                val register = hook.startRegister
+                assertEquals(where, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+                assertEquals(where, 1, hook.registerCount)
+                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, body[at + 1].opcode)
+                assertEquals(where, register, (body[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals(where, Opcode.RETURN_OBJECT, body[at + 2].opcode)
+                assertEquals(where, register, (body[at + 2] as OneRegisterInstruction).registerA)
+                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, body[at - 1].opcode)
+                assertEquals(where, register, (body[at - 1] as OneRegisterInstruction).registerA)
+                val stockReturn = stockReturns.single { stockBody[it - 2].getReference<MethodReference>().toString() == body[at - 2].getReference<MethodReference>().toString() }
+                assertEquals(where, stockAnswers.getValue(stockReturn), hook.getReference<MethodReference>().toString())
+            }
+            // Nothing jumps past a hook onto its return.
+            val landings = patched.implementation!!.instructions.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
+            assertTrue(where, landings.none { it in hooks.map { at -> at + 2 } || it in hooks.map { at -> at + 1 } })
+            val added = hooks.flatMap { listOf(it, it + 1) } + (0..3)
+            assertEquals(where, stockBody.map { it.opcode }, body.filterIndexed { i, _ -> i !in added }.map { it.opcode })
 
             // The spoken time goes through the extension with the context and time Threads used,
             // and lands back in the register Threads reads it from. Nothing else in the composable moves.
@@ -200,6 +262,40 @@ class ExactPostTimesFixtureTest {
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("doesn't build a date"))
             assertEquals(build.name, 0, status(context))
             assertFalse(build.name, formatter.body().any { it.getReference<MethodReference>()?.toString() == EXACT })
+        }
+    }
+
+    @Test
+    fun `a jump onto one of Threads' returns is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val formatter = context.mutable(context.postTimeFormatter())
+            val back = formatter.body().indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+            assertTrue(build.name, back >= 0)
+            formatter.addInstructionsWithLabels(0, "if-eqz p0, :back", ExternalLabel("back", formatter.getInstruction(back)))
+            val error = assertThrows(build.name, PatchException::class.java) { exactPostTimesPatch.execute(context) }
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("jumps onto"))
+            assertEquals(build.name, 0, status(context))
+            assertFalse(build.name, formatter.body().any { it.getReference<MethodReference>()?.toString() in setOf(EXACT, RECENT, OLDER) })
+        }
+    }
+
+    @Test
+    fun `a return that isn't a call's text is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val formatter = context.mutable(context.postTimeFormatter())
+            formatter.addInstructions(
+                0,
+                """
+                    const-string v0, "now"
+                    return-object v0
+                """,
+            )
+            val error = assertThrows(build.name, PatchException::class.java) { exactPostTimesPatch.execute(context) }
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("returns something other than"))
+            assertEquals(build.name, 0, status(context))
+            assertFalse(build.name, formatter.body().any { it.getReference<MethodReference>()?.toString() in setOf(EXACT, RECENT, OLDER) })
         }
     }
 

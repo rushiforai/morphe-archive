@@ -4,7 +4,7 @@ Morphe patches for running an isolated Gemini + Google app clone (`com.google.an
 
 시스템 Google 앱 계정과 분리된 별도 계정을 microG 기반으로 사용하기 위한 Gemini / Google 앱 Morphe 패치 저장소입니다.
 
-> **Latest verified target (`v0.4.4`):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG RE `7.5.0` (multi-account switching, OAuth token issuance, login, chatting with Location permission enabled, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, Schedules, full Chat + Task-mode conversation history persistence, and generated GIF/video playback & sharing).
+> **Latest verified target (`v0.4.5`):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG RE `7.5.0` (hybrid Google Drive file attachment, multi-account switching, OAuth token issuance, login, chatting with Location permission enabled, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, Schedules, full Chat + Task-mode conversation history persistence, and generated GIF/video playback & sharing).
 
 ---
 
@@ -12,7 +12,7 @@ Morphe patches for running an isolated Gemini + Google app clone (`com.google.an
 
 - **One-click Remote Source:** [Add source to Morphe](https://morphe.software/add-source?github=2u1jun/gemini-microg-patches)
 - **Manual Remote URL:** `https://github.com/2u1jun/gemini-microg-patches` (metadata served via root `patches-bundle.json`)
-- **Local `.mpp` Bundle:** Download `gemini-microg-patches-0.4.4.mpp` from [Latest Release](https://github.com/2u1jun/gemini-microg-patches/releases/latest) and import under **Sources → Local**.
+- **Local `.mpp` Bundle:** Download `gemini-microg-patches-0.4.5.mpp` from [Latest Release](https://github.com/2u1jun/gemini-microg-patches/releases/latest) and import under **Sources → Local**.
 
 Keep the **default patch selection** (`Automatic Clone Setup`, `Restore Gemini UI Flags (microG)`, `Bypass Managed Profile Check (900009)`, `Unlock Update-Required Chats`, etc.). Official Clone app, Expert mode, and custom options are unnecessary for standard patching. Do **not** enable the three legacy disabled account experiments. See [docs/setup-en.md](docs/setup-en.md) for input APK variant guidelines.
 
@@ -20,7 +20,11 @@ Keep the **default patch selection** (`Automatic Clone Setup`, `Restore Gemini U
 
 ---
 
-## Highlights in `v0.4.4`
+## Highlights in `v0.4.5`
+
+- **Hybrid Google Drive File Picker (`GmsCore Signature and Availability Bypass`, `Google App Manifest Tweaks`)**
+  - Fixes tapping `+` → **Drive** doing nothing because stock Google Drive's `GetMetadataActivity` rejects re-signed callers via `GoogleSignatureVerifier`.
+  - Uses stock Google Drive's public `ACTION_GET_CONTENT` picker by default and transparently resolves the chosen file's `ResourceId` / metadata via official Drive REST API v3 using the active microG account, while automatically falling back to a built-in 20-language microG Drive picker (`Recent`, `My Drive`, `Shared with me`, `Starred`, search, folders) when stock Drive isn't installed or doesn't have the microG account signed in.
 
 - **Multi-Account Switching under microG (`MicroG Account Permissions`)**
   - Syncs Android 8+ `AccountManager` visibility for all microG (`app.revanced`) accounts via microG's `IAuthManagerService.requestGoogleAccountsAccess(packageName)` on `MainActivity.onCreate` and activity resume across all supported Google versions (`17.54.18`–`17.76.14`).

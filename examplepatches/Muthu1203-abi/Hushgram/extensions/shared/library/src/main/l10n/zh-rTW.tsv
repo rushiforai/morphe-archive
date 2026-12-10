@@ -3855,7 +3855,6 @@ These settings are locked. Tap to unlock them with your PIN.	這些設定已鎖�
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	解鎖 HushGram 設定
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	模糊透過 Liquid Glass 膠囊可見的內容，包括 Reels。關閉後保持清晰。
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	選擇 Instagram 的 id_name_mapping JSON。上傳後重新啟動 Instagram，即可在 MetaConfig 中顯示名稱。
 Choose the Ghost mode button tint. Restart Instagram to see a change.	選擇幽靈模式按鈕的顏色。重新啟動 Instagram 後即可看到變更。
 Continue through liked Reels	繼續瀏覽說讚的 Reels
@@ -3867,7 +3866,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	已匯入 %1$d 筆對應。重新啟動 Instagram 即可在 MetaConfig 中顯示名稱。
 Instagram	Instagram
 Invisible Share touch area	隱形分享觸控區
-Liquid Glass navigation bar	Liquid Glass 導覽列
 No app can translate this	沒有可翻譯此內容的應用程式
 Open MetaConfig directly when long pressing Home.	長按「首頁」時直接開啟 MetaConfig。
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	從「你的活動 > 讚」開啟 reel 後，向上滑動會繼續瀏覽你說讚的 reel，而不是 Reels 動態。變更後請重新開啟 reel。
@@ -3879,5 +3877,24 @@ There's no file picker. Try again.	沒有檔案選擇器。請再試一次。
 Translate chat messages	翻譯聊天訊息
 Unlocks Instagram's developer options by long pressing the Home tab.	長按「首頁」分頁即可解鎖 Instagram 的開發人員選項。
 Upload developer names mapping	上傳開發人員名稱對應
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	使用捲動時會縮小、可拖曳選擇分頁的 Liquid Glass 導覽列。開啟你個人檔案上的滑桿按鈕，即可自訂樣式、玻璃、形狀和選取效果。
 White text over dark chat themes	深色聊天主題上的白色文字
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	在點擊或滑動切換畫面時，標示每滑過一個分頁就會輕震一次，讓觸覺回饋跟隨分頁列。
+Slide across the tabs	滑動選擇分頁
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	將手指放在分頁列上左右滑動，標示會跟隨手指，放開後開啟下方的分頁。點擊與長按分頁的操作不變，無論是否啟用「玻璃分頁列」都可使用。變更後請重新啟動 Instagram。
+Haptics on the tab bar	分頁列觸覺回饋
+Hide the tab bar as you scroll	捲動時隱藏分頁列
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	向下捲動清單時，分頁列會滑出畫面；向上捲動、回到頂端或切換分頁時會重新出現。無論是否啟用「玻璃分頁列」都可使用。變更後請重新啟動 Instagram。
+Tap sound on the tab bar	分頁列觸控音效
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	每當標示移到另一個分頁時發出點擊聲，即使手機的觸控音效已關閉也會播放。靜音和震動模式下不會發出聲音。
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	提示訊息顯示在分頁列上方
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGram 自己的簡短訊息（例如「已儲存」）會顯示在分頁列正上方，外觀和分頁列一樣。開啟「玻璃分頁列」時是玻璃效果，關閉時則使用分頁列的顏色。沒有分頁列的畫面和 Instagram 自己的訊息仍顯示在原本的位置。
+Developer option names	開發人員選項名稱
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	缺少此 Instagram 版本的對應檔案。要下載它以在 MetaConfig 中顯示設定名稱嗎？
+Couldn't download the mapping for this Instagram version. Try again later.	無法下載此 Instagram 版本的對應。請稍後再試。
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	對應已下載。重新啟動 Instagram 即可在 MetaConfig 中顯示名稱。
+Restart	重新啟動
+Later	稍後
+Red dot for new hidden messages	隱藏的新訊息顯示紅點
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	隱藏的聊天收到訊息時，訊息按鈕上會出現紅點。顯示隱藏的聊天後紅點會消失。

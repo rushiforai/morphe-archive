@@ -7,7 +7,9 @@
 package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassBlurRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassReelsHideRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.hapticStrengthRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.hapticStyleRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeButtonsSideRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.info;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
@@ -15,6 +17,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.shortcutChatTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.startTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabBarLayoutRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tapSoundVolumeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabIconSizeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 
@@ -34,22 +37,6 @@ final class TabBarCategory {
     private TabBarCategory() { }
 
     /**
-     * Whether the Liquid Glass bar's switches belong on the page. They turn on the Liquid Glass navigation bar, which
-     * asks for Settings.GLASS_TAB_BAR on top of its own page's switch, but were only shown with the old Glass tab bar
-     * patch in the build. This build leaves that patch out, so the switch never showed and the bar stayed off on a
-     * fresh install whatever was turned on.
-     */
-    static boolean liquidGlassInBuild(Set<PatchFamily> build) {
-        if (build.contains(PatchFamily.GLASS_TAB_BAR)) return true;
-        if (PatchFamily.inBuildForTests != null) return false;
-        try {
-            return SettingsStatus.liquidGlassNavBar();
-        } catch (RuntimeException failure) {
-            return false;
-        }
-    }
-
-    /**
      * Tab bar shows for Glass tab bar or Tab bar layout alone, while picking tabs, their order, Activity on the
      * bar and Home's header buttons come only with Hide the Reels tab, which a reader skipped for its name (#971).
      */
@@ -63,8 +50,7 @@ final class TabBarCategory {
     }
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
-        boolean liquidGlass = liquidGlassInBuild(build);
-        if (liquidGlass || build.contains(PatchFamily.REELS_TAB)
+        if (build.contains(PatchFamily.GLASS_TAB_BAR) || build.contains(PatchFamily.REELS_TAB)
                 || build.contains(PatchFamily.TAB_BAR_LAYOUT)) {
             PreferenceCategory glass = category(screen, L10n.t("Tab bar"), SettingsIcons.TAB_BAR,
                     L10n.t("Pick your tabs, their order and how the bar looks."));
@@ -165,15 +151,30 @@ final class TabBarCategory {
                         L10n.t("Draws the Reels icon on the tab bar a bit bigger, so it looks as big as the icons beside it. "
                                 + "Tab icon size still sizes every icon on top of that.")));
             }
-            if (liquidGlass) {
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR, L10n.t("Liquid Glass navigation bar"),
-                        L10n.t("Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button "
-                                + "on your profile to customize its style, glass, shape and selection.")));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_BLUR, L10n.t("Blur behind the tab bar"),
-                        L10n.t("Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.")));
-                glass.addPreference(glassBlurRow(context));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
-                        L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.")));
+            if (build.contains(PatchFamily.GLASS_TAB_BAR)) {
+                // The glass pill and how it looks are under Liquid glass (#912); what works on any bar stays here.
+                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SLIDE, L10n.t("Slide across the tabs"),
+                        L10n.t("Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and "
+                                + "letting go opens the tab under it. Taps and long presses on a tab work as before. "
+                                + "It works with or without Glass tab bar. Restart Instagram after changing it.")));
+                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_HAPTICS, L10n.t("Haptics on the tab bar"),
+                        L10n.t("A light tick each time the highlight slides past a tab, so it follows the bar as you tap "
+                                + "or swipe between screens.")));
+                glass.addPreference(hapticStyleRow(context));
+                glass.addPreference(hapticStrengthRow(context));
+                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_TAP_SOUND, L10n.t("Tap sound on the tab bar"),
+                        L10n.t("A click each time the highlight moves to another tab, even with the phone's touch sounds "
+                                + "off. Silent and vibrate mode keep it quiet.")));
+                glass.addPreference(tapSoundVolumeRow(context));
+                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL, L10n.t("Hide the tab bar as you scroll"),
+                        L10n.t("Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, "
+                                + "or changing tab brings it back. It works with or without Glass tab bar. Restart "
+                                + "Instagram after changing it.")));
+                glass.addPreference(glassReelsHideRow(context));
+                glass.addPreference(toggle(context, Settings.TOASTS_ABOVE_TAB_BAR, L10n.t("Toasts above the tab bar"),
+                        L10n.t("HushGram's own short messages, like Saved, show just above the tab bar and look like it. "
+                                + "They're glass with Glass tab bar on and take the bar's colors with it off. Screens "
+                                + "with no tab bar and Instagram's own messages keep the usual spot.")));
             }
             // Last, on any bar: what a tab's long press opens (discussion #988). Instagram's bar has no room
             // for a tab of HushGram's own, so a tab's long press is the way in.

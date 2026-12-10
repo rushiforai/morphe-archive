@@ -37,8 +37,8 @@ class TwitchVersionsTest {
 
     @Test
     fun anOlderVersionNamesWhatItGoesWithoutButNotThePlumbing() {
-        val older = TwitchVersion("1.0.0", listOf(Registry.drops, Registry.playerHooks, Registry.gestures))
-        assertTrue(Registry.playerHooks.internal)
+        val older = TwitchVersion("1.0.0", listOf(Registry.drops, Registry.messageMenu, Registry.gestures))
+        assertTrue(Registry.messageMenu.internal)
         assertEquals(
             "Works without: ${Registry.drops.title.en}, ${Registry.gestures.title.en}. Every feature works on ${supportedTwitch.first().version}.",
             older.description,

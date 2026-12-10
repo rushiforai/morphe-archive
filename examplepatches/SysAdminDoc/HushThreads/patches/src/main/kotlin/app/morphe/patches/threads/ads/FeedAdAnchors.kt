@@ -15,9 +15,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 /** The feed's cache. Its name, and the names of its Kotlin lambdas, survive Redex. */
 internal const val FEED_CACHE = "Lcom/instagram/barcelona/feed/data/cache/BarcelonaFeedCache;"
 
-/** A post. A kept class, whose methods Redex renames. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
-
 /** Java's `String.hashCode()` of "injected", the field a sponsored post carries. Pando asks by it. */
 internal val INJECTED_FIELD = "injected".hashCode()
 
@@ -25,14 +22,16 @@ internal val INJECTED_FIELD = "injected".hashCode()
  * The feed cache's merge of one fetched page, For You and Following alike: a suspend function
  * taking the page's items as its fifth parameter. The lambda it builds to save them keeps its
  * Kotlin name, and nothing else in the class builds it. 454 added a Function0 ahead of the Function3,
- * and 455 a Set after the page, which renamed the lambda from `$2$1` to `$2$2`.
+ * 455 a Set after the page, which renamed the lambda from `$2$1` to `$2$2`, and 458 a second
+ * Function0 after the first.
  */
 internal object FeedPageMergeFingerprint : Fingerprint(
     definingClass = FEED_CACHE,
     returnType = "Ljava/lang/Object;",
     parameters = listOf(
         "L", "Ljava/lang/Integer;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;",
-        "Ljava/util/Set;", "L", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function3;", "Z",
+        "Ljava/util/Set;", "L", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function3;", "Z",
     ),
     filters = listOf(
         methodCall(

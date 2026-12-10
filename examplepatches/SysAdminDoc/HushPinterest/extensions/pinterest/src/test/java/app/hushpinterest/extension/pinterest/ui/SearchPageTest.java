@@ -125,6 +125,26 @@ public class SearchPageTest {
         assertEquals(View.VISIBLE, spinner.getVisibility());
     }
 
+    /**
+     * #63 on a Galaxy S22 (Android 16): 14.46.0 builds the Search page with no header_bar. Its
+     * search field sits in static_search_bar, a sibling of the results, so the page stayed whole.
+     * That bar now counts as the header: it and the back button stay, the rest folds.
+     */
+    @Test public void aStaticSearchBarIsTheHeaderToo() {
+        page.removeView(header);
+        FrameLayout bar = UiHooksForTests.namedFrame("static_search_bar");
+        ((FrameLayout) field.getParent()).removeView(field);
+        bar.addView(field);
+        page.addView(bar, 2);
+        Settings.BLANK_SEARCH_PAGE.save(true);
+        InterfaceControls.searchLanding(page);
+        assertEquals(View.GONE, list.getVisibility());
+        assertEquals(View.GONE, spinner.getVisibility());
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals(View.VISIBLE, back.getVisibility());
+        assertEquals(0, counted(InterfaceControls.SEARCH_PAGE_KEPT));
+    }
+
     /** A page with no header at all is left whole too. */
     @Test public void aPageWithNoHeaderIsLeftWhole() {
         Settings.BLANK_SEARCH_PAGE.save(true);

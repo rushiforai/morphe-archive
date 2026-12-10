@@ -222,10 +222,14 @@ class RevealSpoilersFixtureTest {
         // FrameLayout) asks whether a photo can show in full before it picks the image to load, so it draws media too.
         // Its text view (play's Li54, the only one it makes) covers spoilers in its text through the same
         // core as the others, so the patched core covers it too and text covers go from 7 to 8.
+        // Reviewed 2026-12-08 for 13.4.6: the chat bubble's onAttachedToWindow (web's Lg92, Play's Lf92)
+        // now asks before it picks up the shared media spoiler effect, so it's a media check too.
+        // Plus Messenger 13.4.3 doesn't have it yet.
         for (build in Fixtures.declaredBuilds()) {
             val methods = hosts(build).flatMap { it.methods }
             val checks = methods.filter { m -> m.controlBody().any { it.controlRef() == HAS_MEDIA_SPOILERS } }
-            assertEquals("${build.name}: media checks ${checks.map { key(it) }}", 30, checks.size)
+            val reviewed = if (build.name.startsWith("plus-")) 30 else 31
+            assertEquals("${build.name}: media checks ${checks.map { key(it) }}", reviewed, checks.size)
             val covers = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef()?.endsWithCore() == true } }
                 .flatMap { it.methods }.count { m -> m.controlBody().any { it.controlRef()?.endsWithCore() == true } }
             assertEquals("${build.name}: text covers", 8, covers)

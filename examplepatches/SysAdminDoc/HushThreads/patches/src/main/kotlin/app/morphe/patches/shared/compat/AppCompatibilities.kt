@@ -47,42 +47,42 @@ internal object AppCompatibilities {
      * stable release. A newer stable build replaces it in the same release, and the one before
      * goes.
      */
-    const val THREADS_TARGET_VERSION = "457.0.0.57.74"
+    const val THREADS_TARGET_VERSION = "458.0.0.54.164"
 
     /**
      * The version code of the arm64-v8a build of [THREADS_TARGET_VERSION] the fixtures were read
-     * from: APKMirror's 480-640dpi ARM64 bundle. Other density variants have different codes.
+     * from: APKMirror's 480dpi ARM64 bundle. Other density variants have different codes.
      */
-    const val THREADS_TARGET_VERSION_CODE = 512708508
+    const val THREADS_TARGET_VERSION_CODE = 512814873
 
     /**
      * The version code of the armeabi-v7a build of [THREADS_TARGET_VERSION], APKMirror's 480dpi
      * ARM bundle.
      */
-    const val THREADS_TARGET_ARMV7_VERSION_CODE = 512708486
+    const val THREADS_TARGET_ARMV7_VERSION_CODE = 512814857
 
     /**
      * Every version code APKMirror shipped for [THREADS_TARGET_VERSION] when it was read
-     * (2026-11-24): four arm64-v8a density variants, three armeabi-v7a, two x86 and one x86_64.
+     * (2026-12-08): four arm64-v8a density variants, two armeabi-v7a, three x86 and one x86_64.
      * The bundle names the version without pinning a code, so any genuine build of this version
      * patches, including a variant APKMirror adds later.
      */
     internal val THREADS_TARGET_VERSION_CODES = setOf(
-        512708483, // arm64-v8a, 640dpi
-        512708484, // x86, 480dpi, Android 8.0+
-        512708486, // armeabi-v7a, 480dpi, Android 8.0+
-        512708487, // arm64-v8a, 640dpi
-        512708497, // armeabi-v7a, 480dpi, Android 8.0+
-        512708498, // arm64-v8a, 480dpi
-        512708507, // armeabi-v7a, 480dpi, Android 8.0+
-        512708508, // arm64-v8a, 480-640dpi
-        512708509, // x86, 480dpi, Android 8.0+
-        512708510, // x86_64, 480dpi
+        512814857, // armeabi-v7a, 480dpi, Android 8.0+
+        512814858, // arm64-v8a, 480dpi, three feature splits
+        512814859, // x86, 480dpi, Android 8.0+
+        512814862, // arm64-v8a, 640dpi
+        512814863, // x86, 480dpi, Android 8.0+
+        512814873, // arm64-v8a, 480dpi
+        512814875, // x86_64, 480dpi
+        512814882, // armeabi-v7a, 480dpi, Android 8.0+
+        512814883, // arm64-v8a, 160-480dpi
+        512814884, // x86, 480dpi, Android 8.0+
     )
 
     /**
      * The floor HushThreads asks for, Android 9, the extension's own minSdk. Threads' arm64-v8a
-     * and x86_64 builds of 457 ask the same, and its armeabi-v7a and x86 builds go down to 8.0.
+     * and x86_64 builds of 458 ask the same, and its armeabi-v7a and x86 builds go down to 8.0.
      */
     const val THREADS_TARGET_MIN_SDK = 28
 

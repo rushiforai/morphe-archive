@@ -51,6 +51,39 @@ public class LocketWave10EnginesTest {
         assertTrue(strip.contains("24mm"));
         assertTrue(strip.contains("NIGHT"));
         assertTrue(strip.contains("AE/AF"));
+
+        // Issue #32 regression: Night Low-Light Boost defaults to OFF (opt-in) and startup skips
+        // Camera2 controller.configure(...) whenever no hardware optical override is active.
+        assertEquals("false", LocketPatchOption.OPTICAL_LOW_LIGHT_BOOST.defaultValue);
+        assertFalse(LocketCameraHardwarePro.shouldApplyStartupOpticalConfig(true, false, false, false));
+        assertFalse(LocketCameraHardwarePro.shouldApplyStartupOpticalConfig(false, true, true, true));
+        assertTrue(LocketCameraHardwarePro.shouldApplyStartupOpticalConfig(true, true, false, false));
+
+        // Issue #32 regression: clampNativeZoomRequest / clampZoomWhenRangeValid must NOT pin zoom
+        // to 1.0 when CameraX ZoomState is uninitialized (1.0, 1.0), and must float-clamp valid ranges.
+        assertEquals(3.0d, LocketCameraHardwarePro.clampZoomWhenRangeValid(3.0d, 1.0d, 1.0d), 0.0001d);
+        assertEquals(0.6d, LocketCameraHardwarePro.clampZoomWhenRangeValid(0.6d, 1.0d, 1.0d), 0.0001d);
+        assertEquals(0.6d, LocketCameraHardwarePro.clampZoomWhenRangeValid(0.5d, 0.6d, 15.9d), 0.0001d);
+        assertEquals(15.9d, LocketCameraHardwarePro.clampZoomWhenRangeValid(25.0d, 0.6d, 15.9d), 0.0001d);
+        assertEquals(3.0d, LocketCameraHardwarePro.clampZoomWhenRangeValid(3.0d, 0.6d, 15.9d), 0.0001d);
+        assertEquals(1.0d, LocketCameraHardwarePro.clampZoomWhenRangeValid(Double.NaN, 0.6d, 15.9d), 0.0001d);
+        assertEquals(1.0d, LocketCameraHardwarePro.clampZoomWhenRangeValid(-2.0d, 0.6d, 15.9d), 0.0001d);
+        Object fakeUninitializedController = new Object() {
+            @SuppressWarnings("unused")
+            public double getMinZoom() { return 1.0d; }
+            @SuppressWarnings("unused")
+            public double getMaxZoom() { return 1.0d; }
+        };
+        assertEquals(3.0d, LocketCameraHardwarePro.clampNativeZoomRequest(fakeUninitializedController, 3.0d), 0.0001d);
+        Object fakeMultiLensController = new Object() {
+            @SuppressWarnings("unused")
+            public double getMinZoom() { return 0.6d; }
+            @SuppressWarnings("unused")
+            public double getMaxZoom() { return 10.0d; }
+        };
+        assertEquals(0.6d, LocketCameraHardwarePro.clampNativeZoomRequest(fakeMultiLensController, 0.5d), 0.0001d);
+        assertEquals(10.0d, LocketCameraHardwarePro.clampNativeZoomRequest(fakeMultiLensController, 15.9d), 0.0001d);
+        assertEquals(2.5d, LocketCameraHardwarePro.clampNativeZoomRequest(fakeMultiLensController, 2.5d), 0.0001d);
     }
 
     @Test

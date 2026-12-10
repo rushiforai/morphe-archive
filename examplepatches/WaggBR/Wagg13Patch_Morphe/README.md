@@ -3,7 +3,6 @@
 </div>
 
 <h1 align="center">Wagg13 Morphe Patches</h1>
-<p align="center">it's back 👻</h1>
 
 <p align="center">
   Independent Android patches focused on useful feature changes, cleaner interfaces and better control over supported apps.
@@ -24,12 +23,13 @@
 <div align="center">
   <img src="https://img.shields.io/github/license/WaggBR/Wagg13Patch_Morphe?style=flat-square&label=license" alt="GPLv3 license" />
   <img src="https://img.shields.io/github/issues/WaggBR/Wagg13Patch_Morphe?style=flat-square&label=open%20issues" alt="Open issues" />
-  <img src="https://img.shields.io/badge/apps-14-0EA5E9?style=flat-square" alt="14 supported apps" />
-  <img src="https://img.shields.io/badge/patches-56-14B8A6?style=flat-square" alt="56 patches" />
+  <img src="https://img.shields.io/badge/apps-47-0EA5E9?style=flat-square" alt="47 supported apps" />
+  <img src="https://img.shields.io/badge/patches-163-14B8A6?style=flat-square" alt="163 patches" />
   <img src="https://img.shields.io/badge/primary%20architecture-arm64--v8a-64748B?style=flat-square" alt="arm64-v8a" />
 </div>
 
 <br />
+
 
 > [!WARNING]
 > **Modified apps carry account and data risks.** Patching may violate an app's terms of service and can lead to warnings, restrictions or account bans. Use these patches at your own risk. The project author is not responsible for account actions, data loss or other consequences.
@@ -46,14 +46,14 @@ A quick overview of what each app's patches change. Select an app to jump to its
     <td width="50%" valign="middle">
       <a href="#app-buzzcast"><img src="assets/readme/app-icons/buzzcast.svg" width="56" height="56" align="left" alt="BuzzCast icon" /></a>
       <strong><a href="#app-buzzcast">BuzzCast</a></strong><br />
-      <sub>11 patches · v3.3.02</sub><br />
+      <sub>20 patches · v3.3.02</sub><br />
       <sub>Local SVIP state, fewer ads and a cleaner live-room experience.</sub>
     </td>
     <td width="50%" valign="middle">
       <a href="#app-instagram"><img src="assets/readme/app-icons/instagram.svg" width="56" height="56" align="left" alt="Instagram icon" /></a>
       <strong><a href="#app-instagram">Instagram</a></strong><br />
-      <sub>4 patches · v452.1 / v439.0</sub><br />
-      <sub>Story-like history, mention indicator, Instants saving and re-signed build trust support.</sub>
+      <sub>6 patches · v452.1 / v439.0</sub><br />
+      <sub>Story like/watch history, story archive, mention indicator, Instants saving and re-signed build trust support.</sub>
     </td>
   </tr>
   <tr>
@@ -64,45 +64,45 @@ A quick overview of what each app's patches change. Select an app to jump to its
       <sub>Gallery posting with crop editor, replay and saving friends' Instants.</sub>
     </td>
     <td width="50%" valign="middle">
-      <a href="#app-telegraph"><img src="assets/readme/app-icons/telegraph.svg" width="56" height="56" align="left" alt="Telegraph icon" /></a>
-      <strong><a href="#app-telegraph">Telegraph · Graph Messenger</a></strong><br />
-      <sub>8 patches · v13.0.2.0</sub><br />
-      <sub>Ad and tracker cleanup, fewer chat restrictions and local Premium state.</sub>
+      <a href="#app-telegraph"><img src="assets/readme/app-icons/telegraph.svg" width="56" height="56" align="left" alt="Telegraph (Graph Messenger) icon" /></a>
+      <strong><a href="#app-telegraph">Telegraph (Graph Messenger)</a></strong><br />
+      <sub>16 patches · v13.2.2.2</sub><br />
+      <sub>Ad and tracker cleanup, ghost mode, fewer chat restrictions and local Premium state.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="middle">
       <a href="#app-tinder"><img src="assets/readme/app-icons/tinder.svg" width="56" height="56" align="left" alt="Tinder icon" /></a>
       <strong><a href="#app-tinder">Tinder</a></strong><br />
-      <sub>13 patches · v17.41.0</sub><br />
-      <sub>Fewer ads and upsells, unlimited rewind and quality-of-life controls.</sub>
+      <sub>12 patches · v17.41.0</sub><br />
+      <sub>Fewer ads and promotions, privacy tweaks and quality-of-life controls.</sub>
     </td>
     <td width="50%" valign="middle">
       <a href="#app-picsart"><img src="assets/readme/app-icons/picsart.svg" width="56" height="56" align="left" alt="Picsart icon" /></a>
       <strong><a href="#app-picsart">Picsart</a></strong><br />
       <sub>4 patches · v30.9.5</sub><br />
-      <sub>Local Premium state, ad removal and a cleaner editing interface.</sub>
+      <sub>Local Premium state, ad removal, a dark theme with AMOLED surfaces, and a cleaner editing interface.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="middle">
       <a href="#app-car-scanner"><img src="assets/readme/app-icons/car-scanner.svg" width="56" height="56" align="left" alt="Car Scanner icon" /></a>
       <strong><a href="#app-car-scanner">Car Scanner</a></strong><br />
-      <sub>2 patches · v2.1.50</sub><br />
-      <sub>Local Pro state and AdMob / consent-form cleanup.</sub>
+      <sub>2 patches · v2.1.50 / v2.2.52</sub><br />
+      <sub>Pro unlock for the 2.2.52 arm64 build, plus ad removal on v2.1.50/v2.2.52.</sub>
     </td>
     <td width="50%" valign="middle">
       <a href="#app-pinterest"><img src="assets/readme/app-icons/pinterest.svg" width="56" height="56" align="left" alt="Pinterest icon" /></a>
       <strong><a href="#app-pinterest">Pinterest</a></strong><br />
-      <sub>1 patch · v14.39–14.45</sub><br />
-      <sub>Adds a direct delete action to the saved-Pin long-press menu.</sub>
+      <sub>3 patches · v14.39–14.41 / v14.44–14.46</sub><br />
+      <sub>Delete button in the pin menu, promoted-pin removal and usage-tracking block.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="middle">
-      <a href="#app-instagram"><img src="assets/readme/app-icons/instagram.svg" width="56" height="56" align="left" alt="Instagram icon" /></a>
-      <strong><a href="#app-InstaPrime">InstaPrime</a></strong><br />
-      <sub>6 patches · v435.0.0.37.76 (7.2) / v451.0.0.53.80 (beta2)</sub><br />
+      <a href="#app-instaprime"><img src="assets/readme/app-icons/instagram.svg" width="56" height="56" align="left" alt="InstaPrime icon" /></a>
+      <strong><a href="#app-instaprime">InstaPrime</a></strong><br />
+      <sub>3 patches · v435.0.0.37.76 (7.2) / v451.0.0.53.80 (beta2)</sub><br />
       <sub>Local Premium state for InstaPrime 7.2 and 8.0.</sub>
     </td>
     <td width="50%" valign="middle">
@@ -114,15 +114,15 @@ A quick overview of what each app's patches change. Select an app to jump to its
   </tr>
   <tr>
     <td width="50%" valign="middle">
-      <a href="#app-image-video-date-fixer"><img src="assets/readme/app-icons/image-video-date-fixer.svg" width="56" height="56" align="left" alt="Image and Video Date Fixer icon" /></a>
-      <strong><a href="#app-image-video-date-fixer">Image &amp; Video Date Fixer</a></strong><br />
-      <sub>1 patch · v3.10.1</sub><br />
+      <a href="#app-image-video-date-fixer"><img src="assets/readme/app-icons/image-video-date-fixer.svg" width="56" height="56" align="left" alt="Image & Video Date Fixer icon" /></a>
+      <strong><a href="#app-image-video-date-fixer">Image & Video Date Fixer</a></strong><br />
+      <sub>1 patch · v3.10.1 / v3.11.0</sub><br />
       <sub>Enables the app's Premium features locally.</sub>
     </td>
     <td width="50%" valign="middle">
       <a href="#app-native-camera"><img src="assets/readme/app-icons/native-camera.svg" width="56" height="56" align="left" alt="Native Camera icon" /></a>
       <strong><a href="#app-native-camera">Native Camera</a></strong><br />
-      <sub>1 patch · v1.4 / 1.4.1 / 1.4.4</sub><br />
+      <sub>1 patch · v1.4 / 1.4.1 / 1.4.4 / 1.4.8</sub><br />
       <sub>Enables Premium camera tools and handles PairIP license checks.</sub>
     </td>
   </tr>
@@ -140,9 +140,246 @@ A quick overview of what each app's patches change. Select an app to jump to its
       <sub>Hides splash ads, interstitial ads and promotional pop-ups.</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-yoosee"><img src="assets/readme/app-icons/yoosee.svg" width="56" height="56" align="left" alt="Yoosee icon" /></a>
+      <strong><a href="#app-yoosee">Yoosee</a></strong><br />
+      <sub>2 patches · v6.47.1</sub><br />
+      <sub>Removes ads and promotional pop-ups.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-amnis"><img src="assets/readme/app-icons/amnis.svg" width="56" height="56" align="left" alt="Amnis icon" /></a>
+      <strong><a href="#app-amnis">Amnis</a></strong><br />
+      <sub>1 patch · v1.0.18</sub><br />
+      <sub>Premium unlock that also removes every ad and keeps torrent playback working after patching.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-claude"><img src="assets/readme/app-icons/claude.svg" width="56" height="56" align="left" alt="Claude icon" /></a>
+      <strong><a href="#app-claude">Claude</a></strong><br />
+      <sub>3 patches · v1.261119.19 / 1.261120.19</sub><br />
+      <sub>Account switcher, Sentry telemetry block and microG support.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-cpu-z"><img src="assets/readme/app-icons/cpu-z.svg" width="56" height="56" align="left" alt="CPU-Z icon" /></a>
+      <strong><a href="#app-cpu-z">CPU-Z</a></strong><br />
+      <sub>4 patches · v1.60</sub><br />
+      <sub>Ad removal, Premium unlock and translations for the interface and settings.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-glassify"><img src="assets/readme/app-icons/glassify.svg" width="56" height="56" align="left" alt="Glassify icon" /></a>
+      <strong><a href="#app-glassify">Glassify</a></strong><br />
+      <sub>2 patches · v1.6.1</sub><br />
+      <sub>Removes ads, unlocks Pro widgets and drops the license check.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-hyperos-downloader"><img src="assets/readme/app-icons/hyperos-downloader.svg" width="56" height="56" align="left" alt="HyperOS Downloader icon" /></a>
+      <strong><a href="#app-hyperos-downloader">HyperOS Downloader</a></strong><br />
+      <sub>2 patches · v6.1.0</sub><br />
+      <sub>Pro unlock, ad-free use, onboarding skip and tamper/license bypass.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-igames-ps2"><img src="assets/readme/app-icons/igames-ps2.svg" width="56" height="56" align="left" alt="IGAMES+PS2 icon" /></a>
+      <strong><a href="#app-igames-ps2">IGAMES+PS2</a></strong><br />
+      <sub>2 patches · v2.2.0</sub><br />
+      <sub>Premium unlock, ad removal, install fix and a custom games folder.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-mediafire"><img src="assets/readme/app-icons/mediafire.svg" width="56" height="56" align="left" alt="MediaFire icon" /></a>
+      <strong><a href="#app-mediafire">MediaFire</a></strong><br />
+      <sub>3 patches · v5.9.18</sub><br />
+      <sub>AMOLED theme, ad removal and local premium options.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-morphe-manager"><img src="assets/readme/app-icons/morphe-manager.svg" width="56" height="56" align="left" alt="Morphe Manager icon" /></a>
+      <strong><a href="#app-morphe-manager">Morphe Manager</a></strong><br />
+      <sub>3 patches · v2.7.1 / v2.8.0 / v2.10.2</sub><br />
+      <sub>Hides source-update notices and adds a warning button for missing metadata.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-photo-search"><img src="assets/readme/app-icons/photo-search.svg" width="56" height="56" align="left" alt="Photo Search icon" /></a>
+      <strong><a href="#app-photo-search">Photo Search</a></strong><br />
+      <sub>2 patches · v2.1.50</sub><br />
+      <sub>Removes ads and unlocks Premium features.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-preview-for-instagram-feed"><img src="assets/readme/app-icons/preview-for-instagram-feed.svg" width="56" height="56" align="left" alt="Preview for Instagram icon" /></a>
+      <strong><a href="#app-preview-for-instagram-feed">Preview for Instagram Feed</a></strong><br />
+      <sub>2 patches · v2.12.1</sub><br />
+      <sub>Ad removal, no photo-selection limit and Pro unlock.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-privary-secure-photo-vault"><img src="assets/readme/app-icons/privary-secure-photo-vault.svg" width="56" height="56" align="left" alt="PRIVARY icon" /></a>
+      <strong><a href="#app-privary-secure-photo-vault">PRIVARY Secure Photo Vault</a></strong><br />
+      <sub>3 patches · v3.3.6 Lancelot</sub><br />
+      <sub>Premium unlock, ad removal and Google Drive backup via microG.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-video-downloader"><img src="assets/readme/app-icons/video-downloader.svg" width="56" height="56" align="left" alt="Video Downloader icon" /></a>
+      <strong><a href="#app-video-downloader">Video Downloader</a></strong><br />
+      <sub>6 patches · v2.7.9</sub><br />
+      <sub>Ad removal, Premium unlock, popup blocking, splash skip and signature fix.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-background-eraser"><img src="assets/readme/app-icons/background-eraser.svg" width="56" height="56" align="left" alt="Background Eraser icon" /></a>
+      <strong><a href="#app-background-eraser">Background Eraser</a></strong><br />
+      <sub>1 patch · v36.0.0</sub><br />
+      <sub>Removes banner and full-screen ads.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-zarchiver"><img src="assets/readme/app-icons/zarchiver.svg" width="56" height="56" align="left" alt="ZArchiver icon" /></a>
+      <strong><a href="#app-zarchiver">ZArchiver</a></strong><br />
+      <sub>4 patches · v1.0.10</sub><br />
+      <sub>Unlocks themes (Black/AMOLED), archive thumbnails and backup controls.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-snaptube"><img src="assets/readme/app-icons/snaptube.svg" width="56" height="56" align="left" alt="Snaptube icon" /></a>
+      <strong><a href="#app-snaptube">Snaptube</a></strong><br />
+      <sub>3 patches · v7.63.0.76330810</sub><br />
+      <sub>Removes ads and tracking, blocks background wake-ups and hides update prompts.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-colornote"><img src="assets/readme/app-icons/colornote.svg" width="56" height="56" align="left" alt="ColorNote icon" /></a>
+      <strong><a href="#app-colornote">ColorNote</a></strong><br />
+      <sub>1 patch · v4.9.4</sub><br />
+      <sub>Unlocks Premium and hides purchase prompts.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-blackmagic-camera"><img src="assets/readme/app-icons/blackmagic-camera.svg" width="56" height="56" align="left" alt="Blackmagic Camera icon" /></a>
+      <strong><a href="#app-blackmagic-camera">Blackmagic Camera</a></strong><br />
+      <sub>4 patches · v3.5.2.0029</sub><br />
+      <sub>Unlocks the debug menu, custom bitrate, privacy hardening and license bypass.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-ometv"><img src="assets/readme/app-icons/ometv.svg" width="56" height="56" align="left" alt="OmeTV icon" /></a>
+      <strong><a href="#app-ometv">OmeTV</a></strong><br />
+      <sub>1 patch · v605116</sub><br />
+      <sub>Disables telemetry and advertising identifiers.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-tdm"><img src="assets/readme/app-icons/tdm.svg" width="56" height="56" align="left" alt="TDM icon" /></a>
+      <strong><a href="#app-tdm">TDM</a></strong><br />
+      <sub>3 patches · v2.2.4</sub><br />
+      <sub>Premium unlock, ad removal, telemetry block and strict TLS validation.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-auto-transfer"><img src="assets/readme/app-icons/auto-transfer.svg" width="56" height="56" align="left" alt="Auto Transfer icon" /></a>
+      <strong><a href="#app-auto-transfer">Auto Transfer</a></strong><br />
+      <sub>2 patches · v4.11.1</sub><br />
+      <sub>Unlocks premium rules and removes ads.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-fake-gps-location"><img src="assets/readme/app-icons/fake-gps-location.svg" width="56" height="56" align="left" alt="Fake GPS Location icon" /></a>
+      <strong><a href="#app-fake-gps-location">Fake GPS Location</a></strong><br />
+      <sub>1 patch · v5.9.0</sub><br />
+      <sub>Unlocks Pro tools and removes upgrade prompts.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-pixel-launcher"><img src="assets/readme/app-icons/pixel-launcher.svg" width="56" height="56" align="left" alt="Pixel Launcher icon" /></a>
+      <strong><a href="#app-pixel-launcher">Pixel Launcher</a></strong><br />
+      <sub>1 patch · v16</sub><br />
+      <sub>Adds a compatibility layer for non-Pixel Android 16 ROMs.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-sticker-ly"><img src="assets/readme/app-icons/sticker-ly.svg" width="56" height="56" align="left" alt="Sticker.ly icon" /></a>
+      <strong><a href="#app-sticker-ly">Sticker.ly</a></strong><br />
+      <sub>3 patches · v3.40.1</sub><br />
+      <sub>Unlocks Plus, removes ads and the sticker watermark.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-rastreador-correios"><img src="assets/readme/app-icons/rastreador-correios.svg" width="56" height="56" align="left" alt="Rastreio Black icon" /></a>
+      <strong><a href="#app-rastreador-correios">Rastreador Correios (Rastreio Black)</a></strong><br />
+      <sub>2 patches · v1.8.21</sub><br />
+      <sub>Premium unlock, ad removal and PairIP bypass.</sub>
+    </td>
+    <td width="50%" valign="middle"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-plants-vs-zombies-free"><img src="assets/readme/app-icons/plants-vs-zombies-free.svg" width="56" height="56" align="left" alt="Plants vs. Zombies FREE icon" /></a>
+      <strong><a href="#app-plants-vs-zombies-free">Plants vs. Zombies FREE</a></strong><br />
+      <sub>5 patches · v3.19.0</sub><br />
+      <sub>Infinite sun, faster recharge, startup fix and ad removal.</sub>
+    </td>
+    <td width="50%" valign="middle"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-torrent-stream"><img src="assets/readme/app-icons/torrent-stream.svg" width="56" height="56" align="left" alt="Torrent Stream icon" /></a>
+      <strong><a href="#app-torrent-stream">Torrent Stream</a></strong><br />
+      <sub>2 patches · v2.0.4</sub><br />
+      <sub>Removes ads and unlocks premium features.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-xiaomi-notes"><img src="assets/readme/app-icons/xiaomi-notes.svg" width="56" height="56" align="left" alt="Xiaomi Notes icon" /></a>
+      <strong><a href="#app-xiaomi-notes">Xiaomi Notes</a></strong><br />
+      <sub>4 patches · v3.3.2.3</sub><br />
+      <sub>Runs on non-Xiaomi phones and adds an in-app account sign-in.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-auto-transfer-phone-to-sd-card"><img src="assets/readme/app-icons/auto-transfer-phone-to-sd-card.svg" width="56" height="56" align="left" alt="Auto Transfer to SD icon" /></a>
+      <strong><a href="#app-auto-transfer-phone-to-sd-card">Auto Transfer: Phone To SD Card</a></strong><br />
+      <sub>1 patch · v1.73</sub><br />
+      <sub>Removes ads and unlocks ad-gated features.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-stickermaker-wasticker"><img src="assets/readme/app-icons/stickermaker-wasticker.svg" width="56" height="56" align="left" alt="StickerMaker icon" /></a>
+      <strong><a href="#app-stickermaker-wasticker">StickerMaker - WASticker</a></strong><br />
+      <sub>2 patches · v1.30.80</sub><br />
+      <sub>Unlocks Pro, removes ads and preserves signature checks.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-badoo"><img src="assets/readme/app-icons/badoo.svg" width="56" height="56" align="left" alt="Badoo icon" /></a>
+      <strong><a href="#app-badoo">Badoo</a></strong><br />
+      <sub>9 patches · v5.494.0</sub><br />
+      <sub>Removes ads, tracking and unwanted prompts.</sub>
+    </td>
+    <td width="50%" valign="middle">
+      <a href="#app-background-eraser-remove-bg"><img src="assets/readme/app-icons/background-eraser-remove-bg.svg" width="56" height="56" align="left" alt="Background Eraser - Remove BG icon" /></a>
+      <strong><a href="#app-background-eraser-remove-bg">Background Eraser - Remove BG</a></strong><br />
+      <sub>2 patches · v2.381.110</sub><br />
+      <sub>Removes ads, unlocks Pro and fixes crashes after re-signing.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="middle">
+      <a href="#app-rastreio-correios"><img src="assets/readme/app-icons/rastreio-correios.svg" width="56" height="56" align="left" alt="Rastreio Correios icon" /></a>
+      <strong><a href="#app-rastreio-correios">Rastreio Correios (Lardev)</a></strong><br />
+      <sub>2 patches · v3.0.1</sub><br />
+      <sub>Unlocks Pro, removes ads and hides shipping notices.</sub>
+    </td>
+    <td width="50%" valign="middle"></td>
+  </tr>
 </table>
 
-<p align="center"><sub>Custom vector tiles created for this README to make each app easier to scan at a glance.</sub></p>
+<p align="center"><sub>Apps with a custom vector tile show it next to their name.</sub></p>
 
 <div align="center">
   <a href="https://morphe.software/add-source?github=WaggBR/Wagg13Patch_Morphe"><strong>＋ Add Wagg13 patches to Morphe</strong></a>
@@ -179,10 +416,140 @@ Open this link on your Android device with Morphe Manager installed:
 
 The list below contains the complete patch-level index, including exact supported versions and short descriptions. Expand an app to inspect its patches.
 
-<!-- PATCHES_START EXPANDED -->
-> **[v1.0.1](https://github.com/WaggBR/Wagg13Patch_Morphe/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;52 patches total
-<details open>
-<summary>📦 BuzzCast&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
+<!-- PATCHES_START -->
+> **[v1.1.0](https://github.com/WaggBR/Wagg13Patch_Morphe/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;163 patches total
+<a id="app-mediafire"></a>
+<details>
+<summary>📦 MediaFire&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 5.9.18 |
+| :---: |
+
+- **AMOLED theme**
+  Makes dark mode pure black. Light mode stays the same.
+- **Remove ads**
+  Removes the ads and upgrade pop-ups.
+- **Unlock premium features**
+  Turns on the premium options inside the app. Limits set by your MediaFire account still apply.
+
+</details>
+
+<a id="app-zarchiver"></a>
+<details>
+<summary>📦 ZArchiver&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.0.10 |
+| :---: |
+
+- **AMOLED theme Extended**
+  Makes the Black theme truly black on every screen (settings, about, editor, dialogs, menus, toolbar and status bar) and the default on a fresh install. A theme you already picked is kept.
+- **Disable app backup**
+  Stops Android backups (to a computer or the cloud) from copying the app's settings off the device.
+- **Unlock archive thumbnails**
+  Enables the option to show image thumbnails inside archives.
+- **Unlock themes**
+  Enables the six built-in themes, including Black (AMOLED), and their accent colors. The free version keeps them locked.
+
+</details>
+
+<a id="app-claude"></a>
+<details>
+<summary>📦 Claude&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.261119.19 | 1.261120.19 |
+| :---: | :---: |
+
+- **Account switcher**
+  Enables the app's built-in account switcher, so you can keep several accounts (up to 3) and switch between them without signing out.
+- **Block Sentry telemetry**
+  Stops the app sending reports about crashes and errors to an outside service.
+- **GmsCore support (microG)**
+  Lets you sign in with a Google account without Google's own apps, using the free replacement app GmsCore. You must install GmsCore first.
+
+</details>
+
+<a id="app-telegraph"></a>
+<details>
+<summary>📦 Telegraph (Graph Messenger)&nbsp;&nbsp;•&nbsp;&nbsp;16 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 13.2.2.2 |
+| :---: |
+
+- **Anti-delete messages**
+  Keeps messages that other people delete, while your own deletes still work.
+- **Block Graph servers**
+  Stops the app contacting graphmessenger.com, which sends ads, forced-update warnings and recommended chats.
+- **Bypass channel restrictions**
+  Allows opening, viewing and forwarding content from restricted and sensitive channels.
+- **Download speed boost**
+  Uses larger download chunks and more parallel connections to speed up downloads.
+- **Ghost mode**
+  Hides your online status and keeps messages unread until you reply in the chat.
+- **Hide typing indicator**
+  Hides your typing indicator from other users in all chats.
+- **Keep timed media**
+  Stops photos, videos and voice messages with a timer from self-destructing after you open them.
+- **Remove Telegraph ads**
+  Removes sponsored messages, video ads and the sponsored proxy.
+- **Remove Telegraph trackers**
+  Stops hidden services from collecting how you use the app and from sending crash/usage reports.
+- **Remove forced update**
+  Removes the blocking dialog shown when Graph marks the installed version as outdated.
+- **Remove restrictions**
+  Allows copying, forwarding, saving and screenshots in restricted chats and channels.
+- **Remove third-party ad SDKs**
+  Blocks ad networks built into the app by other companies.
+- **Spoof Telegraph signature**
+  Makes the patched app open normally instead of closing because it looks modified.
+- **Unlock Telegraph Premium**
+  Pretends your account is Premium inside the app. Premium-only features that Telegram checks on its own computers still need a real Premium account.
+- **Use normal paste**
+  Lets you paste copied text normally, including formatted text, instead of the app's special paste handling.
+- **Voice to music**
+  Plays voice notes in the full music player with a seek bar and background playback.
+
+</details>
+
+<a id="app-instagram"></a>
+<details>
+<summary>📦 Instagram&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 452.1.0.53.64 | 439.0.0.37.89 |
+| :---: | :---: |
+
+- **Archive current story**
+  Adds "Archive current story" to the long-press menu of your own story avatar.
+- **Restore trust on re-signed builds**
+  Fixes the patched app so Instagram features that check the app's signature keep working instead of failing.
+- **Save Instants to gallery**
+  Adds a "Save to gallery" option to the Instants menu, so you can keep the photo or video you are viewing.
+- **Story like history**
+  Keeps a local history of the stories you liked in the last 24 hours and shows it in a native grid, opened from the story "..." menu.
+- **Story mention indicator**
+  Shows an "@N mention" pill in the story header when the story mentions someone. Tap it to list and open the mentioned profiles.
+- **Watch history**
+  Keeps a local history of the stories, posts, reels and profiles you open, without ads. Open it from the story "..." menu, or from the settings gear menu if you enable the related patch.
+
+</details>
+
+<a id="app-buzzcast"></a>
+<details>
+<summary>📦 BuzzCast&nbsp;&nbsp;•&nbsp;&nbsp;20 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -190,56 +557,235 @@ The list below contains the complete patch-level index, including exact supporte
 | 3.3.02 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Block app open reports](#block-app-open-reports) | Stops the app from telling BuzzCast every time you open it. |  |
-| [Disable trackers](#disable-trackers) | Stops the app from collecting your usage and advertising data. |  |
-| [Hide first recharge popups](#hide-first-recharge-popups) | Hides the first-recharge offer pop-ups. |  |
-| [Hide home banner](#hide-home-banner) | Hides the promotional banner in the middle of the home list. |  |
-| [Hide join and follow messages](#hide-join-and-follow-messages) | Hides the "joined" and "followed" messages, the join banner, and the automatic "follow me" and "support the streamer" chat messages. |  |
-| [Hide live room cards](#hide-live-room-cards) | Hides the rotating event and gift cards in the corner of live rooms. |  |
-| [Hide live room notice](#hide-live-room-notice) | Removes the "healthy live streaming" message shown in every live chat. |  |
-| [Hide rating prompts](#hide-rating-prompts) | Stops the pop-ups that ask you to rate the app. |  |
-| [Hide splash promo](#hide-splash-promo) | Skips the full-screen promotion shown when the app opens. |  |
-| [Hide update prompt](#hide-update-prompt) | Stops the pop-up that asks you to update the app. |  |
-| [Unlock SVIP](#unlock-svip) | Unlocks SVIP features and removes ads and purchase pop-ups. |  |
+- **Block app open reports**
+  Stops the app from telling BuzzCast every time you open it.
+- **Dark mode**
+  Automatically darkens the app's screens. The app has no dark theme of its own, so this darkens screens automatically (video, photos and animations are not inverted). Blacks look dark grey, not pure black.
+  - ⚙️ Options: Always dark
+- **Disable trackers**
+  Stops the app from collecting your usage and advertising data.
+- **Download chat media**
+  Adds a "Download" option to the menu that opens when you press and hold a photo or video in a chat, saving it to the gallery.
+- **Hide fan club popup after follow**
+  Hides the "Fan group / Join the fan club" promotional popup that opens right after you follow a streamer. Opening the fan club by tapping its button still works.
+- **Hide first recharge popups**
+  Hides the first-recharge offer pop-ups.
+- **Hide floating hearts**
+  Hides the hearts that float up at the bottom right of the live screen, above the gift icon.
+- **Hide gift tip**
+  Hides the "Send gifts to the broadcaster to help him/her on the top" bubble that pops up above the gift icon in live rooms.
+- **Hide go-live tip**
+  Hides the "Go live" bubble that floats above the camera button.
+- **Hide home banner**
+  Hides the promotional banner in the middle of the home list.
+- **Hide join and follow messages**
+  Hides the "joined" and "followed" messages, the join banner, and the automatic "follow me" and "support the streamer" chat messages, and the floating "Follow now +" row.
+- **Hide live room cards**
+  Hides the rotating event and gift cards in the corner of live rooms.
+- **Hide live room games**
+  Hides the floating game widgets in live rooms: the "Join" wheel (dish wheel / room games) and the Nautical King pirate ship card. The turntable can still be opened manually from the live menu.
+- **Hide live room notice**
+  Removes the "healthy live streaming" message shown in every live chat.
+- **Hide rating prompts**
+  Stops the pop-ups that ask you to rate the app.
+- **Hide splash promo**
+  Skips the full-screen promotion shown when the app opens.
+- **Hide update prompt**
+  Stops the pop-up that asks you to update the app.
+- **Prevent screenshot detection**
+  Stops the app noticing when you take a screenshot or record the screen. Based on Ri-Vanced Universal Morphe Patches.
+- **Remove screenshot restriction**
+  Allows screenshots and screen recording in the app. Based on Ri-Vanced Universal Morphe Patches.
+- **Unlock SVIP**
+  Unlocks SVIP features and removes ads and purchase pop-ups.
 
 </details>
 
-<details open>
-<summary>📦 Picsart&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<a id="app-snaptube"></a>
+<details>
+<summary>📦 Snaptube&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 30.9.5 |
+| 7.63.0.76330810 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Bypass signature check](#bypass-signature-check) | Prevents the app from closing automatically after being patched. |  |
-| [Hide Try PRO button](#hide-try-pro-button) | Removes the "Try PRO" pill from the home toolbar and the create tab. |  |
-| [Remove Ads](#remove-ads) | Removes ads from Picsart. |  |
-| [Unlock Premium](#unlock-premium) | Unlocks premium features in Picsart. |  |
+- **Block tracking**
+  Stops the app from sending your usage data and from tracking you for ads.
+- **Remove ads**
+  Removes all ads, including the "watch an ad to download" prompts.
+- **Stop background activity**
+  Stops the app from waking itself up in the background.
 
 </details>
 
-<details open>
-<summary>📦 Pinterest&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<a id="app-pinterest"></a>
+<details>
+<summary>📦 Pinterest&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 14.39.0 | 14.40.0 | 14.41.0 | 14.44.0 | 14.45.0 |
-| :---: | :---: | :---: | :---: | :---: |
+| 14.39.0 | 14.40.0 | 14.41.0 | 14.44.0 | 14.45.0 | 14.46.0 |
+| :---: | :---: | :---: | :---: | :---: | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Delete button in pin menu](#delete-button-in-pin-menu) | Replaces the WhatsApp button in the menu that opens when you press and hold your saved pin with a trash button that deletes it. |  |
+- **Block usage tracking**
+  Stops the app sending information about what you do in it to outside marketing/analytics companies.
+- **Delete button in pin menu**
+  Adds a delete button to the menu that opens when you press and hold your saved pin. On older app versions it takes the place of the WhatsApp button.
+- **Remove promoted pins**
+  Removes ads from your feed, search results and boards.
 
 </details>
 
-<details open>
+<a id="app-igames-ps2"></a>
+<details>
+<summary>📦 IGAMES+PS2&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.2.0 |
+| :---: |
+
+- **Change games folder**
+  Saves downloaded games to Download/IGAMESPS2/ISO so the ISO files can be copied out and played in an emulator or with Open PS2 Loader (OPL) on a real PS2. It also keeps a finished install from going back to "Waiting".
+- **Unlock Premium**
+  Enables Premium, removes ads and shows the subscription screen as purchased.
+
+</details>
+
+<a id="app-colornote"></a>
+<details>
+<summary>📦 ColorNote&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 4.9.4 |
+| :---: |
+
+- **ColorNote Unlock Premium**
+  Unlocks all Premium features without a subscription and hides the Premium purchase banner and buttons.
+
+</details>
+
+<a id="app-plants-vs-zombies-free"></a>
+<details>
+<summary>📦 Plants vs. Zombies FREE&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.19.0 |
+| :---: |
+
+- **Custom sun value**
+  Sets the starting sun and the amount each sun pickup adds.
+  - ⚙️ Options: Starting sun • Sun per pickup
+- **Faster plant recharge**
+  Plants are ready again immediately, or keep the original recharge time.
+  - ⚙️ Options: Recharge time
+- **Fix notification registration**
+  Stops the game crashing on startup on phones that don't have Google's old notification service.
+- **Infinite sun**
+  Every level starts with a huge amount of sun that never goes up or down, so you can plant anything at any time.
+  - ⚙️ Options: Sun amount
+- **Remove ads**
+  Skips the video ads. Rewards from ad prompts are given right away.
+
+</details>
+
+<a id="app-blackmagic-camera"></a>
+<details>
+<summary>📦 Blackmagic Camera&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.5.2.0029 |
+| :---: |
+
+- **Custom video bitrate**
+  Records video at exactly the quality/file-size you choose, instead of the Low/Medium/High presets. Small preview copies are unchanged.
+  - ⚙️ Options: Bitrate (Mbps)
+- **Harden privacy**
+  Removes phone/Bluetooth permissions the app doesn't need and stops copies of app data being backed up to the cloud or a computer.
+- **Remove review prompt**
+  Stops the in-app "rate this app" Google Play dialog that appears after several recordings.
+- **Unlock debug menu**
+  Shows the hidden advanced camera settings normally reserved for the developers' testing.
+
+</details>
+
+<a id="app-badoo"></a>
+<details>
+<summary>📦 Badoo&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 5.494.0 |
+| :---: |
+
+- **Disable ad network SDKs**
+  Stops several advertising companies from starting when the app opens. May break rewarded videos.
+- **Disable telemetry**
+  Stops analytics/tracking companies (AppsFlyer, Sentry…) from collecting data about you.
+- **Hide profile plans**
+  Removes the Badoo Extra / Premium plans card from the Plans tab of the profile.
+- **Hide promo banners**
+  Hides the 'buy Premium/Boost/credits' promotional cards. Sign-in and profile prompts are kept.
+- **Hide read receipts**
+  Stops telling the other person you read their message. The conversation stays unread on the server.
+- **Hide typing indicator**
+  Stops sending the "is typing" notification, so the other person never sees you typing.
+- **Minimal permissions**
+  Removes precise location and device account list access: the app gets approximate location only and no longer suggests e-mails from your accounts.
+- **Remove ads**
+  Drops the ad configuration the server sends, so no ad placements are loaded. Rewarded videos for credits are not affected.
+- **Show unblurred photos**
+  Turns off the on-device blur that Badoo applies to user card and locked photos.
+
+</details>
+
+<a id="app-ometv"></a>
+<details>
+<summary>📦 OmeTV&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 605116 |
+| :---: |
+
+- **Disable telemetry**
+  Turns off analytics (Firebase, Crashlytics, Facebook) and removes unused ad permissions.
+
+</details>
+
+<a id="app-tdm"></a>
+<details>
+<summary>📦 TDM&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.2.4 |
+| :---: |
+
+- **Disable telemetry**
+  Stops the app sending usage data and ad-tracking identifiers to its servers.
+- **Remove ads**
+  Removes all ad types and the consent form, and stops the ad service from starting.
+- **Unlock Premium**
+  Marks you as Premium — no ads, no purchase prompts, and you never have to pay.
+
+</details>
+
+<a id="app-instaprime"></a>
+<details>
 <summary>📦 InstaPrime&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
@@ -248,15 +794,32 @@ The list below contains the complete patch-level index, including exact supporte
 | 435.0.0.37.76 | 451.0.0.53.80 |
 | :---: | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Disable update check](#disable-update-check) | Turns off InstaPrime's update check so no update dialog or forced update is ever shown. |  |
-| [Enable Premium](#enable-premium) | Enables an unlimited local Premium subscription in the mod's features and removes the forced update. |  |
-| [InstaPrime v8 full mod (beta 2)](#instaprime-v8-full-mod-beta-2) | Applies the prebuilt InstaPrime V8 core and customizes the in-app texts. |  |
+- **Disable update check**
+  Turns off InstaPrime's update check so no update dialog or forced update is ever shown.
+- **Enable Premium**
+  Enables an unlimited local Premium subscription in the mod's features and removes the forced update.
+- **InstaPrime v8 full mod (beta 2)**
+  Installs the full InstaPrime v8 mod with its extra Premium features and texts.
 
 </details>
 
-<details open>
+<a id="app-amnis"></a>
+<details>
+<summary>📦 Amnis&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.0.18 |
+| :---: |
+
+- **Enable Premium**
+  Unlocks Premium and blocks every ad — banners, full-screen and rewarded. Warning: some torrents may still fail to load or close the app.
+
+</details>
+
+<a id="app-bisbi"></a>
+<details>
 <summary>📦 Bisbi&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -265,13 +828,144 @@ The list below contains the complete patch-level index, including exact supporte
 | 1.0.2 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Enable Premium](#enable-premium) | Unlocks premium features in Bisbi. |  |
+- **Enable Premium**
+  Unlocks all of Bisbi's paid Premium features for free.
 
 </details>
 
-<details open>
+<a id="app-privary-secure-photo-vault"></a>
+<details>
+<summary>📦 PRIVARY Secure Photo Vault&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.3.6 Lancelot |
+| :---: |
+
+- **Enable Premium**
+  Unlocks premium features and skips the purchase screen.
+- **Google Drive upload**
+  Lets you back up photos to Google Drive even on phones without Google's services.
+- **Remove ads**
+  Removes all ads from the app.
+
+</details>
+
+<a id="app-picsart"></a>
+<details>
+<summary>📦 Picsart&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 30.9.5 |
+| :---: |
+
+- **Enable dark mode**
+  Turns on Picsart's built-in dark theme, with pure-black backgrounds (best on OLED/AMOLED screens). Experimental: it rewrites a lot of the interface, so some screens can look wrong or misbehave.
+  - ⚙️ Options: Follow system theme
+- **Hide Try PRO button**
+  Removes the "Try PRO" pill from the home toolbar and the create tab.
+- **Remove Ads**
+  Removes ads from Picsart.
+- **Unlock Premium**
+  Unlocks premium features in Picsart.
+
+</details>
+
+<a id="app-auto-transfer"></a>
+<details>
+<summary>📦 Auto Transfer&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 4.11.1 |
+| :---: |
+
+- **Enable premium**
+  Unlocks premium features such as date conditions, multiple rules, and backups.
+- **Remove ads**
+  Removes the banner ads and stops the ad services from starting.
+
+</details>
+
+<a id="app-fake-gps-location"></a>
+<details>
+<summary>📦 Fake GPS Location&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 5.9.0 |
+| :---: |
+
+- **Fake GPS Unlock Pro**
+  Unlocks all Pro features (marker import/export, address lookup, draggable marker) and removes the Pro upgrade prompts.
+
+</details>
+
+<a id="app-glassify"></a>
+<details>
+<summary>📦 Glassify&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.6.1 |
+| :---: |
+
+- **Glassify Remove Ads**
+  Removes the full-screen ads and stops the app from requesting them.
+- **Glassify Unlock Pro**
+  Unlocks all Pro widgets and features without buying a license.
+
+</details>
+
+<a id="app-morphe-manager"></a>
+<details>
+<summary>📦 Morphe Manager&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.7.1 | 2.8.0 | 2.10.2 |
+| :---: | :---: | :---: |
+
+- **Hide alerts while scrolling**
+  Tucks the home alerts away while you scroll the app list and shows them again at the top.
+- **Hide sources update notice**
+  Hides the "updating sources" and "sources updated" messages shown on the home screen.
+- **Sources warning button**
+  Adds a warning button next to the bell. 'Patch info not found' messages wait there instead of popping up.
+
+</details>
+
+<a id="app-xiaomi-notes"></a>
+<details>
+<summary>📦 Xiaomi Notes&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.3.2.3 |
+| :---: |
+
+- **Install alongside original (com.miui.notes.morphe)**
+  Installs it as a separate cloned app (package com.miui.notes.morphe) so it can sit alongside the original Xiaomi Notes.
+  - ⚙️ Options: Cloned package name
+- **Non-MIUI support**
+  Lets Xiaomi Notes install and run on non-Xiaomi phones by including the missing Xiaomi system pieces it expects.
+- **Xiaomi account login**
+  Experimental. Adds an in-app Xiaomi account login so the app can sign in to Xiaomi services. Cloud sync is not included.
+- **Xiaomi cloud sync**
+  Experimental. Turns on Xiaomi Cloud notes sync outside MIUI: adds a Xiaomi Cloud screen (sign in, auto sync, sync now) behind the app's cloud entry. Requires "Xiaomi account login". It syncs against your real account, so try a secondary account first.
+
+</details>
+
+<a id="app-instagram-instants"></a>
+<details>
 <summary>📦 Instagram Instants&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -280,35 +974,218 @@ The list below contains the complete patch-level index, including exact supporte
 | 451.0.0.53.106 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Instants Mod](#instants-mod) | Post photos and videos from your gallery (with a square crop editor), replay the last Instant you passed, and save your friends' Instants. |  |
+- **Instants Mod**
+  Post photos and videos from your gallery (with a square crop editor), replay the last Instant you passed, and save your friends' Instants.
 
 </details>
 
-<details open>
-<summary>📦 Telegraph (Graph Messenger)&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
+<a id="app-photo-search"></a>
+<details>
+<summary>📦 Photo Search&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 13.0.2.0 |
+| 2.1.50 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Keep timed media](#keep-timed-media) | Stops photos, videos and voice messages with a timer from being treated as self-destructing media. |  |
-| [Remove Telegraph ads](#remove-telegraph-ads) | Removes sponsored messages, video ads and the sponsored proxy. |  |
-| [Remove Telegraph trackers](#remove-telegraph-trackers) | Disables AppMetrica (usage analytics and crash reports). |  |
-| [Remove forced update](#remove-forced-update) | Removes the blocking dialog shown when Graph marks the installed version as outdated. |  |
-| [Remove restrictions](#remove-restrictions) | Allows copying, forwarding, saving and screenshots in restricted chats and channels. |  |
-| [Remove third-party ad SDKs](#remove-third-party-ad-sdks) | Blocks third-party ad networks bundled inside the app. |  |
-| [Spoof Telegraph signature](#spoof-telegraph-signature) | Restores original signature verification so the app can open after being patched. |  |
-| [Unlock Telegraph Premium](#unlock-telegraph-premium) | Makes Telegraph treat the current account as Premium and disables the app's own license/trial system (which also controls ad display). Client-side only; features that depend on the Telegram server still require a real Premium account. |  |
+- **Photo Search Remove Ads**
+  Removes all ads (banners, full-screen and app-open ads) and stops the app from requesting them.
+- **Photo Search Unlock Premium**
+  Unlocks all Premium features without a subscription and removes the paywalls.
 
 </details>
 
-<details open>
+<a id="app-pixel-launcher"></a>
+<details>
+<summary>📦 Pixel Launcher&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 16 |
+| :---: |
+
+- **ROM compatibility layer**
+  Lets Pixel Launcher run on phones that aren't Pixels, on custom Android 16 systems — tested on HyperOS.
+
+</details>
+
+<a id="app-sticker-ly"></a>
+<details>
+<summary>📦 Sticker.ly&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.40.1 |
+| :---: |
+
+- **Remove Ads**
+  Removes all ads from the app. Works only on version 3.40.1.
+- **Remove Sticker Watermark**
+  Removes the watermark added to saved stickers. Works only on version 3.40.1.
+- **Unlock Plus**
+  Unlocks all Sticker.ly Plus features. Works only on version 3.40.1.
+
+</details>
+
+<a id="app-background-eraser-remove-bg"></a>
+<details>
+<summary>📦 Background Eraser - Remove BG&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.381.110 |
+| :---: |
+
+- **Remove BG Remove Ads**
+  Removes all ads (banners, full-screen, app-open, native and rewarded) and stops the app from requesting them.
+- **Remove BG Unlock Premium**
+  Unlocks all Pro features without a subscription and removes the paywalls and "watch an ad to unlock" prompts.
+
+</details>
+
+<a id="app-cpu-z"></a>
+<details>
+<summary>📦 CPU-Z&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.60 |
+| :---: |
+
+- **Remove ads**
+  Stops the ad service from loading the full-screen ads. Requires "Unlock premium".
+- **Translate interface**
+  Shows labels like Device, System, Battery and Model in your language instead of English, and translates its tabs. Follows the phone language; set the option to force one.
+  - ⚙️ Options: Language
+- **Translate settings screens**
+  Also translates the Settings and About screens. Turn this off if patching fails; "Translate interface" keeps working without it.
+- **Unlock premium**
+  Marks the "Remove Ads" purchase as owned: hides the purchase button/menu and the full-screen ad.
+
+</details>
+
+<a id="app-background-eraser"></a>
+<details>
+<summary>📦 Background Eraser&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 36.0.0 |
+| :---: |
+
+- **Remove ads**
+  Removes the banner ads and the full-screen ads shown when saving or sharing.
+
+</details>
+
+<a id="app-preview-for-instagram-feed"></a>
+<details>
+<summary>📦 Preview for Instagram Feed&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.12.1 |
+| :---: |
+
+- **Remove ads**
+  Removes the banner ads shown in the app.
+- **Unlock Premium**
+  Unlocks all Pro features without a subscription and removes the 12-photo limit of the photo picker.
+
+</details>
+
+<a id="app-rastreador-correios"></a>
+<details>
+<summary>📦 Rastreador Correios (Rastreio Black)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.8.21 |
+| :---: |
+
+- **Remove ads**
+  Removes all ad types and stops the ad service from starting. Requires "Unlock premium".
+- **Unlock premium**
+  Marks the Remove Ads purchase as owned and hides the purchase offer.
+
+</details>
+
+<a id="app-rastreio-correios"></a>
+<details>
+<summary>📦 Rastreio Correios (Lardev)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.0.1 |
+| :---: |
+
+- **Remove ads**
+  Removes the banner ad and stops the ad service from starting at boot. Requires "Unlock premium".
+- **Unlock premium**
+  Marks the app as the PRO build: removes the banner and hides the PRO offer. Also hides the postal-code (CEP) and shipping options, whose screens are missing from this build.
+
+</details>
+
+<a id="app-torrent-stream"></a>
+<details>
+<summary>📦 Torrent Stream&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.0.4 |
+| :---: |
+
+- **Remove ads**
+  Removes banner, full-screen and rewarded ads.
+- **Unlock premium**
+  Unlocks all premium features and hides premium offers.
+
+</details>
+
+<a id="app-car-scanner"></a>
+<details>
+<summary>📦 Car Scanner&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.1.50 | 2.2.52 |
+| :---: | :---: |
+
+- **Remove ads**
+  Disables ads (banner, interstitial, open, rewarded) and the consent pop-up.
+- **Unlock Pro (2.2.52)**
+  Enables Car Scanner Pro on 2.2.52 (arm64) and keeps the app working after patching.
+
+</details>
+
+<a id="app-auto-transfer-phone-to-sd-card"></a>
+<details>
+<summary>📦 Auto Transfer: Phone To SD Card&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.73 |
+| :---: |
+
+- **Remove ads and unlock features**
+  Removes all ads and unlocks the features that normally ask you to watch an ad first.
+
+</details>
+
+<a id="app-notifications-simulator"></a>
+<details>
 <summary>📦 Notifications Simulator&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -317,32 +1194,48 @@ The list below contains the complete patch-level index, including exact supporte
 | 1.11.1 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Remove ads and video blocking](#remove-ads-and-video-blocking) | Removes banners and rewarded video ads when scheduling or favoriting. |  |
+- **Remove ads and video blocking**
+  Removes banners and rewarded video ads when scheduling or favoriting. Also adds a link to the developer's Telegram channel at the top.
 
 </details>
 
-<details open>
-<summary>📦 Instagram&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<a id="app-hyperos-downloader"></a>
+<details>
+<summary>📦 HyperOS Downloader&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 452.1.0.53.64 | 439.0.0.37.89 |
-| :---: | :---: |
+| 6.1.0 |
+| :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Restore trust on re-signed builds](#restore-trust-on-re-signed-builds) | Lets Instagram's own checks of who signed the app pass on a patched build, so the parts that need them keep working. |  |
-| [Save Instants to gallery](#save-instants-to-gallery) | Adds a "Save to gallery" option to the Instants menu, so you can keep the photo or video you are viewing. |  |
-| [Story like history](#story-like-history) | Keeps a local history of the stories you liked in the last 24 hours and shows it in a native grid, opened from the story "..." menu. |  |
-| [Story mention indicator](#story-mention-indicator) | Shows an "@N mention" pill in the story header when the story mentions someone. Tap it to list and open the mentioned profiles. |  |
+- **Skip onboarding**
+  Skips the first-run setup and its purchase offer.
+- **Unlock Premium**
+  Unlocks all Pro features, including ad-free use.
 
 </details>
 
-<details open>
-<summary>📦 Tinder&nbsp;&nbsp;•&nbsp;&nbsp;13 patches</summary>
+<a id="app-stickermaker-wasticker"></a>
+<details>
+<summary>📦 StickerMaker - WASticker&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.30.80 |
+| :---: |
+
+- **StickerMaker Remove Ads**
+  Stops the app from requesting and showing any ad (interstitial, app open, native and banner).
+- **StickerMaker Unlock Pro**
+  Marks the app as Pro: no ads, no Pro paywalls or offer pop-ups, and the Pro-only editor tools unlocked.
+
+</details>
+
+<a id="app-tinder"></a>
+<details>
+<summary>📦 Tinder&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -350,70 +1243,107 @@ The list below contains the complete patch-level index, including exact supporte
 | 17.41.0 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Spoof signature](#spoof-signature) | Fixes push notifications on the patched app by spoofing the original signature. |  |
-| [Tinder Block User Button](#tinder-block-user-button) | Replaces the swipe screen's First Impression button with Tinder's block-user flow. |  |
-| [Tinder Disable Consent Prompt](#tinder-disable-consent-prompt) | Suppresses Tinder's in-house privacy/consent (TCF) pop-up. No consent is granted. |  |
-| [Tinder Disable Paywall Flow](#tinder-disable-paywall-flow) | Short-circuits Tinder's central paywall launcher so no paywall screen opens. Also blocks upgrade screens you open yourself. |  |
-| [Tinder Disable Watch-an-Ad Sheet](#tinder-disable-watch-an-ad-sheet) | Hides the "watch an ad" bottom sheets shown when you are out of likes or rewinds. |  |
-| [Tinder Disable WebView Preconnect](#tinder-disable-webview-preconnect) | Prevents a startup crash on devices whose WebView crashes in Profile.preconnect (Google Ads SDK). |  |
-| [Tinder Distance First](#tinder-distance-first) | Shows profile distance before Bio and Interests. |  |
-| [Tinder Remove Ads](#tinder-remove-ads) | Removes the ads shown between profiles in the swipe deck. |  |
-| [Tinder Remove Offer Pill](#tinder-remove-offer-pill) | Removes the discount offer pill shown at the bottom of the swipe screen. |  |
-| [Tinder Remove Plan Banners](#tinder-remove-plan-banners) | Removes the Gold/Platinum/Plus self-promotion banners and cards (profile, settings, discovery preferences) and the See All Likes button on the Likes tab. |  |
-| [Tinder Remove Upsell Dialogs](#tinder-remove-upsell-dialogs) | Removes upsell pop-ups such as Platinum Likes, Boost, and Secret Admirer. |  |
-| [Tinder Remove Upsells](#tinder-remove-upsells) | Removes sponsored chat messages and upsell pop-ups (Likes You, Boost). |  |
-| [Tinder Unlimited Rewind](#tinder-unlimited-rewind) | Lets you rewind without the limit or paywall check. |  |
+- **Tinder Block User Button**
+  Puts a quick Block button on the swipe screen so you can block a profile right there.
+- **Tinder Disable Consent Prompt**
+  Hides Tinder's privacy pop-up. Nothing is accepted on your behalf.
+- **Tinder Disable Paywall Flow**
+  Stops Tinder's paywall/upgrade screens opening, including ones you tap yourself.
+- **Tinder Disable Watch-an-Ad Sheet**
+  Hides the "watch an ad" bottom sheets shown when you are out of likes or rewinds.
+- **Tinder Disable WebView Preconnect**
+  Stops Tinder crashing on startup on some phones.
+- **Tinder Distance First**
+  Shows profile distance before Bio and Interests.
+- **Tinder Remove Ads**
+  Removes the ads shown between profiles in the swipe deck.
+- **Tinder Remove Offer Pill**
+  Removes the discount offer pill shown at the bottom of the swipe screen.
+- **Tinder Remove Plan Banners**
+  Removes the Gold/Platinum/Plus self-promotion banners and cards (profile, settings, discovery preferences) and the See All Likes button on the Likes tab.
+- **Tinder Remove Upsell Dialogs**
+  Removes pop-ups pushing paid features such as Platinum Likes, Boost and Secret Admirer.
+- **Tinder Remove Upsells**
+  Removes sponsored messages in chats and pop-ups pushing paid features such as Likes You and Boost.
+- **Tinder Unlimited Rewind**
+  Lets you rewind without the limit or paywall check.
 
 </details>
 
-<details open>
+<a id="app-image-video-date-fixer"></a>
+<details>
 <summary>📦 Image & Video Date Fixer&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.10.1 |
-| :---: |
+| 3.11.0 | 3.10.1 |
+| :---: | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Premium](#unlock-premium) | Unlocks all premium features in Image & Video Date Fixer. |  |
+- **Unlock Premium**
+  Unlocks all premium features in Image & Video Date Fixer.
 
 </details>
 
-<details open>
+<a id="app-native-camera"></a>
+<details>
 <summary>📦 Native Camera&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 1.4 | 1.4.1 | 1.4.4 |
-| :---: | :---: | :---: |
+| 1.4 | 1.4.1 | 1.4.4 | 1.4.8 |
+| :---: | :---: | :---: | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Premium](#unlock-premium) | Unlocks premium camera features and removes license verification. |  |
+- **Unlock Premium**
+  Unlocks premium camera features and removes license verification.
 
 </details>
 
-<details open>
-<summary>📦 Car Scanner&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<a id="app-video-downloader"></a>
+<details>
+<summary>📦 Video Downloader&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 2.2.52 |
+| 2.7.9 |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Pro](#unlock-pro) | Enables Car Scanner Pro on 2.2.52 (arm64) and keeps the app working after patching. |  |
+- **Video Downloader Disable downloader from download menu**
+  Stops this app offering itself in Android's 'Download file with' list for web downloads.
+- **Video Downloader Popup blocker**
+  Blocks popups and popunder redirects in the in-app browser with Allow / Block / Always Block prompts. Adds "Manage popup rules" as the last item of the 3-dot menu.
+- **Video Downloader Remove Ads**
+  Stops the app from requesting and showing banner ads.
+- **Video Downloader Remove from default browser list**
+  Stops this app appearing in Android's default-browser / 'open with' list for web links.
+- **Video Downloader Skip splash screen**
+  Skips the splash screen so the app opens directly to the main screen.
+- **Video Downloader Unlock Premium**
+  Marks the app as having the Remove Ads purchase: no ads, no "Remove Ads" menu items and no watch-a-video-to-unlock prompts.
 
 </details>
 
-<details open>
+<a id="app-yoosee"></a>
+<details>
+<summary>📦 Yoosee&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 6.47.1 |
+| :---: |
+
+- **Yoosee Remove Ads**
+  Removes the opening ad, banners and rewarded videos, and stops the ad service from starting.
+- **Yoosee Remove Pop-ups**
+  Hides the promotional notice window, promo banners and the floating promotion icons.
+
+</details>
+
+<a id="app-icsee"></a>
+<details>
 <summary>📦 iCSee&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -422,10 +1352,22 @@ The list below contains the complete patch-level index, including exact supporte
 | 7.9.5_G |
 | :---: |
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [iCSee Remove Ads](#icsee-remove-ads) | Removes the ads shown when the app opens and between screens. |  |
-| [iCSee Remove Pop-ups](#icsee-remove-pop-ups) | Hides the promotion window that pops up on the main screens. |  |
+- **iCSee Remove Ads**
+  Removes the ads shown when the app opens and between screens.
+- **iCSee Remove Pop-ups**
+  Hides the promotion window that pops up on the main screens.
+
+</details>
+
+<a id="app-universal"></a>
+<details>
+<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+- **Bypass screenshot restrictions**
+  Lets you take screenshots and screen recordings inside apps that normally block them, and stops those apps noticing.
+- **MicroG integration**
+  Lets apps that need Google Play Services work with the free MicroG replacement instead. MicroG must already be installed.
 
 </details>
 
@@ -433,58 +1375,57 @@ The list below contains the complete patch-level index, including exact supporte
 
 ### Patch Details
 
-#### 🔥 Tinder — Ad Removal, Fewer Upsells, Rewinds & Block Button
+#### 🔥 Tinder — Ads, Promotions & Privacy
 - **Package:** `com.tinder`
 - **Functionality:**
-  - **Tinder Unlimited Rewind:** skips the limit/paywall check so rewind works without the paid feature.
-       - **Observation:** Liking a profile and then immediately undoing that action still consumes your quota of free profile likes; the server registers the "like" action, but it does not record *which* profile was liked, as these are two separate validation processes.
   - **Tinder Remove Ads:** removes the ads shown between profiles in the swipe deck.
-  - **Tinder Remove Upsells:** removes sponsored chat messages and the Likes You/Boost upsell pop-ups.
-  - **Tinder Remove Upsell Dialogs:** removes the Platinum Likes, My Likes, Primetime Boost, Secret Admirer and headless-purchase upsell dialogs.
+  - **Tinder Remove Upsells:** removes sponsored messages in chats and pop-ups pushing paid features such as Likes You and Boost.
+  - **Tinder Remove Upsell Dialogs:** removes pop-ups pushing paid features such as Platinum Likes, My Likes, Primetime Boost, Secret Admirer and headless purchases.
   - **Tinder Remove Plan Banners:** removes the Gold/Platinum/Plus self-promotion banners and cards (profile, settings, discovery preferences) and the "See All Likes" button on the Likes tab.
   - **Tinder Remove Offer Pill:** removes the discount offer pill shown at the bottom of the swipe screen.
-  - **Tinder Block User Button:** replaces the swipe screen's First Impression button with Tinder's existing block-user flow.
+  - **Tinder Block User Button:** puts a quick Block button on the swipe screen so you can block a profile right there.
   - **Tinder Distance First:** shows the profile distance before Bio and Interests.
-  - **Spoof signature:** fixes push notifications on the patched app by spoofing the original signature.
-  - **Tinder Disable WebView Preconnect** *(on by default)*: prevents a startup crash on devices whose WebView crashes in `Profile.preconnect` (Google Ads SDK).
-  - **Tinder Disable Consent Prompt** *(off by default)*: suppresses the privacy/consent (TCF) pop-up. No consent is granted.
-  - **Tinder Disable Paywall Flow** *(off by default)*: short-circuits the central paywall launcher. It also blocks upgrade screens you open yourself.
+  - **Tinder Unlimited Rewind:** lets you rewind without the limit or the paywall check.
+  - **Tinder Disable WebView Preconnect** *(on by default)*: stops Tinder crashing on startup on some phones.
+  - **Tinder Disable Consent Prompt** *(off by default)*: hides Tinder's privacy pop-up. Nothing is accepted on your behalf.
+  - **Tinder Disable Paywall Flow** *(off by default)*: stops Tinder's paywall/upgrade screens opening, including ones you tap yourself.
   - **Tinder Disable Watch-an-Ad Sheet** *(off by default)*: hides the "watch an ad" bottom sheets shown when you are out of likes or rewinds.
 - **Compatibility:** v17.41.0 only (the patches are tied to this exact version)
+- **Where to get the APK:** Use Google Play, APKMirror or Uptodown and verify the APK signer. Availability of the exact pinned version may vary.
 - **Status:** ✅ Active & Maintained (stable)
-- **Limitations:** No Tinder premium subscription can be unlocked by these patches — everything validated by Tinder's servers (including the people who liked your profile) stays locked. **Spoof signature** is enabled by default; you can turn it off if you prefer. See **Important Warnings** at the top of this page.
+- **Limitations:** No Tinder premium subscription can be unlocked by these patches - everything validated by Tinder's servers (including the people who liked your profile) stays locked. The signature spoof needed for push notifications is applied automatically with any patch selection. See **Important Warnings** at the top of this page.
 - **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
 
-#### 🚗 Car Scanner — Pro Unlock & Ad Removal
+#### 🚗 Car Scanner — Pro Unlock & Ads
 - **Package:** `com.ovz.carscanner`
-- **Functionality:** Unlocks the Pro state locally and disables AdMob banner, interstitial, app-open and rewarded ads, as well as the consent form.
-- **Compatibility:** v2.1.50 only
+- **Functionality:**
+  - **Unlock Pro (2.2.52):** Pro unlock for the 2.2.52 arm64 build, rewriting its managed store and native guard so the app keeps working after patching.
+  - **Remove ads:** disables the banner, full-screen, app-open and rewarded ads and the consent pop-up.
+- **Compatibility:** v2.1.50 and v2.2.52
 - **Status:** ✅ Active & Maintained
 - **Limitations:** The Pro state is simulated locally. Features or services validated by Car Scanner's servers remain unavailable.
 
-#### 📌 Pinterest — Trash Bubble on Pin Long Press
+#### 📌 Pinterest — Pin Menu, Promoted Pins & Tracking
 - **Package:** `com.pinterest`
-- **Functionality:** Replaces the WhatsApp action in the long-press menu of a saved Pin with a trash-can action that deletes the Pin.
-- **Compatibility:** v14.39.0 / v14.40.0 / v14.41.0 / v14.44.0 / v14.45.0 only
+- **Functionality:**
+  - **Delete button in pin menu:** replaces the WhatsApp action in the long-press menu of a saved Pin with a trash-can action that deletes the Pin.
+  - **Remove promoted pins:** removes ads from the feed, search results and boards.
+  - **Block usage tracking:** stops the app from sending your activity to Firebase and AppsFlyer.
+- **Compatibility:** v14.39.0 / v14.40.0 / v14.41.0 / v14.44.0 / v14.45.0 / v14.46.0
 - **Status:** ✅ Active & Maintained
 - **Limitations:** The trash action is available only for Pins owned by the current account.
 
 #### 📷 Native Camera — Premium Unlock
 - **Package:** `com.rawcam.app`
-- **Functionality:** Enables advanced camera features and disables the PairIP license check when the app includes it.
-- **Compatibility:** v1.4, v1.4.1 and v1.4.4
-- **Status:** ✅ Active & Maintained
-
-#### 📱 Bisbi — Premium Unlock
-- **Package:** `com.nouxi.bisbi`
-- **Functionality:** Unlocks premium features in Bisbi.
-- **Compatibility:** v1.0.2 only
+- **Functionality:** Enables advanced camera features and stops the app's copy-protection check from closing it.
+- **Compatibility:** v1.4, v1.4.1, v1.4.4 and v1.4.8
 - **Status:** ✅ Active & Maintained
 
 #### 📸 Instagram — Story Mention Indicator
 - **Package:** `com.instagram.android`
 - **Functionality:** Shows a pill in the story header with the number of mentions on the story. Tap it to list and open the mentioned profiles.
 - **Compatibility:** v439.0.0.37.89 only (the patch is tied to this exact version)
+- **Default:** off — enable it manually in Morphe.
 - **Status:** 🧪 **Beta** — errors and bugs are expected.
 - **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
 
@@ -493,7 +1434,21 @@ The list below contains the complete patch-level index, including exact supporte
 - **Functionality:** Records the stories you like in the last 24 hours in a local history and shows them in a native grid, opened from the story "..." menu. Nothing is sent anywhere; the history lives only on the device.
 - **Compatibility:** v452.1.0.53.64 only (arm64-v8a)
 - **Status:** 🧪 **Beta** — errors and bugs are expected.
-- **Limitations:** This patch, *Restore trust* and *Save Instants to gallery* target 452.1.0.53.64, while *Story mention indicator* targets 439.0.0.37.89 — the Instagram patches cannot all be combined in the same APK.
+- **Limitations:** All Instagram patches except *Story mention indicator* target 452.1.0.53.64; *Story mention indicator* targets 439.0.0.37.89 — they cannot all be combined in the same APK.
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 📸 Instagram — Archive Current Story
+- **Package:** `com.instagram.android`
+- **Functionality:** Adds "Archive current story" to the long-press menu of your own story avatar, so the story is archived without waiting for it to expire.
+- **Compatibility:** v452.1.0.53.64 only (arm64-v8a)
+- **Status:** 🧪 **Beta** — errors and bugs are expected.
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 📸 Instagram — Watch History
+- **Package:** `com.instagram.android`
+- **Functionality:** Keeps a local history of the stories, posts, reels and profiles you open, without ads. Opened from the story "..." menu, or from the gear menu when the *Story like history* patch is also applied.
+- **Compatibility:** v452.1.0.53.64 only (arm64-v8a)
+- **Status:** 🧪 **Beta** — errors and bugs are expected.
 - **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
 
 #### 📸 Instagram — Save Instants to Gallery
@@ -503,51 +1458,17 @@ The list below contains the complete patch-level index, including exact supporte
 - **Status:** 🧪 **Beta** — errors and bugs are expected.
 - **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
 
-#### 📷 Instants — Instants Mod
-- **Package:** `com.instagram.moonshot`
-- **Functionality:**
-  - **Gallery post:** posts photos and short videos straight from the gallery as if they had just been captured live (gallery button on the camera screen), with a square crop editor.
-  - **Replay:** brings back the last Instant you passed.
-  - **Save to gallery:** a "Save to gallery" option (photos and videos) in the overflow menu of your friends' Instants.
-- **Compatibility:** v451.0.0.53.106 only (arm64-v8a)
-- **Status:** 🧪 **Beta** — errors and bugs are expected.
+#### 📸 Instagram — Restore Trust Fix
+- **Package:** `com.instagram.android`
+- **Functionality:** Fixes the patched app so Instagram features that check the app's signature keep working instead of failing.
+- **Compatibility:** v452.1.0.53.64 only (arm64-v8a)
+- **Default:** on.
 - **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
 
-#### 🎥 BuzzCast — Unlock SVIP & Live Room Cleanup
-- **Package:** `com.guochao.faceshow`
-- **Functionality:**
-  - **Unlock SVIP:** forces the SVIP state on the client side (VIP level, VIP flag, expiry and badge), stubs the Google Play purchase flow and disables Unity Ads (including the related ad permissions/activities in the manifest).
-  - **Hide live room notice:** removes the "healthy live streaming" message that is posted to the chat every time you enter a live room.
-  - **Hide join and follow messages:** hides the "joined" and "followed the streamer" messages, the join banner at the top, and the automatic "follow me" / "support the streamer" chat messages.
-  - **Hide live room cards:** hides the rotating event/honor wall/daily recharge cards in the corner of live rooms.
-  - **Hide home banner:** hides the promotional banner carousel shown in the middle of the home live list.
-  - **Disable trackers:** turns off AppsFlyer, Firebase Analytics and Bugly, and removes the advertising ID permissions.
-  - **Block app open reports:** stops the app from reporting every app open and the install channel to BuzzCast's server. **Disabled by default.**
-  - **Hide first recharge popups:** hides the first-recharge offer dialogs.
-  - **Hide splash promo:** skips the full-screen promotional screen ("Skip N" / GO button) shown when the app opens.
-  - **Hide update prompt:** hides the "Update now / Later" pop-up.
-  - **Hide rating prompts:** hides the pop-ups that ask you to rate the app.
-- **Compatibility:** v3.3.02 only (the patches are tied to this exact version — several of them rely on version-specific class names and resource IDs)
-- **Status:** ✅ Active & Maintained
-- **Limitations:** Only what is decided on the client can be unlocked. Anything that depends on BuzzCast's servers (for example gifts or paid content validated server-side) cannot be unlocked by a patch.
-- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
-
-#### 🎨 Picsart — Premium Unlock, Ad Removal & Signature Bypass
-- **Package:** `com.picsart.studio`
-- **Functionality:**
-  - **Unlock Premium:** forces the local subscription state, unlocking the tools, effects and badges locked behind the subscription.
-  - **Remove Ads:** disables the banner, interstitial, native and rewarded ads.
-  - **Hide Try PRO button:** removes the "Try PRO" pill from the home toolbar and the create tab.
-  - **Bypass signature check:** prevents the app from closing automatically after being patched.
-- **Compatibility:** v30.9.5 only (the patches are tied to this exact version)
-- **Status:** ✅ Active & Maintained
-- **Limitations:** The premium state is simulated locally. Anything validated by Picsart's servers remains unavailable.
-- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
-
-#### 🗓️ Image & Video Date Fixer — Premium Unlock
-- **Package:** `eu.duong.imagedatefixer`
-- **Functionality:** Unlocks all premium features locally (lifetime, subscription and premium flags).
-- **Compatibility:** v3.10.1 only (the patch is tied to this exact version)
+#### 📱 Bisbi — Premium Unlock
+- **Package:** `com.nouxi.bisbi`
+- **Functionality:** Unlocks premium features in Bisbi.
+- **Compatibility:** v1.0.2 only
 - **Status:** ✅ Active & Maintained
 
 #### 🔔 Notifications Simulator — Ad Removal
@@ -556,20 +1477,95 @@ The list below contains the complete patch-level index, including exact supporte
 - **Compatibility:** v1.11.1 only (the patch edits the app's bundled JavaScript and stops with an error on any other version)
 - **Status:** ✅ Active & Maintained
 
-#### ✈️ Telegraph (Graph Messenger) — Ads, Trackers & Premium
+#### 🏴‍☠️ InstaPrime — Premium Unlock
+- **Package:** `com.instaprime.android`
+- **Functionality:**
+  - **Disable update check:** turns off the update check so no update dialog or forced update appears.
+  - **Enable Premium:** makes the app treat the current account as infinite VIP (local state).
+  - **InstaPrime v8 full mod (beta 2):** applies the prebuilt InstaPrime V8 core and customizes the in-app texts.
+- **Compatibility:** v435.0.0.37.76 (Mod 7.2 CLONE) and v451.0.0.53.80 (V8)
+- **Status:** ✅ Active & Maintained
+- **Limitations:** Premium is a local flag. "VIEW BLOCKED PROFILE" is provided by the server; it will not work.
+- **Tip:** Don't pay for APK mods — community patches are free.
+
+#### 📷 Instagram Instants — Instants Mod
+- **Package:** `com.instagram.moonshot`
+- **Functionality:**
+  - **Gallery post:** posts photos and short videos (up to ~6 s) straight from the gallery as if they had just been captured live. A gallery button on the camera screen opens the picker; photos go through a square crop editor. Long-press the button to cancel the pending selection.
+  - **Go back:** a "Go back" pill that replays the last Instant you passed (451 only).
+  - **Save to gallery:** a "Save to gallery" option (photos and videos) in the overflow menu of your friends' Instants (451 only).
+- **Compatibility:** v451.0.0.53.106 only (arm64-v8a).
+- **Status:** 🧪 **Beta** — errors and bugs are expected.
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 🎥 BuzzCast — Unlock SVIP & Live Room Cleanup
+- **Package:** `com.guochao.faceshow`
+- **Functionality:**
+  - **Unlock SVIP:** forces the SVIP state on the client side (VIP level, VIP flag, expiry and badge), stubs the Google Play purchase flow and disables Unity Ads (including the related ad permissions/activities in the manifest).
+  - **Hide live room notice:** removes the "healthy live streaming" message that is posted to the chat every time you enter a live room.
+  - **Hide join and follow messages:** hides the "joined" and "followed the streamer" messages in the live chat, the join banner at the top, the automatic "follow me" / "support the streamer" chat messages and the "Follow now +" / "Followed ✓" row.
+  - **Hide live room cards:** hides the rotating event/honor wall/daily recharge cards in the corner of live rooms.
+  - **Hide live room games:** hides the floating game widgets in live rooms — the "Join" wheel (dish wheel / room games) and the Nautical King pirate-ship card. Room games are not started by the app, so this also applies when you are the broadcaster. The turntable can still be opened manually from the live menu.
+  - **Hide floating hearts:** hides the hearts that float up at the bottom right of the live screen, above the gift icon.
+  - **Hide fan club popup after follow:** hides the "Fan group / Join the fan club" popup that opens right after you follow a streamer. Opening the fan club by tapping its button still works.
+  - **Hide gift tip:** hides the "Send gifts to the broadcaster to help him/her on the top" bubble that pops up above the gift icon in live rooms. The gift button itself is not touched.
+  - **Hide go-live tip:** hides the "Go live" bubble that floats above the camera button.
+  - **Hide home banner:** hides the promotional banner carousel shown in the middle of the home live list.
+  - **Dark mode** *(optional, off by default)*: automatically darkens the app's screens (video, photos and animations are not inverted). Option **Always dark** (on by default) keeps it dark regardless of the phone setting; turn it off to follow the phone's dark mode. Blacks look dark grey, not pure black, and some screens may look off.
+  - **Download chat media:** adds a **Download** option to the menu that opens when you press and hold a photo or a video in a chat (next to Reply/Delete). It saves the file to the gallery (DCIM/Camera) using the same routine the app already uses in its photo/video viewers. Photos fall back to the thumbnail if the original has not been downloaded yet; a video has to be loaded once (just open it) before it can be saved.
+  - **Disable trackers:** turns off AppsFlyer, Firebase Analytics, Bugly, the Unity Ads startup and the app's own analytics (events it uploads to BuzzCast's servers), and removes the advertising ID permissions.
+  - **Block app open reports:** stops the app from reporting every app open and the install channel to BuzzCast's server. **Enabled by default.**
+  - **Hide first recharge popups:** hides the first-recharge offer dialogs.
+  - **Hide splash promo:** skips the full-screen promotional screen ("Skip N" / GO button) shown when the app opens.
+  - **Hide update prompt:** hides the "Update now / Later" pop-up.
+  - **Hide rating prompts:** hides the pop-ups that ask you to rate the app.
+  - **Remove screenshot restriction:** allows screenshots and screen recording in the app.
+  - **Prevent screenshot detection:** stops the app noticing when you take a screenshot or record the screen.
+- **Compatibility:** v3.3.02 only (the patches are tied to this exact version — several of them rely on version-specific class names and resource IDs)
+- **Status:** ✅ Active & Maintained
+- **Limitations:** Only features decided on the device can be unlocked. Gifts and paid content checked by BuzzCast's servers still need a real purchase. *Hide live room games* hides every room game, not only the wheel and the ship. The screenshot patches only change what the app itself does; they do not bypass protections enforced by the system or by other apps.
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 🎨 Picsart — Premium, Ads & Themes
+- **Package:** `com.picsart.studio`
+- **Functionality:**
+  - **Unlock Premium:** forces the local subscription state, unlocking the tools, effects and badges locked behind the subscription.
+  - **Remove Ads:** disables the banner, full-screen, native and rewarded ads.
+  - **Hide Try PRO button:** removes the "Try PRO" pill from the home toolbar and the create tab.
+  - **Enable dark mode:** turns on Picsart's built-in dark theme, with pure black (AMOLED) surfaces. Experimental: it rewrites a lot of the interface, so some screens can look wrong or misbehave.
+- **Compatibility:** v30.9.5 only (the patches are tied to this exact version)
+- **Status:** ✅ Active & Maintained
+- **Limitations:** The premium state is simulated locally. Anything validated by Picsart's servers remains unavailable. The signature-check bypass is applied automatically with any of these patches.
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 🗓️ Image & Video Date Fixer — Premium Unlock
+- **Package:** `eu.duong.imagedatefixer`
+- **Functionality:** Unlocks all premium features locally (lifetime, subscription and premium flags).
+- **Compatibility:** v3.10.1 and v3.11.0
+- **Status:** ✅ Active & Maintained
+
+#### ✈️ Telegraph (Graph Messenger) — Ads, Privacy & Premium
 - **Package:** `ir.ilmili.telegraph`
 - **Functionality:**
   - **Remove Telegraph ads:** removes sponsored messages, video ads and the sponsored proxy.
-  - **Remove third-party ad SDKs:** blocks third-party ad networks bundled in the app from initializing.
-  - **Remove Telegraph trackers:** disables AppMetrica (usage analytics and crash reports).
+  - **Remove third-party ad SDKs:** blocks ad networks built into the app by other companies.
+  - **Remove Telegraph trackers:** stops hidden services from collecting how you use the app and from sending crash/usage reports.
+  - **Block Graph servers:** stops the app contacting graphmessenger.com, which sends ads, forced-update warnings and recommended chats.
   - **Unlock Telegraph Premium:** makes the app treat the account as Premium and disables the app's own license/trial system, which also controls ad display.
-  - **Keep timed media:** stops photos, videos and voice messages with a timer from being treated as self-destructing media.
+  - **Keep timed media:** stops photos, videos and voice messages with a timer from self-destructing after you open them.
+  - **Anti-delete messages:** keeps messages that other people delete, while your own deletes still work.
+  - **Ghost mode:** hides your online status and keeps messages unread until you reply in the chat.
+  - **Hide typing indicator:** hides your typing indicator from other users in all chats.
+  - **Bypass channel restrictions:** allows opening, viewing and forwarding content from restricted and sensitive channels.
   - **Remove restrictions:** allows copying, forwarding, saving and screenshots in restricted chats and channels.
   - **Remove forced update:** removes the blocking dialog shown when Graph marks the installed version as outdated.
   - **Spoof Telegraph signature:** restores original signature verification so the app can open after being patched.
-- **Compatibility:** v13.0.2.0 only
+  - **Download speed boost:** uses larger download chunks and more parallel connections.
+  - **Use normal paste:** lets you paste copied text normally, including formatted text, instead of the app's special paste handling.
+  - **Voice to music:** plays voice notes in the full music player with a seek bar and background playback.
+- **Compatibility:** v13.2.2.2 only
 - **Status:** ✅ Active & Maintained
-- **Limitations:** Premium is client-side only. Features validated by Telegram's servers (cloud storage limits, premium stickers, etc.) still require a real subscription. The signature patch is a hard dependency of most other Telegraph patches.
+- **Limitations:** Premium is only simulated on the device. Features checked by Telegram's servers (cloud storage limits, premium stickers, etc.) still need a real subscription. The signature fix is applied automatically with the other patches.
 - **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
 
 #### 📹 iCSee — Ad & Pop-up Removal
@@ -578,21 +1574,178 @@ The list below contains the complete patch-level index, including exact supporte
   - **iCSee Remove Ads:** flips the app's own manifest switches for the splash ad and the full-screen ad between screens.
   - **iCSee Remove Pop-ups:** stops the promotion window from being requested and from being drawn on the main screens.
 - **Compatibility:** v7.9.5_G only (arm64-v8a; the app is obfuscated, so the patches are pinned to this build)
-- **Status:** ✅ Active & Maintained
+- **Status:** ✅ Active — not yet tested on a device
 
-#### 🏴‍☠️ InstaPrime — Premium Unlock (7.2) & Full Mod (8.0)
-- **Package:** `com.instaprime.android`
+#### 📹 Yoosee — Ad & Pop-up Removal
+- **Package:** `com.yoosee`
 - **Functionality:**
-  - **V8.0 (451.0.0.53.80 beta 2 only):**
-    - **InstaPrime v8 full mod (beta 2):** applies the prebuilt V8 core and customizes the in-app texts.
-  - **V7.2 (435.0.0.37.76):**
-    - **Enable Premium:** enables an unlimited local Premium subscription in the mod's features and removes the forced update. Also applies the hidden About-screen adjustments.
-    - **Disable update check:** turns off the update check so no update dialog or forced update is shown. Also applies the hidden server-block handling.
-- **Compatibility:** v451.0.0.53.80 (V8) and v435.0.0.37.76 (V7.2) — the two versions have different patch sets and cannot be combined in one APK.
-- **Status:** ✅ Active & Maintained
-- **Limitations:** Premium is a local flag. Features the InstaPrime server validates (for example "View blocked profile" & "OCR Image") remain unavailable.
-- **GENERAL TIP:** Don't pay for APK mods! Long live open source!
-- **NOTE:** PERFORM A CLEAN INSTALLATION TO AVOID PROBLEMS
+  - **Yoosee Remove Ads:** makes the opening ad, the banners (Settings, device list, web pages) and the rewarded video answer "timed out" through the app's own listener, so every screen behaves as it does when no ad is available. Also stops the ad SDK (and the third-party ad networks it starts) from initializing.
+  - **Yoosee Remove Pop-ups:** the promotional notice window the device list opens by itself, the server-fed promo banners and the floating promotion icons are no longer loaded or shown.
+- **Compatibility:** v6.47.1 only (64-bit `.xapk`). Patches are made for this exact version.
+- **Limitations:** Paid features such as cloud storage are validated by Yoosee's servers, so there is nothing to unlock on the device. Notices that are not promotional (for example service maintenance) may also be hidden by the pop-up patch.
+- **Status:** 🧪 New 
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 🌊 Amnis — Torrent Playback & Ads
+- **Package:** `com.amnis`
+- **Functionality:**
+  - **Enable Premium:** marks the "Remove Ads" purchase as owned, blocks every ad (banners, full-screen and rewarded ads) and the ads consent pop-up and keeps torrent playback working after the APK is patched.
+- **Compatibility:** v1.0.18 only
+- **Status:** 🧪- UNSTABLE ON SOME PLAYERS
+
+#### 🤖 Claude — Account Switcher & Telemetry
+- **Package:** `com.anthropic.claude`
+- **Functionality:**
+  - **Account switcher:** enables the app's built-in account switcher (up to 3 accounts) without signing out.
+  - **Block Sentry telemetry:** clears the Sentry DSN at startup, which disables crash, error and performance reporting.
+  - **GmsCore support (microG):** lets you sign in with a Google account without Google's own apps, using the free replacement app GmsCore. You must install GmsCore first. -UNSTABLE
+- **Compatibility:** v1.261119.19 and v1.261120.19
+- **Status:** 🧪 New
+- **Ban risk:** ⚠️ Account restrictions or bans are possible. The author is not responsible for them.
+
+#### 🧮 CPU-Z — Ads, Premium & Translations
+- **Package:** `com.cpuid.cpu_z`
+- **Functionality:**
+  - **Unlock premium:** marks the "Remove Ads" purchase as owned and hides the purchase button, menu and full-screen ad.
+  - **Remove ads:** stops the AdMob SDK from starting and loading the full-screen ads. Requires *Unlock premium*.
+  - **Translate interface:** translates the labels the app never translates (Device, System, Battery, Model, Root Access...) and its tabs. Follows the phone language; the option can force one.
+  - **Translate settings screens:** also translates the Settings and About screens. Turn this off if patching fails; *Translate interface* keeps working without it.
+- **Compatibility:** v1.60 only
+- **Status:** 🧪 New
+
+#### 🖼️ Background Eraser — Ad Removal
+- **Package:** `com.handycloset.android.eraser`
+- **Functionality:** Hides the banner ads on every screen and skips the full-screen ad shown when saving or sharing.
+- **Compatibility:** v36.0.0 only (`.apkm` from APKMirror; the app is obfuscated, so the patch is pinned to this build)
+- **Limitations:** The app has no Premium or in-app purchases (all tools are already free), so there is nothing to unlock.
+- **Status:** 🧪 New
+
+#### 🧩 Glassify — Ads & Pro Unlock
+- **Package:** `com.mahmoudzadah.glassifywidgets`
+- **Functionality:**
+  - **Glassify Remove Ads:** removes the full-screen ads and stops the app from requesting them.
+  - **Glassify Unlock Pro:** unlocks all Pro widgets and features without buying a license.
+- **Compatibility:** v1.6.1 only
+- **Status:** 🧪 New
+
+#### ⬇️ HyperOS Downloader — Premium, Onboarding & License
+- **Package:** `en.hyperosdownloader`
+- **Functionality:**
+  - **Unlock Premium:** unlocks all Pro features, including ad-free use, and neutralizes the license and tamper checks that would otherwise close the app.
+  - **Skip onboarding:** skips the first-run setup and its purchase offer.
+- **Compatibility:** v6.1.0 only
+- **Status:** 🧪 New
+
+#### 🎮 IGAMES+PS2 — Premium & Games Folder
+- **Package:** `app.igames.ps2`
+- **Functionality:**
+  - **Unlock Premium:** enables Premium features, removes ads and shows the subscription screen as purchased. It also keeps the app open after re-signing.
+  - **Change games folder:** saves downloaded games to `Download/IGAMESPS2/ISO` and keeps a finished install from going back to "Waiting".
+- **Compatibility:** v2.2.0 only
+- **Status:** 🧪 New
+
+#### ☁️ MediaFire — Ads, Premium & AMOLED
+- **Package:** `com.mediafire.android`
+- **Functionality:**
+  - **Remove ads:** removes the ads and upgrade pop-ups.
+  - **Unlock premium features:** turns on the premium options inside the app.
+  - **AMOLED theme:** makes dark mode pure black. Light mode stays the same.
+- **Compatibility:** v5.9.18 only
+- **Status:** 🧪 New
+- **Limitations:** Limits set by your MediaFire account still apply.
+
+#### 🧰 Morphe Manager — Cleaner Home Screen
+- **Package:** `app.morphe.manager`
+- **Functionality:**
+  - **Hide alerts while scrolling:** tucks the home alerts away while you scroll the app list and shows them again at the top.
+  - **Hide sources update notice:** hides the "updating sources" and "sources updated" messages on the home screen.
+  - **Sources warning button:** adds a warning button next to the bell. 'Patch info not found' messages wait there instead of popping up.
+- **Compatibility:** v2.7.1, v2.8.0 and v2.10.2
+- **Status:** 🧪 New
+
+#### 🔎 Photo Search — Ads & Premium
+- **Package:** `com.bigqsys.photosearch.searchbyimage2020`
+- **Functionality:**
+  - **Photo Search Remove Ads:** removes banners, full-screen and app-open ads and stops the app from requesting them.
+  - **Photo Search Unlock Premium:** unlocks all Premium features without a subscription and removes the paywalls.
+- **Compatibility:** v2.1.50 only
+- **Status:** 🧪 New
+
+#### 👁️ Preview for Instagram Feed — Ads & Pro
+- **Package:** `io.onelightapps.inpreview`
+- **Functionality:**
+  - **Remove ads:** removes the banner ads shown in the app.
+  - **Unlock Premium:** unlocks all Pro features without a subscription and removes the 12-photo limit of the photo picker.
+- **Compatibility:** v2.12.1 only
+- **Status:** 🧪 New
+
+#### 🔐 PRIVARY Secure Photo Vault — Premium & Ads
+- **Package:** `com.fourchars.privary`
+- **Functionality:**
+  - **Enable Premium:** unlocks premium features and skips the purchase screen.
+  - **Remove ads:** removes all ads from the app.
+  - **Google Drive upload:** backs up to Google Drive without Google Play Services by using microG.
+- **Compatibility:** v3.3.6 Lancelot only
+- **Status:** 🧪 New
+
+#### 🌊 Torrent Stream — Ads & Premium
+- **Package:** `com.inceptionapps.torrentstream`
+- **Functionality:**
+  - **Remove ads:** removes banner, full-screen and rewarded ads.
+  - **Unlock premium:** unlocks all premium features and hides premium offers.
+- **Compatibility:** v2.0.4 only
+- **Status:** 🧪 New
+
+#### 📥 Video Downloader — Ads, Premium & Browser Cleanup
+- **Package:** `video.downloader.videodownloader`
+- **Functionality:**
+  - **Video Downloader Remove Ads:** stops the app from requesting and showing banner ads.
+  - **Video Downloader Unlock Premium:** marks the Remove Ads purchase as owned and removes ad-unlock prompts.
+  - **Video Downloader Popup blocker:** blocks popups and pop-under redirects in the in-app browser.
+  - **Video Downloader Skip splash screen:** opens the app directly to the main screen.
+  - **Video Downloader Remove from default browser list:** removes the app from the system browser/default-open chooser for web links.
+  - **Video Downloader Disable downloader from download menu:** removes the app from the system "Download file with" chooser.
+- **Compatibility:** v2.7.9 only
+- **Status:** 🧪 New
+- **Note:** the signature/integrity fix is applied automatically with any patch selection.
+
+#### 🗜️ ZArchiver — Themes, Thumbnails & Backup
+- **Package:** `ru.zdevs.zarchiver`
+- **Functionality:**
+  - **Unlock themes:** enables the six built-in themes, including Black (AMOLED), and their accent colors.
+  - **AMOLED theme Extended:** makes the Black theme truly black on every screen and defaults it on a fresh install. A theme already picked is kept.
+  - **Unlock archive thumbnails:** enables image thumbnails inside archives.
+  - **Disable app backup:** stops Android backups (to a computer or the cloud) from copying the app's settings off the device.
+- **Compatibility:** v1.0.10 only
+- **Status:** 🧪 New
+
+#### ⭐ Sticker.ly — Unlock Plus & Remove Ads
+- **Package:** `com.snowcorp.stickerly.android`
+- **Functionality:**
+  - **Unlock Plus:** makes the app treat you as a Plus subscriber.
+  - **Remove Ads:** stops all ads from loading, including video ads and ads shown when the app opens.
+  - **Remove Sticker Watermark:** removes the watermark added to saved stickers.
+- **Compatibility:** v3.40.1 only, `.apkm` from APKMirror (the patches are tied to this exact version)
+- **Status:** Beta — not yet tested on a device.
+- **Limitations:** Only features decided on the device can be unlocked; anything checked by Sticker.ly's servers cannot be. To log in with Facebook, uninstall the Facebook app first (the patched app fails its login check).
+- **Ban risk:** Account restrictions or bans are possible. The author is not responsible for them.
+- **Credits:** the Plus unlock is based on the original work of **[rushiranpise](https://github.com/rushiranpise/morphe-patches)**. This version adds an early `return` instead of wiping the method body, and adds the *Remove Ads* patch.
+
+#### 📺 Snaptube — No Ads, No Tracking
+- **Package:** `com.snaptube.premium`
+- **Functionality:** Removes all ads (including the "watch an ad to download" prompts), blocks usage and ad tracking, stops background self-wake-ups and hides update pop-ups.
+- **Compatibility:** v7.63.0.76330810 only (the patches are tied to this exact version)
+- **Status:** 🧪 **Beta** — errors and bugs are expected.
+- **Limitations:** This version has no paid plan, so there is no Premium to unlock. Error reports are also turned off.
+
+#### 🌐 Universal — MicroG Integration
+- **Functionality:** Allows an app to work without root by using MicroG instead of Google Play Services.
+- **Requirement:** MicroG (`app.revanced.android.gms`) installed on the device.
+- **Status:** 🧪 New
+
+#### 🌐 Universal — Bypass Screenshot Restrictions
+- **Functionality:** Lets you take screenshots and screen recordings inside apps that normally block them, and stops those apps noticing.
+- **Status:** 🧪 New
 
 ---
 
@@ -601,7 +1754,7 @@ The list below contains the complete patch-level index, including exact supporte
 - **Morphe Manager** installed on your device
 - **Supported Architecture:** arm64-v8a (primary), others may work but untested
 - **Android:** 8.0 and above
-- **Original APK:** Obtained from official sources (APKMirror, Play Store, etc.)
+- **Original APK:** Google Play, APKMirror or Uptodown, with signer verification
 
 > ⚠️ **Note:** Patches are tested on arm64-v8a architecture. Other architectures (armeabi-v7a, x86, x86_64) may have compatibility issues.
 
@@ -640,7 +1793,7 @@ Found a bug or compatibility issue? Help us improve:
 2. **Gather:** Collect the following information:
    - App version tested
    - Device model and Android version
-   - APK source (APKMirror, Play Store, etc.)
+   - APK source (Google Play, APKMirror or Uptodown)
    - Architecture (arm64-v8a, etc.)
    - **Error logs (required — reports without logs will be ignored and closed)**
 
@@ -718,8 +1871,8 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)** �
 - **Use at your own risk. The author is not responsible for account bans, suspensions, restrictions, data loss, or any other consequence of using these patches.**
 - Respect the terms of service of the applications being patched.
 - This tool should only be used for personal, non-commercial purposes.
-- Always download original APKs from official sources.
-- This project is independent and not affiliated with Tinder, Google, Bisbi, Instagram, Instants, BuzzCast, Car Scanner, Pinterest, Picsart, Image & Video Date Fixer, Notifications Simulator, Telegraph (Graph Messenger), iCSee, InstaPrime, or Morphe. All trademarks are the property of their respective owners.
+- Always download original APKs from Google Play, APKMirror or Uptodown and verify the signer.
+- This project is independent and not affiliated with any of the apps patched here or with Morphe. All trademarks are the property of their respective owners.
 
 ---
 
@@ -741,7 +1894,7 @@ Please open an issue or discussion before submitting pull requests for significa
 A valid bug report must include:
 
 - The **error log** (required): the patching log from Morphe and, if the app crashes or closes after patching, the Android crash log (for example `adb logcat -b crash`, or the error text from the Android feedback/crash screen)
-- App version, device model, Android version, APK source and architecture (see [Reporting Issues](#-reporting-issues))
+- App version, device model, Android version, APK source and architecture (see [Reporting Issues](#reporting-issues))
 
 ### ➕ New app requests: bring working code
 
@@ -762,8 +1915,8 @@ For questions about Morphe itself, visit [Morphe's official documentation](https
 
 ## Project statistics
 
-- **Total Patches:** 14 applications (56 patches)
-- **Last Updated:** November 2026
+- **Total Patches:** 47 applications (163 patches, including 2 universal patches)
+- **Last Updated:** December 2026
 - **Status:** Actively maintained
 - **Architecture Support:** arm64-v8a (primary)
 
@@ -780,7 +1933,7 @@ For questions about Morphe itself, visit [Morphe's official documentation](https
 
 **Made with care by Wagg13**
 
-Last updated: November 2026
+Last updated: December 2026
 
 </div>
 
@@ -798,22 +1951,10 @@ If these patches save you time, consider supporting development:
 
 **🪙 Crypto donations:**
 
-| Network    | Address                          |
-| ---------- | -------------------------------- |
-| 🔷         | `                                |
-|            | 0x17d312Effe6Ba2A208b10D14273663 |
-|            | 6f                               |
-| Ethereum   | 50D4a02E`                        |
-| (ETH)      |                                  |
-| 🟠         | `                                |
-|            | bc1qwppr0ymjas0q6ww3fw982rx2u8r3 |
-|            | yz                               |
-| Bitcoin    | fg9kwmuu`                        |
-| (BTC)      |                                  |
-| 🟣         | `                                |
-|            | 3REozV2tdDgeiCQsUPgg64RSSUGMDhXy |
-|            | 6L                               |
-| Solana     | qBZtZQKKFu`                      |
-| (SOL)      |                                  |
+| Network           | Address                                        |
+| ----------------- | ---------------------------------------------- |
+| 🔷 Ethereum (ETH) | `0x17d312Effe6Ba2A208b10D142736636f50D4a02E`   |
+| 🟠 Bitcoin (BTC)  | `bc1qwppr0ymjas0q6ww3fw982rx2u8r3yzfg9kwmuu`   |
+| 🟣 Solana (SOL)   | `3REozV2tdDgeiCQsUPgg64RSSUGMDhXy6LqBZtZQKKFu` |
 
 > ⚠️ Double-check every character before sending — crypto transfers can't be reversed, and a single wrong character sends funds to an address no one controls.

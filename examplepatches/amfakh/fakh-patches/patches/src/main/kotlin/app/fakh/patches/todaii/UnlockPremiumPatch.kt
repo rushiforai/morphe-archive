@@ -9,22 +9,25 @@ import app.fakh.patches.todaii.shared.Constants.COMPATIBILITY_TODAII
 import app.fakh.patches.shared.returnTrue
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 
-/** PrefHelper.isUserPremiumStandard: false when signed out, so the SignInResult getter alone is not enough. */
+private const val SIGN_IN_RESULT = "Lmobi/eup/jpnews/model/userprofile/SignInResult\$Result;"
+
+/** PrefHelper.isUserPremiumStandard: false when signed out, so the SignInResult getter alone is not enough. R8 renames it every release, so it is found by the getter it calls. */
 private object PrefStandardPremiumFingerprint : Fingerprint(
     definingClass = "Lmobi/eup/jpnews/util/iap/b;",
-    name = "m2",
     returnType = "Z",
     parameters = listOf(),
+    filters = listOf(methodCall(definingClass = SIGN_IN_RESULT, name = "isUserPremiumStandard")),
 )
 
-/** PrefHelper.isUserPremiumAi. */
+/** PrefHelper.isUserPremiumAi, found the same way. */
 private object PrefAiPremiumFingerprint : Fingerprint(
     definingClass = "Lmobi/eup/jpnews/util/iap/b;",
-    name = "i2",
     returnType = "Z",
     parameters = listOf(),
+    filters = listOf(methodCall(definingClass = SIGN_IN_RESULT, name = "isUserPremiumAi")),
 )
 
 /** SignInResult.Result.isUserPremiumStandard: also read directly by MainActivity. */

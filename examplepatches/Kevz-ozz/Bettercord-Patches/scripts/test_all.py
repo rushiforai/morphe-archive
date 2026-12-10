@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Unified one-command Bettercord quality & APK verification runner."""
+"""Unified one-command Bettercord quality & APK verification runner (parallel fast gates)."""
 import argparse
+import concurrent.futures
+import glob
+import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -27,6 +31,20 @@ def find_java21_env():
     return env
 
 
+def js_runner(prefer_bun: bool) -> str:
+    if prefer_bun and shutil.which("bun"):
+        return "bun"
+    return "node"
+
+
+def find_oxlint() -> str | None:
+    w = shutil.which("oxlint")
+    if w:
+        return w
+    cand = Path.home() / ".bun" / "bin" / ("oxlint.exe" if os.name == "nt" else "oxlint")
+    return str(cand) if cand.is_file() else None
+
+
 def run_step(name, cmd, env):
     t0 = time.time()
     print(f"\n==> {name}", flush=True)
@@ -38,24 +56,93 @@ def run_step(name, cmd, env):
     print(f"[PASS] {name} ({dt:.1f}s)")
 
 
+def check_i18n_parity(runner: str):
+    proc = subprocess.run([runner, "scripts/i18n_strings.cjs"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if proc.returncode != 0:
+        return False, proc.stderr or proc.stdout
+    keys = json.loads(proc.stdout)
+    files = sorted(glob.glob(str(ROOT / "patches" / "src" / "main" / "resources" / "bettercord" / "i18n" / "*.json")))
+    missing_summary = []
+    for path in files:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        strings = doc.get("strings") or {}
+        miss = [k for k in keys if k not in strings]
+        if miss:
+            missing_summary.append(f"{Path(path).name}: {len(miss)} missing (e.g. {miss[0]!r})")
+    if missing_summary:
+        return False, "\n".join(missing_summary)
+    return True, f"{len(keys)} keys x {len(files)} locales OK"
+
+
+def run_parallel_fast_gates(env, quick: bool = False):
+    py = sys.executable
+    bun_or_node = js_runner(prefer_bun=True)
+    gates = []
+    if not quick:
+        gates.append(("HBC port & runtime audit", [py, "scripts/hbc/port_check.py"]))
+    ox = find_oxlint()
+    if ox:
+        gates.append(("oxlint (bootstrap.js)", [ox, "--quiet", "patches/src/main/resources/bettercord/bootstrap.js"]))
+    gates += [
+        ("Signature audit", [py, "scripts/hbc/signature_audit.py"]),
+        ("AST structural audit (sg)", [py, "scripts/ast_audit.py"]),
+        ("Badge engine tests", [bun_or_node, "tests/badge_engine.cjs"]),
+        ("Feature hook tests", [bun_or_node, "tests/feature_hooks.cjs"]),
+        ("Whole-suite patch audit", [bun_or_node, "tests/audit_all_patches.cjs"]),
+        ("OFF passthrough frozen suite", [bun_or_node, "tests/off_passthrough.cjs"]),
+        ("Release notes check", [py, "scripts/release_notes.py", "--check"]),
+    ]
+
+    def exec_cmd(label, cmd):
+        t0 = time.time()
+        res = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return label, res.returncode == 0, time.time() - t0, (res.stdout or "") + (res.stderr or "")
+
+    def exec_i18n():
+        t0 = time.time()
+        ok, msg = check_i18n_parity(bun_or_node)
+        return "i18n parity check", ok, time.time() - t0, msg
+
+    t_all = time.time()
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futs = [pool.submit(exec_cmd, lbl, cmd) for lbl, cmd in gates]
+        futs.append(pool.submit(exec_i18n))
+        for fut in concurrent.futures.as_completed(futs):
+            results.append(fut.result())
+
+    # Preserve deterministic display order
+    order = [lbl for lbl, _ in gates] + ["i18n parity check"]
+    results.sort(key=lambda r: order.index(r[0]))
+    failed = False
+    print(f"\n==> Parallel Fast Gates (runner={bun_or_node})")
+    for lbl, ok, dt, out in results:
+        status = "PASS" if ok else "FAIL"
+        print(f"  [{status}] {lbl:<30} ({dt:.2f}s)")
+        if not ok:
+            failed = True
+            print(f"--- {lbl} output ---\n{out.strip()}\n--------------------")
+    print(f"Total fast wall time: {time.time() - t_all:.2f}s")
+    if failed:
+        sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run Bettercord fast or full release verification")
-    parser.add_argument("--fast", action="store_true", help="Run fast static + JS behavioral + changelog checks (~5s)")
-    parser.add_argument("--apkm", type=Path, help="Discord APKM path for full --recommended & all-patch APK verification")
+    parser.add_argument("--fast", action="store_true", help="Run parallel static + JS + AST + i18n checks (~8s)")
+    parser.add_argument("--quick", action="store_true", help="Run sub-2s inner-loop gates (skips 120MB HBC bundle reload)")
+    parser.add_argument("--fast-apk", action="store_true", help="Single-pass all-patch APK verification for dev loops")
+    parser.add_argument("--apkm", type=Path, help="Discord APKM path for APK verification")
     parser.add_argument("--device", action="store_true", help="Also run ADB live device boot & crash probe")
     args = parser.parse_args()
 
     env = find_java21_env()
     py = sys.executable
 
-    run_step("HBC port & runtime audit", [py, "scripts/hbc/port_check.py"], env)
-    run_step("Signature audit", [py, "scripts/hbc/signature_audit.py"], env)
-    run_step("Badge engine tests", ["node", "tests/badge_engine.cjs"], env)
-    run_step("Feature hook behavioral tests", ["node", "tests/feature_hooks.cjs"], env)
-    run_step("Release notes check", [py, "scripts/release_notes.py", "--check"], env)
+    run_parallel_fast_gates(env, quick=args.quick)
 
-    if args.fast and not args.apkm:
-        print("\nALL FAST GATES PASSED.")
+    if (args.fast or args.quick) and not args.apkm:
+        print("\nALL FAST GATES PASSED." if not args.quick else "\nALL QUICK GATES PASSED.")
         return
 
     run_step("Build Morphe bundle (.mpp)", [py, "scripts/build.py"], env)
@@ -64,7 +151,8 @@ def main():
 
     if args.apkm:
         apkm = str(args.apkm)
-        run_step("Verify APK (--recommended)", [py, "scripts/verify_apk.py", "--recommended", "--apkm", apkm], env)
+        if not args.fast_apk:
+            run_step("Verify APK (--recommended)", [py, "scripts/verify_apk.py", "--recommended", "--apkm", apkm], env)
         run_step("Verify APK (all patches)", [py, "scripts/verify_apk.py", "--apkm", apkm], env)
 
     if args.device:

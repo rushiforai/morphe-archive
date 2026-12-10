@@ -38,17 +38,22 @@ internal fun settingsRowCalls(method: Method): List<Int> {
     return calls.filter { it.value.getReference<MethodReference>().toString() == target }.map { it.index }
 }
 
+/** The app's resource ID of the Settings account group's first row title, read from the resources by name. */
+internal object SettingsLabels {
+    var account = 0
+}
+
 /**
  * The Settings page's account group (Account, Preferences, Notifications, Content Preferences, Family Center,
- * Security & Privacy, Connections), built with the row composable (seven times in 31.8.0; a row more or less is
- * still found) and closed with a divider. The group above it has six rows. Jetpack
- * Compose: the names are obfuscated, so it's found by that shape.
+ * Security & Privacy, Connections), built with the row composable (seven times in 31.8.0 and 32.4.0; a row more or
+ * less is still found) and closed with a divider. Jetpack Compose: the names are obfuscated, so it's found by that
+ * shape and by its Account row's title. (32.4.0's System, Help and legal group has the same shape and seven rows.)
  */
 object SettingsAccountGroupFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ ->
-        method.parameterTypes.firstOrNull()?.toString() == "Z" && settingsRowCalls(method).size in 7..9 &&
-            method.parameterTypes.size >= 8
+        method.parameterTypes.firstOrNull()?.toString() == "Z" && method.parameterTypes.size >= 8 &&
+            usesLiteral(method, SettingsLabels.account) && settingsRowCalls(method).size in 7..9
     },
 )
 

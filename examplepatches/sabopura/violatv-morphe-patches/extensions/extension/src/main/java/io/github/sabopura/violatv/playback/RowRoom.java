@@ -26,9 +26,8 @@ import io.github.sabopura.violatv.appearance.NocturneFit;
  * read in its own direction: right to left, its start is on the right and the buttons are on the left.
  */
 final class RowRoom {
-    static final String UPTIME = "stream_uptime_label";
-    /** The plans, longest first: the delay's text (0 whole, 1 brief, 2 none). */
-    static final int[] PLANS = {0, 1, 2};
+    /** The plans, longest first: the delay's text (0 whole, 1 brief, 2 none) and the rhythm's (0 long, 1 short, 2 none). */
+    static final int[][] PLANS = {{0, 0}, {0, 1}, {0, 2}, {1, 2}, {2, 2}};
     static final int WHOLE = 0;
     static final int BRIEF = 1;
     static final int NONE = 2;
@@ -42,8 +41,14 @@ final class RowRoom {
 
     /** The delay's text Latency shows after [stats] (WHOLE, BRIEF or NONE), or -1 before the row is laid out. */
     static int delay(TextView stats) {
-        int plan = plan(stats.getParent() instanceof ViewGroup ? (ViewGroup) stats.getParent() : null, UPTIME, stats);
-        return plan < 0 ? -1 : PLANS[plan];
+        int plan = plan(stats.getParent() instanceof ViewGroup ? (ViewGroup) stats.getParent() : null, StreamRhythm.UPTIME, stats);
+        return plan < 0 ? -1 : PLANS[plan][0];
+    }
+
+    /** The rhythm's text StreamRhythm shows after [uptime] (WHOLE for the long one, BRIEF, NONE), or -1 before layout. */
+    static int rhythm(Chronometer uptime) {
+        int plan = plan(uptime.getParent() instanceof ViewGroup ? (ViewGroup) uptime.getParent() : null, StreamRhythm.STATS, uptime);
+        return plan < 0 ? -1 : PLANS[plan][1];
     }
 
     /**
@@ -64,6 +69,7 @@ final class RowRoom {
             Integer kept = SHOWN.get(row);
             return kept == null ? -1 : kept;
         }
+        String[] rhythms = time == null ? null : StreamRhythm.offered(time);
         String[] delays = viewers == null ? null : Latency.offered(viewers);
         boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         int room = end(row, first, viewers, rtl) - start(row, first, rtl);
@@ -72,8 +78,8 @@ final class RowRoom {
         Integer shown = SHOWN.get(row);
         int chosen = PLANS.length - 1;
         for (int i = 0; i < PLANS.length; i++) {
-            int need = time == null ? 0 : timeWidth(time);
-            if (viewers != null) need += gap + width(viewers, Latency.countOf(viewers) + text(delays, PLANS[i]));
+            int need = time == null ? 0 : timeWidth(time, text(rhythms, PLANS[i][1]));
+            if (viewers != null) need += gap + width(viewers, Latency.countOf(viewers) + text(delays, PLANS[i][0]));
             if (need + (shown != null && i < shown ? slack : 0) <= room) {
                 chosen = i;
                 break;
@@ -118,10 +124,25 @@ final class RowRoom {
         return start ? margins.getMarginStart() : margins.getMarginEnd();
     }
 
-    /** The width the time takes: Twitch's ems alone (its layout's width, which NocturneFit fits it into), else its letters and padding. */
-    static int timeWidth(Chronometer uptime) {
+    /**
+     * The width the time takes with [after] after it: Twitch's ems alone (its layout's width, which NocturneFit fits
+     * the time into), else its letters and padding, at least Twitch's ems.
+     */
+    static int timeWidth(Chronometer uptime, String after) {
         int ems = Math.max(uptime.getMinEms(), uptime.getMaxEms());
-        return ems > 0 ? ems * uptime.getLineHeight() : width(uptime, String.valueOf(uptime.getText()));
+        int twitch = ems > 0 ? ems * uptime.getLineHeight() : 0;
+        if (after.isEmpty() && ems > 0) return twitch;
+        return Math.max(twitch, width(uptime, timeOf(uptime) + after));
+    }
+
+    /** The time [uptime] shows, without a rhythm after it. */
+    static String timeOf(Chronometer uptime) {
+        String shown = String.valueOf(uptime.getText());
+        String format = uptime.getFormat();
+        if (format != null && format.startsWith("%s") && shown.endsWith(format.substring(2))) {
+            shown = shown.substring(0, shown.length() - (format.length() - 2));
+        }
+        return shown;
     }
 
     /** The width [view] takes with [text] in it, its padding too: in Twitch's spacing, each digit at its widest. */

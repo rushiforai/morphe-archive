@@ -190,5 +190,17 @@
   "support_safe_recovery": "Безбеден режим на опоравување",
   "support_safe_recovery_desc": "Паузирај опционални закрпи и врати безбедни поставки при следното отворање",
   "support_troubleshooting": "Водич за решавање проблеми",
-  "support_troubleshooting_desc": "Листа за проверка за стартување, инсталација на клон, теми и проверки без root"
+  "support_troubleshooting_desc": "Листа за проверка за стартување, инсталација на клон, теми и проверки без root",
+  "banner_style_title": "Презентација на банер на закрпи",
+  "banner_style_glass": "Аурора стакло",
+  "banner_style_compact": "Компактна пилула",
+  "banner_style_minimal": "Минимална линија",
+  "banner_glow_title": "Лепен Банер Аурора сјај",
+  "banner_glow_desc": "Мек анимиран амбиентален сјај зад банерот на херојот за поставки за закрпи",
+  "lang_quick_switch": "Примарни јазици (1-допир)",
+  "lang_browse_all": "Прелистајте ги сите јазици",
+  "lang_browse_all_desc": "%1$d различни јазици • %2$d регионални варијанти • 100% офлајн",
+  "lang_collapse_all": "Сокриј ја целосната листа на јазици",
+  "lang_recommended": "Препорачано",
+  "lang_offline_badge": "100% офлајн"
 }

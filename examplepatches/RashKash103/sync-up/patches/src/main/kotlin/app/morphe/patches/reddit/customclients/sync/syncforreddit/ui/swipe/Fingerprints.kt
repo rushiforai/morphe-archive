@@ -22,3 +22,15 @@ internal val becomeOpaqueFingerprint = Fingerprint(
     returnType = "V",
     strings = listOf("convertFromTranslucent"),
 )
+
+/**
+ * The application starting, which is the one moment before any activity exists -- so a watcher
+ * registered here sees the subreddit window being created, and knows what it was opened over.
+ * The class keeps its name, since the manifest names it.
+ */
+internal val applicationStartsFingerprint = Fingerprint(
+    definingClass = "Lcom/laurencedawson/reddit_sync/RedditApplication;",
+    name = "onCreate",
+    parameters = emptyList(),
+    returnType = "V",
+)

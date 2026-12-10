@@ -81,11 +81,11 @@ public class SwitchHelpTest {
     }
 
     /**
-     * The four switches that change what Threads tells Meta end with a red "Meta can see this."
+     * The six switches that change what Threads tells Meta end with a red "Meta can see this."
      * and wear the red ! for their icon. No other switch says it.
      */
     @Test public void theSwitchesMetaCanSeeEndWithTheRedLine() {
-        assertEquals(4, MetaSees.KEYS.size());
+        assertEquals(6, MetaSees.KEYS.size());
         int marked = 0;
         for (TwoStatePreference row : switches()) {
             View view = bound(row);
@@ -111,7 +111,7 @@ public class SwitchHelpTest {
             assertTrue(row.getKey() + " has no red !", icon.getDrawable() instanceof MetaSees.Bang);
             assertEquals(ScreenColors.DEFAULT.danger, ((MetaSees.Bang) icon.getDrawable()).color);
         }
-        assertEquals("a switch Meta can see is missing from the full build", 4, marked);
+        assertEquals("a switch Meta can see is missing from the full build", 6, marked);
     }
 
     /**
@@ -216,7 +216,7 @@ public class SwitchHelpTest {
             off.recycle();
             on.recycle();
         }
-        assertEquals(24, count);
+        assertEquals(26, count);
         assertNull(SettingPictures.view(controller.get(), Settings.SANITIZE_SHARING_LINKS.key, "Clean shared links"));
         assertNull(SettingPictures.view(controller.get(), null, "Nothing"));
     }

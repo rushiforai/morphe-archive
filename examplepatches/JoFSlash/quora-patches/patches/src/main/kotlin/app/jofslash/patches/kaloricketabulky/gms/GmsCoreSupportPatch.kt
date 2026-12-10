@@ -7,10 +7,10 @@ import app.jofslash.patches.kaloricketabulky.shared.Constants.APP
 import app.jofslash.patches.kaloricketabulky.shared.Constants.COMPATIBILITY_KALORICKE_TABULKY
 import app.jofslash.patches.kaloricketabulky.shared.Constants.PACKAGE_NAME
 import app.jofslash.patches.kaloricketabulky.shared.Constants.SIGNATURE
-import app.jofslash.patches.kaloricketabulky.shared.methodOf
-import app.jofslash.patches.kaloricketabulky.shared.methodsWhere
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodsWhere
 import app.jofslash.patches.kaloricketabulky.shared.replaceStrings
-import app.jofslash.patches.kaloricketabulky.shared.returnBoolean
+import app.jofslash.patches.shared.returnBoolean
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction

@@ -1,6 +1,7 @@
 package org.ungoogled.car;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.net.UrlQuerySanitizer;
 import android.text.TextUtils;
@@ -49,6 +50,11 @@ public final class MapsCarAppService extends CarAppService {
                 screen = new MapsCarScreen(getCarContext());
                 onNewIntent(intent);
                 return screen;
+            }
+
+            @Override
+            public void onCarConfigurationChanged(@NonNull Configuration configuration) {
+                if (screen != null) screen.carConfigurationChanged();
             }
 
             @Override

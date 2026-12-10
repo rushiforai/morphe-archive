@@ -18,9 +18,11 @@ import app.morphe.patches.pinterest.ads.serializedFields
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.pinterest.misc.extension.isAppClass
+import app.morphe.patches.pinterest.ui.PIN_CLOSEUP_BASE_MODULE
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -43,6 +45,7 @@ import org.junit.experimental.categories.Category
 import java.io.File
 
 private const val SENDABLE_TYPE = "Lcom/pinterest/sendshare/model/SendableObject;"
+private const val CAROUSEL_SHOWN = "$EXTENSION_PACKAGE/actions/CarouselSlides;->shown(Landroid/view/View;Ljava/lang/Object;I)V"
 
 /** Resolves and applies the real native action targets in each declared build. */
 @Category(FixtureTests::class)
@@ -488,6 +491,88 @@ class PinActionsFixtureTest {
         })
     }
 
+    // A carousel pin's closeup says which slide it shows through its slide change, so a download saves that slide.
+    @Test
+    fun `the closeup carousel reports each slide it changes to before its own check in each declared build`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val pin = classes.single { it.type == PIN_MENU }.fields.single { it.name == "pin" }.type
+            val module = classes.single { owner -> owner.isCarouselModule() && owner.methods.count { it.isSlideChange(owner.type) } == 1 }
+            assertTrue("${build.name}: ${module.type} is a closeup module", generateSequence(module.superclass) { type ->
+                classes.singleOrNull { it.type == type }?.superclass
+            }.any { it == PIN_CLOSEUP_BASE_MODULE })
+            val stock = module.methods.single { it.isSlideChange(module.type) }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            downloadPinsPatch.execute(context)
+            assertFlag(context, "pinDownloads", 1)
+            val hooked = context.mutableClassDefBy(module.type).methods.single { it.name == stock.name && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+            val implementation = hooked.implementation!!
+            assertEquals("${build.name}: no register added", stock.implementation!!.registerCount, implementation.registerCount)
+            val self = implementation.registerCount - 2
+            val slide = implementation.registerCount - 1
+            val body = implementation.instructions.toList()
+            assertEquals(Opcode.INVOKE_VIRTUAL, body[0].opcode)
+            assertEquals("$PIN_CLOSEUP_BASE_MODULE->getPin()$pin", (body[0] as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: the pin is read from the module", listOf(self), arguments(body[0]))
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, body[1].opcode)
+            val held = (body[1] as OneRegisterInstruction).registerA
+            assertTrue("${build.name}: the pin goes in a local", held < self)
+            assertEquals(Opcode.INVOKE_STATIC, body[2].opcode)
+            assertEquals(CAROUSEL_SHOWN, (body[2] as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: module, pin, then the slide it changes to", listOf(self, held, slide), arguments(body[2]))
+            assertEquals("${build.name}: Pinterest's own check runs after", stock.implementation!!.instructions.map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() },
+                body.drop(3).map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() })
+            assertEquals("${build.name}: only the slide change reports", 1, classes.sumOf { owner ->
+                context.mutableClassDefBy(owner.type).methods.count { method ->
+                    references(method.implementation?.instructions?.toList() ?: emptyList()).any { it.startsWith("$EXTENSION_PACKAGE/actions/CarouselSlides;") }
+                }
+            })
+        }
+    }
+
+    @Test
+    fun `a closeup carousel this can't read keeps downloads saving the cover without touching it`() {
+        val build = Fixtures.declaredBuilds().first()
+        val read = read(build)
+        val module = read.single { owner -> owner.isCarouselModule() && owner.methods.any { it.isSlideChange(owner.type) } }
+        val variants = mapOf(
+            "its slide change no longer returns early" to read.map { owner ->
+                if (owner.type != module.type) owner
+                else replace(owner, { it.isSlideChange(owner.type) }) { body -> body.mapIndexed { at, instruction -> if (at == 2) ImmutableInstruction10x(Opcode.NOP) else instruction } }
+            },
+            "it no longer comes from the closeup module" to read.filterNot { it.type == module.superclass },
+            "it isn't in the build" to read.filterNot { it.type == module.type },
+        )
+        for ((what, classes) in variants) {
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            downloadPinsPatch.execute(context)
+            assertFlag(context, "pinDownloads", 1)
+            assertFalse(what, classes.any { owner ->
+                context.mutableClassDefBy(owner.type).methods.any { method ->
+                    references(method.implementation?.instructions?.toList() ?: emptyList()).any { it.startsWith("$EXTENSION_PACKAGE/actions/CarouselSlides;") }
+                }
+            })
+        }
+    }
+
+    /** Holds both the carousel's pager and its dots, the way a pin closeup's carousel module does. */
+    private fun ClassDef.isCarouselModule() = fields.map { it.type }.toSet().containsAll(setOf(CLOSEUP_CAROUSEL_VIEW, CAROUSEL_INDEX_VIEW))
+
+    /** Returns when the slide asked for is the one it shows, otherwise moves to it through its own (I)V. */
+    private fun Method.isSlideChange(owner: String): Boolean {
+        val body = implementation?.instructions?.toList() ?: return false
+        return parameterTypes.map(CharSequence::toString) == listOf("I") && returnType == "V" &&
+            body.map { it.opcode } == listOf(Opcode.IGET, Opcode.IF_NE, Opcode.RETURN_VOID, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
+            ((body[3] as ReferenceInstruction).reference as MethodReference).let { it.definingClass == owner && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+    }
+
+    private fun arguments(instruction: Instruction): List<Int> = when (instruction) {
+        is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+        is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+            instruction.registerF, instruction.registerG).take(instruction.registerCount)
+        else -> emptyList()
+    }
+
     private fun references(instructions: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>): List<String> =
         instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
 
@@ -545,9 +630,15 @@ class PinActionsFixtureTest {
                 val grid = com.android.tools.smali.dexlib2.AccessFlags.INTERFACE.isSet(owner.accessFlags) &&
                     owner.methods.any { it.name == "getInternalCell" || it.name == "getPin" && isAppClass(it.returnType) }
                 val saveRoute = owner.type == PIN_CLOSEUP_PRESENTER || owner.methods.any { it.returnType == "V" && "pinned_to_profile" in it.strings() }
-                if (owner.type == PIN_MENU || visit || share || profile || grid || saveRoute) wanted[owner.type] = ImmutableClassDef.of(owner)
+                if (owner.type == PIN_MENU || visit || share || profile || grid || saveRoute || owner.isCarouselModule()) {
+                    wanted[owner.type] = ImmutableClassDef.of(owner)
+                }
             }
         }
+        // The carousel module reads its pin through a getter it inherits, so its superclasses come too.
+        wanted += FixtureDex.classes(build, wanted.values.filter { it.isCarouselModule() }.flatMap { module ->
+            generateSequence(superclasses[module.type]) { superclasses[it] }.toList()
+        }.toSet())
         potentialShareFragments.filter { owner ->
             owner.methods.any { method ->
                 method.implementation?.instructions?.any {

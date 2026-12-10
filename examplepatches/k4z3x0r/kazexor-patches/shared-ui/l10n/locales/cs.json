@@ -190,5 +190,17 @@
   "support_safe_recovery": "Bezpečný režim obnovy",
   "support_safe_recovery_desc": "Pozastavit volitelné záplaty a obnovit bezpečný výchozí stav",
   "support_troubleshooting": "Průvodce řešením problémů",
-  "support_troubleshooting_desc": "Kontrolní seznam pro spuštění, klon, motivy a bez rootu"
+  "support_troubleshooting_desc": "Kontrolní seznam pro spuštění, klon, motivy a bez rootu",
+  "banner_style_title": "Patch Banner Prezentace",
+  "banner_style_glass": "Sklo Aurora",
+  "banner_style_compact": "Kompaktní pilulka",
+  "banner_style_minimal": "Minimální čára",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Jemná animovaná okolní záře za hlavičkou hrdiny Patch Settings",
+  "lang_quick_switch": "Primární jazyky (1 klepnutím)",
+  "lang_browse_all": "Procházet všechny jazyky",
+  "lang_browse_all_desc": "Odlišné jazyky %1$d • Regionální varianty %2$d • 100% offline",
+  "lang_collapse_all": "Skrýt úplný seznam jazyků",
+  "lang_recommended": "Doporučeno",
+  "lang_offline_badge": "100% offline"
 }

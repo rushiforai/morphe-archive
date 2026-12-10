@@ -2,8 +2,8 @@ package app.jofslash.patches.yallashoot.tracking
 
 import app.jofslash.patches.yallashoot.shared.Constants.COMPATIBILITY_YALLA_SHOOT
 import app.jofslash.patches.yallashoot.shared.editManifest
-import app.jofslash.patches.yallashoot.shared.methodsOf
-import app.jofslash.patches.yallashoot.shared.returnEarly
+import app.jofslash.patches.shared.methodsOf
+import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.yallashoot.shared.setApplicationMetaData
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch

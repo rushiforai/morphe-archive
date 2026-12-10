@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.settings;
 
 import android.view.View;
@@ -9,10 +17,6 @@ import android.view.View;
 public final class ZaxorSettings {
     private ZaxorSettings() { }
 
-    public static void attachReaction(View root, View anchor) {
-        ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_REACTION);
-    }
-
     public static void attachTyping(View root, View anchor) {
         ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_TYPING);
     }
@@ -23,10 +27,6 @@ public final class ZaxorSettings {
 
     public static void attachDeliveryReceipts(View root, View anchor) {
         ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_DELIVERY_RECEIPTS);
-    }
-
-    public static void attachConversationProtection(View root, View anchor) {
-        ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_CONVERSATION_PROTECTION);
     }
 
     public static void attachRichText(View root, View anchor) {
@@ -63,10 +63,6 @@ public final class ZaxorSettings {
 
     public static void attachVideoAds(View root, View anchor) {
         ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_VIDEO_ADS);
-    }
-
-    public static void attachRecalledMessages(View root, View anchor) {
-        ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_RECALLED_MESSAGES);
     }
 
     public static void attachOnlineStatus(View root, View anchor) {
@@ -321,10 +317,6 @@ public final class ZaxorSettings {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_UNLOCK_MY_CLOUD_PINNING);
     }
 
-    public static void attachKeepDisappearingMessages(View root, View anchor) {
-        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_KEEP_DISAPPEARING_MESSAGES);
-    }
-
     public static void attachEnableE2eeEverywhere(View root, View anchor) {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_ENABLE_E2EE_EVERYWHERE);
     }
@@ -503,5 +495,21 @@ public final class ZaxorSettings {
 
     public static void attachMiniChatBoundsGuard(View root, View anchor) {
         ZaxorSettingsPage.attach(root, anchor, ZaxorSettingsPage.FEATURE_MINICHAT_BOUNDS_GUARD);
+    }
+
+    public static void attachPhishingLinkGuard(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_PHISHING_LINK_GUARD);
+    }
+
+    public static void attachChatEntityExtractor(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CHAT_ENTITY_EXTRACTOR);
+    }
+
+    public static void attachImageOcr(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_IMAGE_OCR);
+    }
+
+    public static void attachOledNightDimmer(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_OLED_NIGHT_DIMMER);
     }
 }

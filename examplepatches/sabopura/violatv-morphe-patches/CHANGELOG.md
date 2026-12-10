@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (2026-12-10)
+
+### New Features
+
+- **Audio and playback:** Even out loud and quiet parts, and remember volume and playback speed per channel.
+- **Data and weak networks:** Switch to audio only on mobile data or when the phone is placed face down, and fall back to audio only when a weak connection stalls.
+- **Videos:** Keep your place when the connection drops, skip muted sections, and hide video length and the seek bar.
+- **Browsing and controls:** Stop previews and clips from playing by themselves, close the player on Back, and show a channel's usual stream length beside the live timer.
+
+### Updated App Support
+
+- **Twitch:** Supports `32.3.0` and `32.2.0`, with every feature working on both.
+
 ## 1.2.0 (2026-12-08)
 
 ### New Features

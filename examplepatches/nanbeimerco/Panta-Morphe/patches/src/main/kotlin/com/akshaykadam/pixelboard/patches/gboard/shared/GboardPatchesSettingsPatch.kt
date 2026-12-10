@@ -317,7 +317,9 @@ internal fun applyPixelboardBranding(
     val launcherActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
     }
-    launcherActivity?.setAndroidAttribute("enabled", "false")
+    // Panta: enabled from the install, not only once the keyboard has run (Gboard ships it
+    // disabled and turns it on then); "Show in app list" still hides it.
+    launcherActivity?.removeAndroidAttribute("enabled")
 
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == GBOARD_SETTINGS_ACTIVITY_CLASS

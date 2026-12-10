@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.actions.syncUpActionsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -46,7 +47,7 @@ val bottomNavigationItemsPatch = bytecodePatch(
 ) {
     category("5. Interface")
 
-    dependsOn(sharedExtensionPatch, bottomNavigationItemsSettingsPatch)
+    dependsOn(sharedExtensionPatch, bottomNavigationItemsSettingsPatch, syncUpActionsPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

@@ -10,6 +10,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -35,6 +36,8 @@ import app.template.extension.zalo.call.CallRecorder;
 import app.template.extension.zalo.call.RecordingFolder;
 import app.template.extension.zalo.chat.MessageInputLines;
 import app.template.extension.zalo.chat.MuteMentionAll;
+import app.template.extension.zalo.chat.NotificationKeywordFilter;
+import app.template.extension.zalo.chat.NotificationKeywords;
 import app.template.extension.zalo.chat.OnlineStatus;
 import app.template.extension.zalo.messages.MessagesTab;
 import app.template.extension.zalo.messages.OfficialAccounts;
@@ -107,6 +110,8 @@ public final class NezumiSettingsPage {
     static final int FEATURE_MESSAGE_INPUT_LINES = 1 << 25;
 
     static final int FEATURE_BACKUP_FREQUENCY = 1 << 26;
+
+    static final int FEATURE_NOTIFICATION_KEYWORD_FILTER = 1 << 27;
 
     static void attach(View root, View anchor, int feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
@@ -319,7 +324,7 @@ public final class NezumiSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_ADS, checked).apply());
         }
         if ((features & (FEATURE_MEDIA_BOX | FEATURE_BUSINESS_BOX | FEATURE_OA_MESSAGES | FEATURE_MESSAGE_ADS
-                | FEATURE_MUTE_MENTION_ALL)) != 0) {
+                | FEATURE_MUTE_MENTION_ALL | FEATURE_NOTIFICATION_KEYWORD_FILTER)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Hội thoại" : "Conversation", darkMode);
         }
         if ((features & FEATURE_MEDIA_BOX) != 0) {
@@ -350,6 +355,13 @@ public final class NezumiSettingsPage {
                 MuteMentionAll.isEnabledGlobally(context), darkMode,
                 (button, checked) -> MuteMentionAll.setEnabledGlobally(context, checked));
             ZaloUi.setRowNote(ZaloUi.rowTitle(muteAll), muteAllLabel, muteAllNote, darkMode);
+        }
+        if ((features & FEATURE_NOTIFICATION_KEYWORD_FILTER) != 0) {
+            try {
+                addKeywordFilterRows(list, context, darkMode, vietnamese);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.NOTIFICATION_KEYWORD_FILTER, "NezumiSettingsPage", "keyword filter rows failed", failure);
+            }
         }
         if ((features & FEATURE_MESSAGE_ADS) != 0) {
             ZaloUi.toggleRow(list, context, messageAdsLabel, "chat_block", prefs.getBoolean(NezumiPrefs.HIDE_MESSAGE_ADS, false),
@@ -807,6 +819,54 @@ public final class NezumiSettingsPage {
             },
             MessageInputLines.DEFAULT_LINES, MessageInputLines.FILL, MessageInputLines.MAX_LINES, true,
             Patch.MESSAGE_INPUT_LINES, "NezumiSettingsPage");
+    }
+
+    /**
+     * "Notification keyword filter": the master switch with its linked "Keywords" child, shown while the
+     * switch is on. The child's note is the keyword count; tapping it opens a multi-line form, one keyword
+     * per line (trimmed; empty and 1-character lines are dropped on save).
+     */
+    private static void addKeywordFilterRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
+        String switchLabel = vietnamese ? "Lọc thông báo theo từ khóa" : "Notification keyword filter";
+        String switchNote = vietnamese ? "Ẩn thông báo có chứa từ khóa. Tin nhắn nhắc đến bạn vẫn được thông báo"
+            : "Hides notifications containing a keyword. Messages that mention you still notify";
+        String keywordsLabel = vietnamese ? "Từ khóa" : "Keywords";
+        LinearLayout group = ZaloUi.linkedRows(list, context, darkMode);
+        View[] keywordsItem = { null };
+        View switchRow = ZaloUi.toggleRow(group, context, switchLabel, "notif_off",
+            NotificationKeywordFilter.isSwitchOn(context), darkMode, (button, checked) -> {
+                NotificationKeywordFilter.setSwitchOn(context, checked);
+                if (keywordsItem[0] != null) ZaloUi.setChildRowVisible(list, keywordsItem[0], checked, true);
+            });
+        ZaloUi.setRowNote(ZaloUi.rowTitle(switchRow), switchLabel, switchNote, darkMode);
+        View keywords = ZaloUi.row(context, keywordsLabel, ZaloUi.zdsIcon(context, "edit_text", darkMode), true,
+            darkMode, null);
+        TextView keywordsTitle = ZaloUi.rowTitle(keywords);
+        Runnable updateNote = () -> {
+            int count = NotificationKeywordFilter.keywordCount(context);
+            String note = count == 0 ? (vietnamese ? "Chưa có từ khóa" : "No keywords yet")
+                : count + (vietnamese ? " từ khóa" : (count == 1 ? " keyword" : " keywords"));
+            ZaloUi.setRowNote(keywordsTitle, keywordsLabel, note, ZaloUi.secondaryText(darkMode));
+        };
+        keywords.setOnClickListener(view -> ZaloForm.formDialog(context, darkMode, keywordsLabel,
+            vietnamese
+                ? "Mỗi dòng một từ khóa. Không phân biệt hoa thường và dấu. Từ khóa dưới " + NotificationKeywords.MIN_LENGTH
+                    + " ký tự bị bỏ qua. Chỉ so với nội dung, không so với tên người gửi hay tên nhóm."
+                : "One keyword per line. Case and accents are ignored. Keywords under " + NotificationKeywords.MIN_LENGTH
+                    + " characters are skipped. Only the content is checked, not the sender or group name.",
+            new String[] { vietnamese ? "Danh sách từ khóa" : "Keyword list" },
+            new String[] { NotificationKeywordFilter.keywordText(context) },
+            new String[] { vietnamese ? "quảng cáo\nkhuyến mãi" : "promo\nsale" },
+            new int[] { InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE },
+            vietnamese, Patch.NOTIFICATION_KEYWORD_FILTER, "NezumiSettingsPage", values -> {
+                NotificationKeywordFilter.saveKeywordText(context, values[0]);
+                updateNote.run();
+                return null;
+            }));
+        group.addView(keywords);
+        keywordsItem[0] = keywords;
+        updateNote.run();
+        keywords.setVisibility(NotificationKeywordFilter.isSwitchOn(context) ? View.VISIBLE : View.GONE);
     }
 
     /**

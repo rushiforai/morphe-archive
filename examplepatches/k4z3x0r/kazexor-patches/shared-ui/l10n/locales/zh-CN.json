@@ -190,5 +190,17 @@
   "support_safe_recovery": "安全恢复模式",
   "support_safe_recovery_desc": "暂停可选补丁并在下次打开时恢复安全默认设置",
   "support_troubleshooting": "故障排查指南",
-  "support_troubleshooting_desc": "启动、双开安装、主题与免 Root 检查清单"
+  "support_troubleshooting_desc": "启动、双开安装、主题与免 Root 检查清单",
+  "banner_style_title": "补丁横幅演示",
+  "banner_style_glass": "极光玻璃",
+  "banner_style_compact": "紧凑型药丸",
+  "banner_style_minimal": "最小线",
+  "banner_glow_title": "补丁横幅极光发光",
+  "banner_glow_desc": "补丁设置英雄横幅后面的柔和动画环境光",
+  "lang_quick_switch": "主要语言（轻按 1 次）",
+  "lang_browse_all": "浏览所有语言",
+  "lang_browse_all_desc": "%1$d 不同的语言 • %2$d 区域变体 • 100% 离线",
+  "lang_collapse_all": "隐藏完整语言列表",
+  "lang_recommended": "推荐",
+  "lang_offline_badge": "100%离线"
 }

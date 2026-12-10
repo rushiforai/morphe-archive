@@ -1,13 +1,13 @@
 # Force crisp JPEG uploads
 
-**Patch name:** `Force crisp JPEG uploads` · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
+**Patch name:** `High-quality media & JPEG uploads` *(sub-feature: Force crisp JPEG uploads)* · **Default:** `ON` · **In-App Settings:** `Restart` (under **CAMERA & MEDIA**)
 
 Disables Android's WebP thumbnail down-conversion so Locket uploads universal JPEG (`.jpg`) images matching iOS quality.
 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`: `androidUploadUseWebpThumbnail`)
 
 ## How it works

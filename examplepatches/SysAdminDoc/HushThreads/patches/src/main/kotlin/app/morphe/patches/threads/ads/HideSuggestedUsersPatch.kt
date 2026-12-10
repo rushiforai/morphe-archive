@@ -12,6 +12,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
 import app.morphe.patches.threads.misc.extension.requireLocals
@@ -305,9 +306,10 @@ private fun BytecodePatchContext.chainingId(item: String, kinds: String, suggest
 }
 
 internal fun BytecodePatchContext.suggestedTargets(): SuggestedTargets {
+    val post = postModel(PATCH).type
     val media = mutableClassDefBy(FEED_ADS).methods.filter { it.name == "itemMedia" }.singleOrPatchException("$PATCH: FeedAds.itemMedia").body()
         .mapNotNull { it.getReference<MethodReference>() }.filter {
-            it.parameterTypes.isEmpty() && it.returnType == MEDIA
+            it.parameterTypes.isEmpty() && it.returnType == post
         }.singleOrPatchException("$PATCH: shared typed Media getter")
     val item = mutableClassDefBy(media.definingClass)
     val kind = item.methods.filter {

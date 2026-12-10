@@ -518,11 +518,9 @@ final class FullArt {
         }
         u0 = Math.max(0f, Math.min(1f, u0));
         u1 = Math.max(u0 + 0.001f, Math.min(1.001f, u1));
-        // a bright cover's banner is shaded as the backdrop below it (ArtMesh.glare): half at the top,
-        // all of it where it fades out (white status bar, controls and title stayed white on white);
-        // Apple's tall clip too (Fortnight's is the white sleeve moving)
-        int g = ArtBackdrop.glare();
-        long key = Math.round(u0 * 4000) * 10000L + Math.round(u1 * 4000) + (smooth ? 1L << 40 : 0) + ((long) g << 41);
+        // the banner is never shaded: a white cover stays as white as the card (a glare shade over it
+        // turned Bouquet's white grey, 254 to 162)
+        long key = Math.round(u0 * 4000) * 10000L + Math.round(u1 * 4000) + (smooth ? 1L << 40 : 0);
         boolean same = key == fadeKey && fadeH == v.getHeight();
         if (same && Math.abs(e - fadeFor) < 0.02f && e != 1f && e != 0f) return;
         if (same && e == fadeFor) return;
@@ -542,11 +540,6 @@ final class FullArt {
         float y0 = top + h * u0, y1 = top + h * u1;
         Shader mask = new LinearGradient(0, y0, 0, y1, colors, stops, Shader.TileMode.CLAMP);
         RenderEffect art = RenderEffect.createOffsetEffect(0, 0);
-        int ge = Math.round(g * e);
-        if (ge > 0) {
-            Shader shade = new LinearGradient(0, top, 0, y1, (ge / 2) << 24, ge << 24, Shader.TileMode.CLAMP);
-            art = RenderEffect.createBlendModeEffect(art, RenderEffect.createShaderEffect(shade), BlendMode.SRC_ATOP);
-        }
         v.setRenderEffect(RenderEffect.createBlendModeEffect(art, RenderEffect.createShaderEffect(mask), BlendMode.DST_IN));
     }
 

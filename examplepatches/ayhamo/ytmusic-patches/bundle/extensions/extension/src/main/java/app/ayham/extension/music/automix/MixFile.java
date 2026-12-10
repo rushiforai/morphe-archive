@@ -404,24 +404,30 @@ public final class MixFile {
 
     /** The songs Play these mixes queues for a file read: a Spotify export's playlist, else playOrder. */
     public static List<String> playQueue(Read r) {
-        return r.queue != null ? new ArrayList<>(r.queue) : playOrder(r.mixes);
+        List<String> ids = r.queue != null ? new ArrayList<>(r.queue) : playOrder(r.mixes);
+        // (a link is built from them: anything but a video id is left out)
+        ids.removeIf(id -> !videoId(id));
+        return ids;
+    }
+
+    /** A YouTube video id: 11 of A-Z, a-z, 0-9, _ and -. */
+    public static boolean videoId(String id) {
+        return id != null && VIDEO_ID.matcher(id).matches();
+    }
+
+    /** Play these mixes' fresh queue (rule 7): the songs added behind its first, which started on its own. */
+    public static List<String> freshAdds(List<String> ids) {
+        return ids.size() <= 1 ? new ArrayList<>() : new ArrayList<>(ids.subList(1, ids.size()));
     }
 
     /**
-     * Play these mixes' fresh queue (rule 7), once the queue holds only the playing song [cur]: the
-     * songs added behind it, [ids] without a first one that is the playing song (it plays on).
+     * The link that starts Play these mixes' first song [id] on its own, a fresh queue (rule 7): at
+     * [atMs] (whole seconds) when it was the playing song, so it goes on from there.
      */
-    public static List<String> freshAdds(List<String> ids, String cur) {
-        List<String> add = new ArrayList<>(ids);
-        if (!add.isEmpty() && add.get(0).equals(cur)) add.remove(0);
-        return add;
-    }
-
-    /** The queue indexes the fresh queue removes, last first: all of a [size] queue but the playing [current]. */
-    public static List<Integer> clearOrder(int size, int current) {
-        List<Integer> out = new ArrayList<>();
-        for (int i = size - 1; i >= 0; i--) if (i != current) out.add(i);
-        return out;
+    public static String startUrl(String id, long atMs) {
+        // refused (the caller's catch says the first song didn't start): never a link with anything else in it
+        if (!videoId(id)) throw new IllegalArgumentException("not a video id");
+        return "https://music.youtube.com/watch?v=" + id + (atMs >= 1000 ? "&t=" + atMs / 1000 : "");
     }
 
     /** importPlan: the file's mixes against the saved overrides: new, replacing one (with its changes), or the same. */

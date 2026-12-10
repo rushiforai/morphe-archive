@@ -111,6 +111,8 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(context));
             behavior.put("spacebarLongPressMode",
                     RamblerEnhancementsSettings.readSpacebarLongPressMode(context));
+            behavior.put("preferNativeIndicScript",
+                    RamblerEnhancementsSettings.readPreferNativeIndicScript(context));
             behavior.put("dictationHapticsEnabled",
                     RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
             behavior.put("dictationSoundsEnabled",
@@ -121,6 +123,12 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readDictationSoundsVolume(context));
             behavior.put("dictationSoundsHeadphonesOnly",
                     RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(context));
+            behavior.put("minimizeKeyboardButton",
+                    RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(context));
+            behavior.put("surviveScreenRotation",
+                    RamblerEnhancementsSettings.readSurviveScreenRotation(context));
+            behavior.put("rescueDetachedTranscript",
+                    RamblerEnhancementsSettings.readRescueDetachedTranscript(context));
             behavior.put("autoLearnFixesEnabled",
                     RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context));
             behavior.put("autoLearnToastEnabled",
@@ -353,6 +361,10 @@ public final class RamblerBackupManager {
                                     "spacebarLongPressMode",
                                     RamblerEnhancementsSettings.DEFAULT_SPACEBAR_LONG_PRESS_MODE));
                 }
+                if (behavior.has("preferNativeIndicScript")) {
+                    RamblerEnhancementsSettings.writePreferNativeIndicScript(
+                            context, behavior.optBoolean("preferNativeIndicScript", false));
+                }
                 if (behavior.has("dictationHapticsEnabled")) {
                     RamblerEnhancementsSettings.writeDictationHapticsEnabled(
                             context,
@@ -387,6 +399,21 @@ public final class RamblerBackupManager {
                             behavior.optBoolean(
                                     "dictationSoundsHeadphonesOnly",
                                     RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY));
+                }
+                if (behavior.has("minimizeKeyboardButton")) {
+                    RamblerEnhancementsSettings.writeMinimizeKeyboardButtonEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "minimizeKeyboardButton",
+                                    RamblerEnhancementsSettings.DEFAULT_MINIMIZE_KEYBOARD_BUTTON));
+                }
+                if (behavior.has("surviveScreenRotation")) {
+                    RamblerEnhancementsSettings.writeSurviveScreenRotation(
+                            context, behavior.optBoolean("surviveScreenRotation"));
+                }
+                if (behavior.has("rescueDetachedTranscript")) {
+                    RamblerEnhancementsSettings.writeRescueDetachedTranscript(
+                            context, behavior.optBoolean("rescueDetachedTranscript"));
                 }
                 if (behavior.has("autoLearnFixesEnabled")) {
                     RamblerEnhancementsSettings.writeAutoLearnFixesEnabled(

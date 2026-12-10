@@ -948,11 +948,13 @@ private fun Instruction.isStringArrayRead(): Boolean =
 @Suppress("unused")
 val dictionaryDownloadsPatch = bytecodePatch(
     name = "Dictionary downloads",
-    description = "Adds \"Download dictionaries from Google\" to No-Google settings (off by default). Only " +
-        "English comes with Gboard; with the switch on, Gboard's own downloader gets the other languages' " +
-        "dictionaries (word suggestions, autocorrect) through the network helper app (included), which " +
-        "for this can only reach Google's dictionary folder. With it off, the first time a language " +
-        "without a dictionary is used, a hint says so.",
+    description = "Adds \"Download dictionaries from Google\" and \"Download handwriting models from " +
+        "Google\" to No-Google settings (both off by default). Only English's dictionary comes with " +
+        "Gboard; with a switch on, Gboard's own downloader gets the other languages' dictionaries (word " +
+        "suggestions, autocorrect), or the handwriting models that writing with a stylus needs, through " +
+        "the network helper app (included), which for this can only reach that Google folder. With it " +
+        "off, the first time a language without a dictionary is used, or stylus writing has no model, a " +
+        "hint says so.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -1014,6 +1016,26 @@ val dictionaryDownloadsPatch = bytecodePatch(
         }.singleOrNull() ?: throw PatchException("onStartInputView not found")
         mutable(startInputView).addInstructions(0,
             "invoke-static/range {p0 .. p0}, $DICTIONARIES->keyboardShown(Landroid/inputmethodservice/InputMethodService;)V")
+
+        // Stylus writing that can't start logs "failed to start handwriting status = %s" with the status
+        // (NOT_DOWNLOADED without the language's handwriting model): Dictionaries.stylusFailed hints at
+        // the switch then.
+        val failure = "failed to start handwriting status = %s"
+        val start = single("stylus writing start") { _, m -> failure in m.strings() }
+        val si = start.implementation!!.instructions.toList()
+        val text = si.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == failure }
+        val textRegister = (si[text] as OneRegisterInstruction).registerA
+        val failed = (text + 1 until si.size).firstOrNull { i ->
+            ((si[i] as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.map { it.toString() } ==
+                listOf("Ljava/lang/String;", "Ljava/lang/Object;")
+        } ?: throw PatchException("stylus writing start: log call not found")
+        val status = when (val call = si[failed]) {
+            is FiveRegisterInstruction -> call.registerE.takeIf { call.registerD == textRegister }
+            is RegisterRangeInstruction -> (call.startRegister + 2).takeIf { call.startRegister + 1 == textRegister }
+            else -> null
+        } ?: throw PatchException("stylus writing start: unexpected log call")
+        start.addInstructions(failed + 1,
+            "invoke-static/range {v$status .. v$status}, $DICTIONARIES->stylusFailed(Ljava/lang/Object;)V")
     }
 }
 

@@ -30,13 +30,16 @@ private const val PANEL_CALLER = "Lcom/thingclips/smart/panelcaller/api/AbsPanel
 
 /**
  * The home screen's opening of a device that is reached over the network: it asks for the nearby devices permissions
- * first while one is missing, and opens the panel whatever the answer is.
+ * first while one is missing, and opens the panel whatever the answer is. The NEARBY_WIFI_DEVICES string is only
+ * reached through a helper since 7.14.0, so the method is found by the Bluetooth ones it checks next.
  */
 private object OpenDeviceFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("L", "Lcom/thingclips/smart/sdk/bean/DeviceBean;"),
     filters = listOf(
-        string("android.permission.NEARBY_WIFI_DEVICES"),
+        string("android.permission.BLUETOOTH_SCAN"),
+        string("android.permission.BLUETOOTH_ADVERTISE"),
+        string("android.permission.BLUETOOTH_CONNECT"),
         methodCall(definingClass = PANEL_CALLER, name = "goPanel"),
     ),
 )

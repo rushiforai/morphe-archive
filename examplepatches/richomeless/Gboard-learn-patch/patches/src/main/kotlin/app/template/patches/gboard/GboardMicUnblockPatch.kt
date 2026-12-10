@@ -36,6 +36,17 @@ private object DictatingStateFingerprint : Fingerprint(
 )
 
 /**
+ * InputMethodService.onStartInputView(EditorInfo, boolean) of Gboard's input service. Used only to
+ * start the watcher of Rambler's activation log lines (Rambler skips the two hooks above).
+ */
+private object MicStartInputViewFingerprint : Fingerprint(
+    definingClass = "Lpki;",
+    name = "onStartInputView",
+    returnType = "V",
+    parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
+)
+
+/**
  * Shizuku hands its binder to an app through a ContentProvider declared in the app's manifest, and
  * apps that use it declare the API_V23 permission so the Shizuku app lists them. Not selectable.
  */
@@ -64,6 +75,11 @@ val autoUnblockMicPatch = patch(
     dependsOn(micUnblockManifestPatch)
 
     execute {
+        MicStartInputViewFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, $MIC_CLASS;->start()V"
+        )
+
         // p1 = the key event (register v25, too high for iget-object, so copy it to v0 first).
         // v0 / v1 are free at method entry.
         VoiceKeyHandlerFingerprint.method.addInstructions(

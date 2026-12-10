@@ -11,7 +11,8 @@
     "patches": [
       "Brave font picker in settings",
       "Brave auto-hide toolbar with accessibility services",
-      "Brave search engine icons"
+      "Brave search engine icons",
+      "Brave dark theme colors"
     ]
   },
   "brave-nightly": {

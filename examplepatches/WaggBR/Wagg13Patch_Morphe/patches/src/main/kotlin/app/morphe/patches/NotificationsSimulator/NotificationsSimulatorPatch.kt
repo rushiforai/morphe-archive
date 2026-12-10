@@ -43,7 +43,7 @@ private val HEADER_TITLE = Regex(
 @Suppress("unused")
 val removeAdsPatch = resourcePatch(
     name = "Remove ads and video blocking",
-    description = "Removes banners and rewarded video ads when scheduling or favoriting.",
+    description = "Removes banners and rewarded video ads when scheduling or favoriting. Also adds a link to the developer's Telegram channel at the top.",
     default = true,
 ) {
     compatibleWith(NOTIFICATIONS_SIMULATOR_COMPATIBILITY)

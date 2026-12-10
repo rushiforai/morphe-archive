@@ -24,6 +24,7 @@ import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLang
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
@@ -254,7 +255,11 @@ class GboardPortProductCatalogContractTest {
             }
         }.map { feature -> feature["feature_id"].asString }.toSet()
         assertEquals(
-            setOf("long_press_editing_shortcuts", "zhuyin_quick_traditional_simplified_toggle"),
+            setOf(
+                "long_press_editing_shortcuts",
+                "swipeable_custom_top_row",
+                "zhuyin_quick_traditional_simplified_toggle",
+            ),
             gestureFeatureIds,
         )
 
@@ -319,6 +324,7 @@ class GboardPortProductCatalogContractTest {
                 "english_qwerty_up_flick_uppercase.pointer" to lifecycle,
                 "long_press_editing_shortcuts.pointer" to
                     lifecycle,
+                "swipeable_custom_top_row.pointer" to lifecycle,
                 "zhuyin_slide_input.pointer" to lifecycle,
             ),
             pointerBindingsByContribution,
@@ -337,6 +343,11 @@ class GboardPortProductCatalogContractTest {
                     "LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_ENSURE_LONG_PRESS_SCHEDULED",
                     "LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_FINISH",
                     "LONG_PRESS_QUICK_ACTIONS_RUNTIME_ON_GLOBE_POINTER_CANCEL",
+                ),
+                "swipeable_custom_top_row.pointer" to listOf(
+                    "TOP_ROW_SWIPE_RUNTIME_MAYBE_ARM_AND_RESOLVE_TOP_ROW_OWNER",
+                    "TOP_ROW_SWIPE_RUNTIME_FINISH_SWIPE_SESSION",
+                    "TOP_ROW_SWIPE_RUNTIME_CLEAR_SWIPE_SESSION",
                 ),
                 "zhuyin_slide_input.pointer" to listOf(
                     "ZHUYIN_SLIDE_RUNTIME_MAYBE_CAPTURE_AND_SHOULD_SUPPRESS_RETARGET",
@@ -411,9 +422,9 @@ class GboardPortProductCatalogContractTest {
         val byFeatureId = features().associateBy { feature -> feature["feature_id"].asString }
         val registrations = GboardPublishedPatchCatalog.morpheRegistrations
 
-        assertEquals(8, SOFT_KEY_FEATURE_CONTRACTS.size)
+        assertEquals(9, SOFT_KEY_FEATURE_CONTRACTS.size)
         assertEquals(
-            10,
+            12,
             features().sumOf { feature ->
                 feature.getAsJsonArray("contributions").count { contribution ->
                     contribution.asJsonObject["anchor_family_id"].asString == "soft_key_bind"
@@ -894,6 +905,13 @@ class GboardPortProductCatalogContractTest {
                 "gboardLongPressQuickActionsSoftKeyPatch",
                 FEATURE_ROOT +
                     "longpressquickactions/GboardLongPressQuickActionsSoftKeyPatch.kt",
+            ),
+            SoftKeyFeatureContract(
+                "swipeable_custom_top_row",
+                GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE,
+                gboardTopRowSwipeSoftKeyPatch,
+                "gboardTopRowSwipeSoftKeyPatch",
+                FEATURE_ROOT + "toprowswipe/GboardTopRowSwipeSoftKeyPatch.kt",
             ),
             SoftKeyFeatureContract(
                 "zhuyin_bottom_row_key_sizes",

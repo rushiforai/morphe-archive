@@ -13,14 +13,8 @@ pluginManagement {
         if (allowLocalPlugins) mavenLocal()
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").getOrElse(System.getenv("GITHUB_ACTOR"))
-                password = providers.gradleProperty("gpr.key").getOrElse(System.getenv("GITHUB_TOKEN"))
-            }
-        }
+        // Plugin 2.3.0 moved to the Gradle Plugin Portal as software.morphe.patches, so the
+        // GitHub Packages registry (and its token) is no longer needed to resolve it.
         // baksmali and smali come from a source build, resolved as com.github.MorpheApp.smali
         // rather than from Maven Central. The comment used to name iBotPeaches/smali, which the
         // build stopped using when the patches plugin switched forks at 1.3.2.
@@ -33,7 +27,7 @@ pluginManagement {
     }
 }
 
-// app.morphe:morphe-patches-gradle-plugin 2.2.0 brings kotlin-gradle-plugin 2.4.21 (and AGP
+// software.morphe:morphe-patches-gradle-plugin 2.3.0 brings kotlin-gradle-plugin 2.4.21 (and AGP
 // 9.5.3) as runtimeElements dependencies, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, the
 // Kotlin build cache's deserialisation flaw, fixed in 2.4.20), so this classpath no longer
 // forces a Kotlin version. 1.3.4 brought 2.4.10, inside it, and was forced to 2.4.20 here.
@@ -60,7 +54,7 @@ buildscript {
                 useVersion("1.87")
             }
             // Guava up to 33.7.1 has CVE-2026-102554 and up to 33.7.2 CVE-2026-118042. The Morphe
-            // plugin 2.2.0 asks for 33.8.0-jre itself and its patcher for 33.5.0;
+            // plugin 2.3.0 asks for 33.8.0-jre itself and its patcher for 33.5.0;
             // gradle/libs.versions.toml pins the same fixed release for the other graphs. Move both
             // together.
             if (requested.group == "com.google.guava" && requested.name == "guava") {
@@ -97,7 +91,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("app.morphe.patches") version "2.2.0"
+    id("software.morphe.patches") version "2.3.0"
 }
 
 settings {

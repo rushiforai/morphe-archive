@@ -9,7 +9,6 @@ import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuP
 import io.github.ryuuseiakira.locket.patches.shared.Constants
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
-import io.github.ryuuseiakira.locket.patches.shared.LOCKET_DRAFT_STORE_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
@@ -68,11 +67,7 @@ class MomentDraftsPatchTest {
     }
 
     @Test
-    fun `shared DEX feature, option, and draft store constants match contract`() {
-        assertEquals(
-            "Lio/github/ryuuseiakira/locket/extension/LocketDraftStore;",
-            LOCKET_DRAFT_STORE_CLASS,
-        )
+    fun `shared DEX feature and option constants match contract`() {
         assertEquals("moment_drafts", PatchFeatureId.MOMENT_DRAFTS)
         assertEquals("drafts_return_to_camera", PatchOptionId.DRAFTS_RETURN_TO_CAMERA)
         assertEquals("drafts_auto_delete_on_send", PatchOptionId.DRAFTS_AUTO_DELETE_ON_SEND)

@@ -92,19 +92,19 @@ val mainNavigationControlsPatch = patch(
         check(hooks.methods.remove(declaration))
         hooks.methods.add(link)
 
-        val availability = MainTabAvailabilityFingerprint.method
-        availability.addInstructions(0, "invoke-static/range { p0 .. p0 }, $HOOKS->beforeNative($ACTIVITY)V")
-        availability.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+        // Every caller (tab setup, operation visibility, window layout changes) shows or hides Writing here.
+        val visibility = MainTabVisibilityFingerprint.method
+        visibility.addInstructions(0, "invoke-static/range { p0 .. p0 }, $HOOKS->beforeNative($ACTIVITY)V")
+        visibility.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
             .map { it.index }.reversed().forEach { index ->
-                availability.hookAt(index, "invoke-static/range { p0 .. p0 }, $HOOKS->afterNative($ACTIVITY)V")
+                visibility.hookAt(index, "invoke-static/range { p0 .. p0 }, $HOOKS->afterNative($ACTIVITY)V")
             }
-        val resume = mutableClassDefBy(MAIN).methods.single {
+        mutableClassDefBy(MAIN).methods.single {
             it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        }
-        listOf(resume, MainOperationVisibilityFingerprint.method).forEach { method ->
-            method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+        }.apply {
+            implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
                 .map { it.index }.reversed().forEach { index ->
-                    method.hookAt(index, "invoke-static/range { p0 .. p0 }, $HOOKS->resume($ACTIVITY)V")
+                    hookAt(index, "invoke-static/range { p0 .. p0 }, $HOOKS->resume($ACTIVITY)V")
                 }
         }
         MainLaunchScreenFingerprint.let {
@@ -118,28 +118,23 @@ val mainNavigationControlsPatch = patch(
     }
 }
 
-/** Decides which main tabs exist from the server tab configuration before the activity lays them out. */
-internal object MainTabAvailabilityFingerprint : Fingerprint(
+/**
+ * Shows Writing or the server campaign image in the middle of the bottom tabs, on the bottom bar
+ * and the wide-window navigation rail.
+ */
+private object MainTabVisibilityFingerprint : Fingerprint(
     definingClass = MAIN,
     returnType = "V",
     parameters = listOf(),
-    strings = listOf("triangleUp"),
-    filters = listOf(methodCall(definingClass = "Lcom/qidian/QDReader/components/entity/CloudConfigBean\$TabConf;", name = "getTabType")),
-)
-
-/** Shows or hides the main operation view, which re-lays out the bottom tabs. */
-private object MainOperationVisibilityFingerprint : Fingerprint(
-    definingClass = MAIN,
-    returnType = "V",
-    parameters = listOf("I"),
-    filters = listOf(fieldAccess(type = "Lcom/qidian/Int/reader/view/MainOperationView;")),
+    strings = listOf("mainNavigationRail"),
+    filters = listOf(methodCall(definingClass = "Lcom/qidian/Int/reader/view/MainOperationView;", name = "setShowUrl")),
 )
 
 /** Stores the screen WebNovel opens at launch in the static current-screen field, then schedules launch reporting. */
 private object MainLaunchScreenFingerprint : Fingerprint(
     definingClass = MAIN,
     returnType = "V",
-    parameters = listOf("Landroid/content/Intent;"),
+    parameters = listOf("Landroid/content/Intent;", "Z"),
     filters = listOf(
         fieldAccess(opcode = Opcode.SPUT, definingClass = MAIN, type = "I"),
         literal(1200L),

@@ -7,6 +7,7 @@
 package app.crimera.patches.instagram.misc.overflowMenuButton.posts
 
 import app.crimera.patches.instagram.entity.decoder.CURRENT_MEDIA_FIELD
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
 import app.crimera.patches.instagram.entity.decoder.MEDIA_ADD_INFO_CLASS_NAME
 import app.crimera.patches.instagram.entity.decoder.decoderEntity
 import app.ahmedyarub.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
@@ -29,7 +30,6 @@ import app.morphe.library.instagram.patches.instagramExtensionPatch
 private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val VIEW = "Landroid/view/View;"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
 
 private val SHEET_ROW_PARAMETERS =
     listOf(
@@ -109,7 +109,7 @@ val hookFeedSheetPatch =
                     // every parameter sits one register further along than its index here.
                     val parameterOffset = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
 
-                    val mediaParameter = parameters.indexOf(MEDIA)
+                    val mediaParameter = parameters.indexOf(MEDIA_CLASS_NAME)
                     if (mediaParameter < 0) return@forEach
 
                     val contextParameter =

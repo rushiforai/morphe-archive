@@ -1,6 +1,11 @@
 package dev.vortexnode.sbrowserx.extension;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -160,12 +165,57 @@ public final class SBrowserXStartPageServer {
         return null;
     }
 
+    private static volatile boolean sOldFaviconDirCleaned = false;
+
     private static File getFaviconCacheDir(Context ctx) {
-        File dir = new File(ctx.getApplicationContext().getFilesDir(), "sbx_favicons");
+        File filesDir = ctx.getApplicationContext().getFilesDir();
+        if (!sOldFaviconDirCleaned) {
+            sOldFaviconDirCleaned = true;
+            try {
+                File oldDir = new File(filesDir, "sbx_favicons");
+                if (oldDir.isDirectory()) {
+                    File[] oldFiles = oldDir.listFiles();
+                    if (oldFiles != null) {
+                        for (File f : oldFiles) f.delete();
+                    }
+                    oldDir.delete();
+                }
+            } catch (Throwable ignored) {}
+        }
+        File dir = new File(filesDir, "sbx_favicons_v2");
         if (!dir.exists()) {
             dir.mkdirs();
         }
         return dir;
+    }
+
+    public static void invalidateFaviconForHost(Context ctx, String rawHost) {
+        if (rawHost == null || rawHost.isEmpty()) return;
+        String safeHost = sanitizeFaviconHost(rawHost);
+        if (safeHost == null) return;
+        sFaviconRamCache.remove(safeHost);
+        SBrowserXNativeStartPageView.invalidateFaviconHost(safeHost);
+        if (ctx != null) {
+            try {
+                File f = new File(getFaviconCacheDir(ctx), safeHost + ".png");
+                if (f.exists()) f.delete();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static String sanitizeFaviconHost(String rawHost) {
+        if (rawHost == null || rawHost.isEmpty()) return null;
+        String host = rawHost.trim().toLowerCase(Locale.US);
+        StringBuilder sb = new StringBuilder(host.length());
+        for (int i = 0; i < host.length() && sb.length() < 120; i++) {
+            char c = host.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-') {
+                sb.append(c);
+            }
+        }
+        String safeHost = sb.toString();
+        if (safeHost.isEmpty() || safeHost.startsWith(".") || safeHost.contains("..")) return null;
+        return safeHost;
     }
 
     public static synchronized void ensureStarted(Context ctx) {
@@ -347,19 +397,9 @@ public final class SBrowserXStartPageServer {
         return "";
     }
 
-    private static byte[] loadOrFetchFavicon(Context ctx, String rawHost) {
-        if (rawHost == null || rawHost.isEmpty()) return null;
-        String host = rawHost.trim().toLowerCase(Locale.US);
-        // Strict hostname sanitization so it is safe both for URLs and cache filenames
-        StringBuilder sb = new StringBuilder(host.length());
-        for (int i = 0; i < host.length() && sb.length() < 120; i++) {
-            char c = host.charAt(i);
-            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-') {
-                sb.append(c);
-            }
-        }
-        String safeHost = sb.toString();
-        if (safeHost.isEmpty() || safeHost.startsWith(".") || safeHost.contains("..")) return null;
+    public static byte[] loadOrFetchFavicon(Context ctx, String rawHost) {
+        String safeHost = sanitizeFaviconHost(rawHost);
+        if (safeHost == null) return null;
 
         byte[] ram = sFaviconRamCache.get(safeHost);
         if (ram != null && ram.length > 0) return ram;
@@ -368,27 +408,138 @@ public final class SBrowserXStartPageServer {
         if (cacheFile != null && cacheFile.isFile() && cacheFile.length() > 32L) {
             byte[] disk = readRawFileBytes(cacheFile);
             if (disk != null && disk.length > 32) {
-                putFaviconRam(safeHost, disk);
-                return disk;
+                BitmapFactory.Options b = new BitmapFactory.Options();
+                b.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(disk, 0, disk.length, b);
+                boolean isTinyGlobe = (b.outWidth > 0 && b.outWidth <= 16 && b.outHeight <= 16);
+                if (!isTinyGlobe) {
+                    putFaviconRam(safeHost, disk);
+                    return disk;
+                }
             }
         }
 
-        byte[] best = fetchFaviconPipeline(safeHost);
+        // Tier 0: Chromium's native TerraceFaviconHelper DB (instant, renders SVG/data-URI/manifest icons from visited pages)
+        byte[] best = tryLoadFromChromiumFaviconDb(safeHost);
+        if (best == null) {
+            best = fetchFaviconPipeline(safeHost);
+        }
         if (best == null) {
             String parentHost = extractParentDomain(safeHost);
             if (parentHost != null) {
-                best = fetchFaviconPipeline(parentHost);
+                best = tryLoadFromChromiumFaviconDb(parentHost);
+                if (best == null) {
+                    best = fetchFaviconPipeline(parentHost);
+                }
             }
         }
         if (best != null && best.length > 32) {
-            putFaviconRam(safeHost, best);
-            if (cacheFile != null) {
-                try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
-                    fos.write(best);
-                    fos.flush();
-                } catch (Throwable ignored) {}
+            BitmapFactory.Options bw = new BitmapFactory.Options();
+            bw.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(best, 0, best.length, bw);
+            boolean isValidHiRes = (bw.outWidth > 16 || bw.outHeight > 16);
+            if (isValidHiRes) {
+                putFaviconRam(safeHost, best);
+                if (cacheFile != null) {
+                    try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                        fos.write(best);
+                        fos.flush();
+                    } catch (Throwable ignored) {}
+                }
             }
             return best;
+        }
+        return null;
+    }
+
+    private static byte[] tryLoadFromChromiumFaviconDb(final String safeHost) {
+        if (safeHost == null || safeHost.isEmpty()) return null;
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return null;
+        }
+        // Check Samsung IconFetcher memory cache first
+        try {
+            Class<?> fetcherCls = Class.forName("com.sec.android.app.sbrowser.common.utils.IconFetcher");
+            Object inst = fetcherCls.getMethod("getInstance").invoke(null);
+            if (inst != null) {
+                for (String u : new String[]{"https://" + safeHost + "/", "https://" + safeHost, "http://" + safeHost + "/"}) {
+                    Object bmpObj = fetcherCls.getMethod("getBitmapFromMemCache", String.class).invoke(inst, u);
+                    if (bmpObj instanceof Bitmap) {
+                        Bitmap bmp = (Bitmap) bmpObj;
+                        if (!bmp.isRecycled() && (bmp.getWidth() > 16 || bmp.getHeight() > 16)) {
+                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                            bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
+                            byte[] out = baos.toByteArray();
+                            if (out.length > 32) return out;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        // Query TerraceFaviconHelper across all icon types (1=FAVICON, 2=TOUCH_ICON, 4=TOUCH_PRECOMPOSED)
+        String[] candidates = new String[]{"https://" + safeHost + "/", "https://" + safeHost, "http://" + safeHost + "/"};
+        for (final String urlCandidate : candidates) {
+            try {
+                final Class<?> helperCls = Class.forName("com.sec.terrace.browser.favicon.TerraceFaviconHelper");
+                final Class<?> cbCls = Class.forName("com.sec.terrace.browser.favicon.TerraceFaviconHelper$FaviconImageCallback");
+                final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                final byte[][] result = new byte[1][];
+                final Object[] holder = new Object[1];
+
+                final Object proxyCb = java.lang.reflect.Proxy.newProxyInstance(
+                        cbCls.getClassLoader(),
+                        new Class<?>[] { cbCls },
+                        (proxy, method, args) -> {
+                            try {
+                                if ("onFaviconAvailable".equals(method.getName()) && args != null && args.length >= 1) {
+                                    if (args[0] instanceof Bitmap) {
+                                        Bitmap bmp = (Bitmap) args[0];
+                                        if (!bmp.isRecycled() && (bmp.getWidth() > 16 || bmp.getHeight() > 16)) {
+                                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                            bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
+                                            byte[] out = baos.toByteArray();
+                                            if (out.length > 32) {
+                                                result[0] = out;
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                            } finally {
+                                latch.countDown();
+                            }
+                            return null;
+                        });
+
+                android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+                mainHandler.post(() -> {
+                    try {
+                        Object helper = helperCls.getConstructor().newInstance();
+                        holder[0] = helper;
+                        try {
+                            java.lang.reflect.Method mLargest = helperCls.getMethod(
+                                    "getLargestRawFaviconForUrl", String.class, int[].class, int.class, cbCls);
+                            mLargest.invoke(helper, urlCandidate, new int[]{1, 2, 4}, 0, proxyCb);
+                        } catch (Throwable fallbackEx) {
+                            java.lang.reflect.Method mLocal = helperCls.getMethod(
+                                    "getLocalFaviconImageForURL", String.class, int.class, int.class, cbCls);
+                            boolean started = Boolean.TRUE.equals(mLocal.invoke(helper, urlCandidate, 7, 192, proxyCb));
+                            if (!started) latch.countDown();
+                        }
+                    } catch (Throwable ignored) {
+                        latch.countDown();
+                    }
+                });
+
+                latch.await(250L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                mainHandler.post(() -> {
+                    if (holder[0] != null) {
+                        try { helperCls.getMethod("destroy").invoke(holder[0]); } catch (Throwable ignored) {}
+                    }
+                });
+                if (result[0] != null) return result[0];
+            } catch (Throwable ignored) {}
         }
         return null;
     }
@@ -455,21 +606,346 @@ public final class SBrowserXStartPageServer {
             } catch (Throwable ignored) {}
         }
 
-        // Tier 4: Parse <link rel="...icon..." href="..."> from HTML <head>
+        // Tier 3b: Samsung's built-in WebContentFetcher (uses browser cookie/network stack & Jsoup parser)
         try {
-            byte[] htmlBytes = httpGetBytesFollowRedirects("https://" + safeHost + "/", 4500, 40960);
-            if (htmlBytes != null && htmlBytes.length > 0) {
-                String html = new String(htmlBytes, StandardCharsets.UTF_8);
-                String iconHref = extractIconHrefFromHtml(html, "https://" + safeHost + "/");
-                if (iconHref != null && !iconHref.isEmpty()) {
-                    byte[] raw = httpGetBytesFollowRedirects(iconHref, 4000, 524288);
-                    byte[] png = normalizeValidBitmapToPng(raw, 12);
-                    if (png != null) return png;
+            Class<?> wcfCls = Class.forName("com.sec.android.app.sbrowser.common.utils.WebContentFetcher");
+            Object wcf = wcfCls.getMethod("getInstance").invoke(null);
+            if (wcf != null) {
+                Object bmpObj = wcfCls.getMethod("fetchTouchIcon", String.class, int.class)
+                        .invoke(wcf, "https://" + safeHost + "/", 192);
+                if (bmpObj instanceof Bitmap) {
+                    Bitmap bmp = (Bitmap) bmpObj;
+                    if (!bmp.isRecycled() && (bmp.getWidth() > 16 || bmp.getHeight() > 16)) {
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                        bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
+                        byte[] out = baos.toByteArray();
+                        if (out.length > 32) return out;
+                    }
                 }
             }
         } catch (Throwable ignored) {}
 
+        // Tier 4: Parse <link rel="...icon..." href="..."> (and og:image fallback) from HTML <head>
+        String[] baseCandidates = new String[] {"https://" + safeHost + "/", "http://" + safeHost + "/"};
+        for (String base : baseCandidates) {
+            try {
+                byte[] htmlBytes = httpGetBytesFollowRedirects(base, 4500, 49152);
+                if (htmlBytes != null && htmlBytes.length > 0) {
+                    String html = new String(htmlBytes, StandardCharsets.UTF_8);
+                    String iconHref = extractIconHrefFromHtml(html, base);
+                    if (iconHref != null && !iconHref.isEmpty()) {
+                        byte[] png = resolveIconHrefToPng(iconHref);
+                        if (png != null) return png;
+                    }
+                    break;
+                }
+            } catch (Throwable ignored) {}
+        }
+
         return lowResFallback;
+    }
+
+    private static byte[] resolveIconHrefToPng(String iconHref) {
+        if (iconHref == null || iconHref.isEmpty()) return null;
+        try {
+            String lower = iconHref.toLowerCase(Locale.US);
+            if (lower.startsWith("data:image/svg+xml")) {
+                int comma = iconHref.indexOf(',');
+                if (comma > 0 && comma + 1 < iconHref.length()) {
+                    String meta = lower.substring(0, comma);
+                    String payload = iconHref.substring(comma + 1);
+                    String svgText;
+                    if (meta.contains(";base64")) {
+                        byte[] decoded = android.util.Base64.decode(payload, android.util.Base64.DEFAULT);
+                        svgText = new String(decoded, StandardCharsets.UTF_8);
+                    } else {
+                        svgText = URLDecoder.decode(payload, "UTF-8");
+                    }
+                    return renderSimpleSvgToPng(svgText);
+                }
+                return null;
+            }
+            if (lower.startsWith("data:image/")) {
+                int comma = iconHref.indexOf(";base64,");
+                if (comma > 0) {
+                    byte[] raw = android.util.Base64.decode(iconHref.substring(comma + 8), android.util.Base64.DEFAULT);
+                    return normalizeValidBitmapToPng(raw, 12);
+                }
+                return null;
+            }
+            byte[] raw = httpGetBytesFollowRedirects(iconHref, 4000, 524288);
+            if (raw == null || raw.length < 16) return null;
+            if (lower.endsWith(".svg") || lower.contains(".svg?")) {
+                return renderSimpleSvgToPng(new String(raw, StandardCharsets.UTF_8));
+            }
+            String head = new String(raw, 0, Math.min(256, raw.length), StandardCharsets.UTF_8).trim().toLowerCase(Locale.US);
+            if (head.startsWith("<svg") || (head.startsWith("<?xml") && head.contains("<svg"))) {
+                return renderSimpleSvgToPng(new String(raw, StandardCharsets.UTF_8));
+            }
+            return normalizeValidBitmapToPng(raw, 12);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int parseSvgColor(String val, int fallback) {
+        if (val == null) return fallback;
+        val = val.trim();
+        if (val.isEmpty() || "none".equalsIgnoreCase(val) || "transparent".equalsIgnoreCase(val)) return 0;
+        if ("#fff".equalsIgnoreCase(val) || "white".equalsIgnoreCase(val)) return 0xFFFFFFFF;
+        if ("#000".equalsIgnoreCase(val) || "black".equalsIgnoreCase(val)) return 0xFF000000;
+        if (val.startsWith("#") && val.length() == 4) {
+            char r = val.charAt(1), g = val.charAt(2), b = val.charAt(3);
+            val = "#" + r + r + g + g + b + b;
+        }
+        try { return android.graphics.Color.parseColor(val); } catch (Throwable ignored) { return fallback; }
+    }
+
+    private static float parseSvgFloat(String s, float def) {
+        if (s == null || s.isEmpty()) return def;
+        try { return Float.parseFloat(s.replaceAll("[^0-9.+-]", "")); } catch (Throwable ignored) { return def; }
+    }
+
+    private static android.graphics.Path parseSvgPathData(String d) {
+        android.graphics.Path path = new android.graphics.Path();
+        if (d == null || d.isEmpty()) return path;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("([a-zA-Z])|([-+]?(?:\\d*\\.\\d+|\\d+))").matcher(d);
+        char cmd = 0;
+        float cx = 0f, cy = 0f, sx = 0f, sy = 0f;
+        java.util.ArrayList<Float> nums = new java.util.ArrayList<>();
+        Runnable flush = null;
+        while (m.find()) {
+            String tok = m.group();
+            if (tok.length() == 1 && Character.isLetter(tok.charAt(0))) {
+                if (cmd != 0) {
+                    applySvgCmd(path, cmd, nums, new float[]{cx, cy, sx, sy});
+                    // update cx, cy via helper
+                }
+                cmd = tok.charAt(0);
+                nums.clear();
+                if (cmd == 'Z' || cmd == 'z') {
+                    path.close();
+                    cmd = 0;
+                }
+            } else {
+                try { nums.add(Float.parseFloat(tok)); } catch (Throwable ignored) {}
+            }
+        }
+        return path;
+    }
+
+    private static void applySvgCmd(android.graphics.Path path, char cmd, java.util.List<Float> nums, float[] st) {}
+
+    private static byte[] renderSimpleSvgToPng(String svg) {
+        if (svg == null || !svg.toLowerCase(Locale.US).contains("<svg")) return null;
+        try {
+            float vbW = 36f, vbH = 36f;
+            java.util.regex.Matcher vbM = java.util.regex.Pattern.compile("viewBox=['\"]([^'\"]+)['\"]").matcher(svg);
+            if (vbM.find()) {
+                String[] parts = vbM.group(1).trim().split("[\\s,]+");
+                if (parts.length >= 4) {
+                    vbW = Math.max(1f, parseSvgFloat(parts[2], 36f));
+                    vbH = Math.max(1f, parseSvgFloat(parts[3], 36f));
+                }
+            }
+            int size = 128;
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+            c.scale(size / vbW, size / vbH);
+
+            // Collect simple linearGradient colors by id
+            java.util.HashMap<String, int[]> grads = new java.util.HashMap<>();
+            java.util.regex.Matcher gm = java.util.regex.Pattern.compile("<linearGradient([^>]*)>([\\s\\S]*?)</linearGradient>").matcher(svg);
+            while (gm.find()) {
+                String gid = extractHtmlAttr("<g " + gm.group(1) + ">", "id");
+                if (gid != null) {
+                    java.util.regex.Matcher sm = java.util.regex.Pattern.compile("stop-color=['\"]([^'\"]+)['\"]").matcher(gm.group(2));
+                    int c1 = 0xFF1F242D, c2 = 0xFF2B313C;
+                    if (sm.find()) c1 = parseSvgColor(sm.group(1), c1);
+                    if (sm.find()) c2 = parseSvgColor(sm.group(1), c1);
+                    grads.put(gid, new int[]{c1, c2});
+                }
+            }
+
+            // Walk tags in document order: <g>, <rect>, <circle>, <path>
+            float curTx = 0f, curTy = 0f;
+            int curStroke = 0, curFill = 0xFFFFFFFF;
+            float curSw = 1.5f;
+            boolean hasAnyDraw = false;
+            java.util.regex.Matcher tm = java.util.regex.Pattern.compile("<(g|rect|circle|path)([^>]*)>").matcher(svg);
+            while (tm.find()) {
+                String tag = tm.group(1).toLowerCase(Locale.US);
+                String attrs = "<" + tag + " " + tm.group(2) + ">";
+                String tr = extractHtmlAttr(attrs, "transform");
+                if ("g".equals(tag)) {
+                    if (tr != null && tr.contains("translate(")) {
+                        String inner = tr.substring(tr.indexOf("translate(") + 10);
+                        int cl = inner.indexOf(')');
+                        if (cl > 0) {
+                            String[] tp = inner.substring(0, cl).split("[\\s,]+");
+                            if (tp.length >= 1) curTx = parseSvgFloat(tp[0], 0f);
+                            if (tp.length >= 2) curTy = parseSvgFloat(tp[1], 0f);
+                        }
+                    }
+                    String fAttr = extractHtmlAttr(attrs, "fill");
+                    if (fAttr != null) curFill = parseSvgColor(fAttr, curFill);
+                    String sAttr = extractHtmlAttr(attrs, "stroke");
+                    if (sAttr != null) curStroke = parseSvgColor(sAttr, curStroke);
+                    String swAttr = extractHtmlAttr(attrs, "stroke-width");
+                    if (swAttr != null) curSw = parseSvgFloat(swAttr, curSw);
+                    continue;
+                }
+                android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                String fAttr = extractHtmlAttr(attrs, "fill");
+                int fillC = fAttr != null ? parseSvgColor(fAttr, 0) : curFill;
+                if (fAttr != null && fAttr.startsWith("url(#")) {
+                    String gid = fAttr.substring(5, fAttr.length() - 1);
+                    int[] gc = grads.get(gid);
+                    if (gc != null) {
+                        paint.setShader(new android.graphics.LinearGradient(0, 0, vbW, vbH, gc[0], gc[1], android.graphics.Shader.TileMode.CLAMP));
+                        fillC = 0xFF000000;
+                    }
+                }
+                String sAttr = extractHtmlAttr(attrs, "stroke");
+                int strokeC = sAttr != null ? parseSvgColor(sAttr, 0) : curStroke;
+                float sw = parseSvgFloat(extractHtmlAttr(attrs, "stroke-width"), curSw);
+
+                c.save();
+                if (!"rect".equals(tag) || tr != null) c.translate(curTx, curTy);
+
+                if ("rect".equals(tag)) {
+                    float rx = parseSvgFloat(extractHtmlAttr(attrs, "x"), 0f);
+                    float ry = parseSvgFloat(extractHtmlAttr(attrs, "y"), 0f);
+                    float rw = parseSvgFloat(extractHtmlAttr(attrs, "width"), vbW);
+                    float rh = parseSvgFloat(extractHtmlAttr(attrs, "height"), vbH);
+                    float rr = parseSvgFloat(extractHtmlAttr(attrs, "rx"), 0f);
+                    if (fillC != 0 || paint.getShader() != null) {
+                        paint.setStyle(android.graphics.Paint.Style.FILL);
+                        if (paint.getShader() == null) paint.setColor(fillC);
+                        c.drawRoundRect(new android.graphics.RectF(rx, ry, rx + rw, ry + rh), rr, rr, paint);
+                        hasAnyDraw = true;
+                    }
+                } else if ("circle".equals(tag)) {
+                    float cxv = parseSvgFloat(extractHtmlAttr(attrs, "cx"), vbW / 2f);
+                    float cyv = parseSvgFloat(extractHtmlAttr(attrs, "cy"), vbH / 2f);
+                    float r = parseSvgFloat(extractHtmlAttr(attrs, "r"), vbW / 2f);
+                    if (fillC != 0) {
+                        paint.setStyle(android.graphics.Paint.Style.FILL);
+                        paint.setColor(fillC);
+                        c.drawCircle(cxv, cyv, r, paint);
+                        hasAnyDraw = true;
+                    }
+                    if (strokeC != 0) {
+                        paint.setStyle(android.graphics.Paint.Style.STROKE);
+                        paint.setColor(strokeC);
+                        paint.setStrokeWidth(sw);
+                        c.drawCircle(cxv, cyv, r, paint);
+                        hasAnyDraw = true;
+                    }
+                } else if ("path".equals(tag)) {
+                    String d = extractHtmlAttr(attrs, "d");
+                    android.graphics.Path p = buildSvgPath(d);
+                    if (p != null && !p.isEmpty()) {
+                        if (fillC != 0) {
+                            paint.setStyle(android.graphics.Paint.Style.FILL);
+                            paint.setColor(fillC);
+                            c.drawPath(p, paint);
+                            hasAnyDraw = true;
+                        }
+                        if (strokeC != 0) {
+                            paint.setStyle(android.graphics.Paint.Style.STROKE);
+                            paint.setColor(strokeC);
+                            paint.setStrokeWidth(sw);
+                            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                            c.drawPath(p, paint);
+                            hasAnyDraw = true;
+                        }
+                    }
+                }
+                c.restore();
+            }
+            if (!hasAnyDraw) {
+                bmp.recycle();
+                return null;
+            }
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
+            bmp.recycle();
+            return baos.toByteArray();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static android.graphics.Path buildSvgPath(String d) {
+        if (d == null || d.isEmpty()) return null;
+        android.graphics.Path path = new android.graphics.Path();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("([a-zA-Z])|([-+]?(?:\\d*\\.\\d+|\\d+))").matcher(d);
+        java.util.ArrayList<String> tokens = new java.util.ArrayList<>();
+        while (m.find()) tokens.add(m.group());
+        float cx = 0f, cy = 0f, sx = 0f, sy = 0f;
+        char cmd = 0;
+        int i = 0;
+        while (i < tokens.size()) {
+            String t = tokens.get(i);
+            if (t.length() == 1 && Character.isLetter(t.charAt(0))) {
+                cmd = t.charAt(0);
+                i++;
+                if (cmd == 'Z' || cmd == 'z') {
+                    path.close();
+                    cx = sx; cy = sy;
+                    continue;
+                }
+            }
+            if (cmd == 0) { i++; continue; }
+            try {
+                boolean rel = Character.isLowerCase(cmd);
+                char u = Character.toUpperCase(cmd);
+                if (u == 'M' && i + 1 < tokens.size()) {
+                    float x = Float.parseFloat(tokens.get(i++));
+                    float y = Float.parseFloat(tokens.get(i++));
+                    if (rel) { x += cx; y += cy; }
+                    path.moveTo(x, y);
+                    cx = sx = x; cy = sy = y;
+                    cmd = rel ? 'l' : 'L';
+                } else if (u == 'L' && i + 1 < tokens.size()) {
+                    float x = Float.parseFloat(tokens.get(i++));
+                    float y = Float.parseFloat(tokens.get(i++));
+                    if (rel) { x += cx; y += cy; }
+                    path.lineTo(x, y);
+                    cx = x; cy = y;
+                } else if (u == 'H' && i < tokens.size()) {
+                    float x = Float.parseFloat(tokens.get(i++));
+                    if (rel) x += cx;
+                    path.lineTo(x, cy);
+                    cx = x;
+                } else if (u == 'V' && i < tokens.size()) {
+                    float y = Float.parseFloat(tokens.get(i++));
+                    if (rel) y += cy;
+                    path.lineTo(cx, y);
+                    cy = y;
+                } else if (u == 'C' && i + 5 < tokens.size()) {
+                    float x1 = Float.parseFloat(tokens.get(i++)), y1 = Float.parseFloat(tokens.get(i++));
+                    float x2 = Float.parseFloat(tokens.get(i++)), y2 = Float.parseFloat(tokens.get(i++));
+                    float x = Float.parseFloat(tokens.get(i++)), y = Float.parseFloat(tokens.get(i++));
+                    if (rel) { x1 += cx; y1 += cy; x2 += cx; y2 += cy; x += cx; y += cy; }
+                    path.cubicTo(x1, y1, x2, y2, x, y);
+                    cx = x; cy = y;
+                } else if (u == 'Q' && i + 3 < tokens.size()) {
+                    float x1 = Float.parseFloat(tokens.get(i++)), y1 = Float.parseFloat(tokens.get(i++));
+                    float x = Float.parseFloat(tokens.get(i++)), y = Float.parseFloat(tokens.get(i++));
+                    if (rel) { x1 += cx; y1 += cy; x += cx; y += cy; }
+                    path.quadTo(x1, y1, x, y);
+                    cx = x; cy = y;
+                } else {
+                    i++;
+                }
+            } catch (Throwable e) {
+                i++;
+            }
+        }
+        return path;
     }
 
     private static byte[] normalizeValidBitmapToPng(byte[] raw, int minPx) {
@@ -517,16 +993,23 @@ public final class SBrowserXStartPageServer {
             String relLower = rel.toLowerCase(Locale.US);
             if (!relLower.contains("icon")) continue;
             String href = extractHtmlAttr(tag, "href");
-            if (href == null || href.isEmpty() || href.startsWith("data:")) continue;
+            if (href == null || href.isEmpty()) continue;
             String hrefLower = href.toLowerCase(Locale.US);
-            if (hrefLower.endsWith(".svg") || hrefLower.contains(".svg?")) continue;
-            int score = relLower.contains("apple-touch-icon") ? 3 : (hrefLower.contains(".png") ? 2 : 1);
+            int score;
+            if (hrefLower.startsWith("data:image/svg+xml") || hrefLower.endsWith(".svg") || hrefLower.contains(".svg?")) {
+                score = 1;
+            } else if (hrefLower.startsWith("data:image/")) {
+                score = 2;
+            } else {
+                score = relLower.contains("apple-touch-icon") ? 4 : (hrefLower.contains(".png") ? 3 : 2);
+            }
             if (score > bestScore) {
                 bestScore = score;
                 bestHref = href;
             }
         }
         if (bestHref == null) return null;
+        if (bestHref.regionMatches(true, 0, "data:", 0, 5)) return bestHref;
         try {
             return new java.net.URL(new java.net.URL(baseUrl), bestHref).toString();
         } catch (Throwable ignored) {
@@ -536,7 +1019,16 @@ public final class SBrowserXStartPageServer {
 
     private static String extractHtmlAttr(String tag, String attrName) {
         String lower = tag.toLowerCase(Locale.US);
-        int p = lower.indexOf(attrName + "=");
+        String needle = attrName + "=";
+        int p = -1;
+        int from = 0;
+        while ((from = lower.indexOf(needle, from)) != -1) {
+            if (from == 0 || Character.isWhitespace(lower.charAt(from - 1)) || lower.charAt(from - 1) == '<' || lower.charAt(from - 1) == ';') {
+                p = from;
+                break;
+            }
+            from += needle.length();
+        }
         if (p == -1) return null;
         int valStart = p + attrName.length() + 1;
         while (valStart < tag.length() && Character.isWhitespace(tag.charAt(valStart))) valStart++;
@@ -741,7 +1233,7 @@ public final class SBrowserXStartPageServer {
                     DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
                     int screenLong = Math.max(dm.widthPixels, dm.heightPixels);
                     if (screenLong > 0) {
-                        targetMax = Math.max(1080, Math.min(1920, screenLong));
+                        targetMax = Math.max(1440, Math.min(3200, screenLong));
                     }
                 } catch (Throwable ignored) {}
             }
@@ -760,7 +1252,7 @@ public final class SBrowserXStartPageServer {
             if (srcW <= 0 || srcH <= 0) return rawBytes;
 
             // If image is already compact (<400 KB), within screen bounds, and normal orientation, keep verbatim
-            if (rawBytes.length <= 400 * 1024
+            if (rawBytes.length <= 900 * 1024
                     && Math.max(srcW, srcH) <= targetMax
                     && orientation == ExifInterface.ORIENTATION_NORMAL) {
                 return rawBytes;
@@ -810,7 +1302,7 @@ public final class SBrowserXStartPageServer {
                 }
 
                 ByteArrayOutputStream out = new ByteArrayOutputStream(256 * 1024);
-                if (bmp.compress(Bitmap.CompressFormat.JPEG, 86, out)) {
+                if (bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)) {
                     byte[] compressed = out.toByteArray();
                     if (compressed.length > 0 && compressed.length < rawBytes.length) {
                         return compressed;
@@ -830,24 +1322,116 @@ public final class SBrowserXStartPageServer {
         return rawBytes;
     }
 
+    private static final String[] BING_MARKETS = new String[] {
+            "en-US", "ja-JP", "de-DE", "fr-FR", "zh-CN", "en-GB"
+    };
+
+    private static String extractBingStoryKey(String urlBase) {
+        if (urlBase == null) return "";
+        int ohr = urlBase.indexOf("OHR.");
+        if (ohr >= 0) {
+            int start = ohr + 4;
+            int us = urlBase.indexOf('_', start);
+            if (us > start) return urlBase.substring(start, us);
+            return urlBase.substring(start);
+        }
+        return urlBase;
+    }
+
     public static boolean fetchNextOnlineWallpaper(Context ctx, boolean advanceIndex) {
         if (ctx == null) return false;
         try {
-            int idx = SBrowserXPrefs.getStartPageOnlineWallpaperIndex(ctx);
-            if (advanceIndex) {
-                idx = (idx + 1) % 8;
-                SBrowserXPrefs.setStartPageOnlineWallpaperIndex(ctx, idx);
+            android.content.SharedPreferences sp = SBrowserXPrefs.prefs(ctx);
+            String lastStory = sp.getString("sbx_bing_last_story", "");
+            String seenRaw = sp.getString("sbx_bing_seen_stories", "");
+            java.util.LinkedHashSet<String> seenSet = new java.util.LinkedHashSet<>();
+            if (!seenRaw.isEmpty()) {
+                for (String s : seenRaw.split("\\|")) {
+                    if (!s.isEmpty()) seenSet.add(s);
+                }
             }
-            String apiUrl = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=" + idx + "&n=1&mkt=en-US";
-            String jsonStr = httpGetString(apiUrl, 8000);
-            JSONObject root = new JSONObject(jsonStr);
-            JSONArray images = root.optJSONArray("images");
-            if (images == null || images.length() == 0) return false;
-            String relUrl = images.getJSONObject(0).optString("url", "");
+            int mktCursor = SBrowserXPrefs.getStartPageOnlineWallpaperIndex(ctx) % (BING_MARKETS.length * 2);
+            String relUrl = "";
+            String urlBase = "";
+            String storyKey = "";
+            String fallbackRel = "";
+            String fallbackBase = "";
+            String fallbackStory = "";
+
+            for (int step = 0; step < BING_MARKETS.length * 2; step++) {
+                int batch = (mktCursor + step) % (BING_MARKETS.length * 2);
+                int mktIdx = batch / 2;
+                int idxOffset = (batch % 2) * 8;
+                String apiUrl = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=" + idxOffset + "&n=8&mkt=" + BING_MARKETS[mktIdx];
+                String jsonStr = httpGetString(apiUrl, 6000);
+                JSONObject root = new JSONObject(jsonStr);
+                JSONArray images = root.optJSONArray("images");
+                if (images == null) continue;
+                for (int i = 0; i < images.length(); i++) {
+                    JSONObject imgObj = images.optJSONObject(i);
+                    if (imgObj == null) continue;
+                    String candRel = imgObj.optString("url", "");
+                    String candBase = imgObj.optString("urlbase", candRel);
+                    String candStory = extractBingStoryKey(candBase);
+                    if (candRel.isEmpty() || candStory.isEmpty()) continue;
+                    if (fallbackRel.isEmpty() && !candStory.equals(lastStory)) {
+                        fallbackRel = candRel;
+                        fallbackBase = candBase;
+                        fallbackStory = candStory;
+                    }
+                    if (!advanceIndex || (!candStory.equals(lastStory) && !seenSet.contains(candStory))) {
+                        relUrl = candRel;
+                        urlBase = candBase;
+                        storyKey = candStory;
+                        SBrowserXPrefs.setStartPageOnlineWallpaperIndex(ctx, (batch + 1) % (BING_MARKETS.length * 2));
+                        break;
+                    }
+                }
+                if (!relUrl.isEmpty()) break;
+            }
+
+            if (relUrl.isEmpty() && !fallbackRel.isEmpty()) {
+                seenSet.clear();
+                if (!lastStory.isEmpty()) seenSet.add(lastStory);
+                relUrl = fallbackRel;
+                urlBase = fallbackBase;
+                storyKey = fallbackStory;
+            }
             if (relUrl.isEmpty()) return false;
-            String imgUrl = relUrl.startsWith("http") ? relUrl : ("https://www.bing.com" + relUrl);
-            byte[] bytes = httpGetBytes(imgUrl, 12000);
+
+            byte[] bytes = null;
+            if (!urlBase.isEmpty()) {
+                String uhdUrl = urlBase.startsWith("http")
+                        ? (urlBase + "_UHD.jpg")
+                        : ("https://www.bing.com" + urlBase + "_UHD.jpg");
+                try {
+                    byte[] uhdBytes = httpGetBytes(uhdUrl, 12000);
+                    if (uhdBytes != null && uhdBytes.length >= 16384) {
+                        bytes = uhdBytes;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (bytes == null) {
+                String imgUrl = relUrl.startsWith("http") ? relUrl : ("https://www.bing.com" + relUrl);
+                bytes = httpGetBytes(imgUrl, 12000);
+            }
             if (bytes == null || bytes.length < 1024) return false;
+            if (!storyKey.isEmpty()) {
+                seenSet.add(storyKey);
+                while (seenSet.size() > 60) {
+                    java.util.Iterator<String> it = seenSet.iterator();
+                    if (it.hasNext()) { it.next(); it.remove(); } else break;
+                }
+                StringBuilder sbSeen = new StringBuilder();
+                for (String s : seenSet) {
+                    if (sbSeen.length() > 0) sbSeen.append('|');
+                    sbSeen.append(s);
+                }
+                sp.edit()
+                        .putString("sbx_bing_last_story", storyKey)
+                        .putString("sbx_bing_seen_stories", sbSeen.toString())
+                        .apply();
+            }
 
             File outFile = getOnlineWallpaperFile(ctx);
             saveOptimizedWallpaperBytes(ctx, bytes, outFile);
@@ -858,6 +1442,203 @@ public final class SBrowserXStartPageServer {
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "fetchNextOnlineWallpaper failed", t);
+            return false;
+        }
+    }
+
+    public static final class BingWallpaperEntry {
+        public final String storyKey;
+        public final String title;
+        public final String copyright;
+        public final String dateFormatted;
+        public final String previewUrl;
+        public final String uhdUrl;
+
+        public BingWallpaperEntry(String storyKey, String title, String copyright,
+                                  String dateFormatted, String previewUrl, String uhdUrl) {
+            this.storyKey = storyKey;
+            this.title = title;
+            this.copyright = copyright;
+            this.dateFormatted = dateFormatted;
+            this.previewUrl = previewUrl;
+            this.uhdUrl = uhdUrl;
+        }
+    }
+
+    public static java.util.List<BingWallpaperEntry> fetchBingWallpaperGallery(Context ctx, int maxCount) {
+        java.util.ArrayList<BingWallpaperEntry> result = new java.util.ArrayList<>();
+        if (ctx == null) return result;
+        java.util.LinkedHashSet<String> seenKeys = new java.util.LinkedHashSet<>();
+        java.util.ArrayList<String> markets = new java.util.ArrayList<>();
+        Locale def = Locale.getDefault();
+        String lang = def.getLanguage();
+        String country = def.getCountry();
+        if (lang != null && !lang.isEmpty()) {
+            String tag = (country != null && !country.isEmpty()) ? (lang + "-" + country) : lang;
+            markets.add(tag);
+        }
+        for (String m : BING_MARKETS) {
+            if (!markets.contains(m)) markets.add(m);
+        }
+        SimpleDateFormat inFmt = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        SimpleDateFormat outFmt = new SimpleDateFormat("d MMM yyyy", def);
+        for (String mkt : markets) {
+            if (result.size() >= maxCount) break;
+            for (int page = 0; page < 2; page++) {
+                if (result.size() >= maxCount) break;
+                int idxOffset = page * 8;
+                try {
+                    String apiUrl = "https://www.bing.com/HPImageArchive.aspx?format=js&idx="
+                            + idxOffset + "&n=8&mkt=" + URLEncoder.encode(mkt, "UTF-8");
+                    String jsonStr = httpGetString(apiUrl, 6000);
+                    JSONObject root = new JSONObject(jsonStr);
+                    JSONArray images = root.optJSONArray("images");
+                    if (images == null) continue;
+                    for (int i = 0; i < images.length(); i++) {
+                        if (result.size() >= maxCount) break;
+                        JSONObject imgObj = images.optJSONObject(i);
+                        if (imgObj == null) continue;
+                        String candRel = imgObj.optString("url", "");
+                        String candBase = imgObj.optString("urlbase", candRel);
+                        String storyKey = extractBingStoryKey(candBase);
+                        if (candRel.isEmpty() || storyKey.isEmpty() || !seenKeys.add(storyKey)) continue;
+                        String title = imgObj.optString("title", "").trim();
+                        String copyright = imgObj.optString("copyright", "").trim();
+                        String startDateRaw = imgObj.optString("startdate", "").trim();
+                        String dateFormatted = startDateRaw;
+                        if (startDateRaw.length() == 8) {
+                            try {
+                                Date d = inFmt.parse(startDateRaw);
+                                if (d != null) dateFormatted = outFmt.format(d);
+                            } catch (Throwable ignored) {}
+                        }
+                        if (title.isEmpty() && !copyright.isEmpty()) {
+                            int paren = copyright.indexOf(" (");
+                            title = paren > 0 ? copyright.substring(0, paren).trim() : copyright;
+                        }
+                        String previewUrl;
+                        if (!candBase.isEmpty() && candBase.startsWith("/")) {
+                            previewUrl = "https://www.bing.com" + candBase + "_1080x1920.jpg";
+                        } else {
+                            previewUrl = candRel.startsWith("http") ? candRel : ("https://www.bing.com" + candRel);
+                        }
+                        String uhdUrl;
+                        if (!candBase.isEmpty()) {
+                            uhdUrl = candBase.startsWith("http")
+                                    ? (candBase + "_UHD.jpg")
+                                    : ("https://www.bing.com" + candBase + "_UHD.jpg");
+                        } else {
+                            uhdUrl = candRel.startsWith("http") ? candRel : ("https://www.bing.com" + candRel);
+                        }
+                        result.add(new BingWallpaperEntry(
+                                storyKey, title, copyright, dateFormatted, previewUrl, uhdUrl));
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+        return result;
+    }
+
+    public static byte[] fetchPreviewBytes(String urlStr) {
+        if (urlStr == null || urlStr.isEmpty()) return null;
+        try {
+            return httpGetBytes(urlStr, 8000);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static byte[] downloadBestWallpaperBytes(BingWallpaperEntry entry) {
+        if (entry == null) return null;
+        byte[] bytes = null;
+        if (entry.uhdUrl != null && !entry.uhdUrl.isEmpty()) {
+            try {
+                byte[] uhd = httpGetBytes(entry.uhdUrl, 12000);
+                if (uhd != null && uhd.length >= 16384) bytes = uhd;
+            } catch (Throwable ignored) {}
+        }
+        if (bytes == null && entry.previewUrl != null && !entry.previewUrl.isEmpty()) {
+            try {
+                bytes = httpGetBytes(entry.previewUrl, 12000);
+            } catch (Throwable ignored) {}
+        }
+        return (bytes != null && bytes.length >= 1024) ? bytes : null;
+    }
+
+    public static boolean applyOnlineWallpaperEntry(Context ctx, BingWallpaperEntry entry) {
+        if (ctx == null || entry == null) return false;
+        try {
+            byte[] bytes = downloadBestWallpaperBytes(entry);
+            if (bytes == null) return false;
+            File outFile = getOnlineWallpaperFile(ctx);
+            saveOptimizedWallpaperBytes(ctx, bytes, outFile);
+            invalidateWallpaperCache();
+
+            android.content.SharedPreferences sp = SBrowserXPrefs.prefs(ctx);
+            String seenRaw = sp.getString("sbx_bing_seen_stories", "");
+            java.util.LinkedHashSet<String> seenSet = new java.util.LinkedHashSet<>();
+            if (!seenRaw.isEmpty()) {
+                for (String s : seenRaw.split("\\|")) {
+                    if (!s.isEmpty()) seenSet.add(s);
+                }
+            }
+            if (!entry.storyKey.isEmpty()) {
+                seenSet.add(entry.storyKey);
+                while (seenSet.size() > 60) {
+                    java.util.Iterator<String> it = seenSet.iterator();
+                    if (it.hasNext()) { it.next(); it.remove(); } else break;
+                }
+                StringBuilder sbSeen = new StringBuilder();
+                for (String s : seenSet) {
+                    if (sbSeen.length() > 0) sbSeen.append('|');
+                    sbSeen.append(s);
+                }
+                sp.edit()
+                        .putString("sbx_bing_last_story", entry.storyKey)
+                        .putString("sbx_bing_seen_stories", sbSeen.toString())
+                        .apply();
+            }
+
+            SBrowserXPrefs.setStartPageWallpaperMode(ctx, WALLPAPER_ONLINE);
+            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            SBrowserXPrefs.setStartPageOnlineWallpaperDate(ctx, today);
+            SBrowserXPrefs.bumpStartPageWallpaperVersion(ctx);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "applyOnlineWallpaperEntry failed", t);
+            return false;
+        }
+    }
+
+    public static boolean saveBingWallpaperToGallery(Context ctx, BingWallpaperEntry entry) {
+        if (ctx == null || entry == null) return false;
+        try {
+            byte[] bytes = downloadBestWallpaperBytes(entry);
+            if (bytes == null) return false;
+            String safeKey = entry.storyKey != null
+                    ? entry.storyKey.replaceAll("[^A-Za-z0-9_\\-]", "_")
+                    : String.valueOf(System.currentTimeMillis());
+            if (safeKey.isEmpty()) safeKey = String.valueOf(System.currentTimeMillis());
+            String fileName = "SBrowserX_Bing_" + safeKey + ".jpg";
+            ContentResolver resolver = ctx.getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SBrowserX");
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) return false;
+            try (OutputStream os = resolver.openOutputStream(uri)) {
+                if (os == null) return false;
+                os.write(bytes);
+                os.flush();
+            }
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.Images.Media.IS_PENDING, 0);
+            resolver.update(uri, done, null, null);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "saveBingWallpaperToGallery failed", t);
             return false;
         }
     }

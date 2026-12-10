@@ -8,6 +8,7 @@ import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGAT
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSlider
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
+import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsString
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
 import app.bin0culars.patches.reddit.shared.PatchCategory
@@ -54,10 +55,16 @@ val glassNavigationPatch =
                         BinocularsModsChoice("material", "Material 3"),
                         BinocularsModsChoice("oneui", "One UI"),
                         BinocularsModsChoice("coloros", "ColorOS"),
+                        BinocularsModsChoice("harmonyos", "HarmonyOS"),
+                        BinocularsModsChoice("mine", "My template"),
                     ),
                     defaultChoice = "custom",
                 ),
             )
+            addBinocularsModsString("bin0culars_glass_navigation_template_save", "Save as My template")
+            addBinocularsModsString("bin0culars_glass_navigation_template_remove", "Remove My template")
+            addBinocularsModsString("bin0culars_glass_navigation_template_saved", "Saved as My template")
+            addBinocularsModsString("bin0culars_glass_navigation_template_removed", "My template removed")
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "glass_navigation",
@@ -336,6 +343,22 @@ val glassNavigationPatch =
                         "To put Search inside the bar instead, add it in Edit navigation bar.",
                     aiHint = "Float a circular magnifying glass button beside the bar and dock tabs above",
                     default = false,
+                    group = NAV_SEARCH_TABS,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_search_side",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation_search",
+                    title = "Search button side",
+                    summary = "Which side of the bar the round search button sits on. Phones only; on tablets it stays under the side rail.",
+                    aiHint = "Put the floating search button on the left or right of the navigation bar",
+                    choices = listOf(
+                        BinocularsModsChoice("right", "Right"),
+                        BinocularsModsChoice("left", "Left"),
+                    ),
+                    defaultChoice = "right",
                     group = NAV_SEARCH_TABS,
                 ),
             )

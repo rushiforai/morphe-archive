@@ -24,7 +24,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         FakeManager manager = new FakeManager();
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(manager,
                 new FakeInfo[]{new FakeInfo(SPATIAL, null, false)},
-                new FakeDefinition(0x7f1706ec), new FakeViewDefinition(), null);
+                new FakeDefinition(0x7f1706f1), new FakeViewDefinition(), null);
         Field bridges = GboardJapaneseQwertyGlideRuntime.class.getDeclaredField("BRIDGES");
         bridges.setAccessible(true);
         Object bridge = ((Map<?, ?>) bridges.get(null)).get(manager);
@@ -114,9 +114,9 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
     @Test
     public void japaneseModeRecognisesOnlyTheJapaneseQwertyDefinitions() {
         Assert.assertEquals("ABC", GboardJapaneseQwertyGlideRuntime.japaneseMode(
-                new int[] {0x7f1706ec}));
+                new int[] {0x7f1706f1}));
         Assert.assertEquals("kana", GboardJapaneseQwertyGlideRuntime.japaneseMode(
-                new int[] {0x7f1706ed}));
+                new int[] {0x7f1706f2}));
         Assert.assertNull(GboardJapaneseQwertyGlideRuntime.japaneseMode(
                 new int[] {0x7f1704ab}));
         Assert.assertNull(GboardJapaneseQwertyGlideRuntime.japaneseMode(null));
@@ -124,10 +124,10 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
 
     @Test
     public void keyboardDefIdsComeOnlyFromXmlSources() throws Exception {
-        FakeDefinition definition = new FakeDefinition(0x7f1706ec);
+        FakeDefinition definition = new FakeDefinition(0x7f1706f1);
         definition.d.add(0, new KeyboardSource.UnparceledProvider("provider"));
-        definition.d.add(new KeyboardSource.Xml(0x7f1706ed));
-        Assert.assertArrayEquals(new int[] {0x7f1706ec, 0x7f1706ed},
+        definition.d.add(new KeyboardSource.Xml(0x7f1706f2));
+        Assert.assertArrayEquals(new int[] {0x7f1706f1, 0x7f1706f2},
                 GboardJapaneseQwertyGlideRuntime.keyboardDefResourceIds(definition));
         definition.d.clear();
         definition.d.add(new KeyboardSource.UnparceledProvider("provider"));
@@ -135,7 +135,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         definition.d = null;
         Assert.assertEquals(0, GboardJapaneseQwertyGlideRuntime.keyboardDefResourceIds(definition).length);
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
-        FakeDefinition providerOnly = new FakeDefinition(0x7f1706ec);
+        FakeDefinition providerOnly = new FakeDefinition(0x7f1706f1);
         providerOnly.d.set(0, new KeyboardSource.UnparceledProvider("provider"));
         Assert.assertSame(stock, GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(
                 new FakeManager(), stock, providerOnly, new FakeViewDefinition(), null));
@@ -192,7 +192,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
     public void kanaDoesNotGainAHandlerThroughThePublicAttachHook() {
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
         Assert.assertSame(stock, GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(
-                new Object(), stock, new FakeDefinition(0x7f1706ed), new FakeViewDefinition(), null));
+                new Object(), stock, new FakeDefinition(0x7f1706f2), new FakeViewDefinition(), null));
     }
 
     @Test
@@ -200,14 +200,14 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         FakeManager manager = new FakeManager();
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(manager, stock,
-                new FakeDefinition(0x7f1706ec), new FakeViewDefinition(), null);
+                new FakeDefinition(0x7f1706f1), new FakeViewDefinition(), null);
         // The fake host has neither a Gboard decoder nor an observed layout.
         Assert.assertEquals(1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(manager));
         GboardJapaneseQwertyGlideRuntime.onInputSessionChanged();
         Assert.assertEquals(1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(manager));
         FakeManager kana = new FakeManager();
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(kana, stock,
-                new FakeDefinition(0x7f1706ed), new FakeViewDefinition(), null);
+                new FakeDefinition(0x7f1706f2), new FakeViewDefinition(), null);
         Assert.assertEquals(-1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(kana));
         Assert.assertEquals(-1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(new Object()));
     }
@@ -217,8 +217,8 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         final FakeManager manager = new FakeManager();
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(manager,
                 new FakeInfo[]{new FakeInfo(SPATIAL, null, false)},
-                new FakeDefinition(0x7f1706ec), new FakeViewDefinition(), null);
-        final Object context = Class.forName("pml").getConstructor(Object.class).newInstance(manager);
+                new FakeDefinition(0x7f1706f1), new FakeViewDefinition(), null);
+        final Object context = Class.forName("ppd").getConstructor(Object.class).newInstance(manager);
         Object handler = new Object() {
             public final Object p = context;
         };
@@ -268,7 +268,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         FakeManager manager = new FakeManager();
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(manager, stock,
-                new FakeDefinition(0x7f1706ec), new FakeViewDefinition(), null);
+                new FakeDefinition(0x7f1706f1), new FakeViewDefinition(), null);
         Field bridgesField = GboardJapaneseQwertyGlideRuntime.class.getDeclaredField("BRIDGES");
         bridgesField.setAccessible(true);
         Object bridge = ((Map<?, ?>) bridgesField.get(null)).get(manager);
@@ -287,13 +287,13 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         Assert.assertEquals(false, current.invoke(null, request));
         ((View) manager.j).layout(0, 0, 100, 100);
         Assert.assertEquals(true, current.invoke(null, request));
-        Object editor = manager.e.H;
-        manager.e.H = new Object();
+        Object editor = manager.e.G;
+        manager.e.G = new Object();
         Assert.assertEquals(false, current.invoke(null, request));
-        manager.e.H = editor;
-        manager.e.F++;
+        manager.e.G = editor;
+        manager.e.E++;
         Assert.assertEquals(false, current.invoke(null, request));
-        manager.e.F--;
+        manager.e.E--;
         Object view = manager.j;
         manager.j = new Object();
         Assert.assertEquals(false, current.invoke(null, request));
@@ -328,7 +328,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         FakeManager manager = new FakeManager();
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(manager, stock,
-                new FakeDefinition(0x7f1706ec), new FakeViewDefinition(), null);
+                new FakeDefinition(0x7f1706f1), new FakeViewDefinition(), null);
         Field bridgesField = GboardJapaneseQwertyGlideRuntime.class.getDeclaredField("BRIDGES");
         bridgesField.setAccessible(true);
         Object bridge = ((Map<?, ?>) bridgesField.get(null)).get(manager);
@@ -383,7 +383,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         FakeManager manager = new FakeManager();
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(manager, stock,
-                new FakeDefinition(0x7f1706ec), new FakeViewDefinition(), null);
+                new FakeDefinition(0x7f1706f1), new FakeViewDefinition(), null);
         Method diagnostics = GboardJapaneseQwertyGlideRuntime.class.getDeclaredMethod(
                 "readinessDiagnostics", Object.class);
         diagnostics.setAccessible(true);
@@ -409,9 +409,9 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
     }
 
     public static final class FakeKeyboard {
-        public boolean G = true;
-        public Object H = new Object();
-        public long F;
+        public boolean F = true;
+        public Object G = new Object();
+        public long E;
     }
 
     public static final class FakeDefinition {

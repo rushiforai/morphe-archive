@@ -203,14 +203,14 @@ val notificationPrivacyShieldPatch = patch(
                 )
                 val tmpCtxName = handlerNotifyMethod.smaliRegisterName(tmpCtxReg)
                 val tmpNotifName = handlerNotifyMethod.smaliRegisterName(tmpNotifReg)
-                val storeResult = if (notifReg <= 255) {
-                    "move-result-object $notifRegName"
-                } else {
-                    """
-                        move-result-object $tmpNotifName
-                        move-object/16 $notifRegName, $tmpNotifName
-                    """.trimIndent()
-                }
+                val storeResult = storeSanitizedNotifResult(
+                    method = handlerNotifyMethod,
+                    hookIndex = idx,
+                    notifReg = notifReg,
+                    notifRegName = notifRegName,
+                    knownLowScratchName = tmpNotifName,
+                    excludedRegs = excluded,
+                )
                 """
                     move-object/from16 $tmpCtxName, p0
                     move-object/from16 $tmpNotifName, $notifRegName
@@ -222,28 +222,77 @@ val notificationPrivacyShieldPatch = patch(
         }
 
         // 3. Hook Firebase Messaging's background/killed notification display path dynamically.
-        val fcmMethod = fcmDisplayNotificationFingerprint.methodOrNull
-        if (fcmMethod != null) {
-            val fcmCallSites = fcmMethod.instructions.withIndex()
-                .mapNotNull { (idx, insn) -> extractNotifRegFromNotifyCall(insn)?.let { idx to it } }
-                .asReversed()
-            for ((idx, notifReg) in fcmCallSites) {
-                val notifRegName = fcmMethod.smaliRegisterName(notifReg)
-                val invokeLine = if (notifReg <= 15) {
-                    "invoke-static {$notifRegName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeNotificationWithAppContext($NOTIFICATION_TYPE)$NOTIFICATION_TYPE"
-                } else {
-                    "invoke-static/range {$notifRegName .. $notifRegName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeNotificationWithAppContext($NOTIFICATION_TYPE)$NOTIFICATION_TYPE"
-                }
-                fcmMethod.hookBeforeInstructionPreservingLabels(
-                    idx,
-                    """
-                        $invokeLine
-                        move-result-object $notifRegName
-                    """.trimIndent(),
-                )
+        val fcmMethod = fcmDisplayNotificationFingerprint.method
+        val fcmCallSites = fcmMethod.instructions.withIndex()
+            .mapNotNull { (idx, insn) -> extractNotifRegFromNotifyCall(insn)?.let { idx to it } }
+            .asReversed()
+        for ((idx, notifReg) in fcmCallSites) {
+            val notifRegName = fcmMethod.smaliRegisterName(notifReg)
+            val invokeLine = if (notifReg <= 15) {
+                "invoke-static {$notifRegName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeNotificationWithAppContext($NOTIFICATION_TYPE)$NOTIFICATION_TYPE"
+            } else {
+                "invoke-static/range {$notifRegName .. $notifRegName}, $LOCKET_NOTIFICATION_PRIVACY_CLASS->sanitizeNotificationWithAppContext($NOTIFICATION_TYPE)$NOTIFICATION_TYPE"
             }
+            val storeResult = storeSanitizedNotifResult(
+                method = fcmMethod,
+                hookIndex = idx,
+                notifReg = notifReg,
+                notifRegName = notifRegName,
+                excludedRegs = notifyCallOperands(fcmMethod.instructions[idx]) + notifReg,
+            )
+            fcmMethod.hookBeforeInstructionPreservingLabels(
+                idx,
+                """
+                    $invokeLine
+                    $storeResult
+                """.trimIndent(),
+            )
         }
     }
+}
+
+private fun storeSanitizedNotifResult(
+    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
+    hookIndex: Int,
+    notifReg: Int,
+    notifRegName: String,
+    knownLowScratchName: String? = null,
+    excludedRegs: Set<Int> = emptySet(),
+): String {
+    if (notifReg <= 255) {
+        return "move-result-object $notifRegName"
+    }
+    val spillName = knownLowScratchName ?: run {
+        val spillReg = method.findDeadLocalRegister(
+            startIndex = hookIndex,
+            excludedRegs = excludedRegs + notifReg,
+            maxRegisterExclusive = 16,
+        ) ?: throw PatchException(
+            "No verified-dead local register < 16 available for high-register ($notifRegName) notification result at $hookIndex in ${method.definingClass}->${method.name}.",
+        )
+        method.smaliRegisterName(spillReg)
+    }
+    return """
+        move-result-object $spillName
+        move-object/16 $notifRegName, $spillName
+    """.trimIndent()
+}
+
+private fun notifyCallOperands(insn: Instruction): Set<Int> = when (insn) {
+    is FiveRegisterInstruction -> buildSet {
+        val c = insn.registerCount
+        if (c >= 1) add(insn.registerC)
+        if (c >= 2) add(insn.registerD)
+        if (c >= 3) add(insn.registerE)
+        if (c >= 4) add(insn.registerF)
+        if (c >= 5) add(insn.registerG)
+    }
+    is RegisterRangeInstruction -> buildSet {
+        for (r in insn.startRegister until (insn.startRegister + insn.registerCount)) {
+            add(r)
+        }
+    }
+    else -> emptySet()
 }
 
 private fun extractNotifRegFromNotifyCall(insn: Instruction): Int? {

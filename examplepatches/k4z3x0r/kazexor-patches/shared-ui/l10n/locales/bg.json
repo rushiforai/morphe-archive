@@ -190,5 +190,17 @@
   "support_safe_recovery": "Безопасен режим за възстановяване",
   "support_safe_recovery_desc": "Постави на пауза доп. пачове и върни безопасни настройки",
   "support_troubleshooting": "Ръководство за отстраняване",
-  "support_troubleshooting_desc": "Проверка за стартиране, клон, теми и без root"
+  "support_troubleshooting_desc": "Проверка за стартиране, клон, теми и без root",
+  "banner_style_title": "Презентация на банер за корекция",
+  "banner_style_glass": "Стъкло Аврора",
+  "banner_style_compact": "Компактно хапче",
+  "banner_style_minimal": "Минимална линия",
+  "banner_glow_title": "Кръпка Банер Aurora Glow",
+  "banner_glow_desc": "Меко анимирано околно сияние зад главния банер на настройките на корекцията",
+  "lang_quick_switch": "Основни езици (1 докосване)",
+  "lang_browse_all": "Преглед на всички езици",
+  "lang_browse_all_desc": "%1$d различни езици • %2$d регионални варианти • 100% офлайн",
+  "lang_collapse_all": "Скриване на пълния езиков списък",
+  "lang_recommended": "Препоръчва се",
+  "lang_offline_badge": "100% офлайн"
 }

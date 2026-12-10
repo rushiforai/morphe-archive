@@ -4,7 +4,6 @@
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_NULL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
@@ -281,9 +280,6 @@ internal object RNFBConfigGuardRewriter {
         minFrameSize: Int = 3 + CALL2_OUTGOING_SLOTS,
         emitStub: (asm: HbcAssembler, lblOrig: HbcAssembler.Label, extraExceptionHandlers: MutableList<Triple<Int, Int, Int>>) -> Unit,
     ): RelocationResult {
-        require(!orig.overflowed) {
-            "fn#${orig.index} ($siteLabel) unexpectedly uses overflowed header."
-        }
         require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
             "fn#${orig.index} ($siteLabel) unexpectedly carries debug info."
         }
@@ -297,8 +293,8 @@ internal object RNFBConfigGuardRewriter {
         val maxOrigFixedOutgoing = HbcOpcodes.maxFixedCallOutgoingSlots(origCode)
         val stubLocalRegs = (minFrameSize - CALL2_OUTGOING_SLOTS).coerceAtLeast(3)
         val newFrameSize = maxOf(orig.frameSize, minFrameSize)
-        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
-            "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) exceeds SmallFuncHeader max."
+        require(newFrameSize <= 0xff) {
+            "Guarded fn#${orig.index} ($siteLabel) frameSize ($newFrameSize) exceeds 8-bit Reg8 limit (255)."
         }
         if (orig.frameSize < newFrameSize) {
             require(!HbcDecoder.containsStackTopCallOp(origCode)) {

@@ -891,11 +891,9 @@
     },
     {
       "paths": [
-        "extensions/instagram/src/main/java/app/southstar21/**",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/media/QualityIndicator.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/GhostIndicatorColor.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/direct/lock/HideHiddenChatsFromSearchPatch.kt",
-        "patches/src/main/kotlin/app/morphe/patches/instagram/layout/liquidglass/**",
         "patches/src/main/kotlin/app/morphe/patches/instagram/media/quality/MediaQualityIndicatorPatch.kt"
       ],
       "origin": "original",

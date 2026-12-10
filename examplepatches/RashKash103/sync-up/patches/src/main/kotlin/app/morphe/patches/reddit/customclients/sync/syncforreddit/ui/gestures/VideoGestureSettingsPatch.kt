@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.gestures
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
@@ -23,6 +24,13 @@ internal val videoGestureSettingsPatch = resourcePatch(
     description = "Adds the video gesture settings to the Gestures category.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Video gestures",
+            "Seeking and volume by touch",
+            ours = listOf("sync_up_video_"),
+            icon = "outline_play_arrow_24",
+        )
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

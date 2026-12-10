@@ -9,9 +9,11 @@ package app.morphe.patches.threads.misc.externalbrowser
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.reaching
@@ -21,6 +23,7 @@ import app.morphe.patches.threads.misc.extension.requireLocals
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.patches.threads.misc.settings.settingsPatch
 import app.morphe.util.getReference
+import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -43,12 +46,13 @@ internal const val LAUNCHER_MESSAGE = "ThreadsBrowserLauncher: cookie injection 
  * Threads' browser launcher. On 452 and earlier it is a static method taking the context, the ad
  * the link belongs to (or null), the session, where the tap came from, three strings and the link,
  * and a callback. On 453 it is an instance method that keeps the context and the link in fields of
- * its own class. Post links, link cards and profile links all come through it, and it decides
+ * its own class. 458 moves that method's work into a static method that takes the launcher first,
+ * which the fingerprint finds, and leaves an instance method that runs it. Post links, link cards
+ * and profile links all come through it, and it decides
  * whether the link shows in Threads' browser activity, in a sheet over the feed or in the immersive
  * browser screen.
  */
 internal object BrowserLauncherFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     filters = listOf(string(LAUNCHER_MESSAGE)),
 )
@@ -65,6 +69,8 @@ internal object BrowserLauncherFingerprint : Fingerprint(
  * Found by reading 449 and 448 (2026-10-02): the launcher's first instructions move the link into a
  * register and parse it with java.net.URI, and that's how the hook finds which string is the link.
  * 453 (2026-10-26) reads the link from an instance field instead and keeps its context in another.
+ * 458 (2026-12-08) reads the same fields in a static method, and the instance method its callers
+ * run hands the link to another handler before calling it, so the hook goes first in that one.
  *
  * Two places make the browser's Intent without the launcher: the ad browser a call to action opens
  * and the media viewer's swipe up on an ad. 451 through 453 had a third, the lead form's link helper,
@@ -89,10 +95,16 @@ val openLinksExternallyPatch = bytecodePatch(
         val method = BrowserLauncherFingerprint.method
         // Every caller that skips the launcher is found and proven before anything changes.
         val direct = directBrowserSites(method)
-        // Nothing has run at the launcher's first instruction, so no local holds anything yet.
-        val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
-        method.requireLocals(PATCH, if (isStatic) 2 else 3)
-        val hook = if (isStatic) {
+        // 458 moved the instance launcher's body into a static method that takes the launcher first
+        // and reads the same fields off it, so that one reads like the instance launcher. The
+        // launcher's own method, which its callers run, makes an offer of its own before calling
+        // it, so the hook goes first in that method instead.
+        val holder = !AccessFlags.STATIC.isSet(method.accessFlags) ||
+            method.parameterTypes.firstOrNull()?.toString() == method.definingClass
+        val target = if (holder && AccessFlags.STATIC.isSet(method.accessFlags)) launcherEntry(method) else method
+        // Nothing has run at the hooked method's first instruction, so no local holds anything yet.
+        target.requireLocals(PATCH, if (holder) 3 else 2)
+        val hook = if (!holder) {
             val linkIndex = method.linkParameter()
             val context = method.parameterRegister(0)
             val link = method.parameterRegister(linkIndex)
@@ -103,7 +115,8 @@ val openLinksExternallyPatch = bytecodePatch(
         } else {
             // 453 keeps the launcher's context and link in fields of its own class rather than in
             // parameters: the link is the String it parses, and the context is the class's one.
-            // iget-object only reaches four-bit registers, so keep `this` in v2 and read through it.
+            // iget-object only reaches four-bit registers, so keep the launcher, `this`, in v2 and
+            // read through it.
             val link = method.linkField()
             val context = method.contextField()
             """
@@ -112,7 +125,7 @@ val openLinksExternallyPatch = bytecodePatch(
                 iget-object v1, v2, $link
             """
         }
-        method.addInstructionsWithLabels(
+        target.addInstructionsWithLabels(
             0,
             hook + """
                 invoke-static { v0, v1 }, $OPEN_LINK
@@ -120,12 +133,30 @@ val openLinksExternallyPatch = bytecodePatch(
                 if-eqz v0, :launch
                 return-void
             """,
-            ExternalLabel("launch", method.getInstruction(0)),
+            ExternalLabel("launch", target.getInstruction(0)),
         )
         direct.forEach { it.inject() }
 
         enableStatus("openLinksExternally")
     }
+}
+
+/**
+ * 458's launcher method: the one instance method of the launcher's class that calls [body], the
+ * static method holding the launcher's work, with itself. Callers run it, and it makes an offer of
+ * its own before that call. Anything but one such method stops the patch.
+ */
+internal fun BytecodePatchContext.launcherEntry(body: Method): MutableMethod {
+    val parameters = body.parameterTypes.map(CharSequence::toString)
+    return mutableClassDefBy(body.definingClass).methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.implementation?.instructions?.any { instruction ->
+                instruction.getReference<MethodReference>()?.let {
+                    it.definingClass == body.definingClass && it.name == body.name &&
+                        it.parameterTypes.map(CharSequence::toString) == parameters
+                } == true
+            } == true
+    }.singleOrPatchException("$PATCH: the launcher's own method that runs ${body.definingClass}->${body.name}")
 }
 
 /** The register the static method's parameter [index] arrives in. */

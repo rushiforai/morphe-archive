@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + `LocketPatchesRuntime`
 
 ## Mechanism
@@ -15,4 +15,4 @@ Four-stage pipeline guarded behind `RNFBConfigModule["is_mirrored"]`:
 3. **Option forwarding (`generateCaptureThumbnail`):** Clones the thumbnail options object and forwards `isMirrored: true` into `generateThumbnail`.
 4. **Single-pass native flip (`generateThumbnail`):** Chains `ImageManipulator.flip("horizontal")` right after `.crop(cropRect)` inside the existing native crop/resize pass with no extra re-compression.
 
-- Enabled by default in Morphe (`default: true`); **defaults OFF in Locket Patches Settings** (`Restart` required).
+- Enabled by default in Morphe (`default: true`); **defaults OFF in Akira Patches Settings** (`Restart` required).

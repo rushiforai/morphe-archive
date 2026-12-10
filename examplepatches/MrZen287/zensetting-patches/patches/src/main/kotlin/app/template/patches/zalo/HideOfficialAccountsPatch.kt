@@ -1,0 +1,63 @@
+package app.template.patches.zalo
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+
+private object MessagesListFingerprint : Fingerprint(
+    returnType = "Ljava/util/List;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Ljava/util/ArrayList;"),
+    filters = listOf(
+        string("LatestMention"),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "add"),
+        literal(45),
+    ),
+)
+
+@Suppress("unused")
+val hideOfficialAccountsPatch = bytecodePatch(
+    name = "Ẩn tài khoản OA",
+    description = "Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn.",
+    default = true,
+) {
+    dependsOn(zenSupportPatch)
+    compatibleWith(Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x0068FF,
+        targets = listOf(AppTarget(version = "26.12.01")),
+    ))
+
+    dependsOn(nativeSignaturePatch)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        registerApplied(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES)
+        check(MessagesListFingerprint.matchAll(1..1).size == 1)
+        val method = MessagesListFingerprint.method
+        val instructions = method.implementation!!.instructions.toList()
+        val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
+        check(returns.size in 2..3)
+        returns.reversed().forEach { index ->
+            val register = (instructions[index] as OneRegisterInstruction).registerA
+            check(register < 16)
+            method.replaceInstruction(index,
+                "invoke-static {v$register}, $OFFICIAL_ACCOUNTS->filterOfficialAccounts(Ljava/util/List;)Ljava/util/List;")
+            method.addInstructions(index + 1, "move-result-object v$register\nreturn-object v$register")
+        }
+        registerHooks(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES, method)
+        attachZenSettings("attachOAMessages")
+    }
+}

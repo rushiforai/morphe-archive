@@ -216,7 +216,7 @@ public class LocketWave11EnginesTest {
                         runtimeKeys.contains(o.valueKey));
             }
         }
-        assertTrue(valueKeys.size() >= 32);
+        assertTrue(valueKeys.size() >= 31);
 
         // Verify 100% Vietnamese i18n coverage on all 10 Wave 11 features & 18 options
         Locale prev = Locale.getDefault();

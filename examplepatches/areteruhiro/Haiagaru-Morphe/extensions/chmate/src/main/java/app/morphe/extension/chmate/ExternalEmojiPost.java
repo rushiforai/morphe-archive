@@ -25,12 +25,14 @@ final class ExternalEmojiPost {
                     : new String[]{"c", "d", "e", "a", "b", "i", "f", "j", "g", "h", "n"};
             // 243 shuffles the obfuscated fields while keeping the same
             // constructor layout. Select the layout from its exact field types.
+            int bodyIndex = preIo ? 5 : 4;
             if (!preIo && hasField(type, "m")) {
                 fields = new String[]{"c", "e", "a", "d", "b", "j", "g", "i", "h", "f", "m"};
             } else if(!preIo && type.getDeclaredField("n").getType()==String.class
                     && type.getDeclaredField("i").getType()==long.class && type.getDeclaredField("j").getType()==long.class){
                 // 242: preserve constructor order, including both timestamp longs.
                 fields=new String[]{"n","f","a","c","g","d","i","j","b","e","h"};
+                bodyIndex = 5;
             }
             Object[] values = new Object[11];
             for (int index = 0; index < fields.length; index++) {
@@ -38,10 +40,17 @@ final class ExternalEmojiPost {
                 field.setAccessible(true);
                 values[index] = field.get(postData);
             }
-            String body = (String) values[4];
-            String converted = prepareBody((String) values[0], body);
-            if (java.util.Objects.equals(converted,body)) return postData;
-            values[4] = converted;
+            String url = (String) values[0];
+            String body = (String) values[bodyIndex];
+            String converted = prepareBody(url, body);
+            // 226 and 242 store the subject immediately before MESSAGE.
+            int subjectIndex = bodyIndex - 1;
+            String subject = (String) values[subjectIndex];
+            String encodedSubject = bodyIndex == 5 ? prepareSubject(url, subject) : subject;
+            if (java.util.Objects.equals(converted, body) && java.util.Objects.equals(encodedSubject, subject))
+                return postData;
+            values[bodyIndex] = converted;
+            values[subjectIndex] = encodedSubject;
             Constructor<?> constructor = type.getDeclaredConstructor(
                     String.class, String.class, String.class, String.class,
                     String.class, String.class, long.class, long.class,
@@ -61,27 +70,39 @@ final class ExternalEmojiPost {
 
     static String prepareBody(String url, String body) {
         body = Haiagaru.cleanOutgoingBody(body);
+        if (isKenmoUrl(url)) return encodeKenmoText(body);
         return isExternalUrl(url) ? encodeMarkers(body) : body;
     }
 
-    private static boolean isExternalUrl(String value) {
-        if (value == null) return false;
-        try {
-            String host = new URI(value).getHost();
-            if (host == null) return false;
-            host = host.toLowerCase(Locale.ROOT);
-            return !host.endsWith(".5ch.io") && !host.endsWith(".5ch.net")
-                    && !host.endsWith(".2ch.net") && !host.endsWith(".2ch.sc")
-                    && !host.equals("talk.jp") && !host.endsWith(".talk.jp");
-        } catch (Throwable ignored) {
-            return false;
-        }
+    static String prepareSubject(String url, String subject) {
+        return isKenmoUrl(url) ? encodeKenmoText(subject) : subject;
     }
 
-    private static String stringField(Class<?> type, Object object, String name) throws Exception {
-        Field field = type.getDeclaredField(name);
-        field.setAccessible(true);
-        return (String) field.get(object);
+    private static String encodeKenmoText(String text) {
+        // The site's web composer uses numeric references when MS932 cannot carry a character.
+        return text == null || text.isEmpty() ? text : SiteNativeData.windows31jText(text);
+    }
+
+    private static boolean isKenmoUrl(String value) {
+        String host = host(value);
+        return "kenmo.org".equals(host) || "00c.org".equals(host);
+    }
+
+    private static boolean isExternalUrl(String value) {
+        String host = host(value);
+        return host != null && !host.endsWith(".5ch.io") && !host.endsWith(".5ch.net")
+                && !host.endsWith(".2ch.net") && !host.endsWith(".2ch.sc")
+                && !host.equals("talk.jp") && !host.endsWith(".talk.jp");
+    }
+
+    private static String host(String value) {
+        if (value == null) return null;
+        try {
+            String host = new URI(value).getHost();
+            return host == null ? null : host.toLowerCase(Locale.ROOT);
+        } catch (java.net.URISyntaxException ignored) {
+            return null;
+        }
     }
 
     private static boolean hasField(Class<?> type, String name) {

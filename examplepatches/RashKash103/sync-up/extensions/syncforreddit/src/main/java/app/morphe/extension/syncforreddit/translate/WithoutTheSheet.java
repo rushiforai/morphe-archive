@@ -361,7 +361,7 @@ public final class WithoutTheSheet {
     private static void say(String what) {
         onTheMainThread.post(() -> {
             try {
-                Toast.makeText(Utils.getContext(), what, Toast.LENGTH_SHORT).show();
+                Toast.makeText(Utils.getContext(), app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said(what), Toast.LENGTH_SHORT).show();
             } catch (Exception ex) {
                 Logger.printInfo(() -> "Could not say so: " + ex);
             }

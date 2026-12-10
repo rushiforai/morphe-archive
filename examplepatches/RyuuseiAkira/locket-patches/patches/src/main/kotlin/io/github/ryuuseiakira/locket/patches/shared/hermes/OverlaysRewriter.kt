@@ -7,7 +7,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_EXCEPTION_HANDLER
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL_HEADER_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL4_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL2
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
@@ -115,8 +115,6 @@ internal object OverlaysRewriter {
         }
         return foundSlot
     }
-
-    private const val CALL4_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 4 // 10 slots
 
     /**
      * Injects a native-styled `"Akira Patches"` section at the top of Locket's Captions bottom
@@ -497,9 +495,7 @@ internal object OverlaysRewriter {
         asm.mov(rChildren, rTmp0)
 
         asm.bind(lblBack)
-        val backPc = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backPc)
+        asm.jmpAbsolute(resumePc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, jmpSitePc + 1, (trampStartPc - jmpSitePc).toLong() and 0xffffffffL)
@@ -636,7 +632,7 @@ internal object OverlaysRewriter {
             val baseScratch = maxOf(HbcDecoder.maxUsedLocalRegister(effectCode), rTick) + 1
             val rGlob = baseScratch
             val rKey = baseScratch + 1
-            val effectCallSlots = maxFixedCallOutgoingSlots(effectCode)
+            val effectCallSlots = HbcOpcodes.maxFixedCallOutgoingSlots(effectCode).coerceAtLeast(CALL2_OUTGOING_SLOTS)
             val newEffectFrameSize = maxOf(effectFn.frameSize, (baseScratch + 2) + effectCallSlots)
             require(newEffectFrameSize <= MAX_SMALL_FRAME_SIZE) {
                 "useOverlays useEffect fn#${effectFn.index} frameSize=$newEffectFrameSize exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
@@ -668,7 +664,7 @@ internal object OverlaysRewriter {
 
         // 5. Relocate `cleanupFn` (fn#54441): clear `globalThis.overlayItems = undefined` on unmount.
         run {
-            val cleanupCallSlots = maxFixedCallOutgoingSlots(cleanupCode)
+            val cleanupCallSlots = HbcOpcodes.maxFixedCallOutgoingSlots(cleanupCode).coerceAtLeast(CALL2_OUTGOING_SLOTS)
             val newCleanupFrameSize = maxOf(cleanupFn.frameSize, 3 + cleanupCallSlots)
             require(newCleanupFrameSize <= MAX_SMALL_FRAME_SIZE) {
                 "useOverlays cleanup fn#${cleanupFn.index} frameSize=$newCleanupFrameSize exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
@@ -756,7 +752,7 @@ internal object OverlaysRewriter {
                 val freshBase = maxOf(HbcDecoder.maxUsedLocalRegister(useOverlaysCode), rDst, rParse, rThis, rRawJson) + 1
                 targetFrameSize = maxOf(
                     useOverlays.frameSize,
-                    (freshBase + neededScratchCount) + maxOf(CALL2_OUTGOING_SLOTS, maxFixedCallOutgoingSlots(useOverlaysCode)),
+                    (freshBase + neededScratchCount) + maxOf(CALL2_OUTGOING_SLOTS, HbcOpcodes.maxFixedCallOutgoingSlots(useOverlaysCode)),
                 )
                 require(targetFrameSize <= MAX_SMALL_FRAME_SIZE) {
                     "useOverlays fn#${useOverlays.index} frameSize=$targetFrameSize exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
@@ -795,14 +791,10 @@ internal object OverlaysRewriter {
             }
             asm.jmpFalse(rLive, lblStockFallback)
             asm.call2(dst = rDst, callee = rParse, thisArg = rThis, arg0 = rLive)
-            val afterLivePc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(resumeAfterCallPc - afterLivePc)
+            asm.jmpAbsolute(resumeAfterCallPc)
 
             asm.bind(lblStockFallback)
-            val backStockPc = asm.pc
-            asm.emitByte(OP_JMP_LONG)
-            asm.emitI32Le(resumeCallPc - backStockPc)
+            asm.jmpAbsolute(resumeCallPc)
 
             val finalCode = asm.finish()
             HbcOpcodes.writeU32Le(finalCode, jmpSitePc + 1, (trampStartPc - jmpSitePc).toLong() and 0xffffffffL)
@@ -821,17 +813,6 @@ internal object OverlaysRewriter {
         }
 
         return RelocationResult(appliedSites)
-    }
-
-    private fun maxFixedCallOutgoingSlots(code: ByteArray): Int {
-        var maxSlots = CALL2_OUTGOING_SLOTS
-        var pos = 0
-        while (pos < code.size) {
-            val slots = HbcOpcodes.fixedCallOutgoingSlots(code[pos])
-            if (slots > maxSlots) maxSlots = slots
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return maxSlots
     }
 
     private fun findModEnvSlotForProp(

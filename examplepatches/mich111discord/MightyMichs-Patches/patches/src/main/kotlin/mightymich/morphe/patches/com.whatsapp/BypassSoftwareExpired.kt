@@ -5,16 +5,28 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Bypass WhatsApp client-side software expired / force-update / registration block.
- * Issues #69, #73, #74, #79.
- * Expanded anchors for 2.26.46.x / 2.26.47.x. Soft-success.
+ * Bypass WhatsApp client-side "software expired" / force-update / registration block.
+ *
+ * Confirmed on 2.26.48.72 (versionCode 264807200):
+ *  - "Something is wrong with your version of WhatsApp. %s"
+ *  - "Please download the latest version from Google Play."
+ *  - SOFTWARE_EXPIRED / software_expired
+ *  - SoftwareExpirationManager / SoftwareExpiration
+ *  - CustomForceUpgradeData / CustomForceUpgradeDialog
+ *  - DisplayExceptionDialogFactory$SoftwareExpiredDialogFragment
+ *  - CustomRegistrationBlockActivity / showCustomFields
+ *  - ConnectionThread/connect/not-allowed/software-expired
+ *  - MessageHandlerCallback/.../handlesoftwareexpired
+ *  - home/dialog software-expired, conversation/software-expired
+ *
+ * Soft-success. Server-side rejection of very old builds can still occur.
  */
 @Suppress("unused")
 val bypassSoftwareExpiredPatch = bytecodePatch(
     name = "Bypass software expired / force update",
-    description = "Skips client-side software-expired, force-upgrade, and registration " +
-        "version-block dialogs so OTP is less likely to fail on version. Soft-success. " +
-        "Prefer a current base APK (2.26.46.82+ / 2.26.47.82).",
+    description = "Skips client-side software-expired, force-upgrade, and OTP " +
+        "version-block dialogs on 2.26.48.x (\"Something is wrong with your version…\"). " +
+        "Soft-success. Keep a current base APK.",
     default = true,
 ) {
     compatibleWith(WhatsAppCompatibility.WHATSAPP)
@@ -33,39 +45,25 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
         """
 
         var hits = 0
-        val seenMethods = mutableSetOf<String>()
-
+        val seen = mutableSetOf<String>()
         val markers = listOf(
-            "software_expired",
             "SOFTWARE_EXPIRED",
-            "SoftwareExpired",
-            "dialog_software_expire_warning",
-            "CustomForceUpgradeDialog",
+            "software_expired",
+            "SoftwareExpiration",
+            "SoftwareExpirationManager",
             "CustomForceUpgradeData",
-            "SoftwareExpiredDialog",
-            "DisplayExceptionDialogFactory",
+            "CustomForceUpgradeDialog",
             "SoftwareExpiredDialogFragment",
             "CustomRegistrationBlockActivity",
-            "SoftwareExpirationWaSharedPreferences",
+            "showCustomFields",
             "handlesoftwareexpired",
             "not-allowed/software-expired",
-            "This version of WhatsApp is no longer supported",
-            "client_version_upgrade_timestamp",
-            "software/expiration/suppress/24h",
-        )
-
-        val falseNames = setOf(
-            "isSoftwareExpired", "isExpired", "isClientExpired",
-            "isForceUpgrade", "isForceUpdate", "shouldForceUpgrade",
-            "shouldForceUpdate", "mustUpgrade", "mustUpdate",
-            "isUpdateRequired", "isUpgradeRequired", "isSoftExpired",
-            "isHardExpired", "softwareExpired", "forceUpgrade", "forceUpdate",
-            "isRegistrationBlocked", "shouldBlockRegistration",
-            "isVersionBlocked", "isClientBlocked",
-        )
-        val trueNames = setOf(
-            "isSoftwareSupported", "isVersionSupported", "isClientSupported",
-            "canRegister", "isRegistrationAllowed", "isAllowed", "isAppVersionAllowed",
+            "Something is wrong with your version",
+            "download the latest version from Google Play",
+            "force_upgrade",
+            "ForceUpgrade",
+            "isSoftwareExpired",
+            "softwareExpired",
         )
 
         for (marker in markers) {
@@ -75,11 +73,14 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
                 emptyList()
             }
             for (def in defs) {
+                if (!seen.add(def.type)) continue
                 val t = def.type
                 if (t.startsWith("Landroid") || t.startsWith("Landroidx") ||
                     t.startsWith("Ljava") || t.startsWith("Lkotlin") ||
                     t.startsWith("Lcom/google")
-                ) continue
+                ) {
+                    continue
+                }
                 if (AccessFlags.INTERFACE.isSet(def.accessFlags)) continue
 
                 val clazz = try {
@@ -91,48 +92,34 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
                 for (method in clazz.methods) {
                     if (AccessFlags.ABSTRACT.isSet(method.accessFlags)) continue
                     if (AccessFlags.NATIVE.isSet(method.accessFlags)) continue
-                    if (method.parameterTypes.size > 1) continue
-
-                    val key = "${clazz.type}->${method.name}${method.parameterTypes}${method.returnType}"
-                    if (!seenMethods.add(key)) continue
 
                     val n = method.name
                     val nl = n.lowercase()
                     try {
-                        when {
-                            method.returnType == "Z" && (
-                                n in falseNames ||
-                                    nl.contains("softwareexpired") ||
-                                    nl.contains("forceupgrade") ||
-                                    nl.contains("forceupdate") ||
-                                    (nl.contains("expired") && (nl.startsWith("is") || nl.startsWith("has") || nl.startsWith("get"))) ||
-                                    (nl.contains("upgrade") && (nl.startsWith("should") || nl.startsWith("must") || nl.startsWith("is"))) ||
-                                    (nl.contains("block") && nl.contains("regist")) ||
-                                    nl.contains("versionblocked")
-                                ) -> {
-                                method.addInstructions(0, returnFalse)
-                                hits++
+                        if (method.returnType == "Z" && method.parameterTypes.size <= 2) {
+                            when {
+                                nl.contains("expired") || nl.contains("forceupgrade") ||
+                                    nl.contains("mustupgrade") || nl.contains("shouldblock") ||
+                                    nl.contains("isblocked") || nl.contains("registrationblock") ||
+                                    (nl.contains("software") && (nl.startsWith("is") || nl.startsWith("has") ||
+                                        nl.startsWith("check"))) -> {
+                                    method.addInstructions(0, returnFalse)
+                                    hits++
+                                }
+                                nl.contains("isallowed") || nl.contains("cancontinue") ||
+                                    nl.contains("isvalidversion") || nl.contains("isupported") -> {
+                                    method.addInstructions(0, returnTrue)
+                                    hits++
+                                }
                             }
-                            method.returnType == "Z" && (
-                                n in trueNames ||
-                                    nl.contains("versionsupported") ||
-                                    nl.contains("softwaresupported") ||
-                                    nl.contains("canregister") ||
-                                    nl.contains("registrationallowed") ||
-                                    nl.contains("appversionallowed")
-                                ) -> {
-                                method.addInstructions(0, returnTrue)
-                                hits++
-                            }
-                            method.returnType == "V" && method.parameterTypes.isEmpty() && (
-                                (nl.contains("show") && (
-                                    nl.contains("expired") || nl.contains("upgrade") ||
-                                        nl.contains("update") || nl.contains("force")
-                                    )) ||
-                                    nl.contains("handlesoftwareexpired") ||
-                                    nl.contains("showcustomfields") ||
-                                    (nl.contains("block") && nl.contains("regist") && nl.startsWith("show"))
-                                ) -> {
+                        }
+                        if (method.returnType == "V" && method.parameterTypes.size <= 3) {
+                            if (nl.contains("show") && (nl.contains("expired") || nl.contains("upgrade") ||
+                                    nl.contains("force") || nl.contains("block")) ||
+                                nl.contains("handlesoftwareexpired") ||
+                                nl.contains("showcustomfields") ||
+                                nl.contains("displayexception") && nl.contains("expired")
+                            ) {
                                 method.addInstructions(0, returnVoid)
                                 hits++
                             }
@@ -142,5 +129,6 @@ val bypassSoftwareExpiredPatch = bytecodePatch(
                 }
             }
         }
+        // Soft-success
     }
 }

@@ -48,7 +48,7 @@ public final class GboardJapaneseQwertyGlideSpacing {
             executor = field(ime, "b");
             callback = field(ime, "h");
             renderer = field(field(ime, "d"), "c");
-            connection = field(ime, "E");
+            connection = field(ime, "G");
             view = field(delivery.manager, "j");
             session = GboardJapaneseQwertyGlideSpacing.session;
         }
@@ -109,9 +109,9 @@ public final class GboardJapaneseQwertyGlideSpacing {
                     return;
                 }
                 ClassLoader loader = owner.ime.getClass().getClassLoader();
-                invoke(owner.executor, "p", new Class<?>[] {
-                        Class.forName("ohe", false, loader), boolean.class, String.class,
-                        String.class, Class.forName("ikk", false, loader)},
+                invoke(owner.executor, "s", new Class<?>[] {
+                        Class.forName("ojj", false, loader), boolean.class, String.class,
+                        String.class, Class.forName("imv", false, loader)},
                         null, true, "", "", owner.callback);
                 owner.pending.removeLast();
                 owner.pending.addLast(Boolean.TRUE);
@@ -124,7 +124,7 @@ public final class GboardJapaneseQwertyGlideSpacing {
         }
     }
 
-    /** Copies only the committed mjf payload; candidates and composing segments retain their stock values. */
+    /** Copies only the committed mlo payload; candidates and composing segments retain their stock values. */
     public static Object appendCommit(Object renderer, Object command, Object editor) {
         if (renderer == null || command == null || editor == null) {
             return command;
@@ -160,16 +160,16 @@ public final class GboardJapaneseQwertyGlideSpacing {
                 if (spaced == null) {
                     return command;
                 }
-                Object resultBuilder = invoke(result, "G", new Class<?>[0]);
-                invoke(resultBuilder, "t", new Class<?>[0]);
+                Object resultBuilder = invoke(result, "q", new Class<?>[0]);
+                invoke(resultBuilder, "O", new Class<?>[0]);
                 Object mutableResult = field(resultBuilder, "b");
                 findField(mutableResult.getClass(), "c").set(mutableResult, spaced);
-                Object copiedResult = invoke(resultBuilder, "q", new Class<?>[0]);
-                Object commandBuilder = invoke(command, "G", new Class<?>[0]);
-                invoke(commandBuilder, "t", new Class<?>[0]);
+                Object copiedResult = invoke(resultBuilder, "J", new Class<?>[0]);
+                Object commandBuilder = invoke(command, "q", new Class<?>[0]);
+                invoke(commandBuilder, "O", new Class<?>[0]);
                 Object mutableCommand = field(commandBuilder, "b");
                 findField(mutableCommand.getClass(), "e").set(mutableCommand, copiedResult);
-                Object spacedCommand = invoke(commandBuilder, "q", new Class<?>[0]);
+                Object spacedCommand = invoke(commandBuilder, "J", new Class<?>[0]);
                 Log.i(GboardJapaneseQwertyGlideRuntime.TAG, "spacing: ASCII suffix applied, pending="
                         + owner.pending.size() + ", epoch=" + owner.delivery.epoch);
                 return spacedCommand;
@@ -200,11 +200,11 @@ public final class GboardJapaneseQwertyGlideSpacing {
     private static boolean current(Owner owner) throws ReflectiveOperationException {
         Delivery delivery = owner.delivery;
         return owner.session == session && delivery.editor != null && owner.view != null
-                && field(owner.ime, "H") == delivery.editor
-                && field(owner.ime, "E") == owner.connection
+                && field(owner.ime, "J") == delivery.editor
+                && field(owner.ime, "G") == owner.connection
                 && field(owner.renderer, "h") == owner.connection
-                && field(delivery.keyboard, "H") == delivery.editor
-                && Boolean.TRUE.equals(field(delivery.keyboard, "G"))
+                && field(delivery.keyboard, "G") == delivery.editor
+                && Boolean.TRUE.equals(field(delivery.keyboard, "F"))
                 && Boolean.TRUE.equals(field(delivery.manager, "m"))
                 && field(delivery.manager, "j") == owner.view;
     }

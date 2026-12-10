@@ -503,4 +503,37 @@ final class SBrowserXVideoLocales {
             return get(key);
         }
     }
+
+    static String getPillTimeoutTitle() {
+        String lang = Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT);
+        if ("ru".equals(lang)) return "Время отображения панели";
+        if ("uk".equals(lang)) return "Час відображення панелі";
+        return "Video Assistant display duration";
+    }
+
+    static String getPillTimeoutWhileVisible() {
+        String lang = Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT);
+        if ("ru".equals(lang)) return "Пока видео на экране";
+        if ("uk".equals(lang)) return "Поки відео на екрані";
+        return "While video is on screen";
+    }
+
+    static String getPillTimeoutSummary(int sec) {
+        if (sec == 0) return getPillTimeoutWhileVisible();
+        return sec + " " + get(SEC_UNIT);
+    }
+
+    static String getExperimentalPipTitle() {
+        String lang = Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT);
+        if ("ru".equals(lang)) return "Экспериментальный режим PiP";
+        if ("uk".equals(lang)) return "Експериментальний режим PiP";
+        return "Experimental PiP mode";
+    }
+
+    static String getExperimentalPipSummary() {
+        String lang = Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT);
+        if ("ru".equals(lang)) return "Воспроизведение видео в режиме PiP для сайтов без поддержки";
+        if ("uk".equals(lang)) return "Відтворення відео в режимі PiP для сайтів без підтримки";
+        return "Enable PiP video playback for unsupported sites";
+    }
 }

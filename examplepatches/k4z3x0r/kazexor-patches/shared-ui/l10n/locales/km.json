@@ -190,5 +190,17 @@
   "support_safe_recovery": "របៀបសង្គ្រោះសុវត្ថិភាព",
   "support_safe_recovery_desc": "ផ្អាកបំណះជម្រើស និងស្ដារលំនាំដើមសុវត្ថិភាពនៅពេលបើកបន្ទាប់",
   "support_troubleshooting": "មគ្គុទ្ទេសក៍ដោះស្រាយបញ្ហា",
-  "support_troubleshooting_desc": "បញ្ជីត្រួតពិនិត្យសម្រាប់ការចាប់ផ្តើម ការដំឡើងក្លូន ស្បែក និងការត្រួតពិនិត្យមិនប្រើ root"
+  "support_troubleshooting_desc": "បញ្ជីត្រួតពិនិត្យសម្រាប់ការចាប់ផ្តើម ការដំឡើងក្លូន ស្បែក និងការត្រួតពិនិត្យមិនប្រើ root",
+  "banner_style_title": "ការបង្ហាញផ្ទាំងបដាបំណះ",
+  "banner_style_glass": "កញ្ចក់ Aurora",
+  "banner_style_compact": "ថ្នាំគ្រាប់បង្រួម",
+  "banner_style_minimal": "បន្ទាត់អប្បបរមា",
+  "banner_glow_title": "បំណះបំណះ Aurora Glow",
+  "banner_glow_desc": "ពន្លឺជុំវិញមានចលនាទន់នៅពីក្រោយផ្ទាំងបដាវីរបុរសការកំណត់បំណះ",
+  "lang_quick_switch": "ភាសាចម្បង (1-ប៉ះ)",
+  "lang_browse_all": "រកមើលភាសាទាំងអស់។",
+  "lang_browse_all_desc": "ភាសាផ្សេងគ្នា %1$d • វ៉ារ្យ៉ង់តាមតំបន់ %2$d • 100% ក្រៅបណ្តាញ",
+  "lang_collapse_all": "លាក់បញ្ជីភាសាពេញលេញ",
+  "lang_recommended": "បានណែនាំ",
+  "lang_offline_badge": "100% ក្រៅបណ្តាញ"
 }

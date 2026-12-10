@@ -3,9 +3,10 @@
 
 package io.github.ryuuseiakira.locket.patches.locket
 
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.captionOverlaysAndCopyPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.noCropGalleryFitPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.unlockOverlaysPatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
@@ -19,10 +20,10 @@ import kotlin.test.assertTrue
 class Tier3PatchesTest {
 
     @Test
-    fun `unified No-Crop photos and videos and Unlock all caption overlays declare expected metadata and dependencies`() {
+    fun `unified No-Crop photos and videos and Caption overlays, polls & copy declare expected metadata and dependencies`() {
         val specs = listOf(
             Triple(noCropGalleryFitPatch, "No-Crop photos & videos", Constants.CATEGORY_CAMERA_MEDIA),
-            Triple(unlockOverlaysPatch, "Unlock all caption overlays", Constants.CATEGORY_CAPTIONS),
+            Triple(captionOverlaysAndCopyPatch, "Caption overlays, polls & copy", Constants.CATEGORY_CAPTIONS),
         )
         for ((patch, expectedName, expectedCategory) in specs) {
             assertEquals(expectedName, patch.name)
@@ -41,7 +42,7 @@ class Tier3PatchesTest {
     }
 
     @Test
-    fun `unified No-Crop photos and videos and Unlock all caption overlays declare exact option keys, defaults, and allowed sets`() {
+    fun `unified No-Crop photos and videos and Caption overlays, polls & copy declare exact option keys, defaults, and allowed sets`() {
         // 1. Unified No-Crop photos & videos (3 options: photoNoCrop, frameStyle, videoNoCropFit)
         assertEquals(true, noCropGalleryFitPatch.options["photoNoCrop"]?.default)
         val fitOpt = checkNotNull(noCropGalleryFitPatch.options["frameStyle"])
@@ -53,12 +54,16 @@ class Tier3PatchesTest {
         assertEquals(true, noCropGalleryFitPatch.options["videoNoCropFit"]?.default)
         assertEquals(3, noCropGalleryFitPatch.options.size)
 
-        // 2. Unlock all caption overlays (4 options: unlockMusicCaption, keepHolidayCaptions, customCaptionPresets, customPresets)
-        assertEquals(true, unlockOverlaysPatch.options["unlockMusicCaption"]?.default)
-        assertEquals(true, unlockOverlaysPatch.options["keepHolidayCaptions"]?.default)
-        assertEquals(true, unlockOverlaysPatch.options["customCaptionPresets"]?.default)
-        assertEquals("", unlockOverlaysPatch.options["customPresets"]?.default)
-        assertEquals(4, unlockOverlaysPatch.options.size)
+        // 2. Caption overlays, polls & copy (8 options: 4 UnlockOverlays + 4 PollStreakZodiac)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["unlockMusicCaption"]?.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["keepHolidayCaptions"]?.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["customCaptionPresets"]?.default)
+        assertEquals("", captionOverlaysAndCopyPatch.options["customPresets"]?.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["includePollCaption"]?.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["includeStreakCaption"]?.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["includeStarSignCaption"]?.default)
+        assertEquals("auto", captionOverlaysAndCopyPatch.options["zodiacOverrideSign"]?.default)
+        assertEquals(8, captionOverlaysAndCopyPatch.options.size)
     }
 
     @Test
@@ -71,7 +76,7 @@ class Tier3PatchesTest {
         assertEquals("video_no_crop_fit", PatchOptionId.VIDEO_NO_CROP_FIT)
         assertEquals("custom_caption_presets", PatchOptionId.CUSTOM_CAPTION_PRESETS)
 
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -132,17 +137,17 @@ class Tier3PatchesTest {
             "LocketCaptionPresets must expose applyCustomCaptionsToRNFBValuesMap(Map) for live UniversalFirebaseConfigModule.getAllValuesForApp merging.",
         )
 
-        val unlockOverlaysPatchSrc = File(
+        val captionOverlaysPatchSrc = File(
             repoRoot,
-            "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket/camera/UnlockOverlaysPatch.kt",
+            "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket/camera/CaptionOverlaysAndCopyPatch.kt",
         ).readText()
         assertTrue(
-            unlockOverlaysPatchSrc.contains("hookRNFBGetAllValuesForCustomCaptions()"),
-            "UnlockOverlaysPatch must wire live RNFB values-map merging via hookRNFBGetAllValuesForCustomCaptions().",
+            captionOverlaysPatchSrc.contains("hookRNFBGetAllValuesForCustomCaptions()"),
+            "CaptionOverlaysAndCopyPatch must wire live RNFB values-map merging via hookRNFBGetAllValuesForCustomCaptions().",
         )
         assertFalse(
-            unlockOverlaysPatchSrc.contains("InjectCustomCaptionPresets"),
-            "UnlockOverlaysPatch must not reference removed HermesMutation.InjectCustomCaptionPresets.",
+            captionOverlaysPatchSrc.contains("InjectCustomCaptionPresets"),
+            "CaptionOverlaysAndCopyPatch must not reference removed HermesMutation.InjectCustomCaptionPresets.",
         )
 
         val noCropPatchSrc = File(
@@ -160,36 +165,20 @@ class Tier3PatchesTest {
             "LocketOptionPickerDialog must allow signed integer entry (TYPE_NUMBER_FLAG_SIGNED) for negative minValue options.",
         )
 
-        // Verify LocketPatchFeature has 5 aligned sections & 88 entries and LocketPatchOption has 102 entries.
+        // Verify LocketPatchFeature has 5 aligned sections & 94 entries and LocketPatchOption has 109 entries.
         val featureJava = File(extRoot, "LocketPatchFeature.java").readText()
         val optionJava = File(extRoot, "LocketPatchOption.java").readText()
         val featureConsts = Regex(
             """([A-Z0-9_]+)\(\s*"[^"]+",\s*"[^"]+",\s*(?:"[^"]+"|null),\s*(?:"[^"]+"|null),\s*(?:true|false)""",
             RegexOption.DOT_MATCHES_ALL,
         ).findAll(featureJava).map { it.groupValues[1] }.toList()
-        assertEquals(88, featureConsts.size, "Expected 88 enum constants in LocketPatchFeature.java.")
+        assertEquals(94, featureConsts.size, "Expected 94 enum constants in LocketPatchFeature.java.")
 
         val optionConsts = Regex(
             """([A-Z0-9_]+)\(\s*"[^"]+",\s*LocketPatchFeature\.[A-Z0-9_]+,\s*"[^"]+",\s*(?:"[^"]+"|null)""",
             RegexOption.DOT_MATCHES_ALL,
         ).findAll(optionJava).map { it.groupValues[1] }.toList()
-        assertEquals(102, optionConsts.size, "Expected 102 enum constants in LocketPatchOption.java.")
+        assertEquals(109, optionConsts.size, "Expected 109 enum constants in LocketPatchOption.java.")
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 }

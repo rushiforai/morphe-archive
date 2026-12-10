@@ -16,8 +16,8 @@ import org.w3c.dom.Element
 
 private const val ABOUT_XML = "res/xml/setting_about.xml"
 private val ABOUT_VERSION_TITLE_REFS = mapOf(
-    "@string/APKTOOL_RENAMED_0x7f140b30" to "@string/APKTOOL_RENAMED_0x7f140b3a",
-    "@string/string_0x7f140b30" to "@string/string_0x7f140b3a",
+    "@string/APKTOOL_RENAMED_0x7f140b29" to "@string/APKTOOL_RENAMED_0x7f140b33",
+    "@string/string_0x7f140b29" to "@string/string_0x7f140b33",
 )
 private const val ABOUT_PREFERENCE_CLASS =
     "com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference"
@@ -50,7 +50,7 @@ internal fun applyGboardAboutPagePatch(aboutDocument: Document) {
             "${child.tagName}[key=${child.androidAttribute("key")}," +
                 "title=${child.androidAttribute("title")}]"
         }
-        "Expected exactly one 18.5.4 version preference in $ABOUT_XML, " +
+        "Expected exactly one version preference in $ABOUT_XML, " +
             "found ${versionCandidates.size}; observed=$observed"
     }
     val versionPreference = versionCandidates.single()
@@ -63,7 +63,7 @@ internal fun applyGboardAboutPagePatch(aboutDocument: Document) {
             versionPreference.androidAttribute("selectable") == "false" &&
             versionPreference.androidAttribute("maxLines") == "100",
     ) {
-        "Unexpected 18.5.4 version preference identity or metadata in $ABOUT_XML"
+        "Unexpected version preference identity or metadata in $ABOUT_XML"
     }
 
     val authorPreference = ensureAboutPreference(
@@ -71,18 +71,22 @@ internal fun applyGboardAboutPagePatch(aboutDocument: Document) {
         key = "gboard_about_author",
         title = "Author",
         summary = GBOARD_PATCH_AUTHOR,
-        intentUrl = GBOARD_PATCH_AUTHOR_URL
+        intentUrl = GBOARD_PATCH_AUTHOR_URL.ifEmpty { null }
     )
     screen.insertAfter(authorPreference, versionPreference)
 
-    val adaptedByPreference = ensureAboutPreference(
-        document = aboutDocument,
-        key = "gboard_about_adapted_by",
-        title = "Modified and adapted by",
-        summary = GBOARD_PATCH_ADAPTER,
-        intentUrl = GBOARD_PATCH_ADAPTER_URL
-    )
-    screen.insertAfter(adaptedByPreference, authorPreference)
+    var anchorPreference: Element = authorPreference
+    if (GBOARD_PATCH_ADAPTER.isNotEmpty()) {
+        val adaptedByPreference = ensureAboutPreference(
+            document = aboutDocument,
+            key = "gboard_about_adapted_by",
+            title = "Modified and adapted by",
+            summary = GBOARD_PATCH_ADAPTER,
+            intentUrl = GBOARD_PATCH_ADAPTER_URL
+        )
+        screen.insertAfter(adaptedByPreference, authorPreference)
+        anchorPreference = adaptedByPreference
+    }
 
     val patchVersionPreference = ensureAboutPreference(
         document = aboutDocument,
@@ -91,7 +95,7 @@ internal fun applyGboardAboutPagePatch(aboutDocument: Document) {
         summary = GBOARD_PATCH_VERSION,
         intentUrl = GBOARD_PATCH_REPOSITORY_URL
     )
-    screen.insertAfter(patchVersionPreference, adaptedByPreference)
+    screen.insertAfter(patchVersionPreference, anchorPreference)
 }
 
 private fun ensureAboutPreference(

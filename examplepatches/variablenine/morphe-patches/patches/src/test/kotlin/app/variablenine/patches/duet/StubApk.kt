@@ -3,6 +3,7 @@ package app.variablenine.patches.duet
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableDexFile
 import com.reandroid.arsc.chunk.TableBlock
@@ -13,11 +14,12 @@ import java.util.zip.ZipOutputStream
 
 /**
  * A tiny stand-in app, built in code: a manifest with an application element, one empty
- * class and an empty resource table. Real apps cannot be kept in the repository, and
- * the patches under test do not look at the app's code anyway.
+ * class and an empty resource table. Real apps cannot be kept in the repository. The
+ * Duet reminders patches do not look at the app's code at all; the Profile archive
+ * patch looks at one library, which its test hands in as [extraClasses].
  */
 internal object StubApk {
-    fun build(dir: File, packageName: String): File {
+    fun build(dir: File, packageName: String, extraClasses: Set<ClassDef> = emptySet()): File {
         val table = TableBlock()
         table.newPackage(0x7f, packageName)
         table.refresh()
@@ -41,7 +43,10 @@ internal object StubApk {
             "Ljava/lang/Object;",
             null, null, null, null, null,
         )
-        DexFileFactory.writeDexFile(dex.absolutePath, ImmutableDexFile(Opcodes.getDefault(), setOf(stubClass)))
+        DexFileFactory.writeDexFile(
+            dex.absolutePath,
+            ImmutableDexFile(Opcodes.getDefault(), setOf<ClassDef>(stubClass) + extraClasses),
+        )
 
         val apk = dir.resolve("$packageName.apk")
         ZipOutputStream(apk.outputStream()).use { zip ->

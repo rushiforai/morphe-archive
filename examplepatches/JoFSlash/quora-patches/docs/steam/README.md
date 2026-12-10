@@ -54,7 +54,7 @@ The key is stored in the patched app, so don't share that app.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.14.0, 12 patches. Supported Steam versions: 3.10.14.
+Version 1.15.0, 12 patches. Supported Steam versions: 3.10.14.
 
 <details>
 <summary><b>Store</b> (7)</summary>

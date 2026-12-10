@@ -111,6 +111,8 @@ public final class MessagesLock {
     static final String INBOX_FRAME = "list_container";
     /** A chat's whole screen: its header, the messages and the composer. */
     static final String CHAT_ROOT = "thread_view_root";
+    /** The inbox's top bar. 454 and later can draw the list in Compose, with no [INBOX_LIST] view. */
+    static final String INBOX_BAR = "direct_inbox_action_bar";
     /** Every screen's content, for Lock all of Instagram. */
     static final String APP = "app";
     /** The HushGram settings' content, in their own window over an activity. */
@@ -203,7 +205,7 @@ public final class MessagesLock {
     /** A collection's lock is coming off from its long press, so the ask being put up names it. */
     private static boolean collectionAsked;
     /** What the activity in front was last told about the recent apps picture, and when. */
-    private static Boolean keptOutOfRecents;
+    static Boolean keptOutOfRecents;
     private static long toldRecentsAt;
     private static WeakReference<Activity> watched = new WeakReference<>(null);
     private static ViewTreeObserver.OnPreDrawListener drawListener;
@@ -707,6 +709,8 @@ public final class MessagesLock {
     static void left() {
         // A chat group shown by itself goes back to all chats (discussion #838).
         ChatGroups.left();
+        // Hidden chats go at once, whatever Lock again says: back from recent apps shows every chat.
+        if (HiddenChats.conceal()) concealedAway = true;
         long delay = open ? lockDelay() : 0;
         if (delay > 0) {
             leftAt = SystemClock.elapsedRealtime();
@@ -803,6 +807,8 @@ public final class MessagesLock {
         try {
             View decor = activity.getWindow().getDecorView();
             ViewGroup window = (ViewGroup) decor;
+            concealOffInbox(activity, window);
+            HiddenChatsDot.paint(activity);
             if (!switchedOn() && !ChatLocks.any() && !CollectionLocks.any() && !anyCover(window)) {
                 // Nothing to cover and nothing to take down. Before every frame, all that's left
                 // is learning the open chat's name for Lock a chat, and that walks the whole window,
@@ -812,7 +818,8 @@ public final class MessagesLock {
                 long now = SystemClock.elapsedRealtime();
                 boolean wantsName = ChatLocks.wantsName() || CollectionLocks.wantsName();
                 if (!wantsName || now - idleLookedAt < IDLE_LOOK_MS) {
-                    keepOutOfRecents(activity, false);
+                    // Hidden chats on screen stay out of the recent apps picture (Muthu build).
+                    keepOutOfRecents(activity, HiddenChats.revealed());
                     if (askedAt == 0) askedThisTime = false;
                     return;
                 }
@@ -852,7 +859,8 @@ public final class MessagesLock {
             if (chat) ChatLocks.learnName(anchor(activity, window, CHAT_ROOT));
             // A chat or a collection on the list stays out of the recent apps picture while it's open, too.
             boolean listedOpen = chat && !chatLock && ChatLocks.currentListed() || collectionListed && !collectionLock;
-            keepOutOfRecents(activity, !lock && !chatLock && !collectionLock && (guarded || listedOpen));
+            keepOutOfRecents(activity, HiddenChats.revealed()
+                    || !lock && !chatLock && !collectionLock && (guarded || listedOpen));
             if (!(lock && guarded) && !(chatLock && chat) && !collectionLock) {
                 // Asked again the next time the messages show, unless a prompt is still up.
                 if (askedAt == 0) askedThisTime = false;
@@ -969,6 +977,56 @@ public final class MessagesLock {
     /** Whether [name]'s screen shows in [window], any part of it. */
     private static boolean onScreen(Activity activity, ViewGroup window, String name) {
         return shown(activity, window, name) != null;
+    }
+
+    /** How long after the hidden chats show before leaving the inbox hides them: the inbox may still be sliding in. */
+    static final long REVEAL_SETTLE_MS = 600;
+
+    /**
+     * Hidden chats show only while you stay on them (Muthu build): once neither the inbox nor a chat
+     * is on screen, as after another tab or a swipe away, every other chat is back at once. A hidden
+     * chat opened from the list keeps them, so back from it the list is still there.
+     */
+    private static void concealOffInbox(Activity activity, ViewGroup window) {
+        int list = id(activity, INBOX_LIST);
+        if (concealedAway && !HiddenChats.revealed()) backOnInbox(window, list);
+        if (!HiddenChats.revealed() || SystemClock.uptimeMillis() - HiddenChats.revealedAt() < REVEAL_SETTLE_MS) return;
+        int bar = id(activity, INBOX_BAR);
+        int chat = id(activity, CHAT_ROOT);
+        // An Instagram that names none of them can't say where you are, so nothing is hidden on a guess.
+        if (list == 0 && bar == 0 && chat == 0) return;
+        if (visible(window, list) || visible(window, bar) || visible(window, chat)) return;
+        if (HiddenChats.conceal()) concealedAway = true;
+    }
+
+    /** The hidden chats went while the inbox was away, and it hasn't shown since. */
+    static volatile boolean concealedAway;
+
+    /** How long the inbox's rows stay clear when it comes back, while they're drawn without the hidden chats. */
+    static final long RETURN_CLEAR_MS = 350;
+
+    /**
+     * The inbox is back after the hidden chats went while it was away (Muthu build). Instagram may
+     * have dropped the redraw sent to it off screen and kept the hidden chats' rows, which then showed
+     * for a moment until its next refresh. Its rows are drawn again now, and kept clear meanwhile, so
+     * the hidden chats never show.
+     */
+    private static void backOnInbox(ViewGroup window, int list) {
+        if (list == 0 || !visible(window, list)) return;
+        concealedAway = false;
+        View rows = showing(window, list);
+        if (rows == null) return;
+        rows.setAlpha(0f);
+        HiddenChats.drawAgain();
+        rows.postDelayed(() -> rows.setAlpha(1f), RETURN_CLEAR_MS);
+    }
+
+    /** Whether a view with [id] shows a part of itself in [window]; false for an id Instagram doesn't have. */
+    private static boolean visible(ViewGroup window, int id) {
+        if (id == 0) return false;
+        View view = showing(window, id);
+        Rect area = new Rect();
+        return view != null && view.isShown() && view.getGlobalVisibleRect(area) && !area.isEmpty();
     }
 
     /** [name]'s screen in [window] while any part of it shows, else null. */
@@ -1646,6 +1704,7 @@ public final class MessagesLock {
 
     /** Back to how a fresh start finds it. */
     static void resetForTests() {
+        concealedAway = false;
         open = false;
         openFor = null;
         askedChat = null;

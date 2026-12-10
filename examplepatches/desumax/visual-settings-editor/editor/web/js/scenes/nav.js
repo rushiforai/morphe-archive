@@ -14,10 +14,17 @@ function navBar(plain) {
   const swap = !!V("morphe_swap_create_with_notifications_button");
   const narrow = !!V("morphe_narrow_navigation_buttons");
   const style = V("morphe_navigation_bar_style");
-  const bg = plain ? "rgba(15,15,15,.96)" : style === "TRANSLUCENT" ? "rgba(15,15,15,.7)" : style === "TRANSPARENT" ? "transparent" : style === "OPAQUE" ? "#000" : "#0f0f0f";
+  // Navigation bar style (NavigationBarPatch.NavigationBarStyle): Translucent lays the page out behind the bar and blurs
+  // it; Transparent is that without the blurred background; Opaque paints the bar with the app background and the page
+  // ends above it; Default leaves it to YouTube (the usual solid bar). The page runs on under the bar (SCENES.nav) so
+  // the styles show; they all looked the same over the black under the last video
+  const bg = plain ? "rgba(15,15,15,.96)" : style === "TRANSLUCENT" ? "rgba(15,15,15,.72);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)" : style === "TRANSPARENT" ? "transparent" : "#0f0f0f";
+  const line = !plain && style === "TRANSPARENT" ? "transparent" : "#222";
   // YouTube's A/B layout without labels ("icon only" buttons); Morphe gives them their labels back unless
   // Disable navigation buttons without labels is switched off (ClassicSubscriptionsLayoutPatch)
-  const iconOnly = !V("morphe_disable_icon_only_navigation_buttons");
+  // Morphe 2.6 removed "Disable navigation buttons without labels" and always shows the labels (ed251671e); older
+  // versions draw them only with it on
+  const iconOnly = !!PREF.morphe_disable_icon_only_navigation_buttons && !V("morphe_disable_icon_only_navigation_buttons");
   const lab = t => iconOnly ? "" : C("hide_navigation_button_labels", `<span style="font-size:10px;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>`, { tag: "span", style: "max-width:100%;min-width:0;overflow:hidden" });
   const tab = (k, icon, t, extra = "", also, cls = "") => C(k, `<div style="display:grid;justify-items:center;gap:2px;position:relative;min-width:0">${icon}${lab(t)}${extra}</div>`, { cls: "ntab" + cls, also });
   // Morphe's added buttons pop in when shown; their outline stays on the button's box (interactions.js fitRing)
@@ -26,13 +33,17 @@ function navBar(plain) {
   const center = swap
     ? tab("hide_notifications_button", I("bell"), "Notifications", "", SWAP)
     : C("hide_create_button", `<div style="width:40px;height:40px;border-radius:50%;border:1.5px solid #fff;display:grid;place-items:center;margin:0 auto">${I("plus")}</div>`, { cls: "ntab", also: SWAP });
-  return `<div class="navbar${narrow ? " narrow" : ""}" style="display:flex;justify-content:center;align-items:center;height:52px;padding:0 4px;background:${bg};border-top:1px solid #222">
+  return `<div class="navbar${narrow ? " narrow" : ""}" style="display:flex;justify-content:center;align-items:center;height:52px;padding:0 4px;background:${bg};border-top:1px solid ${line}">
     ${inOrder("morphe_navigation_buttons_order", [["FEwhat_to_watch", tab("hide_home_button", I("home"), "Home")], ["FEshorts", tab("hide_shorts_button", I("shorts"), "Shorts")], [swap ? "FEactivity" : "FEuploads", center],
     ["FEsubscriptions", tab("hide_subscriptions_button", I("subs"), "Subscriptions", dot)],
     ["morphe_search", added("show_search_button", I("search"), "Search")], ["morphe_watch_later", added("show_watch_later_button", I("clock"), "Watch later")], ["morphe_settings", added("show_settings_button", I("gear"), "Settings")],
     ["FElibrary", `<div class="ntab" style="display:grid;justify-items:center;gap:2px">${av(6, 24)}${lab("You")}</div>`]]).join("")}
   </div>`;
 }
+// The glass navigation bar is drawn only where Morphe draws it: "The opaque style wins if both are turned on"
+// (YouTubeGlassNavigationBar.ENABLED). Opaque only locks Glass navigation bar (GlassAvailability), keeping its value,
+// so picking another style brings the glass back as it was
+const glassNavOn = () => !!V("morphe_navigation_bar_glass") && V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar");
 function setNavBar(v) { return (navBar = v); } // set from another file
 // Morphe's glass (GlassCapsuleDrawable, dark style), one paint for the glass navigation bar and the glass miniplayer
 // (Glass miniplayer changed nothing): the app background lifted 14% toward white at `alpha` (0.5 x Glass
@@ -51,27 +62,32 @@ SCENES.nav = () => {
   const meta = i => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 34)}<div><div class="t1">${esc(VIDEOS[i].t)}</div><div class="t2">${VIDEOS[i].c} · ${VIDEOS[i].v}</div></div></div>`;
   // the feed scrolls behind a glass bar: it is drawn one video further on, so a thumbnail (not a line of
   // text cut at the frame) shows through the capsule and the room under it
-  const glassBar = !!V("morphe_navigation_bar_glass") && !V("morphe_hide_navigation_bar");
+  const glassBar = glassNavOn();
+  // the page goes on under the navigation bar unless the Opaque style ends it above the bar (also under the glass capsule)
+  const under = glassBar || (V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar"));
   // Show Ghost mode toggle in top bar (GhostPlayToolbarButton): beside the top bar's icons while Ghost mode is on, at 72 %
   // strength until Ghost mode is switched on with it (a setting that adds a button shows it once turned on)
+  // Companion button (NavigationBarPatch.addToolbarCompanionButton): when YouTube picks the Companion button (the phone as
+  // a remote for a TV) Morphe shows the Cast button in its place and adds the Companion button right after it; hidden,
+  // only the Cast button stays. A part of the top bar like the others (it was drawn as a story of its own)
   const ghostTop = V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled") ? C("ghost_play_toolbar_button", `<div class="pbtn" style="opacity:.72">${I("ghost")}</div>`) : "";
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
     <div style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
       ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logo === "MORPHE" ? "#1e5aa8" : "#ff0033"};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
       <div style="flex:1"></div>
-      ${C("hide_cast_button", I("cast", "ico", 'style="margin:0 8px"'))}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))],
+      ${C("hide_toolbar_cast_button", I("cast", "ico", 'style="margin:0 8px"'))}${C("hide_toolbar_companion_button", `<div class="pbtn">${I("phone")}</div>`)}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))],
       swap ? ["CREATION_ENTRY", tb("hide_toolbar_create_button", I("plus"), SWAP)] : ["FEactivity", tb("hide_toolbar_notification_button", I("bell"), SWAP)],
       ["SEARCH_CAIRO", tb("hide_toolbar_search_button", I("search"))], ["SETTINGS_CAIRO", tb("show_toolbar_settings_button", I("gear"))]]).join("")}
     </div>
     <div style="display:flex;gap:8px;padding:4px 12px 10px">${["All", "New to you", "Music"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>
-    ${glassBar ? meta(1) : ""}${thumb(2, "border-radius:0")}
-    ${glassBar ? "" : meta(2)}
+    ${under ? meta(1) : ""}${thumb(2, "border-radius:0")}
+    ${under ? "" : meta(2)}
     ${C("hide_navigation_bar", navBar(false), { also: "disable_icon_only_navigation_buttons", style: "position:absolute;left:0;right:0;bottom:0" })}
   </div>`;
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { navBar, setNavBar, glassPaint, glassAlpha };
-expose({ SWAP: () => SWAP, navBar: () => navBar, setNavBar: () => setNavBar, glassPaint: () => glassPaint,
-  glassAlpha: () => glassAlpha },
+export { navBar, glassNavOn, setNavBar, glassPaint, glassAlpha };
+expose({ SWAP: () => SWAP, navBar: () => navBar, glassNavOn: () => glassNavOn, setNavBar: () => setNavBar,
+  glassPaint: () => glassPaint, glassAlpha: () => glassAlpha },
   { navBar: v => (navBar = v), setNavBar: v => (setNavBar = v) });

@@ -325,6 +325,24 @@ public class CustomFontTest {
         assertFalse(new File(context.getFilesDir(), CustomFont.PART).exists());
     }
 
+    /**
+     * Removing the kept font deletes the file and its name, so none reads as kept, and with the
+     * switch on Threads' text keeps its own font from then on. Removing when none is kept is no failure.
+     */
+    @Test public void aRemovedFontLeavesThreadsItsOwn() throws IOException {
+        CustomFont.keep(context, bytes(CustomFontForTests.FONT + " kept"), "Kept.ttf", new CancellationSignal());
+        assertNotNull(CustomFont.assetFont(null, "Optimistic_VF_App_Lite.ttf"));
+
+        assertTrue(CustomFont.remove(context));
+
+        assertNull(CustomFont.keptName(context));
+        assertFalse(new File(context.getFilesDir(), CustomFont.KEPT).exists());
+        assertFalse(new File(context.getFilesDir(), CustomFont.KEPT_NAME).exists());
+        assertSame(threads, CustomFont.assetFont(threads, "Optimistic_VF_App_Lite.ttf"));
+        assertTrue(report(), report().contains(CustomFont.LEFT_TO_THREADS + "no font file picked 1"));
+        assertTrue("nothing kept to remove", CustomFont.remove(context));
+    }
+
     /** A font with an "fvar" table is variable, in a collection too; one without isn't. */
     @Test public void variableFontsAreToldByTheirWeightAxis() throws IOException {
         File folder = context.getCacheDir();

@@ -606,7 +606,7 @@ class UseRegisteredApiCredentialsFixtureTest {
     private companion object {
         val WRITES = setOf(Opcode.SPUT, Opcode.SPUT_SHORT, Opcode.SPUT_BYTE)
         /** BuildVars.APP_ID's type in each declared build: 13.4's R8 narrows it to what the app's own ID fits. */
-        val STOCK_ID_TYPES = mapOf("74079" to "B", "74071" to "B", "22790" to "S")
+        val STOCK_ID_TYPES = mapOf("74219" to "B", "74211" to "B", "22790" to "S")
         const val ID = "12345678"
         const val HASH = "0123456789abcdef0123456789abcdef"
         const val FIREBASE_LOGIN = "Lorg/telegram/tgnet/TLRPC\$TL_auth_initFirebasePnvLogin;"

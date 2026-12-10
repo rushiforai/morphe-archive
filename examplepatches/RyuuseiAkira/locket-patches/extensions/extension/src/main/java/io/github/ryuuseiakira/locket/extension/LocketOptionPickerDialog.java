@@ -27,19 +27,11 @@ import android.widget.TextView;
  * option row in {@link LocketPatchesDialog}, offering one-tap presets, validated custom input,
  * per-option reset, gesture-bar/IME inset clearance, and swipe-to-dismiss.
  */
-final class LocketOptionPickerDialog extends Dialog {
+final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final LocketPatchOption option;
     private final boolean logModePicker;
     private final Runnable onValueSaved;
-
-    private View backdropView;
-    private View sheetContainer;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
 
     LocketOptionPickerDialog(
             Activity activity,
@@ -47,15 +39,10 @@ final class LocketOptionPickerDialog extends Dialog {
             LocketPatchOption option,
             Runnable onValueSaved
     ) {
-        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = activity;
-        this.theme = theme;
-        this.ui = new LocketSheetComponents(theme);
+        super(activity, theme);
         this.option = option;
         this.logModePicker = false;
         this.onValueSaved = onValueSaved;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         buildUi();
     }
 
@@ -64,15 +51,10 @@ final class LocketOptionPickerDialog extends Dialog {
             LocketTheme theme,
             Runnable onValueSaved
     ) {
-        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = activity;
-        this.theme = theme;
-        this.ui = new LocketSheetComponents(theme);
+        super(activity, theme);
         this.option = null;
         this.logModePicker = true;
         this.onValueSaved = onValueSaved;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         buildUi();
     }
 
@@ -85,41 +67,17 @@ final class LocketOptionPickerDialog extends Dialog {
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException t) {
-            LocketLifecycle.unregisterDialog(this);
-            LocketPatchesLogger.warn("Dialog", "LocketOptionPickerDialog show failed: " + t.getClass().getSimpleName());
-        }
+    protected int getTopInsetGapPx() {
+        return theme.dp(48);
     }
 
     @Override
-    public void dismiss() {
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        boolean hasCustomInput = !logModePicker
+    protected boolean includeImeInsets() {
+        return !logModePicker
                 && option != null
                 && (option.isNumeric()
                 || option.type == LocketPatchOption.Type.EMOJI_TEXT
                 || option.type == LocketPatchOption.Type.ZOOM_STOPS_TEXT);
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                getWindow(), backdropView, sheetContainer, theme.dp(48), 0, hasCustomInput);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -206,9 +164,12 @@ final class LocketOptionPickerDialog extends Dialog {
                     );
                 } else {
                     buildCustomEmojiSection(customCard);
+                    String emojiTitle = option.maxValue == 1
+                            ? "CUSTOM EMOJI"
+                            : ("CUSTOM EMOJIS (" + option.minValue + "–" + option.maxValue + ")");
                     ui.addSection(
                             body,
-                            "CUSTOM EMOJIS (1–9)" + activeSuffix,
+                            emojiTitle + activeSuffix,
                             customCard
                     );
                 }
@@ -474,7 +435,7 @@ final class LocketOptionPickerDialog extends Dialog {
 
         EditText input = buildStyledInput(
                 LocketPatchesSettings.getOptionString(option),
-                "e.g. ❤️ 🔥 😂 😭 💀",
+                option.maxValue == 1 ? "e.g. ❤️" : "e.g. ❤️ 🔥 😂 😭 💀",
                 InputType.TYPE_CLASS_TEXT
         );
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
@@ -491,7 +452,7 @@ final class LocketOptionPickerDialog extends Dialog {
         container.addView(errorView);
 
         Runnable validate = () -> {
-            String err = LocketEmojiParser.validateMessage(input.getText().toString());
+            String err = LocketEmojiParser.validateMessage(input.getText().toString(), option.minValue, option.maxValue);
             if (err != null) {
                 setError(errorView, saveBtn, err);
             } else {
@@ -502,7 +463,7 @@ final class LocketOptionPickerDialog extends Dialog {
         input.addTextChangedListener(new SimpleTextWatcher(validate));
         saveBtn.setOnClickListener(v -> {
             String raw = input.getText().toString();
-            String err = LocketEmojiParser.validateMessage(raw);
+            String err = LocketEmojiParser.validateMessage(raw, option.minValue, option.maxValue);
             if (err != null) {
                 setError(errorView, saveBtn, err);
                 return;
@@ -626,47 +587,6 @@ final class LocketOptionPickerDialog extends Dialog {
             onValueSaved.run();
         }
         dismiss();
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = false;
-                    return true;
-                case MotionEvent.ACTION_MOVE: {
-                    float dy = event.getRawY() - dragStartRawY;
-                    if (dy > theme.dp(6)) {
-                        isDraggingSheet = true;
-                    }
-                    if (isDraggingSheet) {
-                        sheetContainer.setTranslationY(Math.max(0f, dy));
-                    }
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL: {
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    isDraggingSheet = false;
-                    if (dy >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                }
-                default:
-                    return false;
-            }
-        });
     }
 
     private static final class SimpleTextWatcher implements TextWatcher {

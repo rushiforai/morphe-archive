@@ -174,7 +174,12 @@ public class ModMenuActivity extends Activity {
         toggle("Download dictionaries from Google", "Word suggestions and autocorrect in languages other than "
                 + "English (only English comes with Gboard). The network helper app downloads them; for this it "
                 + "can only reach Google's dictionary folder, which sees your IP address and the languages",
-                NoGoogleSettings.DICTIONARY_DOWNLOADS, this::dictionariesChanged);
+                NoGoogleSettings.DICTIONARY_DOWNLOADS, () -> downloadsChanged(NoGoogleSettings.DICTIONARY_DOWNLOADS));
+        toggle("Download handwriting models from Google", "Writing with a stylus in text fields. The network "
+                + "helper app downloads them; for this it can only reach Google's handwriting folder, which sees "
+                + "your IP address and the languages. Restart Gboard after turning it on",
+                NoGoogleSettings.HANDWRITING_DOWNLOADS,
+                () -> downloadsChanged(NoGoogleSettings.HANDWRITING_DOWNLOADS));
         toggle("Keep the keyboard left-to-right", "Right-to-left languages (Hebrew, Arabic…) change only the "
                 + "letters: nothing is mirrored and the keyboard's menus stay in the phone's language. Restart "
                 + "Gboard after changing", NoGoogleSettings.KEEP_LTR);
@@ -393,10 +398,9 @@ public class ModMenuActivity extends Activity {
                 });
     }
 
-    /** Turning dictionary downloads on installs (or updates) the network helper app if needed. */
-    private void dictionariesChanged() {
-        if (NoGoogleSettings.bool(NoGoogleSettings.DICTIONARY_DOWNLOADS)
-                && (HelperApk.state(this) != HelperApk.READY || HelperApk.outdated(this))) {
+    /** Turning dictionary or handwriting downloads on installs (or updates) the network helper app if needed. */
+    private void downloadsChanged(String key) {
+        if (NoGoogleSettings.bool(key) && (HelperApk.state(this) != HelperApk.READY || HelperApk.outdated(this))) {
             HelperApk.install(this);
         }
     }
@@ -405,14 +409,14 @@ public class ModMenuActivity extends Activity {
         header("GIFs & stickers");
         int helper = HelperApk.state(this);
         boolean old = helper == HelperApk.READY && HelperApk.outdated(this);
-        note((old ? "Network helper app: an older version, which can't download dictionaries. Updating it from "
-                        + "here fixes that."
+        note((old ? "Network helper app: an older version, which can't download dictionaries or handwriting "
+                        + "models. Updating it from here fixes that."
                 : helper == HelperApk.READY ? "Network helper app: installed."
                 : helper == HelperApk.MISSING ? "Network helper app: NOT installed, so GIFs can't load."
                 : "Network helper app: installed some other way, and it doesn't serve this keyboard, so GIFs "
                         + "can't load. Reinstalling it from here fixes that.")
                 + " Gboard itself still has no internet: GIF searches and pictures go through that separate "
-                + "app, which can only reach the GIF sites below (and the model and dictionary downloads). The site you search sees your search words "
+                + "app, which can only reach the GIF sites below (and the model, dictionary and handwriting downloads). The site you search sees your search words "
                 + "and your IP address, nothing else you type. Each enabled source is a chip in the GIF tab; "
                 + "tap one to search there.");
         if (helper != HelperApk.READY || old) {

@@ -158,40 +158,40 @@ context(context: BytecodePatchContext)
 private fun silenceTimerWiring(callbackType: String, update: Method): SilenceTimerWiring {
     val instructions = update.implementation!!.instructions.toList()
     val fields = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-    val manager = fields.firstOrNull { it.definingClass == callbackType && !it.type.startsWith("[") && it.type.startsWith("L") }
+    val manager = fields.firstOrNull { it.getDefiningClass() == callbackType && !it.getType().startsWith("[") && it.getType().startsWith("L") }
         ?: throw PatchException("Voice input manager field not found in onTranscriptionUpdate")
     val ramblerSession = instructions.filter { it.opcode == Opcode.IGET_BOOLEAN }
-        .map { (it as ReferenceInstruction).reference as FieldReference }.filter { it.definingClass == manager.type }
+        .map { (it as ReferenceInstruction).reference as FieldReference }.filter { it.getDefiningClass() == manager.getType() }
         .distinct().singleOrNull() ?: throw PatchException("Rambler session flag not found in onTranscriptionUpdate")
     // The timer is the manager field whose no-argument void method is called right after it is read.
     val timerRead = instructions.indices.singleOrNull { index ->
         val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
         val next = instructions.getOrNull(index + 1)
         val call = (next as? ReferenceInstruction)?.reference as? MethodReference
-        instructions[index].opcode == Opcode.IGET_OBJECT && field?.definingClass == manager.type &&
-            next?.opcode == Opcode.INVOKE_VIRTUAL && call?.definingClass == field.type &&
-            call.parameterTypes.isEmpty() && call.returnType == "V"
+        instructions[index].opcode == Opcode.IGET_OBJECT && field?.getDefiningClass() == manager.getType() &&
+            next?.opcode == Opcode.INVOKE_VIRTUAL && call?.getDefiningClass() == field.getType() &&
+            call.getParameterTypes().isEmpty() && call.getReturnType() == "V"
     } ?: throw PatchException("Timeout timer restart not found in onTranscriptionUpdate")
     val timer = (instructions[timerRead] as ReferenceInstruction).reference as FieldReference
     val restart = (instructions[timerRead + 1] as ReferenceInstruction).reference as MethodReference
     val timerClass = context.classDefBy(timer.type)
-    val setLength = timerClass.methods.singleOrNull {
-        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(DURATION)
+    val setLength = timerClass.getMethods().singleOrNull {
+        it.getReturnType() == "V" && it.getParameterTypes().map(CharSequence::toString) == listOf(DURATION)
     } ?: throw PatchException("Timeout timer has no length setter")
-    val preferences = fields.distinct().filter { it.definingClass == manager.type && it.type.startsWith("L") }
+    val preferences = fields.distinct().filter { it.getDefiningClass() == manager.getType() && it.getType().startsWith("L") }
         .singleOrNull { field ->
-            context.classDefByOrNull(field.type)?.methods?.any {
-                it.name == "d" && it.returnType == STRING && it.parameterTypes.map(CharSequence::toString) == listOf(STRING, STRING)
+            context.classDefByOrNull(field.getType())?.methods?.any {
+                it.getName() == "d" && it.getReturnType() == STRING && it.getParameterTypes().map(CharSequence::toString) == listOf(STRING, STRING)
             } == true
         } ?: throw PatchException("Gboard preferences not reachable from onTranscriptionUpdate")
-    val read = context.classDefBy(preferences.type).methods.single {
-        it.name == "d" && it.returnType == STRING && it.parameterTypes.map(CharSequence::toString) == listOf(STRING, STRING)
+    val read = context.classDefBy(preferences.getType()).methods.single {
+        it.getName() == "d" && it.getReturnType() == STRING && it.getParameterTypes().map(CharSequence::toString) == listOf(STRING, STRING)
     }
     return SilenceTimerWiring(
         manager, ramblerSession, timer, restart,
-        ImmutableMethodReference(timerClass.type, setLength.name, setLength.parameterTypes, "V"),
+        ImmutableMethodReference(timerClass.getType(), setLength.getName(), setLength.getParameterTypes(), "V"),
         preferences,
-        ImmutableMethodReference(preferences.type, read.name, read.parameterTypes, STRING),
+        ImmutableMethodReference(preferences.getType(), read.getName(), read.getParameterTypes(), STRING),
     )
 }
 
@@ -202,56 +202,56 @@ private val silenceStopTimer = bytecodePatch(
 
     execute {
         val owners = classDefByStrings(RECOGNIZER_CALLBACK, StringComparisonType.EQUALS)
-            .filterNot { isPatchOwned(it.type) }
-        val owner = owners.singleOrNull { owner -> owner.methods.any { "onTranscriptionUpdate" in it.strings() } }
+            .filterNot { isPatchOwned(it.getType()) }
+        val owner = owners.singleOrNull { owner -> owner.getMethods().any { "onTranscriptionUpdate" in it.strings() } }
             ?: throw PatchException("VoiceInputManager recognizer callback not found")
         val callback = mutableClassDefBy(owner.type)
-        fun named(log: String) = callback.methods.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && log in it.strings() }
+        fun named(log: String) = callback.getMethods().singleOrNull { !AccessFlags.STATIC.isSet(it.getAccessFlags()) && log in it.strings() }
             ?: throw PatchException("Recognizer callback $log not found")
         val start = named("onStartSuccess")
         val update = named("onTranscriptionUpdate")
-        val wiring = silenceTimerWiring(callback.type, update)
+        val wiring = silenceTimerWiring(callback.getType(), update)
         val ofSeconds = classDefByOrNull(DURATION)?.methods?.singleOrNull {
-            it.name == "ofSeconds" && it.parameterTypes.map(CharSequence::toString) == listOf("J")
+            it.getName() == "ofSeconds" && it.getParameterTypes().map(CharSequence::toString) == listOf("J")
         } ?: throw PatchException("Duration.ofSeconds is not in this Gboard build")
 
-        val manager = mutableClassDefBy(wiring.manager.type)
-        val stopListening = manager.methods.singleOrNull { method ->
-            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 1 &&
+        val manager = mutableClassDefBy(wiring.manager.getType())
+        val stopListening = manager.getMethods().singleOrNull { method ->
+            !AccessFlags.STATIC.isSet(method.getAccessFlags()) && method.getReturnType() == "V" && method.getParameterTypes().size == 1 &&
                 "stopListeningVoice" in method.strings()
         } ?: throw PatchException("VoiceInputManager stopListeningVoice not found")
-        val stopParameter = stopListening.parameterTypes.single().toString()
+        val stopParameter = stopListening.getParameterTypes().single().toString()
         if (!stopParameter.startsWith("L") && !stopParameter.startsWith("[")) {
             throw PatchException("VoiceInputManager stopListeningVoice parameter is not an object")
         }
 
         fun addHelper(name: String, parameters: List<String>, registers: Int, body: List<String>) {
-            if (callback.methods.any { it.name == name }) throw PatchException("$name already exists")
-            callback.methods.add(ImmutableMethod(
-                callback.type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+            if (callback.getMethods().any { it.getName() == name }) throw PatchException("$name already exists")
+            callback.getMethods().add(ImmutableMethod(
+                callback.getType(), name, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
                 AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(registers),
             ).toMutable().apply { addInstructions(0, body.joinToString("\n")) })
         }
         // The settings screen writes Gboard's default preferences; the manager's own preferences
         // object is the separate private file, so read the choice through the default instance.
-        val contextField = manager.fields.singleOrNull { it.type == "Landroid/content/Context;" }
+        val contextField = manager.getFields().singleOrNull { it.getType() == "Landroid/content/Context;" }
             ?: throw PatchException("VoiceInputManager has no single Context field")
-        val defaultPreferences = classDefBy(wiring.preferences.type).methods.singleOrNull {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == wiring.preferences.type &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
+        val defaultPreferences = classDefBy(wiring.preferences.getType()).methods.singleOrNull {
+            AccessFlags.STATIC.isSet(it.getAccessFlags()) && it.getReturnType() == wiring.preferences.getType() &&
+                it.getParameterTypes().map(CharSequence::toString) == listOf("Landroid/content/Context;")
         } ?: throw PatchException("Gboard default preferences accessor not found")
         val levelUpdate = named("onSpeechLevelUpdate")
         if (levelUpdate.parameterTypes.map(CharSequence::toString) != listOf("I")) throw PatchException("onSpeechLevelUpdate changed shape")
 
         // Start: arm the timer with the chosen seconds for a Rambler session (and log the session).
-        addHelper(START_HELPER, listOf(callback.type), 7, listOf(
+        addHelper(START_HELPER, listOf(callback.getType()), 7, listOf(
             "iget-object v0, p0, ${wiring.manager.smali()}",
             "iget-boolean v1, v0, ${wiring.ramblerSession.smali()}",
             // Android stores a list's default only once its screen is shown: unset means the default.
             "const-string v3, \"$SILENCE_DEFAULT\"",
-            "iget-object v2, v0, ${wiring.manager.type}->${contextField.name}:Landroid/content/Context;",
+            "iget-object v2, v0, ${wiring.manager.getType()}->${contextField.getName()}:Landroid/content/Context;",
             "if-eqz v2, :read",
-            "invoke-static {v2}, ${wiring.preferences.type}->${defaultPreferences.name}(Landroid/content/Context;)${wiring.preferences.type}",
+            "invoke-static {v2}, ${wiring.preferences.getType()}->${defaultPreferences.name}(Landroid/content/Context;)${wiring.preferences.getType()}",
             "move-result-object v2",
             "if-eqz v2, :read",
             "const-string v4, \"$SILENCE_KEY\"",
@@ -271,7 +271,7 @@ private val silenceStopTimer = bytecodePatch(
             "return-void",
         ))
         // Speech level: restart the countdown while the level shows speech.
-        addHelper(LEVEL_HELPER, listOf(callback.type, "I"), 6, listOf(
+        addHelper(LEVEL_HELPER, listOf(callback.getType(), "I"), 6, listOf(
             "iget-object v0, p0, ${wiring.manager.smali()}",
             "iget-boolean v1, v0, ${wiring.ramblerSession.smali()}",
             "invoke-static {v1, p1}, $SILENCE_RUNTIME->onSpeechLevel(ZI)Z",
@@ -282,19 +282,19 @@ private val silenceStopTimer = bytecodePatch(
             ":done",
             "return-void",
         ))
-        start.addInstructions(0, "invoke-static {p0}, ${callback.type}->$START_HELPER(${callback.type})V")
-        levelUpdate.addInstructions(0, "invoke-static {p0, p1}, ${callback.type}->$LEVEL_HELPER(${callback.type}I)V")
+        start.addInstructions(0, "invoke-static {p0}, ${callback.getType()}->$START_HELPER(${callback.getType()})V")
+        levelUpdate.addInstructions(0, "invoke-static {p0, p1}, ${callback.getType()}->$LEVEL_HELPER(${callback.getType()}I)V")
 
         val readers = mutableListOf<Pair<String, String>>()
         classDefForEach { definition ->
             if (isPatchOwned(definition.type)) return@classDefForEach
-            definition.methods.forEach { method ->
+            definition.getMethods().forEach { method ->
                 if (method.implementation?.instructions?.any { instruction ->
                         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                         reference?.isAudioRecordRead() == true
                     } == true) {
                     readers += definition.type to
-                        "${method.name}${method.parameterTypes.joinToString("")}${method.returnType}"
+                        "${method.getName()}${method.getParameterTypes().joinToString("")}${method.getReturnType()}"
                 }
             }
         }
@@ -302,7 +302,7 @@ private val silenceStopTimer = bytecodePatch(
         var microphoneReadsRouted = 0
         readers.distinct().forEach { (type, signature) ->
             val method = mutableClassDefBy(type).methods.first {
-                "${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" == signature
+                "${it.getName()}${it.getParameterTypes().joinToString("")}${it.getReturnType()}" == signature
             }
             method.implementation!!.instructions.toList().forEachIndexed { index, instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -313,7 +313,7 @@ private val silenceStopTimer = bytecodePatch(
                     throw PatchException("Unsupported AudioRecord.read signature: $descriptor")
                 }
                 val target = "$AUDIO_RUNTIME->read($AUDIO_RECORD" +
-                    reference.parameterTypes.joinToString("") + ")${reference.returnType}"
+                    reference.getParameterTypes().joinToString("") + ")${reference.getReturnType()}"
                 val replacement = when (instruction) {
                     is Instruction35c -> {
                         val registers = listOf(
@@ -338,27 +338,27 @@ private val silenceStopTimer = bytecodePatch(
         if (microphoneReadsRouted == 0) throw PatchException("AudioRecord microphone reads were not routed")
 
         // Guard the original method so a late timeout cannot stop an already-ended Rambler session twice.
-        if (manager.methods.any { it.name == STOP_LISTENING_HELPER }) {
+        if (manager.getMethods().any { it.getName() == STOP_LISTENING_HELPER }) {
             throw PatchException("$STOP_LISTENING_HELPER already exists")
         }
         val stockStop = ImmutableMethod(
-            stopListening.definingClass,
+            stopListening.getDefiningClass(),
             STOP_LISTENING_HELPER,
             stopListening.parameters,
-            stopListening.returnType,
+            stopListening.getReturnType(),
             AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
             stopListening.annotations,
             stopListening.hiddenApiRestrictions,
             stopListening.implementation,
         ).toMutable()
-        manager.methods.remove(stopListening)
-        manager.methods.add(stockStop)
-        manager.methods.add(ImmutableMethod(
-            stopListening.definingClass,
+        manager.getMethods().remove(stopListening)
+        manager.getMethods().add(stockStop)
+        manager.getMethods().add(ImmutableMethod(
+            stopListening.getDefiningClass(),
             stopListening.name,
             stopListening.parameters,
-            stopListening.returnType,
-            stopListening.accessFlags,
+            stopListening.getReturnType(),
+            stopListening.getAccessFlags(),
             stopListening.annotations,
             stopListening.hiddenApiRestrictions,
             MutableMethodImplementation(3),
@@ -367,7 +367,7 @@ private val silenceStopTimer = bytecodePatch(
                 invoke-static {p0}, $SILENCE_RUNTIME->shouldAllowStop(Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :done
-                invoke-direct {p0, p1}, ${stopListening.definingClass}->$STOP_LISTENING_HELPER($stopParameter)V
+                invoke-direct {p0, p1}, ${stopListening.getDefiningClass()}->$STOP_LISTENING_HELPER($stopParameter)V
                 :done
                 return-void
             """.trimIndent())
@@ -385,3 +385,4 @@ val ramblerSilenceStop = bytecodePatch(
     compatibleWith(gboard)
     dependsOn(originalInput, ramblerVoiceTyping, silenceStopSettings, silenceStopTimer)
 }
+

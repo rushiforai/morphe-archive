@@ -214,6 +214,12 @@ public final class GboardTopRowFloatingPanelRuntime {
         onSessionEnded();
     }
 
+    static InputMethodService currentInputMethodService() {
+        synchronized (LOCK) {
+            return activeService.get();
+        }
+    }
+
     public static void onSessionEnded() {
         runSafely(() -> {
             long generation;
@@ -226,6 +232,7 @@ public final class GboardTopRowFloatingPanelRuntime {
             if (panelMayBeAttached) {
                 dismissForGeneration(generation);
             }
+            GboardScriptChoiceDialog.dismissActiveAndCancel();
         });
     }
 

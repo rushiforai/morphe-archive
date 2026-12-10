@@ -16,11 +16,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.requests.PatchedditInterceptor;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
 import okhttp3.Protocol;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -36,12 +41,20 @@ import okhttp3.ResponseBody;
  * are still published under the thread, where {@code /comments/<link>/_/<id>} serves any comment
  * and everything hanging from it.
  *
- * <p>What is asked for is a list of sibling comments, which could be a hundred of them, and
- * fetching each in turn would be a hundred requests for one tap. They all hang from the same
- * comment, so the one they hang from is fetched instead and the answer cut down to the ones
- * that were asked for: two requests however many were named, and one where only a single
- * comment was. Whatever came back is flattened the way the old endpoint answered, a list of
- * things each naming its parent, which is what Sync rebuilds the tree from.
+ * <p>What is asked for is a list of sibling comments, which at the foot of a large thread is
+ * well over a thousand. The first {@link #AT_ONCE} of them are fetched, each with what hangs from
+ * it, all at the same time, and the rest are handed back as a fresh "more" naming exactly them,
+ * so the next scroll or tap carries on from there. Whatever came back is flattened the way the
+ * old endpoint answered, a list of things each naming its parent, which is what Sync rebuilds
+ * the tree from.
+ *
+ * <p><b>Fetching the parent and cutting its answer down cannot page.</b> That was the first way
+ * of doing this, and it loops at the foot of a large thread: Reddit answers a thread or a comment
+ * with its first few hundred replies and has no way of being asked for the ones after them. The
+ * first "load more" came back with 230 of 1,815, and every one after it asked for the remaining
+ * 1,777, was sent the same 1.27 MB of replies it already had, found only the trailing "more"
+ * among them, and handed that back to be asked for again, three or four seconds each time, for as
+ * long as the reader stayed at the bottom. Each comment is asked for by itself instead.
  *
  * <p>The comments already on screen are deliberately left out. The old endpoint returned only
  * what was asked for, and handing back the siblings around them would draw them all twice.
@@ -54,6 +67,31 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
 
     /** Reddit serves at most this many comments in one answer. */
     private static final String MOST_COMMENTS = "500";
+
+    /**
+     * How many of the comments named are fetched at a time.
+     *
+     * <p>Each is its own request, made at the same time as the others, so this is a few small
+     * answers in parallel rather than one large one. The rest go back as a "more" of their own.
+     */
+    private static final int AT_ONCE = 10;
+
+    /** How many replies to ask for under each of them; Reddit says "more" for the rest. */
+    private static final String UNDER_EACH = "50";
+
+    /**
+     * Its own client, because the comments are fetched at the same time and one chain cannot carry
+     * several requests at once. Nothing inside this interceptor rewrites a reply to a thread, so
+     * nothing is lost by leaving the chain: everything that reads comments sits outside it and
+     * reads what is handed back.
+     */
+    private static volatile OkHttpClient client;
+
+    private static final ExecutorService fetching = Executors.newCachedThreadPool(job -> {
+        Thread thread = new Thread(job, "sync-up-more-comments");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     /**
      * What Sync asks of Reddit beside the comments themselves, and what has to be asked for
@@ -100,35 +138,57 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
         }
 
         try {
-            // The first of them carries the comment they all hang from, which is what is asked
-            // for next.
-            Response first = chain.proceed(comment(request, link, children.get(0)));
-            if (!first.isSuccessful() || first.body() == null) {
-                Logger.printInfo(() -> "Could not read a view more: HTTP " + first.code());
-                return first;
-            }
-            String firstBody = first.body().string();
-            first.close();
-
-            Set<String> wanted = new HashSet<>(children);
+            long began = System.currentTimeMillis();
             JSONArray things = new JSONArray();
-            Response last = first;
+            Response last = null;
 
             if (children.size() == 1) {
-                gather(commentsIn(firstBody), wanted, false, things);
-            } else {
-                String parent = parentIn(firstBody);
-                Response whole = chain.proceed(parent == null
-                        ? thread(request, link)
-                        : comment(request, link, parent));
-                if (!whole.isSuccessful() || whole.body() == null) {
-                    Logger.printInfo(() -> "Could not read a view more: HTTP " + whole.code());
-                    return whole;
+                // One comment, and everything that hangs from it, in one answer.
+                Response only = chain.proceed(comment(request, link, children.get(0), MOST_COMMENTS));
+                if (!only.isSuccessful() || only.body() == null) {
+                    Logger.printInfo(() -> "Could not read a view more: HTTP " + only.code());
+                    return only;
                 }
-                String wholeBody = whole.body().string();
-                whole.close();
-                last = whole;
-                gather(commentsIn(wholeBody), wanted, false, things);
+                String body = only.body().string();
+                only.close();
+                last = only;
+                gather(commentsIn(body), new HashSet<>(children), false, things);
+            } else {
+                List<String> now = children.subList(0, Math.min(AT_ONCE, children.size()));
+                String[] bodies = fetchEach(request, link, now);
+                long tookAll = System.currentTimeMillis() - began;
+
+                // What could not be read goes back first with the rest, in the order it was
+                // asked, to be asked for again next time rather than lost.
+                List<String> left = new ArrayList<>();
+                String parent = null;
+                int read = 0;
+                for (int i = 0; i < now.size(); i++) {
+                    String body = bodies[i];
+                    if (body == null) {
+                        left.add(now.get(i));
+                        continue;
+                    }
+                    read++;
+                    Set<String> one = new HashSet<>();
+                    one.add(now.get(i));
+                    gather(commentsIn(body), one, false, things);
+                    if (parent == null) {
+                        parent = parentFullnameIn(body);
+                    }
+                }
+                if (read == 0) {
+                    Logger.printInfo(() -> "Could not read any of a view more");
+                    return gone(request);
+                }
+                left.addAll(children.subList(now.size(), children.size()));
+                if (!left.isEmpty() && parent != null) {
+                    things.put(more(left, parent));
+                }
+                int got = read;
+                int remaining = left.size();
+                Logger.printDebug(() -> "A view more: fetched " + got + " of " + now.size()
+                        + " at once in " + tookAll + "ms, " + remaining + " left for later");
             }
 
             int found = things.length();
@@ -153,7 +213,16 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
      * a field is found here by its type, since the names do not survive the app being built.
      */
     @Nullable
-    private static String asked(Request request, String name) {
+    /**
+     * @return What a request carries under this name, whether in the address or in the form it
+     *         sent.
+     *
+     *         <p>Public because more than one patch needs it: anything answering
+     *         `/api/morechildren` has to read what was asked for, and the body can only be
+     *         reached by the field's type — okio is in the app under another name, so naming it
+     *         throws `NoClassDefFoundError` the first time it is reached.
+     */
+    public static String asked(Request request, String name) {
         String inAddress = request.url().queryParameter(name);
         if (inAddress != null && !inAddress.isEmpty()) {
             return inAddress;
@@ -237,14 +306,14 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
     }
 
     /** A comment and everything hanging from it, without the ancestors above it. */
-    private static Request comment(Request request, String link, String id) {
+    private static Request comment(Request request, String link, String id, String limit) {
         return request.newBuilder()
                 .get()
                 .url(new HttpUrl.Builder()
                         .scheme("https").host(HOST)
                         .addPathSegment("comments").addPathSegment(link)
                         .addPathSegment("_").addPathSegment(id + ".json")
-                        .addQueryParameter("limit", MOST_COMMENTS)
+                        .addQueryParameter("limit", limit)
                         .addQueryParameter("context", "0")
                         .addQueryParameter(SHOW_MEDIA, "1")
                         .addQueryParameter(AUTHOR_PICTURES, "true")
@@ -252,18 +321,78 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
                 .build();
     }
 
-    /** The whole thread, for the comments that hang from the post rather than from a comment. */
-    private static Request thread(Request request, String link) {
-        return request.newBuilder()
-                .get()
-                .url(new HttpUrl.Builder()
-                        .scheme("https").host(HOST)
-                        .addPathSegment("comments").addPathSegment(link + ".json")
-                        .addQueryParameter("limit", MOST_COMMENTS)
-                        .addQueryParameter(SHOW_MEDIA, "1")
-                        .addQueryParameter(AUTHOR_PICTURES, "true")
-                        .build())
-                .build();
+    /**
+     * Fetches each of these comments, with what hangs from it, all at the same time.
+     *
+     * @return The answer for each, in the order asked, or null for one that could not be read.
+     */
+    private static String[] fetchEach(Request request, String link, List<String> ids) {
+        OkHttpClient through = client;
+        if (through == null) {
+            through = new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(15, TimeUnit.SECONDS)
+                    .build();
+            client = through;
+        }
+
+        String[] bodies = new String[ids.size()];
+        List<Future<?>> running = new ArrayList<>();
+        OkHttpClient asking = through;
+        for (int i = 0; i < ids.size(); i++) {
+            int which = i;
+            Request one = comment(request, link, ids.get(i), UNDER_EACH);
+            running.add(fetching.submit(() -> {
+                try (Response answered = asking.newCall(one).execute()) {
+                    if (answered.isSuccessful() && answered.body() != null) {
+                        bodies[which] = answered.body().string();
+                    } else {
+                        Logger.printInfo(() -> "Could not read a comment behind a view more: HTTP "
+                                + answered.code());
+                    }
+                } catch (IOException ex) {
+                    Logger.printInfo(() -> "Could not read a comment behind a view more: " + ex);
+                }
+            }));
+        }
+        for (Future<?> each : running) {
+            try {
+                each.get(30, TimeUnit.SECONDS);
+            } catch (Exception ex) {
+                each.cancel(true);
+            }
+        }
+        return bodies;
+    }
+
+    /** @return What the comment that was fetched hangs from, as Reddit names it, or null. */
+    @Nullable
+    private static String parentFullnameIn(String body) throws JSONException {
+        JSONArray children = commentsIn(body);
+        JSONObject first = children == null ? null : children.optJSONObject(0);
+        JSONObject data = first == null ? null : first.optJSONObject("data");
+        String parent = data == null ? null : data.optString("parent_id", null);
+        return parent == null || parent.isEmpty() ? null : parent;
+    }
+
+    /**
+     * A "more" naming the comments not fetched this time, which Sync draws as another "load more"
+     * and asks for in turn. Shaped as Reddit shapes one: Sync keeps the ids it lists and stores
+     * the row as {@code more_} and the id, so the id is the first of them as Reddit's is, which
+     * also keeps it apart from the "more" this one replaces.
+     */
+    private static JSONObject more(List<String> left, String parent) throws JSONException {
+        JSONObject data = new JSONObject();
+        data.put("count", left.size());
+        data.put("name", "t1_" + left.get(0));
+        data.put("id", left.get(0));
+        data.put("parent_id", parent);
+        data.put("children", new JSONArray(left));
+
+        JSONObject more = new JSONObject();
+        more.put("kind", "more");
+        more.put("data", data);
+        return more;
     }
 
     /** A thread is two listings, the post first and its comments second. */
@@ -276,20 +405,6 @@ public class FixMoreCommentsPatch extends PatchedditInterceptor {
         JSONObject comments = listings.optJSONObject(1);
         JSONObject data = comments == null ? null : comments.optJSONObject("data");
         return data == null ? null : data.optJSONArray("children");
-    }
-
-    /** What the comment that was fetched hangs from. */
-    @Nullable
-    private static String parentIn(String body) throws JSONException {
-        JSONArray children = commentsIn(body);
-        JSONObject first = children == null ? null : children.optJSONObject(0);
-        JSONObject data = first == null ? null : first.optJSONObject("data");
-        String parent = data == null ? null : data.optString("parent_id", "");
-        if (parent == null || !parent.startsWith("t1_")) {
-            // Hanging from the post rather than from a comment, so the thread is what to read.
-            return null;
-        }
-        return idOf(parent);
     }
 
     /**

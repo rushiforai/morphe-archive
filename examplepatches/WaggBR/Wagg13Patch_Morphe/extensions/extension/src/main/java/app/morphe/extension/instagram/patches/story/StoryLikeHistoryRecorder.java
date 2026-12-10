@@ -8,7 +8,7 @@
  * reflection so a rename downgrades this patch to a no-op instead of crashing the app.
  */
 
-package app.morphe.extension.instagram.patches.story;
+package app.morphe.extension.wagg13.stories;
 
 import android.app.Application;
 import android.content.Context;
@@ -79,7 +79,7 @@ public final class StoryLikeHistoryRecorder {
     // ---- reflection over the target's obfuscated model --------------------------------
 
     /** {@code ReelItem.A1F}: the story's id; empty when the field moved. */
-    private static Object readField(Object target, String name) {
+    static Object readField(Object target, String name) {
         return readFieldAnywhere(target, name);
     }
 
@@ -88,7 +88,7 @@ public final class StoryLikeHistoryRecorder {
      * Needed because the holder's {@code A00} lives on its parent class, and obfuscated
      * members are not guaranteed to be Java-public.
      */
-    private static Object readFieldAnywhere(Object target, String name) {
+    static Object readFieldAnywhere(Object target, String name) {
         if (target == null) return null;
         Class<?> cls = target.getClass();
         while (cls != null) {
@@ -210,12 +210,12 @@ public final class StoryLikeHistoryRecorder {
         return null;
     }
 
-    private static String text(Object value) {
+    static String text(Object value) {
         return value instanceof String ? (String) value : "";
     }
 
     /** {@code User.A7a()}: full name (falls back to the username when empty). */
-    private static String callString(Object target, String method) {
+    static String callString(Object target, String method) {
         return text(callMethodAnywhere(target, method));
     }
 
@@ -225,7 +225,7 @@ public final class StoryLikeHistoryRecorder {
      * delegate ({@code User.A01}, a {@code 01xp}): field {@code A7w} (with {@code A88} as
      * a second copy). Falls back to {@code A7J()} when the delegate is missing.
      */
-    private static String readUsername(Object user) {
+    static String readUsername(Object user) {
         Object inner = readFieldAnywhere(user, "A01");
         String username = text(readFieldAnywhere(inner, "A7w"));
         if (username.isEmpty()) username = text(readFieldAnywhere(inner, "A88"));
@@ -234,13 +234,13 @@ public final class StoryLikeHistoryRecorder {
     }
 
     /** {@code ReelItem.A06()}: the story's publish time, {@link Long#MAX_VALUE} when unset. */
-    private static long callLong(Object target, String method) {
+    static long callLong(Object target, String method) {
         Object value = callMethodAnywhere(target, method);
         return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 
     /** {@code ReelItem.A0D(Context)}: the cover image the viewer shows for this story. */
-    private static String imageUrl(Object reelItem, Context context) {
+    static String imageUrl(Object reelItem, Context context) {
         try {
             Object imageUrl = callMethodAnywhere(reelItem, "A0D", Context.class, context);
             if (imageUrl == null) return "";
@@ -253,7 +253,7 @@ public final class StoryLikeHistoryRecorder {
     }
 
     /** {@code ReelItem.A0b()} yields a URL only for video stories. */
-    private static boolean isVideo(Object reelItem) {
+    static boolean isVideo(Object reelItem) {
         Object url = callMethodAnywhere(reelItem, "A0b");
         return url instanceof String && !((String) url).isEmpty();
     }

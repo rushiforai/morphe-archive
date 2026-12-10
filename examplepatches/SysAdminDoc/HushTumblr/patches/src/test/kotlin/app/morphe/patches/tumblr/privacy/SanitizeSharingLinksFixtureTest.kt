@@ -36,7 +36,7 @@ import java.io.File
 @Category(FixtureTests::class)
 class SanitizeSharingLinksFixtureTest {
     // Tumblr 47.4.1.100's name for the class holding the link builder. The patch finds it by its shape.
-    private val builder = "Lbxj;"
+    private val builder = "Lwzj;"
 
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, setOf(builder)).values)
 

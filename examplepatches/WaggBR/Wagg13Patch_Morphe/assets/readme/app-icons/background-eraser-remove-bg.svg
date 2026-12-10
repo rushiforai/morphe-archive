@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Background Eraser - Remove BG icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"/><stop offset="1" stop-color="#1A237E"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<path d="M13 45l21-21a6 6 0 0 1 8.5 0l7.5 7.5a6 6 0 0 1 0 8.5L36 54H21a6 6 0 0 1-8-9z" fill="white"/><path d="M13 54h40" stroke="white" stroke-width="5" stroke-linecap="round"/><path d="M58 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="white" opacity=".9"/>
+</svg>

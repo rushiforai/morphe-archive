@@ -32,6 +32,40 @@ scen("miniplayer", "miniplayer_disable_horizontal_drag", (box, disabled) => {
   at(1000, () => { if (disabled) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:20%">Stays open</div>`); else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:20%">Closed</div>`); });
   return disabled ? "A sideways fling does not close it" : "A sideways fling closes it (stock)";
 });
+// Snap to nearest side (MiniplayerPatch.snapToSide, New tab batch 2g, from Morphe's code): let go after a drag, YouTube
+// moves the miniplayer to the nearest corner; On, it keeps the height it was dropped at and only moves to the nearer
+// left or right edge (a fling's speed counts toward the side)
+scen("miniplayer", "miniplayer_snap_to_sides", (box, on) => {
+  box.innerHTML = device("port", miniDev());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = box.querySelector(".mp2"); const W = dev.clientWidth, H = dev.clientHeight;
+  const mw = 40, mh = 23, gap = 6, rx = W * .36, ry = H * .55; // dropped left of the middle, a little below it: the nearest corner is the bottom left one
+  at(150, () => { fingerTo(f, W - 26, H - 31); f.classList.add("hold"); });
+  at(450, () => { fingerTo(f, rx, ry, 650 * scStretch); m.style.transition = `right ${650 * scStretch}ms var(--ease), bottom ${650 * scStretch}ms var(--ease)`; m.style.right = (W - rx - mw / 2) + "px"; m.style.bottom = (H - ry - mh / 2) + "px"; });
+  at(1150, () => {
+    f.classList.remove("hold"); m.style.transition = `right ${420 * scStretch}ms var(--spring), bottom ${420 * scStretch}ms var(--spring)`;
+    m.style.right = (W - mw - gap) + "px"; if (!on) m.style.bottom = "20px"; // stock: the corner above the navigation bar
+  });
+  at(1450, () => f.classList.remove("show"));
+  return "";
+});
+// Disable miniplayer moving on scroll (MiniplayerPatch.keepPositionOnBottomBarChange / keepPositionOnLayout): scrolling
+// the page hides the navigation bar, and YouTube moves the miniplayer down with it; On, it stays where it is
+scen("miniplayer", "miniplayer_disable_auto_move_on_scroll", (box, on) => {
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Rain on a tin roof") + row7(5, "Fjord timelapse")))
+    + `<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;z-index:3"></div>${nav7()}`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = box.querySelector(".mp2"), pg = dev.querySelector(".pg7"), nav = dev.lastElementChild.previousElementSibling; const W = dev.clientWidth, H = dev.clientHeight;
+  const navBar = [...dev.children].find(e => e.style && e.style.bottom === "0px" && e.style.height === "16px") || nav;
+  at(300, () => fingerTo(f, W * .4, H * .7));
+  at(500, () => {
+    const o = { duration: 450 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
+    fingerTo(f, W * .4, H * .35, 450 * scStretch);
+    pg.animate([{ transform: "none" }, { transform: "translateY(-30px)" }], o);
+    navBar.animate([{ transform: "none" }, { transform: "translateY(100%)" }], o);
+    if (!on) m.animate([{ bottom: "20px" }, { bottom: "6px" }], o);
+  });
+  at(1100, () => f.classList.remove("show"));
+  return "";
+});
 // Dragging the miniplayer off the side tucks it into a thin tab at the edge (YouTube's horizontal drag).
 // The two settings below change what happens then: whether the video keeps playing, and whether the tab
 // stays tucked when you move on. The miniplayer shows its own pause / play mark and progress line.

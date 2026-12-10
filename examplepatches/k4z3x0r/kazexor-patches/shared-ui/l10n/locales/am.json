@@ -190,5 +190,17 @@
   "support_safe_recovery": "ደህንነቱ የተጠበቀ መልሶ ማግኛ ሁነታ",
   "support_safe_recovery_desc": "አማራጭ ፓቾችን ለጊዜው አቁም እና በሚቀጥለው መክፈቻ ደህንነታቸው የተጠበቁ ነባሪዎችን መልስ",
   "support_troubleshooting": "የችግር መፍቻ መመሪያ",
-  "support_troubleshooting_desc": "ለማስጀመር፣ ክሎን መጫን፣ ገጽታዎች እና ያለ Root ፍተሻዎች ዝርዝር"
+  "support_troubleshooting_desc": "ለማስጀመር፣ ክሎን መጫን፣ ገጽታዎች እና ያለ Root ፍተሻዎች ዝርዝር",
+  "banner_style_title": "የፓች ባነር አቀራረብ",
+  "banner_style_glass": "አውሮራ ብርጭቆ",
+  "banner_style_compact": "የታመቀ ክኒን",
+  "banner_style_minimal": "አነስተኛ መስመር",
+  "banner_glow_title": "ጠጋኝ ባነር አውሮራ ፍካት",
+  "banner_glow_desc": "ከፓች ቅንጅቶች የጀግና ባነር ጀርባ ለስላሳ አኒሜሽን ያበራል።",
+  "lang_quick_switch": "ዋና ቋንቋዎች (1-መታ)",
+  "lang_browse_all": "ሁሉንም ቋንቋዎች ያስሱ",
+  "lang_browse_all_desc": "%1$d የተለዩ ቋንቋዎች • %2$d ክልላዊ ልዩነቶች • 100% ከመስመር ውጭ",
+  "lang_collapse_all": "የሙሉ ቋንቋ ዝርዝርን ደብቅ",
+  "lang_recommended": "የሚመከር",
+  "lang_offline_badge": "100% ከመስመር ውጭ"
 }

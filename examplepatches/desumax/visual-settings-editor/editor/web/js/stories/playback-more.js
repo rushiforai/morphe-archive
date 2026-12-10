@@ -3,10 +3,13 @@
 import "./playback-ghost.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, CAT, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime } from "./kit.js";
+import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
+  miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
+import { scLive } from "./section-order.js";
 import { pageRows, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, item7, chip7, tgt7, short7, fingerOn, hidePage, player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage,
+  player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
 
@@ -257,12 +260,260 @@ scen("behaviour", "external_downloader_quick_menu", (box, on) => {
   });
   return "";
 });
+// ---------- New in Morphe 2.5/2.6, batch 2e: Casting (CastingPatch, youtube/cast; each from Morphe's code)
+// The phone's player with its Cast button (top right, beside captions and settings); while casting, YouTube dims the
+// picture and writes "Casting to <device>" over it, and the Cast button is filled
+const CAST_TV = "Living room TV";
+const castPl7 = (art, casting, title) => player7(art, `<span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${ico7("cc", 7)}${ico7("cast", 7, casting ? "#3ea6ff" : "")}${ico7("gear", 7)}</span>`
+  + (casting ? `<div class="cst7" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;gap:2px;font-size:6px">${ico7("cast", 10, "#3ea6ff")}<span>Casting to ${CAST_TV}</span></div>` : ""))
+  + `<b class="plt7" style="display:block;font-size:6.5px;margin-top:3px">${title}</b>`;
+// Show Cast devices without ads in the Cast menu (CastMenuLounge, SCREEN_NAME_SUFFIX " (no ads)"): the Cast menu lists
+// each Cast device of this network a second time, as "<name> (no ads)"; choosing it plays the video through this phone
+// (CastAdFreeService) without ads. Off, the menu has only YouTube's own entries
+SCN_HOLD.morphe_cast_ad_free_cast_menu = 3400;
+scen("player", "cast_ad_free_cast_menu", (box, on) => {
+  box.innerHTML = device("port", pageRows(castPl7(3, false, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  const tv = (t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7("tv", 8)}<span>${t}</span></div>`;
+  ghTap(dev, f, () => dev.querySelectorAll(".cb7 .ico")[1], 500, () => sheet7(dev, `<b style="font-size:7.5px">Select a device</b>${tv(CAST_TV)}${on ? tgt7(tv(CAST_TV + " (no ads)", "nad7")) : ""}${item7("link", "Link with TV code")}`));
+  return "";
+});
+// Restore old Cast behavior (CastingPatch.disconnectCastOnVideoSelect / disconnectCastOnPlayerClose): YouTube now ends
+// the Cast session when another video is picked or the player is closed, and the new video plays on the phone. On,
+// those server flags are turned off: the session stays and the picked video goes to the TV
+SCN_HOLD.morphe_restore_old_cast_behavior = 3400;
+scen("player", "restore_old_cast_behavior", (box, on) => {
+  box.innerHTML = device("port", pageRows(castPl7(3, true, "Building a tiny cabin") + `<div class="nx7">${row7(2, "Roof day!")}</div>` + row7(4, "Night train to Bodø")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP); // both phones cast first: that state is held before the tap (New tab review: +20 %)
+  // (the tapped video opens in the same watch page, as YouTube swaps it in place: a fade, never a slide sideways;
+  // New tab review Dec 9: "the transition after click is incorrect, it's not supposed to be side to side")
+  ghTap(dev, f, () => dev.querySelector(".nx7"), 700, () => pageTurn7(dev, () => {
+    const pl = dev.querySelector(".plv7");
+    pl.outerHTML = castPl7(2, on, "").replace(/<b class="plt7"[^]*$/, "");
+    dev.querySelector(".plt7").textContent = "Roof day!";
+  }, "fade"));
+  return "";
+});
+// Video quality (CastQuality: the highest height sent, 2160 to 480) and Video codecs (CastCodecs: H.264 for every Cast
+// device, but YouTube offers H.264 only up to 1080p; VP9 and AV1 reach higher qualities). The TV's picture, sharper at
+// higher qualities, with the quality it plays in its corner
+const CAST_H = { P2160: 2160, P1440: 1440, P1080: 1080, P720: 720, P480: 480 };
+const castBlur = h => ({ 2160: 0, 1440: .15, 1080: .35, 720: .7, 480: 1.2 })[h] ?? .35;
+function castTv7(box, h) {
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[0]};background-size:cover;filter:blur(${castBlur(h)}px);transform:scale(1.04)"></div>
+    <b class="cq7 new7" style="position:absolute;right:5px;top:4px;font-size:6.5px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,.6)">${h >= 2160 ? "2160p (4K)" : h + "p"}</b>`);
+  return "";
+}
+const castCap = codecs => (String(codecs || "VP9") === "H264" ? 1080 : 2160);
+scen("player", "cast_ad_free_quality", (box, v) => castTv7(box, Math.min(CAST_H[String(v || "P1080")] || 1080, castCap(V("morphe_cast_ad_free_codecs")))));
+// the codecs only change anything above 1080p, so this story sends a 4K video at 2160p unless Video quality is set
+// above 1080p already
+scen("player", "cast_ad_free_codecs", (box, v) => { const q = CAST_H[String(V("morphe_cast_ad_free_quality") || "P1080")] || 1080; return castTv7(box, Math.min(q > 1080 ? q : 2160, castCap(v))); });
+// ---------- Glass menus (GlassMenusPatch, shared-youtube; batch 2f, from Morphe's code). A video's ⋮ menu over Home.
+// On, the menu is a translucent tint of the app background, a little lighter than the page (8 % white in dark), at the
+// Opacity percent, with a 1 dp light rim; only the content behind the menu is blurred, by Blur dp; the rest of the
+// screen is darkened by Dim (the dialog window's dim amount). Off, YouTube's own opaque menu over its usual dim.
+// Phone px per dp: the upright phone's drawing is 86 px wide for a phone 412 dp wide.
+const GLASS_DP = 86 / 412;
+// Glass menus reaches every kind of menu (GlassMenusPatch: onBottomSheetDialog, the bottom sheets such as a video's menu
+// and the player settings; onAddToPlaylistView, Save to playlist; onPopupWindow / onListPopupWindow, the popup menus;
+// onDialogShown, dialogs that are a panel). The story shows four in turn, each a long list over colourful thumbnails so
+// the see-through, blurred glass reads (New tab review: "should show more menus affected"; then "increase glass effect
+// inside the animation, provide more menus that list more items, the one for comments is too small"): a video's ⋮ menu
+// over Home, the player settings over the watch page, Save to playlist, and a popup menu (a playlist's Sort menu), which
+// dims nothing behind it. The sliders keep the ⋮ menu, the one the comparison is about.
+// (the brightest thumbnails, the lake at dusk, the meadow with the sun, the red one, the city: behind a dark menu their
+// colours and shapes show through, blurred, where the plain ones read as a grey menu either way)
+const glassFeed7 = () => big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(5, "Roof day!") + big7(3, "Building a tiny cabin") + big7(6, "Aurora timelapse");
+const GLASS_KINDS = {
+  menu: () => ({ page: pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7()), sheet: true,
+    rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share")
+      + item7("block", "Not interested") + item7("minusc", "Don't recommend channel") + item7("flag", "Report") }),
+  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + chips7(["48K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+    rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("timer", "Sleep timer · Off") + item7("loop", "Loop video · Off")
+      + item7("vol", "Stable volume · On") + item7("lock", "Lock screen") + item7("gear", "Additional settings") + item7("help", "Help & feedback") }),
+  playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + chips7(["12K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+    rows: `<b style="font-size:7px;padding:0 0 2px">Save video to...</b>` + ["Watch later", "Cabin builds", "Train journeys", "Lo-fi to work to", "Roof ideas", "Northern lights", "Weekend list"]
+      .map((t, i) => `<div style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7(i === 1 ? "check" : "plus", 7)}<span style="flex:1">${t}</span>${ico7(i ? "list" : "clock", 6, "#aaa")}</div>`).join("") }),
+  popup: () => ({ page: pageRows(top7("Cabin builds", ["cast", "search", "more"]) + `<div style="display:flex;gap:3px">${chip7("Play all", true)}${chip7("Shuffle")}${chip7("Sort")}</div>` + glassFeed7()), sheet: false,
+    rows: ["Manual", "Date added (newest)", "Date added (oldest)", "Most popular", "Date published (newest)", "Date published (oldest)"]
+      .map((t, i) => `<div style="padding:2.5px 0;overflow-wrap:break-word${i === 0 ? ";font-weight:700" : ""}">${t}</div>`).join("") }),
+};
+function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
+  const val = (k, d) => Number(over[k] ?? V("morphe_" + k) ?? d);
+  const o = glass ? Math.max(0, Math.min(100, val("glass_menus_opacity", 30))) : 100;
+  const bl = glass ? Math.max(4, Math.min(60, val("glass_menus_blur", 24))) : 0;
+  const dm = glass ? Math.max(0, Math.min(80, val("glass_menus_dim", 20))) / 100 : .5;
+  const fill = glass ? `rgba(29,29,29,${o / 100})` : "#212121";
+  const glassCss = glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
+  const draw = (kind, first) => {
+    const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
+    const menu = k.sheet
+      ? `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
+      <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
+      : `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
+    // (a popup menu dims nothing behind it, with or without the glass)
+    return k.page + (k.sheet ? `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>` : "") + menu;
+  };
+  box.innerHTML = device("port", `<div class="gk7" style="position:absolute;inset:0">${draw(kinds[0], true)}</div>`);
+  const holder = box.querySelector(".gk7");
+  if (kinds.length > 1) { at(0, KEEP); kinds.slice(1).forEach((kind, i) => {
+    // the menu on screen closes (a sheet goes down, a popup fades), the page under it changes, and the next menu opens:
+    // never one picture replaced by the next (the engine's cut check)
+    at(1500 * (i + 1) - 300, () => { const m = holder.querySelector(".gsh7"), dim = holder.querySelector(".gdim7"), d = 250 * scStretch, ease = "cubic-bezier(.4, 0, .2, 1)";
+      if (m) m.animate(m.style.top ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "none" }, { transform: "translateY(100%)" }], { duration: d, easing: ease, fill: "forwards" });
+      if (dim) dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d, easing: ease, fill: "forwards" }); });
+    at(1500 * (i + 1), () => { holder.querySelectorAll(".gsh7, .gdim7").forEach(e => e.remove()); pageTurn7(box.querySelector(".dev"), () => { holder.innerHTML = draw(kind, false); }, "fade"); });
+  }); }
+  return "";
+}
+SCN_HOLD.morphe_glass_menus = 6400;
+scen("look", "glass_menus", (box, on) => glassMenu7(box, on, {}, ["menu", "player", "playlist", "popup"]));
+// the three sliders draw the glass menu at the value being set (Glass menus is their parent, so it is on)
+for (const k of ["glass_menus_opacity", "glass_menus_blur", "glass_menus_dim"]) scen("look", k, (box, v) => glassMenu7(box, true, { [k]: v }));
+// ---------- Playlists (batch 2g, from Morphe's code)
+// Reverse playlist autoplay (ReversePlaylistAutoplayPatch.shouldPlayPrevious) and Play all's Reverse order
+// (PlayAllButton.isReversePlaylist): when a video of a playlist ends, the queue picks the previous video instead of the
+// next one, so the playlist plays from the last video to the first (a Mix only goes forward). Drawn on the watch page
+// with the playlist panel open: video 3 ends, then the one that plays next is marked.
+const PL_VIDS = [[1, "Clearing the site"], [2, "Laying the base"], [3, "Building a tiny cabin"], [4, "Roof day!"], [5, "Moving in"]];
+function plAuto7(box, back, title, playAll) {
+  const row = (i, [a, t], cur) => `<div class="plr7" data-i="${i}" style="display:flex;gap:4px;align-items:center;padding:1.5px 2px;border-radius:3px;${cur ? "background:#2a2a2a" : ""}"><span style="width:6px;font-size:5px;color:#aaa;text-align:center">${cur ? ico7("play", 5) : i + 1}</span><div style="width:24px;height:13px;border-radius:2px;background:${ART[a % ART.length]};flex:none"></div><span style="font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div>`;
+  // Play all: its button sits in the player's top row (addTopControl); tapping it opens the generated playlist
+  const pab = playAll ? `<span class="pab7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45)">${ico7("queue", 7)}</span>` : "";
+  box.innerHTML = device("port", pageRows(player7(3, `<i class="plp7" style="position:absolute;left:0;bottom:0;height:2px;width:70%;background:#f00"></i>${pab}`)
+    + `<div class="plb7" style="border-radius:4px;background:#1b1b1b;padding:3px;display:grid;gap:1px;${playAll ? "opacity:0;transition:opacity .25s" : ""}"><b style="font-size:6.5px">${title}</b><span class="pln7" style="font-size:5px;color:#aaa;margin-bottom:2px">Fjord &amp; Timber · 3 / 5</span>${PL_VIDS.map((v, i) => row(i, v, i === 2)).join("")}</div>`));
+  const dev = box.querySelector(".dev"), pb = dev.querySelector(".plp7"), lead = playAll ? 1000 : 0;
+  if (playAll) { const f = box.querySelector("#scFinger"); at(250, () => fingerOn(dev, f, dev.querySelector(".pab7"))); at(600, () => tapF(f)); at(800, () => { f.classList.remove("show"); dev.querySelector(".plb7").style.opacity = 1; }); }
+  at(lead + 200, () => { pb.style.transition = `width ${700 * scStretch}ms linear`; pb.style.width = "100%"; });
+  at(lead + 1000, () => {
+    const to = back ? 1 : 3;
+    dev.querySelectorAll(".plr7").forEach(r => { const i = +r.dataset.i; r.style.background = i === to ? "#2a2a2a" : ""; r.firstElementChild.innerHTML = i === to ? ico7("play", 5) : String(i + 1); if (i === to) r.classList.add("new7"); });
+    pageTurn7(dev.querySelector(".plv7"), () => { dev.querySelector(".plv7").style.background = ART[PL_VIDS[to][0] % ART.length]; pb.style.transition = "none"; pb.style.width = "0"; }); // (the next video comes in)
+    dev.querySelector(".pln7").innerHTML = `Fjord &amp; Timber · ${to + 1} / 5`;
+  });
+  return "";
+}
+SCN_HOLD.morphe_reverse_playlist_autoplay = 3000;
+scen("playback", "reverse_playlist_autoplay", (box, on) => plAuto7(box, on, "Cabin build"));
+// Play all's Reverse order (PlayAllButton.isReversePlaylist; New tab review: "the animation should show the very last and
+// very first item on the list"): Play all opens the channel's uploads, newest first, at the video playing, here the
+// channel's first upload, the last of the list. Off, the list has nothing after it: the video ends and playback stops.
+// On, autoplay goes backwards through the whole list, from the last video up to the first (the newest).
+SCN_HOLD.morphe_play_all_button_reverse = 4200;
+scen("playback", "play_all_button_reverse", (box, on) => {
+  const vids = [...PL_VIDS].reverse(); // newest first, as the uploads playlist lists them
+  const row = (i, [a, t], cur) => `<div class="plr7" data-i="${i}" style="display:flex;gap:4px;align-items:center;padding:1.5px 2px;border-radius:3px;transition:background .2s;${cur ? "background:#2a2a2a" : ""}"><span style="width:6px;font-size:5px;color:#aaa;text-align:center">${cur ? ico7("play", 5) : i + 1}</span><div style="width:24px;height:13px;border-radius:2px;background:${ART[a % ART.length]};flex:none"></div><span style="font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div>`;
+  const pab = `<span class="pab7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45)">${ico7("queue", 7)}</span>`;
+  box.innerHTML = device("port", pageRows(player7(vids[4][0], `<i class="plp7" style="position:absolute;left:0;bottom:0;height:2px;width:55%;background:#f00"></i>${pab}`)
+    + `<div class="plb7" style="border-radius:4px;background:#1b1b1b;padding:3px;display:grid;gap:1px;opacity:0;transition:opacity .25s"><b style="font-size:6.5px">Fjord &amp; Timber · Play all</b><span class="pln7" style="font-size:5px;color:#aaa;margin-bottom:2px">Uploads · 5 / 5</span>${vids.map((v, i) => row(i, v, i === 4)).join("")}</div>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pb = dev.querySelector(".plp7");
+  const playOn = (to, t) => at(t, () => {
+    dev.querySelectorAll(".plr7").forEach(r => { const i = +r.dataset.i; r.style.background = i === to ? "#2a2a2a" : ""; r.firstElementChild.innerHTML = i === to ? ico7("play", 5) : String(i + 1); r.classList.toggle("new7", i === to); });
+    pageTurn7(dev.querySelector(".plv7"), () => { dev.querySelector(".plv7").style.background = ART[vids[to][0] % ART.length]; pb.style.transition = "none"; pb.style.width = "0"; }); // (the next video comes in)
+    dev.querySelector(".pln7").textContent = `Uploads · ${to + 1} / 5`;
+    void pb.offsetWidth; pb.style.transition = `width ${380 * scStretch}ms linear`; pb.style.width = "100%";
+  });
+  at(0, KEEP); at(700, () => fingerOn(dev, f, dev.querySelector(".pab7"))); at(1050, () => tapF(f));
+  at(1250, () => { f.classList.remove("show"); dev.querySelector(".plb7").style.opacity = 1; });
+  at(1600, () => { pb.style.transition = `width ${500 * scStretch}ms linear`; pb.style.width = "100%"; });
+  if (!on) { at(2150, () => dev.querySelector(".plv7").insertAdjacentHTML("beforeend", `<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("restart", 9)}</span>`)); return ""; }
+  [3, 2, 1, 0].forEach((to, n) => playOn(to, 2150 + n * 450));
+  return "";
+});
+// ---------- Dec 9 (special animations, from Morphe's code)
+// Restore old playlist button (PlaylistPatch.usePlaylistRoundButton: YouTube's round playlist button is a server
+// experiment; the setting turns it off, so the old bar comes back). Off: the round button floats over the watch page and
+// a tap opens the playlist as a sheet. On: the bar under the player names the next video, "Next: Roof day!", and a tap
+// opens the playlist right below the player.
+const plList7 = (cls = "") => `<div class="${cls}" style="border-radius:4px;background:#1b1b1b;padding:3px;display:grid;gap:1px"><b style="font-size:6.5px">Cabin build</b><span style="font-size:5px;color:#aaa;margin-bottom:2px">Fjord &amp; Timber · 3 / 5</span>${PL_VIDS.map(([a, t], i) => `<div style="display:flex;gap:4px;align-items:center;padding:1.5px 2px;border-radius:3px;${i === 2 ? "background:#2a2a2a" : ""}"><span style="width:6px;font-size:5px;color:#aaa;text-align:center">${i === 2 ? ico7("play", 5) : i + 1}</span><div style="width:24px;height:13px;border-radius:2px;background:${ART[a % ART.length]};flex:none"></div><span style="font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div>`).join("")}</div>`;
+SCN_HOLD.morphe_restore_old_playlist_button = 3000;
+scen("behaviour", "restore_old_playlist_button", (box, on) => {
+  const bar = `<div class="opb7" style="display:flex;align-items:center;gap:4px;border-radius:4px;background:#272727;padding:3px 5px"><div style="flex:1;min-width:0"><b style="font-size:6px;display:block;white-space:nowrap">Next: Roof day!</b><span style="font-size:5px;color:#aaa">Cabin build · 3 / 5</span></div>${ico7("expand", 8)}</div>`;
+  const round = `<span class="orb7" style="position:absolute;right:7px;bottom:12px;z-index:3;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f1f1f1;box-shadow:0 1px 4px rgba(0,0,0,.6)">${ico7("queue", 11, "#0f0f0f")}</span>`;
+  box.innerHTML = device("port", pageRows(player7(3, `<i style="position:absolute;left:0;bottom:0;height:2px;width:35%;background:#f00"></i>`) + `<b style="font-size:7px">Building a tiny cabin</b>`
+    + (on ? `<div class="opw7">${bar}</div>` : "") + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats")) + (on ? "" : round));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP); // the button (or the bar) is seen before the tap
+  at(900, () => fingerOn(dev, f, dev.querySelector(on ? ".opb7" : ".orb7"))); at(1250, () => tapF(f));
+  at(1450, () => {
+    f.classList.remove("show");
+    if (on) { const w = dev.querySelector(".opw7"); w.innerHTML = plList7(); w.animate([{ clipPath: "inset(0 0 100% 0)", opacity: .4 }, { clipPath: "inset(0 0 0 0)", opacity: 1 }], { duration: 300 * scStretch, easing: "cubic-bezier(.4, 0, .2, 1)" }); }
+    else { dev.querySelector(".orb7").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 * scStretch, fill: "forwards" }); sheet7(dev, plList7()); }
+  });
+  return "";
+});
+// Enable smooth seekbar (SmoothSeekbarPatch.onSeekbarDraw): YouTube moves the played part once a second; with the setting
+// it is drawn at the video's time on every frame, and a double tap seek glides there in 250 ms, slowing down
+// (SEEK_TRANSITION_DURATION_MS, remaining²). Made plain (New tab review Dec 9: "needs to be more obvious, difference is
+// hard to tell"): a 16 second video, so each of stock's once-a-second steps is a sixteenth of the bar; the seekbar is
+// zoomed in (kit.js SEEK_ZOOM list) and drawn with its round scrubber, which hops a step each second Off and slides
+// On; the double tap's "+10 s" readout sits over the bar, and Off the scrubber jumps there while On it glides.
+SCN_HOLD.morphe_smooth_seekbar = 5200; // (the first state held 0.8 s: the engine's opening rule)
+scen("seekbar", "smooth_seekbar", (box, on) => {
+  const LEN = 16;
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(2 / LEN * 100)}${miniTime("0:02 / 0:16")}`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), W = dev.clientWidth, H = dev.clientHeight;
+  const bar = mp.parentElement; mp.style.transition = "none"; bar.style.height = "5px"; bar.style.borderRadius = "3px"; mp.style.borderRadius = "3px";
+  bar.insertAdjacentHTML("beforeend", `<i class="sth7" style="position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#ff0033;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)"></i>`);
+  const th = bar.querySelector(".sth7");
+  let t0 = null, base = 2, glide = null;
+  const pct = s => Math.min(100, s / LEN * 100), fmt = s => `0:${String(Math.min(LEN, Math.floor(s))).padStart(2, "0")} / 0:16`;
+  const tick = now => {
+    if (!mp.isConnected) return;
+    const s = Math.min(LEN, base + (now - t0) / (1000 * scStretch));
+    let x = on ? pct(s) : pct(Math.floor(s)); // (stock: the played part moves only when the second changes)
+    if (glide && on) { const k = (now - glide.t) / (250 * scStretch); if (k < 1) x = x - (x - glide.from) * (1 - k) ** 2; else glide = null; }
+    mp.style.width = x + "%"; th.style.left = x + "%"; tm.textContent = fmt(s);
+    requestAnimationFrame(tick);
+  };
+  at(0, KEEP); at(800, () => { t0 = performance.now(); requestAnimationFrame(tick); });
+  // a double tap on the right side: ten seconds on
+  at(3000, () => fingerTo(f, W * .8, H * .6)); at(3250, () => tapF(f)); at(3420, () => tapF(f));
+  at(3500, () => { const from = parseFloat(mp.style.width); base += 10; glide = { t: performance.now(), from };
+    dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:auto;bottom:calc(16% + 18px);left:70%;translate:-50% 0;font-size:11px;font-weight:700">+10 s</div>`); });
+  at(4100, () => f.classList.remove("show"));
+  return "";
+});
+// DRC audio and Loudness normalization (DisableDRCAudioPatch: the player stops asking for the DRC version of an audio
+// format, and the normalization config gets no loudness, so the volume stays as uploaded). Nothing on the screen
+// changes in the app, so both are drawn where YouTube itself shows them: Stats for nerds (its Codecs line names the
+// DRC format, "251-drc"; its Volume / Normalized line the turned down volume) over the sound the video plays, a wave
+// of loud and quiet parts. DRC squeezes the wave: quiet parts louder, loud parts held down. Normalization turns the
+// whole wave down to the standard level.
+const WAVE = [.18, .25, .2, .9, 1, .85, .95, .3, .22, .16, .7, .98, .8, .2, .15, .25, .6, .9, .75, .3];
+function audio7(box, { drc, norm, mark }) {
+  const lvl = a => (drc ? .45 + a * .4 : a) * (norm ? .63 : 1);
+  const bars = WAVE.map((a, i) => `<i data-i="${i}" style="flex:1;border-radius:1px;background:#3ea6ff;height:${(lvl(a) * 100).toFixed(0)}%;opacity:.45;transition:opacity .15s"></i>`).join("");
+  const nerd = `<div style="position:absolute;left:5px;top:5px;padding:3px 4px;border-radius:3px;background:rgba(0,0,0,.72);font:5px/1.45 monospace;color:#eee;white-space:nowrap">`
+    + `<div>Codecs: avc1.4d401f (136) / <span${mark === "drc" ? ' class="new7"' : ""}>opus (${drc ? "251-drc" : "251"})</span></div>`
+    + `<div>Volume / Normalized: <span${mark === "norm" ? ' class="new7"' : ""}>100% / ${norm ? "63%" : "100%"}</span> (content loudness 4.0dB)</div></div>`;
+  // (the video under a dark veil: the sound is what is shown)
+  box.innerHTML = device("land", `${miniVideo(4)}<div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div>${nerd}<div class="wv7" style="position:absolute;left:8%;right:8%;bottom:calc(16% + 8px);height:38%;display:flex;align-items:center;gap:1.5px">${bars}</div>${miniSeek(10)}`);
+  const dev = box.querySelector(".dev"), mp = dev.querySelector(".mp"), bs = [...dev.querySelectorAll(".wv7 i")];
+  at(0, KEEP);
+  at(200, () => { mp.style.transition = `width ${2600 * scStretch}ms linear`; mp.style.width = "100%"; const t0 = performance.now();
+    const step = now => { if (!mp.isConnected) return; const k = Math.min(1, (now - t0) / (2600 * scStretch)), cur = Math.floor(k * bs.length);
+      bs.forEach((b, i) => { b.style.opacity = i <= cur ? "1" : ".45"; }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+  return "";
+}
+SCN_HOLD.morphe_disable_drc_audio_stream = 3200;
+scen("playback", "disable_drc_audio_stream", (box, off) => audio7(box, { drc: !off, norm: false, mark: "drc" }));
+SCN_HOLD.morphe_disable_loudness_normalization = 3200;
+scen("playback", "disable_loudness_normalization", (box, off) => audio7(box, { drc: false, norm: !off, mark: "norm" }));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel7, clip7: () => clip7,
   copyTr7: () => copyTr7, AL_ICON: () => AL_ICON, alIco7: () => alIco7, AL_NEXT: () => AL_NEXT, AL_H: () => AL_H,
   alTop: () => alTop, alPage7: () => alPage7, VS_ICON: () => VS_ICON, vsIco7: () => vsIco7, VS_NEXT: () => VS_NEXT,
   vsScale: () => vsScale, VFX_CSS: () => VFX_CSS, VFX_RES: () => VFX_RES, vfxShader: () => vfxShader,
-  vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST, TRASH7: () => TRASH7 },
+  vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST, TRASH7: () => TRASH7,
+  CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
+  castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
+  GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
+  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7 },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
-  vfxDraw: v => (vfxDraw = v) });
+  vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
+  plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v) });

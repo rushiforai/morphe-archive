@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.net.Uri;
@@ -24,6 +25,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
 import androidx.annotation.NonNull;
+import androidx.car.app.CarContext;
 import androidx.car.app.SurfaceContainer;
 
 import java.lang.reflect.Constructor;
@@ -58,6 +60,7 @@ final class ProjectionHost implements ServiceConnection {
     private static final int START_ACTIVITY = 26;
 
     private final Context app;
+    private final CarContext carContext;
     private IBinder projection;
     private boolean binding;
     private boolean started;
@@ -68,6 +71,7 @@ final class ProjectionHost implements ServiceConnection {
     private final Rect visible = new Rect();
     private int width, height, dpi;
     private int specWidth, specHeight;   // of Maps' car display
+    private boolean projectedDark;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread inputThread = new HandlerThread("UA-touch");
@@ -96,7 +100,8 @@ final class ProjectionHost implements ServiceConnection {
             .answer(2, reply -> writeParcelable(reply, carUiInfo()))
             .answer(1, reply -> writeParcelable(reply, carInfo()));
 
-    ProjectionHost(Context context) {
+    ProjectionHost(CarContext context) {
+        carContext = context;
         this.app = context.getApplicationContext();
         inputThread.start();
         input = new Handler(inputThread.getLooper());
@@ -154,6 +159,10 @@ final class ProjectionHost implements ServiceConnection {
      */
     void visibleArea(Rect area) {
         visible.set(area);
+        if (width > 0) scheduleDrawingSpec();
+    }
+
+    void carConfigurationChanged() {
         if (width > 0) scheduleDrawingSpec();
     }
 
@@ -219,6 +228,10 @@ final class ProjectionHost implements ServiceConnection {
 
     void redraw() {
         relay.redraw();
+    }
+
+    void oledMode(boolean enabled) {
+        relay.oledMode(enabled);
     }
 
     /** Snapshot of the cards in Maps' display coordinates. Main thread. */
@@ -328,8 +341,9 @@ final class ProjectionHost implements ServiceConnection {
         relay.destination(area);
         relay.safe(safe());
         touch.size(area.width(), area.height());
+        boolean resized = area.width() != specWidth || area.height() != specHeight;
         // Only the host's Surface or its cards changed: Maps keeps drawing, and moves its UI to the new insets.
-        if (started && area.width() == specWidth && area.height() == specHeight) {
+        if (started && !resized && projectedDark == carContext.isDarkMode()) {
             sendInsets();
             return;
         }
@@ -338,6 +352,10 @@ final class ProjectionHost implements ServiceConnection {
         Object spec = drawingSpec(area.width(), area.height(), dpi, relay.input(area.width(), area.height()), new Rect());
         if (spec == null) return;
         run(() -> {
+            projectedDark = carContext.isDarkMode();
+            Configuration configuration = new Configuration(app.getResources().getConfiguration());
+            configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                    | (projectedDark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
             if (!started) {
                 started = true;
                 transact(SET_HOST, data -> {
@@ -349,21 +367,21 @@ final class ProjectionHost implements ServiceConnection {
                     data.writeInt(0);   // region
                     writeParcelable(data, (Parcelable) spec);
                     writeParcelable(data, startIntent());
-                    writeParcelable(data, new Configuration(app.getResources().getConfiguration()));
+                    writeParcelable(data, configuration);
                     writeParcelable(data, new Bundle());
                 });
                 // Started is not shown: the car UI's presentation is shown when the activity resumes.
                 transact(RESUME_ACTIVITY, data -> { });
                 sendPendingNavigation();
             } else {
-                // A new size. UPDATE_DRAWING_SPEC moves the car activity's views to a new presentation, where
+                // When resizing, UPDATE_DRAWING_SPEC moves the car activity's views to a new presentation, where
                 // Maps' Compose views find no lifecycle owner (a crash). A configuration change the activity does
                 // not handle (every bit set) has Maps relaunch it on a new presentation, as Android does.
                 transact(CONFIGURATION_CHANGED, data -> {
                     data.writeInt(0);    // display
-                    data.writeInt(-1);   // the changes
+                    data.writeInt(resized ? -1 : ActivityInfo.CONFIG_UI_MODE);
                     writeParcelable(data, (Parcelable) spec);
-                    writeParcelable(data, new Configuration(app.getResources().getConfiguration()));
+                    writeParcelable(data, configuration);
                 });
             }
             // A new window: give it the insets, now and once its views are up.

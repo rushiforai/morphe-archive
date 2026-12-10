@@ -77,7 +77,7 @@ public final class BraveFontSettingsActivity extends Activity {
         accentSurface = dark ? 0xff263451 : 0xffeaf0ff;
         divider = dark ? 0xff3c404a : 0xffdfe3eb;
         super.onCreate(state);
-        setTitle("Custom font");
+        setTitle("Font");
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(background);
         if (!dark) getWindow().getDecorView().setSystemUiVisibility(
@@ -123,7 +123,7 @@ public final class BraveFontSettingsActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView title = text("Custom\nfont", 36, primaryText);
+        TextView title = text("Font", 36, primaryText);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.START);
         root.addView(title, matchWrap());

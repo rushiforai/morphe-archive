@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val BLUR_EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/GlassBlur;"
 
-private data class CanvasCall(
+internal data class CanvasCall(
     val ref: MethodReference,
     val isInterface: Boolean,
 )
@@ -27,7 +27,7 @@ private fun isDrawContextCall(inst: Instruction, scopeType: String): MethodRefer
             ref.returnType.startsWith("L")
     }
 
-private fun findDrawContext(method: MutableMethod, scopeType: String): Pair<Int, MethodReference> {
+internal fun findDrawContext(method: MutableMethod, scopeType: String): Pair<Int, MethodReference> {
     for (i in method.instructions.indices) {
         val ref = isDrawContextCall(method.instructions[i], scopeType)
         if (ref != null) return i to ref
@@ -47,7 +47,7 @@ private fun isCanvasCall(inst: Instruction, contextType: String): CanvasCall? =
         }
     }
 
-private fun findCanvasCall(method: MutableMethod, startIndex: Int, contextType: String): CanvasCall {
+internal fun findCanvasCall(method: MutableMethod, startIndex: Int, contextType: String): CanvasCall {
     for (i in (startIndex + 1) until method.instructions.size) {
         val call = isCanvasCall(method.instructions[i], contextType)
         if (call != null) return call
@@ -55,7 +55,7 @@ private fun findCanvasCall(method: MutableMethod, startIndex: Int, contextType: 
     throw PatchException("Could not find canvasRef in LottieDrawFingerprint")
 }
 
-private fun findNativeField(method: MutableMethod): FieldReference {
+internal fun findNativeField(method: MutableMethod): FieldReference {
     for (inst in method.instructions) {
         if (inst.opcode == Opcode.IGET_OBJECT) {
             val ref = (inst as? ReferenceInstruction)?.reference as? FieldReference

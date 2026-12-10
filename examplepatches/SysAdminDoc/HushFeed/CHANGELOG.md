@@ -20,6 +20,8 @@ Every Hushfeed release, newest first.
 
 ### Changes
 
+* Hushfeed moves to TikTok 48.2.1, and only that one. 48.1.3 isn't supported anymore. Get the 48.2.1 bundle or APK from APKMirror and patch it with your usual signing key so your login and settings come along.
+* `Sign in without a passkey` now starts on. A passkey can't finish signing in to a patched TikTok, because password managers won't hand one to an app with another signature, so TikTok offers your password or a code from the start. You can turn it off in Hushfeed settings > App (#648).
 * The `Liquid glass look` pill is much clearer now, so the video shows through it instead of a gray slab over dark videos and a whitish one over bright ones. The white glass over TikTok's light pages lets the page through too, and the borders on the pill and the tab lens are thinner and fainter. If you liked it denser, set `Glass opacity` to Frosted (#573).
 * Searching the Hushfeed settings for "TikTok can see" now lists every switch with the red `TikTok can see this.` line under it, so you can find them all in one place. It works with the translated line too (#635).
 * TikTok Lite gets `Double tap` in Hushfeed settings > Feed screen. Set it to Do nothing and a stray double tap won't like the video anymore (#631).
@@ -34,6 +36,7 @@ Every Hushfeed release, newest first.
 
 ### Bug Fixes
 
+* Patching on a phone with a 32-bit processor in Morphe Manager no longer gets the theme colors wrong. Manager's own Java on those phones gives wrong answers for some math, so `Custom` accent colors could come out too dark or too bright, and a few other color and size numbers worked out while patching could drift. That math now runs a way that phone gets right. Credit to Hushfacebook, where the fix came from.
 * `Open the Story when a creator is LIVE` works again on TikTok 48.1.3. A creator's Story hides behind their LIVE ring, and that build moved where TikTok keeps it, so a tap on the picture on their profile or their chat in the Inbox went straight to the LIVE. The first tap opens the Story again and the next one the LIVE (#636).
 * When `Keep a streak going` can't get a message out, it keeps trying for most of the day. It used to try four times inside about an hour and then wait for tomorrow. Now each wait is longer than the last (15 minutes, then 30, then an hour, up to four hours), for six tries over almost eight hours, and a try never spills past midnight. The new `Missed messages` row under the streak settings lists every try that didn't go through, newest first, with the chat and the reason (#637).
 * `Hide search rewards` now also reaches the points card under the search box ("Type 12 searches to get 864 points"). TikTok's search page can read whether the points feature is on your phone, and where its tasks show, from the storage TikTok keeps for its built-in web pages, and that went around the switch. With the switch on, that storage now reads as if the points feature was never downloaded. When TikTok checks for that feature at startup, it stores the same answer (#522).
@@ -60,7 +63,7 @@ Every Hushfeed release, newest first.
 * The release walk opens each settings page from the settings home, scrolls it to its end and comes back, the way the new settings look works. It also finds TikTok 48.1.3's search button, which has no label, and gets past TikTok's precise location prompt at launch through Open settings, so nothing on the account gets turned on.
 * The build runs on Gradle 9.9.3, which fixes the four Gradle security advisories published on November 19. The wrapper jar and the distribution checksum match what services.gradle.org publishes.
 * Bouncy Castle moves to 1.87 and androidx.annotation to 1.11.0, the newest release of each. Both are only used to build, sign and test the bundle, so nothing that goes into TikTok changes.
-* The bundle is built with Morphe's patches plugin 2.2.0, which brings the Android Gradle plugin 9.5.3 and Kotlin 2.4.21. The build no longer has to hold Kotlin back, and Netty drops out of the build entirely, so its pin went too. The plugin also adds a list of the bundle's patch classes to it, and two builds of the same commit still come out byte for byte the same.
+* The bundle is built with Morphe's patches plugin 2.3.0, which brings the Android Gradle plugin 9.5.3 and Kotlin 2.4.21. It now comes from the Gradle Plugin Portal under its new `software.morphe` name, and its checksums match the ones the Portal publishes. The build no longer has to hold Kotlin back, and Netty drops out of the build entirely, so its pin went too. The plugin also adds a list of the bundle's patch classes to it, and two builds of the same commit still come out byte for byte the same.
 * The shared extension library and the TikTok stubs now compile against the Android 17 SDK (API 37), the same one the plugin uses for the extension itself. They were still on API 35 and 34 from the project template.
 
 ## 0.87.0 (2026-12-05)

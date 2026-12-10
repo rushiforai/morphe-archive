@@ -2,7 +2,7 @@
 
 An experimental LSPosed companion for the Gboard **Wispr Flow** patch. It supports the
 Wispr Flow Android app versions **2.8.5**, **2.8.7**, and **2.8.8**, with patched Gboard
-**18.5.4**. Use bridge **0.3.2** with the current Gboard patch bundle.
+**18.8.3**. Use bridge **0.3.2** with the current Gboard patch bundle.
 
 The Gboard menu button can be tapped in the menu or held and dragged to the toolbar.
 Tap it to enable keyboard mode and start dictation. Gboard shows its native Advanced
@@ -19,7 +19,7 @@ where you tap **✓**.
    or build it yourself. Enable it in LSPosed with only
    `com.wispr.flowapp` selected as its scope. Fully restart Wispr Flow after installing
    or updating the module so its running service loads the new bridge.
-2. Patch Gboard 18.5.4 using this repository's patch bundle and select **Wispr Flow**.
+2. Patch Gboard 18.8.3 using this repository's patch bundle and select **Wispr Flow**.
 3. Open Wispr Flow once. Keep its usual microphone, overlay and accessibility
    permissions enabled, then open a text field and tap **Wispr Flow** in Gboard.
 4. To hide the floating controls before dictating, use **Gboard settings > Patches >

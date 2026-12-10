@@ -50,11 +50,37 @@ class VideoPlaybackControlPatchTest {
 
         val startMutedOpt = videoPlaybackControlPatch.options["startMuted"] as Option<Boolean>
         assertEquals(false, startMutedOpt.default)
+
+        val expectedDesc = checkNotNull(videoPlaybackControlPatch.description)
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
+            "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
+        }
+        val patchesListJson = File(repoRoot, "patches-list.json").readText()
+        val entryMatch = Regex(
+            """"name"\s*:\s*"Video autoplay & data saver"\s*,\s*"description"\s*:\s*"((?:\\.|[^"\\])*)"""",
+        ).find(patchesListJson)
+        assertTrue(entryMatch != null, "Expected 'Video autoplay & data saver' entry in patches-list.json.")
+        assertEquals(
+            expectedDesc,
+            entryMatch.groupValues[1],
+            "patches-list.json description for 'Video autoplay & data saver' must match VideoPlaybackControlPatch.kt verbatim.",
+        )
+
+        val patchesMd = File(repoRoot, "PATCHES.md").readText()
+        val mdRowMatch = Regex(
+            """(?m)^\|\s*\*\*Video autoplay (?:&|&amp;) data saver\*\*\s*\|\s*([^\r\n|<]+?)(?:<br>|\s*\|)""",
+        ).find(patchesMd)
+        assertTrue(mdRowMatch != null, "Expected '**Video autoplay & data saver**' row in PATCHES.md.")
+        assertEquals(
+            expectedDesc,
+            mdRowMatch.groupValues[1].trim().replace("&amp;", "&"),
+            "PATCHES.md row for 'Video autoplay & data saver' must match VideoPlaybackControlPatch.kt verbatim.",
+        )
     }
 
     @Test
     fun `Kotlin shared IDs stay in parity with Java LocketPatchFeature and LocketPatchOption registry`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -176,6 +202,129 @@ class VideoPlaybackControlPatchTest {
         val audioTracksId = patchedDoc.resolveStringIds(setOf("audioTracks"))["audioTracks"]
         assertTrue(audioTracksId != null && audioTracksId >= 0, "Repurposed 'audioTracks' string must resolve in patched bundle.")
 
+        // 3. Unified translucent overlay style & badge corner layout:
+        //    - Paused Play badge: left: 16, bottom: 16, bg rgba(0, 0, 0, 0.25), border rgba(255, 255, 255, 0.2)
+        //    - Speaker Mute TouchableOpacity: right: 16, bottom: 16, bg rgba(0, 0, 0, 0.25), border rgba(255, 255, 255, 0.2)
+        val styleTargets = setOf(
+            "rgba(0, 0, 0, 0.25)",
+            "rgba(255, 255, 255, 0.2)",
+            "rgba(0, 0, 0, 0.6)",
+            "TouchableOpacity",
+            "left",
+            "bottom",
+            "right",
+            "top",
+            "backgroundColor",
+            "borderColor",
+            "borderRadius",
+        )
+        val styleSids = patchedDoc.resolveStringIds(styleTargets)
+        val overlayBgId = checkNotNull(styleSids["rgba(0, 0, 0, 0.25)"]) { "Missing 'rgba(0, 0, 0, 0.25)' string." }
+        val overlayBorderId = checkNotNull(styleSids["rgba(255, 255, 255, 0.2)"]) { "Missing 'rgba(255, 255, 255, 0.2)' string." }
+        val oldBgId = styleSids["rgba(0, 0, 0, 0.6)"]
+        val touchableOpacityId = checkNotNull(styleSids["TouchableOpacity"])
+        val leftId = checkNotNull(styleSids["left"])
+        val bottomId = checkNotNull(styleSids["bottom"])
+        val rightId = checkNotNull(styleSids["right"])
+        val topId = checkNotNull(styleSids["top"])
+        val bgColorId = checkNotNull(styleSids["backgroundColor"])
+        val borderColorId = checkNotNull(styleSids["borderColor"])
+        val borderRadiusId = checkNotNull(styleSids["borderRadius"])
+
+        var hasOverlayBgLoad = false
+        var hasOverlayBorderLoad = false
+        var hasOldBgLoad = false
+        val regIntConst = IntArray(256) { -1 }
+        val regStrConst = IntArray(256) { -1 }
+        val activeObjProps = HashMap<Int, MutableMap<Int, Pair<Int, Int>>>()
+        data class BadgeStyleInfo(val startPc: Int, val props: Map<Int, Pair<Int, Int>>)
+        val badgeStyles = ArrayList<BadgeStyleInfo>()
+        val activeObjStart = IntArray(256) { -1 }
+        val touchableGetByIdPcs = ArrayList<Int>()
+
+        var vmPos = 0
+        while (vmPos < vmCode.size) {
+            if (HbcDecoder.matchLoadConstString(vmCode, vmPos, overlayBgId) != null) hasOverlayBgLoad = true
+            if (HbcDecoder.matchLoadConstString(vmCode, vmPos, overlayBorderId) != null) hasOverlayBorderLoad = true
+            if (oldBgId != null && HbcDecoder.matchLoadConstString(vmCode, vmPos, oldBgId) != null) hasOldBgLoad = true
+
+            val op = vmCode[vmPos]
+            when (op) {
+                HbcOpcodes.OP_LOAD_CONST_ZERO -> {
+                    val reg = vmCode[vmPos + 1].toInt() and 0xff
+                    regIntConst[reg] = 0
+                    regStrConst[reg] = -1
+                }
+                HbcOpcodes.OP_LOAD_CONST_UINT8 -> {
+                    val reg = vmCode[vmPos + 1].toInt() and 0xff
+                    regIntConst[reg] = vmCode[vmPos + 2].toInt() and 0xff
+                    regStrConst[reg] = -1
+                }
+                HbcOpcodes.OP_LOAD_CONST_STRING -> {
+                    val reg = vmCode[vmPos + 1].toInt() and 0xff
+                    regStrConst[reg] = HbcOpcodes.readU16Le(vmCode, vmPos + 2)
+                    regIntConst[reg] = -1
+                }
+                HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX -> {
+                    val reg = vmCode[vmPos + 1].toInt() and 0xff
+                    regStrConst[reg] = HbcOpcodes.readU32Le(vmCode, vmPos + 2).toInt()
+                    regIntConst[reg] = -1
+                }
+                HbcOpcodes.OP_NEW_OBJECT -> {
+                    val reg = vmCode[vmPos + 1].toInt() and 0xff
+                    activeObjProps.remove(reg)?.let { props ->
+                        if (borderColorId in props && bgColorId in props && borderRadiusId in props) {
+                            badgeStyles.add(BadgeStyleInfo(activeObjStart[reg], props))
+                        }
+                    }
+                    activeObjProps[reg] = LinkedHashMap()
+                    activeObjStart[reg] = vmPos
+                }
+                else -> {
+                    val put = HbcDecoder.decodePutNewOwnById(vmCode, vmPos)
+                    if (put != null) {
+                        activeObjProps[put.objReg]?.put(put.stringId, regIntConst[put.valReg] to regStrConst[put.valReg])
+                    }
+                    val get = HbcDecoder.decodeGetById(vmCode, vmPos)
+                    if (get != null && get.stringId == touchableOpacityId) {
+                        touchableGetByIdPcs.add(vmPos)
+                    }
+                }
+            }
+            vmPos += HbcOpcodes.stepInstruction(vmCode, vmPos, vmCode.size)
+        }
+        for ((reg, props) in activeObjProps) {
+            if (borderColorId in props && bgColorId in props && borderRadiusId in props) {
+                badgeStyles.add(BadgeStyleInfo(activeObjStart[reg], props))
+            }
+        }
+        badgeStyles.sortBy { it.startPc }
+
+        assertTrue(hasOverlayBgLoad, "VideoMoment must load 'rgba(0, 0, 0, 0.25)' via LoadConstString.")
+        assertTrue(hasOverlayBorderLoad, "VideoMoment must load 'rgba(255, 255, 255, 0.2)' via LoadConstString.")
+        assertFalse(hasOldBgLoad, "VideoMoment must not load deprecated 'rgba(0, 0, 0, 0.6)' background.")
+
+        assertEquals(2, badgeStyles.size, "Expected 2 outer circular badge style objects (paused play + speaker mute).")
+        val pausedStyle = badgeStyles[0].props
+        assertEquals(16 to -1, pausedStyle[leftId], "Paused Play badge must anchor at left: 16.")
+        assertEquals(16 to -1, pausedStyle[bottomId], "Paused Play badge must anchor at bottom: 16.")
+        assertFalse(rightId in pausedStyle, "Paused Play badge must not set 'right'.")
+        assertFalse(topId in pausedStyle, "Paused Play badge must not set 'top'.")
+        assertEquals(-1 to overlayBgId, pausedStyle[bgColorId], "Paused Play badge must use rgba(0, 0, 0, 0.25) background.")
+        assertEquals(-1 to overlayBorderId, pausedStyle[borderColorId], "Paused Play badge must use rgba(255, 255, 255, 0.2) border.")
+
+        val speakerStyle = badgeStyles[1].props
+        assertTrue(
+            touchableGetByIdPcs.any { it > badgeStyles[1].startPc },
+            "Speaker badge style must precede TouchableOpacity component lookup.",
+        )
+        assertEquals(16 to -1, speakerStyle[rightId], "Speaker Mute TouchableOpacity must anchor at right: 16.")
+        assertEquals(16 to -1, speakerStyle[bottomId], "Speaker Mute TouchableOpacity must anchor at bottom: 16.")
+        assertFalse(topId in speakerStyle, "Speaker Mute TouchableOpacity outer style must not set 'top'.")
+        assertFalse(leftId in speakerStyle, "Speaker Mute TouchableOpacity outer style must not set 'left'.")
+        assertEquals(-1 to overlayBgId, speakerStyle[bgColorId], "Speaker Mute TouchableOpacity must use rgba(0, 0, 0, 0.25) background.")
+        assertEquals(-1 to overlayBorderId, speakerStyle[borderColorId], "Speaker Mute TouchableOpacity must use rgba(255, 255, 255, 0.2) border.")
+
         // Every patched function must pass full HbcValidator verification (including exception handlers).
         for (site in result.appliedSites.distinctBy { it.functionIndex }) {
             val meta = patchedDoc.readFunctionMeta(site.functionIndex)
@@ -213,20 +362,4 @@ class VideoPlaybackControlPatchTest {
         }
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 }

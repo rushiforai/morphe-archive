@@ -24,10 +24,12 @@ final class AnalysisCases {
 
     /** rules of analysis-cases.json. */
     static final class Rules {
-        double tempoBpm, beatSec, beatShare, downbeatBarShare, vocalSung, vocalIoU;
+        double tempoBpm, beatSec, beatShare, downbeatBarShare, vocalSung, vocalIoU, mixPointBeats, thresholdBand;
 
         static Rules of(Map<String, Object> m) {
             Rules r = new Rules();
+            r.mixPointBeats = num(m, "mixPointBeats");
+            r.thresholdBand = num(m, "thresholdBand");
             r.tempoBpm = num(m, "tempoBpm");
             r.beatSec = num(m, "beatSec");
             r.beatShare = num(m, "beatShare");
@@ -280,6 +282,159 @@ final class AnalysisCases {
             }
         }
         return res;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Layer 2: each pair planned on each side's analysis (analysis_cases.mjs layer2)
+
+    /** One planner threshold of analysis-cases.json; constant: the Planner field the plan carries no number for. */
+    static final class Threshold {
+        String name, constant;
+        double value;
+    }
+
+    static List<Threshold> thresholds() {
+        List<Threshold> out = new ArrayList<>();
+        for (Object o : (List<Object>) spec().get("thresholds")) {
+            Map<String, Object> m = (Map<String, Object>) o;
+            Threshold t = new Threshold();
+            t.name = (String) m.get("name");
+            t.constant = (String) m.get("constant");
+            t.value = ((Number) m.get("value")).doubleValue();
+            out.add(t);
+        }
+        return out;
+    }
+
+    /** What a pair plays on one side's analysis: the move, its two mix points, its beat. */
+    static final class Planned {
+        String plays, why;
+        double[] points;
+        double beat;
+    }
+
+    /** The worker's fields, taken from one side's analysis over the pair's captured one (analysis_cases.mjs WORKER_FIELDS). */
+    static final List<String> WORKER_FIELDS = Arrays.asList("bpm", "beatIntervalSec", "firstDownbeatSec", "gridConfidence", "camelot", "keyName",
+            "keyConfidence", "energy", "energyCurve", "introEndSec", "outroStartSec", "tailGrid", "headBeats", "tailBeats", "vocals");
+
+    /** The pair planned the way analysis_cases.mjs planWith does, with side's analyses (videoId to its JSON). */
+    static Planned planWith(Map<String, Object> pair, Map<String, Map<String, Object>> side, int version) {
+        List<Object> songs = (List<Object>) pair.get("songs");
+        Map<String, Object> a = (Map<String, Object>) songs.get(0), b = (Map<String, Object>) songs.get(1);
+        Analysis from = Analysis.fromJson(withSide(a, side)), to = Analysis.fromJson(withSide(b, side));
+        double pos = Math.max(30, from.durationSec - 95), earliest = pos + Mix.HAND_LEAD + 0.5;
+        Planner.Settings s = new Planner.Settings();
+        s.version = version;
+        s.noHistory = true;   // the extension plans on a fresh automix.js: no mix heard before
+        Planner.Plan blend = Planner.plan(s, (String) a.get("id"), (String) b.get("id"), from, to, from.durationSec, pos, earliest, null);
+        Analysis cur = Planner.asOutgoing(from);
+        Planner.LoopPlan loop = null;
+        if (Planner.gridOk(cur) && Planner.gridOk(to)) {
+            Planner.Sung sung = new Planner.Sung();
+            sung.out = SpecFixturesTest.spans(a.get("sung"));
+            sung.in = SpecFixturesTest.spans(b.get("sung"));
+            loop = Planner.planLoopMix(version, cur, SpecFixturesTest.audio(a), to, SpecFixturesTest.audio(b), pos + Planner.LOOP_SETUP_SEC, sung);
+        }
+        Planner.Choice pick = Planner.loopOrBlend(version, blend, loop);
+        Planned p = new Planned();
+        p.plays = pick.loop ? "loop" : blend.style;
+        p.points = pick.loop ? new double[]{loop.out.loopStart, loop.in.loopStart} : new double[]{blend.mixOutTrackTime, blend.mixInTrackTime};
+        p.beat = pick.loop ? Math.max(loop.out.beatSec, loop.in.beatSec)
+                : blend.beatSec > 0 ? blend.beatSec : 60 / (blend.bpm > 0 ? blend.bpm : 120);
+        p.why = pick.why;
+        return p;
+    }
+
+    private static Map<String, Object> withSide(Map<String, Object> song, Map<String, Map<String, Object>> side) {
+        Map<String, Object> m = new LinkedHashMap<>((Map<String, Object>) song.get("analysis"));
+        Map<String, Object> mine = side.get((String) song.get("id"));
+        for (String k : WORKER_FIELDS) if (mine.containsKey(k)) m.put(k, mine.get(k));
+        return m;
+    }
+
+    /** Planned on A's and on B's analysis, with a Planner constant swapped (null: none) for the threshold test. */
+    static Planned[] planBoth(Map<String, Object> pair, Map<String, Map<String, Object>> A, Map<String, Map<String, Object>> B, int version,
+                              String constant, double value) {
+        java.lang.reflect.Field f = null;
+        double was = 0;
+        try {
+            if (constant != null) {
+                f = Planner.class.getDeclaredField(constant);
+                if (java.lang.reflect.Modifier.isFinal(f.getModifiers()))
+                    throw new AssertionError("threshold " + constant + " is final in Planner: the threshold test can't move it");
+                f.setAccessible(true);
+                was = f.getDouble(null);
+                f.setDouble(null, value);
+            }
+            return new Planned[]{planWith(pair, A, version), planWith(pair, B, version)};
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new AssertionError("threshold " + constant + " not found in Planner", e);
+        } finally {
+            if (f != null) {
+                try {
+                    f.setDouble(null, was);
+                } catch (IllegalAccessException e) {
+                    //noinspection ThrowFromFinallyBlock
+                    throw new AssertionError(e);
+                }
+            }
+        }
+    }
+
+    /** The two plans' mix points apart (s), out and in. */
+    private static double[] off(Planned x, Planned y) {
+        double[] off = new double[x.points.length];
+        for (int i = 0; i < off.length; i++) off[i] = Math.abs(x.points[i] - y.points[i]);
+        return off;
+    }
+
+    private static boolean same(Planned x, Planned y, Rules rule) {
+        if (!x.plays.equals(y.plays)) return false;
+        for (double d : off(x, y)) if (!(d <= rule.mixPointBeats * Math.max(x.beat, y.beat))) return false;
+        return true;
+    }
+
+    private static String joined(double[] off, String f, double scale) {
+        StringBuilder sb = new StringBuilder();
+        for (double d : off) sb.append(sb.length() > 0 ? " / " : "").append(String.format(Locale.US, f, d * scale));
+        return sb.toString();
+    }
+
+    /** {verdict ("ok", "threshold case" or "DIFF"), text}: analysis_cases.mjs layer2. */
+    static String[] layer2(Map<String, Object> pair, Map<String, Map<String, Object>> A, Map<String, Map<String, Object>> B, int version, Rules rule) {
+        Planned[] xy = planBoth(pair, A, B, version, null, 0);
+        Planned x = xy[0], y = xy[1];
+        double[] off = off(x, y);
+        if (same(x, y, rule)) return new String[]{"ok", x.plays + ", mix points " + joined(off, "%.0f", 1000) + " ms apart"};
+        // a choice inside the planner that sits on a threshold (a constant with no number in the plan): the two
+        // sides agree once that constant moves by the threshold band either way
+        for (Threshold h : thresholds()) {
+            if (h.constant == null) continue;
+            for (double f : new double[]{1 - rule.thresholdBand, 1 + rule.thresholdBand}) {
+                double v = Math.round(h.value * f * 1e6) / 1e6;
+                Planned[] o = planBoth(pair, A, B, version, h.constant, v);
+                if (same(o[0], o[1], rule))
+                    return new String[]{"threshold case", x.plays + " / " + y.plays + ", mix points " + joined(off, "%.3f", 1) + " s apart; both sides agree with "
+                            + h.constant + " at " + fmt(v) + " (" + fmt(h.value) + " ± " + fmt(Math.round(rule.thresholdBand * 100 * 1e6) / 1e6) + "%)"};
+            }
+        }
+        // a choice that sits on a threshold: the loop-or-blend margin (LOOP_MARGIN) is the one readable from the plan here
+        double t = Double.NaN;
+        for (Threshold h : thresholds()) if ("LOOP_MARGIN".equals(h.name)) t = h.value;
+        boolean near = false;
+        for (Planned p : xy) {
+            double d = margin(p.why);
+            near |= !Double.isNaN(d) && Math.abs(d - t) <= rule.thresholdBand * Math.max(Math.abs(t), 0.1);
+        }
+        String text = x.plays + " / " + y.plays + ", mix points " + joined(off, "%.3f", 1) + " s apart (" + (x.why == null ? "-" : x.why) + " | " + (y.why == null ? "-" : y.why) + ")";
+        return near ? new String[]{"threshold case", text + ": blend minus loop sits within " + fmt(Math.round(rule.thresholdBand * 100 * 1e6) / 1e6) + "% of LOOP_MARGIN " + fmt(t)}
+                : new String[]{"DIFF", text};
+    }
+
+    /** Blend score minus loop score from a loop-or-blend reason ("loop L vs blend B ..."); NaN without one. */
+    private static double margin(String why) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("loop ([\\d.]+) vs blend ([\\d.]+)").matcher(why == null ? "" : why);
+        return m.find() ? Double.parseDouble(m.group(2)) - Double.parseDouble(m.group(1)) : Double.NaN;
     }
 
     private static String fmt(double x) {

@@ -47,24 +47,15 @@ CRITICAL_SIGNATURES = {
 }
 
 
-def parse_patch_contracts(source: str) -> dict[str, list[tuple[int, str]]]:
-    m = re.search(r"const PATCH_CONTRACTS\s*=\s*\{(.*?)\n\s*\};", source, re.S)
-    if not m:
-        raise SystemExit("Could not locate PATCH_CONTRACTS in bootstrap.js")
-    block = m.group(1)
-    contracts = {}
-    for line in block.splitlines():
-        line = line.strip()
-        if not line or line.startswith("//"):
-            continue
-        fm = re.match(r"([A-Za-z0-9_]+)\s*:\s*\[(.+)\],?$", line)
-        if not fm:
-            continue
-        feat = fm.group(1)
-        pairs = [(int(mid), exp) for mid, exp in re.findall(r"\[\s*(\d+)\s*,\s*\"([^\"]+)\"\s*\]", fm.group(2))]
-        if pairs:
-            contracts[feat] = pairs
-    return contracts
+CONTRACTS_JSON = ROOT / "tests" / "patch_contracts.json"
+
+
+def parse_patch_contracts(_source: str = "") -> dict[str, list[tuple[int, str]]]:
+    import json
+    if not CONTRACTS_JSON.is_file():
+        raise SystemExit(f"Could not locate {CONTRACTS_JSON}")
+    raw = json.loads(CONTRACTS_JSON.read_text(encoding="utf-8"))
+    return {feat: [(int(mid), str(exp)) for mid, exp in pairs] for feat, pairs in raw.items()}
 
 
 def main():

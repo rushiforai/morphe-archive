@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`Home`, `onToggleFlash`, flash state reducer, camera flip timeout callback, `captureStage` effect, `HomeCameraView`, `CameraOverlayButton`, `CameraOverlayFlashButton`, `IconButton`, and fallback flash button) + `LocketBridgeDispatcher` (`locket:brightness:1/0`, `consumeEvents`) + `LocketLifecycle` + `LocketPatchesRuntime` (`RNFBConfigModule`)
 
 ## Behavior

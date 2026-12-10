@@ -292,6 +292,9 @@ public final class GboardPatchesBackupManagerTest {
         assertFalse(exportedModules.containsKey("gboard-patches.custom-top-row"));
         JSONObject snippetEntries = exportedModules.get("gboard-patches.snippets-scripts");
         assertTrue(snippetEntries.has("pref_snippets_scripts_enabled"));
+        assertTrue(snippetEntries.has("pref_snippets_scripts_gesture_enabled"));
+        assertTrue(snippetEntries.has("pref_snippets_scripts_zhuyin_enabled"));
+        assertTrue(snippetEntries.has("pref_snippets_scripts_english_qwerty_enabled"));
         assertTrue(snippetEntries.has("pref_snippets_scripts_toolbar_panel_enabled"));
         assertTrue(snippetEntries.has("pref_snippets_scripts_panel_columns"));
         assertTrue(snippetEntries.has("pref_snippets_scripts_global_java_script"));
@@ -337,6 +340,8 @@ public final class GboardPatchesBackupManagerTest {
         assertTrue(result.isSuccess());
         SharedPreferences restored = restoreStores.get(GboardTopRowSwipeSettings.PREF_FILE);
         assertTrue(restored.getBoolean("pref_snippets_scripts_enabled", false));
+        assertTrue(restored.getBoolean("pref_snippets_scripts_gesture_enabled", false));
+        assertFalse(restored.getBoolean("pref_snippets_scripts_zhuyin_enabled", true));
         assertTrue(restored.getBoolean("pref_snippets_scripts_toolbar_panel_enabled", false));
         assertEquals(3, restored.getInt("pref_snippets_scripts_panel_columns", 0));
         assertEquals("const legacy = 2;",

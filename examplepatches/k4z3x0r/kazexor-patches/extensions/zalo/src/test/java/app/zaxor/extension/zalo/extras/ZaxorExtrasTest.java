@@ -241,7 +241,6 @@ public class ZaxorExtrasTest {
         assertFalse(ZaxorExtras.isTimelinePrecacheReloadDisabled());
         assertFalse(ZaxorExtras.isVideoCallsEnhanced());
         assertFalse(ZaxorExtras.isMyCloudHideAndPinningUnlocked());
-        assertFalse(ZaxorExtras.isDisappearingMessagesKept());
         assertFalse(ZaxorExtras.isE2eeEverywhereEnabled());
         assertFalse(ZaxorExtras.isShareHiddenStickerPacksEnabled());
 

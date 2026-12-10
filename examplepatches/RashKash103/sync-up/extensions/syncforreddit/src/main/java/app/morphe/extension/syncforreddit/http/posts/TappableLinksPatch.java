@@ -38,9 +38,24 @@ public class TappableLinksPatch extends PatchedditInterceptor {
      * the two apart: a link is matched whole and put back untouched, so the address inside it is
      * never seen as one standing on its own. Matching only addresses would find that one too and
      * wrap it again, leaving brackets within brackets that stop the post being drawn at all.
+     *
+     * <p><b>A link's words may carry an escaped bracket, and reading them as "anything but a
+     * bracket" is what let one through.</b> Wikipedia's citations arrive as
+     * `[^(\[2\])](https://en.wikipedia.org/…)` — the words are a superscript holding an escaped
+     * `[2]` — so a run that stops at the first `]` stops inside the words, the link is not
+     * recognised, and its address is then matched as a bare one and wrapped a second time. That
+     * is exactly the brackets-within-brackets this pattern exists to avoid, and what a reader
+     * saw was `,\2]))` where the citation should have been.
+     *
+     * <p><b>And a bracket need not be escaped to sit in a link's words.</b> Sync draws
+     * `[[2]](url)` as `[2]`, and `Fix a superscript holding brackets` makes exactly that shape
+     * out of a citation — so a run ending at any `]` ends at the wrong one there as well, and
+     * the same doubled address came back by another road. Markdown's own rule is the one to
+     * follow: the words end at the `]` that a `(` follows, and any other may stand within them.
      */
     private static final Pattern WRITTEN = Pattern.compile(
-            "(\\[[^\\]\\n]*\\]\\([^)\\s]*\\))|(?<![\\w@.<])(https?://[^\\s<>\\[\\]()]+)");
+            "(\\[(?:\\\\.|[^\\]\\n\\\\]|\\](?!\\())*\\]\\([^)\\s]*\\))"
+                    + "|(?<![\\w@.<])(https?://[^\\s<>\\[\\]()]+)");
 
     @Override
     public boolean isPatchIncluded() {
@@ -136,7 +151,8 @@ public class TappableLinksPatch extends PatchedditInterceptor {
         return changed;
     }
 
-    private static String write(String text) {
+    /** Visible to the offline test beside it, which is where the pattern above is pinned down. */
+    static String write(String text) {
         Matcher written = WRITTEN.matcher(text);
         StringBuffer out = new StringBuffer(text.length());
 

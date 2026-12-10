@@ -1,5 +1,5 @@
 // Run test(mode, "fixed") in an isolated reporter191 or reporter226 app.
-// Open HOME in mode 102 (threads), 103 (history), or 108 (favorites) first.
+// Open the corresponding HOME tab before running the fixture, including 104 (post history).
 // The fixture uses the native deletion callback and removes its own test row.
 rpc.exports.test = (expectedMode, expectation) => new Promise((resolve, reject) => Java.perform(() => {
     const J = name => Java.use(name);
@@ -27,12 +27,18 @@ rpc.exports.test = (expectedMode, expectation) => new Promise((resolve, reject) 
     const System = J('java.lang.System');
     const get = (cls, key) => { const f = cls.getDeclaredField(key); f.setAccessible(true); return f; };
     const checks = [];
-    const id = 1790812345 + Number(expectedMode);
+    const id = 1790813000 + Number(expectedMode) * 10;
     const when = Date.now() - 60_000;
     const title = 'Haiagaru isolated delete fixture ' + id;
     const rowKey = row => String(Order.key(row));
     let db, board, adapter, home, slotList = [], tracked, removedTracker;
     let ownedBookmark = false;
+    let postHistoryRows = null;
+    let removedTimeHeading = null, retainedTimeHeading = null;
+    const preferences = app.getSharedPreferences('io.github.areteruhiro.chmate.haiagaru.ui-config', 0);
+    const groupKey = 'groupBrowsingHistoryByBoard';
+    const hadGrouping = preferences.contains(groupKey);
+    const grouped = preferences.getBoolean(groupKey, true);
     function check(ok, label) {
         if (!ok) throw Error(label);
         checks.push(label);
@@ -55,6 +61,12 @@ rpc.exports.test = (expectedMode, expectation) => new Promise((resolve, reject) 
         try { cursor.moveToFirst(); return cursor.getInt(0); } finally { cursor.close(); }
     }
     function close() {
+        if (removedTimeHeading) {
+            const editor = preferences.edit();
+            if (hadGrouping) editor.putBoolean(groupKey, grouped);
+            else editor.remove(groupKey);
+            editor.apply();
+        }
         if (tracked && removedTracker) {
             let present = false;
             for (let i = 0; i < tracked.size(); i++) {
@@ -117,12 +129,44 @@ rpc.exports.test = (expectedMode, expectation) => new Promise((resolve, reject) 
                 else rating.setInt(fixture.get(i), 1);
             }
             const keys = scopeRows(fixture);
+            if (mode === 104) {
+                const Post = J(old ? 'o.n7a' : 'o.setBorderWidth');
+                const PostRow = J(old ? 'o.onAdDisplayed$Keep' : 'o.Yy2$ActivityResult');
+                const Header = J(old ? 'o.onAdDisplayed$write' : 'o.Yy2$ComponentActivity');
+                const url = 'https://egg.5ch.io/test/read.cgi/android/' + id + '/';
+                const post = message => old ? Post.$new(url, '', '', '', message, '', '', '', '') :
+                    Post.$new(url, '', '', '', '', message, 0, 0, '', '', '');
+                const sent = post('Isolated sent message');
+                get(Post.class, old ? 'a' : 'g').setLong(sent, when);
+                const sentRow = PostRow.$new(sent, 21);
+                const draftRow = PostRow.$new(post('Isolated draft'), 0);
+                postHistoryRows = {
+                    title: Java.retain(Header.$new('書き込んだスレ')),
+                    sentHeader: Java.retain(Header.$new('送信済み')),
+                    draftHeader: Java.retain(Header.$new('下書き')),
+                    sent: Java.retain(sentRow),
+                    draft: Java.retain(draftRow)
+                };
+                fixture.add(0, postHistoryRows.title);
+                fixture.add(postHistoryRows.sentHeader);
+                fixture.add(postHistoryRows.sent);
+                fixture.add(postHistoryRows.draftHeader);
+                fixture.add(postHistoryRows.draft);
+            }
+            if (mode === 100 || mode === 103) {
+                preferences.edit().putBoolean(groupKey, false).apply();
+                const Header = J(old ? 'o.onAdDisplayed$write' : 'o.Yy2$ComponentActivity');
+                removedTimeHeading = Java.retain(Header.$new('1分前'));
+                retainedTimeHeading = Java.retain(Header.$new('2分前'));
+                fixture.add(0, removedTimeHeading);
+                fixture.add(2, retainedTimeHeading);
+            }
             check(new Set(keys).size === 3, 'Three distinct native row keys');
             db = Java.retain(SQLite.openDatabase.overload('java.lang.String','android.database.sqlite.SQLiteDatabase$CursorFactory','int')
                 .call(SQLite, String(app.getDatabasePath('roidon.sqlite').getPath()), null, 0));
             check(countBookmark() === 0, 'Fixture does not overwrite a saved thread');
-            db.execSQL('INSERT INTO bookmarks(name,created,title,access,flag,res_count,server_res_count,read_count) VALUES(?,?,?,?,1,1,1,1)',
-                Java.array('java.lang.Object', [Str.$new(String(Java.cast(board, J('java.lang.Object')).toString())), Long.valueOf(id), Str.$new(title), Long.valueOf(when)]));
+            db.execSQL('INSERT INTO bookmarks(name,created,title,access,flag,res_count,server_res_count,read_count,posted) VALUES(?,?,?,?,1,1,1,1,?)',
+                Java.array('java.lang.Object', [Str.$new(String(Java.cast(board, J('java.lang.Object')).toString())), Long.valueOf(id), Str.$new(title), Long.valueOf(when), Long.valueOf(mode === 104 ? when : 0)]));
             ownedBookmark = true;
             for (const key of rowFields) {
                 const f = get(Adapter.class, key);
@@ -143,6 +187,30 @@ rpc.exports.test = (expectedMode, expectation) => new Promise((resolve, reject) 
             const hasTarget = () => scopeRows(get(Adapter.class, current).get(adapter)).includes(keys[0]);
             const selected = expectation === 'fixed';
             check(incoming.includes(keys[0]) !== selected, 'Stale snapshot behavior during native callback');
+            const verifyPostHistory = (rows) => {
+                if (!postHistoryRows) return;
+                const list = Java.cast(rows, List);
+                check(list.contains(postHistoryRows.sent) && list.contains(postHistoryRows.draft),
+                    'Sent post and draft for the same deleted thread remain');
+            };
+            const verifyTimeHeadings = (rows) => {
+                if (!removedTimeHeading || !selected) return;
+                const list = Java.cast(rows, List);
+                check(!list.contains(removedTimeHeading) && list.contains(retainedTimeHeading),
+                    'Only the time heading for the deleted thread is removed');
+            };
+            if (postHistoryRows) {
+                const lone = ArrayList.$new();
+                lone.add(postHistoryRows.title);
+                lone.add(fixture.get(1));
+                lone.add(postHistoryRows.sentHeader);
+                lone.add(postHistoryRows.sent);
+                lone.add(postHistoryRows.draftHeader);
+                lone.add(postHistoryRows.draft);
+                const rows = Java.cast(Subjects.legacyRows(home, Wrap.$new(lone)), List);
+                check(rows.contains(postHistoryRows.title) !== selected, 'Empty posted-thread heading follows the deletion');
+                verifyPostHistory(rows);
+            }
             setTimeout(() => usingMain(() => {
                 try {
                     check(hasTarget() !== selected, 'Live HOME updates without switching tabs');
@@ -150,7 +218,10 @@ rpc.exports.test = (expectedMode, expectation) => new Promise((resolve, reject) 
                     get(Adapter.class, current).set(adapter, Wrap.$new(fixture));
                     J(H + 'GlobalSearchHome').resumed(home);
                     check(hasTarget() !== selected, 'Live HOME row after returning from the reader');
-                    const seen = scopeRows(get(Adapter.class, current).get(adapter));
+                    const finalRows = get(Adapter.class, current).get(adapter);
+                    verifyPostHistory(finalRows);
+                    verifyTimeHeadings(finalRows);
+                    const seen = scopeRows(finalRows);
                     check(seen.includes(keys[1]) && seen.includes(keys[2]), 'Other board and neighboring thread stay visible');
                     finish(null, {version, mode, expectation, checks});
                 } catch (e) { finish(e); }

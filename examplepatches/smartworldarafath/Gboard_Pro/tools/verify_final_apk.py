@@ -25,8 +25,8 @@ target_classes = [
     "GboardAppearanceFeature",
     "GboardBoardUiFeature",
     "GboardAboutFeature",
-    "PixelBoardUpdateFeature",
-    "PixelBoardUpdateManager",
+    "GboardProUpdateFeature",
+    "GboardProUpdateManager",
     "GboardM3Helper"
 ]
 

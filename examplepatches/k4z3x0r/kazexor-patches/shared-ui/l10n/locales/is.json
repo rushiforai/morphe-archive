@@ -190,5 +190,17 @@
   "support_safe_recovery": "Öruggur endurheimtarhamur",
   "support_safe_recovery_desc": "Gera hlé á valfrjálsum bótum og endurheimta öruggar stillingar næst",
   "support_troubleshooting": "Úrræðaleitarleiðbeiningar",
-  "support_troubleshooting_desc": "Gátlisti fyrir ræsingu, klónauppsetningu, þemu og prófanir án root"
+  "support_troubleshooting_desc": "Gátlisti fyrir ræsingu, klónauppsetningu, þemu og prófanir án root",
+  "banner_style_title": "Patch Banner Kynning",
+  "banner_style_glass": "Aurora gler",
+  "banner_style_compact": "Compact pilla",
+  "banner_style_minimal": "Lágmarkslína",
+  "banner_glow_title": "Patch borði Aurora Glow",
+  "banner_glow_desc": "Mjúkur líflegur umhverfisljómi á bak við Patch Settings hetjuborðann",
+  "lang_quick_switch": "Aðaltungumál (1-smella)",
+  "lang_browse_all": "Skoðaðu öll tungumál",
+  "lang_browse_all_desc": "%1$d sérstök tungumál • %2$d svæðisbundin afbrigði • 100% ótengd",
+  "lang_collapse_all": "Fela allan tungumálalistann",
+  "lang_recommended": "Mælt er með",
+  "lang_offline_badge": "100% án nettengingar"
 }

@@ -3,7 +3,7 @@
 import "./list-dialogs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, PREF, section, shownTitle, cleanBroken } from "./core.js";
+import { I, esc, PLAYER_BUTTONS, PREF, section, design, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { listQuiet } from "./list.js";
@@ -16,7 +16,10 @@ import { glassPlain } from "./layout.js";
 // a lock with the count while they are hidden and the count while they show (no folding of its own).
 function deepKidPill(k) {
   if (!PARENT_OF[k]) return "";
-  const dk = sectionKeys().filter(x => DIRECT_PARENT[x] === k); if (!dk.length) return "";
+  // (only inside its parent's group: a screen that lists the sub-option without its parent, the New tab, draws it as a
+  // row of its own and its dependents as rows after it, so a pill there opened nothing: Use QuackJS showed "1", Dec 9)
+  const keys = sectionKeys(); if (!keys.includes(PARENT_OF[k])) return "";
+  const dk = keys.filter(x => DIRECT_PARENT[x] === k); if (!dk.length) return "";
   const shown = dk.filter(x => kidVisible(x) || peeking(x)).length;
   return shown ? `<span class="kidbtn kidin" aria-expanded="true" aria-label="${shown} sub-settings, shown below">${shown}${I("expand")}</span>`
     : kidLock(k, dk.length);
@@ -45,24 +48,54 @@ function compactWord(k) {
   if (!ks.every(x => PREF[x].type === "boolean" && !OFF_LIST.has(x) && !KIDS[x] && DIRECT_PARENT[x] === k)) return "";
   const w = lastWord(ks[0]); return w.length > 2 && ks.every(x => lastWord(x) === w) ? w : "";
 }
+// A sub-settings group whose titles mostly end in the same word ("Home button", "Shorts button" ... under Navigation bar,
+// 19 "... button" under Action bar, "... menu" under Explore button) says it on none of them in the clean design: the
+// group sits under its parent, which names the place (Max, Dec 9: "it's a permanent part of the clean design logic").
+// It is the word most of the group's titles end in, when at least KIDWORD_MIN do. A title that holds the word twice ("Swap
+// Create button with Notifications button") keeps it, and so does one that names its parent's own thing ("Narrow
+// navigation buttons" under Navigation bar: the bar's buttons as a whole). A family of plain toggles two to a line
+// (compactWord) also says it on the parent.
+// Only a word that names a kind of part (button, menu, section, colour...), on a title that names a thing, not one that says
+// what happens ("Use compact Skip button", "Drag down to lock the speed" keep every word).
+const KIDWORD_MIN = 3, PART_WORDS = new Set(["button", "menu", "section", "color", "colour", "shelf", "label", "icon", "chip", "tab", "card", "banner", "panel", "haptic"]);
+const SAYS_ACTION = /^(automatically|use|show|hide|enable|disable|drag|open|tap|swipe|allow|always|keep|remember|restore|override|change|set|separate)\b/i;
+const endWord = t => SAYS_ACTION.test(String(t).trim()) ? "" : ((/([A-Za-z]+)\W*$/.exec(String(t)) || [])[1] || "").toLowerCase().replace(/(.{4,})s$/, "$1");
+function kidWord(par) {
+  const ks = KIDS[par]; if (design !== "clean" || !ks || ks.length < KIDWORD_MIN || compactWord(par)) return "";
+  const n = {}; ks.forEach(x => { const w = endWord(shownTitle(x)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
+  const [w, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
+  return c >= KIDWORD_MIN ? w : "";
+}
+// the title without its group's word, or "" when it keeps it. A sub-setting one step further in also drops an "in ..." its
+// own parent already says ("Comment font size in portrait" under "Separate settings for portrait")
+function kidTitle(k) {
+  const t = shownTitle(k), dp = DIRECT_PARENT[k];
+  if (design === "clean" && dp && dp !== PARENT_OF[k]) { const pw = ((/([A-Za-z-]+)\W*$/.exec(shownTitle(dp)) || [])[1] || "");
+    const m = pw.length > 3 && new RegExp(`^(.{3,}?)\\s+(?:in|for|on) (?:the )?${pw}$`, "i").exec(t); if (m) return m[1]; }
+  const w = PARENT_OF[k] && kidWord(PARENT_OF[k]); if (!w || endWord(t) !== w) return "";
+  if ((t.match(new RegExp(`\\b${w}s?\\b`, "gi")) || []).length !== 1) return "";
+  const own = new Set(String(shownTitle(PARENT_OF[k])).toLowerCase().match(/[a-z]{4,}/g) || []); own.delete(w); own.delete(w + "s");
+  if ((t.toLowerCase().match(/[a-z]{4,}/g) || []).some(x => own.has(x))) return "";
+  return dropWord(t, w).trim();
+}
 const dropWord = (t, w) => t.replace(new RegExp(`\\s+${w}s?$`, "i"), "").replace(/'([^']+)'$/, "$1"); // 'Live chat' button: Live chat
 const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w}s`;
+// Morphe's overlay buttons of a player row, in their order in its box (core.js PLAYER_BUTTONS row and area)
+const playerAreaKeys = row => PLAYER_BUTTONS.filter(b => b.row === row && b.area).sort((a, b) => a.area - b.area).map(b => b.key);
 // Cards grouped by where their part sits ("a split based on location", Player → Controls had
 // 19 "button" cards). On a tab in AREAS, the plain on/off cards of each area share one box under the area's
 // name, two to a line, title then toggle, without the repeated word ("Cast" for "Cast button") and without
 // their descriptions. A card of that area with sub-settings (or any other control) follows right after the
 // box, before the next area's box. The tables list Morphe's keys in the order the parts appear; a key the
-// installed Morphe doesn't have is skipped, a key Morphe adds keeps its own card after the areas, and an area
+// installed Morphe doesn't have is skipped, a key Morphe adds keeps its own card after the areas (a plain toggle of the Morphe sub-screen a box is named after joins that box), and an area
 // with one plain card still gets its box (the card then spans the box), so the areas read top to bottom. Fullscreen keeps its captions (LAYOUT).
 const AREAS = {
   player: [
-    // Morphe's buttons sit where its code adds them (scenes/player.js TOP): addTopControl in the top row beside the video
+    // Morphe's buttons sit where its code adds them (core.js PLAYER_BUTTONS row): addTopControl in the top row beside the video
     // title, addPlayerBottomButton in the bottom row left of Fullscreen (engine+ round 1)
-    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button",
-      "loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]],
+    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button", ...playerAreaKeys("top")]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
-    ["Bottom area", ["hide_fullscreen_button", "mute_video_button", "video_delay_button_overlay",
-      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "fullscreen_video_scale_button"]],
+    ["Bottom area", ["hide_fullscreen_button", ...playerAreaKeys("bottom")]],
     // the shading behind all three areas comes right after their boxes, before the Bottom area's cards
     // (asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
@@ -70,7 +103,8 @@ const AREAS = {
   shorts: [
     ["Top area", ["hide_shorts_auto_dubbed_label"]],
     ["Middle area", ["hide_shorts_gesture_hints", "hide_shorts_paused_overlay_buttons"]],
-    ["Right side", ["hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button"]],
+    // Morphe's Clear Screen and Download buttons sit above Like; the labels switch acts on the whole column, last
+    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
     // the pills above the channel name, the channel bar, the title and what is under it, the navigation bar
     // 'New posts' is one of the suggested actions (ShortsFilter suggestedAction: box pencil icon), the pills above the channel
     ["Bottom area", ["hide_shorts_upcoming_button", "hide_shorts_save_sound_button", "hide_shorts_new_posts_button", "hide_shorts_use_sound_button", "hide_shorts_use_template_button", "hide_shorts_effect_button", "hide_shorts_green_screen_button",
@@ -80,12 +114,12 @@ const AREAS = {
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom
-    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
+    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
   comments: [
-    ["Top of the sheet", ["hide_live_chat_top_fans_button", "hide_comments_info_button", "hide_comments_filter_bar_options", "hide_live_chat_timed_reactions", "hide_live_chat_ai_chat_summary",
+    ["Top of the sheet", ["hide_live_chat_top_fans_button", "hide_comments_info_button", "hide_comments_filter_bar_options", "hide_comments_topics", "hide_live_chat_timed_reactions", "hide_live_chat_ai_chat_summary",
       "hide_comments_community_guidelines", "hide_comments_channel_guidelines", "hide_subscribers_community_guidelines", "hide_comments_by_members_header"]],
     ["Comment box", ["hide_comments_emoji_button", "hide_comments_timestamp_button", "hide_comments_gif_button", "hide_comments_thanks_button", "hide_comments_create_a_short_button"]],
     ["On each comment", ["hide_comments_contexts", "hide_comments_menu_button", "hide_comments_translate_button", "hide_comments_dislike_button", "hide_live_chat_gift_button", "hide_comments_gifs_and_images", "hide_live_chat_gift_animation_and_cards"]],
@@ -108,11 +142,18 @@ const AREAS = {
   ],
   channel: [
     ["Top area", ["hide_links_preview", "hide_subscribe_button_in_channel_page", "hide_join_button", "hide_store_button", "hide_community_button"]],
-    ["Under the header", ["hide_filter_bar_in_channel_page", "hide_members_shelf", "hide_members_only_chip", "hide_posts_shelf"]],
+    ["Under the header", ["hide_filter_bar_in_channel_page", "hide_members_shelf", "hide_members_only_videos", "hide_posts_shelf"]],
+  ],
+  // Navigation: every part of the top bar in one box, as Morphe's Toolbar screen lists them, left to right as the top bar draws them
+  // (Chat, Cast and Companion sat loose, the twins of the Navigation bar's buttons in a "Toolbar" box of their own); the
+  // Settings button (it has a sub-setting), the logo and the order of the buttons follow right after the box
+  nav: [
+    ["Toolbar", ["header_logo", "hide_toolbar_cast_button", "hide_toolbar_companion_button", "ghost_play_toolbar_button", "hide_toolbar_chat_button", "hide_toolbar_notification_button",
+      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order"]],
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
-    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
+    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "smooth_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
     ["Seeking gestures", ["tap_to_seek", "slide_to_seek", "disable_precise_seeking_gesture", "disable_chapter_skip_double_tap"]],
     ["Haptics", ["disable_haptic_feedback_chapters", "disable_haptic_feedback_precise_seeking", "disable_haptic_feedback_seek_undo", "disable_haptic_feedback_tap_and_hold", "disable_haptic_feedback_zoom"]],
   ],
@@ -122,19 +163,30 @@ const AREAS = {
 // "section", "haptics"), where the menu is ("... in the Shorts menu"), a lead-in "In" ("In search results"
 // under "Shorts in other places"), and the box's own name ("Live chat tooltips" under "Live chat").
 const AREA_WORDS = /(?:\s+button)?\s+in (?:the )?(?:Shorts menu|player settings flyout)$|\s+(?:button|menu|section|haptics)$|(?<=&.*)\s+buttons$/i;
+// a box title without the part word its box shares (gatherAreas), when it holds that word once
+function areaRowTitle(k) {
+  const t = areaTitle(shownTitle(k), FAMILY[k]), w = AREA_WORD[k];
+  return w && endWord(t) === w && (t.match(new RegExp(`\\b${w}s?\\b`, "gi")) || []).length === 1 ? dropWord(t, w).trim() || t : t;
+}
 function areaTitle(t, box) {
   const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
   let d = t.replace(AREA_WORDS, "").replace(/^'([^']+)'$/, "$1").replace(/^In\s+/, "");
   if (box && d.toLowerCase().startsWith(box.toLowerCase() + " ")) d = d.slice(box.length + 1);
   return cap(d.trim() || t);
 }
-let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
+let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}, AREA_WORD = {}; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
 const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
 function gatherAreas(list, rest) {
-  FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; const spec = AREAS[section]; if (!spec) return;
+  FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; AREA_WORD = {}; const spec = AREAS[section]; if (!spec) return;
   const pool = new Set([...list, ...rest]), taken = new Set(), out = [];
+  // a plain toggle of the Morphe sub-screen a box is named after joins that box when no box lists it (Live chat's
+  // Shop, Emoji and Thanks buttons, new in Morphe, had a second "Live chat" box of their own under the first,
+  // each title still ending in "button"; the Toolbar's Chat and Cast sat loose beside a "Toolbar" box): a button
+  // Morphe adds to its Toolbar screen lands in the Toolbar box
+  const listed = new Set(spec.flatMap(([, ks]) => ks.map(x => "morphe_" + x)));
+  const joins = name => [...pool].filter(k => !listed.has(k) && boxable(k) && !PARENT_OF[k] && String(PREF[k].subScreenTitle || "").toLowerCase() === name.toLowerCase());
   for (const [name, ks0, opt] of spec) {
-    const ks = ks0.map(x => "morphe_" + x).filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
+    const ks = [...ks0.map(x => "morphe_" + x), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
     ks.forEach(k => taken.add(k));
     const box = ks.filter(boxable), after = ks.filter(k => !boxable(k));
     // early: cards that go straight after the boxes above, ahead of the last box's own cards
@@ -144,22 +196,19 @@ function gatherAreas(list, rest) {
     // a card that is one of a Morphe sub-screen's "Hide in ..." rows, alone in its box, goes by that
     // sub-screen's title ("In channel page" of Filter bar, in the Channel tab: Filter bar)
     box.forEach(k => { const o = overOf(k); if (o && !box.some(x => x !== k && overOf(x) === o)) AREA_OVER[k] = o; });
+    // the part word most of the box's titles still end in, at least KIDWORD_MIN of them, as for a card's sub-settings
+    // ("Location label", "Sound metadata label", "Video link label" in Shorts' Bottom area)
+    const n = {}; box.forEach(k => { const w = endWord(areaTitle(shownTitle(k), name)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
+    const [bw, bc] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
+    if (design === "clean" && bc >= KIDWORD_MIN) box.forEach(k => { AREA_WORD[k] = bw; });
     out.push("@area:" + (AREA_BOX.push({ name, keys: box }) - 1), ...after);
   }
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
-// An odd number of toggles two to a line leaves one alone on the last line, beside an empty half: the longest
-// name takes that line, so the short ones pair up above it and the free room is the least (Live
-// chat's Tooltips sat alone with half a line free while Scroll to bottom was cut).
-const soloLast = keys => {
-  if (keys.length < 3 || keys.length % 2 === 0) return keys;
-  const len = k => String(shownTitle(k)).length, at = keys.reduce((m, k, j) => len(k) > len(keys[m]) ? j : m, 0);
-  return at === keys.length - 1 ? keys : [...keys.slice(0, at), ...keys.slice(at + 1), keys[at]];
-};
 function areaCard(i, live) {
   const a = AREA_BOX[i]; if (!a) return "";
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${soloLast(a.keys).map(k => rowHTML(k, live(k))).join("")}</div></div>`;
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div></div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
@@ -175,15 +224,25 @@ const FIT_LINE = ":is(.kids, .shared) > .kin.duo2 .ttl, .lchn";
 // An area box whose titles mostly don't fit two to a line (Comments: "Community Guidelines") lists them one
 // to a line instead (.one), measured again at every width, so a wide screen gets its two columns back.
 const overflows = e => e.scrollWidth > e.clientWidth + 1;
-// Two columns of toggles share the width by what their names need, not half and half: short single words
-// on the left ("Hype", "Shorts") let their toggles move in, so a long name on the right ("Community") keeps
-// its letters (Comments carousel filter). Equal halves stay whenever both columns fit in them.
+// Two columns of toggles: the longer names in the first column and the shorter ones in the second, each column in the
+// order the parts appear (Dec 9, Max, Fullscreen's Action bar: "prioritize 1st length of the name ... and 2nd order of
+// appearance", "a permanent change for all menus"). The columns then share the width by what their names need, not half
+// and half: the short names on the right let their toggles move in, so the long names on the left keep their letters
+// (Comments carousel filter). Equal halves stay whenever both columns fit in them. The places are CSS order, so the
+// rows stay where they are in the page; a grid with a card across both columns (a locked one) keeps its own order.
 const PACK_COLS = ".ctl.lch2:not(.one), :is(.kids, .shared) > .kin.duo2:not(.one)";
+// the place of each cell (by its name's width): the longer half in the first column, rows read left then right
+function colOrder(w) {
+  const long = new Set(w.map((_, i) => i).sort((a, b) => w[b] - w[a] || a - b).slice(0, Math.ceil(w.length / 2)));
+  const L = w.map((_, i) => i).filter(i => long.has(i)), S = w.map((_, i) => i).filter(i => !long.has(i)), at = [];
+  L.forEach((i, n) => { at[i] = 2 * n; }); S.forEach((i, n) => { at[i] = 2 * n + 1; });
+  return { at, cols: [L, S] };
+}
 // (every grid is reset first and measured after, then all are set: one layout for the lot, not one per grid; the
 // emulator, Dec 2: a card's first frame laid the page out again for each grid and each title)
 function packCols(root) {
   const gs = [...root.querySelectorAll(PACK_COLS)], set = [];
-  gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; });
+  gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; for (const c of g.children) if (c.style.order) c.style.order = ""; });
   gs.forEach(g => {
     if (!g.offsetWidth) return;
     // (only the grid's own cells: something laid over it, out of the flow, is no cell. The lock's cover holds copies
@@ -192,26 +251,25 @@ function packCols(root) {
     const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl") && !/^(absolute|fixed)$/.test(getComputedStyle(c).position));
     if (cells.length < 2) return;
     const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 0;
-    const total = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap, mid = parseFloat(cs.paddingLeft) + total / 2;
+    const total = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap;
     if (cells.some(c => c.offsetWidth > total / 2 + gap + 2)) return; // a cell across both columns: leave the grid as it is
-    const need = [0, 0];
-    cells.forEach(c => {
+    // each cell's width with its whole name on one line
+    const need = cells.map(c => {
       const n = c.querySelector(".lchn, .ttl"), r = document.createRange(); r.selectNodeContents(n);
       const k = c.getBoundingClientRect().width / c.offsetWidth || 1; // (a card may be scaled mid-motion)
-      need[c.offsetLeft + c.offsetWidth / 2 < mid ? 0 : 1] = Math.max(need[c.offsetLeft + c.offsetWidth / 2 < mid ? 0 : 1], c.offsetWidth - n.clientWidth + Math.ceil(r.getBoundingClientRect().width / k) + 1);
+      return c.offsetWidth - n.clientWidth + Math.ceil(r.getBoundingClientRect().width / k) + 1;
     });
-    const [a, b] = need, half = total / 2;
-    if (a <= half && b <= half) return;
-    let c1, c2;
-    let colGap = "";
-    if (a + b <= total) { const slack = (total - a - b) / 2; c1 = a + slack; c2 = b + slack; } // both fit: the room left over shared evenly
+    const { at, cols } = colOrder(need);
+    const [a, b] = cols.map(ix => Math.max(0, ...ix.map(i => need[i]))), half = total / 2;
+    let c1 = 0, c2 = 0, colGap = "";
+    if (a <= half && b <= half) c1 = 0; // both fit in halves
+    else if (a + b <= total) { const slack = (total - a - b) / 2; c1 = a + slack; c2 = b + slack; } // both fit: the room left over shared evenly
     else if (a + b <= total + gap * .6) { c1 = a; c2 = b; colGap = (gap - (a + b - total)).toFixed(1) + "px"; } // a few px short: the gap between the columns gives them
-    else if (a < half) { c1 = a; c2 = total - a; } // the left words are short: the right column takes the rest
-    else if (b < half) { c1 = total - b; c2 = b; }
-    else return;
-    set.push([g, `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)`, colGap]);
+    else if (b < half) { c1 = total - b; c2 = b; } // the short names: the long column takes the rest
+    else if (a < half) { c1 = a; c2 = total - a; }
+    set.push([g, cells, at, c1 ? `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)` : "", colGap]);
   });
-  set.forEach(([g, cols, colGap]) => { g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
+  set.forEach(([g, cells, at, cols, colGap]) => { cells.forEach((c, i) => { c.style.order = at[i]; }); if (cols) g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
 }
 // (every two-column grid: an area's box, a family of sub-settings, a list's names; .fit1 marks a grid put on one
 // column here, so a list drawn one to a line from the start keeps its .one; toggles in two columns
@@ -233,8 +291,9 @@ function packTry(w, W, gap, em) {
   }
   return best;
 }
+const bulletsAfterFont = new Set(); // roots already waiting for the font: one repack each when it is in, not one per call
 function packBullets(root) {
-  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => packBullets(root)); // (widths change once the font is in)
+  if (document.fonts && document.fonts.status !== "loaded" && !bulletsAfterFont.has(root)) { bulletsAfterFont.add(root); document.fonts.ready.then(() => { bulletsAfterFont.delete(root); packBullets(root); }); } // (widths change once the font is in)
   root.querySelectorAll(".sum ul.cols2").forEach(ul => {
     const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
     const sum = ul.closest(".sum"); if (row) row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; // (the description box takes the room, as it clips its height)
@@ -263,8 +322,8 @@ function fitLines(root) {
   root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   packCols(root);
   packBullets(root);
-  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 > t.length; });
-  one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
+  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a third of the names cut or more: one to a line, every name whole)
+  one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; for (const c of b.children) c.style.order = ""; }); // (one to a line: in the order the parts appear)
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   fitLocks(root);
@@ -484,27 +543,32 @@ function resumeSlide() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, dropWord, withWord, areaTitle, FAMILY, AREA_OVER,
-  gatherAreas, areaCard, FILE_PICK, fitLines, titleWords, titleReflowAll, slideLine };
+export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
+  AREA_OVER, gatherAreas, areaCard, FILE_PICK, fitLines, LENS_NODES, titleWords, titleReflowAll, slideLine };
 expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () => kidBtnHTML, kidLock: () => kidLock,
-  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
-  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
-  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
-  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
-  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
-  TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets, fitLines: () => fitLines,
-  LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE,
-  titlePill: () => titlePill, titleSet: () => titleSet, titlePillPlace: () => titlePillPlace,
-  LENS_NODES: () => LENS_NODES, titleInk: () => titleInk, titleClear: () => titleClear, titleFits: () => titleFits,
-  titleSig: () => titleSig, titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens,
-  titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll,
-  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide },
+  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord,
+  KIDWORD_MIN: () => KIDWORD_MIN, PART_WORDS: () => PART_WORDS, SAYS_ACTION: () => SAYS_ACTION, endWord: () => endWord,
+  kidWord: () => kidWord, kidTitle: () => kidTitle, dropWord: () => dropWord, withWord: () => withWord,
+  playerAreaKeys: () => playerAreaKeys, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS,
+  areaRowTitle: () => areaRowTitle, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
+  AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD, boxable: () => boxable, gatherAreas: () => gatherAreas,
+  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
+  PACK_COLS: () => PACK_COLS, colOrder: () => colOrder, packCols: () => packCols, TWO_COLS: () => TWO_COLS,
+  packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont, packBullets: () => packBullets,
+  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
+  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
+  titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
+  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide },
   { deepKidPill: v => (deepKidPill = v), kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v),
+  kidWord: v => (kidWord = v), kidTitle: v => (kidTitle = v), areaRowTitle: v => (areaRowTitle = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),
-  AREA_OVER: v => (AREA_OVER = v), gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v),
-  packCols: v => (packCols = v), packTry: v => (packTry = v), packBullets: v => (packBullets = v),
-  fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v),
-  titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v), titleClear: v => (titleClear = v),
-  titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v),
-  titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
-  resumeSlide: v => (resumeSlide = v) });
+  AREA_OVER: v => (AREA_OVER = v), AREA_WORD: v => (AREA_WORD = v), gatherAreas: v => (gatherAreas = v),
+  areaCard: v => (areaCard = v), colOrder: v => (colOrder = v), packCols: v => (packCols = v),
+  packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
+  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
+  titleInk: v => (titleInk = v), titleClear: v => (titleClear = v), titleUse: v => (titleUse = v),
+  fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v),
+  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });

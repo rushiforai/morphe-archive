@@ -3,6 +3,8 @@ package dev.mozkey.panta.patches.branding
 import com.akshaykadam.pixelboard.patches.gboard.shared.ANDROID_NS
 import com.akshaykadam.pixelboard.patches.gboard.shared.GBOARD_SETTINGS_XML_PATHS
 import com.akshaykadam.pixelboard.patches.gboard.shared.elements
+import com.akshaykadam.pixelboard.patches.gboard.shared.manifestAndroidAttribute
+import com.akshaykadam.pixelboard.patches.gboard.shared.removeManifestAndroidAttribute
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
 import com.akshaykadam.pixelboard.patches.shared.resourcePatch
@@ -89,6 +91,7 @@ context(context: ResourcePatchContext)
 private fun rebrandManifestAndSettings() = with(context) {
     document("AndroidManifest.xml").use { manifestDoc ->
         rebrandDocumentAttributes(manifestDoc, setOf("label"))
+        showLauncherIconFromInstall(manifestDoc)
     }
     GBOARD_SETTINGS_XML_PATHS.forEach { path ->
         runCatching {
@@ -97,6 +100,27 @@ private fun rebrandManifestAndSettings() = with(context) {
             }
         }
     }
+}
+
+/**
+ * Gboard ships its launcher entry disabled and turns it on only once the keyboard has run,
+ * so a fresh install showed no app icon until the keyboard was enabled in the system
+ * settings. Enabled from the start; "Show in app list" still hides it.
+ */
+internal fun showLauncherIconFromInstall(doc: Document): Boolean {
+    var changed = false
+    doc.getElementsByTagName("activity").elements().forEach { activity ->
+        val name = activity.manifestAndroidAttribute("name") ?: return@forEach
+        if (!name.endsWith(".launcher.LauncherActivity")) return@forEach
+        // Decoded, the value is a resource (@bool/show_launcher_icon), not "false": whatever
+        // it is, the entry is enabled.
+        val enabled = activity.manifestAndroidAttribute("enabled") ?: return@forEach
+        if (enabled != "true") {
+            activity.removeManifestAndroidAttribute("enabled")
+            changed = true
+        }
+    }
+    return changed
 }
 
 internal fun rebrandDocumentAttributes(doc: Document, attributeNames: Set<String>) {

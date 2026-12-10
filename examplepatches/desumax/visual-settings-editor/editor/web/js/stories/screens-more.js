@@ -26,10 +26,6 @@ hidePage("comments", "hide_comments_visit_the_community_section", "Comments unde
   hidePage("comments", "hide_live_chat_emoji_button", "Live chat", player7(5) + head(false) + msgs + bar(true, false));
   hidePage("comments", "hide_live_chat_thanks_button", "Live chat", player7(5) + head(false) + msgs + bar(false, true));
 }
-// NavigationBarPatch.getToolbarCastButton: when YouTube picks the Companion button (the phone as a remote for a TV) it
-// gets the Cast button instead, with the Companion button added next to it; hidden, only the Cast button stays
-hidePage("nav", "hide_toolbar_companion_button", "The top bar", top7("YouTube", ["cast", "phone", "bell", "search"]).replace(ico7("phone"), tgt7(ico7("phone"), 1))
-  + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"));
 // LayoutComponentsFilter.showTimeBarEntryPoint: the button next to the time shows the chapter, or "In this video" (it
 // opens the transcript) for a video without chapters; this hides the "In this video" one
 hidePage("seekbar", "hide_in_this_video_button", "A video without chapters", miniVideo(3) + miniSeek(30)
@@ -105,7 +101,7 @@ scen("misc", "replace_links_with_shortener", (box, on) => {
   // (a long link breaks only after "shorts/", so the video id stays whole on its line)
   const si = V("morphe_sanitize_sharing_links") === false ? "?si=Qk3" : "", link = (on ? "youtu.be/" : "youtube.com/shorts/<wbr>") + "cAb1n" + si;
   box.innerHTML = device("port", short7(4));
-  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), share = dev.querySelector(".pg7 > div:nth-child(2)").lastElementChild;
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), share = dev.querySelector(".pg7 .shr7 i");
   const tile = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:2px;font-size:5.5px;white-space:nowrap"><i style="width:15px;height:15px;border-radius:50%;background:#3f3f3f;display:grid;place-items:center">${ico7(n, 8)}</i>${t}</span>`;
   at(300, () => fingerOn(dev, f, share));
   at(600, () => tapF(f));

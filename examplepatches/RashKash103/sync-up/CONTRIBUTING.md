@@ -8,8 +8,9 @@ Thank you for considering contributing to Sync Up.
 
 ## 📖 Scope
 
-Sync Up only patches **Sync for Reddit** (`com.laurencedawson.reddit_sync` and its `.pro` and
-`.dev` variants). Patches for any other third party Reddit client belong in
+Sync Up only patches **Sync for Reddit**, the free build (`com.laurencedawson.reddit_sync`).
+The `.pro` and `.dev` builds are obfuscated separately and are not supported. Patches for any
+other third party Reddit client belong in
 [Patcheddit](https://github.com/wchill/patcheddit), the upstream project this one is derived
 from.
 
@@ -30,18 +31,21 @@ likely belongs upstream.
 
 1. Before contributing, it is recommended to open an issue to discuss your change.
 2. Development happens on the `dev` branch. Fork the repository and branch from `dev`.
-3. Verify your change against a real APK before submitting it. `uv run test/test_all_apks.py`
+3. Go through the [new patch checklist](docs/new-patch-checklist.md) for any new patch, and
+   for any change that adds a setting, a screen, a stored value, or something shown on screen.
+   Say in the pull request that you have.
+4. Verify your change against a real APK before submitting it. `uv run test/test_all_apks.py`
    rebuilds the bundle and patches every APK in `test/`. Say in the pull request which app
    version you tested on and what you checked in the patched app.
-4. Use [semantic commit](https://kapeli.com/cheat_sheets/Semantic_Commits.docset/Contents/Resources/Documents/index)
+5. Use [semantic commit](https://kapeli.com/cheat_sheets/Semantic_Commits.docset/Contents/Resources/Documents/index)
    messages — the release notes and the version number are generated from them:
    - `feat:` for a new patch or capability (minor release)
    - `fix:` for a fix to an existing patch (patch release)
    - `bump:` for supporting a new app version
    - `perf:` for improvements to existing behaviour
    - `chore:` for anything that should not appear in the user facing changelog
-5. Open a pull request against `dev` and reference the issues it closes.
-6. Do not commit generated files: `CHANGELOG.md`, `patches-list.json`, `patches-bundle.json`
+6. Open a pull request against `dev` and reference the issues it closes.
+7. Do not commit generated files: `CHANGELOG.md`, `patches-list.json`, `patches-bundle.json`
    and the patches list section of `README.md` are written by the release workflow.
 
 ## 📜 Licensing of contributions

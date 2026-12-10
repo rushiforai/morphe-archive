@@ -6,7 +6,7 @@ package app.morphed.extension.twitch.adblock;
  */
 public enum Problem {
     UNRECOGNIZED_AD_MARKERS("E1", Headings.NEEDS_UPDATE, "Unrecognised ad markers, ads may play"),
-    BACKUPS_UNAVAILABLE("E2", "Ad blocker couldn't get ad-free streams", "Ad-free backup streams unavailable (Twitch refused or the network failed), ads are cut out instead"),
+    BACKUPS_UNAVAILABLE("E2", "Ad blocker couldn't get ad-free streams", "Ad-free backup streams unavailable (Twitch refused or the network failed), ads play under a black cover instead"),
     PROCESSING_FAILED("E3", "Ad blocker failed", "Playlist processing failed, ads may play"),
     UNRECOGNIZED_PLAYLIST("E4", Headings.NEEDS_UPDATE, "Unrecognised live playlist, ads may play"),
     CLIENT_ADS_NOT_BLOCKED("E5", Headings.NEEDS_UPDATE, "Client-side ad check changed, ads may play"),

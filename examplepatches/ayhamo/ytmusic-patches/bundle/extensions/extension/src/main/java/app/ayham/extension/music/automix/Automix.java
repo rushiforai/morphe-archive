@@ -109,6 +109,17 @@ public final class Automix {
         return e != null && e.running() && e.onIncoming(player);
     }
 
+    /** Injection point: Morphe's CrossfadePatch.holdPauseForFade (2.5.0): true = no pause fade now. */
+    public static boolean mixRunning() {
+        Engine e = engine;
+        return e != null && e.running();
+    }
+
+    /** Injection point: Morphe's CrossfadePatch.seekCrossfadeBlocker (2.5.0): why a seek gets no crossfade, or null. */
+    public static String seekCrossfadeBlocker() {
+        return mixRunning() ? "automix mix running" : null;
+    }
+
     /** Injection point: Morphe's CrossfadePatch.onPauseVideo (a pause, or the first step of a skip). */
     public static void onPauseVideo() {
         AddonDirect.onPause();
@@ -277,13 +288,138 @@ public final class Automix {
     static final String NOTHING_PLAYING = "nothing playing";
 
     /**
-     * Play these mixes (mix-file.md rule 7): a fresh queue of [ids]. The queue before it goes (all
-     * but the playing song), [ids] are added behind the playing song with YT's own "Play next" (each
-     * one right after it, so last first), and the first plays; when it is the playing song, it plays
-     * on, else the old song is removed once the first plays. [done] gets null, or why not
+     * Play these mixes (mix-file.md rule 7): a fresh queue of [ids]. The first starts on its own, as
+     * a song opened from a link, so YT drops the queue before it (a playlist's parts still to load
+     * too) and gives it the Autoplay a single song gets, which plays after the file's songs. The rest
+     * are added behind it with YT's own "Play next" (each one right after it, so last first). When
+     * the first is the playing song, it goes on from where it is. [done] gets null, or why not
      * (NOTHING_PLAYING when nothing is), on the main thread.
      */
     static void playNext(java.util.List<String> ids, java.util.function.Consumer<String> done) {
+        // a queue of the file's own: Best Mix's run ends (crossfade.js queueSongs)
+        if (QueueOrder.busy()) {
+            // two writes at once would mix their songs in one queue
+            main.post(() -> done.accept("Best Mix is writing the queue, try again in a moment"));
+            return;
+        }
+        QueueOrder.end("Play these mixes");
+        freshQueue(ids, false, done);
+    }
+
+    /** Best Mix (best-mix.md rule 7): the song now next asked for at once, also while paused. */
+    static void askNext(String id) {
+        if (id == null || !enabled() || app == null) return;
+        Log.i(TAG, "Best Mix: the next song is now " + id + ": its download and analysis asked for");
+        Analyzer.request(app, id, true);
+    }
+
+    /**
+     * Best Mix's next block (best-mix.md rule 9.4): [ids] added at the end of YT's queue with its own
+     * "Add to queue", one at a time in order, each waited for (3 s at most) until YT lists it last.
+     * [done] gets how many were sent, on the main thread.
+     */
+    static void appendSongs(java.util.List<String> ids, java.util.function.Consumer<Integer> done) {
+        try {
+            java.lang.reflect.Field f = Class.forName(JAM).getDeclaredField("queue");
+            f.setAccessible(true);
+            Object access = ((java.lang.ref.WeakReference<?>) f.get(null)).get();
+            if (access == null || ids.isEmpty()) {
+                main.post(() -> done.accept(0));
+                return;
+            }
+            Class<?> type = Class.forName(JAM + "$QueueAccess");
+            Method encode = Class.forName(JAM.substring(0, JAM.lastIndexOf('.')) + ".QueueCommand").getMethod("encode", String.class, boolean.class);
+            Method enqueue = type.getMethod("patch_jamEnqueue", byte[].class);
+            java.util.concurrent.Executor exec = (java.util.concurrent.Executor) type.getMethod("patch_jamExecutor").invoke(access);
+            appendInOrder(access, type, exec, enqueue, encode, ids, 0, 0, () -> main.post(() -> done.accept(ids.size())));
+        } catch (Throwable t) {
+            Log.w(TAG, "add to queue failed: " + t.getClass().getSimpleName());
+            main.post(() -> done.accept(0));
+        }
+    }
+
+    /**
+     * Takes out the queue's songs at [places] after the playing one (0: the next song), each only while it is
+     * still the song [after] had there; the last first, so the places before it stay. [done]: how many went.
+     */
+    static void removeAfterCurrent(java.util.List<Integer> places, java.util.List<String> after, java.util.function.Consumer<Integer> done) {
+        try {
+            java.lang.reflect.Field f = Class.forName(JAM).getDeclaredField("queue");
+            f.setAccessible(true);
+            Object access = ((java.lang.ref.WeakReference<?>) f.get(null)).get();
+            if (access == null || places.isEmpty()) {
+                done.accept(0);
+                return;
+            }
+            Class<?> type = Class.forName(JAM + "$QueueAccess");
+            java.util.concurrent.Executor exec = (java.util.concurrent.Executor) type.getMethod("patch_jamExecutor").invoke(access);
+            exec.execute(() -> {
+                int n = 0;
+                try {
+                    Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
+                    int current = (int) type.getMethod("patch_jamCurrent").invoke(access);
+                    Method videoId = type.getMethod("patch_jamVideoId", Object.class), remove = type.getMethod("patch_jamRemove", int.class);
+                    java.util.List<Integer> desc = new java.util.ArrayList<>(places);
+                    desc.sort(java.util.Collections.reverseOrder());
+                    for (int p : desc) {
+                        int at = current + 1 + p;
+                        if (items == null || at >= items.length || !after.get(p).equals(videoId.invoke(access, items[at]))) continue;
+                        remove.invoke(access, at);
+                        n++;
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "taking songs out of the queue failed", t);
+                }
+                int gone = n;
+                main.post(() -> done.accept(gone));
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "taking songs out of the queue failed", t);
+            done.accept(0);
+        }
+    }
+
+    private static void appendInOrder(Object access, Class<?> type, java.util.concurrent.Executor exec, Method enqueue, Method encode,
+                                      java.util.List<String> add, int i, int tries, Runnable then) {
+        if (i >= add.size()) {
+            then.run();
+            return;
+        }
+        if (!onQueueThread(exec, then, () -> {
+            try {
+                if (tries == 0) enqueue.invoke(access, (Object) encode.invoke(null, add.get(i), false));
+                Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
+                String last = items == null || items.length == 0 ? null : (String) type.getMethod("patch_jamVideoId", Object.class).invoke(access, items[items.length - 1]);
+                if (add.get(i).equals(last) || tries >= 30) {
+                    if (tries >= 30) Log.w(TAG, "add to queue: " + add.get(i) + " not listed last after 3 s");
+                    appendInOrder(access, type, exec, enqueue, encode, add, i + 1, 0, then);
+                } else main.postDelayed(() -> appendInOrder(access, type, exec, enqueue, encode, add, i, tries + 1, then), 100);
+            } catch (Throwable t) {
+                Log.w(TAG, "add to queue failed: " + t.getClass().getSimpleName());
+                then.run();
+            }
+        })) return;
+    }
+
+    /** Runs [work] on YT's queue thread; when the thread refuses it, [then] runs at once (nothing waits forever). */
+    private static boolean onQueueThread(java.util.concurrent.Executor exec, Runnable then, Runnable work) {
+        try {
+            exec.execute(work);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "the queue thread refused the work: " + t.getClass().getSimpleName());
+            then.run();
+            return false;
+        }
+    }
+
+    /**
+     * playNext's fresh queue, also Best Mix's first block and Restore (best-mix.md rule 9.5). [append]: the rest
+     * go in with "Add to queue", each at the end in order, so a song change while they are written (hundreds for
+     * Restore) keeps their order and the next song stays the first of them; else with "Play next", last first
+     * (a mix file's few songs).
+     */
+    static void freshQueue(java.util.List<String> ids, boolean append, java.util.function.Consumer<String> done) {
         try {
             Class<?> bridge = Class.forName(JAM);
             java.lang.reflect.Field f = bridge.getDeclaredField("queue");
@@ -294,8 +430,6 @@ public final class Automix {
                 return;
             }
             Class<?> type = Class.forName(JAM + "$QueueAccess");
-            Method encode = Class.forName(JAM.substring(0, JAM.lastIndexOf('.')) + ".QueueCommand").getMethod("encode", String.class, boolean.class);
-            Method enqueue = type.getMethod("patch_jamEnqueue", byte[].class);
             java.util.concurrent.Executor exec = (java.util.concurrent.Executor) type.getMethod("patch_jamExecutor").invoke(access);
             exec.execute(() -> {
                 try {
@@ -304,24 +438,21 @@ public final class Automix {
                         main.post(() -> done.accept(NOTHING_PLAYING));
                         return;
                     }
-                    // the fresh queue: all but the playing song goes, so nothing queued before is
-                    // merged with the file's songs or plays between them
                     Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
-                    int current = (int) type.getMethod("patch_jamCurrent").invoke(access);
-                    Object playing = items[current];
-                    Method remove = type.getMethod("patch_jamRemoveItem", Object.class);
-                    for (int i : MixFile.clearOrder(items.length, current)) remove.invoke(access, items[i]);
-                    java.util.List<String> add = MixFile.freshAdds(ids, cur);
-                    // one at a time, the last first: YT adds each once its server answers, so songs
-                    // sent together land in whatever order the answers come
-                    addInOrder(access, type, exec, enqueue, encode, add, add.size() - 1, 0, () -> {
-                        if (cur.equals(ids.get(0))) {
-                            // plays on (or starts, when YT's restored queue holds it paused)
-                            main.post(() -> {
-                                ytControls(context(), t -> t.play());
-                                done.accept(null);
-                            });
-                        } else skipWhenNext(access, type, exec, ids.get(0), ids.contains(cur) ? null : playing, 0, done);
+                    Object playing = items[(int) type.getMethod("patch_jamCurrent").invoke(access)];
+                    main.post(() -> {
+                        try {
+                            long at = cur.equals(ids.get(0)) ? positionMs() : 0;
+                            Context c = context();
+                            c.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(MixFile.startUrl(ids.get(0), at)))
+                                    .setPackage(c.getPackageName()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Throwable t) {
+                            Log.w(TAG, "play these mixes: the first song didn't start: " + t.getClass().getSimpleName());
+                            done.accept("YouTube Music didn't start the first song");
+                            return;
+                        }
+                        whenFresh(ids, append, playing, 0, done);
                     });
                 } catch (Throwable t) {
                     Log.w(TAG, "play next failed", t);
@@ -344,7 +475,7 @@ public final class Automix {
             then.run();
             return;
         }
-        exec.execute(() -> {
+        if (!onQueueThread(exec, then, () -> {
             try {
                 if (tries == 0) enqueue.invoke(access, (Object) encode.invoke(null, add.get(i), true));
                 String next = queuedAt(access, type, 1);
@@ -353,10 +484,72 @@ public final class Automix {
                     addInOrder(access, type, exec, enqueue, encode, add, i - 1, 0, then);
                 } else main.postDelayed(() -> addInOrder(access, type, exec, enqueue, encode, add, i, tries + 1, then), 100);
             } catch (Throwable t) {
-                Log.w(TAG, "play next failed", t);
+                Log.w(TAG, "play next failed: " + t.getClass().getSimpleName());
                 then.run();
             }
-        });
+        })) return;
+    }
+
+    /**
+     * Test: YT's queue as "N songs, playing at I, autoplay A": the Jam bridge's list, and the Autoplay
+     * lane's size through Morphe's No automatic mix queue (found by type under the bridge's object).
+     */
+    static String queueLine() {
+        try {
+            java.lang.reflect.Field f = Class.forName(JAM).getDeclaredField("queue");
+            f.setAccessible(true);
+            Object access = ((java.lang.ref.WeakReference<?>) f.get(null)).get();
+            if (access == null) return "no queue";
+            Class<?> type = Class.forName(JAM + "$QueueAccess");
+            Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
+            String autoplay = "?";
+            try {
+                Class<?> nam = Class.forName("app.morphe.extension.music.patches.NoAutomaticMixPatch");
+                Class<?> q = Class.forName("app.morphe.extension.music.patches.NoAutomaticMixPatch$Queue");
+                java.lang.reflect.Field lane = nam.getDeclaredField("AUTOPLAY_LANE");
+                lane.setAccessible(true);
+                Object queue = holding(access, q, 3);
+                if (queue != null) autoplay = String.valueOf(q.getMethod("patch_getLaneSize", int.class).invoke(queue, lane.getInt(null)));
+            } catch (Throwable ignored) {
+                // no Morphe queue to ask: "?"
+            }
+            StringBuilder first = new StringBuilder();
+            Method vid = type.getMethod("patch_jamVideoId", Object.class);
+            for (int k = 0; items != null && k < Math.min(8, items.length); k++) first.append(k == 0 ? "" : ",").append(vid.invoke(access, items[k]));
+            return (items == null ? 0 : items.length) + " songs, playing at " + type.getMethod("patch_jamCurrent").invoke(access)
+                    + ", autoplay " + autoplay + ", first " + first;
+        } catch (Throwable t) {
+            return "unreadable: " + t;
+        }
+    }
+
+    /** The nearest [want] in what [o] holds, at most [depth] fields down (breadth first), or null. */
+    static Object holding(Object o, Class<?> want, int depth) {
+        java.util.List<Object> level = new java.util.ArrayList<>();
+        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (o != null) level.add(o);
+        for (int d = 0; d <= depth && !level.isEmpty(); d++) {
+            java.util.List<Object> next = new java.util.ArrayList<>();
+            for (Object x : level) {
+                if (!seen.add(x)) continue;
+                if (want.isInstance(x)) return x;
+                if (d == depth || x.getClass().getName().startsWith("java.")) continue;
+                for (Class<?> c = x.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (java.lang.reflect.Field g : c.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isStatic(g.getModifiers()) || g.getType().isPrimitive()) continue;
+                        try {
+                            g.setAccessible(true);
+                            Object v = g.get(x);
+                            if (v != null) next.add(v);
+                        } catch (Throwable ignored) {
+                            // a field we may not read: the next one
+                        }
+                    }
+                }
+            }
+            level = next;
+        }
+        return null;
     }
 
     /** The video id [k] places after the playing song in YT's queue (0: the playing song), or null. */
@@ -369,46 +562,56 @@ public final class Automix {
     }
 
     /**
-     * Next (the listener's, not automix's) once [first] is next in line; 6 s at most. Then [old] (the
-     * song that was playing, null to keep it) leaves the queue once [first] plays.
+     * Once YT's fresh queue plays the file's first song (a new queue item, not [old]; 15 s at most),
+     * the rest go in behind it with YT's own "Play next", and it plays.
      */
-    private static void skipWhenNext(Object access, Class<?> type, java.util.concurrent.Executor exec, String first, Object old,
-                                     int tries, java.util.function.Consumer<String> done) {
-        main.postDelayed(() -> exec.execute(() -> {
-            String next;
+    private static void whenFresh(java.util.List<String> ids, boolean append, Object old, int tries, java.util.function.Consumer<String> done) {
+        main.postDelayed(() -> {
             try {
-                next = queuedAt(access, type, 1);
-            } catch (Throwable t) {
-                next = null;
-            }
-            if (first.equals(next)) {
-                main.post(() -> {
-                    ytControls(context(), t -> {
-                        t.skipToNext();
-                        t.play();
-                    });
-                    if (old != null) removeWhenPlaying(access, type, exec, first, old, 0);
-                    done.accept(null);
+                java.lang.reflect.Field f = Class.forName(JAM).getDeclaredField("queue");
+                f.setAccessible(true);
+                Object access = ((java.lang.ref.WeakReference<?>) f.get(null)).get();
+                Class<?> type = Class.forName(JAM + "$QueueAccess");
+                if (access == null) {
+                    again(ids, append, old, tries, done);
+                    return;
+                }
+                Method encode = Class.forName(JAM.substring(0, JAM.lastIndexOf('.')) + ".QueueCommand").getMethod("encode", String.class, boolean.class);
+                Method enqueue = type.getMethod("patch_jamEnqueue", byte[].class);
+                java.util.concurrent.Executor exec = (java.util.concurrent.Executor) type.getMethod("patch_jamExecutor").invoke(access);
+                exec.execute(() -> {
+                    try {
+                        Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
+                        int current = (int) type.getMethod("patch_jamCurrent").invoke(access);
+                        Object now = items == null || current < 0 || current >= items.length ? null : items[current];
+                        if (now == null || now == old || !ids.get(0).equals(type.getMethod("patch_jamVideoId", Object.class).invoke(access, now))) {
+                            again(ids, append, old, tries, done);
+                            return;
+                        }
+                        java.util.List<String> add = MixFile.freshAdds(ids);
+                        Runnable then = () -> main.post(() -> {
+                            ytControls(context(), t -> t.play());
+                            done.accept(null);
+                        });
+                        // one at a time: YT adds each once its server answers, so songs sent together land
+                        // in whatever order the answers come
+                        if (append) appendInOrder(access, type, exec, enqueue, encode, add, 0, 0, then);
+                        else addInOrder(access, type, exec, enqueue, encode, add, add.size() - 1, 0, then);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "play next failed", t);
+                        main.post(() -> done.accept("YouTube Music's queue refused the songs"));
+                    }
                 });
-            } else if (tries < 30) skipWhenNext(access, type, exec, first, old, tries + 1, done);
-            else main.post(() -> done.accept("the songs were added after this one, but YouTube Music didn't list them in time to play the first"));
-        }), 200);
+            } catch (Throwable t) {
+                Log.w(TAG, "play next failed", t);
+                done.accept("YouTube Music's queue refused the songs");
+            }
+        }, 200);
     }
 
-    /** Removes [old] from YT's queue once [first] is the playing song; 3 s at most, else it stays. */
-    private static void removeWhenPlaying(Object access, Class<?> type, java.util.concurrent.Executor exec, String first, Object old, int tries) {
-        main.postDelayed(() -> exec.execute(() -> {
-            try {
-                if (first.equals(queuedAt(access, type, 0))) {
-                    Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
-                    int current = (int) type.getMethod("patch_jamCurrent").invoke(access);
-                    for (int i = 0; i < items.length; i++)
-                        if (items[i] == old && i != current) type.getMethod("patch_jamRemoveItem", Object.class).invoke(access, old);
-                } else if (tries < 15) removeWhenPlaying(access, type, exec, first, old, tries + 1);
-            } catch (Throwable t) {
-                Log.w(TAG, "play these mixes: the old song stayed", t);
-            }
-        }), 200);
+    private static void again(java.util.List<String> ids, boolean append, Object old, int tries, java.util.function.Consumer<String> done) {
+        if (tries < 75) main.post(() -> whenFresh(ids, append, old, tries + 1, done));
+        else main.post(() -> done.accept("YouTube Music didn't start the first song in time"));
     }
 
     /**
@@ -501,6 +704,11 @@ public final class Automix {
         return id != null && id.equals(next);
     }
 
+    /** Is a saved mix planned before its songs were analysed planned again now (editor.md §6): both analysed, 6 s to spare before its hand-over. */
+    static boolean replanUnanalysed(Planner.Plan p, boolean bothAnalysed, double pos) {
+        return p != null && p.unanalysed && bothAnalysed && pos < p.mixOutTrackTime - Mix.HAND_LEAD - 6;
+    }
+
     private static void tick() {
         try {
             step();
@@ -541,6 +749,17 @@ public final class Automix {
         }
         // a mix armed but not begun is let go (playback.md: the sleep timer plays the song to its end)
         if (hold != null && e != null && e.running() && amx.state.equals("armed") && id.equals(e.m.outId)) e.abort(hold, false);
+        // a saved mix armed before its songs were analysed (Planner, unanalysed): planned again with beat
+        // match once both are, while there is time before its hand-over (crossfade.js, extension 8556df1)
+        if (e != null && e.running() && amx.state.equals("armed") && id.equals(e.m.outId) && id.equals(amx.id)
+                && replanUnanalysed(amx.plan, Analyzer.get(app, id) != null && (next == null || Analyzer.get(app, next) != null), position(player) / 1000.0)) {
+            Log.i(TAG, "both songs analysed now: the saved mix is planned again with beat match");
+            e.abort("planned again with beat match", false);
+            amx.state = "idle";
+            amx.shown = null;
+            e = engine;
+        }
+        previewStep(id, e);
         if (e != null && e.running()) return;
         playSpeed(player, id, next);
         double pos = position(player) / 1000.0, dur = duration(player) / 1000.0;
@@ -629,7 +848,7 @@ public final class Automix {
         if (noTransition) return;   // no mix and no crossfade (crossfadeMs)
         if (!loop && (p.fallback || next == null)) return;   // Morphe's crossfade, as the extension's plain one
         if (!loop && !(p.durationSec >= 1)) return;
-        if (pos < takeover - TAIL_LEAD || (loopPending && pos < takeover - 8)) return;
+        if (!buildNow(pos, takeover, loopPending, previewAsked(id))) return;
         // a mix that couldn't be built (decoded audio not there yet): tried again after a pause
         if (SystemClock.elapsedRealtime() < amx.buildRetryAt) return;
 
@@ -651,6 +870,7 @@ public final class Automix {
                     if (amx == me && me.state.equals("building")) {
                         me.state = "idle";
                         me.buildRetryAt = SystemClock.elapsedRealtime() + 5000;
+                        previewLate(me.id, "the mix build failed");
                     }
                 });
                 return;
@@ -670,12 +890,14 @@ public final class Automix {
                     boolean offline = Features.offline();
                     me.buildRetryAt = SystemClock.elapsedRealtime() + (offline ? 30_000 : 5000);
                     Log.w(TAG, "no mix for this pair yet; Morphe's crossfade unless it builds in time (trying again in " + (offline ? "30 s" : "5 s") + ")");
+                    previewLate(me.id, "no mix built");
                 } else if (at >= 0 && at < Math.round((mix.takeoverSong - 0.8) * 1000)) {
                     me.state = "armed";
                     engine = built;
                     built.arm(outPlayer);
                     Log.i(TAG, String.format(Locale.US, "mix armed: %s; takeover at %.2f s, YT moves on at mix %.2f s, its player takes over from mix %.2f s",
                             mix.note, mix.takeoverSong, mix.askAt, mix.elementAt));
+                    previewStep(me.id, built);   // a waiting Preview seeks now
                 } else {
                     me.state = "idle";
                     built.abort("built too late", false);
@@ -989,6 +1211,85 @@ public final class Automix {
         }
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The overview's Preview (editor.md §6)
+
+    /** Preview waits this long for its mix to be built, then makes the old jump. */
+    static final long PREVIEW_WAIT_MS = 5000;
+    /** The song a Preview press waits on (its mix being built), or null; and when it was pressed (uptime ms). */
+    private static String previewId;
+    private static long previewAskedAt;
+
+    /**
+     * The overview's ▶ Preview: seeks to 10 s before the mix is heard. Our decks need the mix built
+     * and armed before its takeover (the takeover is only 6 s after that point), and the tick builds
+     * it only 14 s ahead: so the press asks the tick to build it now, and the seek waits for it to
+     * be armed. Not armed within 5 s, or not built: the old jump, which leaves the tick its time.
+     */
+    public static void preview(Overview s) {
+        if (s == null || s.why != null || !s.editable || !(s.previewAt > 0)) return;
+        if (!s.previewWaits()) {
+            seekTo(s.previewLateAt > 0 ? s.previewLateAt : s.previewAt);
+            return;
+        }
+        previewId = s.fromId;
+        previewAskedAt = SystemClock.uptimeMillis();
+        Log.i(TAG, "overview preview: building the mix first");
+        // already armed (the press came within the tick's own lead): seeks at once
+        previewStep(curId, engine);
+    }
+
+    /** A Preview press waits on [id]'s mix: the tick builds it now rather than at its usual lead. */
+    private static boolean previewAsked(String id) {
+        return previewId != null && previewId.equals(id);
+    }
+
+    /**
+     * The tick builds the mix now: from TAIL_LEAD before its takeover, or at once for a waiting
+     * Preview; while a loop mix may still come, not before 8 s ahead (a Preview then waits, then jumps).
+     */
+    static boolean buildNow(double pos, double takeover, boolean loopPending, boolean previewAsked) {
+        if (loopPending && pos < takeover - 8) return false;
+        return previewAsked || pos >= takeover - TAIL_LEAD;
+    }
+
+    /** previewStep's move: "seek" once the mix is armed, "late" once it waited too long, else "" (wait on). */
+    static String previewMove(boolean armed, long waitedMs) {
+        if (armed) return "seek";
+        return waitedMs >= PREVIEW_WAIT_MS ? "late" : "";
+    }
+
+    /** Each tick, while a Preview press waits: seeks once the mix is armed, or the old jump. */
+    private static void previewStep(String id, Engine e) {
+        if (previewId == null) return;
+        if (!previewId.equals(id) || !previewId.equals(amx.id)) {
+            previewId = null;   // another song plays now
+            return;
+        }
+        boolean armed = e != null && e.running() && !e.tookOverOnce() && amx.state.equals("armed") && id.equals(e.m.outId);
+        String move = previewMove(armed, SystemClock.uptimeMillis() - previewAskedAt);
+        if (move.equals("seek")) {
+            previewId = null;
+            if (amx.loop == null && amx.plan == null) return;
+            double at = Overview.previewAt(amx.plan, amx.loop);
+            Log.i(TAG, String.format(Locale.US, "overview preview: mix armed %d ms after the press, takeover at %.1f s",
+                    SystemClock.uptimeMillis() - previewAskedAt, amx.takeover));
+            // never back past where it plays now: the armed mix stays ahead
+            if (at > lastPos) seekTo(at);
+        } else if (move.equals("late")) {
+            previewLate(id, "not armed within " + PREVIEW_WAIT_MS / 1000 + " s");
+        }
+    }
+
+    /** The mix for [id] wasn't built for a waiting Preview: the old jump, which gives the tick time to build it. */
+    private static void previewLate(String id, String why) {
+        if (!previewAsked(id) || !id.equals(amx.id)) return;
+        previewId = null;
+        if (amx.loop == null && amx.plan == null) return;
+        Log.i(TAG, "overview preview: " + why + ", the old jump");
+        seekTo(Overview.previewLateAt(amx.plan, amx.loop, TAIL_LEAD));
+    }
+
     private static double curDur() {
         try {
             Object p = PlayerTap.current();
@@ -1135,7 +1436,8 @@ public final class Automix {
         // a fade planned because the analysis isn't there yet, with time left for it: only for now
         o.provisional = !live && loop == null && plan.fallback && o.waiting != null && !o.waitNoBar && o.waitingFor != null
                 && (Double.isNaN(o.left) || o.left > TAIL_LEAD);
-        o.previewAt = loop != null ? start - Mix.HAND_LEAD - 8 : start - Mix.HAND_LEAD - (TAIL_LEAD + 3 + plan.rampSongSec);
+        o.previewAt = Overview.previewAt(plan, loop);
+        o.previewLateAt = Overview.previewLateAt(plan, loop, TAIL_LEAD);
         if (loopKey.startsWith(o.pairKey + "|")) {
             Planner.LoopPlan lp = loopPlan;
             if ("ready".equals(loopState) && lp != null && lp.none != null) o.loopNone = lp.none;

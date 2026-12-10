@@ -49,6 +49,7 @@ final class Sketches {
         put(sketches, Settings.HIDE_SUGGESTED_THREADS, (p, on) -> insertInFeed(p, on, Sketches::suggestedThreads));
         put(sketches, Settings.HIDE_INTEREST_PROMPTS, (p, on) -> insertInFeed(p, on, Sketches::interests));
         put(sketches, Settings.DISABLE_VIDEO_AUTOPLAY, Sketches::autoplay);
+        put(sketches, Settings.DISABLE_VIDEO_LOOPING, Sketches::looping);
         put(sketches, Settings.MAX_IMAGE_QUALITY, Sketches::photoQuality);
         put(sketches, Settings.FILTER_COMMENTS, (p, on) -> replies(p, on, false));
         put(sketches, Settings.HIDE_COMMENT_LINKS, (p, on) -> replies(p, on, true));
@@ -62,6 +63,7 @@ final class Sketches {
         put(sketches, Settings.HIDE_GHOST_POST_BUBBLES, Sketches::ghostBubbles);
         put(sketches, Settings.FULL_SIZE_PROFILE_PICTURES, Sketches::fullSizePicture);
         put(sketches, Settings.EXACT_POST_TIMES, Sketches::postTimes);
+        put(sketches, Settings.EXACT_POST_TIMES_KEEP_SHORT, Sketches::postTimesBeside);
         put(sketches, Settings.HIDE_LIKE_BUTTON, (p, on) -> actionButton(p, on, 0));
         put(sketches, Settings.HIDE_REPLY_BUTTON, (p, on) -> actionButton(p, on, 1));
         put(sketches, Settings.HIDE_REPOST_BUTTON, (p, on) -> actionButton(p, on, 2));
@@ -170,6 +172,29 @@ final class Sketches {
         } else {
             p.box(0.27f, 0.54f, 0.62f, 0.012f, 0.01f, p.palette.quiet);
             p.box(0.27f, 0.54f, 0.36f, 0.012f, 0.01f, accent);
+        }
+        p.post(0.62f, 4, quiet);
+        tabs(p, -1, 0);
+    }
+
+    /**
+     * A feed video at its end. Off, it circles back to the start: a loop over the picture and the
+     * bar running again from the left. On, it rests on its last frame with the bar full.
+     */
+    private static void looping(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        top(p, quiet);
+        p.dot(0.12f, 0.145f, 0.06f, quiet);
+        p.text(0.24f, 0.125f, 0.3f, quiet);
+        p.box(0.24f, 0.17f, 0.68f, 0.4f, 0.05f, p.palette.quieter);
+        int accent = p.palette.changed;
+        p.box(0.27f, 0.54f, 0.62f, 0.012f, 0.01f, quiet);
+        if (on) {
+            p.box(0.27f, 0.54f, 0.62f, 0.012f, 0.01f, p.palette.mid);
+        } else {
+            p.ring(0.58f, 0.37f, 0.08f, accent);
+            p.dot(0.66f, 0.37f, 0.025f, accent);
+            p.box(0.27f, 0.54f, 0.1f, 0.012f, 0.01f, accent);
         }
         p.post(0.62f, 4, quiet);
         tabs(p, -1, 0);
@@ -367,6 +392,30 @@ final class Sketches {
             float y = 0.11f + i * 0.2f;
             p.post(y, 4, quiet);
             p.text(on ? 0.5f : 0.8f, y + 0.015f, on ? 0.42f : 0.12f, p.palette.changed);
+        }
+        tabs(p, -1, 0);
+    }
+
+    /**
+     * Three posts with the date and time on. On, the two recent ones also show a short time and a
+     * dot in front of it. The last is more than a week old and shows the date and time alone.
+     */
+    private static void postTimesBeside(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        top(p, quiet);
+        for (int i = 0; i < 3; i++) {
+            float y = 0.11f + i * 0.2f;
+            // A post with a shorter name, so the short time fits in front of the date and time.
+            p.dot(0.12f, y + 0.035f, 0.06f, quiet);
+            p.text(0.24f, y + 0.015f, 0.2f, quiet);
+            p.text(0.24f, y + 0.05f, 0.6f, quiet);
+            p.text(0.24f, y + 0.08f, 0.5f, quiet);
+            for (int action = 0; action < 4; action++) p.ring(0.28f + action * 0.14f, y + 0.13f, 0.035f, quiet);
+            p.text(0.58f, y + 0.015f, 0.36f, p.palette.mid);
+            if (on && i < 2) {
+                p.text(0.47f, y + 0.015f, 0.06f, p.palette.changed);
+                p.dot(0.555f, y + 0.026f, 0.008f, p.palette.changed);
+            }
         }
         tabs(p, -1, 0);
     }

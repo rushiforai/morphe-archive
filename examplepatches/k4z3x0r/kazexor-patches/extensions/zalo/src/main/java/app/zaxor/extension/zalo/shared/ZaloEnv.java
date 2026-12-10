@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.shared;
 
 import android.app.Activity;
@@ -15,7 +23,14 @@ public final class ZaloEnv {
     private ZaloEnv() { }
 
     private static volatile WeakReference<Activity> topActivityRef = new WeakReference<>(null);
+    private static volatile WeakReference<Activity> resumedActivityRef = new WeakReference<>(null);
     private static volatile boolean lifecycleTrackerRegistered;
+    private static volatile long lastActivityPausedAtMs;
+
+    /** Timestamp (epoch ms) of the most recent {@code onActivityPaused} observed by the tracker. */
+    public static long lastActivityPausedAtMs() {
+        return lastActivityPausedAtMs;
+    }
 
     /** Ensures a lightweight Application.ActivityLifecycleCallbacks tracks the top resumed Activity. */
     public static void ensureActivityTracking(Context context) {
@@ -32,15 +47,34 @@ public final class ZaloEnv {
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity a, Bundle b) { topActivityRef = new WeakReference<>(a); }
                 @Override public void onActivityStarted(Activity a) { topActivityRef = new WeakReference<>(a); }
-                @Override public void onActivityResumed(Activity a) { topActivityRef = new WeakReference<>(a); }
-                @Override public void onActivityPaused(Activity a) { }
-                @Override public void onActivityStopped(Activity a) { }
+                @Override public void onActivityResumed(Activity a) {
+                    topActivityRef = new WeakReference<>(a);
+                    resumedActivityRef = new WeakReference<>(a);
+                }
+                @Override public void onActivityPaused(Activity a) {
+                    lastActivityPausedAtMs = System.currentTimeMillis();
+                    if (resumedActivityRef.get() == a) resumedActivityRef = new WeakReference<>(null);
+                }
+                @Override public void onActivityStopped(Activity a) {
+                    if (resumedActivityRef.get() == a) resumedActivityRef = new WeakReference<>(null);
+                }
                 @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
                 @Override public void onActivityDestroyed(Activity a) {
                     if (topActivityRef.get() == a) topActivityRef = new WeakReference<>(null);
+                    if (resumedActivityRef.get() == a) resumedActivityRef = new WeakReference<>(null);
                 }
             });
         }
+    }
+
+    /** Returns the currently resumed foreground Activity (never a stopped background Activity), or null. */
+    public static Activity resumedActivity(Context fallbackContext) {
+        ensureActivityTracking(fallbackContext != null ? fallbackContext : appContext(Patch.CORE));
+        Activity resumed = resumedActivityRef.get();
+        if (resumed != null && !resumed.isFinishing() && !resumed.isDestroyed()) {
+            return resumed;
+        }
+        return null;
     }
 
     /** Returns the current foreground Activity if alive, or null. */

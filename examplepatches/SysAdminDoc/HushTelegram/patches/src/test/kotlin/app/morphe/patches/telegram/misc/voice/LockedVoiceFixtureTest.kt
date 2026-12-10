@@ -111,6 +111,11 @@ class LockedVoiceFixtureTest {
             val resumers = controller.methods.filter { method -> method.controlBody().any { it.controlRef()?.contains("->resumeAudio(") == true } }
             assertEquals("$name: one resume caller", listOf("playMessage"), resumers.map { it.origName })
             assertEquals("$name: the resume caller", (plays - plain).ifEmpty { listOf(plain) }, resumers)
+            // Outside the player only a screen turning upright resumes: 13.4 inlines injectVideoPlayer
+            // into ChatActivity's onConfigurationChanged, which hands a full screen video back to the chat.
+            val outside = lockedVoiceHosts(build).filter { it.origType != MEDIA_CONTROLLER }
+                .flatMap { host -> host.methods.filter { it.callsResumeAudio() }.map { "${it.origName}${it.parameterTypes}" } }
+            assertEquals("$name: resumes outside the player", listOf("onConfigurationChanged[Landroid/content/res/Configuration;]"), outside)
         }
     }
 
@@ -119,6 +124,10 @@ class LockedVoiceFixtureTest {
             Triple("resume elsewhere", "a paused message can be resumed around the play method") { context, _ ->
                 val other = context.tgMutableClassDefBy(MEDIA_CONTROLLER).methods.single { it.origName == "playMessageAtIndex" }
                 other.addInstructions(0, "invoke-direct {p0, v0}, $MEDIA_CONTROLLER->resumeAudio($MESSAGE)Z")
+            },
+            Triple("resume from another class", "a paused message can be resumed around the play method") { context, _ ->
+                val other = context.tgMutableClassDefBy(MESSAGE).methods.single { it.origName == "isVoice" && it.parameterTypes.isEmpty() }
+                other.addInstructions(0, "invoke-virtual {p0, p0}, $MEDIA_CONTROLLER->resumeAudio($MESSAGE)Z")
             },
             Triple("plain play goes elsewhere", "the play method without a silent flag no longer hands over to it") { context, play ->
                 val controller = context.tgMutableClassDefBy(MEDIA_CONTROLLER)
@@ -172,7 +181,17 @@ class LockedVoiceFixtureTest {
         instruction.controlRef(), (instruction as? NarrowLiteralInstruction)?.narrowLiteral)
 }
 
-/** MediaController, the message class its guard asks and the voice recorders' microphone reads, from [build]. */
+/**
+ * MediaController, the message class its guard asks, the voice recorders' microphone reads and every
+ * class in the app that calls the player's resume, from [build]. The guard looks across the whole app
+ * for a resume outside the player, so a context holding only the player's classes hides one.
+ */
 internal fun lockedVoiceHosts(build: File): List<ClassDef> =
-    (FixtureDex.classes(build, setOf(MEDIA_CONTROLLER, MESSAGE)).values.map(ImmutableClassDef::of) + voiceRecorderHosts(build))
+    (FixtureDex.classes(build, setOf(MEDIA_CONTROLLER, MESSAGE)).values.map(ImmutableClassDef::of) + voiceRecorderHosts(build) +
+        FixtureDex.classesWhere(build, RESUME_CALLERS, { true }) { method -> method.callsResumeAudio() })
         .distinctBy { it.type }
+
+private val RESUME_CALLERS = FixtureDex.ClassCensus()
+
+private fun com.android.tools.smali.dexlib2.iface.Method.callsResumeAudio() =
+    controlBody().any { it.controlRef()?.startsWith("$MEDIA_CONTROLLER->resumeAudio(") == true }

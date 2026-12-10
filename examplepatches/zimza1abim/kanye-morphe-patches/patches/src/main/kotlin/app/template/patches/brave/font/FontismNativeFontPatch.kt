@@ -9,6 +9,8 @@ import app.template.patches.brave.BRAVE_NIGHTLY_PACKAGE_NAME
 import app.template.patches.brave.BRAVE_PACKAGE_NAME
 import app.template.patches.brave.braveNightlyCompatibility
 import app.template.patches.brave.braveCompatibility
+import app.template.patches.brave.addStrings
+import app.template.patches.brave.setAppearanceSummary
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -275,14 +277,53 @@ val fontismNativeFontPatch = bytecodePatch(
     }
 }
 
+private const val CUSTOM_FONT_ICON_NAME = "fontism_custom_font"
+
+/**
+ * Line-art "Aa" in the same weight as Brave's own Appearance icons. Tinted with the
+ * theme's control colour so it stays visible in both light and dark chrome.
+ */
+private val CUSTOM_FONT_ICON_XML = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="24dp"
+        android:height="24dp"
+        android:viewportWidth="24"
+        android:viewportHeight="24"
+        android:tint="?android:attr/colorControlNormal">
+        <path
+            android:pathData="M2.8,19 L8.3,5 L13.8,19 M5,13.6 L11.6,13.6 M21.2,12.2 L21.2,19 M21.2,15.6 A3.1,3.1 0 1,1 15,15.6 A3.1,3.1 0 1,1 21.2,15.6"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </vector>
+""".trimIndent()
+
+/** Shows the selected font under Settings > Appearance > Font. */
+private val fontSummaryPatch = bytecodePatch {
+    extendWith("extensions/extension.mpe")
+    execute {
+        // Cosmetic only, and verified on stable: where Appearance does not match (Nightly can
+        // differ), the entry keeps its static "Default" summary instead of failing the font patch.
+        runCatching {
+            setAppearanceSummary(
+                "brave_custom_font",
+                "Lapp/fontism/extension/brave/BraveFontSummary;->summary()Ljava/lang/String;",
+            )
+        }.onFailure { println("Brave font summary skipped: ${it.message}") }
+    }
+}
+
 @Suppress("unused")
 val customFontSettingsPatch = resourcePatch(
     name = "Brave font picker in settings",
-    description = "Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file.",
+    description = "Adds Settings > Appearance > Font. Use a font APK or a TTF, OTF or TTC file.",
     default = false,
 ) {
     compatibleWith(targetCompatibility, braveNightlyCompatibility())
-    dependsOn(fontismNativeFontPatch)
+    dependsOn(fontismNativeFontPatch, fontSummaryPatch)
 
     execute {
         val targetPackage = document("AndroidManifest.xml").use { manifest ->
@@ -292,6 +333,10 @@ val customFontSettingsPatch = resourcePatch(
             throw PatchException("Unexpected Brave package: $targetPackage")
         }
         // Patcher 2 decodes resources on request; a directory only lists decoded files.
+        addStrings(
+            Triple("fontism_font_title", "Font", "글꼴"),
+            Triple("fontism_font_default", "Default", "기본"),
+        )
         decode("res/xml")
         val appearanceCandidates = get("res/xml").listFiles { file ->
             if (!file.isFile || file.extension != "xml") return@listFiles false
@@ -309,6 +354,11 @@ val customFontSettingsPatch = resourcePatch(
 
         val appearance = appearanceCandidates.single()
         val appearancePath = "res/xml/${appearance.name}"
+
+        // Brave's Appearance entries each carry a line icon; the setting added below has to
+        // ship its own drawable or it stands out as the only row without one.
+        val drawableDirectory = File(get("res"), "drawable").apply { mkdirs() }
+        File(drawableDirectory, "$CUSTOM_FONT_ICON_NAME.xml").writeText(CUSTOM_FONT_ICON_XML)
         document(appearancePath).use { preferences ->
             val alreadyAdded = preferences.getElementsByTagName("Preference").let { nodes ->
                 (0 until nodes.length).any { index ->
@@ -322,12 +372,14 @@ val customFontSettingsPatch = resourcePatch(
             if (!alreadyAdded) {
                 val preference = preferences.createElement("Preference").apply {
                     setAttributeNS(ANDROID_NAMESPACE, "android:key", "brave_custom_font")
-                    setAttributeNS(ANDROID_NAMESPACE, "android:title", "Custom font")
+                    setAttributeNS(ANDROID_NAMESPACE, "android:title", "@string/fontism_font_title")
                     setAttributeNS(
                         ANDROID_NAMESPACE,
-                        "android:summary",
-                        "Font for webpages",
+                        "android:icon",
+                        "@drawable/$CUSTOM_FONT_ICON_NAME",
                     )
+                    // fontSummaryPatch replaces it with the selected font when the screen opens.
+                    setAttributeNS(ANDROID_NAMESPACE, "android:summary", "@string/fontism_font_default")
                     setAttributeNS(ANDROID_NAMESPACE, "android:order", "16")
                 }
                 preference.appendChild(preferences.createElement("intent").apply {

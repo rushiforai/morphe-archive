@@ -685,6 +685,29 @@ public class GridDownloadsTest {
         }
     }
 
+    /** A carousel in a batch saves every slide, numbered in the file name, and still counts as one pin. */
+    @Test public void aBatchSavesEverySlideOfACarouselNumberedAndCountsThePinOnce() throws Exception {
+        assertTrue(GridDownloads.queue(activity, new ArrayList<>(List.of(CarouselSlidesTest.carousel("71"), pin("72"))),
+                "Download board", null, List.of(), false));
+        settle();
+        var downloads = Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE));
+        assertEquals(4, downloads.getRequestCount());
+        java.util.Map<String, String> named = new java.util.TreeMap<>();
+        for (long id = 0; id < 4; id++) {
+            org.robolectric.shadows.ShadowDownloadManager.ShadowRequest request =
+                    org.robolectric.shadow.api.Shadow.extract(downloads.getRequest(id));
+            named.put(request.getDestination().getLastPathSegment(), request.getUri().toString());
+        }
+        List<String> names = new ArrayList<>(named.keySet());
+        assertTrue(names.toString(), names.get(0).matches("Pinterest_71_slide1_[0-9]+\\.jpg"));
+        assertTrue(names.toString(), names.get(1).matches("Pinterest_71_slide2_[0-9]+\\.mp4"));
+        assertTrue(names.toString(), names.get(2).matches("Pinterest_71_slide3_[0-9]+\\.png"));
+        assertTrue(names.toString(), names.get(3).matches("Pinterest_72_[0-9]+\\.jpg"));
+        assertEquals(CarouselSlidesTest.SECOND, named.get(names.get(1)));
+        assertEquals("https://i.pinimg.com/originals/72.jpg", named.get(names.get(3)));
+        assertTrue(result().startsWith("Queued: 2\nSkipped: 0\nUnsupported: 0\nFailed: 0"));
+    }
+
     @Test public void pauseBetweenSelectionAndQueueSkipsEverySelectedPin() throws Exception {
         View origin = cell(pin("1"), 0);
         cell(pin("2"), 100);

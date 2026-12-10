@@ -89,21 +89,6 @@ public final class LocketNetworkMonitor {
         }
     }
 
-    /** Reverse path: unregisters the active {@link ConnectivityManager.NetworkCallback} if present. */
-    static void shutdown() {
-        ConnectivityManager cm = connectivityManager;
-        ConnectivityManager.NetworkCallback cb = registeredCallback;
-        registeredCallback = null;
-        REGISTERED.set(false);
-        if (cm != null && cb != null) {
-            try {
-                cm.unregisterNetworkCallback(cb);
-            } catch (Throwable ignored) {
-                // Already unregistered or unavailable.
-            }
-        }
-    }
-
     /** Returns the current or cached metered network state ({@code false} fallback when unavailable). */
     public static boolean isActiveNetworkMetered() {
         try {

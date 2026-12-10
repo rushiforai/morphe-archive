@@ -3,10 +3,10 @@
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
 import { ART, def, PREF, slid, V } from "../core.js";
-import { navBar, setNavBar, glassPaint } from "../scenes/nav.js";
+import { navBar, glassNavOn, setNavBar, glassPaint } from "../scenes/nav.js";
 import { SCN_HOLD, scen, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
+import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):
@@ -23,7 +23,7 @@ import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
   const textW = t => { measure = measure || document.createElement("canvas").getContext("2d"); measure.font = "10px Roboto, sans-serif"; return measure.measureText(t).width; };
   setNavBar(function (plain) {
     const html = base(plain);
-    if (!V("morphe_navigation_bar_glass") || V("morphe_hide_navigation_bar")) return html;
+    if (!glassNavOn()) return html;
     const num = (k, d) => { const key = "morphe_navigation_bar_glass_" + k, v = V(key); return PREF[key] ? slid(key) : v === "" || v == null || !isFinite(Number(v)) ? d : Number(v); };
     const tpl = document.createElement("template"); tpl.innerHTML = html.trim();
     const bar = tpl.content.firstElementChild; if (!bar) return html;
@@ -69,27 +69,37 @@ scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
 // with one soft pop and the new page fades in; Off, the icon and page swap in a single frame. (The ring, the
 // tilt and the page slide of Nov 29 were made up and are gone.)
 scen("nav", "navigation_bar_animations", (box, on) => {
-  const feed = [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[i]};border-radius:4px"></div>`).join("");
-  box.innerHTML = device("port", `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden">${feed}</div>`
-    + `<div class="pg2" style="position:absolute;inset:0 0 16px 0;background:${ART[5]};opacity:0"></div>` + nav7());
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg2 = box.querySelector(".pg2"); const W = dev.clientWidth, H = dev.clientHeight;
-  const bar = [...dev.querySelectorAll("div")].find(d => d.style.height === "16px" && d.style.bottom === "0px"), icons = bar ? [...bar.children] : [], home = icons[0], sh = icons[1];
-  if (home) home.style.opacity = 1; if (sh) sh.style.opacity = .55;
-  // the hand lifts as it taps: the icon's pop happens where it was (the engine's tap check: the hand hid the pop)
-  at(150, () => fingerTo(f, W * .3, H - 6)); at(400, () => tapF(f));
-  at(450, () => {
-    f.classList.remove("show");
-    if (!sh) return;
-    if (!on) { pg2.style.opacity = 1; home.style.opacity = .55; sh.style.opacity = 1; return; }
-    pg2.style.transition = "opacity .3s var(--ease)"; pg2.style.opacity = 1;
-    home.style.transition = "opacity .25s"; home.style.opacity = .55;
-    sh.animate([{ transform: "scale(.8)", opacity: .55 }, { transform: "scale(1.3)", opacity: 1, offset: .45 }, { transform: "scale(1)", opacity: 1 }], { duration: 380 * scStretch, easing: "ease-out", fill: "forwards" });
-  });
+  // the tabs are visited there and back (Home, Shorts, Subscriptions, Home), so the switch is seen several times, not
+  // once (Max: "navigate back and forth to demonstrate what kind of animations are added")
+  const feed = n => [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[(i + n) % ART.length]};border-radius:4px"></div>`).join("");
+  box.innerHTML = device("port", `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden">${feed(0)}</div>`
+    + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:${ART[5]};opacity:0"></div>`
+    + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden;opacity:0">${feed(3)}</div>` + nav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pages = [...box.querySelectorAll(".pg")]; const H = dev.clientHeight;
+  const bar = [...dev.querySelectorAll("div")].find(d => d.style.height === "16px" && d.style.bottom === "0px"), icons = bar ? [...bar.children] : [];
+  icons.forEach((e, i) => { e.style.opacity = i ? .55 : 1; });
+  // tab -> its page: Home, Shorts, Subscriptions (the bar's 1st, 2nd and 4th buttons)
+  const TABS = [[0, 0], [1, 1], [3, 2]];
+  let at0 = 0;
+  const go = ([tab, page], t) => {
+    const ic = icons[tab]; if (!ic) return;
+    const x = ic.offsetLeft + ic.offsetWidth / 2;
+    // the hand lifts as it taps: the icon's pop happens where it was (the engine's tap check: the hand hid the pop)
+    at(t - 250, () => fingerTo(f, x, H - 6)); at(t, () => tapF(f));
+    at(t + 50, () => {
+      f.classList.remove("show");
+      const was = TABS[at0]; at0 = TABS.findIndex(x => x[0] === tab);
+      const pin = pages[page], pout = pages[was[1]], iin = ic, iout = icons[was[0]];
+      if (!on) { pin.style.opacity = 1; pout.style.opacity = 0; iout.style.opacity = .55; iin.style.opacity = 1; return; }
+      pin.style.transition = pout.style.transition = "opacity .3s var(--ease)"; pin.style.opacity = 1; pout.style.opacity = 0;
+      iout.getAnimations().forEach(a => a.cancel()); iout.style.transition = "opacity .25s"; iout.style.opacity = .55; iin.style.opacity = 1;
+      iin.animate([{ transform: "scale(.8)", opacity: .55 }, { transform: "scale(1.3)", opacity: 1, offset: .45 }, { transform: "scale(1)", opacity: 1 }], { duration: 380 * scStretch, easing: "ease-out", fill: "forwards" });
+    });
+  };
+  go(TABS[1], 400); go(TABS[2], 1300); go(TABS[0], 2200);
   return "";
 });
-// four plays per loop instead of two: a body under SC_TOTAL / (4 x 1.45), the story itself
-// ends by 1250 ms, so each play is slowed only to fit its slot (stretch 1.3)
-SCN_HOLD.morphe_navigation_bar_animations = 1800;
+SCN_HOLD.morphe_navigation_bar_animations = 2900;
 
 // Settings button action (NavigationBarPatch): the Settings button Morphe adds to the navigation bar (or the
 // toolbar) takes a tap and a long press. On: tap opens Morphe settings, long press opens YouTube settings;
@@ -97,11 +107,9 @@ SCN_HOLD.morphe_navigation_bar_animations = 1800;
 // setting had no animation. One story for both buttons: tap, its page slides in and out, then a hold opens the
 // other page. Pages are titles and rows only (no sentences).
 {
-  const PAGES = {
-    morphe: ["Morphe", [["home", "Feed"], ["play", "Player"], ["shorts", "Shorts"], ["dollar", "Ads"], ["more", "Miscellaneous"]]],
-    youtube: ["Settings", [["gear", "General"], ["you", "Account"], ["play", "Autoplay"], ["tune", "Video quality"], ["bell", "Notifications"]]],
-  };
-  const page7 = id => { const [t, rows] = PAGES[id]; return `<div class="sp7" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:3px;font-size:6.5px;color:#ddd;transform:translateX(102%);transition:transform .38s var(--ease);z-index:4"><div style="display:flex;gap:4px;align-items:center;height:12px">${ico7("back")}<b style="font-size:7.5px">${t}</b></div>${rows.map(([i, r]) => item7(i, r)).join("")}</div>`; };
+  // Morphe's page is drawn as this editor's redesign (kit-more.js morpheMenu7) and YouTube's as its plain list
+  // (ytSettings7): which page each press opens can be told at a glance (Max, Dec 9)
+  const page7 = id => (id === "morphe" ? morpheMenu7("sp7") : ytSettings7("sp7")).replace('z-index:4"', 'z-index:4;transform:translateX(102%);transition:transform .38s var(--ease)"');
   const story = toolbar => (box, on) => {
     const top = toolbar ? top7("YouTube", ["bell", "search", "gear"]) : top7();
     box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar ? undefined : ["home", "shorts", "plus", "subs", "gear", "you"]));

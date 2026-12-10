@@ -15,30 +15,52 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.w3c.dom.NodeList
 
 private const val SCREENS_CLASS = "Lapp/morphed/extension/twitch/ui/Screens;"
 private const val ROWS_CLASS = "Lapp/morphed/extension/twitch/settings/PatchSettingsRows;"
 private const val IMPORT_ACTIVITY = "app.morphed.extension.twitch.settings.VpnImportActivity"
 private const val OPTIONS_ROW_CLASS = "Lapp/morphed/extension/twitch/settings/PlayerOptionsRow;"
 
+/** The resource IDs of the app's texts (public.xml's string entries), by name. */
+internal fun stringIds(items: NodeList): Map<String, Int> = buildMap {
+    for (i in 0 until items.length) {
+        val attributes = items.item(i).attributes ?: continue
+        if (attributes.getNamedItem("type")?.nodeValue != "string") continue
+        val id = attributes.getNamedItem("id")?.nodeValue ?: continue
+        val name = attributes.getNamedItem("name")?.nodeValue ?: continue
+        put(name, java.lang.Long.decode(id).toInt())
+    }
+}
+
+/**
+ * Where the Patch settings group takes more rows (before its closing divider), and how a row is built there: for a
+ * patch that adds a row of its own (each row id is a row of PatchSettingsRows; icon is an index into the account
+ * group's own rows' icons).
+ */
+internal object PatchSettingsGroup {
+    var insertAt = -1
+    lateinit var row: (id: Int, icon: Int) -> String
+}
+
 /** Finds the resource IDs of the older Options sheet's own texts, by name, to find its code by. */
 private val optionsSheetLabelsPatch = resourcePatch {
     execute {
-        document("res/values/public.xml").use { values ->
-            val items = values.getElementsByTagName("public")
-            for (i in 0 until items.length) {
-                val attributes = items.item(i).attributes
-                if (attributes.getNamedItem("type")?.nodeValue != "string") continue
-                val id = attributes.getNamedItem("id")?.nodeValue ?: continue
-                when (attributes.getNamedItem("name")?.nodeValue) {
-                    "audio_only_label" -> OptionsSheetLabels.audioOnly = java.lang.Long.decode(id).toInt()
-                    "viewing_options_label" -> OptionsSheetLabels.viewingOptions = java.lang.Long.decode(id).toInt()
-                }
-            }
-        }
+        val ids = document("res/values/public.xml").use { values -> stringIds(values.getElementsByTagName("public")) }
+        OptionsSheetLabels.audioOnly = ids["audio_only_label"] ?: 0
+        OptionsSheetLabels.viewingOptions = ids["viewing_options_label"] ?: 0
         check(OptionsSheetLabels.audioOnly != 0 && OptionsSheetLabels.viewingOptions != 0) {
             "The player Options sheet's texts (audio_only_label, viewing_options_label) aren't in the app's resources"
         }
+    }
+}
+
+/** Finds the resource ID of the Settings account group's first row title, to tell that group from the others. */
+private val settingsLabelsPatch = resourcePatch {
+    execute {
+        val ids = document("res/values/public.xml").use { values -> stringIds(values.getElementsByTagName("public")) }
+        SettingsLabels.account = ids["account"] ?: 0
+        check(SettingsLabels.account != 0) { "The Settings page's text \"account\" isn't in the app's resources" }
     }
 }
 
@@ -66,13 +88,12 @@ private val vpnImportActivityPatch = resourcePatch {
 val patchSettingsPatch = bytecodePatch(
     name = "Patch settings",
     description = "Adds a Patch settings group to the app's Settings (VPN servers for the quality unlock, and " +
-        "Debug mode: a live log window and a log file in Downloads), and the patches' switches to the video " +
-        "player's Options.",
+        "Debug mode: a live log window and a log file in Downloads), and the patches' switches to the video player's Options.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
 
-    dependsOn(vpnImportActivityPatch)
+    dependsOn(vpnImportActivityPatch, settingsLabelsPatch)
     extendWith("extensions/twitch.mpe")
 
     execute {
@@ -83,7 +104,7 @@ val patchSettingsPatch = bytecodePatch(
                 "$SCREENS_CLASS->install(Landroid/app/Application;)V")
         }
 
-        // The Patch settings group: two rows built with the app's own row composable, after the account group's
+        // The Patch settings group: two rows (another patch may add more) built with the app's own row composable, after the account group's
         // divider, closed with a divider of its own.
         SettingsAccountGroupFingerprint.method.apply {
             val calls = settingsRowCalls(this)
@@ -146,6 +167,10 @@ val patchSettingsPatch = bytecodePatch(
                     invoke-static { v$composer, v$first }, $divider
                 """
             )
+
+            val rows = rowSmali(0, vpnIcon) + rowSmali(1, debugIcon)
+            PatchSettingsGroup.insertAt = dividerIndex + 1 + rows.lines().count { it.isNotBlank() }
+            PatchSettingsGroup.row = { id, icon -> rowSmali(id, icons[icon]) }
 
             // The row handler becomes the app's click type, so the row composable takes it. That type must be a
             // Function0 (invoke() returning an Object), which the handler implements.

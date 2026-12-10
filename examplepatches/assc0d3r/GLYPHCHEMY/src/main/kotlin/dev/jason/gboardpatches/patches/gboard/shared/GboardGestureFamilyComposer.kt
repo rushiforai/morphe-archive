@@ -293,10 +293,11 @@ private fun MutableClass.verifyGestureBindingRelations(targets: GestureFamilyTar
         "Gesture stock dispatch prototype does not match gesture dispatch"
     }
 
-    val exactFields = fields.filter(field::matches)
+    val exactFields = getMutableFields().filter(field::matches)
     check(
         exactFields.size == 1 &&
-            exactFields.single().accessFlags == GESTURE_STOCK_FIELD_ACCESS_FLAGS
+            AccessFlags.PUBLIC.isSet(exactFields.single().accessFlags) &&
+            AccessFlags.FINAL.isSet(exactFields.single().accessFlags)
     ) { "Could not uniquely resolve exact instance field ${field.reference}" }
 }
 

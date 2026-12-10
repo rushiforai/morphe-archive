@@ -40,16 +40,7 @@ import java.util.Map;
  * and clean cancellation.
  */
 @SuppressWarnings("unused")
-public final class LocketBulkSaveDialog extends Dialog {
-
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
-
-    private View backdropView;
-    private View sheetContainer;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
+public final class LocketBulkSaveDialog extends LocketBaseSheetDialog {
 
     private TextView headerSummaryView;
     private TextView indexStatsView;
@@ -91,43 +82,40 @@ public final class LocketBulkSaveDialog extends Dialog {
     }
 
     public LocketBulkSaveDialog(Activity hostActivity, LocketTheme theme) {
-        super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = hostActivity;
-        this.theme = theme != null ? theme : new LocketTheme(hostActivity);
-        this.ui = new LocketSheetComponents(this.theme);
-        setCanceledOnTouchOutside(true);
+        super(hostActivity, theme);
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException t) {
-            LocketLifecycle.unregisterDialog(this);
-            LocketPatchesLogger.warn("Dialog", "LocketBulkSaveDialog show failed: " + t.getClass().getSimpleName());
+    protected int getTopInsetGapPx() {
+        return theme.dp(32);
+    }
+
+    @Override
+    protected long getEntranceDurationMs() {
+        return 200L;
+    }
+
+    @Override
+    protected void onSheetStarted() {
+        LocketBulkSaveManager.getCurrentIndexSummary((total, mine, friends, authors) -> {
+            applyIndexResult(total, mine, friends, authors, false);
+        });
+        if (LocketBulkSaveManager.isJobRunning()) {
+            attachRunningJobListener();
+            refreshActionAndCountsUi();
+        } else {
+            syncMomentsFromJs();
         }
     }
 
     @Override
-    public void dismiss() {
+    protected void onSheetDismissed() {
         LocketBulkSaveManager.clearProgressListenerIfMatches(progressListener);
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         FrameLayout backdrop = new FrameLayout(hostActivity);
         backdrop.setLayoutParams(new ViewGroup.LayoutParams(
@@ -295,24 +283,6 @@ public final class LocketBulkSaveDialog extends Dialog {
         renderMediaFilterChips();
         updateModeTabStyles();
         refreshActionAndCountsUi();
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                backdropView, sheetContainer, theme.dp(32), 0, true);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 200L);
-        LocketBulkSaveManager.getCurrentIndexSummary((total, mine, friends, authors) -> {
-            applyIndexResult(total, mine, friends, authors, false);
-        });
-        if (LocketBulkSaveManager.isJobRunning()) {
-            attachRunningJobListener();
-            refreshActionAndCountsUi();
-        } else {
-            syncMomentsFromJs();
-        }
     }
 
     @Override
@@ -1102,43 +1072,6 @@ public final class LocketBulkSaveDialog extends Dialog {
         hostActivity.runOnUiThread(() -> {
             if (!hostActivity.isFinishing() && !hostActivity.isDestroyed() && isShowing()) {
                 action.run();
-            }
-        });
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = true;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    sheetContainer.setTranslationY(dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    isDraggingSheet = false;
-                    float dragged = sheetContainer.getTranslationY();
-                    if (dragged >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                default:
-                    return false;
             }
         });
     }

@@ -2,7 +2,7 @@ package app.jofslash.patches.kaloricketabulky.food
 
 import app.jofslash.patches.kaloricketabulky.shared.Constants.APP
 import app.jofslash.patches.kaloricketabulky.shared.Constants.COMPATIBILITY_KALORICKE_TABULKY
-import app.jofslash.patches.kaloricketabulky.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException

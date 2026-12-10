@@ -2,7 +2,7 @@
 // Regression checks, part 8 (in the order they were written; reports from Dec 2 to Dec 7).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { fs, path, VE, sleep, open, ok } = h;
 
 module.exports = [
   {
@@ -11,7 +11,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         // the space over a pill's first line (icon or capitals) against the space under its baseline
         const gaps = el => { const q = el.getBoundingClientRect(), svg = el.querySelector(":scope > svg"), t = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
@@ -36,7 +36,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const cutWords = root => { const out = []; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
           for (let n; (n = tw.nextNode());) { const t = n.nodeValue.trim(); if (t.length < 2) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width < 1) continue;
@@ -59,7 +59,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const has = (i, t) => [...side(i).querySelectorAll(".dev .item7, .dev [data-it], .dev div")].some(e => e.textContent.trim() === t && !e.closest(".gone7") && e.getBoundingClientRect().height > 2 && e.getBoundingClientRect().bottom <= side(i).querySelector(".dev").getBoundingClientRect().bottom - 14);
         const out = {};
@@ -82,7 +82,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         let toasts = 0; const seen = new MutationObserver(() => { toasts = Math.max(toasts, document.querySelectorAll("#canvas .dev .t7, #canvas .t7u").length); }); seen.observe(document.getElementById("canvas"), { childList: true, subtree: true });
         await play("morphe_on_the_go", 3000);
@@ -103,8 +103,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const wait = __rt.swait;
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const hands = i => [...side(i).querySelectorAll(".finger.show")];
         const out = {};
@@ -130,8 +130,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const wait = __rt.swait;
+        const play = __rt.play;
         const lines = e => { const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.top))).size; };
         const pills = () => [...document.querySelectorAll("#canvas .dev .toastin, #canvas .t7u")].filter(e => e.textContent.trim() && +getComputedStyle(e).opacity > .3);
         const out = {};
@@ -153,6 +153,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open();
       const r = await p.evaluate(() => {
+        // (every New setting was reviewed on Dec 9: the last fifteen reviewed are made New again for this check)
+        if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const notes = (CAT.newSince?.keys || []).filter(k => PREF[k] && isNote(k));
         return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !isNote(k) && !isNewKey(k)) };
       });
@@ -170,8 +172,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const wait = __rt.swait;
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const out = {};
         await play("morphe_swipe_press_to_engage", 850);
@@ -221,8 +223,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const wait = __rt.swait;
+        const play = __rt.play;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const out = {};
         ENGINE.pills = true;
@@ -253,8 +255,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const wait = __rt.swait;
+        const play = __rt.play;
         const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
         // every 150 ms for ms: what fn sees
         const watch = async (k, ms, fn) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
@@ -310,7 +312,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const wait = __rt.swait;
         const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const watch = async (k, ms, fn) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
         const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
@@ -375,7 +377,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const wait = __rt.swait;
         const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const watch = async (k, ms, fn) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 100) { await wait(100); const v = fn(); if (v) seen.push(v); } return seen; };
         const shown = dev => { const d = dev.getBoundingClientRect(), k = d.height / dev.offsetHeight, cut = parseFloat(getComputedStyle(dev).getPropertyValue("--cut7")) || 0; const c = dev.matches(".crop7") ? cut : 0; return dev.matches(".cbot7") ? { top: d.top + c * k, bottom: d.bottom, k, from: d.top } : { top: d.top, bottom: d.top + (dev.offsetHeight - c) * k, k, from: d.top }; };
@@ -440,8 +442,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const wait = __rt.swait;
+        const play = __rt.show;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const out = {};
         await play("morphe_ghost_play_player_button"); await wait(120);
@@ -485,9 +487,9 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const wait = __rt.swait;
         setPicker(false); goToSetting("morphe_ghost_play_player_button"); await new Promise(r => setTimeout(r, 300)); select("morphe_ghost_play_player_button", "list");
-        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")][1];
+        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")][1];
         const out = { vibShare: 0, snack: null, holdPill: false };
         for (let i = 0; i < 70; i++) { await wait(80); const d = on(); if (!d) continue; const D = d.getBoundingClientRect(), k = D.width / d.offsetWidth;
           const v = d.querySelector(".vib7"); if (v) out.vibShare = Math.max(out.vibShare, v.getBoundingClientRect().width / D.width);
@@ -509,9 +511,9 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
-        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")][1];
+        const wait = __rt.swait;
+        const play = __rt.show;
+        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")][1];
         const out = { runs: [] };
         for (const eng of [false, true]) { // today's framing, and the engine's (its pill rules moved the snackbar up)
           ENGINE.framing = eng; ENGINE.pills = eng;
@@ -551,9 +553,9 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
-        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")], all = () => [...document.querySelectorAll("#canvas .dev")];
+        const wait = __rt.swait;
+        const play = __rt.show;
+        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")], all = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const inside = (el, d) => { const a = el.getBoundingClientRect(), b = d.getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.right <= b.right + 1 && a.left >= b.left - 1; };
         const over = el => [...el.querySelectorAll("*")].some(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible" && e.children.length === 0);
         const out = {};
@@ -598,9 +600,9 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
-        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")];
+        const wait = __rt.swait;
+        const play = __rt.show;
+        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")];
         const out = {};
         await play("morphe_replay_video_seconds"); await wait(150);
         out.zoom = devs().map(d => d.classList.contains("crop7") && d.classList.contains("cbot7"));
@@ -628,8 +630,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const wait = __rt.swait;
+        const play = __rt.show;
         const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
         const out = {};
         for (const k of ["morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button"]) {
@@ -656,9 +658,9 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
-        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const wait = __rt.swait;
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; // (not the copy a screen change fades out: kit-more.js pageTurn7)
+        const play = __rt.play;
         const out = {};
         await play("morphe_copy_transcript", 2600);
         out.copy = devs().map(d => ({ btn: !!d.querySelector(".cpt7"), clip: !!d.querySelector(".clp7") }));
@@ -710,7 +712,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const wait = __rt.swait;
         const marks = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = new Set(); const t0 = performance.now();
           while (performance.now() - t0 < ms * scStretch) { document.querySelectorAll("#canvas .vib7").forEach(v => seen.add(v.classList.contains("on") ? "on" : "off")); await wait(60); } return [...seen].sort(); };
         const out = {};
@@ -737,7 +739,7 @@ module.exports = [
       const { p, ctx, errors } = await open();
       const K = "morphe_hide_end_screen_suggested_video";
       const r = await p.evaluate(async K => {
-        const row = () => document.querySelector(`#list .row[data-row="${K}"]`), wait = ms => new Promise(r => setTimeout(r, ms));
+        const row = () => document.querySelector(`#list .row[data-row="${K}"]`), wait = __rt.wait;
         // found from Morphe's description, not from a list of keys
         const found = Object.keys(PREF).filter(k => SHOWS_NOTHING_UNLESS[k]?.yt);
         goToSetting(K); await wait(1400);
@@ -770,7 +772,7 @@ module.exports = [
         const seen = { icons: [], sheet: false, offButtons: -1 }, t0 = performance.now();
         while (performance.now() - t0 < 7000) {
           await new Promise(r => setTimeout(r, 50));
-          const devs = [...document.querySelectorAll("#canvas .dev")]; if (devs.length < 2) continue;
+          const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; if (devs.length < 2) continue;
           seen.offButtons = Math.max(seen.offButtons, devs[0].querySelectorAll(".wb7").length);
           const b = devs[1].querySelector(".wb7"); if (!b) continue;
           const ic = b.innerHTML.includes("M9 16.17") ? "check" : "clock"; if (seen.icons[seen.icons.length - 1] !== ic) seen.icons.push(ic);
@@ -882,7 +884,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const wait = __rt.wait;
         const keys = ["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button", "video_delay_button_overlay"];
         keys.forEach(k => setPref("morphe_" + k, true)); setPref("morphe_sb_enabled", true); setPref("morphe_sb_create_new_segment", true); setPref("morphe_sb_voting_button", true); commit();
         const where = (scene, k) => { const e = document.querySelector(`#stage [data-k="morphe_${k}"]`), v = e && e.closest(".video"); if (!e || !v) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100); };
@@ -906,7 +908,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const wait = __rt.wait;
         const keys = ["morphe_external_downloader_quick_menu", "morphe_patches_update_notice", "morphe_replace_links_with_shortener"];
         const out = { stories: keys.filter(k => typeof SCN[k] === "function") };
         goToSetting("morphe_patches_update_notice"); await wait(800);
@@ -932,7 +934,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const wait = __rt.wait;
         const part = () => { const e = document.querySelector('#stage [data-k="morphe_video_delay"]'), v = e && e.closest(".video"); if (!e || !v || !e.offsetWidth) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return { text: e.textContent.trim(), at: Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100), right: Math.round(q.right - b.right) }; };
         const out = {};
         goToSetting("morphe_video_delay"); await wait(600); out.sec = section; out.open = part();
@@ -954,7 +956,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const wait = __rt.wait;
         const k = "morphe_disable_layout_updates";
         const read = key => [false, true].map(v => { setPref(key, v); return summaryFor(key); });
         const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
@@ -1174,7 +1176,7 @@ module.exports = [
       // so the end of the slide-in never makes the browser draw the whole list again into the page
       const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
       await p.evaluate(async () => { uiPick("glass"); setPicker(false); quickSection("watch"); await new Promise(r => setTimeout(r, 900)); });
-      const bad = await p.evaluate(async () => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+      const bad = await p.evaluate(async () => { const out = [], wait = __rt.wait;
         // (opacity is what keeps the layer; a will-change transform on the list re-rastered the controls at the end of every
         // toggle glide by a sub-pixel, the check toggle-glides-land-without-a-jump: Dec 7)
         const promoted = () => /opacity/.test(getComputedStyle($("list")).willChange) && !/transform/.test(getComputedStyle($("list")).willChange);
@@ -1396,7 +1398,7 @@ module.exports = [
       // the Take me popup (the way Max did it): the cards open once the popup has gone, not under its frosted glass
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, light: true });
       const q = await p.evaluate(async () => {
-        const w = ms => new Promise(r => setTimeout(r, ms));
+        const w = __rt.wait;
         setGlassForce(2); setTheme("glass"); applyTheme();
         setPicker(false); setPref("morphe_hide_settings_button", true); commit();
         const keys = Object.keys(PREF).filter(k => /^morphe_hide_player_flyout_/.test(k) && inVersion(k) && blockerOf(k) === "morphe_hide_settings_button");
@@ -1451,18 +1453,12 @@ module.exports = [
       }
       // 2. on the phone (Morphe's live answers wrap the rule): the lock still names the settings
       {
-        const ctx = await h.browser.newContext({ viewport: { width: 412, height: 915 } });
-        const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
-        await p.addInitScript(() => {
-          try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
-          const B = (available, d = false) => ({ type: "boolean", available, default: d }), E = (available, d) => ({ type: "enum", available, default: d });
-          const meta = { morphe_hide_settings_button: B(true), morphe_disable_ambient_mode: B(true), morphe_hide_player_flyout_ambient_mode: B(false),
-            morphe_miniplayer_type: E(true, "DEFAULT"), morphe_navigation_bar_glass: B(true), morphe_miniplayer_glass: B(false),
-            morphe_swipe_left_zone: E(true, "OFF"), morphe_swipe_right_zone: E(true, "OFF"), morphe_swipe_top_zone: E(true, "OFF"), morphe_swipe_overlay_style: E(false, "HORIZONTAL") };
+      const B = (available, d = false) => ({ type: "boolean", available, default: d }), E = (available, d) => ({ type: "enum", available, default: d });
+        const meta = { morphe_hide_settings_button: B(true), morphe_disable_ambient_mode: B(true), morphe_hide_player_flyout_ambient_mode: B(false),
+          morphe_miniplayer_type: E(true, "DEFAULT"), morphe_navigation_bar_glass: B(true), morphe_miniplayer_glass: B(false),
+          morphe_swipe_left_zone: E(true, "OFF"), morphe_swipe_right_zone: E(true, "OFF"), morphe_swipe_top_zone: E(true, "OFF"), morphe_swipe_overlay_style: E(false, "HORIZONTAL") };
           const values = { morphe_hide_settings_button: true, morphe_disable_ambient_mode: false, morphe_hide_player_flyout_ambient_mode: false, morphe_miniplayer_type: "DEFAULT", morphe_navigation_bar_glass: false, morphe_miniplayer_glass: false, morphe_swipe_left_zone: "OFF", morphe_swipe_right_zone: "OFF", morphe_swipe_top_zone: "OFF", morphe_swipe_overlay_style: "HORIZONTAL" };
-          let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values, version: "", meta }); } });
-        });
-        await p.goto(h.BASE + "app/index.html"); await sleep(1500);
+        const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, colorScheme: null, ...h.fakeApp({ values, meta }) });
         const r = await p.evaluate(() => Object.fromEntries([["morphe_hide_player_flyout_ambient_mode", "morphe_hide_settings_button"], ["morphe_miniplayer_glass", "morphe_miniplayer_type"], ["morphe_swipe_overlay_style", "morphe_swipe_left_zone"]]
           .map(([k, x]) => [k, { ok: parentsOk(k), short: shortNeed(k), need: needText(k), names: shortNeed(k).includes(shownTitle(x)) && needText(k).includes(shownTitle(x)) }])));
         for (const [k, v] of Object.entries(r)) if (v.ok || !v.names || /Parent setting must be enabled/.test(v.short)) bad.push(`on the phone ${k} says "${v.short}" / "${v.need}"`);
@@ -1511,7 +1507,7 @@ module.exports = [
         out.sort((a, b) => a[1] - b[1]); return [["flyout", "", 0], ["flyout", "morphe_hide_settings_button", 0], [out[0][0], "", 0]]; });
       for (const [sec, on] of cases) {
         const r = await p.evaluate(async ([sec, on]) => {
-          const wait = ms => new Promise(r => setTimeout(r, ms)); if (on) { setPref(on, true); commit(); } quickSection(sec); await wait(900);
+          const wait = __rt.wait; if (on) { setPref(on, true); commit(); } quickSection(sec); await wait(900);
           const sc = $("scroller"); sc.scrollTop = 1e5; await wait(300); const R = sc.scrollTop;
           const el = document.elementFromPoint(200, 700), T = y => new Touch({ identifier: 7, target: el, clientX: 200, clientY: y });
           const fire = (type, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [T(y)], targetTouches: type === "touchend" ? [] : [T(y)], changedTouches: [T(y)] }));
@@ -1529,6 +1525,671 @@ module.exports = [
         if (r.stick > 1) bad.push(`${name}: the preview moved ${r.stick} px during the pull`);
       }
       ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "hand-typed-keys-are-morphe-settings",
+    report: "Dec 9 cleanup: the list layout tables (LAYOUT, RELATED, SAME_SLOT, MANUAL_PARENT, NEEDS, STOCK...) are typed by hand; a key Morphe renames silently drops out of them, and only AREAS was checked",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const bad = await p.evaluate(() => {
+        const all = new Set(CAT.preferences.map(q => q.key)), bad = [];
+        const tables = ["LAYOUT", "RELATED", "SCREEN_TOP", "SAME_SLOT", "NEXT_TO", "MANUAL_PARENT", "NO_NEST", "MISC_HOME", "NEEDS", "PROXY_K", "FOCUS_K", "FOCUS_TOP", "STOCK", "AREAS"];
+        for (const n of tables) {
+          const t = window[n]; if (t === undefined) { bad.push(`${n} is gone (update this check)`); continue; }
+          // every lower-case word with an underscore in the table (keys and values) is a setting key, with or without "morphe_"
+          const strs = new Set(), walk = v => { if (typeof v === "string") strs.add(v); else if (v instanceof Set || Array.isArray(v)) [...v].forEach(walk); else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => { strs.add(k); walk(x); }); };
+          walk(t);
+          for (const s of strs) if (/^[a-z0-9_]+$/.test(s) && s.includes("_") && !all.has(s) && !all.has("morphe_" + s)) bad.push(`${n}: ${s} is not in Morphe's settings`);
+        }
+        return bad;
+      });
+      ok(!bad.length, bad.slice(0, 10).join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-tab-batch-2e-shorts-and-casting",
+    report: "Dec 8 (New tab, batch 2e): Show 'Clear Screen' button, Show Download button, Hide action button labels, Autoplay in the Shorts menu, Hide posts, Disable horizontal swiping, Enable scrolling in incognito, Hide Cast button (top bar), and the Casting settings drawn from Morphe's code",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const live = async (k, v) => { setPref(k, v); commit(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 600)); return document.getElementById("stage"); };
+        const out = {};
+        // the Shorts column: Morphe's two buttons above like, all inside the stage, below its top bar
+        let st = await live("morphe_shorts_clear_screen_button", true);
+        const sh = st.querySelector("#shortsStage"), S = sh.getBoundingClientRect();
+        const col = [...sh.querySelectorAll('[data-k="morphe_shorts_clear_screen_button"], [data-k="morphe_shorts_download_action_button"], [data-k="morphe_hide_shorts_like_button"]')].map(e => e.getBoundingClientRect().top);
+        out.column = { order: col.length === 3 && col[0] < col[1] && col[1] < col[2], top: col[0] - S.top, words: sh.textContent.includes("Clear Screen") };
+        st = await live("morphe_hide_shorts_action_button_labels", true);
+        const t = st.querySelector("#shortsStage").textContent;
+        out.labels = { counts: t.includes("12K") && t.includes("341"), words: /Share|Remix|Clear Screen|Download/.test(st.querySelector('[data-k="morphe_hide_shorts_action_button_labels"]').textContent) };
+        setPref("morphe_hide_shorts_action_button_labels", false); commit();
+        setPref("morphe_shorts_autoplay", true); commit();
+        st = await live("morphe_shorts_autoplay_flyout_button", true);
+        const rows = [...st.querySelectorAll(".shsheet span")].map(s => s.textContent);
+        out.flyout = { at: rows.indexOf("Autoplay Shorts · On"), speed: rows.indexOf("Playback speed") };
+        setPref("morphe_shorts_autoplay", false); commit();
+        st = await live("morphe_hide_toolbar_cast_button", true);
+        out.toolbar = { off: !!st.querySelector('[data-k="morphe_hide_toolbar_cast_button"].off'), playerKey: !st.querySelector('[data-k="morphe_hide_cast_button"]') };
+        setPref("morphe_hide_toolbar_cast_button", false); commit();
+        await play("morphe_hide_shorts_posts", 1400);
+        out.posts = devs().map(d => /Which colour/.test(d.textContent));
+        await play("morphe_disable_shorts_horizontal_swiping", 1400);
+        out.swipe = devs().map(d => { const n = d.querySelector(".hz7n"); return n ? Math.round(n.getBoundingClientRect().left - d.getBoundingClientRect().left) : null; });
+        await play("morphe_enable_shorts_incognito_scrolling", 1400);
+        out.incog = devs().map(d => /Recommendations are off/.test(d.textContent));
+        await play("morphe_cast_ad_free_cast_menu", 1600);
+        out.menu = devs().map(d => ({ sheet: /Select a device/.test(d.textContent), noAds: /\(no ads\)/.test(d.textContent) }));
+        await play("morphe_restore_old_cast_behavior", 1800);
+        out.restore = devs().map(d => ({ casting: !!d.querySelector(".cst7"), title: (d.querySelector(".plt7") || {}).textContent }));
+        // a list story compares the default with the chosen value (the last phone)
+        const cq = () => devs().map(d => (d.querySelector(".cq7") || {}).textContent).pop();
+        setPref("morphe_cast_ad_free_quality", "P2160"); setPref("morphe_cast_ad_free_codecs", "H264"); commit(); await play("morphe_cast_ad_free_quality", 500);
+        out.quality = [cq()]; setPref("morphe_cast_ad_free_codecs", "VP9"); commit(); await play("morphe_cast_ad_free_quality", 500); out.quality.push(cq());
+        setPref("morphe_cast_ad_free_quality", "P1080"); setPref("morphe_cast_ad_free_codecs", "H264"); commit(); await play("morphe_cast_ad_free_codecs", 500);
+        out.codecs = [cq()]; setPref("morphe_cast_ad_free_codecs", "AV1"); commit(); await play("morphe_cast_ad_free_codecs", 500); out.codecs.push(cq());
+        setPref("morphe_cast_ad_free_codecs", "VP9"); commit();
+        stopScenario(); return out;
+      });
+      ok(r.column.order && r.column.top >= 30 && r.column.words, `Clear Screen then Download sit above like, below the Short's top bar: ${JSON.stringify(r.column)}`);
+      ok(r.labels.counts && !r.labels.words, `Hide action button labels: counts stay, words go: ${JSON.stringify(r.labels)}`);
+      ok(r.flyout.at === r.flyout.speed + 1, `Autoplay in the Shorts menu: "Autoplay Shorts · On" right after Playback speed: ${JSON.stringify(r.flyout)}`);
+      ok(r.toolbar.off && r.toolbar.playerKey, `Hide Cast button (top bar) hides the top bar's Cast button, which no longer follows the player's setting: ${JSON.stringify(r.toolbar)}`);
+      ok(r.posts.filter(Boolean).length === 1, `Hide posts: only one side swipes to the post: ${JSON.stringify(r.posts)}`);
+      ok(r.swipe.length === 2 && r.swipe.some(x => x < 15) && r.swipe.some(x => x > 50), `Disable horizontal swiping: only one side brings the next Short in from the right: ${JSON.stringify(r.swipe)}`);
+      ok(r.incog.filter(Boolean).length === 1, `Enable scrolling in incognito: only one side ends at Recommendations are off: ${JSON.stringify(r.incog)}`);
+      ok(r.menu.every(m => m.sheet) && r.menu.filter(m => m.noAds).length === 1, `Cast menu: both open it, one lists the (no ads) device: ${JSON.stringify(r.menu)}`);
+      ok(r.restore.every(x => x.title === "Roof day!") && r.restore.filter(x => x.casting).length === 1, `Restore old Cast behavior: one side keeps casting the picked video: ${JSON.stringify(r.restore)}`);
+      ok(r.quality[0] === "1080p" && r.quality[1] === "2160p (4K)", `Video quality 2160p: H.264 caps the TV at 1080p, VP9 plays 4K: ${JSON.stringify(r.quality)}`);
+      ok(r.codecs[0] === "1080p" && r.codecs[1] === "2160p (4K)", `Video codecs: H.264 1080p, the others 4K: ${JSON.stringify(r.codecs)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-tab-batch-2f-glass-menus-views-channel-names",
+    report: "Dec 8 (New tab, batch 2f): Enable glass menus with Opacity, Blur and Dim, Hide Home videos by views (and search, Subscriptions), Show channel names and Channel name format drawn from Morphe's code",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_glass_menus", 900);
+        out.glass = devs().map(d => { const m = d.querySelector(".gsh7"); return m ? { blur: /blur/.test(m.style.backdropFilter || m.style.webkitBackdropFilter || ""), bg: m.style.background } : null; });
+        setPref("morphe_glass_menus", true); setPref("morphe_glass_menus_blur", 60); commit(); await play("morphe_glass_menus_blur", 900);
+        out.blur = devs().map(d => (d.querySelector(".gsh7") || {}).style?.backdropFilter || "").pop();
+        setPref("morphe_glass_menus_dim", 60); commit(); await play("morphe_glass_menus_dim", 900);
+        out.dim = devs().map(d => (d.querySelector(".gdim7") || {}).style?.background || "").pop();
+        ["morphe_glass_menus_blur", "morphe_glass_menus_dim"].forEach(k => setPref(k, k.endsWith("blur") ? 24 : 20)); setPref("morphe_glass_menus", false); commit();
+        await play("morphe_hide_videos_by_views_home", 1600);
+        out.views = devs().map(d => [...d.querySelectorAll(".tgt7")].filter(t => getComputedStyle(t).display !== "none" && t.getBoundingClientRect().height > 2).map(t => t.textContent.match(/\d[\d.]*K? (views|watching)/)?.[0]));
+        await play("morphe_return_youtube_username", 600);
+        out.names = devs().map(d => /Maya Builds/.test(d.textContent) ? "name" : /@maya\.builds/.test(d.textContent) ? "handle" : "?");
+        setPref("morphe_return_youtube_username", true); setPref("morphe_return_youtube_username_display_format", "HANDLE_AND_CHANNEL_NAME"); commit(); await play("morphe_return_youtube_username_display_format", 600);
+        out.fmt = devs().map(d => d.textContent.includes("@maya.builds (Maya Builds)")).pop();
+        setPref("morphe_return_youtube_username", false); setPref("morphe_return_youtube_username_display_format", "CHANNEL_NAME"); commit();
+        stopScenario(); return out;
+      });
+      ok(r.glass.length === 2 && r.glass.filter(g => g && g.blur).length === 1 && r.glass.some(g => g && g.bg.includes("33, 33, 33")), `Glass menus: one side blurs behind a see-through menu, the other is YouTube's solid menu: ${JSON.stringify(r.glass)}`);
+      ok(/blur\(12\.5\dpx\)/.test(r.blur), `Blur 60 dp is drawn at the phone's scale: ${r.blur}`);
+      ok(/0\.6\)/.test(r.dim), `Dim 60 % darkens the screen by 0.6: ${r.dim}`);
+      ok(r.views.some(v => v.length === 0) && r.views.some(v => v.length === 2 && v.includes("312 views") && v.includes("860 views")), `View count filter: the 312 and 860 view videos go on one side only: ${JSON.stringify(r.views)}`);
+      ok(r.names.includes("name") && r.names.includes("handle"), `Show channel names: one side shows handles, the other names: ${JSON.stringify(r.names)}`);
+      ok(r.fmt, "Channel name format: @handle (Channel name) is drawn");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-tab-batch-2g-menus-chapters-dearrow",
+    report: "Dec 8 (New tab, batch 2g): comments, miniplayer, playlists, Account switcher shortcut, Show mark as watched in menus, Open post images in fullscreen, Show seek buttons in feeds, Show full video title, Show SponsorBlock chapters, Disable Home button feed refresh, Clean up titles drawn from Morphe's code",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_mark_as_watched_flyout_button", 2600);
+        out.watched = devs().map(d => /Mark as watched/.test(d.textContent) || (d.querySelector(".wp7") || {}).style?.width === "100%");
+        await play("morphe_dearrow_clean_up_titles", 1500);
+        out.titles = devs().map(d => [...d.querySelectorAll(".dt7")].map(t => t.textContent));
+        await play("morphe_you_button_account_switcher", 1600);
+        out.acct = devs().map(d => /Add account/.test(d.textContent));
+        setPref("morphe_sb_chapters", "COMBINE"); commit(); await play("morphe_sb_chapters", 1200);
+        out.combine = devs().map(d => (d.querySelector(".sbt7") || {}).textContent || "").pop();
+        setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
+        await play("morphe_playback_in_feeds_seek_buttons", 400);
+        out.seek = devs().map(d => !!d.querySelector(".skf7"));
+        stopScenario(); return out;
+      });
+      ok(r.watched.filter(Boolean).length === 1, `Mark as watched: only one side has the menu item: ${JSON.stringify(r.watched)}`);
+      ok(r.titles.some(t => t.includes("I built a tiny house in 24 hours")) && r.titles.some(t => t.includes("I BUILT A TINY HOUSE IN 24 HOURS!!! 🔥🔥")), `Clean up titles: Morphe's cleaned title on one side only: ${JSON.stringify(r.titles)}`);
+      ok(r.acct.filter(Boolean).length === 1, `Account switcher shortcut: the switcher opens on one side: ${JSON.stringify(r.acct)}`);
+      ok(/Squaring the logs|Building the frame|Intro/.test(r.combine), `SponsorBlock chapters, Combine: a chapter title is shown: ${r.combine}`);
+      ok(r.seek.filter(Boolean).length === 1, `Seek buttons in feeds: shown on one side: ${JSON.stringify(r.seek)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-tab-review-dec8-shorts-screen-play-all-glass-live-chapters-opening",
+    report: "Dec 8 (New tab review): Shorts stories draw the Shorts screen; Posts swipes twice; Reverse order plays the list from the last video to the first; Glass menus shows three kinds of menus; live streams follow Hide live streams; SponsorBlock chapters marks its chapters; the starting state is held",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_hide_shorts_posts", 500);
+        out.ui = devs().map(d => d.querySelectorAll(".sv7 .sca7 .shr7").length);
+        out.early = devs().map(d => d.querySelectorAll(".sv7").length);
+        await wait(3400);
+        out.posts = devs().map(d => { const v = [...d.querySelectorAll(".sv7")].pop(); return v ? !!v.querySelector(".sca7") : null; });
+        await play("morphe_play_all_button_reverse", 4600);
+        out.playAll = devs().map(d => (d.querySelector(".pln7") || {}).textContent);
+        await play("morphe_glass_menus", 600);
+        const kinds = new Set(); for (let i = 0; i < 12; i++) { devs().forEach(d => d.querySelectorAll(".gsh7").forEach(m => kinds.add(m.dataset.kind))); await wait(400); }
+        out.kinds = [...kinds];
+        setPref("morphe_hide_live_streams", true); commit(); await play("morphe_hide_videos_by_views_home", 900);
+        out.live = devs().map(d => /watching/.test(d.textContent));
+        setPref("morphe_hide_live_streams", false); commit(); await play("morphe_hide_videos_by_views_home", 900);
+        out.liveBack = devs().map(d => /watching/.test(d.textContent));
+        setPref("morphe_sb_chapters", "COMBINE"); commit(); await play("morphe_sb_chapters", 1200);
+        out.sbMarks = devs().map(d => d.querySelectorAll(".sbl7 .sbc7 span[style*='#00d400']").length);
+        out.sbColours = devs().map(d => [...d.querySelectorAll(".sbk7 i")].some(i => /0, 212, 0|00d400/i.test(i.getAttribute("style") || "")));
+        setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
+        await play("morphe_restore_old_cast_behavior", 700);
+        out.castEarly = devs().map(d => /Roof day!/.test((d.querySelector(".plt7") || {}).textContent || ""));
+        stopScenario(); return out;
+      });
+      ok(r.ui.every(n => n === 1), `Every Shorts phone draws the Shorts screen (action column with Share): ${JSON.stringify(r.ui)}`);
+      ok(r.early.every(n => n === 1), `The first Short is held before the swipe: ${JSON.stringify(r.early)}`);
+      ok(r.posts.every(x => x === true), `Posts: after two swipes both phones are on a Short: ${JSON.stringify(r.posts)}`);
+      ok(r.playAll.some(t => /1 \/ 5/.test(t)) && r.playAll.some(t => /5 \/ 5/.test(t)), `Reverse order: On reaches the first video, Off stays on the last: ${JSON.stringify(r.playAll)}`);
+      ok(["menu", "player", "popup"].every(k => r.kinds.includes(k)), `Glass menus shows three kinds of menus: ${JSON.stringify(r.kinds)}`);
+      ok(r.live.every(x => !x) && r.liveBack.every(Boolean), `Live streams follow Hide live streams: ${JSON.stringify([r.live, r.liveBack])}`);
+      ok(r.sbMarks.some(n => n > 0) && r.sbColours.every(Boolean), `SponsorBlock chapters: marked chapters on Combine, SponsorBlock colours on the seekbar: ${JSON.stringify([r.sbMarks, r.sbColours])}`);
+      ok(r.castEarly.every(x => !x), `Restore old Cast behavior: both phones still cast the first video 0.7 s in: ${JSON.stringify(r.castEarly)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-tab-round-finished-approved-settings-placed-labels-clean-one-size-long-glass-menus",
+    report: "Dec 8 (Max): \"review finished ... remove the new tag, move them to their appropriate final tab and best place on the list\"; Channel name format \"showing \\\"\\\\@handle\\\" on the green pill\"; Show SponsorBlock chapters \"the second loop changes the scale of the two phones, this is not allowed\"; Glass menus \"increase glass effect ... provide more menus that list more items, the one for comments is too small\"",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const out = {};
+        const APPROVED = "cast_ad_free_cast_menu cast_ad_free_codecs cast_ad_free_quality dearrow_clean_up_titles disable_comment_replies_collapse disable_home_button_feed_refresh disable_shorts_horizontal_swiping enable_shorts_incognito_scrolling glass_menus_blur glass_menus_dim glass_menus_opacity hide_chapters_button hide_comments_topics hide_disabled_comments_button hide_shorts_action_button_labels hide_shorts_posts hide_toolbar_cast_button hide_videos_by_views_home hide_videos_by_views_search hide_videos_by_views_subscriptions mark_as_watched_flyout_button miniplayer_disable_auto_move_on_scroll miniplayer_snap_to_sides open_post_images_fullscreen play_all_button_reverse playback_in_feeds_seek_buttons restore_old_cast_behavior return_youtube_username return_youtube_username_display_format reverse_playlist_autoplay shorts_autoplay_flyout_button shorts_clear_screen_button shorts_download_action_button show_full_video_title video_effect you_button_account_switcher".split(" ").map(k => "morphe_" + k);
+        out.stillNew = APPROVED.filter(isNewKey); out.notReviewed = APPROVED.filter(k => !(CAT.newSince.reviewed || []).includes(k));
+        // where they sit: in the box or under the caption of their part of the screen, next to their relatives
+        const rowsOf = async sec => { setPicker(false); quickSection(sec); await wait(1100); return [...document.querySelectorAll("#list .subhead, #list [data-row]")].map(e => e.dataset.row || "#" + e.dataset.h); };
+        const capOf = (seq, k) => { const i = seq.indexOf(k); for (let j = i; j >= 0; j--) if (seq[j].startsWith("#")) return seq[j].slice(1); return i < 0 ? "missing" : ""; };
+        const feed = await rowsOf("feed");
+        out.feed = ["morphe_mark_as_watched_flyout_button", "morphe_open_post_images_fullscreen", "morphe_playback_in_feeds_seek_buttons", "morphe_disable_home_button_feed_refresh"].map(k => capOf(feed, k));
+        await rowsOf("shorts");
+        out.shortsBox = ["morphe_shorts_clear_screen_button", "morphe_shorts_download_action_button", "morphe_hide_shorts_action_button_labels"].map(k => document.querySelector(`#list [data-row="${k}"]`)?.closest("[data-area]")?.dataset.area || "");
+        out.shortsMenu = document.querySelector('#list [data-row="morphe_shorts_autoplay_flyout_button"]')?.closest("[data-area]")?.dataset.area || "";
+        out.rightOrder = [...document.querySelectorAll('#list [data-area="Right side"] [data-row]')].map(e => e.dataset.row.replace("morphe_", ""));
+        await rowsOf("comments");
+        out.topics = document.querySelector('#list [data-row="morphe_hide_comments_topics"]')?.closest("[data-area]")?.dataset.area || "";
+        const beh = await rowsOf("behaviour"), kidsOf = k => [...document.querySelectorAll(`#list [data-kids-of="${k}"] [data-row]`)].map(e => e.dataset.row);
+        const ac = beh.indexOf("morphe_autoplay_control") + 1 + kidsOf("morphe_autoplay_control").length;
+        out.reverse = beh.slice(ac, ac + 2);
+        const watch = await rowsOf("watch");
+        out.disabledComments = watch[watch.indexOf("morphe_hide_comments_button") + 1];
+        // no backslash escape of Morphe's string files left in any title, description or choice
+        out.escapes = CAT.preferences.flatMap(p => [p.title, p.summary, p.summaryOn, p.summaryOff, p.patchDescription, ...(p.entries || []).map(e => e.label)]).filter(t => typeof t === "string" && /\\[@?'"]/.test(t));
+        // Show SponsorBlock chapters: the phones keep one size for every choice
+        const scales = [];
+        for (const v of ["NEVER", "PREFER_SPONSORBLOCK", "COMBINE"]) { setPref("morphe_sb_chapters", v); commit(); setPicker(false); goToSetting("morphe_sb_chapters"); await wait(300); select("morphe_sb_chapters", "list"); await wait(1200);
+          scales.push(document.querySelector("#canvas .scbox .duo7.gen")?.style.scale);
+          // (the label shown over the unseen longest one is plain words, not drawn as another control)
+          document.querySelectorAll("#canvas .dl7 > span[data-sz] > .dlx7").forEach(x => { const c = getComputedStyle(x); if (c.backgroundColor !== "rgba(0, 0, 0, 0)" || c.position !== "absolute") out.labelLook = c.backgroundColor + " " + c.position; }); }
+        out.scales = scales; setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
+        // Glass menus: four kinds of menus, each a long list, the popup inside its phone
+        setPicker(false); goToSetting("morphe_glass_menus"); await wait(300); select("morphe_glass_menus", "list");
+        const kinds = {}; let inside = true;
+        for (let i = 0; i < 30; i++) { document.querySelectorAll("#canvas .dev .gsh7").forEach(m => { const n = m.querySelectorAll(":scope > div").length; kinds[m.dataset.kind] = Math.max(kinds[m.dataset.kind] || 0, n);
+          if (m.dataset.kind === "popup") { const a = m.getBoundingClientRect(), d = m.closest(".dev").getBoundingClientRect(); if (a.left < d.left - .5 || a.right > d.right + .5) inside = false; } }); await wait(300 * scStretch); }
+        out.kinds = kinds; out.popupInside = inside;
+        stopScenario(); return out;
+      });
+      ok(!r.stillNew.length && !r.notReviewed.length, `approved settings lose the New tag and are listed as reviewed: ${JSON.stringify([r.stillNew, r.notReviewed])}`);
+      ok(JSON.stringify(r.feed) === JSON.stringify(["Video menu (⋮)", "Community posts", "Videos in the feed", "Top of the feed"]), `Home: each approved setting under its caption: ${JSON.stringify(r.feed)}`);
+      ok(r.shortsBox.every(a => a === "Right side") && r.shortsMenu === "Shorts menu", `Shorts: Clear Screen, Download and the labels in the Right side box, Autoplay in the Shorts menu box: ${JSON.stringify([r.shortsBox, r.shortsMenu])}`);
+      ok(r.rightOrder[0] === "shorts_clear_screen_button" && r.rightOrder[1] === "shorts_download_action_button" && r.rightOrder[2] === "hide_shorts_like_button" && r.rightOrder.at(-1) === "hide_shorts_action_button_labels", `Shorts Right side box top to bottom, Clear Screen and Download above Like: ${JSON.stringify(r.rightOrder)}`);
+      ok(r.topics === "Top of the sheet", `Comments: Topics in the Top of the sheet box: ${r.topics}`);
+      ok(JSON.stringify(r.reverse) === JSON.stringify(["morphe_reverse_playlist_autoplay", "morphe_play_all_button_reverse"]), `Behaviour: the two reverse settings right after Autoplay control: ${JSON.stringify(r.reverse)}`);
+      ok(r.disabledComments === "morphe_hide_disabled_comments_button", `Actions: Disabled Comments button right after the Comments button: ${r.disabledComments}`);
+      ok(!r.escapes.length, `no string file escapes left in the catalogue: ${JSON.stringify(r.escapes.slice(0, 3))}`);
+      ok(r.scales.length === 3 && r.scales.every(s => s && Math.abs(s / r.scales[0] - 1) < .01), // (the pair's fit settles within half a percent; the old labels changed it by 17 %)
+         `Show SponsorBlock chapters: the phones keep one size for every choice: ${JSON.stringify(r.scales)}`);
+      ok(!r.labelLook, `Show SponsorBlock chapters: the label is plain words over the room it keeps: ${r.labelLook}`);
+      ok(["menu", "player", "playlist", "popup"].every(k => r.kinds[k] >= 6) && r.popupInside, `Glass menus: four long menus, the popup inside its phone: ${JSON.stringify([r.kinds, r.popupInside])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "list-labels-leave-the-phones-their-full-size-and-glass-menus-chapters-leave-new",
+    report: "Dec 9 (Max): Show SponsorBlock chapters \"no, maximize the phone sizes. work on reducing pill size/width and text size inside the pill\"; \"review done, apply final touches. send them to the correct tab\"",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const out = { stillNew: ["morphe_glass_menus", "morphe_glass_menus_screen", "morphe_sb_chapters"].filter(isNewKey), rows: [] };
+        for (const v of ["NEVER", "PREFER_SPONSORBLOCK", "COMBINE"]) { setPref("morphe_sb_chapters", v); commit(); setPicker(false); goToSetting("morphe_sb_chapters"); await wait(300); select("morphe_sb_chapters", "list"); await wait(1500);
+          const g = document.querySelector("#canvas .scbox .duo7.gen"), sc = parseFloat(g.style.scale) || 1, ds = [...g.querySelectorAll(".dl7 > .side > .dev")].map(d => d.getBoundingClientRect());
+          // the size the two phones would get with no labels at all, laid out as they are
+          const row = g.dataset.lay !== "column", w = (row ? ds.reduce((a, b) => a + b.width, 0) : Math.max(...ds.map(b => b.width))) / sc, h = (row ? Math.max(...ds.map(b => b.height)) : ds.reduce((a, b) => a + b.height, 0)) / sc;
+          // every choice's words inside its pill
+          const over = [...g.querySelectorAll(".dl7 > span[data-sz] > .dlx7")].filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map(x => x.textContent);
+          out.rows.push({ v, sc, alone: fitScale(w + 8, h, true), over }); }
+        setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit(); stopScenario(); return out;
+      });
+      ok(!r.stillNew.length, `Glass menus and Show SponsorBlock chapters are out of New: ${JSON.stringify(r.stillNew)}`);
+      ok(r.rows.every(x => Math.abs(x.sc / r.rows[0].sc - 1) < .01), `Show SponsorBlock chapters: one phone size for every choice: ${JSON.stringify(r.rows.map(x => x.sc))}`);
+      // (the room of the longest choice drew the phones at 85 % of this)
+      ok(r.rows.every(x => x.sc >= x.alone * .97), `Show SponsorBlock chapters: the phones as large as they alone would be: ${JSON.stringify(r.rows.map(x => [x.sc, +x.alone.toFixed(3)]))}`);
+      ok(r.rows.every(x => !x.over.length), `every choice's words fit inside its pill: ${JSON.stringify(r.rows.map(x => x.over))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-slots-stories-settings-page-toolbar-box-live-chat-box-nav-rings",
+    report: "Dec 9 (Max): Hold gesture launcher slot $slot \"title appears broken\"; Restore old playlist button, Loudness normalization, DRC audio and Smooth seekbar \"need a special animation\"; Glass navigation bar bottom margin and edge \"ship it to correct tab\"; Search within channel finger \"slightly down and slightly to the left\"; Settings button action: Morphe settings \"should show our redesign\"; Navigation: Chat, Cast, Settings, Companion button \"are all in the top toolbar but they are not grouped\", \"the redundant 'button' word\", Companion \"just present/no present UI icon\", \"run the logic on all other tabs\"; Home button's green outline different from Subscriptions button",
+    limit: 180000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        // Hold gesture launcher: one card per slot, Morphe's own titles, no "$slot" left from its Kotlin range
+        out.slots = [1, 2, 3, 4, 5].map(n => PREF["morphe_hold_gesture_launcher_slot_" + n]?.title || null);
+        out.dollar = Object.keys(PREF).filter(k => k.includes("launcher_slot_$"));
+        // four settings with a story of their own
+        out.noStory = ["morphe_restore_old_playlist_button", "morphe_smooth_seekbar", "morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization"].filter(k => A[k]?.kind !== "scenario");
+        // the glass navigation bar's margin and edge are reviewed and listed in Navigation
+        out.glass = ["morphe_navigation_bar_glass_bottom_margin", "morphe_navigation_bar_glass_edge"].filter(k => isNewKey(k) || ![...MEMBERS.nav.live, ...MEMBERS.nav.misc].includes(k));
+        // Search within channel: the finger lands lower and further left on the button than before (13, 19 in the phone)
+        { const k = "morphe_channel_search"; setPicker(false); quickSection(sectionOf(k)); await wait(400); select(k, "list"); await wait(450);
+          out.finger = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const f = d.parentElement.querySelector("#scFinger"), hit = d.querySelector(".chb7") || d.querySelector(".ysb7"); return f && hit ? [parseFloat(f.style.left) - hit.offsetLeft, parseFloat(f.style.top)] : null; }); }
+        // Settings button action: the Morphe side opens Morphe's settings as redesigned, the default side YouTube's own list
+        out.page = {};
+        for (const k of ["morphe_show_settings_button_type", "morphe_show_toolbar_settings_button_type"]) {
+          setPicker(false); goToSetting(k); await wait(300); select(k, "list"); let seen = [false, false];
+          for (let t = 0; t < 30; t++) { await wait(100 * scStretch); document.querySelectorAll("#canvas .dev").forEach((d, i) => { if (d.querySelector(i ? ".mrd7" : ".sp7")) seen[i] = seen[i] || (i ? true : !d.querySelector(".mrd7")); }); }
+          out.page[k] = seen; }
+        stopScenario();
+        // Navigation: every part of the top bar in one Toolbar box, titles without "button", the Companion button drawn in the top bar
+        setPicker(false); quickSection("nav"); await wait(1200);
+        const boxes = [...document.querySelectorAll("#list .shared")].filter(b => b.dataset.share === "Toolbar");
+        out.toolbar = boxes.length === 1 ? ["cast", "companion", "chat", "notification", "search", "microphone"].map(w => { const e = boxes[0].querySelector(`[data-row="morphe_hide_toolbar_${w}_button"] .ttl`); return e ? e.textContent.trim() : null; }) : boxes.length;
+        out.companion = [!!document.querySelector('#stage [data-k="morphe_hide_toolbar_companion_button"]'), A.morphe_hide_toolbar_companion_button?.kind || ""];
+        // the navigation bar's tabs share one ring shape: their cells
+        out.rings = [];
+        // (plain and glass navigation bar: the glass bar lays its tabs out its own way, Dec 9 "this was not fixed")
+        for (const glass of [false, true]) {
+          setPref("morphe_navigation_bar_glass", glass); commit(); await wait(900);
+          for (const k of ["morphe_hide_home_button", "morphe_hide_shorts_button", "morphe_hide_subscriptions_button"]) { select(k); await wait(700); const e = document.querySelector(`#stage [data-k="${k}"]`); out.rings.push([k, glass, e.classList.contains("fit")]); }
+        }
+        setPref("morphe_navigation_bar_glass", PREF.morphe_navigation_bar_glass.default); commit();
+        // Comments: Live chat's buttons in the one Live chat box
+        setPicker(false); quickSection("comments"); await wait(1200);
+        const lc = [...document.querySelectorAll("#list .shared")].filter(b => b.dataset.share === "Live chat");
+        out.liveChat = lc.length === 1 ? ["shop", "emoji", "thanks"].map(w => lc[0].querySelector(`[data-row="morphe_hide_live_chat_${w}_button"]`)?.querySelector(".ttl").textContent.trim() || null) : lc.length;
+        // every tab: a box named after a Morphe sub-screen holds all of that sub-screen's plain rows on the tab, and no two boxes share a name
+        // (a New setting with a part in the preview waits in the tab's list until it is reviewed and placed: Morphe 2.6's
+        // Hide community posts screen, whose Home feed row has the feed's post card)
+        out.split = [];
+        for (const s of SECTIONS.filter(s => !s.keys).map(s => s.id)) {
+          setPicker(false); quickSection(s); await wait(700);
+          const rows = [...document.querySelectorAll("#list [data-row]")], names = [];
+          for (const b of document.querySelectorAll("#list .shared")) {
+            names.push(b.dataset.share); if (b.dataset.area) continue;
+            const t = b.dataset.share.toLowerCase(), inside = new Set([...b.querySelectorAll("[data-row]")].map(e => e.dataset.row));
+            rows.filter(e => !inside.has(e.dataset.row) && !e.closest(".kids") && !(CAT.newSince?.keys || []).includes(e.dataset.row) && String(PREF[e.dataset.row]?.subScreenTitle || "").toLowerCase() === t).forEach(e => out.split.push(s + ": " + e.dataset.row + " outside " + b.dataset.share));
+          }
+          names.forEach((n, i) => { if (names.indexOf(n) !== i) out.split.push(s + ": two " + n + " boxes"); });
+        }
+        return out;
+      });
+      ok(JSON.stringify(r.slots) === JSON.stringify(["Action 1", "Action 2", "Action 3", "Action 4", "Action 5"]) && !r.dollar.length, `Hold gesture launcher: Action 1 to 5, no $slot: ${JSON.stringify([r.slots, r.dollar])}`);
+      ok(!r.noStory.length, `Restore old playlist button, Smooth seekbar, DRC audio, Loudness normalization have a story: ${JSON.stringify(r.noStory)}`);
+      ok(!r.glass.length, `Glass navigation bar bottom margin and edge are reviewed, in Navigation: ${JSON.stringify(r.glass)}`);
+      ok(r.finger.length === 2 && r.finger.every(f => f && f[0] <= 10 && f[1] >= 23), `Search within channel: the finger lower and to the left (x <= 10, y >= 23 in the phone): ${JSON.stringify(r.finger)}`);
+      ok(Object.values(r.page).every(s => s[0] && s[1]), `Settings button action: YouTube's settings on the default side, Morphe's redesign on the other: ${JSON.stringify(r.page)}`);
+      ok(Array.isArray(r.toolbar) && r.toolbar.every(t => t && !/button/i.test(t)), `Navigation: the top bar's parts in one Toolbar box, without "button": ${JSON.stringify(r.toolbar)}`);
+      ok(r.companion[0] && r.companion[1] !== "scenario", `Companion button drawn in the top bar, no story: ${JSON.stringify(r.companion)}`);
+      ok(r.rings.every(x => !x[2]), `Home, Shorts and Subscriptions buttons ringed on their cells alike, plain and glass bar: ${JSON.stringify(r.rings)}`);
+      ok(Array.isArray(r.liveChat) && r.liveChat.every(t => t && !/button/i.test(t)), `Comments: Shop, Emoji and Thanks in the one Live chat box, without "button": ${JSON.stringify(r.liveChat)}`);
+      ok(!r.split.length, `no box leaves rows of its Morphe screen outside, no two boxes of one name: ${JSON.stringify(r.split.slice(0, 6))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-2-repeated-word-cast-fade-labels-grow-seekbar-zoom-approved-leave-new",
+    report: "Dec 9 11:19 (Max): the four sub-setting groups repeating a word: \"yes, it's a permanent part of the clean design logic code and engine, they should automatically get flagged and changed\"; Restore old Cast behavior \"the transition after click is incorrect, it's not supposed to be side to side\"; Ad-free casting quality and codecs \"the text inside the pills can be much larger and clearer, occupying more space more dynamically\"; Smooth seekbar \"needs to be more obvious, difference is hard to tell\"; review finished",
+    limit: 180000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const ttl = e => { const t = e.querySelector(".ttl").cloneNode(true); t.querySelectorAll(".tico, .kidbtn, svg").forEach(x => x.remove()); return t.textContent.replace(/\d+$/, "").trim(); };
+        // the clean design says a group's shared part word on none of its titles
+        out.titles = {};
+        for (const [s, ks] of [["nav", ["hide_home_button", "show_watch_later_button"]], ["watch", ["hide_like_dislike_button", "hide_share_button"]], ["explore", ["hide_music_menu"]], ["description", ["hide_featured_videos_section"]], ["shorts", ["hide_shorts_location_label"]]]) {
+          setPicker(false); quickSection(s); await wait(700);
+          ks.forEach(k => { const e = document.querySelector(`#list [data-row="morphe_${k}"]`); out.titles[k] = e ? ttl(e) : null; });
+        }
+        // every tab: no group of rows (a card's sub-settings, a box) whose titles still end in one part word three times
+        out.repeat = [];
+        for (const s of SECTIONS.filter(s => !s.keys).map(s => s.id)) {
+          setPicker(false); quickSection(s); await wait(500);
+          document.querySelectorAll("#list .kids, #list .shared").forEach(g => { const n = {};
+            [...g.querySelectorAll(":scope > .kin > [data-row], :scope > [data-row], :scope > .kin > .unit > [data-row]")].map(ttl).forEach(t => { if (/^(automatically|use|show|hide|enable|disable|drag)\b/i.test(t)) return;
+              const w = ((/([A-Za-z]+)\W*$/.exec(t) || [])[1] || "").toLowerCase().replace(/(.{4,})s$/, "$1"); if (["button", "menu", "section", "color", "label", "icon", "tab", "card", "chip", "shelf"].includes(w)) n[w] = (n[w] || 0) + 1; });
+            Object.entries(n).forEach(([w, c]) => { if (c >= 3) out.repeat.push(`${s}: ${g.dataset.kidsOf || g.dataset.share} "${w}" x${c}`); }); });
+        }
+        // Restore old Cast behavior: the tapped video comes in without anything sliding sideways
+        { const slides = [], was = Element.prototype.animate;
+          Element.prototype.animate = function (kf, o) { if (this.closest && this.closest("#canvas") && JSON.stringify(kf).includes("translateX")) slides.push(this.className); return was.call(this, kf, o); };
+          const k = "morphe_restore_old_cast_behavior"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(3000 * scStretch);
+          Element.prototype.animate = was; out.slides = slides.length; }
+        // list labels take the room beside the phones: larger words, inside the preview
+        { const k = "morphe_cast_ad_free_codecs"; setPref(k, "H264"); commit(); setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1800);
+          const g = document.querySelector("#canvas .duo7.gen"), c = document.getElementById("canvas").getBoundingClientRect();
+          out.labk = parseFloat(g.style.getPropertyValue("--labk")) || 1;
+          out.inside = [...g.querySelectorAll(".dl7 > span[data-sz]")].every(s => { const q = s.getBoundingClientRect(); return q.right <= c.right + .5 && q.left >= c.left - .5; });
+          setPref(k, PREF[k].default); commit(); }
+        // Smooth seekbar: zoomed on the seekbar, with its round scrubber
+        { const k = "morphe_smooth_seekbar"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1200);
+          const ds = [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; out.zoom = ds.length === 2 && ds.every(d => d.classList.contains("crop7") && d.classList.contains("cbot7") && d.querySelector(".sth7")); }
+        stopScenario();
+        // approved: out of New, the playlist button with the playlist settings
+        out.stillNew = ["morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization", "morphe_restore_old_playlist_button"].filter(isNewKey);
+        setPicker(false); quickSection("behaviour"); await wait(800);
+        const rows = [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row);
+        out.after = rows[rows.indexOf("morphe_restore_old_playlist_button") - 1];
+        return out;
+      });
+      const T = r.titles;
+      ok(T.hide_home_button === "Home" && T.show_watch_later_button === "Watch later" && T.hide_like_dislike_button === "Like and Dislike" && T.hide_share_button === "Share" && T.hide_music_menu === "Music" && T.hide_featured_videos_section === "Featured videos" && T.hide_shorts_location_label === "Location",
+         `the group's shared word is dropped (Navigation bar, Action bar, Explore button, Info cards section, a box): ${JSON.stringify(T)}`);
+      ok(!r.repeat.length, `no group still repeats a part word: ${JSON.stringify(r.repeat.slice(0, 6))}`);
+      ok(r.slides === 0, `Restore old Cast behavior: nothing slides sideways when the video is tapped: ${r.slides}`);
+      ok(r.labk >= 1.3 && r.inside, `list labels grow into the room beside the phones and stay inside the preview: ${JSON.stringify([r.labk, r.inside])}`);
+      ok(r.zoom, "Smooth seekbar: both phones zoomed on the seekbar, with the scrubber");
+      ok(!r.stillNew.length && r.after === "morphe_play_all_button_reverse", `DRC audio, Loudness normalization, Restore old playlist button out of New; the playlist button after Reverse order: ${JSON.stringify([r.stillNew, r.after])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-3-views-wheel-rejects-launcher-actions-named-and-drawn",
+    report: "Dec 9 12:05 (Max): \"Maximum views\" and \"Minimum views\" need some kind of light rejection animation as I scroll the wheel; Action 1 to 5 in New: what do they do, why are they named like that, why do they have no animation",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        // Minimum views: the feed of view counts, the ones under the value rejected; the wheel turns through round counts
+        setPref("morphe_hide_videos_by_views_home", true); commit();
+        const k = "morphe_hide_videos_by_views_minimum"; setPicker(false); goToSetting(k); await wait(400); select(k, "list"); await wait(800);
+        const rows = () => [...document.querySelectorAll("#stage [data-views]")].map(e => [+e.dataset.views, e.className]);
+        const rej = c => /\brj7\b/.test(c);
+        out.r0 = rows().map(([n, c]) => n + (rej(c) ? "x" : ""));
+        const w = document.querySelector(`.wheel[data-wheel="${k}"]`), src = w && w.parentElement.querySelector(".wsrc");
+        if (w) { w.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); await wait(900); }
+        out.notch = V(k) != null ? String(V(k)) : null;
+        // three notches more (2,000, 3,000, 5,000): the 4.8K video is rejected the moment the wheel passes its count
+        out.moving = false; out.seen = [];
+        for (let i = 0; i < 3; i++) { const w2 = document.querySelector(`.wheel[data-wheel="${k}"]`); if (w2) w2.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); if (i < 2) await wait(700); } // (the card is drawn again after each value)
+        for (let i = 0; i < 60 && !out.moving; i++) { await wait(25); const c = (rows().find(([n]) => n === 4800) || [])[1] || ""; out.seen.push(c); out.moving = /\brjin7\b/.test(c) && rej(c); }
+        await wait(600);
+        out.r1 = rows().map(([n, c]) => n + (rej(c) ? "x" : ""));
+        setPref(k, 1000); setPref("morphe_hide_videos_by_views_home", false); commit();
+        // Action 1 to 5: each with its story: the finger lifts on that place and
+        // what it ran shows
+        out.titles = [1, 2, 3, 4, 5].map(n => typeof shownTitle === "function" ? shownTitle(`morphe_hold_gesture_launcher_slot_${n}`) : null);
+        out.design = typeof design === "string" ? design : null;
+        out.stories = [1, 2, 3, 4, 5].filter(n => typeof SCN === "object" && SCN[`morphe_hold_gesture_launcher_slot_${n}`]).length;
+        const play = async (key, val) => { if (val) { setPref(key, val); commit(); } setPicker(false); goToSetting(key); await wait(300); select(key, "list");
+          const seen = { places: 0, snack: [] }; const t0 = performance.now();
+          while (performance.now() - t0 < 7000 * scStretch) { await wait(100); const ds = [...document.querySelectorAll("#canvas .dev:not(.pt7)")], last = ds[ds.length - 1]; if (!last) continue;
+            seen.places = Math.max(seen.places, last.querySelectorAll(".hla7").length); last.querySelectorAll(".snk7").forEach(x => { const t = x.textContent.trim(); if (!seen.snack.includes(t)) seen.snack.push(t); }); }
+          stopScenario(); if (val) { setPref(key, PREF[key].default); commit(); } return seen; };
+        out.s1 = await play("morphe_hold_gesture_launcher_slot_1", "SCREENSHOT");
+        out.s5 = await play("morphe_hold_gesture_launcher_slot_5", "WATCH_LATER");
+        return out;
+      });
+      ok(JSON.stringify(r.r0) === JSON.stringify(["2900000", "486000", "48000", "4800", "860x"]), `Minimum views 1,000: the feed shows its view counts and only the 860 views video is rejected: ${JSON.stringify(r.r0)}`);
+      ok(r.notch === "1500", `the views wheel turns through round counts (1,000 then 1,500): ${r.notch}`);
+      ok(r.moving, `a video the new value rejects moves (rjin7) as it greys: ${JSON.stringify(r.seen)}`);
+      ok(JSON.stringify(r.r1) === JSON.stringify(["2900000", "486000", "48000", "4800x", "860x"]), `Minimum views 5,000: the 4.8K video is rejected too: ${JSON.stringify(r.r1)}`);
+      // (Dec 9 14:33, Max: the place names were reverted, "revert this change, including the engine code": Morphe's titles stay)
+      ok(r.titles.every((t, i) => t === `Action ${i + 1}`), `Action 1 to 5 keep Morphe's titles: ${JSON.stringify(r.titles)}`);
+      ok(r.stories === 5, `each of Action 1 to 5 has its story: ${r.stories}`);
+      ok(r.s1.places === 4 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 4 places, and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
+      ok(r.s5.places === 5 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 5 places, and its snackbar: ${JSON.stringify(r.s5)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-4-choose-an-option-search-back-long-names-first-column-new-tab-placed-launcher-caption-clear",
+    report: "Dec 9 14:33 (Max): with the default option selected the second phone and its green pill should give way to a dashed outline with \"choose an option\"; back from a search result should return to the search results; Action bar in Fullscreen: longer names in one column, shorter in the other, in the order they appear, for all menus; distribute the remaining New items; the launcher's top pill overlaps the finger and the action menu",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const box = () => ({ ask: [...document.querySelectorAll("#canvas .ask7")].map(a => a.textContent.trim()), phones: document.querySelectorAll("#canvas .dev:not(.pt7)").length });
+        // Action 1: its default, another choice, then the default again: the outline asks each time it is on the default
+        setPref("morphe_hold_gesture", true); commit();
+        const k = "morphe_hold_gesture_launcher_slot_1"; setPicker(false); goToSetting(k); await wait(500);
+        const pick = async v => { document.querySelector(`[data-row="${k}"] .opt[data-val="${v}"]`).click(); await wait(1100); return box(); };
+        out.def = await pick("SCREEN_LOCK"); out.other = await pick("LOOP"); out.back = await pick("SCREEN_LOCK");
+        stopScenario(); setPref("morphe_hold_gesture", false); commit();
+        // the launcher's caption ("Drag up to open the launcher" and Action 2): never over the places or the hand
+        const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        out.cap = { seen: 0, places: 0, hand: 0 };
+        const watch = async (key, val) => { if (val) { setPref(key, val); commit(); } setPicker(false); goToSetting(key); await wait(300); select(key, "list");
+        for (const t0 = performance.now(); performance.now() - t0 < 6000 * scStretch;) {
+          await wait(40);
+          for (const d of document.querySelectorAll("#canvas .dev:not(.pt7)")) { const c = d.querySelector(".hgl7");
+          if (!c || getComputedStyle(c).visibility === "hidden" || +getComputedStyle(c).opacity < .5) continue;
+          const cr = c.getBoundingClientRect(), area = cr.width * cr.height; out.cap.seen++;
+          d.querySelectorAll(".hla7").forEach(a => { out.cap.places = Math.max(out.cap.places, ov(cr, a.getBoundingClientRect()) / area); });
+          const f = d.querySelector(".finger"), sv = f && +getComputedStyle(f).opacity > .3 && f.querySelector("svg");
+          if (sv) { const s = sv.getBoundingClientRect(), hand = { left: s.left + .2 * s.width, top: s.top + .05 * s.height, right: s.left + .85 * s.width, bottom: s.top + .95 * s.height }; out.cap.hand = Math.max(out.cap.hand, ov(cr, hand) / area); } }
+        }
+        stopScenario(); if (val) { setPref(key, PREF[key].default); commit(); } };
+        await watch("morphe_hold_gesture_launcher"); await watch("morphe_hold_gesture_launcher_slot_2", "SCREENSHOT");
+        // search, open a result, Back: the results again, the same words, where the list stood
+        setPicker(false); document.getElementById("btnSearch").click(); await wait(400);
+        const q = document.getElementById("q"); q.value = "button"; q.dispatchEvent(new Event("input", { bubbles: true })); await wait(500);
+        document.getElementById("scroller").scrollTop = 500; await wait(100);
+        const res = document.querySelectorAll("[data-res]")[5]; out.opened = res && res.dataset.res; res.click(); await wait(900);
+        out.afterOpen = { searching, selected };
+        document.getElementById("btnBack").click(); await wait(900);
+        out.afterBack = { searching, q: q.value, results: document.querySelectorAll("[data-res]").length, top: document.getElementById("scroller").scrollTop };
+        document.getElementById("btnBack").click(); await wait(600); out.afterBack2 = { searching };
+        // Fullscreen's Action bar: the longer names in the first column, the shorter in the second, each in the bar's order
+        const par = "morphe_hide_quick_actions"; setPicker(false); goToSetting(par); await wait(800);
+        const g = document.querySelector(`[data-kids-of="${par}"] > .kin`); if (g && !g.offsetWidth) { document.querySelector(`[data-row="${par}"] .kidbtn`)?.click(); await wait(800); }
+        const cells = g ? [...g.children].filter(c => c.offsetWidth) : [], mid = g ? g.getBoundingClientRect().left + g.clientWidth / 2 : 0;
+        const nameW = c => { const r = document.createRange(); r.selectNodeContents(c.querySelector(".ttl")); return r.getBoundingClientRect().width; };
+        const col = n => cells.filter(c => (c.getBoundingClientRect().left + c.getBoundingClientRect().width / 2 < mid) === (n === 0)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        const [c1, c2] = [col(0), col(1)], idx = c => cells.indexOf(c);
+        out.bar = { n: cells.length, c1: c1.map(c => c.querySelector(".ttl").textContent), c2: c2.map(c => c.querySelector(".ttl").textContent),
+          longFirst: c1.length >= c2.length && Math.min(...c1.map(nameW)) >= Math.max(...c2.map(nameW)) - .5,
+          inOrder: [c1, c2].every(cs => cs.every((c, i) => !i || idx(cs[i - 1]) < idx(c))),
+          cut: cells.filter(c => c.querySelector(".ttl").scrollWidth > c.querySelector(".ttl").clientWidth + 1).map(c => c.querySelector(".ttl").textContent) };
+        // the New tab's last settings: reviewed, each in its tab (Smooth seekbar with the seekbar's parts on the player)
+        const LEFT = ["download_audio_language", "download_quality_about", "hide_videos_by_views_about", "hide_videos_by_views_maximum", "hide_videos_by_views_minimum", "hide_videos_by_views_screen", "hold_gesture_launcher_slot_1", "hold_gesture_launcher_slot_2", "hold_gesture_launcher_slot_3", "hold_gesture_launcher_slot_4", "hold_gesture_launcher_slot_5", "smooth_seekbar", "spoof_video_streams_player_js_quack", "spoof_video_streams_player_js_scriptlets", "spoof_video_streams_website_scriptlets"].map(x => "morphe_" + x);
+        out.stillNew = LEFT.filter(x => PREF[x] && isNewKey(x));
+        setPicker(false); goToSetting("morphe_smooth_seekbar"); await wait(600);
+        out.smooth = document.querySelector('[data-row="morphe_smooth_seekbar"]')?.closest("[data-area]")?.dataset.area || null;
+        return out;
+      });
+      ok(r.def.ask.length === 1 && r.def.ask[0] === "Choose an option" && r.def.phones === 1, `Action 1 on its default: one phone and the outline "Choose an option": ${JSON.stringify(r.def)}`);
+      ok(r.other.ask.length === 0 && r.other.phones === 2, `another choice: both phones: ${JSON.stringify(r.other)}`);
+      ok(r.back.ask.length === 1 && r.back.phones === 1, `back on the default: the outline again, not the last choice's phone and green label: ${JSON.stringify(r.back)}`);
+      ok(r.cap.seen > 0 && r.cap.places < .01 && r.cap.hand < .01, `the launcher's caption is clear of the places and the hand: ${JSON.stringify(r.cap)}`);
+      ok(!r.afterOpen.searching && r.afterOpen.selected === r.opened, `a search result opens its setting: ${JSON.stringify([r.opened, r.afterOpen])}`);
+      ok(r.afterBack.searching && r.afterBack.q === "button" && r.afterBack.results > 5 && Math.abs(r.afterBack.top - 500) < 60, `Back from it returns to the search results, where they stood: ${JSON.stringify(r.afterBack)}`);
+      ok(!r.afterBack2.searching, `Back again closes the search: ${JSON.stringify(r.afterBack2)}`);
+      ok(r.bar.n >= 8 && r.bar.longFirst && r.bar.inOrder, `Action bar: longer names in the first column, shorter in the second, each in order: ${JSON.stringify(r.bar)}`);
+      ok(!r.bar.cut.length, `Action bar at 412 px: no name cut: ${JSON.stringify(r.bar.cut)}`);
+      ok(!r.stillNew.length, `the New tab's last settings are reviewed: ${JSON.stringify(r.stillNew)}`);
+      ok(r.smooth === "On the player", `Smooth seekbar sits with the seekbar's parts on the player: ${r.smooth}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-5-toolbar-pill-create-swap-nav-style-opaque-narrow-status-bar-startup-glow-search-wide-gradient",
+    report: "Dec 9 15:11 (Max): Toolbar buttons order pill should adapt to the toolbar (Cast, Companion), be centred, and the top bar should flash; Create button and the swap shift the icon not smoothly; Navigation bar style does nothing visible, Opaque locks glass but the bar does not change, and must not reset the user's options; Narrow navigation buttons sits under Glass navigation bar but is locked by it; Navigation bar animations should go back and forth; Status bar hides the info, nothing shifts, a swipe down shows it briefly; Search bar Wide and the Startup animation styles say unsupported; Startup animation: pressing the second line selects the first line; Gradient loading screen is not what the phone shows",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const go = async (k, ms = 900) => { setPicker(false); goToSetting(k); await wait(ms); };
+        const pick = async (k, label) => { const o = [...document.querySelectorAll(`#list [data-row="${k}"] .opt`)].find(o => o.textContent.trim().replace(/New$/, "") === label); if (!o) return false; o.click(); await wait(900); return true; };
+        // Toolbar buttons order: the top bar row glows like the navigation bar does; the pill is centred and shows Cast and Companion
+        await go("morphe_toolbar_buttons_order");
+        const row = document.querySelector('#stage [data-proxy~="morphe_toolbar_buttons_order"]');
+        row?.classList.add("flash"); out.glow = row ? getComputedStyle(row, "::after").backgroundColor : null; row?.classList.remove("flash");
+        const pill = document.querySelector('[data-ordbtn="morphe_toolbar_buttons_order"]');
+        out.pill = { centre: pill ? getComputedStyle(pill.parentElement).justifyContent : null, fixed: pill ? pill.querySelectorAll(".ordfix svg").length : -1 };
+        // Create button: hiding it, the tab never grows wider than it was before it folds away
+        await go("morphe_hide_create_button", 1500);
+        const tab = document.querySelector('#stage .navbar [data-k="morphe_hide_create_button"]'), w0 = tab.getBoundingClientRect().width; let wMax = 0, t0 = performance.now();
+        toggle("morphe_hide_create_button");
+        while (performance.now() - t0 < 700) { await new Promise(r => requestAnimationFrame(r)); const t = document.querySelector('#stage .navbar [data-k="morphe_hide_create_button"]'); if (t) wMax = Math.max(wMax, t.getBoundingClientRect().width / (parseFloat(getComputedStyle(t).scale) || 1)); }
+        out.create = { w0, wMax }; await wait(400); toggle("morphe_hide_create_button"); await wait(900);
+        // Swap Create with Notifications: the old icon turns into the new one in place (a fading copy of the old one)
+        await go("morphe_swap_create_with_notifications_button", 1500);
+        toggle("morphe_swap_create_with_notifications_button"); await wait(60);
+        out.swapGhosts = document.querySelectorAll('#stage > [aria-hidden="true"]').length;
+        await wait(900); toggle("morphe_swap_create_with_notifications_button"); await wait(900);
+        // Navigation bar style: each style shows; Opaque turns glass off only while it is picked, keeping the values
+        await go("morphe_navigation_bar_style");
+        const draw = v => { setPrefs({ morphe_navigation_bar_style: v }); renderStage(); const bar = document.querySelector("#stage .navbar"), cs = getComputedStyle(bar); return { bg: cs.backgroundColor, blur: cs.backdropFilter, glass: !!document.querySelector("#stage .glassnav"), under: [...document.querySelectorAll("#stage .thumb, #stage [style*='aspect-ratio']")].some(t => t.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 4) }; };
+        out.style = Object.fromEntries(["DEFAULT", "TRANSLUCENT", "TRANSPARENT", "OPAQUE"].map(v => [v, draw(v)]));
+        setPrefs({ morphe_navigation_bar_glass: true, morphe_navigation_bar_glass_round: true }); out.opaqueGlass = draw("OPAQUE").glass; out.backGlass = draw("TRANSLUCENT").glass;
+        out.kept = [state.morphe_navigation_bar_glass, state.morphe_navigation_bar_glass_round];
+        setPrefs({ morphe_navigation_bar_glass: false, morphe_navigation_bar_glass_round: false, morphe_navigation_bar_style: "DEFAULT" }); renderStage();
+        // Narrow navigation buttons needs Glass navigation bar Off: not its sub-setting
+        out.narrow = DIRECT_PARENT.morphe_narrow_navigation_buttons || null;
+        // Navigation bar animations: three tab changes (there and back), not one
+        out.navAnim = SCN_HOLD.morphe_navigation_bar_animations || 0;
+        // Status bar: a story; the App look preview keeps the status bar (no part that folds away and moves the page up)
+        out.status = { story: !!SCN.morphe_hide_status_bar, part: 0 };
+        await go("morphe_custom_font_type"); out.status.part = document.querySelectorAll('#stage [data-k="morphe_hide_status_bar"]').length;
+        // Search bar Wide and the Startup animation's glow styles are drawn (no "Preview unsupported yet"); the logo stays beside Wide
+        out.unsup = ["morphe_searchbar_type:WIDE", "morphe_splash_screen_style:RIVE_GLOW", "morphe_splash_screen_style:RIVE_GLOW_MORPHE", "morphe_splash_screen_style:RIVE_GLOW_MORPHE_2"].filter(x => { const [k, v] = x.split(":"); return unsupported(k, v); });
+        await go("morphe_searchbar_type"); setPrefs({ morphe_searchbar_type: "WIDE" }); renderStage();
+        out.wide = { logo: !![...document.querySelectorAll("#stage b")].find(b => b.textContent === "YouTube"), box: !![...document.querySelectorAll('#stage [data-k="morphe_searchbar_type"] div')].find(d => /Search YouTube/.test(d.textContent)) };
+        setPrefs({ morphe_searchbar_type: "DISABLED" }); renderStage();
+        // Startup animation: Morphe Glow 1 is the default where the glow styles are; pressing Glow (second line) compares Glow
+        out.splashDefault = defaults.morphe_splash_screen_style;
+        await go("morphe_splash_screen_style", 1500); out.glowPicked = await pick("morphe_splash_screen_style", "Glow"); await wait(900);
+        out.splash = { state: state.morphe_splash_screen_style, labels: [...document.querySelectorAll("#canvas .dl7 > span")].map(e => e.textContent.trim()) };
+        // Gradient loading screen: coloured placeholders, not a grey shimmer
+        stopScenario(); setPrefs({ morphe_gradient_loading_screen: true }); renderStage();
+        const ph = document.querySelector('#stage [data-k="morphe_gradient_loading_screen"] div');
+        out.grad = ph ? (getComputedStyle(ph).backgroundImage.match(/rgb\(/g) || []).length : 0;
+        out.gradColour = ph ? (getComputedStyle(ph).backgroundImage.match(/rgb\((\d+), (\d+), (\d+)\)/g) || []).some(c => { const [r, g, b] = c.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) > 30; }) : false;
+        return out;
+      });
+      ok(r.glow && r.glow !== "rgba(0, 0, 0, 0)", `Toolbar buttons order: the top bar row glows when it flashes: ${r.glow}`);
+      ok(r.pill.centre === "center" && r.pill.fixed === 2, `the order pill is centred and shows Cast and Companion before the buttons it orders: ${JSON.stringify(r.pill)}`);
+      ok(r.create.wMax <= r.create.w0 + 1.5, `Create button folds away without first growing wider: ${JSON.stringify(r.create)}`);
+      ok(r.swapGhosts > 0, `Swap Create with Notifications: the old icon fades out in place as the new one comes in: ${r.swapGhosts}`);
+      const st = r.style;
+      ok(st.TRANSLUCENT.blur !== "none" && st.TRANSPARENT.bg === "rgba(0, 0, 0, 0)" && st.TRANSLUCENT.under && st.TRANSPARENT.under && !/rgba/.test(st.OPAQUE.bg), `Navigation bar style: Translucent blurs the page under the bar, Transparent shows it, Opaque paints it solid: ${JSON.stringify(st)}`);
+      ok(!r.opaqueGlass && r.backGlass && r.kept.every(Boolean), `Opaque turns the glass bar off only while it is picked, and keeps its settings: ${JSON.stringify([r.opaqueGlass, r.backGlass, r.kept])}`);
+      ok(r.narrow !== "morphe_navigation_bar_glass", `Narrow navigation buttons is not a sub-setting of Glass navigation bar: ${r.narrow}`);
+      ok(r.navAnim >= 2500, `Navigation bar animations goes back and forth between tabs: ${r.navAnim} ms`);
+      ok(r.status.story && r.status.part === 0, `Status bar is a story, and the App look preview has no status bar part that folds away: ${JSON.stringify(r.status)}`);
+      ok(!r.unsup.length, `Search bar Wide and the Startup animation glow styles are drawn: unsupported ${JSON.stringify(r.unsup)}`);
+      ok(r.wide.logo && r.wide.box, `Search bar Wide: the search box beside the logo: ${JSON.stringify(r.wide)}`);
+      ok(r.splashDefault === "RIVE_GLOW_MORPHE", `Startup animation's default is Morphe Glow 1 where the glow styles are: ${r.splashDefault}`);
+      ok(r.glowPicked && r.splash.state === "RIVE_GLOW" && r.splash.labels.includes("Glow") && !r.splash.labels.includes("Disabled"), `pressing Glow on the second line compares Glow, not Disabled: ${JSON.stringify(r.splash)}`);
+      ok(r.grad >= 4 && r.gradColour, `Gradient loading screen: coloured placeholders: ${r.grad} colours, coloured ${r.gradColour}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-swiping-the-tab-row-wakes-no-tab-glass",
+    report: "Dec 9 16:48 (Max): sliding the tab bar is buggy, it briefly activates the changing tab navigation on horizontal scroll attempts",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const cdp = await ctx.newCDPSession(p);
+      const at = await p.evaluate(() => { const t = [...document.querySelectorAll("#tabs .tab7")].find(e => e.dataset.tab !== $("tabs").dataset.sel && e.getBoundingClientRect().right < innerWidth - 20); const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const tp = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: at[1] }] });
+      await p.evaluate(() => { window.__tg = 0; const f = () => { if ([...liquidSessions].some(s => s.kind.name === "tabs")) __tg++; if (window.__tgOn) requestAnimationFrame(f); }; window.__tgOn = true; requestAnimationFrame(f); });
+      // a quick swipe along the row: the row scrolls, no glass, no tab change
+      const sec0 = await p.evaluate(() => section);
+      await tp("touchStart", at[0]); for (let i = 1; i <= 8; i++) { await sleep(12); await tp("touchMove", at[0] - i * 9); } await tp("touchEnd"); await sleep(500);
+      const swipe = await p.evaluate(() => ({ glass: __tg, section }));
+      // a tap still plays its glass and changes the tab
+      await p.evaluate(() => { __tg = 0; }); await tp("touchStart", at[0]); await sleep(60); await tp("touchEnd"); await sleep(120);
+      const tap = await p.evaluate(() => ({ glass: __tg })); await sleep(900);
+      const sec1 = await p.evaluate(() => { __tgOn = false; return section; });
+      ok(swipe.glass === 0, `the tab glass woke during a swipe along the tab row (${swipe.glass} frames)`);
+      ok(swipe.section === sec0, `a swipe along the tab row changed the tab: ${sec0} -> ${swipe.section}`);
+      ok(tap.glass > 0, "a tap on a tab plays no glass");
+      ok(sec1 !== sec0, `a tap on a tab did not change the tab (${sec1})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-card-growth-lands-without-drawing-the-rest-of-the-screen-in-its-last-frame",
+    report: "Dec 9 16:48 (Max): opening main menu cards: it animates and then hitches at the very last frames; the hitch goes beyond the last frame in certain instances",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_player = "player"; }); await sleep(900);
+      if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+      await p.evaluate(() => { const ed = document.querySelector(".editor"), w = window.__gl = { held: -1, atEnd: -1, frames: 0 }; let seen = false;
+        const f = () => { const a = ed._grow; if (a) { seen = true; w.held = Math.max(w.held, document.querySelectorAll("#list .growwait").length); } else if (seen) { w.atEnd = document.querySelectorAll("#list .growwait").length; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.locator('#pickGrid [data-group="g_player"]').tap(); await sleep(2200);
+      const r = await p.evaluate(() => {
+        const sig = () => { const L = $("list"); return [L.querySelectorAll(".ctl.optgrid.tight").length, L.querySelectorAll(".sum.long").length, L.querySelectorAll(".ovf").length, L.querySelectorAll(".one.fit1").length, L.offsetHeight].join(","); };
+        const after = sig(); fitOpts($("list")); fitSums($("list")); fitLines($("list"));
+        return { ...window.__gl, left: document.querySelectorAll("#list .growwait").length, after, full: sig() };
+      });
+      ok(r.held > 3, `setup: the growth held no parts of the screen back: ${JSON.stringify(r)}`);
+      ok(r.atEnd > 0, `all ${r.held} held parts of the screen were drawn in the growth's last frame: ${JSON.stringify(r)}`);
+      ok(r.left === 0, `parts of the screen were never drawn: ${JSON.stringify(r)}`);
+      ok(r.after === r.full, `the parts drawn after the growth are not fitted as a whole fit fits them: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

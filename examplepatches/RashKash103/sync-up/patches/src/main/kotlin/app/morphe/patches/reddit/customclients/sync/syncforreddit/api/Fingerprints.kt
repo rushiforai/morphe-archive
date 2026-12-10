@@ -68,3 +68,21 @@ internal val imgurUploadHeadersFingerprint = Fingerprint(
 internal val getRedirectUriFingerprint = Fingerprint(
     strings = listOf("http://redditsync/auth")
 )
+
+/**
+ * Where the app builds the headers it asks Reddit with, which is the one place the signed-in
+ * account's access token is written down in plain form. Its only parameter is that token.
+ *
+ * Note the spelling the app uses — a lower case `bearer `, with the trailing space — since a
+ * fingerprint has to match a whole string of the method rather than a fragment of one.
+ */
+internal val authorizationHeaderFingerprint = Fingerprint(
+    definingClass = "Lcom/laurencedawson/reddit_sync/singleton/a;",
+    accessFlags = listOf(
+        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC,
+        com.android.tools.smali.dexlib2.AccessFlags.STATIC,
+    ),
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "Ljava/util/HashMap;",
+    strings = listOf("Authorization", "bearer "),
+)

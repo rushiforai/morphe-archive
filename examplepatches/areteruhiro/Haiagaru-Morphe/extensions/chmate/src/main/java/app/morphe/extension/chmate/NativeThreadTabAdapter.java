@@ -71,6 +71,52 @@ final class NativeThreadTabAdapter extends BaseAdapter {
     void expand(String groupId){expanded=groupId;if(!membersOnly)state.expanded=groupId;rebuild();}
     String expanded(){return expanded;}
     String pageKey(Object page){return key(page);}
+    /**
+     * Traverse visual slots, including native non-thread pages. A collapsed
+     * header anchors its current hidden member but cannot be a destination.
+     */
+    int adjacentPage(List<?> pages, int current, int direction) {
+        if (current < 0 || current >= pages.size()) return -1;
+        Object page = pages.get(current);
+        String pageKey = key(page);
+        List<Object> slots = new ArrayList<>();
+        for (int i = 0; i < getCount(); i++) {
+            Object item = getItem(i);
+            slots.add(item);
+            if (state.display == ThreadTabGroups.Display.TWO_ROWS && item instanceof ThreadTabGroups.Group) {
+                ThreadTabGroups.Group group = (ThreadTabGroups.Group) item;
+                if (group.id.equals(expanded)) {
+                    for (String member : group.tabs) {
+                        int index = keys.indexOf(member);
+                        if (index >= 0) slots.add(nativeAdapter.getItem(index));
+                    }
+                }
+            }
+        }
+        int anchor = slots.indexOf(page);
+        if (anchor < 0 && pageKey != null) {
+            for (int i = 0; i < slots.size(); i++) {
+                if (pageKey.equals(key(slots.get(i)))) {
+                    anchor = i;
+                    break;
+                }
+            }
+            if (anchor < 0) anchor = slots.indexOf(state.owner(pageKey));
+        }
+        if (anchor < 0) return -1;
+        for (int i = anchor + direction; i >= 0 && i < slots.size(); i += direction) {
+            Object target = slots.get(i);
+            if (target instanceof ThreadTabGroups.Group) continue;
+            int index = pages.indexOf(target);
+            if (index >= 0) return index;
+            String targetKey = key(target);
+            if (targetKey != null) {
+                for (int j = 0; j < pages.size(); j++) if (targetKey.equals(key(pages.get(j)))) return j;
+            }
+            return -1;
+        }
+        return current;
+    }
     Object representative(Object page){
         String key=key(page);ThreadTabGroups.Group group=key==null?null:state.owner(key);
         if(group!=null&&(state.display==ThreadTabGroups.Display.TWO_ROWS||!group.id.equals(expanded)))return group;

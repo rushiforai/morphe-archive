@@ -435,6 +435,7 @@ public final class AccountPin {
 
             likeAnUnlockScreen(prompt, typing);
             prompt.show();
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(prompt);
 
             // Wired after showing, so that a finger that is not recognised leaves the prompt
             // where it is rather than closing it, which is what a button does on its own.
@@ -563,6 +564,7 @@ public final class AccountPin {
 
             typing.requestFocus();
             lock.show();
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(lock);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "pin: could not draw the cover: " + ex);
         }
@@ -800,7 +802,7 @@ public final class AccountPin {
                     .setPositiveButton("Save", (dialog, which) -> {
                         String typed = typing.getText().toString().trim();
                         if (typed.length() < FEWEST) {
-                            Utils.showToastShort("A PIN is at least " + FEWEST + " digits");
+                            Utils.showToastShort(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said("A PIN is at least " + FEWEST + " digits"));
                             return;
                         }
                         keep(context, typed);
@@ -823,6 +825,7 @@ public final class AccountPin {
             AlertDialog prompt = asking.create();
             likeAnUnlockScreen(prompt, typing);
             prompt.show();
+            app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(prompt);
         } catch (Exception ex) {
             Logger.printInfo(() -> "pin: could not offer to set a PIN: " + ex);
         }

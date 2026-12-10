@@ -10,15 +10,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.DigestInputStream
 import java.security.DigestOutputStream
-import java.security.MessageDigest
 import java.security.GeneralSecurityException
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.cert.Certificate
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.logging.Logger
 import java.util.zip.GZIPInputStream
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 /** One Android ABI's Stockfish 19 build, and where its bytes come from. */
@@ -151,25 +158,112 @@ internal object Engines {
 
     private fun downloadOnce(build: Build, engine: File) {
         try {
-            transfer(build, engine, checkCertificates = true)
+            transfer(build, engine, Trust.JAVA)
         } catch (e: IOException) {
             // A JVM with no trust anchors cannot authenticate anything over HTTPS, which is a broken
             // key store in the app doing the patching rather than a blocked network, and without this
-            // retry the engine can never be fetched on such a device. The archive and the engine are
-            // checked against their published SHA-256 either way, so a connection that cannot be
-            // authenticated still cannot deliver anything but those bytes.
+            // retry the engine can never be fetched on such a device.
             if (!trustStoreEmpty(e)) throw e
-            logger.warning(
-                "This device's certificate store is empty, so $GITHUB cannot be authenticated: downloading " +
-                    "Stockfish 19 (${build.abi}) without the certificate check. The archive is still compared " +
-                    "with its SHA-256, so only the published bytes are accepted.",
-            )
-            transfer(build, engine, checkCertificates = false)
+            downloadWithoutTrustStore(build, engine)
         }
     }
 
-    private fun transfer(build: Build, engine: File, checkCertificates: Boolean) {
-        val connection = open(build, checkCertificates)
+    /**
+     * Fetches [build] again for a patcher whose Java has no certificates of its own. Android keeps
+     * its own copy, and those are used first: the same check as everywhere else, from a store that
+     * does exist on the device. Only when they can't be read — or the server can't be authenticated
+     * with them either, a TLS-terminating proxy for one — is the check dropped. The archive and the
+     * engine are pinned by SHA-256 either way, so a connection that cannot be authenticated still
+     * cannot deliver anything but the published bytes.
+     */
+    private fun downloadWithoutTrustStore(build: Build, engine: File) {
+        val android = androidTls()
+        if (android != null) {
+            try {
+                transfer(build, engine, Trust(android, checkHost = true))
+                return
+            } catch (e: IOException) {
+                // Anything but an authentication failure is a network one, so it belongs to the
+                // ordinary retry in download(), which tries this checked path again with pauses.
+                if (!cannotAuthenticate(e)) throw e
+                logger.warning(
+                    "$GITHUB can't be checked with Android's certificates either (${describe(e)}), so the " +
+                        "download is retried without a certificate check",
+                )
+            }
+        }
+        logger.warning(
+            "This patcher's Java has no certificates of its own" +
+                (if (android == null) " and Android's can't be read" else "") +
+                ", so $GITHUB cannot be authenticated: downloading Stockfish 19 (${build.abi}) without the " +
+                "certificate check. The archive is still compared with its SHA-256, so only the published " +
+                "bytes are accepted.",
+        )
+        transfer(build, engine, Trust(uncheckedTls(), checkHost = false))
+    }
+
+    /**
+     * How a connection checks its server: with the patcher's own certificates ([JAVA], the default),
+     * with a store built from Android's, or with no check at all, which only
+     * [downloadWithoutTrustStore] does and only after the first two are impossible.
+     */
+    private class Trust(val socketFactory: SSLSocketFactory?, val checkHost: Boolean) {
+        companion object {
+            /** The JVM's own TLS: its default trust store, and host name checks. */
+            val JAVA = Trust(socketFactory = null, checkHost = true)
+        }
+    }
+
+    /** Where Android keeps its certificates: the updatable ones since Android 14, the system's before. */
+    private val ANDROID_CERTIFICATES =
+        listOf("/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts")
+
+    /**
+     * A TLS factory that checks servers against Android's own certificates, or null when this patcher
+     * isn't on Android and the two certificate folders don't exist, or none in them can be read.
+     */
+    private fun androidTls(): SSLSocketFactory? {
+        val reader = try {
+            CertificateFactory.getInstance("X.509")
+        } catch (e: GeneralSecurityException) {
+            return null
+        }
+        for (dir in ANDROID_CERTIFICATES) {
+            val certificates = File(dir).listFiles().orEmpty()
+                .mapNotNull { file -> certificate(reader, file)?.let { file.name to it } }
+            if (certificates.isEmpty()) continue
+            try {
+                val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
+                for ((name, certificate) in certificates) store.setCertificateEntry(name, certificate)
+                val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+                trust.init(store)
+                val context = SSLContext.getInstance("TLS")
+                context.init(null, trust.trustManagers, SecureRandom())
+                logger.info(
+                    "This patcher's Java has no certificates of its own, so Android's are used " +
+                        "(${certificates.size} from $dir)",
+                )
+                return context.socketFactory
+            } catch (e: GeneralSecurityException) {
+                logger.warning("Android's certificates in $dir can't be used (${describe(e)})")
+            } catch (e: IOException) {
+                logger.warning("Android's certificates in $dir can't be read (${describe(e)})")
+            }
+        }
+        return null
+    }
+
+    /** The certificate in [file], or null when it isn't one. */
+    private fun certificate(reader: CertificateFactory, file: File): Certificate? = try {
+        file.inputStream().use { reader.generateCertificate(it) }
+    } catch (e: GeneralSecurityException) {
+        null
+    } catch (e: IOException) {
+        null
+    }
+
+    private fun transfer(build: Build, engine: File, trust: Trust) {
+        val connection = open(build, trust)
         try {
             unpack(connection.inputStream, build, engine)
         } finally {
@@ -225,10 +319,10 @@ internal object Engines {
      * The archive's connection. GitHub answers with a redirect to its download server; it is
      * followed here rather than by the connection, so a failure can say which of the two didn't answer.
      */
-    private fun open(build: Build, checkCertificates: Boolean): HttpURLConnection {
+    private fun open(build: Build, trust: Trust): HttpURLConnection {
         var url = URL(build.url)
         repeat(5) {
-            val connection = connect(url, checkCertificates)
+            val connection = connect(url, trust)
             val code = try {
                 connection.responseCode
             } catch (e: IOException) {
@@ -245,36 +339,42 @@ internal object Engines {
         throw IOException("Too many redirects from ${build.url}")
     }
 
-    /** [url]'s connection; without [checkCertificates] its certificate is accepted as it comes. */
-    private fun connect(url: URL, checkCertificates: Boolean): HttpURLConnection {
+    /** [url]'s connection, checking its server as [trust] says. */
+    private fun connect(url: URL, trust: Trust): HttpURLConnection {
         val connection = (url.openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
         }
-        if (checkCertificates) return connection
-        val context = try {
-            SSLContext.getInstance("TLS").apply { init(null, arrayOf(TrustAnything), SecureRandom()) }
-        } catch (e: GeneralSecurityException) {
-            // A runtime without a usable TLS provider is a third failure mode of its own: say which,
-            // rather than reporting a network error for it.
-            throw PatchException(
-                "This patcher's certificate store is empty and it cannot open an unchecked TLS " +
-                    "connection either (${e.javaClass.simpleName}: ${e.message}), so Stockfish 19 cannot be " +
-                    "downloaded here. Patch on a computer with Morphe Desktop or the Morphe CLI, or hand an " +
-                    "archive to the \"Downloaded Stockfish archive\" option.",
-                e,
-            )
-        }
+        val factory = trust.socketFactory ?: return connection
         (connection as HttpsURLConnection).apply {
-            sslSocketFactory = context.socketFactory
-            hostnameVerifier = HostnameVerifier { _, _ -> true }
+            sslSocketFactory = factory
+            if (!trust.checkHost) hostnameVerifier = HostnameVerifier { _, _ -> true }
         }
         return connection
     }
 
     /**
-     * The trust manager of [connect]'s unchecked context. Accepting any certificate is only sound
+     * A TLS factory that accepts any certificate, for a patcher whose Java and Android stores both
+     * can't be used. Accepting any certificate is only sound because the payload it carries is
+     * pinned by SHA-256 above it; the alternative is such a patcher never getting the engine at all.
+     */
+    private fun uncheckedTls(): SSLSocketFactory = try {
+        SSLContext.getInstance("TLS").apply { init(null, arrayOf(TrustAnything), SecureRandom()) }.socketFactory
+    } catch (e: GeneralSecurityException) {
+        // A runtime without a usable TLS provider is a third failure mode of its own: say which,
+        // rather than reporting a network error for it.
+        throw PatchException(
+            "This patcher's certificate store is empty and it cannot open an unchecked TLS " +
+                "connection either (${e.javaClass.simpleName}: ${e.message}), so Stockfish 19 cannot be " +
+                "downloaded here. Patch on a computer with Morphe Desktop or the Morphe CLI, or hand an " +
+                "archive to the \"Downloaded Stockfish archive\" option.",
+            e,
+        )
+    }
+
+    /**
+     * The trust manager of [uncheckedTls]'s context. Accepting any certificate is only sound
      * because the payload it carries is pinned by SHA-256 above it; the alternative is a patcher
      * with an empty key store never getting the engine at all.
      */
@@ -290,9 +390,30 @@ internal object Engines {
     private class Unanswered(val host: String, cause: IOException) : IOException(cause.message, cause)
 
     /** "SocketTimeoutException: Connect timed out": an exception's message alone can be just a host. */
-    private fun describe(e: IOException): String {
+    private fun describe(e: Throwable): String {
         val cause = if (e is Unanswered) e.cause ?: e else e
         return "${cause.javaClass.simpleName}: ${cause.message}"
+    }
+
+    /**
+     * Whether the failure is the Android-certificate retry being refused rather than a network one:
+     * a rejected certificate chain or a host name that doesn't match, which a TLS-terminating proxy
+     * causes, for one. A handshake that fails for a transport reason — the remote end dropping it,
+     * for one — is a network failure like any other and keeps the checks, so download() retries
+     * them with pauses.
+     */
+    private fun cannotAuthenticate(e: Throwable): Boolean {
+        var cause: Throwable? = e
+        repeat(20) {
+            val current = cause ?: return false
+            if (current is CertificateException || current is SSLPeerUnverifiedException) return true
+            // The JDK's certificate-path builder reports a rejected chain through a
+            // GeneralSecurityException of its own (SunCertPathBuilderException), not a public
+            // certificate one, so the class name catches it on the other JDKs too.
+            if (current.javaClass.name.contains("CertPath")) return true
+            cause = current.cause
+        }
+        return false
     }
 
     /**

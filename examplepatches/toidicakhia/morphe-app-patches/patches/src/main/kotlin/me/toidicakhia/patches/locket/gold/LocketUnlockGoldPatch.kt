@@ -1,7 +1,6 @@
 package me.toidicakhia.patches.locket.gold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
@@ -9,20 +8,22 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 
 /**
- * Makes Locket's own `androidGoldSubscriptionOverride()` and
- * `androidFeatureGatesOverride()` getters follow the Extra switches.
+ * Treats the account as a Locket Gold subscriber and unlocks subscriber-level
+ * feature gates.
  *
- * <p>Locket 1.247.3 caches Remote Config values in JavaScript from its bundled
- * defaults. Adding the overrides while the native config cache is built is too
- * late for that JavaScript copy, so the native side publishes the two switch
- * values as RNFirebase config module constants instead. [locketGoldRuntimePatch]
- * rewrites the two Hermes getters to read those constants.
+ * <p>In 2.2.0 the native Gold decision reads the
+ * `android_gold_subscription_override` Remote Config flag while building the
+ * subscriber-facing GoldAccess value, and `android_feature_gates_override`
+ * forces every feature gate to its subscriber state. Those flags live in the
+ * native feature-configuration snapshot, so [locketConfigConstantsPatch]
+ * publishes the Extra switch values into the snapshot map (see
+ * `LocketRuntime.addGoldConfigConstants`). When Extra is paused, both values
+ * are false.
  *
- * <p>MainApplication.onCreate initializes the settings before the React Native
- * bridge reads the constants. When Extra is paused, both values are false.
+ * <p>`LocketApplication.onCreate` initializes the settings and marks this
+ * patch as applied before the snapshot is built.
  */
 @Suppress("unused")
 val locketUnlockGoldPatch = bytecodePatch(
@@ -33,23 +34,13 @@ val locketUnlockGoldPatch = bytecodePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.GOLD)
     dependsOn(locketExtraMenuPatch)
-    dependsOn(locketGoldRuntimePatch)
+    dependsOn(locketConfigConstantsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Initialize settings before the React Native bridge reads constants.
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(2, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-            addInstruction(3, "invoke-static {}, $SETTINGS->markGoldPatchApplied()V")
-        }
-
-        // RNFirebaseConfigModule exposes this map to JavaScript as the module
-        // constants. Add the two switch values before the bridge reads it.
-        LocketRemoteConfigGetConstantsFingerprint.matchSingle().method.apply {
-            addInstruction(
-                instructions.count() - 1,
-                "invoke-static {v0}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
-            )
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markGoldPatchApplied()V")
         }
     }
 }

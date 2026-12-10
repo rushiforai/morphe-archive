@@ -190,5 +190,17 @@
   "support_safe_recovery": "Ασφαλής λειτουργία επαναφοράς",
   "support_safe_recovery_desc": "Παύση προαιρετικών παρεμβάσεων και επαναφορά ασφαλών προεπιλογών",
   "support_troubleshooting": "Οδηγός αντιμετώπισης προβλημάτων",
-  "support_troubleshooting_desc": "Έλεγχοι εκκίνησης, κλώνου, θεμάτων και λειτουργίας χωρίς root"
+  "support_troubleshooting_desc": "Έλεγχοι εκκίνησης, κλώνου, θεμάτων και λειτουργίας χωρίς root",
+  "banner_style_title": "Παρουσίαση Patch Banner",
+  "banner_style_glass": "Γυαλί Aurora",
+  "banner_style_compact": "Συμπαγές χάπι",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Απαλή κινούμενη λάμψη περιβάλλοντος πίσω από το banner ήρωα των ρυθμίσεων ενημέρωσης κώδικα",
+  "lang_quick_switch": "Βασικές γλώσσες (1-Πατήστε)",
+  "lang_browse_all": "Περιήγηση σε όλες τις γλώσσες",
+  "lang_browse_all_desc": "Ξεχωριστές γλώσσες %1$d • Τοπικές παραλλαγές %2$d • 100% εκτός σύνδεσης",
+  "lang_collapse_all": "Απόκρυψη πλήρους λίστας γλωσσών",
+  "lang_recommended": "Συνιστάται",
+  "lang_offline_badge": "100% εκτός σύνδεσης"
 }

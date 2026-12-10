@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.aurora;
 
 import android.app.Activity;
@@ -23,10 +31,11 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Reusable futuristic Dashboard Control Center chrome (Living Aurora Hero Banner, real active/applied
- * progress gauge, 1-tap Aurora Studio / Surface Cycle / Global 38-Language Picker / In-App Support
- * Center / About actions, Bento quick-metrics strip, and Smart Filter chips for All / Active /
- * Inactive / Favorites / Recents) shared across all 14 patched apps.
+ * Reusable futuristic Dashboard Control Center chrome (Living Aurora Hero Banner with configurable
+ * Glass/Compact/Minimal presentation & glow, real active/applied progress gauge, 1-tap Aurora Studio /
+ * Surface Cycle / permanently pinned 1-tap Tiếng Việt & English quick-switch / Global 200+-Language
+ * Center / In-App Support Center / About actions, Bento quick-metrics strip, and Smart Filter chips
+ * for All / Active / Inactive / Favorites / Recents) shared across all patched applications.
  */
 public final class AuroraHubChrome {
     private AuroraHubChrome() { }
@@ -53,10 +62,11 @@ public final class AuroraHubChrome {
     }
 
     /**
-     * Builds the living futuristic Aurora X0R v3.0 Hero Control Banner with:
+     * Builds the living futuristic Aurora X0R Hero Control Banner with:
+     * - Configurable Patch Banner presentation (Aurora Glass / Compact Pill / Minimal Line) & glow
      * - Dynamic app identity badge + real active/applied patch progress bar & radial ring gauge
-     * - 1-tap Aurora Theme Studio, Quick Surface Cycle, and About & Changelog actions
-     * - 1-tap Global 38-Language Picker (with RTL) and In-App Support & Feedback Center dock
+     * - Permanently pinned 1-tap Tiếng Việt & English quick-switch pills (Patch Settings only)
+     * - 1-tap Aurora Theme Studio, Quick Surface Cycle, Global 200+-Language Center, and Support Center
      */
     public static View buildHeroDashboard(Activity activity, AuroraTokens.BrandSpec brand,
             AuroraConfig config, AuroraTokens.AuroraPalette p,
@@ -71,13 +81,23 @@ public final class AuroraHubChrome {
             int activeCount, int appliedCount, boolean vi,
             Runnable onThemeChanged, Runnable onOptionalClose, boolean showTopActions) {
         String lang = AuroraI18n.resolveForAurora(activity, vi);
+        AuroraConfig safeCfg = config != null ? config : AuroraConfig.load(activity);
+        boolean plainBannerSurface = safeCfg.bannerStyle == AuroraConfig.BANNER_STYLE_MINIMAL || !safeCfg.bannerGlow;
+        int bannerPrimaryInk = plainBannerSurface ? p.textPrimary : p.heroTextPrimary;
+        int bannerSecondaryInk = plainBannerSurface ? p.textSecondary : p.heroTextSecondary;
         AuroraGraphics.AuroraHeroContainer hero = new AuroraGraphics.AuroraHeroContainer(activity, p);
         AuroraI18n.applyLayoutDirection(hero, lang);
+        if (plainBannerSurface) {
+            hero.setBannerSurfaceMode(true);
+            hero.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
+        }
 
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
-        int pad = AuroraMotion.dp(activity, 16);
-        col.setPadding(pad, pad, pad, AuroraMotion.dp(activity, 14));
+        int pad = AuroraMotion.dp(activity,
+            safeCfg.bannerStyle != AuroraConfig.BANNER_STYLE_GLASS ? 12 : 16);
+        col.setPadding(pad, pad, pad, AuroraMotion.dp(activity,
+            safeCfg.bannerStyle == AuroraConfig.BANNER_STYLE_MINIMAL ? 10 : 14));
 
         // Top row: Brand medallion + full-width Title/Version + Ring Gauge + optional Close button.
         LinearLayout topRow = new LinearLayout(activity);
@@ -97,7 +117,7 @@ public final class AuroraHubChrome {
         title.setText(brand.appName);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(p.heroTextPrimary);
+        title.setTextColor(bannerPrimaryInk);
         title.setGravity(Gravity.START);
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         title.setMaxLines(1);
@@ -126,7 +146,7 @@ public final class AuroraHubChrome {
         // Unicode LTR Isolate preserves "v1.66.0 • 9.95.0 • 120Hz" order while aligning to START in RTL!
         sub.setText("\u2066" + subSb + "\u2069");
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        sub.setTextColor(p.heroTextSecondary);
+        sub.setTextColor(bannerSecondaryInk);
         sub.setGravity(Gravity.START);
         sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         sub.setMaxLines(1);
@@ -180,7 +200,7 @@ public final class AuroraHubChrome {
         statText.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         statText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         statText.setTypeface(Typeface.DEFAULT_BOLD);
-        statText.setTextColor(p.heroTextPrimary);
+        statText.setTextColor(bannerPrimaryInk);
         if (largeText) {
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -192,7 +212,7 @@ public final class AuroraHubChrome {
             statsRow.addView(statText, sl);
         }
 
-        String modeTag = AuroraConfig.perfModeLabel(config.perfMode, lang);
+        String modeTag = AuroraConfig.perfModeLabel(safeCfg.perfMode, lang);
         TextView perfPill = new TextView(activity);
         perfPill.setText(hero.isAgslActive() ? (modeTag + " • AGSL") : modeTag);
         perfPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
@@ -223,7 +243,7 @@ public final class AuroraHubChrome {
         brLp.topMargin = AuroraMotion.dp(activity, 10);
 
         TextView chipStudio = AuroraComponents.makeChip(activity, p,
-            "✦ " + AuroraConfig.themePresetName(config.themePreset, lang),
+            "✦ " + AuroraConfig.themePresetName(safeCfg.themePreset, lang),
             false, 0, v -> AuroraThemeStudioDialog.show(activity, brand, vi, onThemeChanged));
         LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         c1.setMarginEnd(AuroraMotion.dp(activity, 8));
@@ -262,7 +282,39 @@ public final class AuroraHubChrome {
         }
         col.addView(bentoRow, brLp);
 
-        // Action Dock Row 2 (Universal across ALL 14 apps): 38-Language Picker + In-App Support Center
+        // Action Dock Row 2 (Mandatory §15.4): Permanently pinned 1-tap Tiếng Việt & English Quick Switch
+        // Always accessible on the Patch Settings homepage even when another language is active;
+        // 1 tap applies immediately with zero confirmation dialog and strict Patch-Settings-only isolation.
+        LinearLayout quickLangRow = new LinearLayout(activity);
+        quickLangRow.setOrientation(LinearLayout.HORIZONTAL);
+        quickLangRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams qlLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qlLp.topMargin = AuroraMotion.dp(activity, 8);
+
+        boolean viSelected = AuroraI18n.LANG_VI.equals(lang);
+        boolean enSelected = AuroraI18n.LANG_EN.equals(lang) || lang.startsWith("en-");
+        TextView viQuickBtn = AuroraComponents.makeChip(activity, p,
+            viSelected ? "✓ Tiếng Việt" : "Tiếng Việt",
+            viSelected, p.accent, v -> {
+                AuroraConfig.setLanguageMode(activity, AuroraI18n.LANG_VI);
+                AuroraI18n.syncActiveLanguageMode(AuroraI18n.LANG_VI);
+                if (onThemeChanged != null) onThemeChanged.run();
+            });
+        TextView enQuickBtn = AuroraComponents.makeChip(activity, p,
+            enSelected ? "✓ English" : "English",
+            enSelected, p.accent, v -> {
+                AuroraConfig.setLanguageMode(activity, AuroraI18n.LANG_EN);
+                AuroraI18n.syncActiveLanguageMode(AuroraI18n.LANG_EN);
+                if (onThemeChanged != null) onThemeChanged.run();
+            });
+        LinearLayout.LayoutParams qvLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        qvLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+        quickLangRow.addView(viQuickBtn, qvLp);
+        quickLangRow.addView(enQuickBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(quickLangRow, qlLp);
+
+        // Action Dock Row 3 (Universal across ALL apps): 200+ Offline Language Center + In-App Support Center
         LinearLayout globalRow = new LinearLayout(activity);
         globalRow.setOrientation(largeText ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         globalRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -271,9 +323,10 @@ public final class AuroraHubChrome {
         grLp.topMargin = AuroraMotion.dp(activity, 8);
 
         String currentLangMode = AuroraConfig.getLanguageMode(activity);
-        String langLabel = AuroraI18n.LANG_AUTO.equals(currentLangMode)
+        String langLabel = (AuroraI18n.LANG_AUTO.equals(currentLangMode)
             ? AuroraGlobalStrings.findLocale(lang).nativeName
-            : AuroraI18n.displayLabel(currentLangMode);
+            : AuroraI18n.displayLabel(currentLangMode))
+            + " (\u2066" + AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT + "+\u2069)";
         View langPill = makeVectorPillButton(activity, p, AuroraGraphics.Icon.GLOBE, p.accentInk,
             langLabel, AuroraI18n.s(lang, AuroraGlobalStrings.K_LANGUAGE_PICKER), v ->
                 AuroraLanguagePickerDialog.show(activity, brand, currentLangMode, chosen -> {
@@ -376,7 +429,7 @@ public final class AuroraHubChrome {
 
     /**
      * Builds a sleek horizontal smart filter bar (All, Active, Inactive, Favorites, Recents)
-     * with real live counts and smooth spring chip selection in all 38 languages.
+     * with real live counts and smooth spring chip selection across all 200+ supported languages.
      */
     public static HorizontalScrollView buildSmartFilterStrip(Context ctx, AuroraTokens.AuroraPalette p,
             String selectedFilter, int totalCount, int activeCount, int favCount, int recentCount,

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Ligtas na Recovery Mode",
   "support_safe_recovery_desc": "I-pause ang opsyonal na patch at ibalik ang ligtas na default",
   "support_troubleshooting": "Gabay sa Pag-troubleshoot",
-  "support_troubleshooting_desc": "Checklist para sa startup, clone, tema, at walang root"
+  "support_troubleshooting_desc": "Checklist para sa startup, clone, tema, at walang root",
+  "banner_style_title": "Pagtatanghal ng Patch Banner",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal na Linya",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Malambot na animated na ambient glow sa likod ng hero banner ng Patch Settings",
+  "lang_quick_switch": "Mga Pangunahing Wika (1-Tap)",
+  "lang_browse_all": "I-browse ang Lahat ng Wika",
+  "lang_browse_all_desc": "%1$d natatanging mga wika • %2$d panrehiyong variant • 100% offline",
+  "lang_collapse_all": "Itago ang Buong Listahan ng Wika",
+  "lang_recommended": "Inirerekomenda",
+  "lang_offline_badge": "100% Offline"
 }

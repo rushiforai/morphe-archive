@@ -190,5 +190,17 @@
   "support_safe_recovery": "โหมดกู้คืนปลอดภัย",
   "support_safe_recovery_desc": "หยุดแพตช์เสริมชั่วคราวและคืนค่าเริ่มต้นที่ปลอดภัย",
   "support_troubleshooting": "คู่มือแก้ปัญหาเบื้องต้น",
-  "support_troubleshooting_desc": "รายการตรวจการเปิดแอป โคลน ธีม และการใช้งานไม่รูท"
+  "support_troubleshooting_desc": "รายการตรวจการเปิดแอป โคลน ธีม และการใช้งานไม่รูท",
+  "banner_style_title": "การนำเสนอแพทช์แบนเนอร์",
+  "banner_style_glass": "แก้วออโรร่า",
+  "banner_style_compact": "ยาเม็ดขนาดกะทัดรัด",
+  "banner_style_minimal": "เส้นน้อยที่สุด",
+  "banner_glow_title": "แพทช์แบนเนอร์ ออโรร่าโกลว์",
+  "banner_glow_desc": "แสงเคลื่อนไหวโดยรอบที่นุ่มนวลด้านหลังแบนเนอร์ฮีโร่การตั้งค่าแพทช์",
+  "lang_quick_switch": "ภาษาหลัก (แตะ 1 ครั้ง)",
+  "lang_browse_all": "เรียกดูทุกภาษา",
+  "lang_browse_all_desc": "ภาษาที่แตกต่าง %1$d • ตัวแปรภูมิภาค %2$d • ออฟไลน์ 100%",
+  "lang_collapse_all": "ซ่อนรายการภาษาทั้งหมด",
+  "lang_recommended": "แนะนำ",
+  "lang_offline_badge": "ออฟไลน์ 100%"
 }

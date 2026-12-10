@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixConstants.kt
 // Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Netflix compatibility metadata & feature IDs
 
@@ -43,24 +51,7 @@ object NetflixConstants {
         formFactor = FormFactor.MOBILE,
         signatures = setOf(NETFLIX_CERT_SHA256_API33, NETFLIX_CERT_SHA256_LEGACY),
         targets = listOf(
-            AppTarget(version = "9.96.0 build 10 74962", isExperimental = true, minSdk = 28),
-            AppTarget(version = "9.96.0 build 7 74946", isExperimental = true, minSdk = 28),
-            AppTarget(version = "9.95.0 build 3 74918", minSdk = 28),
-            AppTarget(version = "9.95.0 build 3 74917", minSdk = 28),
             AppTarget(version = "9.95.0 build 3 74836", minSdk = 28),
-            AppTarget(version = "9.94.0 build 2 74898", minSdk = 28),
-            AppTarget(version = "9.94.0 build 2 74816", minSdk = 28),
-            AppTarget(version = "9.93.0 build 8 74889", minSdk = 28),
-            AppTarget(version = "9.93.0 build 8 74808", minSdk = 28),
-            AppTarget(version = "9.93.0 build 7 74878", isExperimental = true, minSdk = 28),
-            AppTarget(version = "9.92.0 build 9 74772", minSdk = 28),
-            AppTarget(version = "9.91.0 build 10 74833", minSdk = 28),
-            AppTarget(version = "9.91.0 build 10 74752", minSdk = 28),
-            AppTarget(version = "9.90.1 build 12 74736", minSdk = 28),
-            AppTarget(version = "9.90.0 build 10 74793", minSdk = 28),
-            AppTarget(version = "9.90.0 build 10 74712", minSdk = 28),
-            AppTarget(version = "9.89.0 build 14 74684", minSdk = 28),
-            AppTarget(version = "9.88.0 build 7 74729", minSdk = 28),
             AppTarget(version = null, isExperimental = true, minSdk = 28),
         ),
     )
@@ -93,12 +84,10 @@ internal object NetflixFeatureId {
     const val BLOCK_TELEMETRY = "block_telemetry"
     const val HIDE_DEVICE_IDS = "hide_device_ids"
     const val BYPASS_FORCED_UPDATE = "bypass_forced_update"
-    const val BYPASS_SSL_PINNING = "bypass_ssl_pinning"
     const val UNLOCK_CODECS_HDR = "unlock_codecs_hdr"
     const val DECLUTTER_HOME_FEED = "declutter_home_feed"
     const val OFFLINE_DOWNLOAD_TWEAKS = "offline_download_tweaks"
     const val PLAYER_SWIPE_GESTURES = "player_swipe_gestures"
-    const val ALLOW_SCREENSHOTS = "allow_screenshots"
     const val UNLOCK_CATALOG_LANGUAGES = "unlock_catalog_languages"
     const val AUTO_SELECT_PROFILE = "auto_select_profile"
     const val CUSTOM_SUBTITLE_STYLE = "custom_subtitle_style"

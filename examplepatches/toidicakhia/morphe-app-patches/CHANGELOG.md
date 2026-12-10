@@ -1,3 +1,20 @@
+## [1.14.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.3...v1.14.0) (2026-12-10)
+
+### ✨ New Features
+
+* **locket:** port patches to Locket 2.2.0 native build ([#82](https://github.com/toidicakhia/morphe-app-patches/issues/82)) ([d9e1509](https://github.com/toidicakhia/morphe-app-patches/commit/d9e1509dddd3cbba3a1ce016282982df77b3ebae))
+
+## [1.13.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.2...v1.13.3) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **locket:** keep reaction animations when system animations are off ([#73](https://github.com/toidicakhia/morphe-app-patches/issues/73)) ([34a226f](https://github.com/toidicakhia/morphe-app-patches/commit/34a226fd17fc22a862c4fadcd34e91c3fd40543c)), closes [#72](https://github.com/toidicakhia/morphe-app-patches/issues/72)
+
+### ✨ New Features
+
+* **locket:** add in-app debug logger with native logcat ([#74](https://github.com/toidicakhia/morphe-app-patches/issues/74)) ([cc4ea34](https://github.com/toidicakhia/morphe-app-patches/commit/cc4ea34fd72d3ad9656c206e1898d0db4a0cb0ed))
+* **locket:** add Keep screen awake, Camera brightness boost, Camera grid overlay, Remove share watermarks patches ([#80](https://github.com/toidicakhia/morphe-app-patches/issues/80)) ([a897286](https://github.com/toidicakhia/morphe-app-patches/commit/a897286d413bbc1e352daf072d5a3c2113cfa250))
+
 ## [1.13.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.1...v1.13.2) (2026-12-07)
 
 ### 🐛 Bug Fixes

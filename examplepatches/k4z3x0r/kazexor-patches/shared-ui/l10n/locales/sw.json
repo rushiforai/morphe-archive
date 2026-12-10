@@ -190,5 +190,17 @@
   "support_safe_recovery": "Hali Salama ya Urejeshaji",
   "support_safe_recovery_desc": "Sitisha viraka vya hiari na urejeshe mipangilio salama",
   "support_troubleshooting": "Mwongozo wa Utatuzi",
-  "support_troubleshooting_desc": "Orodha ya ukaguzi wa kuanza, nakala, mandhari na bila root"
+  "support_troubleshooting_desc": "Orodha ya ukaguzi wa kuanza, nakala, mandhari na bila root",
+  "banner_style_title": "Uwasilishaji wa Bango la Kiraka",
+  "banner_style_glass": "Kioo cha Aurora",
+  "banner_style_compact": "Kidonge cha Compact",
+  "banner_style_minimal": "Mstari mdogo",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Mwangaza laini wa uhuishaji nyuma ya bango la shujaa la Mipangilio ya Kiraka",
+  "lang_quick_switch": "Lugha za Msingi (Bomba 1)",
+  "lang_browse_all": "Vinjari Lugha Zote",
+  "lang_browse_all_desc": "%1$d lugha tofauti • %2$d lahaja za kieneo • 100% nje ya mtandao",
+  "lang_collapse_all": "Ficha Orodha Kamili ya Lugha",
+  "lang_recommended": "Imependekezwa",
+  "lang_offline_badge": "100% Nje ya Mtandao"
 }

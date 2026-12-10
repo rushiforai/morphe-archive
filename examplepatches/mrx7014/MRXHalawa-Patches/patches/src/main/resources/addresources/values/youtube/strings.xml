@@ -2407,6 +2407,7 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_watch_later">Watch later</string>
 
     <!-- Block Channels -->
+    <string name="morphe_hide_about_category_title">About</string>
     <string name="morphe_block_channels_screen_title">Block Channel</string>
 <string name="morphe_block_channels_screen_summary">Permanently hide all content from specific channels</string>
     <string name="morphe_block_channels_title">Block Channel</string>

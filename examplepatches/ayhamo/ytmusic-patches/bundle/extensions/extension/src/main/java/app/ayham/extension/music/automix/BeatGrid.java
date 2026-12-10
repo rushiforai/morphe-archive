@@ -82,6 +82,8 @@ public final class BeatGrid {
         double interval = median(kept.length >= 4 ? kept : gaps);
         if (interval <= 0) return 0;
         double bpm = 60 / interval;
+        // analysis-cases.md "A beat window kept" rule 1: a window read at double time is halved, not thrown away
+        while (bpm > 220) bpm /= 2;
         return bpm >= 40 && bpm <= 220 ? bpm : 0;
     }
 

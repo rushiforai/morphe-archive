@@ -174,6 +174,12 @@
     <string name="gboard_patches_top_row_panel_auto_close_summary">Schließt das schwebende Panel automatisch nach dem Tippen auf einen Slot.</string>
     <string name="gboard_patches_top_row_swipe_gesture_title">Horizontales Wischen in der obersten Reihe</string>
     <string name="gboard_patches_top_row_swipe_gesture_summary">Horizontal über die oberste Reihe wischen, um die Seite zu wechseln. Bei Verwendung von Glide Typing deaktivieren.</string>
+    <string name="gboard_patches_top_row_swipe_group_title">Gruppe für oberste Reihe</string>
+    <string name="gboard_patches_top_row_swipe_group_summary">Wähle die Aktionsgruppe aus, die beim Wischen in der obersten Reihe erscheint.</string>
+    <string name="gboard_patches_top_row_swipe_group_all">Alle Gruppen (erste 10)</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_title">Als neue Aktion hinzufügen</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_summary">Zu "%1$s" hinzufügen, ohne vorhandene Einträge zu ersetzen.</string>
+    <string name="gboard_patches_top_row_js_guide_examples_added_format">"%1$s" zu %2$s hinzugefügt</string>
     <string name="gboard_patches_top_row_layout_zhuyin_title">Zhuyin</string>
     <string name="gboard_patches_top_row_layout_zhuyin_summary">Horizontales Wischen in der obersten Zhuyin-Reihe aktivieren.</string>
     <string name="gboard_patches_top_row_layout_english_qwerty_title">Englisch QWERTY</string>

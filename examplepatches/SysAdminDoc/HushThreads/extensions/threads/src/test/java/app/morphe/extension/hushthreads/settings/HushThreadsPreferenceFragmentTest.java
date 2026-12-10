@@ -85,13 +85,16 @@ public class HushThreadsPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_SUGGESTED_USERS, "Hide suggested users");
         ROW_TITLES.put(PatchFamily.RETURN_REFRESH, "Keep feed position on return");
         ROW_TITLES.put(PatchFamily.VIDEO_AUTOPLAY, "Tap to play videos");
+        ROW_TITLES.put(PatchFamily.VIDEO_LOOPING, "Play videos once");
         ROW_TITLES.put(PatchFamily.MAX_IMAGE_QUALITY, "Full size photos");
         ROW_TITLES.put(PatchFamily.SWIPE_TO_SEARCH, "No swipe into Search");
         ROW_TITLES.put(PatchFamily.SANITIZE_SHARING_LINKS, "Remove tracking from shared links");
         ROW_TITLES.put(PatchFamily.EXTERNAL_BROWSER, "Open links in your browser");
         ROW_TITLES.put(PatchFamily.DISABLE_ANALYTICS, "Stop analytics uploads");
         ROW_TITLES.put(PatchFamily.SCREENSHOT_DETECTION, "Hide screenshots from Threads");
+        ROW_TITLES.put(PatchFamily.STRIP_PHOTO_METADATA, "Remove location from photos");
         ROW_TITLES.put(PatchFamily.SPOOF_SIM_REGION, "Spoof SIM region");
+        ROW_TITLES.put(PatchFamily.DONT_SAVE_RECENT_SEARCHES, "Don't save recent searches");
         ROW_TITLES.put(PatchFamily.SAVE_MEDIA, "Save photos and videos");
         ROW_TITLES.put(PatchFamily.PURE_BLACK, "Pure black dark mode");
         ROW_TITLES.put(PatchFamily.HEADER_LOGO, "Use the HushThreads logo");
@@ -103,11 +106,13 @@ public class HushThreadsPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_INTEREST_PROMPTS, "Hide interest prompts");
         ROW_TITLES.put(PatchFamily.HIDE_GHOST_POST_BUBBLES, "Hide ghost post bubbles");
         ROW_TITLES.put(PatchFamily.HIDE_POST_BUTTONS, "Hide the like button");
+        ROW_TITLES.put(PatchFamily.HOLD_TO_REPOST, "Hold to repost");
         ROW_TITLES.put(PatchFamily.FULL_SIZE_PROFILE_PICTURES, "Full size profile pictures");
         ROW_TITLES.put(PatchFamily.EXACT_POST_TIMES, "Show the date and time");
         ROW_TITLES.put(PatchFamily.FILTER_COMMENTS, "Filter comments");
         ROW_TITLES.put(PatchFamily.REMOVE_AD_ID, "Advertising ID removed");
         ROW_TITLES.put(PatchFamily.RESTORE_TRUST, "Re-signed build fix");
+        ROW_TITLES.put(PatchFamily.PUSH_REGISTRATION, "Notification setup fix");
         ROW_TITLES.put(PatchFamily.VERSION_CODE, "Version code raised");
         ROW_TITLES.put(PatchFamily.REMOVE_SHARE_TARGETS, "Share sheet entry removed");
         ROW_TITLES.put(PatchFamily.TRUST_USER_CERTIFICATES, "User certificates trusted");
@@ -216,12 +221,14 @@ public class HushThreadsPreferenceFragmentTest {
                 if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
                         || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS)
                         || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
+                        || build.contains(PatchFamily.VIDEO_LOOPING)
                         || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
                     expected.add("Feed");
                 }
                 if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS) || build.contains(PatchFamily.EXTERNAL_BROWSER)
                         || build.contains(PatchFamily.DISABLE_ANALYTICS) || build.contains(PatchFamily.SCREENSHOT_DETECTION)
-                        || build.contains(PatchFamily.SPOOF_SIM_REGION)) {
+                        || build.contains(PatchFamily.STRIP_PHOTO_METADATA) || build.contains(PatchFamily.SPOOF_SIM_REGION)
+                        || build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES)) {
                     expected.add("Privacy");
                 }
                 if (build.contains(PatchFamily.FILTER_COMMENTS)) expected.add("Comments");
@@ -237,6 +244,7 @@ public class HushThreadsPreferenceFragmentTest {
                 }
                 expected.addAll(EVERY_BUILD.subList(0, 3));
                 if (build.contains(PatchFamily.REMOVE_AD_ID) || build.contains(PatchFamily.RESTORE_TRUST)
+                        || build.contains(PatchFamily.PUSH_REGISTRATION)
                         || build.contains(PatchFamily.VERSION_CODE) || build.contains(PatchFamily.REMOVE_SHARE_TARGETS)
                         || build.contains(PatchFamily.TRUST_USER_CERTIFICATES)
                         || build.contains(PatchFamily.CHANGE_PACKAGE_NAME) || build.contains(PatchFamily.CHANGE_APP_NAME)
@@ -285,6 +293,9 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Tap to play videos", String.valueOf(page.findPreference(Settings.DISABLE_VIDEO_AUTOPLAY.key).getTitle()));
             assertEquals("Videos in your feed wait for a tap instead of playing as you scroll.",
                     String.valueOf(page.findPreference(Settings.DISABLE_VIDEO_AUTOPLAY.key).getSummary()));
+            assertEquals("Play videos once", String.valueOf(page.findPreference(Settings.DISABLE_VIDEO_LOOPING.key).getTitle()));
+            assertEquals("Videos stop at the end instead of starting over.",
+                    String.valueOf(page.findPreference(Settings.DISABLE_VIDEO_LOOPING.key).getSummary()));
             assertEquals("Full size photos", String.valueOf(page.findPreference(Settings.MAX_IMAGE_QUALITY.key).getTitle()));
             assertEquals("Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.",
                     String.valueOf(page.findPreference(Settings.MAX_IMAGE_QUALITY.key).getSummary()));
@@ -304,6 +315,10 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Hide screenshots from Threads", String.valueOf(page.findPreference(Settings.DISABLE_SCREENSHOT_DETECTION.key).getTitle()));
             assertEquals("Threads isn't told when you take a screenshot, so it can't log it or react to it.",
                     String.valueOf(page.findPreference(Settings.DISABLE_SCREENSHOT_DETECTION.key).getSummary()));
+            assertEquals("Remove location from photos", String.valueOf(page.findPreference(Settings.STRIP_PHOTO_METADATA.key).getTitle()));
+            assertEquals("Photos you post go up without the GPS location and camera details saved in them. The picture "
+                + "itself doesn't change.",
+                    String.valueOf(page.findPreference(Settings.STRIP_PHOTO_METADATA.key).getSummary()));
             // Threads keeps what it read of the SIM for a whole start, so the summary carries the restart line.
             assertEquals("Spoof SIM region", String.valueOf(page.findPreference(Settings.SPOOF_SIM_REGION.key).getTitle()));
             assertEquals("Threads sees your SIM and network as the region picked below. Meta can still go by your "
@@ -317,6 +332,11 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals(app.morphe.extension.shared.L10n.isolate("United States"), String.valueOf(region.getSummary()));
             assertEquals(app.morphe.extension.hushthreads.misc.SimRegions.REGIONS.length, region.getEntries().length);
             assertEquals("Cancel", String.valueOf(region.getNegativeButtonText()));
+            // Read each time a search would be saved, so its summary carries no restart line.
+            assertEquals("Don't save recent searches", String.valueOf(page.findPreference(Settings.DONT_SAVE_RECENT_SEARCHES.key).getTitle()));
+            assertEquals("Accounts and words you search for stay out of your Recent list, in Search and in messages. "
+                + "Searches already there stay until you clear them.",
+                    String.valueOf(page.findPreference(Settings.DONT_SAVE_RECENT_SEARCHES.key).getSummary()));
             assertEquals("Pure black dark mode", String.valueOf(page.findPreference(Settings.PURE_BLACK.key).getTitle()));
             assertEquals("Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. "
                 + "Restart Threads to see the change.",
@@ -365,6 +385,10 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Show the date and time", String.valueOf(page.findPreference(Settings.EXACT_POST_TIMES.key).getTitle()));
             assertEquals("Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's "
                 + "12 or 24-hour format.", String.valueOf(page.findPreference(Settings.EXACT_POST_TIMES.key).getSummary()));
+            assertEquals("Keep 3h or 2d too", String.valueOf(page.findPreference(Settings.EXACT_POST_TIMES_KEEP_SHORT.key).getTitle()));
+            assertEquals("With the switch above on, posts from the past week show 3h or 2d next to the date and time. "
+                + "Older posts show just the date and time.",
+                    String.valueOf(page.findPreference(Settings.EXACT_POST_TIMES_KEEP_SHORT.key).getSummary()));
             // Each post button has its own switch under Posts, right after the post times.
             String[][] buttons = {
                 {Settings.HIDE_LIKE_BUTTON.key, "Hide the like button",
@@ -383,6 +407,10 @@ public class HushThreadsPreferenceFragmentTest {
                 assertEquals(button[1], String.valueOf(page.findPreference(button[0]).getTitle()));
                 assertEquals(button[2], String.valueOf(page.findPreference(button[0]).getSummary()));
             }
+            // Read on each hold, so its summary carries no restart line.
+            assertEquals("Hold to repost", String.valueOf(page.findPreference(Settings.HOLD_TO_REPOST.key).getTitle()));
+            assertEquals("Holding the repost button reposts right away instead of starting a quote. Tapping it works "
+                + "as before.", String.valueOf(page.findPreference(Settings.HOLD_TO_REPOST.key).getSummary()));
             // A reply is matched with the posts shown under it, and a bare domain with no path isn't
             // a link, so both summaries say so.
             assertEquals("Replies matching the patterns below are left out of a post's replies, so a spam reply never "
@@ -403,20 +431,25 @@ public class HushThreadsPreferenceFragmentTest {
             // The ones that joined it later start off, so a default build looks like Threads, and so
             // do Hide the Instagram button, Hide the Create group button, Hide the Activity badge,
             // Floating tab bar, Hide ghost post bubbles,
-            // Disable swipe to Search, Show exact post times, Full size profile pictures and the post
-            // buttons, which came after.
+            // Disable swipe to Search, Show exact post times, Full size profile pictures, the post
+            // buttons and Don't save recent searches, which came after, Play videos once, Remove
+            // location from photos and Hold to repost.
             for (BooleanSetting setting : Arrays.asList(Settings.BLOCK_RETURN_REFRESH, Settings.DISABLE_VIDEO_AUTOPLAY,
-                    Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.SPOOF_SIM_REGION,
+                    Settings.DISABLE_VIDEO_LOOPING,
+                    Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.STRIP_PHOTO_METADATA,
+                    Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES,
                     Settings.PURE_BLACK, Settings.HEADER_LOGO, Settings.CUSTOM_FONT,
                     Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON, Settings.HIDE_ACTIVITY_BADGE,
                     Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES, Settings.DISABLE_SWIPE_TO_SEARCH,
                     Settings.EXACT_POST_TIMES, Settings.FULL_SIZE_PROFILE_PICTURES, Settings.HIDE_LIKE_BUTTON,
                     Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON, Settings.HIDE_SHARE_BUTTON,
-                    Settings.HIDE_SAVE_BUTTON)) {
+                    Settings.HIDE_SAVE_BUTTON, Settings.HOLD_TO_REPOST)) {
                 assertFalse(setting.key, ((SwitchPreference) page.findPreference(setting.key)).isChecked());
             }
             // The time limit holds until someone lifts it.
             assertFalse(((SwitchPreference) page.findPreference(Settings.RETURN_REFRESH_NO_LIMIT.key)).isChecked());
+            // Threads' own 3h or 2d stays gone until someone asks for it back.
+            assertFalse(((SwitchPreference) page.findPreference(Settings.EXACT_POST_TIMES_KEEP_SHORT.key)).isChecked());
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             for (Preference row : rows) {

@@ -2,9 +2,9 @@ package app.jofslash.patches.listonic.tracking
 
 import app.jofslash.patches.listonic.shared.Constants.COMPATIBILITY_LISTONIC
 import app.jofslash.patches.listonic.shared.editManifest
-import app.jofslash.patches.listonic.shared.methodOf
-import app.jofslash.patches.listonic.shared.methodsOf
-import app.jofslash.patches.listonic.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodsOf
+import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.listonic.shared.setApplicationMetaData
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch

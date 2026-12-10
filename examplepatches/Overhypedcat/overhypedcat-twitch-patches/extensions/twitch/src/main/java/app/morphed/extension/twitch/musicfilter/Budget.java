@@ -11,7 +11,7 @@ public final class Budget {
 
     private final Clock clock;
     private final double size, every;
-    private double left;
+    private double base; // the requests there when it last changed (at)
     private double at;
 
     public Budget(Clock clock) {
@@ -22,14 +22,16 @@ public final class Budget {
         this.clock = clock;
         this.size = size;
         this.every = every;
-        left = size;
+        base = size;
         at = clock.seconds();
     }
 
-    private void refill() {
-        double now = clock.seconds();
-        left = Math.min(size, left + (now - at) / every);
-        at = now;
+    /**
+     * The requests there now: what there was when it last changed, refilled since. (Worked out from that each time,
+     * never added up a little at each look: those additions' rounding put the clips off.)
+     */
+    synchronized double left() {
+        return Math.min(size, base + Math.max(0.0, clock.seconds() - at) / every);
     }
 
     /** Seconds until a request may go out (0: now). */
@@ -39,12 +41,13 @@ public final class Budget {
 
     /** Seconds until need requests are there (one to send, need - 1 left after it; at most SIZE); 0: now. */
     public synchronized double waitSeconds(int need) {
-        refill();
+        double left = left();
+        need = (int) Math.min(need, size);
         return left >= need - 1e-6 ? 0.0 : (need - left) * every; // (a hair short is rounding)
     }
 
     public synchronized void take() {
-        refill();
-        left -= 1;
+        base = left() - 1;
+        at = clock.seconds();
     }
 }

@@ -952,7 +952,9 @@ without a token and 302 with one).
   `InvalidAlgorithmParameterException: the trustAnchors parameter must be non-empty` inside a
   patch's download failure is the patching app's own certificate store (Morphe Manager on some
   ROMs, WSA, a Pixel on Android 17), not the network or a firewall — turning DNS or a VPN off
-  never fixes it. Chess.com's Stockfish download detects that case and retries without the
+  never fixes it. Chess.com's Stockfish download detects that case, retries checked against
+  Android's own certificates (`/apex/com.android.conscrypt/cacerts`, then
+  `/system/etc/security/cacerts`), and only when those can't be used either retries without the
   certificate check, which is sound only because the archive and engine are pinned by SHA-256;
   the app page has the reproduction recipe and the measurements. Chess.com's *Downloaded
   Stockfish archive* option remains the offline route.

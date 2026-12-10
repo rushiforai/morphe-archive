@@ -1,3 +1,9 @@
+## [2.4.1](https://github.com/mrx7014/MRXHalawa-Patches/compare/v2.4.0...v2.4.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Block Channel:** add missing about title resource ([86d4a5d](https://github.com/mrx7014/MRXHalawa-Patches/commit/86d4a5d3af270c9b70cf006f2e68cf466e5739aa))
+
 ## [2.4.0](https://github.com/mrx7014/MRXHalawa-Patches/compare/v2.3.0...v2.4.0) (2026-12-06)
 
 ### ✨ New Features

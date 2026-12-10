@@ -20,7 +20,6 @@ import { SCN } from "./stories/kit.js";
 import { inVersion, addYtApp, availOk, OFF_LIST } from "./stories/version.js";
 import { DEMOS } from "./demos/gestures.js";
 import { isNote } from "./list-dialogs.js";
-"use strict";
 // Data, state and shared helpers: icons, screens, adapters, list designs, the component helper and the animation clock.
 // The editor is split into plain scripts loaded in order (see index.html); they share one global scope.
 
@@ -114,6 +113,9 @@ const P = {
   pencil: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
   copy: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
   list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+  // a video's menu: Not interested (circle with a slash) and Don't recommend channel (circle with a minus)
+  block: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+  minusc: "M7 11v2h10v-2H7zm5-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
 };
 const I = (n, cls = "ico", extra = "") => `<svg class="${cls}" viewBox="0 0 24 24" ${extra}><path d="${P[n] || P.info}"/></svg>`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -228,7 +230,37 @@ function dropHints(k) { delete A[k]; if (typeof SCN !== "undefined") delete SCN[
 const def = (section, kind, keys, extra = {}) => keys.split(/\s+/).filter(Boolean).forEach(k => { A["morphe_" + k] = { section, kind, ...extra }; });
 
 def("player", "vis", "hide_collapse_button hide_autoplay_button hide_captions_button hide_cast_button hide_settings_button hide_player_previous_next_buttons hide_fullscreen_button");
-def("player", "vis", "copy_video_link_button playback_speed_dialog_button video_quality_dialog_button loop_video_button mute_video_button pip_button_overlay reload_video_button save_to_watch_later_button playlist_panel_button play_all_button fullscreen_video_scale_button video_delay_button_overlay external_downloader_overlay_button");
+// Morphe's player overlay buttons (PlayerOverlayButton.addButton), the one list of them, in the order the preview's
+// player draws them (scenes/player.js; also its CUSTOM_KEYS). row: where Morphe adds each one, "top" with addTopControl
+// in the top row beside the video title (youtube_controls_layout, left of the top buttons; still so on 21.47), "bottom"
+// with addPlayerBottomButton in the bottom row, left of Fullscreen (engine+ round 1: found by reading Morphe's code).
+// icon: its I() icon (null: the scene writes a text in the button instead). area: its place in its row's box on the
+// Player tab (list-fit.js AREAS; none: a card of its own after the areas). inDef: false, no A entry here (the def()
+// below). result: turned on, its story stops and the player shows the button (select.js SHOWS_RESULT). also: the
+// other setting the button's element stands for.
+const PLAYER_BUTTONS = [
+  { key: "copy_video_link_button", icon: "link", row: "bottom", area: 3 },
+  { key: "playback_speed_dialog_button", icon: "speed", row: "bottom", area: 4 },
+  { key: "video_quality_dialog_button", icon: null, row: "bottom", area: 5 },
+  { key: "loop_video_button", icon: "loop", row: "top", area: 1 },
+  { key: "mute_video_button", icon: "vol", row: "bottom", area: 1 },
+  { key: "pip_button_overlay", icon: "pip", row: "top", area: 2 },
+  { key: "reload_video_button", icon: "reload", row: "top", area: 3 },
+  { key: "save_to_watch_later_button", icon: "clock", row: "top", area: 4 },
+  { key: "playlist_panel_button", icon: "plist", row: "top", area: 5 },
+  { key: "play_all_button", icon: "queue", row: "top", area: 6 },
+  { key: "fullscreen_video_scale_button", icon: "crop", row: "bottom", area: 6, result: true },
+  // (the Video delay button shows the delay itself as its text, VideoDelayDialogButton: String.valueOf(VIDEO_DELAY);
+  // engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
+  { key: "video_delay_button_overlay", icon: null, row: "bottom", area: 2, also: "video_delay" },
+  { key: "external_downloader_overlay_button", icon: "dl", row: "top", area: 7 },
+  // Morphe 2.5's two: Replay slower (ReplayVideoButton) and Ghost mode's button (GhostPlayButton, only while Ghost mode is
+  // on), both PlayerOverlayButton.addButton, in the bottom row left of Fullscreen like the others (turned on,
+  // Show Replay slower button showed its button nowhere in the preview, only in its story)
+  { key: "replay_video_button", icon: "restart", row: "bottom", inDef: false, result: true },
+  { key: "ghost_play_player_button", icon: "ghost", row: "bottom", inDef: false, result: true },
+];
+def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
 def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity");
 
 def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_end_screen_suggested_video");
@@ -249,22 +281,22 @@ def("fullscreen", "overlay", "hide_player_related_videos_overlay");
 def("fullscreen", "gesture", "swipe_left_zone swipe_right_zone swipe_seek");
 def("fullscreen", "style", "fullscreen_video_scale swipe_overlay_style");
 
-def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts hide_mix_playlists hide_live_streams hide_youtube_doodles");
+def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts_home hide_mix_playlists hide_live_streams hide_youtube_doodles");
 def("feed", "layout", "feed_card_layout");
 
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
 def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot");
-def("nav", "vis", "hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button");
+def("nav", "vis", "hide_toolbar_cast_button hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button hide_toolbar_companion_button");
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
-def("nav", "style", "narrow_navigation_buttons navigation_bar_style disable_icon_only_navigation_buttons");
+def("nav", "style", "narrow_navigation_buttons navigation_bar_style");
 
 def("comments", "vis", "hide_comments_filter_bar_options hide_live_chat_ai_chat_summary hide_comments_community_guidelines hide_comments_channel_guidelines hide_comments_emoji_button hide_comments_timestamp_button hide_comments_gif_button hide_comments_thanks_button hide_comments_create_a_short_button hide_comments_dislike_button hide_comments_translate_button hide_comments_menu_button hide_live_chat_gift_button hide_comments_info_button");
 
 def("flyout", "vis", "hide_player_flyout_quality hide_player_flyout_captions hide_player_flyout_speed hide_player_flyout_sleep_timer hide_player_flyout_loop_video hide_player_flyout_ambient_mode hide_player_flyout_lock_screen hide_player_flyout_stable_volume hide_player_flyout_audio_track hide_player_flyout_listen_with_youtube_music hide_player_flyout_watch_in_vr hide_player_flyout_on_the_go hide_player_flyout_additional_settings hide_player_flyout_help pip_button_flyout video_delay_button_flyout save_to_watch_later_flyout_button");
 
-def("captions", "style", "caption_scale secondary_caption_language");
+def("captions", "style", "secondary_caption_language");
 def("captions", "behaviour", "stable_caption_blocks");
 def("captions", "vis", "captions_in_pip");
 
@@ -280,7 +312,6 @@ const STOCK = {
   morphe_miniplayer_type: "DEFAULT",
   morphe_player_overlay_opacity: 100,
   morphe_player_control_buttons_background_opacity: 30,
-  morphe_caption_scale: 100,
   morphe_secondary_caption_language: "off",
   morphe_fullscreen_video_scale: "DEFAULT",
   morphe_video_action_bar_layout: "DEFAULT",
@@ -586,25 +617,25 @@ function tapFeel(kind) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder,
-  setTabOrder, tabsOf, A, STALE_VALUES, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints, def, STOCK,
-  KIND_NAME, mode, selected, PREF, CAT, section, setSelected, setModeValue, setSection, setCAT, changedPrefs, state,
-  slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
-  classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
-  ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  setTabOrder, tabsOf, A, STALE_VALUES, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS,
+  STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected, setModeValue, setSection, setCAT, changedPrefs,
+  state, slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store, COMPUTED_DEFAULTS,
+  initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS,
+  addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
+  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
   lastTab: () => lastTab, groupOf: () => groupOf, tabOrder: () => tabOrder, setTabOrder: () => setTabOrder,
   tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, newOf: () => newOf, newSince: () => newSince,
   isNewKey: () => isNewKey, isNewVal: () => isNewVal, NEW_TAG: () => NEW_TAG, BROKEN: () => BROKEN,
-  hintOk: () => hintOk, hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def, STOCK: () => STOCK,
-  KIND_NAME: () => KIND_NAME, CAT: () => CAT, PREF: () => PREF, mode: () => mode, section: () => section,
-  selected: () => selected, setSelected: () => setSelected, setModeValue: () => setModeValue,
-  setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues, changedPrefs: () => changedPrefs,
-  state: () => state, slid: () => slid, setPref: () => setPref, setPrefs: () => setPrefs,
-  isCompanion: () => isCompanion, loadPrefs: () => loadPrefs, ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS,
-  NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS, store: () => store,
+  hintOk: () => hintOk, hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def,
+  PLAYER_BUTTONS: () => PLAYER_BUTTONS, STOCK: () => STOCK, KIND_NAME: () => KIND_NAME, CAT: () => CAT,
+  PREF: () => PREF, mode: () => mode, section: () => section, selected: () => selected, setSelected: () => setSelected,
+  setModeValue: () => setModeValue, setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues,
+  changedPrefs: () => changedPrefs, state: () => state, slid: () => slid, setPref: () => setPref,
+  setPrefs: () => setPrefs, isCompanion: () => isCompanion, loadPrefs: () => loadPrefs, ghosts: () => ghosts,
+  SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS, store: () => store,
   COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
   changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
   shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,

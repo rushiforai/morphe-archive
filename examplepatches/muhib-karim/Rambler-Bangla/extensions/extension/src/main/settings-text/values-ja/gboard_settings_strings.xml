@@ -173,6 +173,12 @@
     <string name="gboard_patches_top_row_panel_auto_close_summary">カスタムスロットをタップしたあと、フローティングパネルを自動的に閉じます。</string>
     <string name="gboard_patches_top_row_swipe_gesture_title">最上段の横スワイプ</string>
     <string name="gboard_patches_top_row_swipe_gesture_summary">最上段を左右にスワイプしてページを切り替えます。グライド入力を使う場合はオフにしてください。</string>
+    <string name="gboard_patches_top_row_swipe_group_title">最上段スワイプのグループ</string>
+    <string name="gboard_patches_top_row_swipe_group_summary">最上段をスワイプしたときに表示するアクショングループを選択します。</string>
+    <string name="gboard_patches_top_row_swipe_group_all">すべてのグループ（先頭 10 件）</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_title">新しいアクションとして追加</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_summary">既存の項目を上書きせずに「%1$s」へ追加します。</string>
+    <string name="gboard_patches_top_row_js_guide_examples_added_format">「%1$s」を %2$s に追加しました</string>
     <string name="gboard_patches_top_row_layout_zhuyin_title">注音</string>
     <string name="gboard_patches_top_row_layout_zhuyin_summary">注音キーボードの最上段で横スワイプを有効にします。</string>
     <string name="gboard_patches_top_row_layout_english_qwerty_title">英語 QWERTY</string>

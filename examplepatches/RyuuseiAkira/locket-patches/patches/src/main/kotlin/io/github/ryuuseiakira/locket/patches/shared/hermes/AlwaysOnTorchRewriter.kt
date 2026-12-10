@@ -3,10 +3,9 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL_HEADER_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL3_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL2
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_VAL
@@ -16,8 +15,6 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LON
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JSTRICT_NOT_EQUAL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JSTRICT_NOT_EQUAL_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_FALSE
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_TRUE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UINT8
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
@@ -28,6 +25,18 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_BY_
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RET
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT_L
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.allocateFreshScratchRegs
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.collectClosures
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.collectInsnPcs
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.decodeStoreEnv
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.extractCaptureStageEnvSlot
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.findFirstEnv0LoadSlot
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.hasLoadFromEnvSlot
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.insertMultipleAndAdjustJumps
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.maxReferencedReg
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.readBinaryJumpRegs
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.readLoadConstStringId
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRewriterUtils.requireSmallMutableFn
 
 /**
  * Implements the **Always-on flash (hold icon)** Hermes HBC v96 rewriter with 100% dynamic target
@@ -62,7 +71,6 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_T
  */
 internal object AlwaysOnTorchRewriter {
 
-    private const val CALL3_OUTGOING_SLOTS = CALL_HEADER_SLOTS + 3 // 9 slots
     private const val DEFAULT_HOLD_DELAY_MS = 350
     private const val FALLBACK_PILL_BORDER_RADIUS = 24
 
@@ -165,9 +173,7 @@ internal object AlwaysOnTorchRewriter {
             functionName = "Home",
             requiredStrings = listOf("useCameraDevice", "HomeCaptureStage", "VIDEO_RECORDING", "torchMode"),
         )
-        require(!homeFn.overflowed && (homeFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "Home fn#${homeFn.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(homeFn, "Home")
         val code = doc.copySlice(homeFn.codeOffset, homeFn.codeSize)
         val insnPcs = collectInsnPcs(code)
 
@@ -414,47 +420,6 @@ internal object AlwaysOnTorchRewriter {
         )
     }
 
-    private fun extractCaptureStageEnvSlot(effectCode: ByteArray, precaptureId: Int): Int {
-        var env0Reg = -1
-        val regToSlot = HashMap<Int, Int>()
-        var precaptureReg = -1
-        var pos = 0
-        while (pos < effectCode.size) {
-            val op = effectCode[pos]
-            val len = HbcOpcodes.stepInstruction(effectCode, pos, effectCode.size)
-            when (op) {
-                OP_GET_ENVIRONMENT -> {
-                    val dst = effectCode[pos + 1].toInt() and 0xff
-                    val lvl = effectCode[pos + 2].toInt() and 0xff
-                    if (lvl == 0) env0Reg = dst
-                }
-                else -> {
-                    val load = HbcDecoder.decodeLoadFromEnvironment(effectCode, pos)
-                    if (load != null && load.envReg == env0Reg) {
-                        regToSlot[load.dstReg] = load.slot
-                    }
-                    val get = HbcDecoder.decodeGetById(effectCode, pos)
-                    if (get != null && get.stringId == precaptureId) {
-                        precaptureReg = get.dstReg
-                    }
-                    if ((op == OP_JSTRICT_NOT_EQUAL || op == OP_JSTRICT_NOT_EQUAL_LONG) && precaptureReg >= 0) {
-                        val (lhs, rhs) = readBinaryJumpRegs(effectCode, pos)
-                        val stageReg = when {
-                            lhs == precaptureReg -> rhs
-                            rhs == precaptureReg -> lhs
-                            else -> -1
-                        }
-                        if (stageReg >= 0) {
-                            regToSlot[stageReg]?.let { return it }
-                        }
-                    }
-                }
-            }
-            pos += len
-        }
-        return -1
-    }
-
     private fun patchHomeTorchMode(
         doc: HbcDocument,
         stringIds: Map<String, Int>,
@@ -614,7 +579,7 @@ internal object AlwaysOnTorchRewriter {
         asm.bind(lblEmitOne)
         asm.loadConstString(s5, oneWordId) // payload = "1"
         asm.bind(lblDoEmit)
-        Wave5Stage1Rewriter.emitVolumeBridgeTaggedPayload(
+        CommandChannelRewriter.emitVolumeBridgeTaggedPayload(
             asm = asm,
             stringIds = stringIds,
             rTagStr = s4,
@@ -626,9 +591,7 @@ internal object AlwaysOnTorchRewriter {
         )
 
         asm.bind(lblResume)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -653,9 +616,7 @@ internal object AlwaysOnTorchRewriter {
         mutation: HermesMutation.AlwaysOnTorch,
     ): RelocationResult {
         val orig = ctx.onToggleFlashFn
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "onToggleFlash fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "onToggleFlash")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val torchId = stringIds.getValue("torch")
         val backId = stringIds.getValue("back")
@@ -764,9 +725,7 @@ internal object AlwaysOnTorchRewriter {
         mutation: HermesMutation.AlwaysOnTorch,
     ): RelocationResult {
         val orig = ctx.flashReducerFn
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "flashReducer fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "flashReducer")
         val torchId = stringIds.getValue("torch")
         val offId = stringIds.getValue("off")
         val onId = stringIds.getValue("on")
@@ -834,9 +793,7 @@ internal object AlwaysOnTorchRewriter {
         mutation: HermesMutation.AlwaysOnTorch,
     ): RelocationResult {
         val orig = ctx.cameraFlipTimeoutFn
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "Camera flip timeout fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "Camera flip timeout")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val retOff = findTrailingRetPc(origCode)
         require(retOff > 0) { "Could not locate trailing Ret in camera flip timeout fn#${orig.index}." }
@@ -899,9 +856,7 @@ internal object AlwaysOnTorchRewriter {
         asm.call2(s3, s1, s2, s3)
 
         asm.bind(lblBack)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -926,9 +881,7 @@ internal object AlwaysOnTorchRewriter {
         mutation: HermesMutation.AlwaysOnTorch,
     ): RelocationResult {
         val orig = ctx.captureStageEffectFn
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "captureStage useEffect fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "captureStage useEffect")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
 
         val configKeyId = stringIds.getValue(mutation.configKey)
@@ -1022,9 +975,7 @@ internal object AlwaysOnTorchRewriter {
             functionName = "",
             requiredStrings = listOf("useCameraDebugOverlayEnabled", "torchMode", "onPreviewStarted", "onPreviewStopped"),
         )
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "HomeCameraView fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "HomeCameraView")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val insnPcs = collectInsnPcs(origCode)
 
@@ -1165,9 +1116,7 @@ internal object AlwaysOnTorchRewriter {
         }
 
         asm.bind(lblBack)
-        val backOff = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.jmpAbsolute(resumePc)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -1195,9 +1144,7 @@ internal object AlwaysOnTorchRewriter {
         requireHapticPressableId: Boolean,
         siteLabel: String,
     ): RelocationResult {
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "$siteLabel fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, siteLabel)
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val insnPcs = collectInsnPcs(origCode)
 
@@ -1431,9 +1378,7 @@ internal object AlwaysOnTorchRewriter {
             functionName = "",
             requiredStrings = listOf("CameraOverlayButton", "onToggleFlash", "flashMode", "ic_flash_small", "WHITE", "YELLOW"),
         )
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "CameraOverlayFlashButton fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "CameraOverlayFlashButton")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val insnPcs = collectInsnPcs(origCode)
 
@@ -1566,9 +1511,7 @@ internal object AlwaysOnTorchRewriter {
         asm.getProp(dst = rYellowColor, obj = rYellowColor, keyScratchReg = s0, stringId = yellowId)
 
         asm.bind(lblBack1)
-        val back1Off = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume1Pc - back1Off)
+        asm.jmpAbsolute(resume1Pc)
 
         // Trampoline 2 (before CameraOverlayButton Call3): attach onLongPress, delayLongPress, and active pill style.
         val tramp2Pc = asm.pc
@@ -1619,9 +1562,7 @@ internal object AlwaysOnTorchRewriter {
         asm.putByVal(btnPropsReg, s2, s0)
 
         asm.bind(lblBack2)
-        val back2Off = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume2Pc - back2Off)
+        asm.jmpAbsolute(resume2Pc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stub1Off + 1, (tramp1Pc - stub1Off).toLong() and 0xffffffffL)
@@ -1662,9 +1603,7 @@ internal object AlwaysOnTorchRewriter {
                 "IconButton",
             ),
         )
-        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
-            "Fallback flash button fn#${orig.index} uses unsupported header/debug flags."
-        }
+        requireSmallMutableFn(orig, "Fallback flash button")
         val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
         val insnPcs = collectInsnPcs(origCode)
 
@@ -1817,9 +1756,7 @@ internal object AlwaysOnTorchRewriter {
         asm.getProp(dst = rGoldColor, obj = rGoldColor, keyScratchReg = s0, stringId = goldPrimaryId)
 
         asm.bind(lblBack1)
-        val back1Off = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume1Pc - back1Off)
+        asm.jmpAbsolute(resume1Pc)
 
         // Trampoline 2 (at iconJoinPc): when rIsTorch is true, use ic_flash_big_on.
         val tramp2Pc = asm.pc
@@ -1827,9 +1764,7 @@ internal object AlwaysOnTorchRewriter {
         asm.jmpFalse(rIsTorch, lblBack2)
         asm.loadConstString(iconNameReg, icFlashBigOnId)
         asm.bind(lblBack2)
-        val back2Off = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume2Pc - back2Off)
+        asm.jmpAbsolute(resume2Pc)
 
         // Trampoline 3 (before IconButton Call3): attach onLongPress, delayLongPress, and active pill style.
         val tramp3Pc = asm.pc
@@ -1884,9 +1819,7 @@ internal object AlwaysOnTorchRewriter {
         asm.putByVal(iconBtnPropsReg, s2, s1)
 
         asm.bind(lblBack3)
-        val back3Off = asm.pc
-        asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resume3Pc - back3Off)
+        asm.jmpAbsolute(resume3Pc)
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stub1Off + 1, (tramp1Pc - stub1Off).toLong() and 0xffffffffL)
@@ -1909,47 +1842,6 @@ internal object AlwaysOnTorchRewriter {
     // MULTI-INSERTION RELOCATOR & SHARED BYTECODE HELPERS
     // =========================================================================
 
-    private fun insertMultipleAndAdjustJumps(
-        origCode: ByteArray,
-        insertions: List<InsertionSite>,
-        label: String,
-    ): MultiInsertionOutcome = HbcRelocator.insertMultipleAndAdjustJumps(origCode, insertions, label)
-
-    private data class ScratchQuad(
-        val r0: Int,
-        val r1: Int,
-        val r2: Int,
-        val r3: Int,
-        val newFrameSize: Int,
-    )
-
-    private fun allocateFreshScratchRegs(
-        orig: FunctionMeta,
-        origCode: ByteArray,
-        count: Int,
-        callSlots: Int,
-    ): ScratchQuad {
-        require(count == 4)
-        val base = maxReferencedReg(origCode, orig.frameSize) + 1
-        val newFrameSize = maxOf(orig.frameSize, base + count + callSlots)
-        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
-            "Expanded frameSize=$newFrameSize for fn#${orig.index} exceeds SmallFuncHeader limit ($MAX_SMALL_FRAME_SIZE)."
-        }
-        return ScratchQuad(base, base + 1, base + 2, base + 3, newFrameSize)
-    }
-
-    private fun maxReferencedReg(origCode: ByteArray, frameSize: Int): Int {
-        var maxReg = -1
-        var pos = 0
-        while (pos < origCode.size) {
-            val access = HbcOpcodes.instructionRegAccess(origCode, pos, origCode.size)
-            for (r in access.writes) if (r > maxReg) maxReg = r
-            for (r in access.reads) if (r > maxReg) maxReg = r
-            pos += HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
-        }
-        return if (maxReg >= 0) minOf(maxReg, (frameSize - 1).coerceAtLeast(0)) else (frameSize - 1).coerceAtLeast(0)
-    }
-
     private fun emitSetProp(
         asm: HbcAssembler,
         objReg: Int,
@@ -1961,62 +1853,6 @@ internal object AlwaysOnTorchRewriter {
         asm.loadConstString(keyScratchReg, stringId)
         emitVal(valScratchReg)
         asm.putByVal(objReg, keyScratchReg, valScratchReg)
-    }
-
-    private fun collectInsnPcs(code: ByteArray): IntArray {
-        val list = ArrayList<Int>(code.size / 3)
-        var pos = 0
-        while (pos < code.size) {
-            list.add(pos)
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return list.toIntArray()
-    }
-
-    private fun decodeStoreEnv(code: ByteArray, pos: Int): StoreEnvMatch? =
-        HbcDecoder.decodeStoreEnv(code, pos, code.size)
-
-    private fun readLoadConstStringId(code: ByteArray, pos: Int): Int? = when (code[pos]) {
-        OP_LOAD_CONST_STRING -> if (pos + 4 <= code.size) HbcOpcodes.readU16Le(code, pos + 2) else null
-        OP_LOAD_CONST_STRING_LONG_INDEX -> if (pos + 6 <= code.size) HbcOpcodes.readI32Le(code, pos + 2) else null
-        else -> null
-    }
-
-    private fun readBinaryJumpRegs(code: ByteArray, pos: Int): Pair<Int, Int> {
-        val op = code[pos]
-        return if (HbcOpcodes.isShortJumpOpcode(op)) {
-            (code[pos + 2].toInt() and 0xff) to (code[pos + 3].toInt() and 0xff)
-        } else {
-            (code[pos + 5].toInt() and 0xff) to (code[pos + 6].toInt() and 0xff)
-        }
-    }
-
-    private fun collectClosures(code: ByteArray, generatorsOnly: Boolean?): List<Int> {
-        val out = ArrayList<Int>()
-        var pos = 0
-        while (pos < code.size) {
-            HbcDecoder.decodeCreateClosure(code, pos, code.size, generatorsOnly = generatorsOnly)?.let {
-                out.add(it.funcIdx)
-            }
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return out
-    }
-
-    private fun hasLoadFromEnvSlot(code: ByteArray, envLevel: Int, targetSlot: Int): Boolean {
-        var envReg = -1
-        var pos = 0
-        while (pos < code.size) {
-            val op = code[pos]
-            if (op == OP_GET_ENVIRONMENT && (code[pos + 2].toInt() and 0xff) == envLevel) {
-                envReg = code[pos + 1].toInt() and 0xff
-            } else {
-                val load = HbcDecoder.decodeLoadFromEnvironment(code, pos)
-                if (load != null && load.envReg == envReg && load.slot == targetSlot) return true
-            }
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return false
     }
 
     private fun findEnvLevelLoadingSlot(code: ByteArray, targetSlot: Int): Int {
@@ -2031,22 +1867,6 @@ internal object AlwaysOnTorchRewriter {
                 if (load != null && load.slot == targetSlot) {
                     regToLevel[load.envReg]?.let { return it }
                 }
-            }
-            pos += HbcOpcodes.stepInstruction(code, pos, code.size)
-        }
-        return -1
-    }
-
-    private fun findFirstEnv0LoadSlot(code: ByteArray): Int {
-        var env0Reg = -1
-        var pos = 0
-        while (pos < code.size) {
-            val op = code[pos]
-            if (op == OP_GET_ENVIRONMENT && (code[pos + 2].toInt() and 0xff) == 0) {
-                env0Reg = code[pos + 1].toInt() and 0xff
-            } else {
-                val load = HbcDecoder.decodeLoadFromEnvironment(code, pos)
-                if (load != null && load.envReg == env0Reg) return load.slot
             }
             pos += HbcOpcodes.stepInstruction(code, pos, code.size)
         }

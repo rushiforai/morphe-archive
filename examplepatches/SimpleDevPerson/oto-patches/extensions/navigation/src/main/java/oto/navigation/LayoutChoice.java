@@ -102,6 +102,8 @@ public final class LayoutChoice {
 
         LinearLayout group = new LinearLayout(context);
         group.setOrientation(LinearLayout.VERTICAL);
+        // The reused Oto layouts share switch IDs with the native theme settings.
+        group.setSaveFromParentEnabled(false);
         GradientDrawable surface = new GradientDrawable();
         surface.setCornerRadius(24 * context.getResources().getDisplayMetrics().density);
         TypedArray attributes = context.obtainStyledAttributes(new int[]{CARD_SURFACE});

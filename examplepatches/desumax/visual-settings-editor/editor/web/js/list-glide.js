@@ -101,6 +101,8 @@ function fitOpts(root = $("list")) {
 const GLIDE_STYLES = [["pour", "Smooth pour (D1, chosen)"], ["goo", "Goo drop"], ["spring", "Spring slide"], ["lens", "Liquid lens"], ["worm", "Worm"], ["grow", "Grow in place"]];
 let glideStyle = (() => { try { const v = localStorage.getItem(LS + "-glide"); return GLIDE_STYLES.some(s => s[0] === v) ? v : "pour"; } catch { return "pour"; } })();
 function setGlideStyle(v) { glideStyle = v; try { localStorage.setItem(LS + "-glide", v); } catch { /* storage unavailable */ } }
+// smoothstep on 0..1, clamped
+const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const GLIDE_REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 // a damped spring from 0 to 1 after t ms: [position, speed] (k stiffness, z damping ratio)
 function gSpring(t, k, z) {
@@ -120,7 +122,7 @@ const GLIDE_MOTION = {
   // iOS-like landing: the new fill grows on its own spring from the moment the drop is 40% of the
   // way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
   pour: { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
-    const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const sm = smooth01;
     const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
     const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
     const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
@@ -235,15 +237,13 @@ function settled(els, fn) {
   fn(); list.forEach(e => void e.offsetWidth);
   requestAnimationFrame(() => list.forEach(e => { e.style.transitionProperty = ""; }));
 }
-function settledBg(el) {
+function settledStyle(el, prop) {
   const keep = el.style.transition; el.style.transition = "none";
-  const bg = getComputedStyle(el).backgroundColor; void el.offsetWidth; el.style.transition = keep; return bg;
+  const v = getComputedStyle(el)[prop]; void el.offsetWidth; el.style.transition = keep; return v;
 }
+const settledBg = el => settledStyle(el, "backgroundColor");
 // the part's settled rim (its box-shadow), drawn around the moving colour by the goo filter
-function settledRim(el) {
-  const keep = el.style.transition; el.style.transition = "none";
-  const sh = getComputedStyle(el).boxShadow; void el.offsetWidth; el.style.transition = keep; return sh;
-}
+const settledRim = el => settledStyle(el, "boxShadow");
 // A tab's label is dark exactly where the white fill is under it (and the phone recordings: quick
 // taps left labels white on the white fill for 100 to 300 ms; then, with colours set every frame from the
 // page's own script, still light on the fill in 35 of 48 pairs, as the page is busy drawing the new tab's
@@ -401,7 +401,7 @@ function glideRun(box, f, t, o) {
   }
   const alphaAt = j => !o.alpha ? 1 : j < last * .4 ? gLerp(o.alpha[0], o.alpha[1], j / (last * .4)) : o.alpha[1];
   if (land >= 0) {
-    const P = land + (last - land) / 3, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const P = land + (last - land) / 3, sm = smooth01;
     const g = j => 1 - sm((j - P) / (last - P));
     const s = j => aTo < 1 ? (g(j) >= 1 ? 0 : (1 - (1 - aTo) / (1 - aTo * g(j))) / aTo) : sm((j - land) / (P - land));
     settle = document.createElement(GLIDE_TAG); settle.className = "glayer"; settle.setAttribute("aria-hidden", "true");
@@ -729,36 +729,37 @@ export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE
   mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, ulkMust, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, TOGGLE_PACE: () => TOGGLE_PACE,
-  GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
-  glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
-  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint,
-  GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy, afterGlides: () => afterGlides,
-  glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim,
-  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
-  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
-  glideWords: () => glideWords, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
-  thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
-  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
-  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
-  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, lockedFromAfar: () => lockedFromAfar,
-  hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut, headId: () => headId,
-  shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups,
-  foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking,
-  ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
-  ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  smooth01: () => smooth01, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
+  TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
+  gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
+  GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
+  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,
+  afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled, settledStyle: () => settledStyle,
+  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
+  inkRun: () => inkRun, inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
+  GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES, glideWords: () => glideWords, glideRun: () => glideRun,
+  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
+  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
+  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
+  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut,
+  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
+  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
+  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
+  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, ulkMust: () => ulkMust, offScreen: () => offScreen,
+  carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
   glideNow: v => (glideNow = v), fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v),
   afterGlides: v => (afterGlides = v), glideStop: v => (glideStop = v), settled: v => (settled = v),
-  settledBg: v => (settledBg = v), settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v),
-  inkRun: v => (inkRun = v), inkClear: v => (inkClear = v), glideShade: v => (glideShade = v),
-  glideWords: v => (glideWords = v), glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v),
-  toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
-  glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
-  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
-  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
-  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
-  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
-  unlockPlan: v => (unlockPlan = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  settledStyle: v => (settledStyle = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
+  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideWords: v => (glideWords = v),
+  glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v),
+  thumbSettle: v => (thumbSettle = v), glassSwitchGlide: v => (glassSwitchGlide = v),
+  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
+  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
+  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
+  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
+  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
+  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

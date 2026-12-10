@@ -3,6 +3,7 @@
 
 package io.github.ryuuseiakira.locket.patches.locket.camera
 
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
@@ -35,7 +36,7 @@ class MicrophoneTogglePatchTest {
 
     @Test
     fun `Kotlin feature ID stays in parity with Java LocketPatchFeature registry`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -54,20 +55,4 @@ class MicrophoneTogglePatchTest {
         assertTrue(optionJava.contains("\"lp_opt_mic_quick_toggle\""))
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 }

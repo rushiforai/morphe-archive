@@ -41,6 +41,8 @@ private const val NOT_IN_CHAT = "Lorg/telegram/messenger/ChatObject;->isNotInCha
 private const val REPLY_USER = "Lorg/telegram/messenger/UserObject;->isReplyUser(Lorg/telegram/tgnet/TLRPC\$User;)Z"
 /** How far after a label's read the button's text is set, in instructions. */
 private const val LABEL_WINDOW = 5
+/** The bar button's text setter: a String up to 13.4.4, a CharSequence from 13.4.6. */
+internal val SET_TEXT = listOf("(Ljava/lang/String;Z)V", "(Ljava/lang/CharSequence;Z)V")
 /** How far after isNotInChat's answer the update tests it, in instructions. */
 private const val TEST_WINDOW = 4
 
@@ -175,8 +177,9 @@ internal fun BytecodePatchContext.resolveChannelMute(plan: ChannelBarPlan): Chan
         return missing("the chat screen no longer names a joined channel's button Mute and Unmute in one place each (${joined.size})")
     }
     val after = joined.map { it.first }.map { at ->
+        // 13.4.6 passes the text as a CharSequence; 13.4.4 and Plus pass a String.
         val set = (at + 1 until minOf(body.size, at + LABEL_WINDOW)).firstOrNull {
-            body[it].opcode == Opcode.INVOKE_VIRTUAL && body[it].controlRef()?.endsWith("(Ljava/lang/String;Z)V") == true
+            body[it].opcode == Opcode.INVOKE_VIRTUAL && body[it].controlRef()?.let { ref -> SET_TEXT.any(ref::endsWith) } == true
         } ?: return missing("the chat screen no longer sets the Mute button's text with a plain call")
         set + 1
     }

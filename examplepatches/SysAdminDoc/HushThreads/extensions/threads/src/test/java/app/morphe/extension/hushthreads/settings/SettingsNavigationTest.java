@@ -87,6 +87,8 @@ public class SettingsNavigationTest {
         Settings.SANITIZE_SHARING_LINKS.resetToDefault();
         Settings.BLOCK_RETURN_REFRESH.resetToDefault();
         Settings.RETURN_REFRESH_NO_LIMIT.resetToDefault();
+        Settings.EXACT_POST_TIMES.resetToDefault();
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.resetToDefault();
         Settings.PURE_BLACK.resetToDefault();
         Settings.HIDE_INSTAGRAM_BUTTON.resetToDefault();
         Settings.HIDE_GHOST_POST_BUBBLES.resetToDefault();
@@ -467,6 +469,24 @@ public class SettingsNavigationTest {
         assertTrue(Settings.RETURN_REFRESH_NO_LIMIT.savedValue());
     }
 
+    @Test public void keepingTheShortTimeFollowsTheDateAndTimeSwitchWithoutLosingItsChoice() {
+        Settings.EXACT_POST_TIMES.save(false);
+        Settings.EXACT_POST_TIMES_KEEP_SHORT.save(true);
+        recreate();
+        page.navigation.open(page.findPreference(Settings.EXACT_POST_TIMES.key));
+        Preference keepShort = page.findPreference(Settings.EXACT_POST_TIMES_KEEP_SHORT.key);
+        assertFalse(keepShort.isEnabled());
+        assertTrue(((SwitchPreference) keepShort).isChecked());
+        tap(Settings.EXACT_POST_TIMES.key);
+        ShadowLooper.idleMainLooper();
+        assertTrue(keepShort.isEnabled());
+        assertTrue(Settings.EXACT_POST_TIMES_KEEP_SHORT.savedValue());
+        tap(Settings.EXACT_POST_TIMES.key);
+        ShadowLooper.idleMainLooper();
+        assertFalse(keepShort.isEnabled());
+        assertTrue(Settings.EXACT_POST_TIMES_KEEP_SHORT.savedValue());
+    }
+
     /**
      * The long-press listener makes the list itself long-clickable, and TalkBack stopped on the
      * whole list to say "List, double-tap and hold to long press". The list keeps the touch long
@@ -745,6 +765,57 @@ public class SettingsNavigationTest {
         assertEquals(rows, list().getCount());
         assertEquals("Appearance", page.navigation.route());
         assertEquals("", restartStatus().getText().toString());
+    }
+
+    /**
+     * A kept font comes off with a press and hold on Font file, at once and with a toast. The row
+     * reads as unset again and offers no press and hold, and with Custom font on a restart is owed.
+     */
+    @Test public void holdingFontFileRemovesTheKeptFont() {
+        Context fontContext = controller.get();
+        try {
+            app.morphe.extension.hushthreads.theme.CustomFontForTests.keepNamed(fontContext, "Inter.ttf");
+            Settings.CUSTOM_FONT.save(true);
+            recreate();
+            page.navigation.navigate("Appearance");
+            Preference fontRow = page.findPreference("action_font_file");
+            assertEquals(L10n.isolate("Inter.ttf") + " is picked. Tap to pick another, or hold to remove it.",
+                    String.valueOf(fontRow.getSummary()));
+            int at = position("action_font_file");
+            View fontView = list().getAdapter().getView(at, null, list());
+            AccessibilityNodeInfo fontNode = fontView.createAccessibilityNodeInfo();
+            assertTrue("a screen reader isn't offered the press and hold",
+                    fontNode.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK));
+            ShadowToast.reset();
+
+            assertTrue(list().getOnItemLongClickListener().onItemLongClick(list(), fontView, at, list().getItemIdAtPosition(at)));
+            ShadowLooper.idleMainLooper();
+
+            assertNull(app.morphe.extension.hushthreads.theme.CustomFont.keptName(fontContext));
+            assertEquals("No font picked yet. Pick a .ttf or .otf file.", String.valueOf(fontRow.getSummary()));
+            assertEquals("Font file removed. Restart Threads to see the change.", ShadowToast.getTextOfLatestToast());
+            assertTrue(AbstractPreferenceFragment.restartPending.contains(SettingsBackupPreference.FONT_FILE_CHANGE));
+            assertTrue(fontRow.isEnabled());
+            assertNull("nothing kept, yet a press and hold", HushThreadsPreferenceFragment.RowSemantics.longPressOf(fontRow));
+            assertFalse(list().getOnItemLongClickListener().onItemLongClick(list(), fontView, at, list().getItemIdAtPosition(at)));
+
+            // Off, the font only goes: nothing waits for a restart.
+            AbstractPreferenceFragment.restartPending.clear();
+            app.morphe.extension.hushthreads.theme.CustomFontForTests.keepNamed(fontContext, "Inter.ttf");
+            Settings.CUSTOM_FONT.save(false);
+            recreate();
+            page.navigation.navigate("Appearance");
+            at = position("action_font_file");
+            fontView = list().getAdapter().getView(at, null, list());
+            assertTrue(list().getOnItemLongClickListener().onItemLongClick(list(), fontView, at, list().getItemIdAtPosition(at)));
+            ShadowLooper.idleMainLooper();
+            assertNull(app.morphe.extension.hushthreads.theme.CustomFont.keptName(fontContext));
+            assertEquals("Font file removed.", ShadowToast.getTextOfLatestToast());
+            assertFalse(AbstractPreferenceFragment.restartPending.contains(SettingsBackupPreference.FONT_FILE_CHANGE));
+        } finally {
+            Settings.CUSTOM_FONT.resetToDefault();
+            app.morphe.extension.hushthreads.theme.CustomFontForTests.reset();
+        }
     }
 
     /**
@@ -1162,6 +1233,24 @@ public class SettingsNavigationTest {
     }
 
     /**
+     * Search reads each row's patch name in Morphe Manager too, so the name a patch was picked by
+     * finds its switch where the row words it another way, and a row that hangs off a switch
+     * takes that switch's patch name.
+     */
+    @Test public void searchFindsARowByItsPatchName() {
+        EditText search = findSearch(dialog.getView());
+        search.setText("exact");
+        assertTrue("Show exact post times finds Show the date and time", contains(Settings.EXACT_POST_TIMES.key));
+        assertFalse(contains(Settings.COPY_TEXT.key));
+        search.setText("exact post times");
+        assertTrue(contains(Settings.EXACT_POST_TIMES.key));
+        search.setText("filter");
+        assertTrue(contains(app.morphe.extension.hushthreads.comments.CommentSettings.FILTER_COMMENT_PATTERNS.key));
+        search.setText("exact filter");
+        assertFalse(contains(Settings.EXACT_POST_TIMES.key));
+    }
+
+    /**
      * On the S22 with TalkBack, typing a search said only "Edit box": the list changed without a
      * word. The count now sits in a polite live region, written once the typing settles.
      */
@@ -1249,10 +1338,10 @@ public class SettingsNavigationTest {
         recreate();
         assertEquals("Privacy", page.navigation.route());
         assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
-        // Privacy includes its five switches, the SIM region under the last of them and the address
+        // Privacy includes its seven switches, the SIM region under Spoof SIM region and the address
         // coverage disclosed by this build, under its name and over Reset to defaults.
-        assertEquals(7, categoryCount("Privacy"));
-        assertEquals(1 + 7 + 1, list().getCount());
+        assertEquals(9, categoryCount("Privacy"));
+        assertEquals(1 + 9 + 1, list().getCount());
         assertTrue(titles().contains("Analytics address coverage"));
         findSearch(dialog.getView()).setText("shared links");
         recreate();

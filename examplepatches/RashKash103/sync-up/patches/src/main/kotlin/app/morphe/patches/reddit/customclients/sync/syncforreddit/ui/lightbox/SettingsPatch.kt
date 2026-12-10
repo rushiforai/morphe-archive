@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.lightbox
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
@@ -18,6 +19,13 @@ internal val transparentAlphaSettingsPatch = resourcePatch(
     description = "Adds the transparency setting to the Deepzoom category.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Picture viewer",
+            "",
+            ours = listOf("sync_up_lightbox_"),
+            icon = "outline_image_24",
+        )
+
         document("res/xml/cat_images.xml").use { document ->
             val headers = document.getElementsByTagName(CATEGORY_HEADER)
             val category = (0 until headers.length)

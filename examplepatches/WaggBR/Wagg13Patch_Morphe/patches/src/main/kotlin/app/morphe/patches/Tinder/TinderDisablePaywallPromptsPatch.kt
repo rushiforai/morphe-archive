@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 // ============================================================================
 // VERSÃO SUPORTADA: 17.41.0 (travada via TinderCompatibility)
@@ -33,11 +34,11 @@ private object LaunchPaywallFlowInvokeFingerprint : Fingerprint(
 @Suppress("unused")
 val tinderDisablePaywallFlowPatch = bytecodePatch(
     name = "Tinder Disable Paywall Flow",
-    description = "Short-circuits Tinder's central paywall launcher so no paywall screen opens. " +
-        "Also blocks upgrade screens you open yourself.",
+    description = "Stops Tinder's paywall/upgrade screens opening, including ones you tap yourself.",
     default = false,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         LaunchPaywallFlowInvokeFingerprint.method.addInstructions(0, "return-void")
@@ -85,6 +86,7 @@ val tinderDisableBouncerRewardedVideoPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         BouncerRewardedVideoOnViewCreatedFingerprint.method.addInstructions(

@@ -56,13 +56,13 @@ public final class UpdateChecker {
     /** The automatic check has been started this session (it runs at most once). */
     private static boolean autoStarted;
     /** The update dialog has been shown this session (by either check). */
-    private static boolean shownThisSession;
+    static boolean shownThisSession;
     /** A manual check is running. */
     private static volatile boolean manualRunning;
     /** Uptime of the first Activity resume; the automatic dialog is not shown before this plus the delay. */
     private static long firstResumeAt;
     /** Release found by the automatic check, waiting for a resumed Activity. */
-    private static Release pending;
+    static Release pending;
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
 
     /** A published bundle: its version and markdown release notes. */
@@ -99,6 +99,7 @@ public final class UpdateChecker {
             if (installed || !(context instanceof Application)) return;
             installed = true;
             if (!isMainProcess(context)) return;
+            StarPrompt.init(context);
             ((Application) context).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity activity, Bundle state) { }
                 @Override public void onActivityStarted(Activity activity) { }
@@ -223,6 +224,7 @@ public final class UpdateChecker {
     private static void onResumed(Activity activity) {
         try {
             resumed = new WeakReference<>(activity);
+            StarPrompt.onResumed(activity);
             if (!autoStarted) {
                 autoStarted = true;
                 firstResumeAt = SystemClock.uptimeMillis();
@@ -237,6 +239,7 @@ public final class UpdateChecker {
 
     private static void onPaused(Activity activity) {
         if (resumed.get() == activity) resumed = new WeakReference<>(null);
+        StarPrompt.onPaused(activity);
     }
 
     private static void startAutoCheck(Context app) {
@@ -358,6 +361,11 @@ public final class UpdateChecker {
     /** Remembers {@code version} as skipped: the automatic check no longer offers it. */
     static void skip(Context context, String version) {
         NezumiPrefs.of(context).edit().putString(NezumiPrefs.UPDATE_SKIPPED_VERSION, version).apply();
+    }
+
+    /** The one dialog of this session is taken: an update dialog was shown, a release is waiting, or the star prompt ran. */
+    static boolean sessionBusy() {
+        return shownThisSession || pending != null;
     }
 
     static boolean isUsable(Activity activity) {

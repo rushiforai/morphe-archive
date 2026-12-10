@@ -100,6 +100,8 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
      are. The import summary says so for that mix (rule 7): "no gridBpm: its beats are taken as they
      are", or "drawn at X BPM, this song reads Y BPM: its beats are taken as they are" (the plan
      shows the second as a warning too).
+   - A mix that plays without beat match counts its length and drawn beats on `gridBpm` itself,
+     folded or not: the file's seconds (editor.md §6, ruled 2026-12-08 [all]).
    - The override is saved as the file has it. The fold is made where the beats are used: the
      planner (`plan`) and the editor (`foldOverride`), since A may not be analysed yet at import.
      An edit in the editor saves the folded override, on this app's grid.
@@ -139,12 +141,13 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
 
    **[all] Play these mixes.** After an import, a "Play these mixes" button starts a fresh queue of the
    file's songs in its order and plays them: each mix's `from`, then its `to`, a song that is already
-   next in line not added twice (A→B, B→C queues A, B, C; `mixQueue`). The queue before it is replaced
-   (the playing song too, unless it is the first of the file's songs), so the file plays exactly in its
-   order, whatever was queued before. The first song plays; when it is the playing song, it plays on.
-   Nothing is added after it on its own: YouTube Music's "load the playlist's next part" is turned off
-   first (best-mix.md rule 9.5), or a queue made while a playlist played got that playlist's next 50
-   songs after the file's (seen 2026-12-02).
+   next in line not added twice (A→B, B→C queues A, B, C; `mixQueue`). The queue before it is replaced,
+   so the file plays exactly in its order, whatever was queued before: the first song starts on its
+   own, as a song opened alone, and the rest go behind it. A playlist that was playing goes with its
+   parts still to load; a queue written into a playing playlist got that playlist's next 50 songs
+   after the file's (seen 2026-12-02). When the first song is the playing one, it goes on from where it
+   is. Nothing else is added: YouTube Music's Autoplay, when on, adds its suggestions only after the
+   last of the file's songs, as after any song played alone.
    A second press starts the same fresh queue again. The button
    stays in the Mix files row for the last imported file (while the app or page stays open). The
    readable mixes count, also those kept as saved or skipped by a refused lock; skipped mixes

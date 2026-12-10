@@ -2,9 +2,9 @@ package app.jofslash.patches.imdb.ads
 
 import app.jofslash.patches.imdb.shared.Constants.COMPATIBILITY_IMDB
 import app.jofslash.patches.imdb.shared.editManifest
-import app.jofslash.patches.imdb.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.jofslash.patches.imdb.shared.removeNamed
-import app.jofslash.patches.imdb.shared.returnEarly
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch

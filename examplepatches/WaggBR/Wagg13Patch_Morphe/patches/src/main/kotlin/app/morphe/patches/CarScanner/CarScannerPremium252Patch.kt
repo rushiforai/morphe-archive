@@ -109,7 +109,7 @@ private fun rewriteBoolean(image: ByteArray, body: Int, header: Int, length: Int
 
 @Suppress("unused")
 val carScannerPremiumPatch = rawResourcePatch(
-    name = "Unlock Pro",
+    name = "Unlock Pro (2.2.52)",
     description = "Enables Car Scanner Pro on 2.2.52 (arm64) and keeps the app working after patching.",
 ) {
     compatibleWith(CAR_SCANNER_252_COMPATIBILITY)

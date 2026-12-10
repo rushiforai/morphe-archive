@@ -25,6 +25,10 @@ public class AdBlockerTest {
     private long now = 1_000_000;
     private int refreshes;
     private final List<String> notices = new ArrayList<>();
+    private final List<Long> adLeft = new ArrayList<>();
+    private int holdsOver;
+    private int adsPlayed;
+    private final List<Long> playedLeft = new ArrayList<>();
     private final List<Problem> problems = new ArrayList<>();
     private AdBlocker blocker;
 
@@ -39,6 +43,24 @@ public class AdBlockerTest {
             }
 
             @Override
+            public void onWaiting(long adLeftMs) {
+                adLeft.add(adLeftMs);
+                onBlocking(null);
+            }
+
+            @Override
+            public void onAdPlaying(long adLeftMs) {
+                adsPlayed++;
+                playedLeft.add(adLeftMs);
+                notices.add("ad plays");
+            }
+
+            @Override
+            public void onHoldOver() {
+                holdsOver++;
+            }
+
+            @Override
             public void onBreakOver() {
                 notices.add("over");
                 refreshes++;
@@ -47,6 +69,7 @@ public class AdBlockerTest {
         blocker = new AdBlocker(finder, Logger.NONE, () -> now, breaks, reporter);
 
         for (String type : BackupStreamFinder.PLAYER_TYPES) {
+            type = AccessTokenClient.Type.of(type).playerType; // (Twitch is told the player type only)
             http.postResponses.put("\"playerType\":\"" + type + "\"", FakeHttp.tokenResponse(type));
             http.getResponses.put("sig=sig-" + type + "&", Playlists.master(
                     "https://weaver.example/" + type + "-1080.m3u8", "https://weaver.example/" + type + "-720.m3u8"));
@@ -354,13 +377,15 @@ public class AdBlockerTest {
     }
 
     @Test
-    public void noticeWithoutQualityWhenAdsAreOnlyCutOut() {
+    public void anAdThatPlaysTellsHowMuchOfItIsLeft() {
         for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
         blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
 
         blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
 
-        assertEquals(Collections.singletonList("blocking null"), notices);
+        assertEquals(Collections.singletonList("ad plays"), notices);
+        // (its ads reach the newest segment, and the DATERANGE's end is long past: none left past it)
+        assertEquals(Collections.singletonList(0L), playedLeft);
     }
 
     @Test
@@ -404,23 +429,300 @@ public class AdBlockerTest {
         blocker.process(NATIVE_1080, Playlists.media("n", 103, "laaa", true));
         assertEquals(requests, http.requests.size());
 
-        // After the pause it searches again, reusing the tokens it already has.
-        now += 10_000;
+        // After the pause (4 s from the search that found nothing) it searches again, reusing the tokens it has.
+        now += 1_999;
+        blocker.process(NATIVE_1080, Playlists.media("n", 104, "aaaa", true));
+        assertEquals("still paused", requests, http.requests.size());
+        now += 1;
         blocker.process(NATIVE_1080, Playlists.media("n", 104, "aaaa", true));
         assertEquals(tokens, http.count("POST"));
         assertTrue(http.requests.size() > requests);
     }
 
+    /** A blocker whose later work is kept to be run by the test. */
+    private AdBlocker blockerWithLater(List<Runnable> later) {
+        BackupStreamFinder finder = new BackupStreamFinder(http, new AccessTokenClient(http, "device"), Logger.NONE,
+                () -> now, Problem.Reporter.NONE);
+        return new AdBlocker(finder, Logger.NONE, () -> now, AdBlocker.BreakListener.NONE, Problem.Reporter.NONE,
+                (ms, work) -> {
+                    assertEquals(AdBlocker.ASK_AHEAD_MS, ms);
+                    later.add(work);
+                });
+    }
+
+    /** Waits (a few seconds at most) for this many master playlists asked ahead to come in. */
+    private void settleAhead(int masters) throws InterruptedException {
+        for (int i = 0; i < 500 && http.count("GET https://usher.ttvnw.net") < masters; i++) Thread.sleep(10);
+        assertEquals(masters, http.count("GET https://usher.ttvnw.net"));
+        // (one may still be on its way to being kept: a search waits for it then, rather than asking again)
+    }
+
     @Test
-    public void stripsNativeWhenEveryBackupHasAds() {
+    public void anAskAheadStillWaitingItsTurnIsMadeByTheSearchNotTwice() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(AccessTokenClient.Type.of(type).playerType, true);
+        // (slow enough that asking ahead, a few at a time, would reach the last ones after a search's wait)
+        http.delays.put("PlaybackAccessToken", 800L);
+        now += 2_000;
+        for (Runnable work : new ArrayList<>(later)) work.run();
+        int types = BackupStreamFinder.PLAYER_TYPES.size();
+        for (int i = 0; i < 300 && http.count("POST") < 1; i++) Thread.sleep(5);
+
+        // a break starts right away: the search makes the waiting ones itself, and waits for those on their way
+        ahead.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        Thread.sleep(3_000); // (anything asked twice would be in by now)
+        assertEquals("each type asked once", types, http.count("POST"));
+    }
+
+    @Test
+    public void nothingIsAskedAheadDuringABreakButAgainOnceItEnds() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", true)); // (a break: markers, no search)
+        now += 2_000;
+        for (Runnable work : new ArrayList<>(later)) work.run();
+        Thread.sleep(200); // (anything asked ahead would have gone out by now)
+        assertEquals("not inside the break", 0, http.count("POST"));
+
+        later.clear();
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 104, "llll", false));
+        assertEquals("asked for again once it ended", 1, later.size());
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 105, "llll", false));
+        for (Runnable work : new ArrayList<>(later)) work.run();
+        settleAhead(BackupStreamFinder.PLAYER_TYPES.size());
+    }
+
+    @Test
+    public void anAskAheadWhoseTurnComesInABreakIsHeldOff() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        http.delays.put("PlaybackAccessToken", 300L);
+        now += 2_000;
+        for (Runnable work : new ArrayList<>(later)) work.run(); // (three at a time: the rest wait their turn)
+        for (int i = 0; i < 300 && http.count("POST") < 3; i++) Thread.sleep(5);
+        ahead.process(NATIVE_1080, Playlists.media("n", 102, "llll", true)); // (a break: markers, no search)
+        Thread.sleep(1_000); // (the rest's turns have come)
+        assertEquals("only those already on their way", 3, http.count("POST"));
+    }
+
+    @Test
+    public void whatASearchIsAskingForIsNotAskedAheadAgain() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(AccessTokenClient.Type.of(type).playerType, true);
+        http.delays.put("PlaybackAccessToken", 600L);
+
+        // a break starts as asking ahead comes due: the search's asks are on their way
+        now += 2_000;
+        Thread poll = new Thread(() -> ahead.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true)));
+        poll.start();
+        int types = BackupStreamFinder.PLAYER_TYPES.size();
+        for (int i = 0; i < 300 && http.count("POST") < types; i++) Thread.sleep(10);
+        assertEquals(types, http.count("POST"));
+        for (Runnable work : new ArrayList<>(later)) work.run();
+        poll.join(5_000);
+        Thread.sleep(700); // (anything asked ahead would be in by now)
+        assertEquals("asked once each, by the search", types, http.count("POST"));
+    }
+
+    @Test
+    public void theOtherPlayersAreAskedAheadOnceAStreamPlaysAndABreakUsesWhatTheySaid() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        now += 2_000;
+        assertEquals(1, later.size());
+        long before = http.count("POST");
+        for (Runnable work : new ArrayList<>(later)) work.run();
+        // every type asked for once, ahead, on its own threads
+        settleAhead(BackupStreamFinder.PLAYER_TYPES.size());
+        assertEquals(BackupStreamFinder.PLAYER_TYPES.size(), http.count("POST") - before);
+
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(AccessTokenClient.Type.of(type).playerType, false);
+        long asked = http.count("POST");
+        String out = ahead.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        assertTrue(out.contains(Playlists.segment("site", 104)));
+        assertEquals("the break asks for no token: they were had ahead", asked, http.count("POST"));
+    }
+
+    @Test
+    public void aStreamNotPlayedSinceItLoadedAsksNothingAhead() {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 4_000;
+        long before = http.requests.size();
+        // put off a few times in case it starts playing late, then given up
+        for (int tries = 0; tries < AdBlocker.ASK_AHEAD_TRIES; tries++) {
+            assertEquals(1, later.size());
+            Runnable work = later.remove(0);
+            now += AdBlocker.ASK_AHEAD_MS;
+            work.run();
+        }
+        assertTrue(later.isEmpty());
+        assertEquals("flicked past: nothing asked", before, http.requests.size());
+    }
+
+    @Test
+    public void aStreamThatStartsPlayingLateIsStillAskedAhead() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 4_000;
+        later.remove(0).run(); // (not played yet: put off)
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        now += 2_000;
+        later.remove(0).run();
+        settleAhead(BackupStreamFinder.PLAYER_TYPES.size());
+    }
+
+    @Test
+    public void aPlayerStartedAgainOnItsStreamKeepsWhatWasAskedAhead() throws Exception {
+        List<Runnable> later = new ArrayList<>();
+        AdBlocker ahead = blockerWithLater(later);
+        ahead.process(MASTER_URL, Playlists.master(NATIVE_1080, NATIVE_720));
+        now += 2_000;
+        ahead.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        now += 2_000;
+        for (Runnable work : new ArrayList<>(later)) work.run();
+        later.clear();
+        settleAhead(BackupStreamFinder.PLAYER_TYPES.size());
+
+        // the player starts again on the same channel: a new list of qualities, new playlist addresses
+        String again1080 = "https://weaver.example/native2-1080.m3u8";
+        ahead.process(MASTER_URL, Playlists.master(again1080, "https://weaver.example/native2-720.m3u8"));
+        ahead.process(again1080, Playlists.media("n", 100, "llll", false));
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(AccessTokenClient.Type.of(type).playerType, false);
+        long asked = http.count("POST");
+        String out = ahead.process(again1080, Playlists.media("n", 102, "llaa", true));
+        assertTrue(out.contains(Playlists.segment("site", 104)));
+        assertEquals("its break asks for no token", asked, http.count("POST"));
+    }
+
+    @Test
+    public void anAdNoCopyCanReplacePlaysAsTwitchSentIt() {
         for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
         blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
 
         String out = blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
 
         assertTrue(out.contains(Playlists.segment("n", 103)));
-        assertFalse(out.contains("/ads/"));
+        assertTrue("the ad plays (covered) instead of the stream standing still", out.contains("/ads/n105.ts"));
+        assertTrue("its tags as Twitch sent them", out.contains("stitched-ad"));
         assertFalse(out.contains("weaver.example/site"));
+        assertEquals(1, adsPlayed);
+        assertEquals("no wait: it plays", 0, adLeft.size());
+    }
+
+    @Test
+    public void whileASearchStillRunsTheAdIsHeldBack() {
+        backupHasAds("site", false);
+        http.delays.put("site-1080.m3u8", 2_500L);
+        for (String type : BackupStreamFinder.PLAYER_TYPES) {
+            if (!type.equals("site")) backupHasAds(type, true);
+        }
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+
+        String out = blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+
+        assertFalse("held back for the copy that may come", out.contains("/ads/"));
+        assertEquals(0, adsPlayed);
+        assertEquals(1, adLeft.size());
+        http.delays.clear();
+    }
+
+    @Test
+    public void anAdHeldBackThatIsOverByTheTimeTheSearchFailsStaysCut() throws Exception {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        http.delays.put("site-1080.m3u8", 2_500L);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        String held = blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        assertFalse(held.contains("/ads/"));
+
+        Thread.sleep(3_000); // (the search comes back: every player type has the ad)
+        http.delays.clear();
+        String out = blocker.process(NATIVE_1080, Playlists.media("n", 104, "aall", true));
+
+        assertFalse("the player waited on the last live segment: given now, it would play the ad uncovered",
+                out.contains("/ads/"));
+        assertTrue(out.contains(Playlists.segment("n", 107)));
+        assertEquals(0, adsPlayed);
+    }
+
+    @Test
+    public void aPreRollWithNothingBeforeItPlaysEvenWhileASearchRuns() {
+        backupHasAds("site", false);
+        http.delays.put("site-1080.m3u8", 2_500L);
+
+        String out = blocker.process(NATIVE_1080, Playlists.media("n", 100, "aaaa", true));
+
+        assertTrue("never an empty playlist: the player would have nothing at all", out.contains("/ads/n103.ts"));
+        assertEquals(1, adsPlayed);
+        http.delays.clear();
+    }
+
+    @Test
+    public void onceAnAdOfTheBreakPlayedNoQualityIsHeldBack() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        assertEquals(1, adsPlayed);
+
+        // The player moves to 720p mid-break while a fresh search runs: its ad isn't held back (it would stand still).
+        now += 5_000;
+        for (String type : BackupStreamFinder.PLAYER_TYPES) {
+            http.getResponses.put(type + "-720.m3u8", Playlists.media(type, 101, "llll", false));
+        }
+        http.delays.put("-720.m3u8", 2_500L);
+        String out = blocker.process(NATIVE_720, Playlists.media("n", 103, "laaa", true));
+
+        assertTrue(out.contains("/ads/n105.ts"));
+        assertEquals(2, adsPlayed);
+        http.delays.clear();
+    }
+
+    @Test
+    public void aQualitySwitchedToAfterTheAdPlayedKeepsItsAdPastTheLiveEdgeToo() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true)); // (the ad played on 1080p)
+
+        // The player moves to 720p with its picture still in the ad: 720p is numbered as 1080p was, the ad kept.
+        String out = blocker.process(NATIVE_720, Playlists.media("n", 104, "aall", true));
+
+        assertTrue(out.contains("/ads/n105.ts"));
+        assertTrue(out.contains("#EXT-X-MEDIA-SEQUENCE:104"));
+    }
+
+    @Test
+    public void aCopyFoundLaterFollowsOnAfterThePlayedAd() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true)); // (the ad to n105 played)
+
+        now += 5_000; // (past the pause after an empty search)
+        http.getResponses.put("site-1080.m3u8", Playlists.media("site", 104, "llll", false));
+        String out = blocker.process(NATIVE_1080, Playlists.media("n", 104, "aaaa", true));
+
+        assertTrue("the copy takes over", out.contains(Playlists.segment("site", 106)));
+        assertFalse("from after the ad already given", out.contains(Playlists.segment("site", 105)));
     }
 
     @Test
@@ -792,11 +1094,14 @@ public class AdBlockerTest {
         blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
         blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
         backupHasAds("popout", true);
-        long siteRequests = http.requests.stream().filter(r -> r.contains("\"playerType\":\"site\"")).count();
+        // (the site types asked with the viewer's device failed; site@android~anon, ranked below popout, wasn't asked)
+        java.util.function.Predicate<String> failedSite = r -> r.contains("\"playerType\":\"site\"")
+                && !r.endsWith("device=device-anon");
+        long siteRequests = http.requests.stream().filter(failedSite).count();
 
         blocker.process(NATIVE_1080, Playlists.media("n", 103, "laaa", true));
 
-        assertEquals(siteRequests, http.requests.stream().filter(r -> r.contains("\"playerType\":\"site\"")).count());
+        assertEquals(siteRequests, http.requests.stream().filter(failedSite).count());
     }
 
     @Test
@@ -912,7 +1217,7 @@ public class AdBlockerTest {
         String out = blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
 
         assertTrue(problems.contains(Problem.BACKUPS_UNAVAILABLE));
-        assertFalse(out.contains("/ads/"));
+        assertTrue("no copy at all: the ad plays covered", out.contains("/ads/"));
     }
 
     @Test
@@ -925,5 +1230,50 @@ public class AdBlockerTest {
                 .toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS"));
         assertEquals("numbers 100-101, newest from " + newest + ", 1 discontinuities, 1 prefetch",
                 AdBlocker.servedSummary(app.morphed.extension.twitch.hls.MediaPlaylist.parse(text, "https://a/p.m3u8")));
+    }
+
+    @Test
+    public void theCoverGoesOnTheFirstPollWithoutAdsTheBreakAfterTwo() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        blocker.process(NATIVE_1080, Playlists.media("n", 106, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 108, "llll", false));
+        assertEquals(java.util.Arrays.asList("ad plays", "over"), notices);
+        assertEquals("from the first clean poll on", 2, holdsOver);
+    }
+
+    @Test
+    public void theCoverGoesOnceTheLiveEdgeIsPastTheAdWhileItsSegmentsLinger() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        assertEquals(1, playedLeft.size());
+        blocker.process(NATIVE_1080, Playlists.media("n", 104, "aall", true));
+        assertEquals("no new cover", 1, playedLeft.size());
+        assertEquals(1, holdsOver);
+        assertEquals("the break goes on while its segments are in the window",
+                Collections.singletonList("ad plays"), notices);
+    }
+
+    @Test
+    public void anOlderPlaylistHandledAfterANewerOnePastThePlayedAdStartsNoCover() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 100, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 102, "llaa", true));
+        blocker.process(NATIVE_1080, Playlists.media("n", 106, "aall", true)); // (newer: the ad is over)
+        assertEquals(1, playedLeft.size());
+        blocker.process(NATIVE_1080, Playlists.media("n", 103, "llaa", true)); // (its search took long)
+        assertEquals("a stale playlist starts no cover", 1, playedLeft.size());
+        blocker.process(NATIVE_1080, Playlists.media("n", 108, "llaa", true)); // (a new ad at the edge)
+        assertEquals(2, playedLeft.size());
+    }
+
+    @Test
+    public void numberingThatStartsOverStillCoversThePlayedAd() {
+        for (String type : BackupStreamFinder.PLAYER_TYPES) backupHasAds(type, true);
+        blocker.process(NATIVE_1080, Playlists.media("n", 200, "llll", false));
+        blocker.process(NATIVE_1080, Playlists.media("n", 5, "llaa", true));
+        assertEquals(1, playedLeft.size());
     }
 }

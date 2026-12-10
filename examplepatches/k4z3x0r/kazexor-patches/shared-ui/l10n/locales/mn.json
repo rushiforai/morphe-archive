@@ -190,5 +190,17 @@
   "support_safe_recovery": "Аюулгүй сэргээх горим",
   "support_safe_recovery_desc": "Нэмэлт засваруудыг түр зогсоож дараагийн нээлтээр аюулгүй үндсэн тохиргоог сэргээх",
   "support_troubleshooting": "Алдаа засах гарын авлага",
-  "support_troubleshooting_desc": "Асаах, клон суулгах, загвар ба root-гүй шалгах жагсаалт"
+  "support_troubleshooting_desc": "Асаах, клон суулгах, загвар ба root-гүй шалгах жагсаалт",
+  "banner_style_title": "Нөхөн баннер танилцуулга",
+  "banner_style_glass": "Аврора шил",
+  "banner_style_compact": "Компакт эм",
+  "banner_style_minimal": "Хамгийн бага шугам",
+  "banner_glow_title": "Аврора гялбаа",
+  "banner_glow_desc": "Нүхний тохиргооны баатрын сурталчилгааны ард зөөлөн хөдөлгөөнт орчны гэрэлтдэг",
+  "lang_quick_switch": "Үндсэн хэл (1-товшилт)",
+  "lang_browse_all": "Бүх хэлээр үзэх",
+  "lang_browse_all_desc": "%1$d ялгаатай хэлүүд • %2$d бүсийн хувилбарууд • 100% офлайн",
+  "lang_collapse_all": "Бүрэн хэлний жагсаалтыг нуух",
+  "lang_recommended": "Санал болгож байна",
+  "lang_offline_badge": "100% офлайн"
 }

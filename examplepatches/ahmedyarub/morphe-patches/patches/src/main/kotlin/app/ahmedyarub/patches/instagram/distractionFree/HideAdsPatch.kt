@@ -3,6 +3,8 @@ package app.ahmedyarub.patches.instagram.distractionFree
 import app.ahmedyarub.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
 import app.ahmedyarub.patches.shared.loadedStrings
 import app.ahmedyarub.patches.shared.stringPoolsPatch
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.mediaClassEntity
 import app.morphe.library.instagram.patches.overrideMobileConfigBooleanFlag
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -68,8 +70,6 @@ private object FeedAdInsertionFingerprint : Fingerprint(
  */
 private const val USE_V2_CONTROLLER_FLAG = "110800::0"
 
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
-
 @Suppress("unused")
 val hideAdsPatch = bytecodePatch(
     name = "Hide ads",
@@ -80,6 +80,7 @@ val hideAdsPatch = bytecodePatch(
 
     dependsOn(
         stringPoolsPatch,
+        mediaClassEntity,
         overrideMobileConfigBooleanFlag(
             override = USE_V2_CONTROLLER_FLAG to false
         )
@@ -87,6 +88,7 @@ val hideAdsPatch = bytecodePatch(
 
     execute {
         DisableAdsFingerprint.method.returnEarly(false)
+        val MEDIA = MEDIA_CLASS_NAME
 
         fun List<Instruction>.uniqueVirtualCall(predicate: (MethodReference) -> Boolean) =
             filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }

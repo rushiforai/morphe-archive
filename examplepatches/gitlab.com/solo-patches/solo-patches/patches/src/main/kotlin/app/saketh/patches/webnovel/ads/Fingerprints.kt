@@ -54,7 +54,7 @@ internal object ChapterEndAdRendererFingerprint : Fingerprint(
         string("drawHelper LINE_TYPE_BOTTOM_AD"),
         methodCall(
             definingClass = "this",
-            parameters = listOf("J", "J", "Landroid/widget/LinearLayout;", "Z"),
+            parameters = listOf("J", "J", "Landroid/widget/LinearLayout;", "Z", "Lcom/yuewen/webnovel/wengine/loader/b;"),
             returnType = "V",
             location = MatchAfterWithin(10),
         ),
@@ -87,3 +87,19 @@ internal object LibraryDailyRecommendationFingerprint : Fingerprint(
         methodCall(definingClass = "Lcom/qidian/Int/reader/view/LibraryDailyGuideView;", name = "setLibraryReadingTimeItem"),
     ),
 )
+
+/**
+ * Reads the server's middle-tab config. Its first tab-type read decides whether a campaign
+ * image replaces Writing in the bottom tabs.
+ */
+internal object MainTabConfigFingerprint : Fingerprint(
+    definingClass = "Lcom/qidian/Int/reader/MainActivity;",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = TAB_CONFIG, name = "getTabType"),
+        methodCall(definingClass = TAB_CONFIG, name = "getImgUrl"),
+    ),
+)
+
+private const val TAB_CONFIG = "Lcom/qidian/QDReader/components/entity/CloudConfigBean\$TabConf;"

@@ -73,6 +73,7 @@ public class HighestQualityTest {
 
         @Override public State getState() { return State.PLAYING; }
         @Override public boolean isMuted() { return muted; }
+        @Override public void setMuted(boolean value) { muted = value; }
         @Override public void pause() { }
         @Override public void play() { }
         @Override public Set<Quality> getQualities() { return qualities; }

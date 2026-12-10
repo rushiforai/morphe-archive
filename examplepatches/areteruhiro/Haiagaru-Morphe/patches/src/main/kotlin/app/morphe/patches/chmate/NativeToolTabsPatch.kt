@@ -110,7 +110,17 @@ internal fun BytecodePatchContext.patchNativeToolTabs(version: String) {
                 val call=ins as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
                 val ownerRegister=call.registerC
                 val indexRegister=call.registerD
-                gesture.addInstructions(index,"""
+                // With grouped tabs, a visually adjacent tab may still exist at a native
+                // edge. Resolve the displayed target before ChMate rejects the raw index.
+                val insertAt=if(legacyGesture)index else {
+                    val bounds=index-9
+                    val code=gesture.implementation!!.instructions.toList()
+                    check(code[bounds].opcode==Opcode.IF_LTZ &&
+                        (code[bounds] as OneRegisterInstruction).registerA==indexRegister &&
+                        code[bounds-1].opcode in setOf(Opcode.ADD_INT_LIT8,Opcode.ADD_INT_2ADDR))
+                    bounds
+                }
+                gesture.addInstructions(insertAt,"""
                     invoke-static {v$ownerRegister, v$indexRegister}, Lapp/morphe/extension/chmate/NativeTabGroups;->gestureTarget(Ljava/lang/Object;I)I
                     move-result v$indexRegister
                 """.trimIndent())

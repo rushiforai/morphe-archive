@@ -14,8 +14,9 @@ internal object NativePrivacy {
         fun matches(method: Method) = method.definingClass == owner && method.name == name &&
             method.parameterTypes.map { it.toString() } == parameters && method.returnType == returns
         fun prefix(method: Method): String {
-            require(matches(method) && method.implementation != null) { "Native privacy ABI changed: $owner->$name" }
-            val registers = method.implementation!!.registerCount
+            val impl = method.implementation
+            require(matches(method) && impl != null) { "Native privacy ABI changed: $owner->$name" }
+            val registers = impl.registerCount
             require(result == Result.VOID || registers >= 1)
             val isStatic = method.accessFlags and 8 != 0
             fun lastParameter(): Int = parameters.sumOf { if (it == "J" || it == "D") 2 else 1 } - if (isStatic) 1 else 0

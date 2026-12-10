@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.swipe
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -10,6 +11,7 @@ import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
+import app.morphe.patches.util.requireExtensionMethods
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -19,6 +21,8 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 private const val SHOW_METHOD = "showWhatIsBehind(Landroid/app/Activity;)Z"
 
 private const val STOP_METHOD = "stopShowingIt(Landroid/app/Activity;)Z"
+
+private const val WATCH_METHOD = "watch(Landroid/app/Application;)V"
 
 /**
  * Offers the supported call before Sync reaches for the hidden one, and leaves Sync's own attempt
@@ -67,7 +71,22 @@ val swipeBackPatch = bytecodePatch(
             name = "isPatchIncluded",
         ).method.returnEarly(true)
 
+        requireExtensionMethods(
+            "$EXTENSION_CLASS_DESCRIPTOR->$SHOW_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$STOP_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$WATCH_METHOD",
+        )
+
         becomeTranslucentFingerprint.method.offerOurOwnFirst(SHOW_METHOD)
         becomeOpaqueFingerprint.method.offerOurOwnFirst(STOP_METHOD)
+
+        // A subreddit opened in a window of its own is see-through only where the feed is known
+        // to be beneath it, which takes knowing what it was opened over -- so the activities are
+        // watched from before the first of them exists. Index 0 is reached by every path, and the
+        // call takes nothing but the application itself.
+        applicationStartsFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->$WATCH_METHOD",
+        )
     }
 }

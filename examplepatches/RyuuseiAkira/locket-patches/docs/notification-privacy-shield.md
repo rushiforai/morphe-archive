@@ -7,7 +7,7 @@ Masks sender names, DM text, captions, and preview thumbnails on incoming push n
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`NotificationWorker`, `NotificationHandler`, and Firebase Cloud Messaging's background display helper) -> `LocketNotificationPrivacy`
 
 ## Options
@@ -17,7 +17,7 @@ Masks sender names, DM text, captions, and preview thumbnails on incoming push n
 | **Default privacy masking mode** | `privacyMode` | `lockscreen` | `lockscreen` (Lockscreen only), `always` (Always Stealth) |
 | **Default masked text** | `placeholderText` | `generic` | `generic` (`New Locket activity`), `minimal` (`New notification`), `dots` (`• • •`) |
 
-Both options can be changed live inside **Locket Patches → FEED & PRIVACY**.
+Both options can be changed live inside **Akira Patches → FEED & PRIVACY**.
 
 ## How it works
 

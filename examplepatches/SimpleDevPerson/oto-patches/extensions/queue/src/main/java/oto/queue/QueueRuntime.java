@@ -41,12 +41,14 @@ public final class QueueRuntime {
         final long previous;
         final Object deferred;
         final boolean rewind;
+        final boolean includeEarlier;
 
-        Selection(Object queue, long previous, Object deferred, boolean rewind) {
+        Selection(Object queue, long previous, Object deferred, boolean rewind, boolean includeEarlier) {
             this.queue = queue;
             this.previous = previous;
             this.deferred = deferred;
             this.rewind = rewind;
+            this.includeEarlier = includeEarlier;
         }
     }
 
@@ -180,9 +182,10 @@ public final class QueueRuntime {
         boolean rewind = backward && (userPick || "MANUAL_PREV".equals(cause)
                 || QueueOrder.pending(itemId(playing, requested)));
         boolean wrap = backward && ("AUTOPLAY".equals(cause) || "MANUAL_NEXT".equals(cause));
-        boolean promote = userPick && QueueOrder.upcomingPickPosition(playing, QueueRuntime::id, current, requested) != requested;
-        boolean deferred = rewind || wrap || promote;
-        selection.set(new Selection(state, itemId(playing, current), deferred ? playing.get(requested) : null, rewind));
+        boolean upcomingPick = userPick && QueueOrder.upcomingPickPosition(playing, QueueRuntime::id, current, requested) != requested;
+        boolean deferred = rewind || wrap || upcomingPick;
+        boolean includeEarlier = upcomingPick && QueueSettings.includeEarlier(owner);
+        selection.set(new Selection(state, itemId(playing, current), deferred ? playing.get(requested) : null, rewind, includeEarlier));
         // Keep the published cursor steady until the player accepts a source that changes the queue sections.
         return deferred ? current : requested;
     }
@@ -213,6 +216,9 @@ public final class QueueRuntime {
                         } else {
                             changedRows = clearHistory(state, list);
                         }
+                    } else if (scoped(state, list) && before.includeEarlier) {
+                        // Pending manual entries before the new cursor must keep priority.
+                        changedRows = retainQueueBoundary(state, list, target);
                     } else if (scoped(state, list)) {
                         position = QueueOrder.promoteUpcomingPick(list, QueueRuntime::id, current, target);
                         changedRows = position != target;

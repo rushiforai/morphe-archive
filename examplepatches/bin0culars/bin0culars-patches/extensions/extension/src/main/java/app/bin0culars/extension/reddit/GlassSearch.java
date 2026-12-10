@@ -118,6 +118,14 @@ public final class GlassSearch {
         return NavigationBarEditorPatch.isSearchTabInBar();
     }
 
+    static boolean isButtonOnLeft() {
+        try {
+            return "left".equals(BinocularsMods.getChoice("glass_navigation_search_side"));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     static boolean isTablet(Context context) {
         try {
             if (GlassNavPatch.railInUse) {

@@ -15,7 +15,7 @@ public final class GboardFloatingWebSearchAccessPointContribution {
     public static final GboardFloatingWebSearchAccessPointContribution INSTANCE =
             new GboardFloatingWebSearchAccessPointContribution();
     public static final String TOKEN = "web_search";
-    static final int GOOGLE_G_DRAWABLE_ID = 0x7f080467;
+    static final int GOOGLE_G_DRAWABLE_ID = 0x7f08046d;
 
     private static volatile Handles handles;
 
@@ -29,7 +29,7 @@ public final class GboardFloatingWebSearchAccessPointContribution {
                 return original;
             }
             Class<?> immutableCollection = Class.forName(
-                    "wpa", false, original.getClass().getClassLoader());
+                    "xaf", false, original.getClass().getClassLoader());
             if (!immutableCollection.isInstance(original)) return original;
             List<String> values = copyStrings(collection);
             if (values.size() != collection.size() || values.contains(TOKEN)) return original;
@@ -72,8 +72,8 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             return false;
         }
         String name = context.getResources().getResourceEntryName(GOOGLE_G_DRAWABLE_ID);
-        return "APKTOOL_RENAMED_0x7f080467".equals(name)
-                || "drawable_0x7f080467".equals(name);
+        return "APKTOOL_RENAMED_0x7f08046d".equals(name)
+                || "drawable_0x7f08046d".equals(name);
     }
 
     static List<String> copyStrings(Collection<?> values) {
@@ -150,9 +150,9 @@ public final class GboardFloatingWebSearchAccessPointContribution {
         }
 
         static Handles resolve(ClassLoader classLoader) throws Throwable {
-            Class<?> descriptor = Class.forName("mtr", false, classLoader);
-            Class<?> builder = Class.forName("mtm", false, classLoader);
-            Class<?> controller = Class.forName("mwv", false, classLoader);
+            Class<?> descriptor = Class.forName("mvd", false, classLoader);
+            Class<?> builder = Class.forName("muy", false, classLoader);
+            Class<?> controller = Class.forName("myf", false, classLoader);
             Method descriptorBuilderFactory = method(descriptor, "c", builder, true);
             Method builderTokenMethod = method(builder, "l", void.class, false, String.class);
             Method builderRunnableMethod = method(builder, "q", void.class, false, Runnable.class);

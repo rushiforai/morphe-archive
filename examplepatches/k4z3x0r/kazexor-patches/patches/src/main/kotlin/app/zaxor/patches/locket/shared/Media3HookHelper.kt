@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/shared/Media3HookHelper.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Dynamic DEX hooks for VideoTransformer & Media3 DefaultEncoderFactory
 
@@ -18,6 +26,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -30,6 +39,9 @@ private const val STRING_TYPE = "Ljava/lang/String;"
 private const val FILE_TYPE = "Ljava/io/File;"
 private const val OBJECT_TYPE = "Ljava/lang/Object;"
 private const val REACT_PROMISE_TYPE = "Lcom/facebook/react/bridge/Promise;"
+private const val MEDIA3_TRANSFORMER_PACKAGE_PREFIX = "Landroidx/media3/transformer/"
+private const val ANDROID_CONTEXT_TYPE = "Landroid/content/Context;"
+private const val VIDEO_MIME_VALIDATION_MESSAGE = "Not a video MIME type"
 
 private val cropVideoFingerprint = Fingerprint(
     definingClass = VIDEO_TRANSFORMER_CLASS,
@@ -731,6 +743,88 @@ private fun hookVideoTransformerCropVideo(cropMethod: MutableMethod) {
             return-void
             :cond_continue_transcode
         """.trimIndent(),
+    )
+
+    hookVideoTransformerH264Output(cropMethod)
+}
+
+/** Forces uploaded transcodes to AVC so HEVC inputs are encoded in Locket-compatible format. */
+private fun hookVideoTransformerH264Output(cropMethod: MutableMethod) {
+    if (cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "forceH264OutputMimeType")) {
+        return
+    }
+
+    val constructedMedia3Types = cropMethod.instructions.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.NEW_INSTANCE) return@mapNotNull null
+        ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type
+            ?.takeIf { it.startsWith(MEDIA3_TRANSFORMER_PACKAGE_PREFIX) }
+    }.toSet()
+
+    val contextConstructedTypes = constructedMedia3Types.filter { type ->
+        cropMethod.instructions.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference != null &&
+                (instruction.opcode == Opcode.INVOKE_DIRECT || instruction.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                reference.definingClass == type && reference.name == "<init>" &&
+                ANDROID_CONTEXT_TYPE in reference.parameterTypes
+        }
+    }
+
+    val builderCandidates = contextConstructedTypes.mapNotNull { type ->
+        val builderClass = runCatching { mutableClassDefBy(type) }.getOrNull() ?: return@mapNotNull null
+        val buildMethods = builderClass.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType != type &&
+                method.returnType.startsWith(MEDIA3_TRANSFORMER_PACKAGE_PREFIX)
+        }
+        val videoMimeSetterExists = builderClass.methods.any { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+                method.parameterTypes.singleOrNull()?.toString() == STRING_TYPE &&
+                method.returnType == type &&
+                (method.name == "setVideoMimeType" || runCatching {
+                    method.instructions.any { instruction ->
+                        val string = (instruction as? ReferenceInstruction)?.reference as? StringReference
+                        instruction.opcode == Opcode.CONST_STRING &&
+                            string?.string?.contains(VIDEO_MIME_VALIDATION_MESSAGE) == true
+                    }
+                }.getOrDefault(false))
+        }
+        if (!videoMimeSetterExists || buildMethods.isEmpty()) return@mapNotNull null
+
+        val buildCalls = cropMethod.instructions.withIndex().filter { (_, instruction) ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference != null && buildMethods.any { method ->
+                reference.definingClass == method.definingClass &&
+                    reference.name == method.name &&
+                    reference.parameterTypes == method.parameterTypes &&
+                    reference.returnType == method.returnType
+            }
+        }
+        if (buildCalls.size == 1) Triple(type, buildMethods, buildCalls.single()) else null
+    }
+
+    if (builderCandidates.size != 1) {
+        throw PatchException(
+            "Expected one R8-resilient Media3 Transformer.Builder build site in VideoTransformer.cropVideo, " +
+                "found ${builderCandidates.size} candidates (constructed=${contextConstructedTypes.joinToString()}).",
+        )
+    }
+
+    val (builderType, _, buildCall) = builderCandidates.single()
+    val (buildIndex, buildInstruction) = buildCall
+    val builderRegister = when (buildInstruction) {
+        is FiveRegisterInstruction -> buildInstruction.registerC
+        is RegisterRangeInstruction -> buildInstruction.startRegister
+        else -> throw PatchException("Unsupported invoke shape for Media3 Transformer.Builder $builderType build().")
+    }
+    cropMethod.addInstructions(
+        buildIndex,
+        "invoke-static/range {${cropMethod.smaliRegisterName(builderRegister)} .. " +
+            "${cropMethod.smaliRegisterName(builderRegister)}}, " +
+            "$LOCKET_VIDEO_HELPER_CLASS->forceH264OutputMimeType($OBJECT_TYPE)V",
     )
 }
 

@@ -11,6 +11,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Exact design tokens extracted from Locket's Hermes theme bundle plus cached asset-font and
  * resource-drawable loaders shared across the native Settings sheet.
@@ -40,6 +42,9 @@ final class LocketTheme {
     static final int COLOR_LIVE_TEXT = 0xFF4ADE80;
     static final int COLOR_DANGER = 0xFFFF453A;            // RED
     static final int COLOR_DANGER_TINT = 0x1AFF453A;
+
+    private static final ConcurrentHashMap<String, Typeface> FONT_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Integer> DRAWABLE_ID_CACHE = new ConcurrentHashMap<>();
 
     final Context context;
     final Typeface fontBold;
@@ -150,9 +155,20 @@ final class LocketTheme {
     }
 
     Drawable loadLocketDrawable(String name) {
+        if (name == null || name.isEmpty()) {
+            return null;
+        }
         try {
-            int resId = context.getResources().getIdentifier(
-                    name, "drawable", context.getPackageName());
+            String pkg = context.getPackageName();
+            String cacheKey = (pkg != null ? pkg : "") + ":" + name;
+            Integer cachedId = DRAWABLE_ID_CACHE.get(cacheKey);
+            int resId;
+            if (cachedId != null) {
+                resId = cachedId;
+            } else {
+                resId = context.getResources().getIdentifier(name, "drawable", pkg);
+                DRAWABLE_ID_CACHE.put(cacheKey, resId);
+            }
             if (resId == 0) {
                 return null;
             }
@@ -163,8 +179,17 @@ final class LocketTheme {
     }
 
     private Typeface loadAssetFont(String assetPath, Typeface fallback) {
+        Typeface cached = FONT_CACHE.get(assetPath);
+        if (cached != null) {
+            return cached;
+        }
         try {
-            return Typeface.createFromAsset(context.getAssets(), assetPath);
+            Typeface loaded = Typeface.createFromAsset(context.getAssets(), assetPath);
+            if (loaded != null) {
+                FONT_CACHE.putIfAbsent(assetPath, loaded);
+                return loaded;
+            }
+            return fallback;
         } catch (RuntimeException ignored) {
             return fallback;
         }

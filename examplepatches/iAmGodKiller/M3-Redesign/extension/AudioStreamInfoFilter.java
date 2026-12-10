@@ -68,7 +68,7 @@ public final class AudioStreamInfoFilter {
 
     // Exportable Morphe Settings (placed in Morphe -> Player -> Audio stream info)
     public static final BooleanSetting ENABLED =
-            new BooleanSetting("morphe_music_audio_stream_info_enabled", true, false);
+            new BooleanSetting("morphe_music_audio_stream_info_enabled", false, false);
     public static final BooleanSetting SHOW_CODEC =
             new BooleanSetting("morphe_music_audio_info_show_codec", true, false, Setting.parent(ENABLED));
     public static final BooleanSetting SHOW_BITRATE =

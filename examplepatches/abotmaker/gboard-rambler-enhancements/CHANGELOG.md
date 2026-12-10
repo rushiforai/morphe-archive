@@ -1,5 +1,77 @@
 # Changelog
 
+## [2.1.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0...v2.1.1) (2026-12-10)
+
+* **Fix Rambler failing to start.** Corrected a rotation patch error that could prevent Android from loading Rambler even with **Survive screen rotation** turned off. Refresh the Morphe source and reapply the patches to update an affected installation.
+
+## [2.1.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.0.0...v2.1.0) (2026-12-10)
+
+* **Minimize the keyboard while dictating.** Tap `⌄⌄` to collapse the keyboard, `⌨️` to reopen it, or `✕` to cancel dictation. The minimize button is on by default and respects saved preferences. The compact bar has better contrast on custom themes.
+* **Keep dictating through screen rotation.** Enable **Survive screen rotation** to give Rambler up to 2.5 seconds to reconnect to the original text field. Optionally enable **Rescue detached transcript to clipboard** to save finalized text if the field stays detached. Both settings are off by default and included in JSON backups.
+* **Find and try settings faster.** The redesigned Material You hub adds live search, a dictation sandbox, and waveform presets with listening, processing, and commit previews.
+* **Set up rules and snippets faster.** Custom instructions, app and language rules, and voice snippets have starter templates. Deleted history entries can be restored with **Undo**.
+* **Try Devanagari output for Hindi.** The experimental **Prefer native Indic script** setting works with online and on-device requests. Output script can vary.
+* **Open the hub from Gboard.** Rambler Enhancements has its own section at the top of GboardWu Patches and an entry in Gboard’s Voice typing settings when Rambler is selected.
+
+## [2.1.0-dev.8](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.7...v2.1.0-dev.8) (2026-12-10)
+
+* **Minimize keyboard button** is now on by default. You can turn it off under **Rambler Enhancements → Dictation & reliability → Dictation behavior**. Saved preferences are preserved.
+* With **Minimize keyboard button** enabled, the active Rambler bar adds a **✕** beside the collapse and expand controls. Tapping **✕** cancels dictation and leaves the minimized bar available.
+* The minimized bar uses a contrasting background when a custom dark, AMOLED, gradient, or photo theme leaves the pill white with light icons.
+* **Survive screen rotation** gives an active dictation up to 2.5 seconds to reconnect to its original text field.
+* **Rescue detached transcript to clipboard** copies finalized dictation if the original field stays detached. Both settings are off by default and included in JSON Backup & Restore.
+
+## [2.1.0-dev.7](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.6...v2.1.0-dev.7) (2026-12-09)
+
+### ✨ New Features
+
+* **Gboard - Minimize Keyboard Button:** Adds an opt-in **Minimize keyboard button** toggle that restores Gboard's native `⌄⌄` collapse button on the Rambler voice typing bar so you can minimize the keyboard while continuing to dictate and tap `⌨️` to expand it again, without conflicting with GboardWu or Hex waveforms.
+* **Gboard - How to enable:** Open **Rambler Enhancements → Dictation & reliability → Dictation behavior → Minimize keyboard button** (off by default, included in JSON backups, takes effect on the next dictation session).
+
+## [2.1.0-dev.6](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.5...v2.1.0-dev.6) (2026-12-09)
+
+* **Prefer native Indic script** is labeled **Experimental** in settings and search. Both explain that the feature is very unstable and native-script output is not guaranteed.
+
+## [2.1.0-dev.5](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.4...v2.1.0-dev.5) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* With **Prefer native Indic script** on and a Hindi keyboard active, Rambler now selects the speech locale `hi-IN` when Gboard supports it. This lets a keyboard tagged `hi-Deva-IN` pass an accepted Hindi language tag to the recognizer.
+
+## [2.1.0-dev.4](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.3...v2.1.0-dev.4) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **Prefer native Indic script** now also sends the script preference with online Rambler requests. It asks for Hindi in Devanagari and keeps English and French in Latin script for mixed-language dictation. Online instructions respect the **Disabled apps** list.
+
+## [2.1.0-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.2...v2.1.0-dev.3) (2026-12-09)
+
+### ✨ Improvements
+
+* Added **Prefer native Indic script** under **Instructions & app rules → Rambler output script**. It asks on-device Rambler to use native scripts such as Devanagari for Indic speech and keep English in Latin script. The setting is off by default and is included in backups.
+
+## [2.1.0-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.1.0-dev.1...v2.1.0-dev.2) (2026-12-09)
+
+### ✨ Improvements
+
+* **Gboard - abotmaker patches Branding & Community Links:** Rebrand the Rambler voice typing section as "Rambler Enhancements (abotmaker patches)" with a single Open Hub button, crisp vector icons, and direct GitHub Issues & X (@akhileshutup) rows, mirrored by a new "abotmaker patches" subtitle and Community & support card in the Rambler Enhancements Hub
+* **Gboard - Rambler-Only Voice Typing Entry:** Show the Rambler Enhancements entry on Gboard's Voice typing screen only when Rambler dictation is selected, hiding it automatically when switching to Standard dictation
+* **Gboard - GboardWu Patches Top Section:** Inject a dedicated "Rambler Enhancements (abotmaker patches)" section at the very top of the GboardWu Patches screen, styled to match the host palette and installed patch-order independently at app startup
+
+### 🐛 Bug Fixes
+
+* **Gboard - Starter Template Editors:** Fix rule names, voice snippet triggers, and per-language tags not auto-updating when switching starter templates, preserve user-typed custom values, and track the active template chip correctly across Default instruction, Per-App Rule, Per-Language Rule, and Snippet editors
+
+## [2.1.0-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v2.0.0...v2.1.0-dev.1) (2026-12-09)
+
+### ✨ Improvements
+
+* **Gboard - Material You & M3 Expressive Settings UI:** Refresh Rambler Settings with dynamic Material You (Monet) colors on Android 12+, M3 Expressive grouped cards, custom animated pill switches, procedural category icons, and an edge-to-edge custom top bar with proper status bar, display cutout, and keyboard inset handling
+* **Gboard - Hub Settings Search & Try Rambler Sandbox:** Add live settings search on the Hub that filters across all sections and deep-jumps directly to the matching setting with a brief highlight, plus a collapsible "Try Rambler here" dictation sandbox with a Search bar mode toggle (`IME_ACTION_SEARCH`) for testing triggers and auto-search in place
+* **Gboard - No-Flicker Controls & Inline 1-Tap Chips:** Update toggles and dependent rows in place with smooth layout transitions instead of rebuilding the screen, and replace modal pickers with inline 1-tap chips for Sound style (with instant Start + Commit auditioning), Sound volume, and Spacebar trigger mode
+* **Gboard - Waveform Commit Preview & 1-Tap Presets:** Keep the live waveform preview persistent across stage switches and edits, add a looping Commit stage preview (`Listening | Processing | Commit`), pause animation off-screen, and add 5 curated 1-tap Waveform Presets (`Hex Pearl`, `Ocean Glow`, `Amber Warmth`, `Neon Matrix`, `Minimal`)
+* **Gboard - Starter Templates & History Undo:** Add 1-tap starter template chips to the Default instruction, Per-App Rule, Per-Language Rule, and Voice Snippet editors, upgrade History actions (`Copy`, `Fix & learn`, `Delete`) to `>= 36dp` pill buttons, and add an inline Undo bar when deleting a history entry
+
 ## [2.0.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.10...v2.0.0) (2026-12-08)
 
 ### ✨ New Features

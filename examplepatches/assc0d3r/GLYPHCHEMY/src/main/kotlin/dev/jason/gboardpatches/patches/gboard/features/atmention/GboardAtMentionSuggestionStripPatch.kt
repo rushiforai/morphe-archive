@@ -495,7 +495,7 @@ private fun BytecodePatchContext.bindAtMentionConfig(targets: AtMentionTargets) 
 }
 
 private fun MutableClass.requireStaticField(name: String, type: String) {
-    check(fields.any { field -> field.name == name && field.type == type }) {
+    check(getFields().any { field -> field.getName() == name && field.getType() == type }) {
         "FAIL-CLOSED: $this does not declare $name:$type; the bundled at-mention runtime " +
             "is out of sync with this patch"
     }

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Drošais atkopšanas režīms",
   "support_safe_recovery_desc": "Apturēt papildu ielāpus un nākamajā atvēršanā atjaunot drošos noklusējumus",
   "support_troubleshooting": "Problēmu novēršanas ceļvedis",
-  "support_troubleshooting_desc": "Kontrolsaraksts palaišanai, klona instalēšanai, motīviem un darbam bez root"
+  "support_troubleshooting_desc": "Kontrolsaraksts palaišanai, klona instalēšanai, motīviem un darbam bez root",
+  "banner_style_title": "Patch Banner prezentācija",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Mīksts animēts apkārtējās vides spīdums aiz Patch Settings varoņa reklāmkaroga",
+  "lang_quick_switch": "Galvenās valodas (1 pieskāriens)",
+  "lang_browse_all": "Browse All Languages",
+  "lang_browse_all_desc": "%1$d atšķirīgas valodas • %2$d reģionālie varianti • 100% bezsaistē",
+  "lang_collapse_all": "Hide Full Language List",
+  "lang_recommended": "Ieteicams",
+  "lang_offline_badge": "100% Offline"
 }

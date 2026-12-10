@@ -190,5 +190,17 @@
   "support_safe_recovery": "Maody Famerenana Azo Antoka",
   "support_safe_recovery_desc": "Atsaharo ny fanamboarana tsy voatery ary avereno ny fikirana azo antoka amin'ny fanokafana manaraka",
   "support_troubleshooting": "Torolalana Famahana Olana",
-  "support_troubleshooting_desc": "Lisitra fanamarinana ho an'ny fanombohana, dika mitovy, lohahevitra ary tsy mila root"
+  "support_troubleshooting_desc": "Lisitra fanamarinana ho an'ny fanombohana, dika mitovy, lohahevitra ary tsy mila root",
+  "banner_style_title": "Fampisehoana Banner Patch",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimum Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Famirapiratana malefaka malefaka ao ambadiky ny sora-baventy mahery fo Patch Settings",
+  "lang_quick_switch": "Fiteny Kilonga (1-Tap)",
+  "lang_browse_all": "Hijery ny fiteny rehetra",
+  "lang_browse_all_desc": "%1$d fiteny miavaka • %2$d variana isam-paritra • 100% ivelan'ny aterineto",
+  "lang_collapse_all": "Afeno ny lisitry ny fiteny feno",
+  "lang_recommended": "Recommended",
+  "lang_offline_badge": "100% an-tserasera"
 }

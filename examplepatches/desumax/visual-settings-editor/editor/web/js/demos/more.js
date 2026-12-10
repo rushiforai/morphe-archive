@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { P, I, esc, ART, AV, VIDEOS, thumb, av, def, selected, V, entryLabel, C } from "../core.js";
 import { ICON_STYLES } from "../iconstyles.js";
-import { SCENES, videoFrame } from "../scenes/shared.js";
+import { SCENES, SCENE_SEL, videoFrame } from "../scenes/shared.js";
 import { SCN_HOLD, scen, devBand, device, playerArea, scStretch, situation, later, at, fingerTo,
   tapF } from "../stories/kit.js";
 import { speedList } from "../stories/version.js";
@@ -151,8 +151,8 @@ scen("channel", "channel_search", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth;
   const top = dev.querySelector(".top7"), body = dev.querySelector(".body7"), hit = dev.querySelector(on ? ".chb7" : ".ysb7");
   // the button's middle across, its lower edge down: the hand sits lower, under the button (pageRows pads 6px;
-  // finger lower; Dec 2: a little lower again, and a little to the left)
-  const tx = hit.offsetLeft + 7 + 6 - 2, ty = 6 + 13 + 3;
+  // finger lower; Dec 2: a little lower again, and a little to the left; Dec 9: slightly down and slightly left again)
+  const tx = hit.offsetLeft + 7 + 6 - 4, ty = 6 + 13 + 5;
   at(150, () => fingerTo(f, tx, ty));
   at(500, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
   // the field opens out of the tapped button, its hint fades in
@@ -344,6 +344,7 @@ def("dearrow", "vis", "dearrow_titles_icon dearrow_vote_button");
 def("dearrow", "style", "dearrow_titles_home dearrow_titles_subscription dearrow_titles_search dearrow_titles_player dearrow_titles_library dearrow_casual_mode dearrow_thumbnail_stills_time");
 // Playback: the player shows what its defaults lead to (speed, quality, HDR, codec), with the
 // speed list of the custom speed menu under it.
+SCENE_SEL.playback = (k, prev) => k === "morphe_video_delay" || prev === "morphe_video_delay"; // its button shows while it is selected
 SCENES.playback = () => {
   const spd = Number(V("morphe_playback_speed_default")), q = String(V("morphe_video_quality_default_wifi")), qm = String(V("morphe_video_quality_default_mobile"));
   const hdr = !V("morphe_disable_hdr_video") || !!V("morphe_force_hdr_video");

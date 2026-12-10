@@ -61,8 +61,8 @@ class TextDirectionFixtureTest {
             val name = build.name
             val context = PatchContexts.of(hosts(build))
             val site = context.resolveTextDirection()
-            if (name.contains("-74079")) {
-                assertEquals("Lbp3;", site.box)
+            if (name.contains("-74219")) {
+                assertEquals("Lgp3;", site.box)
                 assertEquals("I", site.choose.name)
             }
             // Plus Messenger's box wraps its callback in a class R8 merged with other callbacks.

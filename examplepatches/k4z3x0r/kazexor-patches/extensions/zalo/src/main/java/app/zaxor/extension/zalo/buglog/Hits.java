@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.buglog;
 
 /**
@@ -5,7 +13,7 @@ package app.zaxor.extension.zalo.buglog;
  * start of every Zalo method a patch hooks; a call with no arguments needs no free register, so it
  * cannot clobber Zalo's. Each logs {@code I/<id>/Hook hook fired} once per process, which tells the
  * developer whether a patch's hook ran at all. One method per {@link Patch} except {@link Patch#CORE};
- * the name is the id in camelCase ({@code keep-recalled-messages} is {@code keepRecalledMessages}).
+ * the name is the id in camelCase ({@code hide-read-receipts} is {@code hideReadReceipts}).
  */
 public final class Hits {
     private Hits() { }
@@ -18,20 +26,12 @@ public final class Hits {
         ZaxorLog.hit(Patch.BUG_LOG);
     }
 
-    public static void bypassConversationProtection() {
-        ZaxorLog.hit(Patch.BYPASS_CONVERSATION_PROTECTION);
-    }
-
     public static void callRecording() {
         ZaxorLog.hit(Patch.CALL_RECORDING);
     }
 
     public static void chatHeadsInsteadOfAndroidBubbles() {
         ZaxorLog.hit(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES);
-    }
-
-    public static void chatReactionPicker() {
-        ZaxorLog.hit(Patch.CHAT_REACTION_PICKER);
     }
 
     public static void clonePackage() {
@@ -104,10 +104,6 @@ public final class Hits {
 
     public static void hideZaloVideoAds() {
         ZaxorLog.hit(Patch.HIDE_ZALO_VIDEO_ADS);
-    }
-
-    public static void keepRecalledMessages() {
-        ZaxorLog.hit(Patch.KEEP_RECALLED_MESSAGES);
     }
 
     public static void liquidGlassNavigationBar() {
@@ -390,10 +386,6 @@ public final class Hits {
         ZaxorLog.hit(Patch.UNLOCK_MY_CLOUD_HIDE_AND_PINNING);
     }
 
-    public static void keepDisappearingMessages() {
-        ZaxorLog.hit(Patch.KEEP_DISAPPEARING_MESSAGES);
-    }
-
     public static void enableE2eeEverywhere() {
         ZaxorLog.hit(Patch.ENABLE_E2EE_EVERYWHERE);
     }
@@ -576,5 +568,21 @@ public final class Hits {
 
     public static void miniChatBoundsRotationGuard() {
         ZaxorLog.hit(Patch.MINI_CHAT_BOUNDS_ROTATION_GUARD);
+    }
+
+    public static void phishingAndPunycodeLinkGuard() {
+        ZaxorLog.hit(Patch.PHISHING_AND_PUNYCODE_LINK_GUARD);
+    }
+
+    public static void chatEntityExtractor() {
+        ZaxorLog.hit(Patch.CHAT_ENTITY_EXTRACTOR);
+    }
+
+    public static void onDeviceImageOcr() {
+        ZaxorLog.hit(Patch.ON_DEVICE_IMAGE_OCR);
+    }
+
+    public static void oledNightDimmer() {
+        ZaxorLog.hit(Patch.OLED_NIGHT_DIMMER);
     }
 }

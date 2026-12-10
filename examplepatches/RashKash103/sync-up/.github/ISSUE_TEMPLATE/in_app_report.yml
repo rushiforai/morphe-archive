@@ -63,6 +63,17 @@ body:
     validations:
       required: true
 
+  # Not rendered as text, so that files can be dropped into it: the app names the files it saved
+  # and the last errors it logged, and the reader attaches the files here.
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording
+      description: >-
+        Filled in by the app when you recorded the problem. Attach the files it names from
+        Downloads/Sync Up: drag them in, or tap here and choose them. They have been cleaned of
+        your account names, keys, passwords, and the addresses of servers you run.
+
   - type: checkboxes
     id: acknowledgements
     attributes:

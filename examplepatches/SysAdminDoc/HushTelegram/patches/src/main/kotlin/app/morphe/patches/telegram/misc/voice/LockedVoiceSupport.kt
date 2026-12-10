@@ -166,10 +166,18 @@ private fun MethodReference.isResume() = origDefiningClass == MEDIA_CONTROLLER &
 
 private fun Instruction.callsResume() = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.isResume() == true
 
-/** Private, or (since 13.2 made it public) called by nothing outside the player. */
+/**
+ * Private, or (since 13.2 made it public) called by nothing outside the player but a screen's
+ * onConfigurationChanged. R8 inlines the player's injectVideoPlayer into ChatActivity's: turning the
+ * phone upright hands a full screen video back to the chat and resumes it there. That's a video on
+ * the screen in front of you, never an outside control, so the guard has nothing to stop there.
+ */
 private fun BytecodePatchContext.privateToPlayer(resume: Method, controller: ClassDef): Boolean {
     if (AccessFlags.PRIVATE.isSet(resume.accessFlags)) return true
     return classDefsMentioning(Mention.member(MEDIA_CONTROLLER, "resumeAudio")).none { other ->
-        other.type != controller.type && other.methods.any { m -> m.controlBody().any { it.callsResume() } }
+        other.type != controller.type && other.methods.any { m -> !m.isTurn() && m.controlBody().any { it.callsResume() } }
     }
 }
+
+private fun Method.isTurn() = origName == "onConfigurationChanged" && origReturnType == "V" &&
+    origParameterTypes == listOf("Landroid/content/res/Configuration;") && !AccessFlags.STATIC.isSet(accessFlags)

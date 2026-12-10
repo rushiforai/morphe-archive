@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`classes2.dex`) + Hermes HBC v96 (`assets/index.android.bundle`) + `LocketPatchesRuntime`
 
 ## Mechanism
@@ -21,5 +21,5 @@ Guarded behind `LocketPatchesSettings.isActive("unlock_catch_up")` (native) and 
 
 ## Notes
 
-- Enabled by default in Morphe (`default: true`); **defaults OFF in Locket Patches Settings** (`Restart` required to apply).
+- Enabled by default in Morphe (`default: true`); **defaults OFF in Akira Patches Settings** (`Restart` required to apply).
 - After enabling or patching, re-adding or waiting for the home-screen widget to refresh updates its tap `PendingIntent` with the `locket://widget?type=catchup` URI.

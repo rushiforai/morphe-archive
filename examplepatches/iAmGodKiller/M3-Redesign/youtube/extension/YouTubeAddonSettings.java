@@ -20,7 +20,7 @@ public final class YouTubeAddonSettings {
     // 1. Glass navigation bar blur (merged into Morphe -> Navigation -> Glass navigation bar)
     // -------------------------------------------------------------------------
     public static final BooleanSetting GLASS_BLUR_ENABLED =
-            new BooleanSetting("morphe_yt_glass_blur_enabled", true, false);
+            new BooleanSetting("morphe_yt_glass_blur_enabled", false, false);
     // -1 = App default, 0 = Off (clear glass), 1..60 = custom blur radius in dp
     public static final IntegerSetting GLASS_BLUR_DP =
             new IntegerSetting("morphe_yt_glass_blur_dp", -1, false, Setting.parent(GLASS_BLUR_ENABLED));
@@ -31,7 +31,7 @@ public final class YouTubeAddonSettings {
     // 2. Transparent status bar (YouTube) (Morphe -> General -> Transparent status bar)
     // -------------------------------------------------------------------------
     public static final BooleanSetting TSB_ENABLED =
-            new BooleanSetting("morphe_yt_tsb_enabled", true, true);
+            new BooleanSetting("morphe_yt_tsb_enabled", false, true);
     public static final BooleanSetting TSB_TRANSPARENT_TOP_BAR =
             new BooleanSetting("morphe_yt_tsb_transparent_top_bar", true, false, Setting.parent(TSB_ENABLED));
     public static final BooleanSetting TSB_TRANSPARENT_SHORTS =
@@ -47,7 +47,7 @@ public final class YouTubeAddonSettings {
     // 3. Remove top black bar (Morphe -> Fullscreen -> Remove top black bar)
     // -------------------------------------------------------------------------
     public static final BooleanSetting FULLSCREEN_BLACK_BAR_ENABLED =
-            new BooleanSetting("morphe_yt_fullscreen_black_bar_enabled", true, false);
+            new BooleanSetting("morphe_yt_fullscreen_black_bar_enabled", false, false);
     public static final BooleanSetting FULLSCREEN_PORTRAIT_ONLY =
             new BooleanSetting("morphe_yt_fullscreen_portrait_only", true, false,
                     Setting.parent(FULLSCREEN_BLACK_BAR_ENABLED));
@@ -63,7 +63,7 @@ public final class YouTubeAddonSettings {
     // 4. Scroll away home toolbar (Morphe -> Navigation -> Scroll away home toolbar)
     // -------------------------------------------------------------------------
     public static final BooleanSetting SCROLL_TOOLBAR_ENABLED =
-            new BooleanSetting("morphe_yt_scroll_toolbar_enabled", true, false);
+            new BooleanSetting("morphe_yt_scroll_toolbar_enabled", false, false);
     // "SCROLL_ONLY", "ENTER_ALWAYS", "ENTER_ALWAYS_SNAP"
     public static final StringSetting SCROLL_TOOLBAR_MODE =
             new StringSetting("morphe_yt_scroll_toolbar_mode", "SCROLL_ONLY", false,
@@ -82,7 +82,7 @@ public final class YouTubeAddonSettings {
     // 5. Swap profile photo with Library icon (Morphe -> Navigation -> Library tab icon)
     // -------------------------------------------------------------------------
     public static final BooleanSetting LIBRARY_ICON_ENABLED =
-            new BooleanSetting("morphe_yt_library_icon_enabled", true, false);
+            new BooleanSetting("morphe_yt_library_icon_enabled", false, false);
     // "PERSON", "LIBRARY", "FOLDER"
     public static final StringSetting LIBRARY_ICON_STYLE =
             new StringSetting("morphe_yt_library_icon_style", "PERSON", false,
@@ -98,7 +98,7 @@ public final class YouTubeAddonSettings {
     // 6. Tablet landscape watch layout (Morphe -> Player -> Tablet landscape watch layout)
     // -------------------------------------------------------------------------
     public static final BooleanSetting TABLET_WATCH_ENABLED =
-            new BooleanSetting("morphe_yt_tablet_watch_enabled", true, false);
+            new BooleanSetting("morphe_yt_tablet_watch_enabled", false, false);
     public static final BooleanSetting TABLET_WATCH_AUTO_OPEN_COMMENTS =
             new BooleanSetting("morphe_yt_tablet_watch_auto_open_comments", true, false,
                     Setting.parent(TABLET_WATCH_ENABLED));
@@ -119,7 +119,7 @@ public final class YouTubeAddonSettings {
     // 7. Sleep timer player button (Morphe -> Player -> Sleep timer player button)
     // -------------------------------------------------------------------------
     public static final BooleanSetting SLEEP_TIMER_ENABLED =
-            new BooleanSetting("morphe_yt_sleep_timer_enabled", true, false);
+            new BooleanSetting("morphe_yt_sleep_timer_enabled", false, false);
     public static final BooleanSetting SLEEP_TIMER_SHOW_FULLSCREEN =
             new BooleanSetting("morphe_yt_sleep_timer_show_fullscreen", true, false,
                     Setting.parent(SLEEP_TIMER_ENABLED));
@@ -134,7 +134,7 @@ public final class YouTubeAddonSettings {
     // 8. Subscriptions tab search (Morphe -> Feed -> Subscriptions tab search)
     // -------------------------------------------------------------------------
     public static final BooleanSetting SUBS_SEARCH_ENABLED =
-            new BooleanSetting("morphe_yt_subs_search_enabled", true, false);
+            new BooleanSetting("morphe_yt_subs_search_enabled", false, false);
     // "VIDEOS" or "CHANNELS"
     public static final StringSetting SUBS_SEARCH_DEFAULT_MODE =
             new StringSetting("morphe_yt_subs_search_default_mode", "VIDEOS", false,

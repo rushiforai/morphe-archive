@@ -45,6 +45,8 @@ private const val STRING = "Ljava/lang/String;"
 
 private const val OBJECT = "Ljava/lang/Object;"
 
+private const val DELETE_BRANCHES_CLASS = "Lapp/fakh/extension/github/BranchDelete;"
+
 private const val LIST = "Ljava/util/List;"
 
 /** The one class whose `toString` writes all of [labels]. */
@@ -61,7 +63,7 @@ private fun modelClass(vararg labels: String): ClassDef {
 private fun width(type: CharSequence) = if (type.toString() == "J" || type.toString() == "D") 2 else 1
 
 /** The register of the parameter at [index] of this static method. */
-private fun Method.parameterRegister(index: Int) =
+internal fun Method.parameterRegister(index: Int) =
     implementation!!.registerCount - parameterTypes.sumOf(::width) + parameterTypes.take(index).sumOf(::width)
 
 /** The field the constructor writes the parameter at [index] into. */
@@ -75,7 +77,7 @@ private fun ClassDef.fieldOfParameter(index: Int): FieldReference {
 }
 
 /** Adds a method with the given body. A static one does not get `this`. */
-private fun addMethod(
+internal fun addMethod(
     owner: String,
     name: String,
     parameters: List<String>,
@@ -127,11 +129,8 @@ private fun implementBranch(branch: ClassDef) {
     )
 }
 
-/**
- * Has the branch picker's view model arrange every list it publishes, and publish it again once the extension knows
- * the branches that go on top.
- */
-private fun hookPicker() {
+/** The view models of the branch picker: they read the repository and the current branch from their arguments. */
+internal fun branchPickers(): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.methods.any { method ->
@@ -142,6 +141,15 @@ private fun hookPicker() {
             found += classDef
         }
     }
+    return found
+}
+
+/**
+ * Has the branch picker's view model arrange every list it publishes, and publish it again once the extension knows
+ * the branches that go on top.
+ */
+private fun hookPicker() {
+    val found = branchPickers()
 
     // The lists are published by passing the flow and the list to one static setter.
     class Publish(val owner: String, val method: Method, val at: Int, val flow: FieldReference)
@@ -368,6 +376,68 @@ private fun hookRowBadge(row: ClassDef) {
         throw PatchException("Branch row register not found")
     }
 
+    // A branch's name chip is drawn gray, while deleting branches, when the branch cannot be deleted: its call goes
+    // through a function that asks the extension for the two colors.
+    val chipAt = body.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.INVOKE_STATIC_RANGE && instruction.method?.let {
+            it.returnType == "V" && it.types.size == 15 && it.types[1] == STRING && it.types.slice(6..8) == listOf("J", "J", "J")
+        } == true
+    }
+    if (chipAt < 0) throw PatchException("Branch name chip not found")
+    val chip = body[chipAt].method!!
+    val chipTypes = chip.types
+    val chipStart = (body[chipAt] as RegisterRangeInstruction).startRegister
+    // The chip's background and text colors are the second and third longs of its parameters.
+    val fillAt = chipTypes.take(7).sumOf(::width)
+    val textAt = chipTypes.take(8).sumOf(::width)
+    val chipName = "p${chipTypes.take(1).sumOf(::width)}"
+    addMethod(
+        row.type, "fakhChip", chipTypes, "V", chipTypes.sumOf(::width),
+        """
+            invoke-static { $chipName, p3 }, $DELETE_BRANCHES_CLASS->chipStyle($STRING$OBJECT)$OBJECT
+            move-result-object p3
+            check-cast p3, ${chipTypes[3]}
+            invoke-static { $chipName, p$fillAt, p${fillAt + 1} }, $DELETE_BRANCHES_CLASS->chipFill(${STRING}J)J
+            move-result-wide p$fillAt
+            invoke-static { $chipName, p$textAt, p${textAt + 1} }, $DELETE_BRANCHES_CLASS->chipText(${STRING}J)J
+            move-result-wide p$textAt
+            invoke-static/range { p0 .. p${chipTypes.sumOf(::width) - 1} }, ${chip.smali}
+            return-void
+        """,
+        static = true,
+    )
+    method.replaceInstruction(
+        chipAt,
+        "invoke-static/range { v$chipStart .. v${chipStart + chipTypes.sumOf(::width) - 1} }, ${row.type}->fakhChip(${chipTypes.joinToString("")})V",
+    )
+
+    // While deleting branches, the badge of a row is a check box: the badge's call goes through a function that
+    // draws that instead when the text says so, and calls the app's own badge otherwise.
+    val badge = body[badgeAt].method!!
+    val total = types.sumOf(::width)
+    // The composer comes before the three flags that end every composable's parameters.
+    val composer = "p${types.take(types.size - 4).sumOf(::width)}"
+    val text = "p${types.take(2).sumOf(::width)}"
+    addMethod(
+        row.type, "fakhBadgeDraw", types.map { it.toString() }, "V", total + 2,
+        """
+            invoke-static { $text }, Lapp/fakh/extension/github/BranchDelete;->box($STRING)I
+            move-result v0
+            if-nez v0, :box
+            invoke-static/range { p0 .. p${total - 1} }, ${badge.smali}
+            return-void
+            :box
+            move-object/from16 v1, $composer
+            invoke-static { v1, v0 }, Lapp/fakh/extension/github/BranchDelete;->drawBox(${OBJECT}I)V
+            return-void
+        """,
+        static = true,
+    )
+    method.replaceInstruction(
+        badgeAt,
+        "invoke-static/range { v$start .. v${start + total - 1} }, ${row.type}->fakhBadgeDraw(${types.joinToString("")})V",
+    )
+
     // From the end, so the first index stays right.
     method.addInstructions(
         defaultAt + 1,
@@ -389,7 +459,7 @@ private fun hookRowBadge(row: ClassDef) {
 }
 
 /** Has the extension arrange the branch picker, as the patches below set it up. */
-private val branchPickerPatch = bytecodePatch {
+internal val branchPickerPatch = bytecodePatch {
     dependsOn(apiTokenPatch)
     extendWith("extensions/extension.mpe")
 

@@ -190,5 +190,17 @@
   "support_safe_recovery": "নিরাপদ রিকভারি মোড",
   "support_safe_recovery_desc": "ঐচ্ছিক প্যাচ বিরতি দিয়ে নিরাপদ ডিফল্ট ফিরিয়ে আনুন",
   "support_troubleshooting": "সমস্যা সমাধান নির্দেশিকা",
-  "support_troubleshooting_desc": "স্টার্টআপ, ক্লোন, থিম ও রুট-মুক্ত যাচাই তালিকা"
+  "support_troubleshooting_desc": "স্টার্টআপ, ক্লোন, থিম ও রুট-মুক্ত যাচাই তালিকা",
+  "banner_style_title": "প্যাচ ব্যানার উপস্থাপনা",
+  "banner_style_glass": "অরোরা গ্লাস",
+  "banner_style_compact": "কমপ্যাক্ট পিল",
+  "banner_style_minimal": "ন্যূনতম লাইন",
+  "banner_glow_title": "প্যাচ ব্যানার অরোরা গ্লো",
+  "banner_glow_desc": "প্যাচ সেটিংস হিরো ব্যানারের পিছনে নরম অ্যানিমেটেড অ্যাম্বিয়েন্ট গ্লো",
+  "lang_quick_switch": "প্রাথমিক ভাষা (1-ট্যাপ)",
+  "lang_browse_all": "সব ভাষা ব্রাউজ করুন",
+  "lang_browse_all_desc": "%1$d স্বতন্ত্র ভাষা • %2$d আঞ্চলিক রূপগুলি • 100% অফলাইন৷",
+  "lang_collapse_all": "সম্পূর্ণ ভাষার তালিকা লুকান",
+  "lang_recommended": "প্রস্তাবিত",
+  "lang_offline_badge": "100% অফলাইন"
 }

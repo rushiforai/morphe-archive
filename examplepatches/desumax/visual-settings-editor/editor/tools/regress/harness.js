@@ -5,42 +5,45 @@
 const { python } = require("../python.js");
 const { chromium } = require("playwright");
 const { routeFonts } = require("../fonts.js");
+const { buildSite, serve } = require("../lib.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 
 const VE = path.resolve(__dirname, "..", "..");
 
-// ---- the site: web/ plus the App view build, as the preview is published --------------------------
-function buildSite() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "regress-"));
-  fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
-  const av = dir + ".av";
-  cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), av]), { stdio: "ignore" });
-  fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
-  fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
-  return dir;
-}
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
-function serve(dir) {
-  return new Promise(res => {
-    const srv = http.createServer((q, r) => {
-      const u = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, u === "/" ? "index.html" : u);
-      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); });
-    });
-    srv.listen(0, () => res(srv));
-  });
-}
+// ---- the site: web/ plus the App view build, as the preview is published (tools/lib.js) ----------------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// open(page, opts): a fresh context and page with the tutorial marked as seen. Options: viewport, touch (touch + mobile),
+// light (YouTube light; colorScheme overrides it, null/false leaves the context default), dpr; init / initArg: a function
+// (and its argument) added as an init script after the tutorial key, so it runs before the page's own scripts (see
+// fakeApp for the stand-in for the app's MorpheApp bridge).
 async function open(page = "index.html", opts = {}) {
   // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)
-  const ctx = await h.browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark", deviceScaleFactor: opts.dpr || 1 });
+  const colorScheme = "colorScheme" in opts ? opts.colorScheme : opts.light ? "light" : "dark";
+  const ctx = await h.browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, ...(colorScheme ? { colorScheme } : {}), deviceScaleFactor: opts.dpr || 1 });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
+  await p.addInitScript(RT);
+  if (opts.init) await p.addInitScript(opts.init, opts.initArg);
   await p.goto(h.BASE + page); await sleep(page === "appview.html" ? 2500 : 1500);
   const f = page === "appview.html" ? p.frames().find(x => /app\/index/.test(x.url())) : p.mainFrame();
   return { ctx, p, f, errors };
 }
+// What the checks' page-side code re-typed in many places, injected into every opened page as window.__rt:
+// wait(ms); swait(ms) = wait(ms * scStretch); show(k) = leave the picker, go to the setting, 300 ms, select its list
+// row (the preview starts); play(k, ms) = show(k) then swait(ms).
+function RT() {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), swait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+  const show = async k => { setPicker(false); goToSetting(k); await wait(300); select(k, "list"); };
+  window.__rt = { wait, swait, show, play: async (k, ms) => { await show(k); await swait(ms); } };
+}
+// The app's MorpheApp bridge as a check stands it in: open("app/index.html", { ...fakeApp({ values, meta, version }) }).
+function fakeApp(spec) {
+  return { init: ({ values, meta, version }) => {
+    let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values, version, meta }); } });
+  }, initArg: { values: spec.values, meta: spec.meta, version: spec.version || "" } };
+}
 const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
 
-const h = { BASE: "", browser: null, routeFonts, fs, path, os, cp, http, VE, python, chromium, buildSite, serve, sleep, open, ok };
+const h = { BASE: "", browser: null, routeFonts, fs, path, os, cp, http, VE, python, chromium, buildSite, serve, sleep, open, fakeApp, ok };
 module.exports = h;

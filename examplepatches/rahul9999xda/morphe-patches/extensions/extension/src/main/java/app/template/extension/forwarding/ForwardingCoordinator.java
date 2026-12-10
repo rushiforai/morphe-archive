@@ -1,5 +1,7 @@
 package app.template.extension.forwarding;
 
+import android.util.Log;
+
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * incoming events, while each rule/destination has an independent de-duplication key.
  */
 public final class ForwardingCoordinator {
+    private static final String TAG = "MorpheForwarding";
     private final ForwardingRuleStore store;
     private final TelegramMessageGateway gateway;
     private final Executor executor;
@@ -20,7 +23,7 @@ public final class ForwardingCoordinator {
     private final Executor copyExecutor;
     private final Set<String> inFlight = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private final LinkedHashSet<String> recentlyDispatched = new LinkedHashSet<>();
-    private static final int MAX_RECENT_KEYS = 2048;
+    private static final int MAX_RECENT_KEYS = 8192;
     private volatile boolean running;
 
     /** Backward-compatible constructor; older callers intentionally share one delivery queue. */
@@ -69,40 +72,82 @@ public final class ForwardingCoordinator {
                         return;
                     }
                     boolean matchedAnyRule = false;
+                    Log.i(TAG, "RULE evaluation account=" + message.getAccountId()
+                            + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
+                            + " loadedRules=" + rules.size());
                     for (ForwardingRule rule : rules) {
                         if (!running) return;
-                        if (rule == null) continue;
-                        final boolean matches;
-                        try { matches = ForwardingRuleMatcher.matches(rule, message); }
-                        catch (Throwable error) {
-                            reportFailure(rule.getId(), "Rule matching failed", error);
+                        if (rule == null) {
+                            reportFailure(null, "Rule store contains a null rule; that entry was ignored", null);
+                            Log.e(TAG, "RULE invalid null rule entry account=" + message.getAccountId()
+                                    + " source=" + message.getSourceChatId() + " message=" + message.getMessageId());
                             continue;
                         }
-                        if (!matches) continue;
-                        matchedAnyRule = true;
-                        setRuntimeStatus("Incoming message matched rule: " + rule.getName());
-                        if (store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
-                            try { ((app.template.extension.telegram.SharedPreferencesForwardingRuleStore) store).recordAutomation(rule.getId()); }
-                            catch (Throwable ignored) { /* stats must not block delivery */ }
-                        }
-                        Set<Long> destinations = rule.getDestinationChatIds();
-                        if (destinations == null) continue;
-                        for (Long destination : destinations) {
-                            if (!running) return;
-                            if (destination == null || destination.longValue() == message.getSourceChatId()) continue;
-                            // A destination is an independent delivery. Even an unexpected
-                            // scheduling/runtime failure for one target must not abort the
-                            // remaining targets configured on this rule.
-                            try {
-                                dispatch(rule, message, destination.longValue());
-                            } catch (Throwable destinationError) {
-                                reportFailure(rule.getId(),
-                                        "Could not schedule delivery for destination " + destination,
-                                        destinationError);
+                        try {
+                            Log.i(TAG, "RULE candidate id=" + rule.getId()
+                                    + " enabled=" + rule.isEnabled()
+                                    + " configuredSources=" + rule.getSourceChatIds()
+                                    + " includeCount=" + rule.getIncludeKeywords().size()
+                                    + " excludeCount=" + rule.getExcludeKeywords().size());
+                            final boolean matches = ForwardingRuleMatcher.matches(rule, message);
+                            if (!matches) continue;
+                            matchedAnyRule = true;
+                            Log.i(TAG, "RULE matched account=" + message.getAccountId()
+                                    + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
+                                    + " rule=" + rule.getId() + " mode=" + rule.getDeliveryMode()
+                                    + " destinations=" + (rule.getDestinationChatIds() == null
+                                        ? "null" : rule.getDestinationChatIds().size()));
+                            setRuntimeStatus("Incoming message matched rule: " + rule.getName());
+                            if (store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
+                                try { ((app.template.extension.telegram.SharedPreferencesForwardingRuleStore) store).recordAutomation(rule.getId()); }
+                                catch (Throwable statsError) {
+                                    Log.w(TAG, "RULE automation counter update failed rule=" + rule.getId(), statsError);
+                                }
                             }
+                            Set<Long> destinations = rule.getDestinationChatIds();
+                            if (destinations == null || destinations.isEmpty()) {
+                                reportFailure(rule.getId(), "Matched rule has no configured destination chats", null);
+                                Log.e(TAG, "RULE matched without destinations rule=" + rule.getId()
+                                        + " message=" + message.getMessageId());
+                                continue;
+                            }
+                            for (Long destination : destinations) {
+                                if (!running) return;
+                                if (destination == null) {
+                                    reportFailure(rule.getId(), "Matched rule contains a null destination", null);
+                                    Log.e(TAG, "RULE null destination rule=" + rule.getId()
+                                            + " message=" + message.getMessageId());
+                                    continue;
+                                }
+                                if (destination.longValue() == message.getSourceChatId()) {
+                                    Log.w(TAG, "RULE destination equals source; explicit self-target skipped rule="
+                                            + rule.getId() + " destination=" + destination
+                                            + " message=" + message.getMessageId());
+                                    continue;
+                                }
+                                // Each destination is isolated. A failure for one target
+                                // cannot abort later destinations or subsequent matching rules.
+                                try {
+                                    dispatch(rule, message, destination.longValue());
+                                } catch (Throwable destinationError) {
+                                    reportFailure(rule.getId(),
+                                            "Could not schedule delivery for destination " + destination,
+                                            destinationError);
+                                    Log.e(TAG, "RULE destination scheduling failed rule=" + rule.getId()
+                                            + " destination=" + destination, destinationError);
+                                }
+                            }
+                        } catch (Throwable ruleError) {
+                            // A malformed rule must never terminate evaluation of later rules.
+                            reportFailure(rule.getId(), "Rule evaluation/dispatch failed", ruleError);
+                            Log.e(TAG, "RULE processing failed; continuing with later rules id="
+                                    + rule.getId() + " message=" + message.getMessageId(), ruleError);
                         }
                     }
                     if (!matchedAnyRule) {
+                        Log.i(TAG, "RULE no-match account=" + message.getAccountId()
+                                + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
+                                + " captionChars=" + message.getText().length());
                         setRuntimeStatus("Incoming message from " + message.getSourceChatId()
                                 + " did not match an enabled rule");
                     }
@@ -159,7 +204,18 @@ public final class ForwardingCoordinator {
         // Claim in-flight and recent state atomically. Never poison the recent set before
         // successfully claiming the in-flight slot.
         synchronized (recentlyDispatched) {
-            if (recentlyDispatched.contains(key) || !inFlight.add(key)) return;
+            if (recentlyDispatched.contains(key)) {
+                Log.i(TAG, "DELIVERY duplicate update suppressed account=" + message.getAccountId()
+                        + " rule=" + rule.getId() + " message=" + message.getMessageId()
+                        + " destination=" + destination);
+                return;
+            }
+            if (!inFlight.add(key)) {
+                Log.i(TAG, "DELIVERY already in flight account=" + message.getAccountId()
+                        + " rule=" + rule.getId() + " message=" + message.getMessageId()
+                        + " destination=" + destination);
+                return;
+            }
             recentlyDispatched.add(key);
             while (recentlyDispatched.size() > MAX_RECENT_KEYS) {
                 String oldest = recentlyDispatched.iterator().next();
@@ -188,6 +244,23 @@ public final class ForwardingCoordinator {
                     setRuntimeStatus("FORWARD queued for " + rule.getName() + " → " + destination);
                 }
                 inFlight.remove(key);
+            }
+            @Override public void onSkipped(String reason) {
+                if (!completed.compareAndSet(false, true)) return;
+                inFlight.remove(key);
+                String mode = rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY ? "COPY" : "FORWARD";
+                if (rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY) {
+                    if (store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
+                        try { ((app.template.extension.telegram.SharedPreferencesForwardingRuleStore) store).recordCopySkipped(rule.getId()); }
+                        catch (Throwable ignored) { }
+                    }
+                } else {
+                    reportFailure(rule.getId(), "Forward skipped for destination " + destination
+                            + ": " + reason, null);
+                }
+                Log.w(TAG, mode + " skipped rule=" + rule.getId() + " destination=" + destination
+                        + " message=" + message.getMessageId() + " reason=" + reason);
+                setRuntimeStatus(mode + " skipped for " + rule.getName() + " → " + destination + ": " + reason);
             }
             @Override public void onSuccess() {
                 if (!completed.compareAndSet(false, true)) return;

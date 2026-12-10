@@ -13,8 +13,8 @@ import org.junit.Test;
 public class LogLineTest {
     @Test
     public void bodyHasLevelPatchTagThreadAndMessage() {
-        assertEquals("E/keep-recalled-messages/RecalledMessages [main] row refresh unavailable",
-            LogLine.body('E', "keep-recalled-messages", "RecalledMessages", "main", "row refresh unavailable", null));
+        assertEquals("E/hide-read-receipts/MarkAsRead [main] row refresh unavailable",
+            LogLine.body('E', "hide-read-receipts", "MarkAsRead", "main", "row refresh unavailable", null));
     }
 
     @Test
@@ -65,10 +65,10 @@ public class LogLineTest {
     @Test
     public void hookHitsGoToTheFileWithDetailedLoggingOff() {
         assertTrue(LogLine.goesToFile('I', LogLine.HOOK_TAG, false));
-        assertTrue(LogLine.goesToFile('E', "RecalledMessages", false));
+        assertTrue(LogLine.goesToFile('E', "MarkAsRead", false));
         // Other info/warning lines stay in the in-memory ring unless detailed logging is on.
-        assertFalse(LogLine.goesToFile('I', "RecalledMessages", false));
-        assertFalse(LogLine.goesToFile('W', "RecalledMessages", false));
-        assertTrue(LogLine.goesToFile('W', "RecalledMessages", true));
+        assertFalse(LogLine.goesToFile('I', "MarkAsRead", false));
+        assertFalse(LogLine.goesToFile('W', "MarkAsRead", false));
+        assertTrue(LogLine.goesToFile('W', "MarkAsRead", true));
     }
 }

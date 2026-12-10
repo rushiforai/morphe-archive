@@ -795,7 +795,7 @@ public final class SBrowserXBookmarkBackup {
                             long id = c.getLong(0);
                             String url = c.getString(1);
                             byte[] icon = c.getBlob(2);
-                            if (icon != null && icon.length > 0) continue;
+                            if (icon != null && icon.length >= 250) continue;
                             if (url == null || url.isEmpty()) continue;
                             String host = null;
                             try {
@@ -818,7 +818,7 @@ public final class SBrowserXBookmarkBackup {
                 if (idsByHost.isEmpty()) return;
                 int updatedHosts = 0;
                 for (Map.Entry<String, List<Long>> entry : idsByHost.entrySet()) {
-                    byte[] png = downloadFaviconBytes(entry.getKey());
+                    byte[] png = downloadFaviconBytes(appCtx, entry.getKey());
                     if (png == null || png.length < 32) continue;
                     for (Long id : entry.getValue()) {
                         try {
@@ -848,33 +848,11 @@ public final class SBrowserXBookmarkBackup {
         t.start();
     }
 
-    private static byte[] downloadFaviconBytes(String host) {
-        java.net.HttpURLConnection conn = null;
+    private static byte[] downloadFaviconBytes(Context ctx, String host) {
         try {
-            String urlStr = "https://www.google.com/s2/favicons?domain="
-                    + java.net.URLEncoder.encode(host, "UTF-8") + "&sz=64";
-            conn = (java.net.HttpURLConnection) new java.net.URL(urlStr).openConnection();
-            conn.setConnectTimeout(3500);
-            conn.setReadTimeout(3500);
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0");
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) return null;
-            try (InputStream is = conn.getInputStream();
-                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-                byte[] buf = new byte[2048];
-                int n;
-                int total = 0;
-                while ((n = is.read(buf)) > 0) {
-                    total += n;
-                    if (total > 131072) return null;
-                    baos.write(buf, 0, n);
-                }
-                return baos.toByteArray();
-            }
+            return SBrowserXStartPageServer.loadOrFetchFavicon(ctx, host);
         } catch (Throwable ignored) {
             return null;
-        } finally {
-            if (conn != null) conn.disconnect();
         }
     }
 }

@@ -34,11 +34,13 @@ private object SendFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Lcom/microsoft/fraudprotection/androidsdk/FPCompletionHandler;"),
 )
 
-/** PreLoginFingerprintingHeaderWebView.createWebView(): a hidden page that fingerprints the device before sign-in. */
+/**
+ * PreLoginFingerprintingHeaderWebView.createWebView(): a hidden page that fingerprints the device before sign-in.
+ * It returns void before 4.1.1282 and the WebView from then on, which its only caller ignores.
+ */
 private object PreLoginFingerprintFingerprint : Fingerprint(
     definingClass = "Lcom/linkedin/android/antiabuse/preLoginFingerprinting/PreLoginFingerprintingHeaderWebView;",
     name = "createWebView",
-    returnType = "V",
 )
 
 @Suppress("unused")
@@ -78,7 +80,7 @@ val blockFingerprintingPatch = patch(
                     invoke-static { v0 }, $EXTENSION_PACKAGE/TrackingPatch;->blockFingerprint(Ljava/lang/Object;)Z
                     move-result v0
                     if-eqz v0, :load
-                    return-void
+                    ${if (returnType == "V") "return-void" else "const/4 v0, 0x0\n                    return-object v0"}
                 """,
                 ExternalLabel("load", getInstruction(0))
             )

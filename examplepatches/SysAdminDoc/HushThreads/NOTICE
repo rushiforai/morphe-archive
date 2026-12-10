@@ -27,7 +27,8 @@ and Licenses.
 
 Saving photos and videos comes from HushGram, the Instagram sibling, which
 took Hushfacebook's save engine and fitted it to Meta's media model that
-Threads shares.
+Threads shares. Don't save recent searches was ported from HushGram's patch
+of the same name, since Threads runs Instagram's search code.
 
 The count of changes waiting on a restart, and the way Threads reopens on the
 same settings page after it, come from HushPinterest, the Pinterest sibling.
@@ -47,6 +48,17 @@ pull request #31, with the idea taken from HushGram's share sheet group
 buttons. The Arabic translation was contributed by hamedhani1998.
 Filter comments, and its reading of a reply's link preview, were contributed
 by Cuhosuaxemay in pull requests #21 and #35.
+The Copy username and Copy bio buttons on a full size profile picture take
+their idea from gnadgnaoh's NexAlloy-XES, which offers both next to its own
+full size view. None of its code is used.
+
+Fix notification setup crash follows Reseam's Fix push registration crash,
+which found that Threads' old notification sign-up makes its PendingIntent
+with no mutability flag. None of Reseam's code is used.
+Disable video looping is forked from KazeXor's patch of the same name in
+Threads X0R, which found the video player's setLooping and asks about it
+first thing. Strip photo location and camera data takes only its idea from
+KazeXor's patches. None of that code is used.
 
   HushThreads                 https://github.com/SysAdminDoc/HushThreads
   HushThreads (NikolaJyun)    https://github.com/NikolaJyun/HushThreads
@@ -59,6 +71,9 @@ by Cuhosuaxemay in pull requests #21 and #35.
   FroggoMorphePatches         https://github.com/SapitoSucio/FroggoMorphePatches
   morphe-patches (zeldrisho)  https://github.com/zeldrisho/morphe-patches
   ThreadsHideAds (MrxSiN)     https://github.com/MrxSiN/ThreadsHideAds
+  NexAlloy-XES (gnadgnaoh)    https://github.com/gnadgnaoh/SexAlloy
+  KazeXor Patches             https://github.com/k4z3x0r/kazexor-patches
+  Reseam patches              https://github.com/Reseam/patches
   tiktok-patches-for-morphe   https://github.com/icysymmetra/tiktok-patches-for-morphe
   De-Vanced                   https://github.com/RookieEnough/De-Vanced
   morphe-patches              https://github.com/MorpheApp/morphe-patches
@@ -67,8 +82,9 @@ by Cuhosuaxemay in pull requests #21 and #35.
 
 Hushfacebook, HushGram, HushPinterest, NikolaJyun's HushThreads fork,
 Andrew Liang's patches, FroggoMorphePatches, zeldrisho's patches, MrxSiN's
-ThreadsHideAds and De-Vanced are licensed under the GNU General Public
-License v3.0.
+ThreadsHideAds, KazeXor's patches and De-Vanced are licensed under the GNU
+General Public License v3.0. Reseam's patches are under the GNU Affero
+General Public License v3.0.
 Files that came from another project keep a "Forked from" line naming it and
 the commit they came from, and provenance.json records every rule.
 

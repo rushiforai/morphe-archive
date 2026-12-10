@@ -2001,6 +2001,45 @@
       "options": []
     },
     {
+      "name": "Glass tab bar",
+      "description": "Draws the tab bar as a floating, rounded pill of frosted glass that blurs what's behind it (Android 12 and newer), with a highlight on the tab you're on. Content can optionally run down behind it. `Tint color` makes the glass light, dark, AMOLED black, your wallpaper's accent or a color you type. With the liquid look on, `Keep Search in the pill` keeps Search with the other tabs. With it off, `Shrink the pill as you scroll` makes the pill smaller while you scroll down, and `Material look` makes it a solid pill in your phone's colors. Starts off. Turn it on in HushGram settings > Tab bar, then restart Instagram.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushGram settings"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "457.0.0.55.73",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386314341,
+                "ARMEABI_V7A": 386314340,
+                "X86_64": 386314286
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "GmsCore support",
       "description": "For a phone that runs microG-RE in place of Google Play services. Instagram asks microG-RE for push notifications and everything else it wanted from Play services, so pick it only if microG-RE is installed. It isn't selected by default and works as soon as you patch it in, with no switch.",
       "category": "Updates",
@@ -4809,82 +4848,6 @@
         }
       ],
       "options": []
-    },
-    {
-      "name": "Liquid Glass navigation bar",
-      "description": "Turns the bottom tab bar into a floating iOS 26 style Liquid Glass pill with live background blur and edge refraction. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill. Configure in HushGram settings or profile menu.",
-      "category": "Interface",
-      "use": true,
-      "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
-      ],
-      "compatiblePackages": {
-        "com.instagram.android": [
-          "457.0.0.55.73"
-        ]
-      },
-      "compatibility": [
-        {
-          "name": "Instagram",
-          "packageName": "com.instagram.android",
-          "description": null,
-          "appIconColor": 14757996,
-          "signatures": [
-            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
-            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
-          ],
-          "targets": [
-            {
-              "version": "457.0.0.55.73",
-              "experimental": false,
-              "versionCodes": {
-                "ARM64_V8A": 386314341,
-                "ARMEABI_V7A": 386314340,
-                "X86_64": 386314286
-              }
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "blurRadius",
-          "title": "Blur radius",
-          "description": "Blur applied to content behind the bar, in dp.",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 4,
-          "values": {
-            "Clear": 2,
-            "Default": 4,
-            "Frosted": 12
-          }
-        },
-        {
-          "key": "refractionStrength",
-          "title": "Refraction strength",
-          "description": "How strongly the glass edge bends the content behind it, from 0 to 100.",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 60,
-          "values": {
-            "Off": 0,
-            "Subtle": 30,
-            "Default": 60,
-            "Strong": 100
-          }
-        },
-        {
-          "key": "extendContentBehindBar",
-          "title": "Extend content behind bar",
-          "description": "Lets feeds scroll underneath the bar so there is something to see through the glass. Turn off if the last item of a list ends up hidden.",
-          "required": true,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
     },
     {
       "name": "Lock your messages",

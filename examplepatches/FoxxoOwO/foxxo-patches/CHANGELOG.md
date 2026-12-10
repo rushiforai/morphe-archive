@@ -1,3 +1,45 @@
+## [1.13.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.0...v1.13.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **ci:** normalize gradlew.bat line endings ([cb7a3e3](https://github.com/FoxxoOwO/foxxo-patches/commit/cb7a3e30d670c1a9922afb0ac5c4dc29ffbe7578))
+
+## [1.13.1-dev.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.0...v1.13.1-dev.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **ci:** normalize gradlew.bat line endings ([cb7a3e3](https://github.com/FoxxoOwO/foxxo-patches/commit/cb7a3e30d670c1a9922afb0ac5c4dc29ffbe7578))
+
+## [1.13.0](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.12.1...v1.13.0) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **ci:** pin semantic-release to 25 for the Gradle plugin ([48d3c0f](https://github.com/FoxxoOwO/foxxo-patches/commit/48d3c0f8f883f562d7dee954dd6ed647cd8a13a0))
+
+### ✨ New Features
+
+* **instagram:** drop global accounts from inbox search ([5287458](https://github.com/FoxxoOwO/foxxo-patches/commit/528745864b81dcb420b803330ac660978d653aed))
+
+### 🚀 Updated App Support
+
+* **instagram:** support 458.0.0.58.163 ([46821aa](https://github.com/FoxxoOwO/foxxo-patches/commit/46821aa91a0bbe96722642464aabb642f2806ad1))
+
+## [1.13.0-dev.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.12.2-dev.1...v1.13.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **instagram:** drop global accounts from inbox search ([5287458](https://github.com/FoxxoOwO/foxxo-patches/commit/528745864b81dcb420b803330ac660978d653aed))
+
+## [1.12.2-dev.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.12.1...v1.12.2-dev.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **ci:** pin semantic-release to 25 for the Gradle plugin ([48d3c0f](https://github.com/FoxxoOwO/foxxo-patches/commit/48d3c0f8f883f562d7dee954dd6ed647cd8a13a0))
+
+### 🚀 Updated App Support
+
+* **instagram:** support 458.0.0.58.163 ([46821aa](https://github.com/FoxxoOwO/foxxo-patches/commit/46821aa91a0bbe96722642464aabb642f2806ad1))
+
 ## [1.12.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.12.0...v1.12.1) (2026-12-04)
 
 ### 🐛 Bug Fixes

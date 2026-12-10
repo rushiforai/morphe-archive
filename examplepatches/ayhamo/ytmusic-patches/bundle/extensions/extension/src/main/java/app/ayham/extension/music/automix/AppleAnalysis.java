@@ -43,8 +43,19 @@ public final class AppleAnalysis {
     /**
      * rule 6: an analysis Apple's data made is saved under this version. +apple2 since rule 5.8 (a
      * field Apple doesn't give keeps ours): the +apple1 ones are no longer read, so they are redone.
+     * +apple3 since 2026-12-09 (rule 5.1's 0.6 floor: a weak grid is the first 59 s' or none); an
+     * +apple2 one is kept when both its grids are 0.6 or more ({@link #keptApple2}).
      */
-    public static final String VERSION = Analysis.VERSION + "+apple2";
+    public static final String VERSION = Analysis.OLD_VERSION + "+apple3";   // (stays ayham.4: analysis-cases.md "A beat window kept" rule 3)
+    static final String APPLE2 = Analysis.OLD_VERSION + "+apple2";
+    /** rule 5.1: a grid under this gives way to the first 59 s' grid, else is none. */
+    static final double HEAD_GRID_WEAK = 0.6;
+
+    /** rule 6: an +apple2 analysis the 0.6 floor changes nothing in (both grids 0.6 or more) is kept. */
+    static boolean keptApple2(Analysis a) {
+        return APPLE2.equals(a.analysisVersion) && a.gridConfidence >= HEAD_GRID_WEAK
+                && (a.tailGrid == null || a.tailGrid.gridConfidence >= HEAD_GRID_WEAK);
+    }
 
     private AppleAnalysis() {
     }
@@ -500,17 +511,32 @@ public final class AppleAnalysis {
         beats = Arrays.copyOf(beats, n);
         double[] bars = seconds(attrs.barsMs);
         for (int i = 0; i < bars.length; i++) bars[i] += offsetSec;
-        Analysis.LocalGrid grid = fitGrid(beats, bars);
-        if (grid == null) return false;
-        a.bpm = grid.bpm;
-        a.beatIntervalSec = grid.beatIntervalSec;
-        a.firstDownbeatSec = grid.firstDownbeatSec;
-        a.gridConfidence = grid.gridConfidence;
+        Analysis.LocalGrid whole = fitGrid(beats, bars);
+        if (whole == null) return false;
+        // rule 5.1: a song whose tempo moves (I Like To Move It: 127.4 BPM at the start, 130 at the end)
+        // fits no one grid; the grid the next song comes in on is then the first 59 s' (the beat model's
+        // head window). A grid still under HEAD_GRID_WEAK is none: its fields and beat track stay none,
+        // so the beat model gives them (rule 5.8); the same for the end
+        double headTo = Math.min(durationSec, BEAT_WINDOW_SEC);
+        Analysis.LocalGrid head = whole.gridConfidence < HEAD_GRID_WEAK
+                ? fitGrid(within(beats, Double.NEGATIVE_INFINITY, headTo, false), within(bars, Double.NEGATIVE_INFINITY, headTo, false)) : null;
+        Analysis.LocalGrid grid = head != null && head.gridConfidence >= HEAD_GRID_WEAK ? head : whole;
+        boolean weak = grid.gridConfidence < HEAD_GRID_WEAK;
+        if (weak) {
+            a.bpm = a.beatIntervalSec = a.firstDownbeatSec = Double.NaN;
+            a.gridConfidence = 0;
+        } else {
+            a.bpm = grid.bpm;
+            a.beatIntervalSec = grid.beatIntervalSec;
+            a.firstDownbeatSec = grid.firstDownbeatSec;
+            a.gridConfidence = grid.gridConfidence;
+        }
         double tailFrom = Math.max(0, durationSec - BEAT_WINDOW_SEC);
-        a.tailGrid = fitGrid(within(beats, tailFrom, Double.POSITIVE_INFINITY, false), within(bars, tailFrom, Double.POSITIVE_INFINITY, false));
+        Analysis.LocalGrid tail = fitGrid(within(beats, tailFrom, Double.POSITIVE_INFINITY, false), within(bars, tailFrom, Double.POSITIVE_INFINITY, false));
+        a.tailGrid = tail != null && tail.gridConfidence >= HEAD_GRID_WEAK ? tail : null;
         a.tailGridKnown = true;
-        a.headBeats = track(beats, bars, 0, Math.min(durationSec, BEAT_WINDOW_SEC));
-        a.tailBeats = durationSec > BEAT_WINDOW_SEC ? track(beats, bars, tailFrom, durationSec) : null;
+        a.headBeats = weak ? null : track(beats, bars, 0, headTo);
+        a.tailBeats = durationSec > BEAT_WINDOW_SEC && a.tailGrid != null ? track(beats, bars, tailFrom, durationSec) : null;
         key(attrs, a);
         a.vocals = vocals(attrs, offsetSec, vocalWindows);
         return true;
@@ -535,6 +561,13 @@ public final class AppleAnalysis {
      * [durationSec] 59 s or less gets no end beat track from ours (that is its opening's; Apple gives none).
      */
     static void merge(Analysis ours, Analysis fromApple, double durationSec) {
+        if (Double.isNaN(fromApple.bpm) && !Double.isNaN(ours.bpm)) {
+            // rule 5.1: Apple's grid was under 0.6 everywhere, so the whole-song grid is ours
+            fromApple.bpm = ours.bpm;
+            fromApple.beatIntervalSec = ours.beatIntervalSec;
+            fromApple.firstDownbeatSec = ours.firstDownbeatSec;
+            fromApple.gridConfidence = ours.gridConfidence;
+        }
         if (fromApple.headBeats == null) fromApple.headBeats = ours.headBeats;
         if (fromApple.tailBeats == null && durationSec > BEAT_WINDOW_SEC) fromApple.tailBeats = ours.tailBeats;
         if (fromApple.tailGrid == null && ours.tailGrid != null) {

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Modeu Pamulihan Aman",
   "support_safe_recovery_desc": "Eureunkeun heula patch opsional tuluy balikkeun setélan aman dina muka salajengna",
   "support_troubleshooting": "Pituduh Ngungkulan Masalah",
-  "support_troubleshooting_desc": "Daptar pariksa pikeun ngamimitian, masang klon, téma, jeung pamariksaan tanpa root"
+  "support_troubleshooting_desc": "Daptar pariksa pikeun ngamimitian, masang klon, téma, jeung pamariksaan tanpa root",
+  "banner_style_title": "Patch Banner presentasi",
+  "banner_style_glass": "Aurora Kaca",
+  "banner_style_compact": "Pil kompak",
+  "banner_style_minimal": "Jalur Minimal",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Glow ambient animasi lemes balik spanduk pahlawan Patch Settings",
+  "lang_quick_switch": "Basa primér (1-Ketok)",
+  "lang_browse_all": "Kotektak Sadaya Basa",
+  "lang_browse_all_desc": "%1$d basa béda • %2$d varian régional • 100% offline",
+  "lang_collapse_all": "Sumputkeun Daptar Basa Pinuh",
+  "lang_recommended": "Dianjurkeun",
+  "lang_offline_badge": "100% Offline"
 }

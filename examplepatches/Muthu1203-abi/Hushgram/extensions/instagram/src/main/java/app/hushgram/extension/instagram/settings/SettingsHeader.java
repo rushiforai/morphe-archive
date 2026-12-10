@@ -89,7 +89,7 @@ final class SettingsHeader extends Preference {
     SettingsHeader(Context context) {
         super(context);
         setKey(KEY);
-        setTitle("Muthu12");
+        setTitle(DEFAULT_NAME);
         setPersistent(false);
         setSelectable(false);
     }

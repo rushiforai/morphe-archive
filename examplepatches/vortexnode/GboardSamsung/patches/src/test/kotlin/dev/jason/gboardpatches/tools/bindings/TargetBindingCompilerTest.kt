@@ -14,7 +14,7 @@ import org.junit.Test
 class TargetBindingCompilerTest {
     @Test
     fun `dollar members and nested descriptors remain literal Kotlin strings`() {
-        val profile = """{"format":"gboard-version-bindings.v1","target_version":"18.5.4","profile_version":"2.0.0","bindings":{"callback_case":{"kind":"field","class_type":"Lsample/Outer${'$'}Nested;","field_name":"${'$'}cid","field_type":"I","confidence":1},"callback_hook":{"kind":"method","class_type":"Lsample/Outer${'$'}Nested;","method_name":"${'$'}hook","parameter_types":["[Lsample/Outer${'$'}Nested;"],"return_type":"V","confidence":1}}}"""
+        val profile = """{"format":"gboard-version-bindings.v1","target_version":"18.8.3","profile_version":"2.0.0","bindings":{"callback_case":{"kind":"field","class_type":"Lsample/Outer${'$'}Nested;","field_name":"${'$'}cid","field_type":"I","confidence":1},"callback_hook":{"kind":"method","class_type":"Lsample/Outer${'$'}Nested;","method_name":"${'$'}hook","parameter_types":["[Lsample/Outer${'$'}Nested;"],"return_type":"V","confidence":1}}}"""
         val source = compileMatching(profile).kotlinSource
         val escapedDollar = "\\" + '$'
         assertTrue(source.contains("classType = \"Lsample/Outer${escapedDollar}Nested;\""))
@@ -187,8 +187,8 @@ internal object GboardVersionBindings {
         val generated = Files.readString(GENERATED_BINDINGS_PATH, StandardCharsets.UTF_8)
 
         val projection = TargetBindingCompiler.compile(profile, requirements)
-        assertEquals("18.5.4", projection.targetVersion)
-        assertEquals(218, profileBindings.size())
+        assertEquals("18.8.3", projection.targetVersion)
+        assertEquals(212, profileBindings.size())
         assertEquals(AUTHORITATIVE_SOURCE_SHA256, projection.sourceSha256)
         assertEquals(
             requirements.keys,
@@ -296,7 +296,7 @@ internal object GboardVersionBindings {
 
     private companion object {
         const val AUTHORITATIVE_SOURCE_SHA256 =
-            "cddca9d10866d76d5cd2733042d27738b2466a91c70552d4892743ea62bd960f"
+            "3896315cc5591c247149b226caf6edce699e294f3b017e8571023998f5741ea2"
         val BINDINGS_PATH = Path.of("src/main/resources/gboard/gboard-version-bindings.json")
         val BINDINGS_SCHEMA_PATH =
             Path.of("src/main/resources/gboard/gboard-version-bindings.schema.json")

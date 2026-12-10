@@ -198,13 +198,22 @@ public final class GboardSupportCoffeeFeature implements GboardPatchesSettingsCo
         // 2. Crypto cards (USDT TRC20 emerald, USDT TON blue, Bitcoin gold)
         addCryptoCard(context, container, nightMode,
                 usdtTrc20Title, USDT_TRC20_ADDRESS,
-                nightMode ? 0xFF22E584 : 0xFF0F9D58, true);
+                nightMode ? 0xFF22E584 : 0xFF0F9D58,
+                nightMode ? 0xFF133325 : 0xFFECFDF3,
+                nightMode ? 0xFF237A50 : 0xFF34B876,
+                true);
         addCryptoCard(context, container, nightMode,
                 usdtTonTitle, USDT_TON_ADDRESS,
-                nightMode ? 0xFF3B82F6 : 0xFF1A73E8, true);
+                nightMode ? 0xFF5FA8FF : 0xFF1A73E8,
+                nightMode ? 0xFF142947 : 0xFFEFF6FF,
+                nightMode ? 0xFF2C63B0 : 0xFF4A90E2,
+                true);
         addCryptoCard(context, container, nightMode,
                 btcTitle, BTC_ADDRESS,
-                nightMode ? 0xFFF5B800 : 0xFFD97706, false);
+                nightMode ? 0xFFF5C33B : 0xFFB87A00,
+                nightMode ? 0xFF3A2E12 : 0xFFFFFBEB,
+                nightMode ? 0xFF9C7622 : 0xFFE0A82E,
+                false);
 
         return container;
     }
@@ -216,6 +225,8 @@ public final class GboardSupportCoffeeFeature implements GboardPatchesSettingsCo
             String label,
             String address,
             int accentColor,
+            int cardBgColor,
+            int cardStrokeColor,
             boolean addBottomMargin) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -224,9 +235,9 @@ public final class GboardSupportCoffeeFeature implements GboardPatchesSettingsCo
         card.setFocusable(true);
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(nightMode ? 0xFF1D222D : 0xFFFFFFFF);
+        bg.setColor(cardBgColor);
         bg.setCornerRadius(dp(context, 18));
-        bg.setStroke(dp(context, 1), nightMode ? 0xFF2D3445 : 0xFFE0E5F0);
+        bg.setStroke(dp(context, 1.2f), cardStrokeColor);
         card.setBackground(bg);
 
         LinearLayout topRow = new LinearLayout(context);

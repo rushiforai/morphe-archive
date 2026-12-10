@@ -26,8 +26,18 @@ must still have 0 cuts, and the platform logs it.
   - loop mixes on pairs 1 and 2: the in-app measurement leaves −5.7 to +8 ms; the outside check
     scatters ±11 ms on these songs, because they match poorly there (scores 0.7–0.88);
   - 0 cuts in every recording.
+  - A blend whose incoming deck glides (a Glide-in, or B back to its own speed after Sync) was taken
+    over at the glide's end unmeasured, until 2026-12-08. Now the deck plays on 3 s past the glide
+    when its copy reaches that far, and the take-over is measured and caught up there too. Live
+    2026-12-08 (Edge, One Dance → Unforgettable, 104 → 98 BPM): the player was 18 ms ahead after the
+    glide and was caught up before the take-over.
 - **Phone:** its own logcat measurements on the real device (the emulator's audio timing doesn't
   count).
+  - [phone] A gliding deck was never handed back at the glide's end unmeasured, so the 3 s rule above
+    isn't needed. YT's player takes over 1 s past the glide at the earliest (`Mix.elementAt`), and only
+    once its position is within 15 ms of where the deck is (`Engine.align`: the median of 200 ms of
+    readings, against B's own speed). That reading needs no shared audio, so it runs during the glide
+    too. Without it, the hand-over is forced after 8 s or where the copy ends. Checked 2026-12-08.
 
 Each platform reports its numbers against this table; a miss is a bug on that platform.
 

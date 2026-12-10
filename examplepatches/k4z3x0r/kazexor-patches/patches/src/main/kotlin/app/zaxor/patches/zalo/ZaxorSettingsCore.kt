@@ -1,9 +1,21 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.patches.zalo
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -21,6 +33,18 @@ private const val MAIN_APPLICATION = "Lcom/zing/zalo/MainApplication;"
 private const val UPDATE_CHECKER_INSTALL = "$UPDATE_CHECKER->install(Landroid/content/Context;)V"
 private const val ZALO_ENV_TRACKING = "$ZALO_ENV->ensureActivityTracking(Landroid/content/Context;)V"
 private const val ZAXOR_LOG_INSTALL = "$ZAXOR_LOG->install(Landroid/content/Context;)V"
+
+internal object ZaloSettingsFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/ui/settings/SettingV2View;",
+    returnType = "Landroid/view/View;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/widget/LinearLayout;", "Landroid/os/Bundle;"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET, name = "setting_v2_view", type = "I"),
+        methodCall(definingClass = "Landroid/view/LayoutInflater;", name = "inflate"),
+        fieldAccess(opcode = Opcode.SGET, name = "itemPrivacy", type = "I"),
+    ),
+)
 
 /** Adds the Zaxor Settings entry for the feature behind [methodName] to Zalo's settings screen. */
 internal fun attachZaxorSettings(methodName: String) {

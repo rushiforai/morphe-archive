@@ -49,9 +49,9 @@
 
 ## Documentation Index / Tài Liệu Tham Khảo Nhanh
 
-- [**Live App Index & Quick Start**](../README.md) — Morphe Manager setup, `gh attestation verify`, and 48-app overview
-- [**Complete Patch Catalog (`PATCHES.md`)**](../PATCHES.md) — Every patch name, option, and compatible version across 51 package channels
+- [**Live App Index & Quick Start**](../README.md) — Morphe Manager setup, `gh attestation verify`, and 19-app overview
+- [**Complete Patch Catalog (`PATCHES.md`)**](../PATCHES.md) — Every patch name, option, and compatible version across 19 package channels
 - [**Aurora X0R v4.0 Design System**](../docs/AURORA_DESIGN_SYSTEM.md) — Themes, WCAG 2.2 AA contrast, AGSL shader, and performance profiles
-- [**96-Language Localization Guide**](../docs/LOCALIZATION_GUIDE.md) — Supported locales, 9 RTL scripts, and translation workflow
+- [**222-Language Localization Guide**](../docs/LOCALIZATION_GUIDE.md) — 222 distinct languages (248 locales), 17 RTL scripts, and translation workflow
 - [**Privacy & Diagnostics Architecture**](../docs/PRIVACY_AND_DIAGNOSTICS.md) — `AuroraRedactor`, Safe Recovery Mode, and zero-telemetry design
 - [**Android 7–18 Compatibility Matrix**](../docs/ANDROID_COMPATIBILITY_MATRIX.md) — Verified API coverage and non-root acceptance matrix

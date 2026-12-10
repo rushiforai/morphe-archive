@@ -1,3 +1,14 @@
+## [1.11.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-09)
+
+### ✨ New Features
+
+* **Zalo:** add notification keyword filter patch ([0cdd276](https://github.com/Nezumi-2711/morphe-patches/commit/0cdd27673aa3759483461f0ac8cc62a4656c1a54))
+
+### 🐛 Bug Fixes
+
+* **Zalo:** rename bug log breadcrumb for custom app icon and name ([fe1084c](https://github.com/Nezumi-2711/morphe-patches/commit/fe1084cdd636e96454e28bcc1646d8e53a5071bf))
+* **Zalo:** restore launcher icon when no alias is enabled ([e227c34](https://github.com/Nezumi-2711/morphe-patches/commit/e227c3401736447c849adf1310a2d80373241696))
+
 ## [1.11.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-09)
 
 ### ✨ New Features

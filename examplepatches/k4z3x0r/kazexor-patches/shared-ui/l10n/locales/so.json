@@ -190,5 +190,17 @@
   "support_safe_recovery": "Habka Soo-kabashada Ammaan",
   "support_safe_recovery_desc": "Haki hagaajinta ikhtiyaariga ah oo soo celi dejinta ammaanka furitaanka xiga",
   "support_troubleshooting": "Hagaha Xallinta Dhibaatooyinka",
-  "support_troubleshooting_desc": "Liiska hubinta bilowga, rakibidda nuqulka, mawduucyada iyo hubinta root la'aanta"
+  "support_troubleshooting_desc": "Liiska hubinta bilowga, rakibidda nuqulka, mawduucyada iyo hubinta root la'aanta",
+  "banner_style_title": "Soo Bandhigida Banner Patch",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Kiniin is haysta",
+  "banner_style_minimal": "Khadka ugu yar",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Nalka jilicsan ee jilicsan ee jawiga gadaashiisa calanka geesiga Settings Patch",
+  "lang_quick_switch": "Luuqadaha asaasiga ah (1-taabo)",
+  "lang_browse_all": "Baadh Dhammaan Luqadaha",
+  "lang_browse_all_desc": "%1$d luqadaha kala duwan • %2$d kala duwanaanshiyaha gobolka • 100% offline",
+  "lang_collapse_all": "Qari Liiska Luqadda Buuxa",
+  "lang_recommended": "lagu taliyay",
+  "lang_offline_badge": "100% Khadka tooska ah"
 }

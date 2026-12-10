@@ -1,40 +1,99 @@
 package app.mapsvoice.patches.assistant
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.string
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import java.util.logging.Logger
 
-// "Assistant button": a round Gemini button on Maps' map, just above the zoom buttons (+ / -), that opens the
-// BYD Destroyer Assistant ("BYD Gemini Destroyer", com.overlay.byd.destroyer.assistant) on its assistant screen.
-// - A starter (AssistantButton, a content provider Android creates when Maps starts) adds the button to the screen
-//   with Maps' zoom buttons, found by their ids (map_buttons_view_zoom_in / _zoom_out).
-// - It is the same circle as Maps' settings, speaker and compass buttons: size, shadow and spacing from Maps'
-//   settings button (map_buttons_view_settings_button) and the speaker button under it, and its colour read from
-//   the settings button as it draws, so it follows Maps' day and night look.
-// - It shows only while the assistant app is installed (checked each time Maps comes back), with the app's own spark
-//   image (ic_gemini_spark), and opens its assistant screen (ACTION_ASSIST), or the app if that fails.
+// "Assistant button": Maps' own assistant (mic) button opens the BYD Destroyer Assistant
+// (com.overlay.byd.destroyer.assistant) on its assistant screen.
+// - Maps has an assistant button (the mic, with Gemini's look on newer Maps) that opens Google's car assistant
+//   (com.google.android.carassistant: Gemini's RobinActivity, or the older VoicePlateActivity). Maps shows the button
+//   only when it finds one of those screens (26.10: gsv.j() = gsv.o() != null), so on a BYD head unit it is hidden.
+// - The lookup (gsv.o(), the method naming VoicePlateActivity) first asks AssistantButton.assistantScreen(): while
+//   the assistant app is installed it returns that app's assistant screen (its ACTION_ASSIST activity), so Maps shows
+//   its button and opens that app. Otherwise Maps looks for Google's assistant as before.
+// - Maps opens the screen with an intent that only names it (and the extra "gmm_mic_button"): right before
+//   startActivity, AssistantButton.prepareOpen() gives it ACTION_ASSIST, as the car's assistant key does.
+// - Maps draws that button in Gemini's look (its own Gemini logo and listening animation) when its Gemini check
+//   finds Gemini's car screen (26.10: gzi.e(), naming RobinActivity and Robin2025Activity). The check first asks
+//   AssistantButton.geminiButton(): true while the assistant app is installed, so Maps shows its real Gemini button.
+// - Option "Extra floating button": also the round Gemini button above the zoom buttons from earlier versions
+//   (a starter, AssistantButton, a content provider Android creates when Maps starts).
 
 private const val EXTENSION = "app.mapsvoice.extension.assistant"
+private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/assistant/AssistantButton;"
 private const val ASSISTANT_APP = "com.overlay.byd.destroyer.assistant"
+private const val COMPONENT_NAME = "Landroid/content/ComponentName;"
+private val assistantLogger = Logger.getLogger("app.mapsvoice.patches.assistant.AssistantButtonPatch")
+
+/** Maps' lookup of the screen its assistant button opens: () -> ComponentName, names Google's VoicePlateActivity. */
+internal object AssistantScreenFingerprint : Fingerprint(
+    returnType = COMPONENT_NAME,
+    parameters = listOf(),
+    filters = listOf(
+        string("com.google.android.apps.gsa.binaries.auto.app.voiceplate.VoicePlateActivity"),
+    ),
+)
+
+/** Maps' check for Gemini's car screen (its assistant button's Gemini look): (state) -> boolean. */
+internal object GeminiCheckFingerprint : Fingerprint(
+    returnType = "Z",
+    filters = listOf(
+        string("com.google.android.libraries.assistant.auto.tng.assistant.ui.activity.Robin2025Activity"),
+    ),
+)
+
+/** Maps' assistant button action: () -> void, opens that screen with the extra "gmm_mic_button". */
+internal object AssistantOpenFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        string("gmm_mic_button"),
+    ),
+)
+
+private val floatingButtonOption = booleanOption(
+    key = "floatingButton",
+    default = false,
+    title = "Extra floating button",
+    description = "Also add the round Gemini button above Maps' zoom buttons (from earlier versions of this patch). " +
+        "Maps' own assistant button opens the BYD Destroyer Assistant either way.",
+)
 
 @Suppress("unused")
 val assistantButtonPatch = patch(
     name = "Assistant button",
-    description = "Adds a round Gemini button above Maps' zoom buttons that opens the BYD Destroyer Assistant " +
-        "(BYD Gemini Destroyer). It looks like Maps' other round buttons, in day and night, and shows only while " +
-        "that app is installed.",
+    description = "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, " +
+        "while the assistant app is installed.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
+    floatingButtonOption()
 
     execute {
         resourceXml("AndroidManifest.xml").use { manifest ->
             val packageName = manifest.root.attribute("package") ?: ""
-            val application = manifest.elements("application").first()
-            application.appendChild("provider") {
-                setAttribute("android:name", "$EXTENSION.AssistantButton")
-                setAttribute("android:authorities", "$packageName.mapsvoice.assistantbutton")
-                setAttribute("android:exported", "false")
+            if (floatingButtonOption.value == true) {
+                val application = manifest.elements("application").first()
+                application.appendChild("provider") {
+                    setAttribute("android:name", "$EXTENSION.AssistantButton")
+                    setAttribute("android:authorities", "$packageName.mapsvoice.assistantbutton")
+                    setAttribute("android:exported", "false")
+                }
             }
             // Android 11+ shows an app only the packages it declares: Maps must see the assistant app.
             val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
@@ -42,6 +101,65 @@ val assistantButtonPatch = patch(
             if (!declared) {
                 queries.appendChild("package") { setAttribute("android:name", ASSISTANT_APP) }
             }
+        }
+
+        // The lookup: the assistant app's screen first. p0 is Maps' activity (it calls its own getPackageManager()).
+        AssistantScreenFingerprint.method.apply {
+            val isActivity = !AccessFlags.STATIC.isSet(accessFlags) && instructions.any {
+                val call = it.getReference<MethodReference>()
+                call?.name == "getPackageManager" && call.definingClass == definingClass
+            }
+            if (!isActivity) throw PatchException("Assistant button: unexpected assistant screen lookup $this")
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p0 }, $EXTENSION_CLASS->assistantScreen(Landroid/content/Context;)$COMPONENT_NAME
+                    move-result-object v0
+                    if-eqz v0, :maps
+                    return-object v0
+                """,
+                ExternalLabel("maps", getInstruction(0)),
+            )
+            assistantLogger.info("Assistant button: assistant screen lookup patched in $this")
+        }
+
+        // The Gemini look: Maps' Gemini check says yes while the assistant app is installed.
+        GeminiCheckFingerprint.method.apply {
+            val locals = (implementation?.registerCount ?: 0) - parameters.size - 1
+            if (AccessFlags.STATIC.isSet(accessFlags) || locals < 1) {
+                throw PatchException("Assistant button: unexpected Gemini check $this")
+            }
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { }, $EXTENSION_CLASS->geminiButton()Z
+                    move-result v0
+                    if-eqz v0, :maps
+                    return v0
+                """,
+                ExternalLabel("maps", getInstruction(0)),
+            )
+            assistantLogger.info("Assistant button: Gemini check patched in $this")
+        }
+
+        // Opening it: ACTION_ASSIST for the assistant app's screen.
+        AssistantOpenFingerprint.method.apply {
+            val starts = instructions.withIndex().filter { (_, ins) ->
+                val call = ins.getReference<MethodReference>()
+                call?.name == "startActivity" && call.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Intent;"
+            }.map { it.index }
+            if (starts.isEmpty()) throw PatchException("Assistant button: Maps' assistant button opens nothing in $this")
+            // From the last up, so earlier indexes stay valid.
+            for (at in starts.reversed()) {
+                val call = instructions[at] as? FiveRegisterInstruction
+                    ?: throw PatchException("Assistant button: unexpected startActivity call in $this")
+                val intent = call.registerD   // { activity, intent, ... }
+                addInstructionsAtControlFlowLabel(
+                    at,
+                    "invoke-static { v$intent }, $EXTENSION_CLASS->prepareOpen(Landroid/content/Intent;)V",
+                )
+            }
+            assistantLogger.info("Assistant button: assistant button action patched in $this")
         }
     }
 }

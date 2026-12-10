@@ -730,22 +730,27 @@ public final class SegmentStrip {
     private static long lastTapAt;
     private static final long DOUBLE_TAP_MS = 350;
 
+    /** requestCursorEnd's index for "close the selection, cursor back where it was" (mozcjni.cc). */
+    private static final int CURSOR_BACK = 1 << 20;
+
     /**
-     * Focus segment [i] in Gboard, which then lists its candidates in its own bar. A second tap
-     * on the same segment soon after puts the cursor at its end instead.
+     * Focus segment [i] in Gboard, which then lists its candidates in its own bar. A tap on the
+     * segment that is selected (or a second tap soon after) closes the selection instead, the
+     * cursor going back where it was before.
      */
     private static void onSegmentTapped(int i) {
         if (service == null || i < 0 || i >= segments.size()) return;
         int offset = 0;
         for (int k = 0; k < i; k++) offset += segments.get(k)[0].length();
         long now = android.os.SystemClock.uptimeMillis();
-        boolean twice = i == lastTapIndex && now - lastTapAt < DOUBLE_TAP_MS;
-        MozkeyBridge.trace("strip tap segment " + i + (twice ? " (twice)" : "") + " offset " + offset);
+        boolean twice = (i == lastTapIndex && now - lastTapAt < DOUBLE_TAP_MS)
+            || "1".equals(segments.get(i)[2]);
+        MozkeyBridge.trace("strip tap segment " + i + (twice ? " (close)" : "") + " offset " + offset);
         lastTapIndex = twice ? -1 : i;
         lastTapAt = now;
         if (twice) {
             MozkeyBridge.requestFocus(-1);
-            MozkeyBridge.requestCursorEnd(i);
+            MozkeyBridge.requestCursorEnd(CURSOR_BACK);
             if (!SoftCommit.pokeCursor(service, offset)) MozkeyBridge.requestCursorEnd(-1);
             return;
         }

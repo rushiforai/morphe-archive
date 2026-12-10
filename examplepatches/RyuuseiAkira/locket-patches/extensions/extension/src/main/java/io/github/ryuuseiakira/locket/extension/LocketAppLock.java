@@ -140,6 +140,26 @@ public final class LocketAppLock {
         return elapsed < 0L || elapsed >= (long) timeoutSec * 1000L;
     }
 
+    static boolean isPermissionPromptGraceActive(long permStartMs, long nowMs) {
+        return permStartMs > 0L && nowMs >= permStartMs && (nowMs - permStartMs) <= SYSTEM_PERMISSION_PROMPT_GRACE_MS;
+    }
+
+    private static boolean consumePermissionPromptGraceLocked(long nowMs) {
+        long permStart = systemPermissionPromptRealtimeMs;
+        systemPermissionPromptRealtimeMs = 0L;
+        if (isPermissionPromptGraceActive(permStart, nowMs)) {
+            backgroundedAtRealtimeMs = 0L;
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isWithinPermissionPromptGrace(long nowMs) {
+        synchronized (LOCK) {
+            return isPermissionPromptGraceActive(systemPermissionPromptRealtimeMs, nowMs);
+        }
+    }
+
     /**
      * Records the monotonic start timestamp of an OS runtime permission dialog (e.g. microphone).
      */
@@ -169,6 +189,7 @@ public final class LocketAppLock {
                     act = shieldedActivityRef.get();
                 }
                 removeShieldOnUi(act != null ? act : LocketPatchesEntry.getCurrentActivity());
+                LocketShareReceiver.flushPendingIfReady();
             });
             return;
         }
@@ -222,14 +243,9 @@ public final class LocketAppLock {
             return;
         }
         long now = SystemClock.elapsedRealtime();
-        boolean withinPermissionGrace = false;
+        boolean withinPermissionGrace;
         synchronized (LOCK) {
-            long permStart = systemPermissionPromptRealtimeMs;
-            systemPermissionPromptRealtimeMs = 0L;
-            if (permStart > 0L && now >= permStart && (now - permStart) <= SYSTEM_PERMISSION_PROMPT_GRACE_MS) {
-                withinPermissionGrace = true;
-                backgroundedAtRealtimeMs = 0L;
-            }
+            withinPermissionGrace = consumePermissionPromptGraceLocked(now);
         }
         if (withinPermissionGrace) {
             return;
@@ -286,16 +302,14 @@ public final class LocketAppLock {
             return;
         }
         long now = SystemClock.elapsedRealtime();
-        boolean withinPermissionGrace = false;
+        boolean withinPermissionGrace;
         synchronized (LOCK) {
-            long permStart = systemPermissionPromptRealtimeMs;
-            systemPermissionPromptRealtimeMs = 0L;
-            if (permStart > 0L && now >= permStart && (now - permStart) <= SYSTEM_PERMISSION_PROMPT_GRACE_MS) {
-                withinPermissionGrace = true;
-                backgroundedAtRealtimeMs = 0L;
-            }
+            withinPermissionGrace = consumePermissionPromptGraceLocked(now);
         }
         if (withinPermissionGrace) {
+            if (!isLocked()) {
+                postMain(() -> removeShieldOnUi(activity));
+            }
             return;
         }
         int timeoutSec = getTimeoutSec();
@@ -337,6 +351,12 @@ public final class LocketAppLock {
         if (activity == null || LocketResultActivity.isKeyguardAuthInFlightOrRecentlyCompleted()) {
             return;
         }
+        try {
+            if (isWithinPermissionPromptGrace(SystemClock.elapsedRealtime())) {
+                return;
+            }
+        } catch (RuntimeException ignored) {
+        }
         boolean shouldShield = isAppScopeEnabled() || (isChatScopeEnabled() && isInChatArea());
         if (!shouldShield || !isDeviceSecure(activity)) {
             return;
@@ -376,13 +396,6 @@ public final class LocketAppLock {
                 // Ignore cancel race.
             }
         }
-    }
-
-    /**
-     * Backwards-compatible alias for {@link #onChatTabEntered()}.
-     */
-    public static void onChatRouteEntered() {
-        onChatTabEntered();
     }
 
     /** Triggered by Hermes {@code HomeTabs} {@code focus} ({@code locket:lock:chat}) on entering {@code ConversationStack}. */
@@ -925,6 +938,7 @@ public final class LocketAppLock {
             }
         }
         removeShieldOnUi(activity);
+        LocketShareReceiver.flushPendingIfReady();
         LocketPatchesLogger.debug("AppLock", (chatOnly ? "Chat" : "App") + " unlocked");
     }
 

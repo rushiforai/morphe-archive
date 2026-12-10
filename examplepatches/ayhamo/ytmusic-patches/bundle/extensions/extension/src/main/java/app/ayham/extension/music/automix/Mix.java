@@ -132,6 +132,11 @@ public final class Mix {
         public final Lane gain = new Lane(0), lowDb = new Lane(0), highDb = new Lane(0), hpHz = new Lane(20), lpHz = new Lane(20000);
         /** editor.md §12: the 1 kHz band, the noise, and the sends to the Effects returns. */
         public final Lane midDb = new Lane(0), noise = new Lane(0), echoSend = new Lane(0), reverbSend = new Lane(0), delaySend = new Lane(0);
+        /**
+         * lowDb is the bass band (editor.md §3 "The bass band": a preset's or drawing's bassDb), played on
+         * the low shelf and the two peaks after it (MixOverride.bassStages); false: Auto's swap, the shelf alone.
+         */
+        public boolean bassBand;
         /** Song seconds of decoded audio the deck needs. */
         public double needFrom, needTo;
 
@@ -430,7 +435,9 @@ public final class Mix {
             ik.add(new double[]{it + 0.5, ip + 0.5 * rate});
             it += 0.5;
         } else {
-            int steps = Math.max(1, (int) Math.ceil(Math.abs(rate - home) / GLIDE_STEP));
+            // (1% a second; Sync's plan says its own, Spotify's 0.5%: editor.md §4)
+            double step = p.glideBackPerSec > 0 ? p.glideBackPerSec * GLIDE_STEP_SEC : GLIDE_STEP;
+            int steps = Math.max(1, (int) Math.ceil(Math.abs(rate - home) / step));
             double r = rate;
             for (int i = 1; i <= steps; i++) {
                 it += GLIDE_STEP_SEC;
@@ -529,8 +536,11 @@ public final class Mix {
         m.in.gain.set(0, 0);
         play(m.in.gain, c.in.get("gain"), m.t0, P, m.D, false, trim ? x -> gi + (1 - gi) * x * x * (3 - 2 * x) : null);
         m.in.gain.set(1, m.t0 + m.D);
+        // the bass band (editor.md §3): on the shelf and its two peaks, the Engine looking each dB up in the fitted table
         play(m.out.lowDb, c.out.get("bassDb"), m.t0, P, m.D, false, null);
         play(m.in.lowDb, c.in.get("bassDb"), m.t0, P, m.D, false, null);
+        m.out.bassBand = !m.out.lowDb.empty();
+        m.in.bassBand = !m.in.lowDb.empty();
         play(m.out.highDb, c.out.get("highDb"), m.t0, P, m.D, false, null);
         play(m.in.highDb, c.in.get("highDb"), m.t0, P, m.D, false, null);
         play(m.out.hpHz, c.out.get("highpassHz"), m.t0, P, m.D, true, null);

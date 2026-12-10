@@ -27,6 +27,11 @@ import app.morphe.extension.shared.settings.Setting;
  * {@link #tab} puts a rounded highlight behind the tab you're on. The fill, ring and highlight are
  * worked out from the theme's color, so they follow light mode, dark mode and Pure black.
  *
+ * <p>In that mode Threads also keeps a compose button in the screen's bottom corner, under the bar,
+ * and shows it as the bar slides away. The pill is see-through, so {@link #button} fades that
+ * button with how far the bar has slid away: gone while the bar is all there, all there once the
+ * bar is gone.
+ *
  * <p>Threads draws the bar and the feed in one view, so nothing here can blur the feed behind the
  * bar the way a separate window could. The fill is see-through instead.
  *
@@ -59,6 +64,7 @@ public final class FloatingTabBar {
     static final String FLOATED = "floated the tab bar";
     static final String PAINTED = "drew the floating bar";
     static final String HIGHLIGHTED = "highlighted the tab you're on";
+    static final String FADED = "faded the compose button under the bar";
     /** Prefix for a refusal's count label; one label per fixed reason from offBecause(). */
     static final String LEFT_TO_THREADS = "left the tab bar to Threads: ";
 
@@ -152,6 +158,40 @@ public final class FloatingTabBar {
         }
     }
 
+    /**
+     * The modifier of the compose button Threads keeps under the overlaid bar, with how far the bar
+     * has slid away: 0 while it's all there, 1 once it's gone. While the switch is on, the button
+     * shows only as much as the bar has slid away, so it doesn't show through the see-through pill,
+     * and while none of it shows it's shrunk to nothing, so it takes no taps. Never throws.
+     */
+    public static Object button(Object modifier, float hidden) {
+        try {
+            if (modifier == null || !on()) return modifier;
+            float alpha = buttonAlpha(hidden);
+            Object faded = fade(modifier, buttonScale(alpha), alpha);
+            HookStatus.counted(FamilyNames.FLOATING_TAB_BAR, FADED);
+            return faded;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FLOATING_TAB_BAR, "compose button", failure);
+            return modifier;
+        }
+    }
+
+    /**
+     * How much of the compose button shows, from 0 to 1, for how far the bar has slid away. Threads
+     * divides by the bar's height to get that, so it's not a number before the bar is measured,
+     * and the button stays hidden then, as it is under Threads' own bar.
+     */
+    static float buttonAlpha(float hidden) {
+        if (!(hidden > 0f)) return 0f;
+        return Math.min(hidden, 1f);
+    }
+
+    /** The compose button's size, 1 for as drawn, and 0 while none of it shows, so it can't be tapped. */
+    static float buttonScale(float alpha) {
+        return alpha > 0f ? 1f : 0f;
+    }
+
     /** Forgets the theme's color, as a fresh start of Threads would. For tests. */
     static void forgetTheme() {
         themeKnown = false;
@@ -242,6 +282,14 @@ public final class FloatingTabBar {
      * {@code elevation} pixels high. The patch writes Threads' own call in.
      */
     static Object layer(Object modifier, Object shape, float elevation) {
+        return modifier;
+    }
+
+    /**
+     * Threads' graphics layer on a modifier, drawn {@code scale} times its size and {@code alpha}
+     * opaque, with no clip. The patch writes Threads' own call in; unpatched, the modifier comes back.
+     */
+    static Object fade(Object modifier, float scale, float alpha) {
         return modifier;
     }
 

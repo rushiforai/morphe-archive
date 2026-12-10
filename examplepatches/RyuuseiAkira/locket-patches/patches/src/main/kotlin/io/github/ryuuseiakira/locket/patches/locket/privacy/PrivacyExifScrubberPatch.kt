@@ -41,7 +41,7 @@ val privacyExifScrubberPatch = patch(
         title = "Also strip phone make & model",
         description = "Removes camera brand, phone model & software EXIF tags in addition to always scrubbing GPS coordinates.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.PRIVACY_EXIF_SCRUBBER)

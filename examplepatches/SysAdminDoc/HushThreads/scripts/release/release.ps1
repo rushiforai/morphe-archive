@@ -179,7 +179,6 @@ function Push-Main {
 
 function Invoke-Gradle {
     param([Parameter(Mandatory = $true)][string[]]$Tasks)
-    Set-GitHubPackagesCredential
     $wrapper = $env:HUSHTHREADS_BUILD_WRAPPER
     if ($wrapper -and -not (Test-Path -LiteralPath $wrapper -PathType Leaf)) {
         throw "HUSHTHREADS_BUILD_WRAPPER names $wrapper, which is not there."
@@ -324,7 +323,7 @@ function Assert-AssetSums {
 # The hook imports these from the user's registry the same way: a shell opened before they were
 # set doesn't have them. What this run sets or imports is put back at the end, so the shell isn't
 # left at release priority or holding a token it didn't have.
-$touched = @('HUSHTHREADS_FIXTURE_DIR', 'HUSHTHREADS_BUILD_WRAPPER', 'HUSHTHREADS_DESKTOP_JAR', 'HUSHTHREADS_WORKDIR', 'HUSHTHREADS_PYTHON', 'HUSHTHREADS_BUNDLE_SIGNING_KEY', 'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY', 'GITHUB_ACTOR', 'GITHUB_TOKEN')
+$touched = @('HUSHTHREADS_FIXTURE_DIR', 'HUSHTHREADS_BUILD_WRAPPER', 'HUSHTHREADS_DESKTOP_JAR', 'HUSHTHREADS_WORKDIR', 'HUSHTHREADS_PYTHON', 'HUSHTHREADS_BUNDLE_SIGNING_KEY', 'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY')
 $before = @{}
 foreach ($name in $touched) { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -462,21 +461,18 @@ try {
             $sums | ForEach-Object { Step $_ }
 
             # Tagged last, so a stage that stops above leaves no tag on a commit that may need to change.
+            # The tag stays local until publish has accepted the walk: a walk that finds a problem
+            # then moves a local tag, never one already on GitHub.
             if (-not $localTag) {
                 Invoke-Git @('tag', $tag, $head) | Out-Host
                 if ($LASTEXITCODE -ne 0) { throw "git could not tag $head as $tag." }
             }
-            if (-not $remoteTag) {
-                Step "pushing $tag"
-                Invoke-Git @('push', 'origin', "refs/tags/${tag}:refs/tags/$tag") | Out-Host
-                if ($LASTEXITCODE -ne 0) { throw "The push of $tag did not pass (exit $LASTEXITCODE)." }
-            }
-            Step "$tag is $head. Write the notes' opening paragraphs and Update steps, then run -Stage publish"
+            Step "$tag is $head here, pushed by publish once the walk backs it. Walk the bundle in $assets, write the notes' opening paragraphs and Update steps, then run -Stage publish"
         }
         'publish' {
             Assert-Prepared
             $head = Assert-PushedHead
-            if ((Get-RemoteRef "refs/tags/$tag") -ne $head) { throw "origin has no $tag on $head. Run -Stage build first, which tags it last." }
+            $remoteTag = Get-RemoteRef "refs/tags/$tag"; if ((Get-LocalTag) -ne $head -or ($remoteTag -and $remoteTag -ne $head)) { throw "$tag doesn't name $head here, or origin's names another commit. Run -Stage build first, which tags it last." }
             foreach ($name in $assetNames) {
                 if (-not (Test-Path -LiteralPath (Join-Path $assets $name) -PathType Leaf)) { throw "No $name in $assets. Run -Stage build first." }
             }
@@ -502,7 +498,7 @@ try {
                 Invoke-ReleaseText @('notes', '--version', $Version, '--intro', (Resolve-Path -LiteralPath $Intro).Path,
                     '--update', (Resolve-Path -LiteralPath $Update).Path, '--out', $notes)
                 Step "publishing $tag on $repository"
-                Invoke-Gh -What 'gh release create' -Arguments (@('release', 'create', $tag, '-R', $repository, '--verify-tag',
+                Invoke-Gh -What 'gh release create' -Arguments (@('release', 'create', $tag, '-R', $repository, '--target', $head,
                         '--title', $tag, '--notes-file', $notes) + @($bundleName, $sbomName, $receiptName, 'SHA256SUMS.txt' |
                             ForEach-Object { Join-Path $assets $_ })) | Out-Host
             }

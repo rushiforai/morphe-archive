@@ -20,7 +20,14 @@ type View = {
   }[];
 };
 
-function setup() {
+function setup(
+  options: {
+    roles?: (
+      channelId: string,
+      userId: string,
+    ) => { manage: boolean; block: boolean };
+  } = {},
+) {
   const store = new Store(":memory:");
   const scrobbling = new ScrobbleDispatcher(store, {});
   const calls: { method: string; view?: View; viewId?: string }[] = [];
@@ -36,10 +43,14 @@ function setup() {
     updateModal: async (viewId: string, _hash: string, view: View) => {
       calls.push({ method: "updateModal", viewId, view });
     },
-    dm: async () => {
-      calls.push({ method: "dm" });
+    dm: async (_user: string, text: string) => {
+      calls.push({ method: "dm", text } as never);
+    },
+    replaceOriginal: async (_url: string, text: string) => {
+      calls.push({ method: "replaceOriginal", text } as never);
     },
   } as unknown as SlackAppAdapter;
+  const blockedChannels: [string, string][] = [];
   const audited: string[] = [];
   const audit = {
     record: (event: string) => audited.push(event),
@@ -50,8 +61,23 @@ function setup() {
     scrobbling,
     audit,
     log: logger,
+    sessions: {
+      changed: () => {},
+      keepScrobbling: () => {},
+      channelBlocked: async (channelId, userId) => {
+        blockedChannels.push([channelId, userId]);
+      },
+    },
+    ...(options.roles
+      ? {
+          channelAccess: {
+            roles: async (channelId: string, userId: string) =>
+              options.roles!(channelId, userId),
+          },
+        }
+      : {}),
   });
-  return { store, scrobbling, settings, calls, audited };
+  return { store, scrobbling, settings, calls, audited, blockedChannels };
 }
 
 const interaction = (
@@ -253,4 +279,177 @@ test("tells running sessions what changed", async () => {
   );
   expect(events).toEqual(["keep user", "changed user true"]);
   expect(scrobbling.settings("user").mode).toBe(mode);
+});
+
+// Settings opened from a DM, on its Channels tab with the channel picked.
+const channelsMetadata = (channelId?: string) =>
+  JSON.stringify({
+    sessionId: personalSettingsId,
+    tab: "channels",
+    ...(channelId ? { channelId } : {}),
+  });
+
+const actionIds = (view: View | undefined) =>
+  JSON.stringify(view?.blocks ?? []).match(/"action_id":"[a-z_]+"/g) ?? [];
+
+test("the Channels tab shows what the user may change in a channel they pick", async () => {
+  const { store, settings, calls } = setup({
+    roles: (channelId) =>
+      channelId === "C1"
+        ? { manage: true, block: true }
+        : { manage: false, block: false },
+  });
+  await settings.action(interaction(openPersonalSettingsAction));
+  const opened = calls.at(-1)?.view;
+  expect(actionIds(opened)).toContain('"action_id":"settings_tab_channels"');
+
+  await settings.action(
+    interaction("settings_tab_channels", {
+      metadata: JSON.stringify({ sessionId: personalSettingsId }),
+      viewId: "settings",
+    }),
+  );
+  expect(blockIds(calls.at(-1)?.view)).toContain("settings_channel");
+  expect(blockIds(calls.at(-1)?.view)).not.toContain("channel_block");
+
+  store.setChannelAutoJoin("C1", "manager");
+  await settings.action(
+    interaction("pick_settings_channel", {
+      value: "C1",
+      metadata: channelsMetadata(),
+      viewId: "settings",
+    }),
+  );
+  const picked = calls.at(-1)?.view;
+  expect(JSON.parse(picked!.private_metadata!).channelId).toBe("C1");
+  expect(blockIds(picked)).toEqual(
+    expect.arrayContaining([
+      "settings_channel.C1",
+      "channel_block",
+      "channel_auto_join",
+      "channel_defaults_saved",
+    ]),
+  );
+  expect(actionIds(picked)).toContain('"action_id":"block_channel"');
+  expect(actionIds(picked)).toContain(
+    '"action_id":"disable_channel_auto_join"',
+  );
+
+  await settings.action(
+    interaction("pick_settings_channel", {
+      value: "C2",
+      metadata: channelsMetadata("C1"),
+      viewId: "settings",
+    }),
+  );
+  const denied = calls.at(-1)?.view;
+  expect(blockIds(denied)).toContain("settings_channel_denied");
+  expect(blockIds(denied)).not.toContain("channel_block");
+});
+
+test("workspace admins turn HuddleFM off and on, but not auto join", async () => {
+  const { store, settings, calls, audited, blockedChannels } = setup({
+    roles: () => ({ manage: false, block: true }),
+  });
+  await settings.action(
+    interaction("block_channel", {
+      value: "C1",
+      metadata: channelsMetadata("C1"),
+      viewId: "settings",
+    }),
+  );
+  expect(store.channelBlock("C1")?.blockedBy).toBe("user");
+  expect(blockedChannels).toEqual([["C1", "user"]]);
+  expect(audited).toContain("channel_block.enabled");
+  const view = calls.at(-1)?.view;
+  expect(actionIds(view)).toContain('"action_id":"unblock_channel"');
+  expect(blockIds(view)).not.toContain("channel_auto_join");
+
+  await settings.action(
+    interaction("enable_channel_auto_join", {
+      metadata: channelsMetadata("C1"),
+      viewId: "settings",
+    }),
+  );
+  expect(store.channelAutoJoin("C1")).toBeUndefined();
+
+  await settings.action(
+    interaction("unblock_channel", {
+      value: "C1",
+      metadata: channelsMetadata("C1"),
+      viewId: "settings",
+    }),
+  );
+  expect(store.channelBlock("C1")).toBeUndefined();
+  expect(audited).toContain("channel_block.disabled");
+});
+
+test("someone who manages nothing can't turn HuddleFM off", async () => {
+  const { store, settings, blockedChannels } = setup({
+    roles: () => ({ manage: false, block: false }),
+  });
+  await settings.action(
+    interaction("block_channel", {
+      metadata: channelsMetadata("C1"),
+      viewId: "settings",
+    }),
+  );
+  expect(store.channelBlock("C1")).toBeUndefined();
+  expect(blockedChannels).toEqual([]);
+});
+
+test("Allow HuddleFM here turns a channel back on for whoever may", async () => {
+  let allowed = false;
+  const { store, settings, calls } = setup({
+    roles: () => ({ manage: false, block: allowed }),
+  });
+  store.setChannelBlock("C1", "manager");
+  const allow = interaction("allow_channel", {
+    value: "C1",
+    responseUrl: "https://hooks.slack.test/response",
+  });
+  expect(settings.handles(allow)).toBe(true);
+  await settings.action(allow);
+  expect(store.channelBlock("C1")).toBeDefined();
+  expect((calls.at(-1) as { text?: string }).text).toContain("Only");
+
+  allowed = true;
+  await settings.action(allow);
+  expect(store.channelBlock("C1")).toBeUndefined();
+  expect((calls.at(-1) as { text?: string }).text).toContain(
+    "HuddleFM is on in <#C1> again.",
+  );
+});
+
+test("a slower pick doesn't replace the channel picked after it", async () => {
+  let release!: () => void;
+  const slow = new Promise<void>((resolve) => (release = resolve));
+  const { settings, calls } = setup({
+    roles: () => ({ manage: true, block: true }),
+  });
+  const roles = (
+    settings as unknown as {
+      services: { channelAccess: { roles: (c: string) => Promise<unknown> } };
+    }
+  ).services.channelAccess;
+  const fast = roles.roles;
+  roles.roles = async (channelId: string) => {
+    if (channelId === "C1") await slow;
+    return fast(channelId);
+  };
+  const pick = (channelId: string) =>
+    settings.action(
+      interaction("pick_settings_channel", {
+        value: channelId,
+        metadata: channelsMetadata(),
+        viewId: "settings",
+      }),
+    );
+  const first = pick("C1");
+  await pick("C2");
+  release();
+  await first;
+  const updates = calls.filter((call) => call.method === "updateModal");
+  expect(updates).toHaveLength(1);
+  expect(JSON.parse(updates[0]!.view!.private_metadata!).channelId).toBe("C2");
 });

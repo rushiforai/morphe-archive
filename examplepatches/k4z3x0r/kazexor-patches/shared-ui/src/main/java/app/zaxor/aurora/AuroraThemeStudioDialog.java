@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.aurora;
 
 import android.app.Activity;
@@ -27,9 +35,9 @@ import java.util.Locale;
 /**
  * Full-screen interactive Aurora X0R Appearance, Dynamic Theme & Adaptive Visual Performance Studio.
  *
- * <p>100% localized across all 38 Aurora X0R languages with full RTL layout mirroring. Every single
- * control updates the live interactive preview card at the top of the Studio and persists cleanly
- * to {@link AuroraConfig} on Apply.
+ * <p>100% localized across all 200+ distinct verified Aurora X0R languages with full RTL layout
+ * mirroring. Every single control updates the live interactive preview card at the top of the
+ * Studio and persists cleanly to {@link AuroraConfig} on Apply.
  */
 public final class AuroraThemeStudioDialog {
     private AuroraThemeStudioDialog() { }
@@ -227,9 +235,16 @@ public final class AuroraThemeStudioDialog {
             AuroraTokens.BrandSpec brand, String lang) {
         AuroraGraphics.AuroraHeroContainer hero = new AuroraGraphics.AuroraHeroContainer(activity, p);
         AuroraI18n.applyLayoutDirection(hero, lang);
+        boolean plainBanner = cfg.bannerStyle == AuroraConfig.BANNER_STYLE_MINIMAL || !cfg.bannerGlow;
+        int bannerPrimary = plainBanner ? p.textPrimary : p.heroTextPrimary;
+        int bannerSecondary = plainBanner ? p.textSecondary : p.heroTextSecondary;
+        if (plainBanner) {
+            hero.setBannerSurfaceMode(true);
+            hero.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
+        }
         LinearLayout inner = new LinearLayout(activity);
         inner.setOrientation(LinearLayout.VERTICAL);
-        int pad = AuroraMotion.dp(activity, 14);
+        int pad = AuroraMotion.dp(activity, cfg.bannerStyle == AuroraConfig.BANNER_STYLE_GLASS ? 14 : 10);
         inner.setPadding(pad, pad, pad, pad);
 
         LinearLayout top = new LinearLayout(activity);
@@ -249,7 +264,7 @@ public final class AuroraThemeStudioDialog {
         hdr.setText(brand.appName + " • " + AuroraI18n.s(lang, AuroraGlobalStrings.K_LIVE_PREVIEW));
         hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         hdr.setTypeface(Typeface.DEFAULT_BOLD);
-        hdr.setTextColor(p.heroTextPrimary);
+        hdr.setTextColor(bannerPrimary);
         col.addView(hdr);
 
         double ratio = AuroraTokens.contrastRatio(p.textPrimary, p.cardBase);
@@ -257,7 +272,7 @@ public final class AuroraThemeStudioDialog {
         meta.setText(String.format(Locale.US, "WCAG %.1f:1 %s • R%ddp • Blur %ddp • Shadow %d%%",
             ratio, ratio >= 7.0 ? "AAA" : "AA", p.cornerRadiusDp, p.blurDp, p.shadowPct));
         meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        meta.setTextColor(p.heroTextSecondary);
+        meta.setTextColor(bannerSecondary);
         col.addView(meta);
         top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -817,6 +832,45 @@ public final class AuroraThemeStudioDialog {
         }
         hsv.addView(iRow);
         card.addView(hsv);
+
+        TextView bLbl = new TextView(activity);
+        bLbl.setText(AuroraI18n.s(lang, AuroraGlobalStrings.K_BANNER_STYLE_TITLE));
+        bLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        bLbl.setTypeface(Typeface.DEFAULT_BOLD);
+        bLbl.setTextColor(p.textPrimary);
+        bLbl.setPadding(0, AuroraMotion.dp(activity, 14), 0, AuroraMotion.dp(activity, 8));
+        card.addView(bLbl);
+
+        HorizontalScrollView bHsv = new HorizontalScrollView(activity);
+        bHsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout bRow = new LinearLayout(activity);
+        bRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] bLabels = new String[] {
+            AuroraI18n.s(lang, AuroraGlobalStrings.K_BANNER_STYLE_GLASS),
+            AuroraI18n.s(lang, AuroraGlobalStrings.K_BANNER_STYLE_COMPACT),
+            AuroraI18n.s(lang, AuroraGlobalStrings.K_BANNER_STYLE_MINIMAL)
+        };
+        for (int i = 0; i < 3; i++) {
+            final int val = i;
+            TextView ch = AuroraComponents.makeChip(activity, p, bLabels[i], cfg.bannerStyle == val, p.accent, v -> {
+                cfg.bannerStyle = val;
+                onChange.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i < 2) lp.setMarginEnd(AuroraMotion.dp(activity, 8));
+            bRow.addView(ch, lp);
+        }
+        bHsv.addView(bRow);
+        card.addView(bHsv);
+
+        card.addView(makeSwitchRow(activity, p,
+            AuroraI18n.s(lang, AuroraGlobalStrings.K_BANNER_GLOW_TITLE),
+            AuroraI18n.s(lang, AuroraGlobalStrings.K_BANNER_GLOW_DESC),
+            cfg.bannerGlow, checked -> {
+                cfg.bannerGlow = checked;
+                onChange.run();
+            }));
         return card;
     }
 
@@ -1090,5 +1144,7 @@ public final class AuroraThemeStudioDialog {
         dst.ambientEffects = src.ambientEffects;
         dst.haptics = src.haptics;
         dst.highRefreshRate = src.highRefreshRate;
+        dst.bannerStyle = src.bannerStyle;
+        dst.bannerGlow = src.bannerGlow;
     }
 }

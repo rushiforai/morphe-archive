@@ -37,10 +37,10 @@ jobs:
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3
 
-      - name: Test the extension
+      - name: Test the extensions
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :extensions:nudge:testDebugUnitTest --no-daemon
+        run: ./gradlew :extensions:nudge:testDebugUnitTest :extensions:archive:testDebugUnitTest --no-daemon
 
       # Builds the bundle and patches a stand-in app with it. buildAndroid adds the
       # Android code to the bundle in place, so it has to be the last thing that

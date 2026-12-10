@@ -28,6 +28,7 @@ import app.morphe.util.getReference
 import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -37,11 +38,20 @@ internal const val POST_TIME = "$EXTENSION_PACKAGE/feed/PostTime;"
 internal const val EXACT = "$POST_TIME->exact(Landroid/content/Context;D)Ljava/lang/String;"
 internal const val SPOKEN = "$POST_TIME->spoken(Ljava/lang/String;Landroid/content/Context;D)Ljava/lang/String;"
 
+/** What a recent post's "3h" or "2d" goes through on its way out of Threads' function. */
+internal const val RECENT = "$POST_TIME->recent(Ljava/lang/String;)Ljava/lang/String;"
+
+/** What an older post's date goes through on its way out of Threads' function. */
+internal const val OLDER = "$POST_TIME->older(Ljava/lang/String;)Ljava/lang/String;"
+
 /** The source note Threads' post header time composable carries. Its line number is left off. */
 internal const val POST_TIMESTAMP_NOTE = "com.instagram.barcelona.feed.post.ui.PostHeaderTimestamp (PostTimestamp.kt:"
 
 /** What the formatter builds from a post's time before Threads writes it out as a date. */
 internal const val DATE_FROM_MILLIS = "Ljava/util/Date;-><init>(J)V"
+
+/** What an older post's text is written from. */
+private const val DATE = "Ljava/util/Date;"
 
 /** The formatter's own parameters and answer: the context and the post's time in seconds, to the header's text. */
 private val FORMATTER_PARAMETERS = listOf("Landroid/content/Context;", "D")
@@ -61,19 +71,27 @@ private const val FORMATTER_RETURNS = "Ljava/lang/String;"
  * Only the composable's own call to it is changed: its answer goes through the extension, which
  * hands back the header's text while the switch is on and Threads' description otherwise.
  *
+ * A second switch keeps Threads' "3h" or "2d" in front of the date and time on recent posts. The
+ * function decides what's recent, past a week ago, and returns each kind of text right after the
+ * call that writes it: an older post's from a date, a recent one's from another class's writer
+ * taking the context and the time. Each of those two answers goes through the extension between its
+ * move-result and its return, so Threads' own rule and its own text are what the extension gets.
+ *
  * The composable is found by its source note, which exactly one method may hold, and the function
  * is the one call it makes to a method of its own class taking a context and a double and
  * answering a string. The spoken time is its one call of that shape into another class. The patch
  * refuses rather than guessing when there's more than one of either call, when the function isn't
- * static or doesn't build a date from the time, or when the spoken time's answer isn't kept in a
- * register it can reach.
+ * static or doesn't build a date from the time, when the spoken time's answer isn't kept in a
+ * register it can reach, or when the function's returns aren't exactly one of each kind, each
+ * right after its call, with nothing jumping onto them.
  */
 @Suppress("unused")
 val exactPostTimesPatch = bytecodePatch(
     name = PATCH,
     description = "Posts and replies show the date and time they went up instead of 3h or 2d, in your " +
-        "phone's 12 or 24-hour format. Good if you want to know exactly when something was posted. " +
-        "Starts off. Turn it on in HushThreads settings > Posts.",
+        "phone's 12 or 24-hour format. A second switch keeps 3h or 2d next to it for posts from the past " +
+        "week. Good if you want to know exactly when something was posted. Starts off. Turn it on in " +
+        "HushThreads settings > Posts.",
 ) {
     category("Interface")
     dependsOn(settingsPatch)
@@ -86,6 +104,8 @@ val exactPostTimesPatch = bytecodePatch(
         val formatter = postTimeFormatter(composable)
         formatter.requireLocals(PATCH, 1)
         val spoken = composable.spokenTimeCall()
+        // Everything is read before anything changes, so a refusal leaves the app as it was.
+        val answers = formatter.timeAnswers()
         composable.addInstructions(
             spoken.insertAt,
             """
@@ -93,6 +113,17 @@ val exactPostTimesPatch = bytecodePatch(
                 move-result-object v${spoken.result}
             """,
         )
+        // From the last return up, so each index still points where it was read. A plain insert
+        // leaves branch labels on the return, which is why nothing may jump onto one.
+        for (answer in answers.sortedByDescending { it.at }) {
+            formatter.addInstructions(
+                answer.at,
+                """
+                    invoke-static/range { v${answer.register} .. v${answer.register} }, ${answer.hook}
+                    move-result-object v${answer.register}
+                """,
+            )
+        }
         formatter.addInstructionsWithLabels(
             0,
             """
@@ -181,4 +212,46 @@ internal fun MutableMethod.spokenTimeCall(): SpokenTimeCall {
         throw PatchException("$PATCH: the spoken time in ${signature()} sits in a register past v15")
     }
     return SpokenTimeCall(index + 2, result, arguments[0], arguments[1], arguments[2])
+}
+
+/** One of the function's returns: [at] is the return, which hands back [register], and [hook] is what its text goes through first. */
+internal class TimeAnswer(val at: Int, val register: Int, val hook: String)
+
+/**
+ * The function's two returns, each right after the move-result of the call that wrote its text: an
+ * older post's from a call taking a [DATE], which goes through [OLDER], and a recent one's from
+ * another class's call taking the context and the time, which goes through [RECENT].
+ *
+ * Throws unless there's exactly one of each and nothing else is returned, the function has no try
+ * block or switch, and nothing jumps onto a return. A jump there would skip the hook in front of it.
+ */
+internal fun MutableMethod.timeAnswers(): List<TimeAnswer> {
+    val implementation = implementation!!
+    if (implementation.tryBlocks.isNotEmpty()) throw PatchException("$PATCH: ${signature()} has a try block")
+    val body = implementation.instructions.toList()
+    if (body.any { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }) {
+        throw PatchException("$PATCH: ${signature()} has a switch")
+    }
+    val landings = body.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }.toSet()
+    val answers = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }.map { at ->
+        val register = (body[at] as OneRegisterInstruction).registerA
+        val kept = body.getOrNull(at - 1)
+        val call = body.getOrNull(at - 2)?.getReference<MethodReference>()
+        if (kept?.opcode != Opcode.MOVE_RESULT_OBJECT || (kept as OneRegisterInstruction).registerA != register ||
+            call == null || call.returnType != FORMATTER_RETURNS
+        ) {
+            throw PatchException("$PATCH: ${signature()} returns something other than a call's text at $at")
+        }
+        if (at in landings) throw PatchException("$PATCH: something in ${signature()} jumps onto its return at $at")
+        val hook = when {
+            call.parameterTypes.any { it.toString() == DATE } -> OLDER
+            call.isFormatterShape() && call.definingClass != definingClass -> RECENT
+            else -> throw PatchException("$PATCH: ${signature()} returns the text of ${call.signature()}, which isn't a date's or a recent time's")
+        }
+        TimeAnswer(at, register, hook)
+    }
+    if (answers.map { it.hook }.sorted() != listOf(OLDER, RECENT).sorted()) {
+        throw PatchException("$PATCH: ${signature()} returns ${answers.size} text(s), not one date and one recent time")
+    }
+    return answers
 }

@@ -558,6 +558,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_popup_banners": return L10n.t("Hide pop-up banners");
             case "hushpinterest_hide_offline_banner": return L10n.t("Hide offline banner");
             case "hushpinterest_hide_tips": return L10n.t("Hide tips and tooltips");
+            case "hushpinterest_hide_save_button_hint": return L10n.t("Hide Save button hint");
             case "hushpinterest_hide_related_pins": return L10n.t("Hide related pins");
             case "hushpinterest_hide_creator_name": return L10n.t("Hide creator name on pins");
             case "hushpinterest_hide_pin_creator": return L10n.t("Hide pin author");

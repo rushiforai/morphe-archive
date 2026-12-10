@@ -14,7 +14,7 @@ SCENES.watch = () => {
   //   MINIMAL: like, dislike, share and save as an icon above its text (at most 5 visible, 150 wide), every
   //   other button in a "More actions" menu, the subscribe button in the channel row.
   const layout = V("morphe_video_action_bar_layout");
-  const modern = layout === "DEFAULT", minimal = layout === "MINIMAL", two = layout === "CLASSIC_TWO_ROWS", classic = layout === "CLASSIC";
+  const modern = layout === "DEFAULT", minimal = layout === "MINIMAL", classic = layout === "CLASSIC";
   // the dislike count always exists: off, it's hidden like any other element, so its outline and ghost show
   const dislike = V("morphe_ryd_dislike_percentage") ? "4%" : "2.1K", rydOn = !!V("morphe_ryd_enabled");
   const act = (k, icon, label) => C(k, `<div class="chip">${I(icon)}${label}</div>`);

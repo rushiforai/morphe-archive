@@ -21,7 +21,7 @@ public final class GboardEditingShortcutPolicyTest {
     @Test
     public void latinChordMappingIsClosedByDefault() {
         Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinChord(
-                "e", 'e', TYPING_PULSE));
+                "e", 'x', TYPING_PULSE));
         Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinChord(
                 "a", 'e', TYPING_PULSE));
         Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinChord(

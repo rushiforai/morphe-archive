@@ -125,25 +125,25 @@ public class ApiCredentialsTest {
 
     @Test public void withoutASavedPairTheBuildNumberIsTelegramsOwn() {
         ApiCredentials.applySaved();
-        assertEquals(74071, ApiCredentials.nativeVersion(74071));
+        assertEquals(74211, ApiCredentials.nativeVersion(74211));
     }
 
     @Test public void aSavedPairGetsABuildNumberOfItsOwnSoTheServerHearsTheNewId() {
         ApiCredentials.save(context, ID, HASH);
         ApiCredentials.applySaved();
-        int tagged = ApiCredentials.nativeVersion(74071);
-        assertNotEquals("the connection sends the ID again", 74071, tagged);
+        int tagged = ApiCredentials.nativeVersion(74211);
+        assertNotEquals("the connection sends the ID again", 74211, tagged);
         assertNotEquals("0 means not started yet", 0, tagged);
-        assertEquals("the same pair keeps its number from launch to launch", tagged, ApiCredentials.nativeVersion(74071));
+        assertEquals("the same pair keeps its number from launch to launch", tagged, ApiCredentials.nativeVersion(74211));
         ApiCredentials.appliedId = 7654321;
-        assertNotEquals("another ID gets another number", tagged, ApiCredentials.nativeVersion(74071));
+        assertNotEquals("another ID gets another number", tagged, ApiCredentials.nativeVersion(74211));
     }
 
     @Test public void aFailedWriteLeavesTheBuildNumberAlone() {
         ApiCredentials.save(context, ID, HASH);
         ApiCredentials.telegram = (id, hash) -> { throw new NoSuchFieldException("APP_ID"); };
         ApiCredentials.applySaved();
-        assertEquals(74071, ApiCredentials.nativeVersion(74071));
+        assertEquals(74211, ApiCredentials.nativeVersion(74211));
     }
 
     @Test public void thePairStaysOutOfTheSettingsFile() {

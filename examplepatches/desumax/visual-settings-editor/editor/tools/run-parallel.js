@@ -15,7 +15,7 @@
 "use strict";
 const os = require("os"), cp = require("child_process"), path = require("path"), fs = require("fs");
 const HERE = __dirname;
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg } = require("./lib.js");
 const CORES = Number(arg("cores", os.cpus().length));
 const MEM_WORKERS = Math.max(1, Math.floor(os.freemem() / (512 * 1024 * 1024)));
 const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "run-parallel")));

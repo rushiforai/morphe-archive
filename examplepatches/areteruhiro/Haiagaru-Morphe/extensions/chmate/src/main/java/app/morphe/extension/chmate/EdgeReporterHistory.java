@@ -78,6 +78,7 @@ public final class EdgeReporterHistory {
         ReporterMetadataWrites metadata = metadata(prefs);
         String suffix = EdgeReporterId.suffix(title);
         if (suffix != null) {
+            ReporterOpeningId.remember(EdgeReporterId.scope(board), thread, title);
             metadata.put(key, suffix);
             metadata.put(aliasKey(board,title), suffix);
             return title;
@@ -88,7 +89,9 @@ public final class EdgeReporterHistory {
             // history database: the row has no suffix, but its thread key does.
             metadata.put(aliasKey(board,title), stored);
         }
-        return EdgeReporterId.restore(title, stored);
+        String restored = EdgeReporterId.restore(title, stored);
+        ReporterOpeningId.remember(EdgeReporterId.scope(board), thread, restored);
+        return restored;
     }
 
     static void rememberArchive(long thread,String title,String suffix){
@@ -158,6 +161,7 @@ public final class EdgeReporterHistory {
                 String suffix = EdgeReporterId.suffix(title);
                 if (thread > 0 && suffix != null) metadata.put(threadKey(scope,thread), suffix);
                 if (suffix != null && title != null) {
+                    ReporterOpeningId.remember(scope, thread, title);
                     String alias = aliasKey(url,title);
                     metadata.put(alias, suffix);
                 }
@@ -239,7 +243,7 @@ public final class EdgeReporterHistory {
         new HaiagaruDialog.Builder(activity).setTitle("NGThreadに追加")
                 .setItems(choices.toArray(new String[0]), (dialog, which) -> {
                     if (which == 0 || partial && (which == 1 || which == 2)) {
-                        register(activity, suffix, board.toString(), which); return;
+                        confirm(activity, suffix, board, resolvedTitle, which, () -> {}); return;
                     }
                     if (which == searchIndex) { ReporterSearchUi.show(activity,suffix.substring(1,suffix.length()-2)); return; }
                     try {
@@ -282,9 +286,9 @@ public final class EdgeReporterHistory {
                 Button button=new Button(root.getContext());button.setText(labels.get(i));
                 button.setOnClickListener(view -> {
                     if(action==searchIndex){ReporterSearchUi.show(activity,suffix.substring(1,suffix.length()-2));return;}
-                    if(register(activity,suffix,board.toString(),action)) {
+                    confirm(activity, suffix, board, resolveTitle(board, input.getText().toString()), action, () -> {
                         try{fragment.getClass().getMethod("dismiss").invoke(fragment);}catch(ReflectiveOperationException ignored){}
-                    }
+                    });
                 });
                 parent.addView(button,parent.indexOfChild(input)+1+i);
             }
@@ -303,7 +307,22 @@ public final class EdgeReporterHistory {
         return actions;
     }
 
-    private static boolean register(Activity activity,String suffix,String board,int mode){
+    private static void confirm(Activity activity, String suffix, Object board, String title, int mode, Runnable close) {
+        String scope = board.toString();
+        confirm(activity, suffix, scope, mode, ReporterOpeningId.target(board, title), close);
+    }
+
+    static void confirm(Activity activity, String suffix, String scope, int mode, ThreadWatchRules.Target target, Runnable close) {
+        ReporterOpeningId.confirm(activity, scope, target,
+                () -> { if (register(activity, suffix, scope, mode, true)) close.run(); },
+                () -> {
+                    boolean saved = register(activity, suffix, scope, mode, false);
+                    if (saved) close.run();
+                    return saved;
+                });
+    }
+
+    private static boolean register(Activity activity,String suffix,String board,int mode,boolean toast){
         try {
             String pattern = mode==0 ? suffix : ReporterSearch.pattern(suffix,mode);
             short flags=(short)(mode==0?0x10:0x20);
@@ -312,12 +331,12 @@ public final class EdgeReporterHistory {
             NativeNgStore.Entry existing=ExistingNgActions.find(entries,pattern,board,flags);
             if(existing!=null){
                 if((existing.flags&4)!=0)ExistingNgActions.change(store,existing,1);
-                Toast.makeText(activity,"登録済みの記者NGを有効にしました",Toast.LENGTH_SHORT).show();return true;
+                if (toast) Toast.makeText(activity,"登録済みの記者NGを有効にしました",Toast.LENGTH_SHORT).show();return true;
             }
             if(entries.size()>=Haiagaru.getNgRegistrationLimit())throw new IllegalStateException("NG登録上限を超えます");
             store.updateAndVerify(null,store.item(pattern,flags,System.currentTimeMillis(),board));
             PersonalNgSubmissions.changed();
-            Toast.makeText(activity,"記者NGを登録しました",Toast.LENGTH_SHORT).show();return true;
+            if (toast) Toast.makeText(activity,"記者NGを登録しました",Toast.LENGTH_SHORT).show();return true;
         } catch(Exception error){Log.w("HaiagaruReporter","Unable to register reporter NG",error);Toast.makeText(activity,"NGを登録できませんでした",Toast.LENGTH_LONG).show();return false;}
     }
     // Editing an existing reporter-only rule shows the bare [ID★], without a title prefix.

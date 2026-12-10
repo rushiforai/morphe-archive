@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.srwi.gintype.patches.gboard.shared.addHelperMethodIfMissing
 import dev.srwi.gintype.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
 import dev.srwi.gintype.patches.gboard.shared.instructionIndices
 import dev.srwi.gintype.patches.gboard.shared.isMethodReference
 import dev.srwi.gintype.patches.gboard.shared.mutableClass
@@ -49,12 +50,12 @@ internal val gboardMultiGlideBytecodePatch = bytecodePatch(
 
     execute {
         val abstractMotionHandlerClass = mutableClass(ABSTRACT_MOTION_EVENT_HANDLER_CLASS)
-        val hostBridgeType = abstractMotionHandlerClass.fields
+        val hostBridgeType = abstractMotionHandlerClass.getMutableFields()
             .firstOrNull { field ->
-                (field.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                    field.type.startsWith("L") &&
-                    field.type != "Landroid/content/Context;"
-            }?.type ?: throw PatchException(
+                !AccessFlags.STATIC.isSet(field.getAccessFlags()) &&
+                    field.getType().startsWith("L") &&
+                    field.getType() != "Landroid/content/Context;"
+            }?.getType() ?: throw PatchException(
             "Could not resolve host bridge field type in $ABSTRACT_MOTION_EVENT_HANDLER_CLASS",
         )
 

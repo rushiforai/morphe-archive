@@ -1,21 +1,21 @@
 # Lyrics: timing, layout and sources
 
-What a lyrics display does with a song's lyrics once they are found, and where they are found. The PC extension's lyrics panel, BitChord's lyrics and the phone's one-line strip follow these rules.
+What a lyrics display does with a song's lyrics once they are found, and where they are found. The PC extension's lyrics panel and BitChord's lyrics follow these rules; on the phone the one-line strip is Morphe's own (§12).
 
-Cases: `lyrics-cases.json` (inputs and expected outputs, synthetic). `node scripts/lyrics_cases_tests.mjs` checks them against a port of Metrolist's functions kept in that script, and against the PC's own code once it has pure functions for them; the phone and BitChord read the same file from their tests.
+Cases: `lyrics-cases.json` (inputs and expected outputs, synthetic). `node scripts/lyrics_cases_tests.mjs` checks them against a port of Metrolist's functions kept in that script, and against the PC's own code once it has pure functions for them; BitChord reads the same file from its tests (the phone did until Morph 1054df8, §12).
 
 ## How to read this
 
 - Each rule says where it applies:
   - **[view]**: a full lyrics view, many lines on screen (the PC's panel, BitChord's lyrics). On the phone the full view is Morphe's, not ours, so the phone builds none of these.
-  - **[strip]**: a one-line strip, one line at a time under the art (the phone's).
+  - **[strip]**: a one-line strip, one line at a time under the art. On the phone it is Morphe's live lyrics strip (since 2026-12-08), not ours: these rules are kept for a strip of ours, and the phone's own part is §12's.
   - **[view, strip]**: both.
-  - On the phone, lyrics parsing, the lyrics cache and the full view are Morphe's own, so the rules on them (§1.5, §3.5, §3.6, §5.6, §11.8 and every [view] rule) differ there by design: a base app's feature wins (`spec/README.md`). The phone's part is only the strip's timing.
+  - On the phone, lyrics parsing, the lyrics cache and the full view are Morphe's own, so the rules on them (§1.5, §3.5, §3.6, §5.6, §11.8 and every [view] rule) differ there by design: a base app's feature wins (`spec/README.md`). So does the strip's own timing and look (Morphe 2.5.0). The phone's part is only where the strip sits, its clock during a mix and its switch (§12).
 - The original is the rule: Metrolist unless a rule names BitChord. Where the PC or the phone differs today, §12 says so.
 - Paths:
   - Metrolist (v14.0.1): `ML/` = `Metrolist/shared/src/commonMain/kotlin/com/metrolist/shared/`.
   - BitChord: `BC/` = `BitChord/sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/`, `BCA/` = `BitChord/app/src/main/java/com/music/bitchord/`.
-  - Phone strip: `FEAT/` = `yt music patches/bundle/extensions/extension/src/main/java/app/ayham/extension/music/features/` (`LyricTiming.java`, `PlayerScreen.java`).
+  - Phone strip: `FEAT/` = `YT Music Patches/bundle/extensions/extension/src/main/java/app/ayham/extension/music/features/` (`LyricTiming.java`: the mix clock and the lyrics' song; `PlayerScreen.java`: the strip's place), as of Morph 1054df8.
   - PC: `src/` in this repo (`lyrics.js` finds, `lyrics-ui.js` shows).
 - Times are in ms. "The position" is the player's position plus the offset (§3).
 
@@ -34,7 +34,7 @@ The lines change ahead of the voice, so the change has finished when the line is
 1. **[view]** A line becomes active when the position plus 660 ms reaches its start (`DEFAULT_SUGGESTED_LINE_OFFSET_MS` = −(500 + 160)). It stops being active at its end; when the next line is already active by the same rule, it stops then. `ML/ui/components/lyrics/LyricsRetiming.kt:31, 397-452`.
 2. **[view]** A line that starts while another is still active (a duet, §5) uses a shorter lead: the position plus max(250, 660 − 150) for word-synced lyrics, max(250, 660 − 250) for line-synced. Both lines are active together. An overlap under 250 ms is timing noise, not two voices: it is trimmed. `LyricsRetiming.kt:39, 164-165, 401-403`.
 3. **[view, strip]** The word sweep (the fill across each word) runs on the clock with no lead. Only line changes lead. BitChord `BC/PlayerLyrics.kt:1825-1826` (the same).
-4. **[strip]** One line at a time: the line shown is the last line whose start is less than the position plus the strip's lead. The lead is the strip's change animation, so the change ends on the line's start (the phone's slide: 340 ms, `FEAT/LyricTiming.java:390, 406-409`). Seeking by lyrics (a tap on a line) and "which line is now" outside the view use Metrolist's 100 ms: line i is current while the next line's start is at or after the position plus 100. `ML/api/lyrics/LyricsUtils.kt:111-121`.
+4. **[strip]** One line at a time: the line shown is the last line whose start is less than the position plus the strip's lead. The lead is the strip's change animation, so the change ends on the line's start (the phone's own strip slid in 340 ms until Morph 1054df8; Morphe's strip has its own timing). Seeking by lyrics (a tap on a line) and "which line is now" outside the view use Metrolist's 100 ms: line i is current while the next line's start is at or after the position plus 100. `ML/api/lyrics/LyricsUtils.kt:111-121`.
 5. **[view]** The scroll to the next line starts ahead of it too: clamp(the next line's start − this line's end, 350, 500) ms, never more than 450 ms of animation. `LyricsRetiming.kt:15-17`, `ML/ui/components/lyrics/LyricsView.kt` (scroll), BitChord `BC/PlayerLyrics.kt:425-426, 470-484`.
 6. **[view, strip]** A setting "lyrics by real timing" turns all leads off (default off). `ML/settings/Settings.kt:469`, `LyricsRetiming.kt:330-331`.
 
@@ -146,8 +146,11 @@ Cases: `parse` (text before the first word tag, a BOM before the first tag (Metr
 - Clear fetched lyrics (§11.8): nothing to build. The PC saves no fetched lyrics: they are kept in memory for the page (60 songs, an hour), never on disk, and a page reload clears them; it has no lyrics of the listener's own. Its offsets live apart (§3) and nothing clears them.
 - Sources: built 2026-11-20. SimpMusic (`src/plus/lyrics-plus.js` `fromSimpMusic`, fetched by `src/plus/bg-plus.js`) joins the race, not after it: the PC races its providers (`src/lyrics.js:1050-1119`). Its answer is `{ type: "success", data: [{ durationSeconds, … }] }`, not BitChord's `success` and `duration` (BitChord's fork reads none of it). YouTube captions (`fromYtCaptions`, read by the page in `src/plus/video-canvas-page.js` op `captions`) are asked only when nothing else answered; read from the track's own www.youtube.com URL (music.youtube.com's `/api/timedtext` answers with the app's page), ♪ marks taken out. Both are popup provider switches, on by default.
 
-### Phone strip against the original
+### Phone strip (Morphe's, since Morph 1054df8, 2026-12-08)
 
-- Lead: the slide's 340 ms (`FEAT/LyricTiming.java:604`); the word fill has no lead (`FILL_LEAD_MS` = 0, `:292, 609`), as the rule (§2.3) and the PC (no fill lead; the PC's only lead on the clock is the display delay of §1.5, `src/lyrics-ui.js:1387`).
-- Gaps: a note on the intro and on gaps of 7000 ms or more (`GAP_MIN_MS`, `FEAT/LyricTiming.java:25, 350-360`), as the rule (§6.1) and the PC (`src/plus/lyrics-rules.js:86` `GAP_MIN_MS`).
-- Offsets: none.
+- Morphe 2.5.0's live lyrics strip replaces our own lyric line. Its parsing, line timing, gaps and look are Morphe's (a base app's feature wins, `spec/README.md`), so §1-§10's [strip] rules don't apply to it.
+- Place: the strip is moved into our lyric place, between the title and the seek bar, and put back where Morphe had it when our player screen switches off (`FEAT/PlayerScreen.java`).
+- The clock during a mix is ours (hooked at Morphe's `LyricsManager.computeExpectedPositionMs`, `FEAT/LyricTiming.java` `deckPositionMs`): held at Morphe's own time where the hold began while a loop mix holds the lines (YouTube's player runs on while the loop repeats; the PC holds as well, `src/automix/crossfade.js` `lyricsHold`), then the incoming song's time on our deck until the hand-over, when Morphe's lyrics are that song's (or carry no video id). Outside a mix, and for another song's lyrics, Morphe's own clock.
+- Switch: Morphe's "live lyrics in the player" is switched on once, unless our lyric line was off before; after that it is the listener's.
+- Removed on the phone: our Karaoke line, `LyricWords` (the word fill) and the lyricLine switches. Their tests `LyricWordsTest` and `LyricsCasesTest` went with them, so the phone no longer reads `lyrics-cases.json`; `LyricTimingTest` now covers the mix clock.
+- Offsets: Morphe's.

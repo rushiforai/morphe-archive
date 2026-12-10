@@ -63,16 +63,16 @@ class ChatRevealFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
             val site = context.resolveChatReveal()
             val menu = context.resolveChatMenu(site)
-            if (name.contains("-74079")) {
+            if (name.contains("-74219")) {
                 // Read from the build's own search marking, which opens a reply's quote, and the chat's search highlight.
-                assertEquals("Lc92;", site.cell)
-                assertEquals("w3", site.search.name)
-                assertEquals("Lc92;->A6:Z", site.highlight.toString())
-                assertEquals("Lc92;->ib:Lw82;", site.delegate.toString())
-                assertEquals("Lw82;->p1(Lc92;Z)V", site.expand.toString())
+                assertEquals("Lg92;", site.cell)
+                assertEquals("t3", site.search.name)
+                assertEquals("Lg92;->z6:Z", site.highlight.toString())
+                assertEquals("Lg92;->hb:La92;", site.delegate.toString())
+                assertEquals("La92;->v1(Lg92;Z)V", site.expand.toString())
                 assertEquals("y", site.blockSpoilers.name)
-                assertEquals("Lrr1;", menu.chat)
-                assertEquals("Lrr1;->M6:Ljava/util/ArrayList;", menu.messages.toString())
+                assertEquals("Lvr1;", menu.chat)
+                assertEquals("Lvr1;->M6:Ljava/util/ArrayList;", menu.messages.toString())
                 assertEquals("A0", menu.list.name)
             }
             val marks = searchMarks(site)

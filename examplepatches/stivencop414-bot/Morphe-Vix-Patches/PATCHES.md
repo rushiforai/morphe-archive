@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.28.1** (`main`) · **121 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.30.1** (`main`) · **122 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -130,6 +130,7 @@
 | **Custom filter** | Hides the components whose path contains a text entered in PatchLab settings, under Custom filters (one text a line). Hides nothing until a text is entered. |
 | **Customize navigation bar** | Adds PatchLab settings toggles to hide the Shorts tab or the Create (+) button in the bottom navigation bar. |
 | **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings. |
+| **Download videos &amp; music** | Adds in-app downloads: the Download button opens a PatchLab quality sheet with every stream YouTube offers for the video — video + audio (MP4), video only (VP9/AV1) and audio only (M4A/Opus) — each with size and codec. Files are saved to Downloads/PatchLab with a live progress notification. Includes a Wi-Fi-only gate and a default-quality preference in PatchLab settings. |
 | **GmsCore support** | Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services, so you can sign in with a Google account. Required for non-root installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot be reached on launch, the app says so and opens that page. Works with or without "Change package name"; without it, the app keeps the original package name. |
 | **Hide Cast buttons** | Hides the Cast device picker button (`MdxMediaRouteButton`) and the player overlay Cast entry point (`MdxEntryPointButton`). |
 | **Hide Shorts components** | Hides the Subscribe button overlay inside Shorts and removes Shorts shelves and cards from feeds. |

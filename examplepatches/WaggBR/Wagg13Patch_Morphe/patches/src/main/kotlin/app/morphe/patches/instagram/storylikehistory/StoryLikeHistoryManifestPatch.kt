@@ -11,7 +11,7 @@ package app.morphe.patches.instagram.storylikehistory
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
-private const val ACTIVITY = "app.morphe.extension.instagram.patches.story.StoryLikeHistoryActivity"
+private const val ACTIVITY = "app.morphe.extension.wagg13.stories.StoryLikeHistoryActivity"
 
 /** Hidden helper: declared as a dependency of [storyLikeHistoryPatch]. */
 internal val storyLikeHistoryManifestPatch = resourcePatch(

@@ -140,10 +140,27 @@ public final class MorpheSettingsActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyMorpheActionBarIcon();
         store = new SharedPreferencesForwardingRuleStore(this);
         MorpheRulesBackup.schedule(this);
         buildScreen();
         refreshRules();
+    }
+
+    /** The host Activity inherits Telegram's launcher icon unless its ActionBar is overridden. */
+    private void applyMorpheActionBarIcon() {
+        try {
+            android.app.ActionBar actionBar = getActionBar();
+            if (actionBar == null) return;
+            int icon = MorpheSettingsEntry.nativeSettingsIconResourceId();
+            if (icon == 0) return;
+            actionBar.setIcon(icon);
+            actionBar.setLogo(icon);
+            actionBar.setDisplayUseLogoEnabled(true);
+            actionBar.setDisplayShowHomeEnabled(true);
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe Settings ActionBar icon", error);
+        }
     }
 
     private void buildScreen() {
@@ -206,6 +223,15 @@ public final class MorpheSettingsActivity extends Activity {
         subtitleParams.topMargin = dp(6);
         content.addView(subtitle, subtitleParams);
 
+        TextView backgroundRestrictionNote = label(
+                "Please remove Background Restrictions & Battery Restrictions of this application to allow automation to be run smoothly.\n\nAlso keep Telegram's Keep-Alive Service and Background Connection enabled in Telegram Notifications settings if you have explicitly disabled either setting.",
+                secondary);
+        backgroundRestrictionNote.setTextSize(12);
+        backgroundRestrictionNote.setLineSpacing(dp(2), 1.0f);
+        LinearLayout.LayoutParams backgroundNoteParams = params(-1, -2);
+        backgroundNoteParams.topMargin = dp(8);
+        content.addView(backgroundRestrictionNote, backgroundNoteParams);
+
         LinearLayout masterCard = card(surface);
         enabledSwitch = new Switch(this);
         enabledSwitch.setText("Enable automatic forwarding");
@@ -216,6 +242,12 @@ public final class MorpheSettingsActivity extends Activity {
         enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (syncingEnabledSwitch) return;
             store.setEnabled(checked);
+            if (checked && android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 73442);
+            }
+            MorpheForwardingRuntime.setAutomationEnabled(this, checked);
             Toast.makeText(this, checked ? "Automatic forwarding enabled" : "Automatic forwarding paused", Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams masterParams = params(-1, -2);
@@ -367,6 +399,7 @@ public final class MorpheSettingsActivity extends Activity {
                                 int count = store.importBackupJson(backupJson);
                                 refreshRules();
                                 if (enabledSwitch != null) enabledSwitch.setChecked(store.isEnabled());
+                                MorpheForwardingRuntime.setAutomationEnabled(this, store.isEnabled());
                                 Toast.makeText(this, "Restored " + count + " rules", Toast.LENGTH_LONG).show();
                             } catch (Throwable error) { Toast.makeText(this, "Restore failed; current rules were preserved. " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show(); }
                         }).show();
@@ -530,11 +563,39 @@ public final class MorpheSettingsActivity extends Activity {
      * narrow subset of chats and misrepresent their types.
      */
     private static ArrayList<Object> readDialogObjects(Object controller, Class<?> dialogBase) throws Exception {
-        // Current Telegram/Web: controller.R is La0/h (m() / n(int)).
-        // Current Plus: controller.v0 is Lu/k (n() / q(int)).
+        // Telegram 13.4.4 Android/Web changed MessagesController.R from the
+        // LongSparseArray dialog store used by 13.4.3 into a ConcurrentHashMap.
+        // The actual loaded dialogs are grouped by folder in MessagesController.w,
+        // a SparseArray< ArrayList<TLRPC.Dialog> >. Read every folder so archived
+        // and custom-folder chats remain selectable as well as the main inbox.
+        Field folderMapField = findField(controller.getClass(), "w");
+        if (folderMapField != null) {
+            folderMapField.setAccessible(true);
+            Object folderMap = folderMapField.get(controller);
+            if (folderMap != null) {
+                java.lang.reflect.Method size = findMethod(folderMap.getClass(), "size");
+                java.lang.reflect.Method valueAt = findMethod(folderMap.getClass(), "valueAt", int.class);
+                if (size != null && valueAt != null) {
+                    size.setAccessible(true);
+                    valueAt.setAccessible(true);
+                    int folderCount = ((Number) size.invoke(folderMap)).intValue();
+                    ArrayList<Object> dialogs = new ArrayList<>();
+                    for (int folder = 0; folder < folderCount; folder++) {
+                        Object folderDialogs = valueAt.invoke(folderMap, folder);
+                        if (!(folderDialogs instanceof Iterable)) continue;
+                        for (Object value : (Iterable<?>) folderDialogs) {
+                            if (dialogBase.isInstance(value)) dialogs.add(value);
+                        }
+                    }
+                    if (!dialogs.isEmpty()) return dialogs;
+                }
+            }
+        }
+
+        // Telegram 13.4.3: d87.R / k87.R are bd6/gd6 (m() / n(int)).
+        // Telegram 13.2.2: controller.R is La0/h (m() / n(int)).
         String[][] mapShapes = {
                 {"R", "m", "n"},
-                {"v0", "n", "q"},
         };
         for (String[] shape : mapShapes) {
             Field mapField = findField(controller.getClass(), shape[0]);
@@ -578,38 +639,58 @@ public final class MorpheSettingsActivity extends Activity {
         final int account;
         try {
             int selectedAccount;
-            // Telegram 13.3.1 moved the selected-account slot into the current
-            // UserConfig R8 classes. The previous d20.t0 lookup belongs to 13.2.x.
+            // Telegram 13.4.4 Android uses UserConfig.a4c; Web uses e5c.
+            // Telegram 13.4.3 Android/Web use b4c/e5c. All expose static t0:I.
             try {
-                Class<?> config = Class.forName("org.telegram.messenger.y10", false, cl);
+                Class<?> config = Class.forName("a4c", false, cl);
                 Field selected = findField(config, "t0");
-                if (selected == null) throw new NoSuchFieldException("y10.t0");
+                if (selected == null) throw new NoSuchFieldException("a4c.t0");
                 selected.setAccessible(true);
                 selectedAccount = selected.getInt(null);
-            } catch (Throwable notAndroid1331) {
+            } catch (Throwable notAndroid1344) {
                 try {
-                    Class<?> config = Class.forName("org.telegram.messenger.a20", false, cl);
+                    Class<?> config = Class.forName("b4c", false, cl);
                     Field selected = findField(config, "t0");
-                    if (selected == null) throw new NoSuchFieldException("a20.t0");
+                    if (selected == null) throw new NoSuchFieldException("b4c.t0");
                     selected.setAccessible(true);
                     selectedAccount = selected.getInt(null);
-                } catch (Throwable notWeb1331) {
+                } catch (Throwable notAndroid1343) {
                     try {
-                        // Telegram Android/Web 13.2.2 legacy profile.
-                        Class<?> config = Class.forName("org.telegram.messenger.d20", false, cl);
+                        Class<?> config = Class.forName("e5c", false, cl);
                         Field selected = findField(config, "t0");
-                        if (selected == null) throw new NoSuchFieldException("d20.t0");
+                        if (selected == null) throw new NoSuchFieldException("e5c.t0");
                         selected.setAccessible(true);
                         selectedAccount = selected.getInt(null);
-                    } catch (Throwable notAndroidWeb) {
-                        // Plus 13.2.1.0: jm1.y0 is the persisted selectedAccount value.
-                        Class<?> config = Class.forName("org.telegram.messenger.jm1", false, cl);
-                        Field selected = findField(config, "y0");
-                        if (selected == null) throw new NoSuchFieldException("jm1.y0");
+                    } catch (Throwable notWeb1343) {
+                    // Telegram 13.3.1 moved the selected-account slot into y10/a20.
+                    try {
+                        Class<?> config = Class.forName("org.telegram.messenger.y10", false, cl);
+                        Field selected = findField(config, "t0");
+                        if (selected == null) throw new NoSuchFieldException("y10.t0");
                         selected.setAccessible(true);
                         selectedAccount = selected.getInt(null);
+                    } catch (Throwable notAndroid1331) {
+                        try {
+                            Class<?> config = Class.forName("org.telegram.messenger.a20", false, cl);
+                            Field selected = findField(config, "t0");
+                            if (selected == null) throw new NoSuchFieldException("a20.t0");
+                            selected.setAccessible(true);
+                            selectedAccount = selected.getInt(null);
+                        } catch (Throwable notWeb1331) {
+                            try {
+                                // Telegram Android/Web 13.2.2 legacy profile.
+                                Class<?> config = Class.forName("org.telegram.messenger.d20", false, cl);
+                                Field selected = findField(config, "t0");
+                                if (selected == null) throw new NoSuchFieldException("d20.t0");
+                                selected.setAccessible(true);
+                                selectedAccount = selected.getInt(null);
+                            } catch (Throwable notAndroidWeb) {
+                                throw new IllegalStateException("No supported Telegram account profile was found", notAndroidWeb);
+                            }
+                        }
                     }
                 }
+            }
             }
             account = selectedAccount;
             if (account < 0 || account >= 4) {
@@ -620,11 +701,14 @@ public final class MorpheSettingsActivity extends Activity {
         }
 
         String[] controllerNames = {
+                "e87", // Telegram Android 13.4.4 build 74071 (default package)
+                "l87", // Telegram Web 13.4.4 build 74079 (default package)
+                "d87", // Telegram Android 13.4.3 build 74031 (default package)
+                "k87", // Telegram Web 13.4.3 build 74039 (default package)
                 "org.telegram.messenger.tp", // Telegram Android 13.3.1 build 73461
                 "org.telegram.messenger.pp", // Telegram Web 13.3.1 build 73469
                 "org.telegram.messenger.wp", // Telegram Android 13.2.2 build 73031
                 "org.telegram.messenger.sp", // Telegram Web 13.2.2 build 73039
-                "org.telegram.messenger.ko0", // Plus Messenger 13.2.1.0 build 22678
                 "org.telegram.messenger.MessagesController" // named legacy fallback
         };
         Class<?> controllerClass = null;
@@ -634,8 +718,7 @@ public final class MorpheSettingsActivity extends Activity {
             try {
                 Class<?> candidate = Class.forName(name, false, cl);
                 String getterName = name.endsWith("MessagesController") ? "getInstance"
-                        : (name.endsWith("tp") || name.endsWith("pp") ? "u1"
-                        : (name.endsWith("ko0") ? "ud" : "s1"));
+                        : (name.endsWith("tp") || name.endsWith("pp") ? "u1" : "s1");
                 java.lang.reflect.Method getter = findMethod(candidate, getterName, int.class);
                 if (getter == null) throw new NoSuchMethodException(name + "." + getterName + "(int)");
                 getter.setAccessible(true);
@@ -660,17 +743,22 @@ public final class MorpheSettingsActivity extends Activity {
         idField.setAccessible(true);
         peerField.setAccessible(true);
         boolean legacyController = controllerClass.getName().endsWith("MessagesController");
-        boolean plusController = controllerClass.getName().endsWith("ko0");
         boolean current1331 = controllerClass.getName().endsWith(".tp")
                 || controllerClass.getName().endsWith(".pp");
+        // Telegram 13.4.3 Android/Web MessagesController are R8 classes d87/k87;
+        // 13.4.4 uses Le87/Ll87. Both versions resolve X1(Long):User and
+        // M0(Long):Chat. The similarly named a2() is an unrelated account accessor.
+        boolean current1343 = "d87".equals(controllerClass.getName())
+                || "k87".equals(controllerClass.getName());
+        boolean current1344 = "e87".equals(controllerClass.getName())
+                || "l87".equals(controllerClass.getName());
         java.lang.reflect.Method getUser = findMethod(controllerClass,
-                legacyController ? "getUser" : (plusController ? "ze" : (current1331 ? "c2" : "a2")), Long.class);
-        // Telegram 13.3.1's x1(J) is NOT getChat: it resolves a linked
-        // monoforum chat and commonly returns null for ordinary groups/channels.
-        // O0(Long) is the actual MessagesController.getChat lookup in both 73461
-        // and 73469. Keep the older profile mappings isolated.
+                legacyController ? "getUser"
+                        : (current1331 ? "c2" : ((current1343 || current1344) ? "X1" : "a2")), Long.class);
+        // Telegram 13.3.1's O0(Long) and 13.4.3/13.4.4's M0(Long) are the
+        // actual MessagesController.getChat lookups. Keep older profile mappings isolated.
         java.lang.reflect.Method getChat = findMethod(controllerClass,
-                legacyController ? "getChat" : (plusController ? "tc" : (current1331 ? "O0" : "M0")),
+                legacyController ? "getChat" : (current1331 ? "O0" : "M0"),
                 Long.class);
         if (getUser == null || getChat == null) {
             throw new IllegalStateException("Telegram user/chat lookup methods could not be resolved");
@@ -926,7 +1014,8 @@ public final class MorpheSettingsActivity extends Activity {
     private String ruleDetailsText(ForwardingRule rule) {
         String deliveryCount = rule.getDeliveryMode() == ForwardingRule.DeliveryMode.FORWARD
                 ? "Forward queued: " + store.getCount(rule.getId(), "forwardQueued")
-                : "Copy queued: " + store.getCount(rule.getId(), "copyQueued");
+                : "Copy queued: " + store.getCount(rule.getId(), "copyQueued")
+                    + " · Skipped media-only: " + store.getCount(rule.getId(), "copySkipped");
         return "Sources: " + rule.getSourceChatIds() + "\nDestinations: " + rule.getDestinationChatIds()
                 + "\nAutomation: " + store.getCount(rule.getId(), "automation") + " · " + deliveryCount
                 + " · Failed: " + store.getCount(rule.getId(), "failed");

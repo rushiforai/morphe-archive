@@ -163,7 +163,6 @@ jobs:
                           ("minimilitia", "mini-militia"),
                           ("theyarecoming", "they-are-coming"),
                           ("undeadslayer", "undead-slayer"),
-                          ("xphero", "xp-hero"),
                           ("lastextract", "last-extract"),
                           ("punchhero", "punch-hero"),
                       ]:
@@ -171,7 +170,7 @@ jobs:
                               scope = label
                               break
                       if not scope:
-                          fm = re.search(r"patches/src/main/kotlin/app/(?:morphe|lopikss)/patches/([^/]+)/", files)
+                          fm = re.search(r"patches/src/main/kotlin/app/morphe/patches/([^/]+)/", files)
                           if fm and fm.group(1) != "shared":
                               scope = fm.group(1)
                   bullet = f"* **{scope}:** {desc} {link}" if scope else f"* {desc} {link}"

@@ -182,7 +182,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_5
-          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swangle_indirect -memory 3072 -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
             mkdir -p orb-artifacts
@@ -190,6 +190,15 @@ jobs:
             adb install --no-streaming -r -t "$APK_PATH" | tee orb-artifacts/install.txt
             grep -F -q "Success" orb-artifacts/install.txt
             python3 scripts/orb_e2e.py
+
+      - name: Host diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          free -m || true
+          df -h || true
+          ls -la /tmp/android-runner || true
+          sudo dmesg -T | tail -n 30 || true
 
       - name: Upload Orb e2e evidence
         if: always()

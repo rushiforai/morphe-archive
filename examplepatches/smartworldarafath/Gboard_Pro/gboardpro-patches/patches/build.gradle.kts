@@ -45,7 +45,7 @@ abstract class GenerateTargetBindingsTask @Inject constructor(
     fun generate() {
         execOperations.javaexec {
             classpath(compilerClasspath)
-            mainClass.set("com.akshaykadam.pixelboard.tools.bindings.TargetBindingGenerator")
+            mainClass.set("com.smartworldarafath.gboardpro.tools.bindings.TargetBindingGenerator")
             args(
                 profileFile.get().asFile.absolutePath,
                 productCatalogFile.get().asFile.absolutePath,
@@ -57,7 +57,7 @@ abstract class GenerateTargetBindingsTask @Inject constructor(
     }
 }
 
-group = "com.akshaykadam.pixelboard"
+group = "com.smartworldarafath.gboardpro"
 
 val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBuildInfo/kotlin/main")
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
@@ -111,12 +111,12 @@ val generatePatchBuildInfo = tasks.register("generatePatchBuildInfo") {
     outputs.dir(outputDir)
 
     doLast {
-        val packageDir = outputDir.get().file("com/akshaykadam/pixelboard/patches/shared").asFile
+        val packageDir = outputDir.get().file("com/smartworldarafath/gboardpro/patches/shared").asFile
         packageDir.mkdirs()
 
         packageDir.resolve("PatchBuildInfo.kt").writeText(
             """
-            package com.akshaykadam.pixelboard.patches.shared
+            package com.smartworldarafath.gboardpro.patches.shared
 
             internal object PatchBuildInfo {
                 const val VERSION = "$patchVersion"
@@ -132,12 +132,12 @@ val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
 ) {
     val outputFile = generatedVersionBindingsDir.map { directory ->
         directory.file(
-            "com/akshaykadam/pixelboard/patches/gboard/shared/generated/GboardVersionBindings.kt"
+            "com/smartworldarafath/gboardpro/patches/gboard/shared/generated/GboardVersionBindings.kt"
         )
     }
     val admissionOutputFile = generatedVersionBindingsDir.map { directory ->
         directory.file(
-            "com/akshaykadam/pixelboard/patches/gboard/shared/generated/GboardTargetAdmission.kt"
+            "com/smartworldarafath/gboardpro/patches/gboard/shared/generated/GboardTargetAdmission.kt"
         )
     }
 
@@ -191,7 +191,7 @@ tasks {
         dependsOn("compileKotlin")
         classpath = sourceSets.main.get().runtimeClasspath
         mainClass.set(
-            "com.akshaykadam.pixelboard.patches.gboard.registry.GboardCapabilityWiringVerifier"
+            "com.smartworldarafath.gboardpro.patches.gboard.registry.GboardCapabilityWiringVerifier"
         )
         args(gboardProductCatalog.asFile.absolutePath)
     }
@@ -244,7 +244,7 @@ tasks {
         dependsOn(build, patchMetadataSourceSet.classesTaskName)
 
         classpath = patchMetadataSourceSet.runtimeClasspath
-        mainClass.set("com.akshaykadam.pixelboard.util.PatchListGeneratorKt")
+        mainClass.set("com.smartworldarafath.gboardpro.util.PatchListGeneratorKt")
     }
 
     register("normalizePatchMetadataEncoding") {

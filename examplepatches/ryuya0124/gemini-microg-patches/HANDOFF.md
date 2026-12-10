@@ -273,3 +273,13 @@ v0.3.14ではGoogle対応8版すべてにChat / Taskのオプションを登録�
 ## 2026-12-05 派生版との機能差分
 
 作業ブランチはMacの ~/Documents/GeminiPatch-feature-parity にある feature/gemini-native-features。[対象機能と検証範囲](docs/testing/related-sources.md)に、元APKからの調査方法と版別登録の注意を記録。MPP候補は build/release/gemini-microg-patches-0.3.15-native-features.1.mpp、検証ログは local/audit にある。ログイン後の確認はTaskが利用可能なアカウントで行う。
+
+## 2026-12-09 Google 17.80.19.ve
+
+- Macの作業ツリーは `~/Documents/GeminiPatch-update-20261209` の `support/google-20261209`。取得したGoogleの元APKは `~/Documents/GeminiPatch-current/local/audit/google-20261209/301844642.apk`。
+- Google 17.80.19.ve.arm64 / 301844642を版別プロファイルに登録。会話更新警告、振動、Chat / Task、Task履歴を含む既定パッチと静的検証を通し、Android 12・17でGeminiのログイン画面に到達した。
+- 17.82.15のVE・SAは元APKの取得待ち。[版別検証メモ](docs/testing/apps-2026-12-09.md) にバリアントと取得先、再開時に使うログを記載した。
+
+## 2026-12-10 Google 17.82.15.ve
+
+Google 17.82.15.ve.arm64 / 301847836の単体版とmdpi分割版を登録。通常の有効パッチを両形式に適用し、Android 12での上書き更新とAndroid 17での分割版起動を確認した。[検証記録](docs/testing/apps-2026-12-10.md)

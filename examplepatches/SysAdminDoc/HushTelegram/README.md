@@ -1,10 +1,10 @@
 ![HushTelegram. Keep the chat. Cut the noise.](assets/readme-hero.png)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.0.28-7CE6C4" alt="Version 0.0.28">
+  <img src="https://img.shields.io/badge/version-0.0.29-7CE6C4" alt="Version 0.0.29">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
-  <img src="https://img.shields.io/badge/Telegram-13.4.4%20Play%20%7C%20telegram.org-2AABEE" alt="Telegram 13.4.4 from Google Play and telegram.org">
+  <img src="https://img.shields.io/badge/Telegram-13.4.6%20Play%20%7C%20telegram.org-2AABEE" alt="Telegram 13.4.6 from Google Play and telegram.org">
   <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
 </p>
 
@@ -22,7 +22,7 @@
 
 HushTelegram is a set of [Morphe](https://morphe.software) patches for Telegram on Android. It takes the sponsored messages and search ads out of Telegram and keeps the app's usage reports on your phone. Everything else is a switch in its own settings screen, so you can hide Stories and the Premium upsells, keep messages other people delete, translate a whole chat, get notifications through UnifiedPush, go AMOLED black and plenty more. It doesn't give away paid Premium features. The switches that save, screenshot or keep what a chat doesn't allow (view-once media and secret chats included) all start off.
 
-The latest release is [v0.0.28](https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.28), with 81 patches for Telegram 13.4.4 from Google Play and telegram.org. It needs Morphe Manager 2.10.2 or newer. What changed in each version is in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29), with 81 patches for Telegram 13.4.6 from Google Play and telegram.org. It needs Morphe Manager 2.10.2 or newer. What changed in each version is in the [changelog](CHANGELOG.md).
 
 **[Add HushTelegram to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushTelegram)** | [Download a release](https://github.com/SysAdminDoc/HushTelegram/releases/latest) | [Browse the patches](#patches)
 
@@ -33,7 +33,7 @@ The latest release is [v0.0.28](https://github.com/SysAdminDoc/HushTelegram/rele
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.2 or newer.
 2. Open the [add-source link](https://morphe.software/add-source?github=SysAdminDoc%2FHushTelegram) on your phone to add HushTelegram as a patch source.
-3. Get Telegram 13.4.4 from [Google Play](https://play.google.com/store/apps/details?id=org.telegram.messenger) (version code 74071), or from telegram.org's [Download button](https://telegram.org/android) (version code 74079). [APKMirror](https://www.apkmirror.com/apk/telegram-fz-llc/telegram/) carries the Google Play build too. telegram.org always hands out its newest build, so once it moves past 13.4.4, Telegram's own [Telegram APKs for Android](https://t.me/TAndroidAPK) channel still has this one. Check the [checksum](#supported-telegram-builds) before you patch.
+3. Get Telegram 13.4.6 from [Google Play](https://play.google.com/store/apps/details?id=org.telegram.messenger) (version code 74211), or from telegram.org's [Download button](https://telegram.org/android) (version code 74219). [APKMirror](https://www.apkmirror.com/apk/telegram-fz-llc/telegram/) carries the Google Play build too. telegram.org always hands out its newest build, so once it moves past 13.4.6, Telegram's own [Telegram APKs for Android](https://t.me/TAndroidAPK) channel still has this one. Check the [checksum](#supported-telegram-builds) before you patch.
 4. Pick the file in Morphe Manager, keep the default selection and patch. It has every patch that comes with a switch.
 5. Four patches start unselected: Use registered Telegram API credentials, Use registered Maps API key, HushTelegram icon and name, and Black and white launch logo. To add one, turn on **Settings > Advanced > Expert mode** in Morphe Manager and fill in its options before you patch.
 
@@ -195,13 +195,13 @@ The About and Licenses screens link to `github.com`, `gitlab.com` and `www.gnu.o
 
 ## Supported Telegram builds
 
-The current release patches two Telegram builds, and the patched app needs Android 9 or newer. telegram.org's build is Telegram 13.4.4, `org.telegram.messenger.web` with version code 74079, and its APK carries every phone architecture. The Google Play build is Telegram 13.4.4, `org.telegram.messenger` with version code 74071. Morphe Manager warns about any other build, the public beta included. HushTelegram leaves Telegram's native libraries alone, so fixes for those come only with Telegram's own updates.
+The current release patches two Telegram builds, and the patched app needs Android 9 or newer. telegram.org's build is Telegram 13.4.6, `org.telegram.messenger.web` with version code 74219, and its APK carries every phone architecture. The Google Play build is Telegram 13.4.6, `org.telegram.messenger` with version code 74211. Morphe Manager warns about any other build, the public beta included. HushTelegram leaves Telegram's native libraries alone, so fixes for those come only with Telegram's own updates.
 
 SHA-256 of the stock APKs the release was checked against:
 
 ```text
-web    3c4639d6ab9b0d7ef77131b0a6a1541a3629ce33a9cc92701209a157cc99d7b9
-play   668ec637ac2c3533c9c0c86e30850a0ee80093661ccac99ad535a580a9dd6415
+web    aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520
+play   e0d056103afd58f0566de15037e0c085226fe787b6266d3bc248b20fdc16f382
 ```
 
 On Windows, check yours with `Get-FileHash -Algorithm SHA256 .\Telegram.apk`. Each [release](https://github.com/SysAdminDoc/HushTelegram/releases) also ships `SHA256SUMS.txt` for its `.mpp` bundle, which is a patch bundle and not a Telegram APK.
@@ -210,11 +210,9 @@ Releases after v0.0.24 are signed. Morphe Manager shows the signer when you add 
 
 ## Building from source
 
-You need JDK 21, the Android SDK and a GitHub token with `read:packages`, since the Morphe patcher comes from GitHub Packages.
+You need JDK 21 and the Android SDK. The Morphe plugin comes from the Gradle Plugin Portal and the patcher from Maven Central, so no GitHub token is needed.
 
 ```bash
-export GITHUB_ACTOR=<your GitHub user>
-export GITHUB_TOKEN=<a token with read:packages>
 ./gradlew :patches:generatePatchesList
 ./gradlew :patches:buildAndroid
 ```

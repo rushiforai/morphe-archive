@@ -190,5 +190,17 @@
   "support_safe_recovery": "Xavfsiz tiklash rejimi",
   "support_safe_recovery_desc": "Ixtiyoriy patchlarni toʻxtatib, keyingi ochishda xavfsiz standartlarni tiklash",
   "support_troubleshooting": "Muammolarni bartaraf etish qoʻllanmasi",
-  "support_troubleshooting_desc": "Ishga tushirish, klon oʻrnatish, mavzular va root-siz tekshiruv roʻyxati"
+  "support_troubleshooting_desc": "Ishga tushirish, klon oʻrnatish, mavzular va root-siz tekshiruv roʻyxati",
+  "banner_style_title": "Banner patch taqdimoti",
+  "banner_style_glass": "Aurora shishasi",
+  "banner_style_compact": "Kompakt tabletka",
+  "banner_style_minimal": "Minimal chiziq",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Yamoq sozlamalari qahramon bannerining orqasida yumshoq animatsion muhit porlashi",
+  "lang_quick_switch": "Asosiy tillar (1-bosish)",
+  "lang_browse_all": "Barcha tillarni ko‘rib chiqish",
+  "lang_browse_all_desc": "%1$d alohida tillari • %2$d mintaqaviy variantlari • 100% oflayn",
+  "lang_collapse_all": "Toʻliq tillar roʻyxatini yashirish",
+  "lang_recommended": "Tavsiya etilgan",
+  "lang_offline_badge": "100% oflayn"
 }

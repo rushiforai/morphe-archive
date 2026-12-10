@@ -190,5 +190,17 @@
   "support_safe_recovery": "Ipò Ìmúpadàbọ̀sípò Aláàbò",
   "support_safe_recovery_desc": "Dá àwọn àtúnṣe àṣàyàn dúró kí o sì dá ètò aláàbò padà nígbà ṣíṣí tó kàn",
   "support_troubleshooting": "Ìtọ́nisọ́nà Ìyanjú Ìṣòro",
-  "support_troubleshooting_desc": "Àkójọ àyẹ̀wò fún ìbẹ̀rẹ̀, ìfisínú ẹ̀dà, àkòrí àti àyẹ̀wò láìsí root"
+  "support_troubleshooting_desc": "Àkójọ àyẹ̀wò fún ìbẹ̀rẹ̀, ìfisínú ẹ̀dà, àkòrí àti àyẹ̀wò láìsí root",
+  "banner_style_title": "Patch Banner Igbejade",
+  "banner_style_glass": "Gilasi Aurora",
+  "banner_style_compact": "Iwapọ Pill",
+  "banner_style_minimal": "Laini Kekere",
+  "banner_glow_title": "Patch Banner Aurora alábá",
+  "banner_glow_desc": "Asọ ti ere idaraya ibaramu alábá lẹhin asia akoni Eto Patch",
+  "lang_quick_switch": "Awọn ede akọkọ (1-Fọwọ ba)",
+  "lang_browse_all": "Ṣawakiri Gbogbo Awọn ede",
+  "lang_browse_all_desc": "%1$d awọn ede ọtọtọ • %2$d awọn iyatọ agbegbe • 100% offline",
+  "lang_collapse_all": "Tọju Akojọ Ede Kikun",
+  "lang_recommended": "Ti ṣe iṣeduro",
+  "lang_offline_badge": "100% Aisinipo"
 }

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.8.0** (`main`) · **17 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.9.0** (`main`) · **17 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -28,7 +28,7 @@
 
 | Patch | Details |
 |---|---|
-| **Availability service** | Automatic alerts when an appointment becomes available: lets the Doctolib alerts companion app (https://github.com/smtgpm/doctolib-alerts) check the practitioners you pick for free slots through Doctolib, in the background, and notify you. Install that app to use it. The checks use your Doctolib session: unknown whether this can affect your account, use at your own risk.<br><sub>Options: Companion app certificates</sub> |
+| **Allow Doctolib assistant** | Lets the Doctolib assistant app (https://github.com/smtgpm/doctolib-alerts) search for appointments and watch for free slots through Doctolib, even while Doctolib is closed, and notify you when one opens up. Does nothing until that app is installed. Its requests use your Doctolib session: unknown whether this can affect your account, use at your own risk.<br><sub>Options: Companion app certificates</sub> |
 | **Disable AI features** | Hides the AI assistant chat, its suggestions and its consent screen. |
 | **Disable analytics and tracking** | Turns off Adjust, Datadog, Sentry, Screeb and Doctolib's own analytics, and hides the advertising ID. |
 | **Disable over-the-air updates** | Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back. |

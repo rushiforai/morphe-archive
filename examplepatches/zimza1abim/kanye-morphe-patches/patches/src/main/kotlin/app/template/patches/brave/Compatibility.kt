@@ -12,9 +12,9 @@ internal const val BRAVE_NIGHTLY_PACKAGE_NAME = "com.brave.browser_nightly"
  * .github/workflows/compat-check.yml appends new versions through a pull request.
  */
 internal val BRAVE_VERSIONS = listOf(
-    "1.100.58",
     "1.100.59",
     "1.101.62",
+    "1.101.63",
 )
 
 internal fun braveCompatibility() = Compatibility(

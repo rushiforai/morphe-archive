@@ -1,3 +1,9 @@
+## [1.5.7](https://github.com/richomeless/x-swipe-patch/compare/v1.5.6...v1.5.7) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **X:** close vertical videos with swipe down even when the controls are hidden ([69b6db3](https://github.com/richomeless/x-swipe-patch/commit/69b6db3bf28a1f61ce453db1e83056ea83f9f3c8))
+
 ## [1.5.6](https://github.com/richomeless/x-swipe-patch/compare/v1.5.5...v1.5.6) (2026-12-09)
 
 ### 🐛 Bug Fixes

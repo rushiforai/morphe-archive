@@ -190,5 +190,17 @@
   "support_safe_recovery": "안전 복구 모드",
   "support_safe_recovery_desc": "선택 패치를 일시 중지하고 안전한 기본값으로 복원",
   "support_troubleshooting": "문제 해결 가이드",
-  "support_troubleshooting_desc": "실행, 복제 설치, 테마 및 비루팅 점검 목록"
+  "support_troubleshooting_desc": "실행, 복제 설치, 테마 및 비루팅 점검 목록",
+  "banner_style_title": "패치 배너 프레젠테이션",
+  "banner_style_glass": "오로라 유리",
+  "banner_style_compact": "컴팩트 알약",
+  "banner_style_minimal": "최소선",
+  "banner_glow_title": "패치 배너 오로라 글로우",
+  "banner_glow_desc": "패치 설정 영웅 배너 뒤의 부드러운 애니메이션 주변 광선",
+  "lang_quick_switch": "기본 언어(1탭)",
+  "lang_browse_all": "모든 언어 찾아보기",
+  "lang_browse_all_desc": "%1$d 고유 언어 • %2$d 지역 변형 • 100% 오프라인",
+  "lang_collapse_all": "전체 언어 목록 숨기기",
+  "lang_recommended": "추천",
+  "lang_offline_badge": "100% 오프라인"
 }

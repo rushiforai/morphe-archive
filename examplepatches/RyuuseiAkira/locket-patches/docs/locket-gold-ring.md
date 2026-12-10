@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + `LocketPatchesRuntime`
 
 ## Mechanism
@@ -16,5 +16,5 @@
    - When `gold_badge_enabled` is ON, shallow-clones `currentUser` via `Object.assign({}, currentUser)` and sets `badge = "locket_gold"` on the clone before returning the context object.
    - Because `doesUserHaveGoldBadge` stays untouched, only the signed-in user's own Lockets & profile display `ic_gold_heart` while friends keep their actual badge state.
 3. **In-app Settings toggles:**
-   - Exposes two independent switches (**Gold avatar ring** — default ON, and **Gold heart badge** — default OFF) inside **Locket Patches** (`Restart` required to apply).
+   - Exposes two independent switches (**Gold avatar ring** — default ON, and **Gold heart badge** — default OFF) inside **Akira Patches** (`Restart` required to apply).
    - Purely client-side visual effect; patch is enabled by default in Morphe (`default: true`).

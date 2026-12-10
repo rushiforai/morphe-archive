@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "note": "Every public source found for com.instagram.barcelona, with the branches and commits it was last read at, its licence and what HushThreads may take from it. scripts/threads-sources.ps1 holds it to its rules, scripts/audit-threads-sources.ps1 refreshes it, and a local release needs a census from the last 14 days. README.md#where-the-patches-come-from is the readable version. branches[].commit pins the newest commit touching watchPaths on that branch. branches[].head and headChecked preserve the separately inspected whole-branch snapshot. License URLs and any adoption or provenance pins are independent of those watched-path commits.",
   "census": {
-    "checkedAt": "2026-10-18",
+    "checkedAt": "2026-12-08",
     "skipped": [
       "gitlab-code-search"
     ]
@@ -24,7 +24,7 @@
       "hushthreads": {
         "status": "listed",
         "url": "https://morphe-patches.software/#bundles",
-        "checked": "2026-10-18",
+        "checked": "2026-12-08",
         "evidence": {
           "url": "https://morphe-patches.software/data/bundles.json",
           "sha256": "419c486bd921bd821a318b3e8928333a603d826a7c08d88ba7f8400e0e4c0cb6",
@@ -38,13 +38,14 @@
       "url": "https://github.com/nvbangg/awesome-morphe",
       "hushthreads": {
         "status": "listed",
-        "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/hashes.json",
-        "checked": "2026-10-18",
+        "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/state.json",
+        "checked": "2026-12-08",
         "evidence": {
-          "url": "https://github.com/nvbangg/awesome-morphe/blob/a34fea1164242e1deffcbcb825ed0e3b901a6122/data/hashes.json",
-          "sha256": "e1dcd0c0190d8de10133ec7ea65b43f1c0ac6008804bcdf332d1c7ddc3372b0b",
+          "url": "https://github.com/nvbangg/awesome-morphe/blob/d288b2e8a55827a3cb495db1c1990ee2d9fc478c/data/state.json",
+          "sha256": "4eaa9fa5c6a5cd388c84642b4e7fae2d2e35607aad594086215dcfbb11460435",
           "repository": "SysAdminDoc/HushThreads",
-          "blob": "a80263edfb0500bdcd06b71b6c1a40d7788ce98c"
+          "project": "github:1396704589",
+          "blob": "cceeb333431ac34731a24fe40855761bda877cd2"
         }
       }
     },
@@ -55,7 +56,7 @@
       "hushthreads": {
         "status": "listed",
         "url": "https://drnx64.github.io/morphe-track-patches/",
-        "checked": "2026-10-18",
+        "checked": "2026-12-08",
         "evidence": {
           "url": "https://github.com/drnx64/morphe-track-patches/blob/f12583ba9c068e64f316453fd759dde9b218e9cd/data/bundles.json",
           "sha256": "82c5a05a76b0eac218d3c4e835f26111c2a78d4b7c238887c5087ce91438049d",
@@ -71,7 +72,7 @@
       "hushthreads": {
         "status": "listed",
         "url": "https://github.com/Jman-Github/Patch-Bundle-Registry/blob/bundles/config/sources.json",
-        "checked": "2026-10-18",
+        "checked": "2026-12-08",
         "evidence": {
           "url": "https://github.com/Jman-Github/Patch-Bundle-Registry/blob/d51a430ba4db2c2ff832964839ad3f121c8e6451/config/sources.json",
           "sha256": "42e9f24eb6b47c616bd0661f9a5282449ac70f21ca0646a003a34aeedc465782",
@@ -87,7 +88,7 @@
       "hushthreads": {
         "status": "listed",
         "url": "https://github.com/rushiforai/morphe-archive/blob/main/examplepatches/SysAdminDoc/HushThreads/patches-list.json",
-        "checked": "2026-10-18",
+        "checked": "2026-12-08",
         "evidence": {
           "url": "https://github.com/rushiforai/morphe-archive/blob/5815efc27c8b699e0ac757a73bb3dee39bbf6348/examplepatches/SysAdminDoc/HushThreads/patches-list.json",
           "sha256": "e404a0c27fecb28fcb8474ef5854df723058c50185bfc20c0ac0d9d7a9a2d371",
@@ -239,7 +240,22 @@
         "Ushie/revanced-patches",
         "Super_dude/revanced-patches",
         "yonggamer/revanced-patches",
-        "blaxor1/revanced-patches"
+        "blaxor1/revanced-patches",
+        "rajpiskala1/revanced-patches",
+        "d3vv3/revanced-patches",
+        "reyasmohammed/revanced-patches",
+        "jleider/revanced-patches",
+        "RATR2/revanced-patches",
+        "brosahay/revanced-patches",
+        "Schlomon/revanced-patches",
+        "umeow0716/revanced-patches",
+        "tombro918/revanced-patches",
+        "dipamala/revanced-patches",
+        "0naught/revanced-patches",
+        "bulatec/revanced-patches",
+        "americanpride2026/revanced-patches",
+        "sujithacrysis/revanced-patches",
+        "Tejs1/revanced-patches"
       ],
       "contentHashes": [
         "c718694806d015bcc655633b7ddcad3f2b86f22f",
@@ -268,7 +284,7 @@
             "url": "https://github.com/4lifeeee/TulipPatch/blob/1c4365c55c67380eb2ef7678784f651567f43dd1/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/AndrJ/revanced-patches",
@@ -287,7 +303,7 @@
             "url": "https://github.com/AndrJ/revanced-patches/blob/b632d0f04239d49f14425f86f21784a526594518/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/brnywz/Patches",
@@ -306,7 +322,7 @@
             "url": "https://github.com/brnywz/Patches/blob/6f66187af930386703fea1c8e96de1676efa7447/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/cevente/revanced-patches",
@@ -325,7 +341,7 @@
             "url": "https://github.com/cevente/revanced-patches/blob/a324e63c59d6422bf2f689bc1d8db0e317c4b341/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/error-reporting/revanced-android-studio-client-bump-test",
@@ -344,7 +360,7 @@
             "url": "https://github.com/error-reporting/revanced-android-studio-client-bump-test/blob/e113674489159c453210b523c63b59dc83cd50ec/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/hajs110208/test123",
@@ -363,7 +379,7 @@
             "url": "https://github.com/hajs110208/test123/blob/56a1a645ad5334e0e9394725972808293edd5b4d/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/israelterry/Patch33",
@@ -382,7 +398,7 @@
             "url": "https://github.com/israelterry/Patch33/blob/f060fd5ed7cb76720a8b3373b4d1c4b251791ccc/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/LOrhun/Revanced-Patches.5.51.0",
@@ -401,7 +417,7 @@
             "url": "https://github.com/LOrhun/Revanced-Patches.5.51.0/blob/ffa5f3775170a8fd14926cffac2004a04079ce4c/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/phit/revanced-patch",
@@ -420,7 +436,7 @@
             "url": "https://github.com/phit/revanced-patch/blob/b9bc7e3e58f9fe860e0285bd91499d72c52b93f6/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/thelok1s/tiktok-rv",
@@ -439,7 +455,7 @@
             "url": "https://github.com/thelok1s/tiktok-rv/blob/12b3ff57e07124c917830c8b6b5eb97db55ba120/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/TheMaskedGuardian/revanced-patches",
@@ -458,7 +474,7 @@
             "url": "https://github.com/TheMaskedGuardian/revanced-patches/blob/d92d979a8e84a5633c09f2cd735a593e9cdba510/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/vinh2201/rv-NEW-patch22",
@@ -477,7 +493,7 @@
             "url": "https://github.com/vinh2201/rv-NEW-patch22/blob/63a6304f867bc14f4025cb65dacd7627bbef436c/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/vomw/patches",
@@ -496,7 +512,7 @@
             "url": "https://github.com/vomw/patches/blob/4d0229ea2a6ae743783cc23cfba79817356bed5f/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/vomw/revanced-patches",
@@ -515,7 +531,7 @@
             "url": "https://github.com/vomw/revanced-patches/blob/b632d0f04239d49f14425f86f21784a526594518/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
         },
         {
           "repository": "https://github.com/nstefan13/personal-revanced-patches",
@@ -534,10 +550,48 @@
             "url": "https://github.com/nstefan13/personal-revanced-patches/blob/d5832122f5c4c9d9628e5230310391674d378b5f/LICENSE",
             "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
           },
-          "checked": "2026-10-18"
+          "checked": "2026-12-08"
+        },
+        {
+          "repository": "https://github.com/kroune/revanced-tiktok-patches",
+          "reason": "A TikTok patch bundle. Its patches/src/main/kotlin/app/revanced/patches/threads/HideAdsPatch.kt is byte-for-byte canonical ReVanced source at ab2ac36e3041cda87b659924ea2b75089f0bdb6e, which is why Jman's registry lists it for Threads. This records that observed file, without asserting whole-repository identity.",
+          "blobs": [
+            "e0c92255fe9d65f6f9828468a1d5101405ae830f"
+          ],
+          "branch": {
+            "name": "main",
+            "head": "0966d0658ce8bddeddc40b82f4fb4d9716213b5e",
+            "commit": "ab2ac36e3041cda87b659924ea2b75089f0bdb6e",
+            "headChecked": "2026-12-08"
+          },
+          "license": {
+            "spdx": "GPL-3.0",
+            "url": "https://github.com/kroune/revanced-tiktok-patches/blob/0966d0658ce8bddeddc40b82f4fb4d9716213b5e/LICENSE",
+            "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+          },
+          "checked": "2026-12-08"
+        },
+        {
+          "repository": "https://github.com/Yog-io/ytm-wrapped-patches",
+          "reason": "A YouTube Music patch bundle. Its patches/src/main/kotlin/app/revanced/patches/threads/HideAdsPatch.kt is byte-for-byte canonical ReVanced source at ab2ac36e3041cda87b659924ea2b75089f0bdb6e, which is why Jman's registry lists it for Threads. This records that observed file, without asserting whole-repository identity.",
+          "blobs": [
+            "e0c92255fe9d65f6f9828468a1d5101405ae830f"
+          ],
+          "branch": {
+            "name": "main",
+            "head": "38347413636d6d66f25697766a49ab110c84ac61",
+            "commit": "ab2ac36e3041cda87b659924ea2b75089f0bdb6e",
+            "headChecked": "2026-12-08"
+          },
+          "license": {
+            "spdx": "GPL-3.0",
+            "url": "https://github.com/Yog-io/ytm-wrapped-patches/blob/38347413636d6d66f25697766a49ab110c84ac61/LICENSE",
+            "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+          },
+          "checked": "2026-12-08"
         }
       ],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "chiggi",
@@ -581,11 +635,12 @@
       "archived": false,
       "forks": [
         "vaimalaviya1233/chiggi_morphe_patches",
-        "fakeoomblues/chiggi_morphe_patches"
+        "fakeoomblues/chiggi_morphe_patches",
+        "rahulsinghusa-in/morphe_patches"
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "zeldrisho",
@@ -598,6 +653,7 @@
       ],
       "targetVersions": {
         "com.instagram.barcelona": [
+          "453.0.0.56.79",
           "449.0.0.54.82",
           "445.0.0.46.83",
           "434.0.0.41.74"
@@ -608,25 +664,28 @@
         "Open links externally",
         "Remove AD_ID permission",
         "Change app name",
-        "Change package name"
+        "Change package name",
+        "Hide suggested accounts"
       ],
       "branches": [
         {
-          "name": "docs/consistent-analysis-layout",
-          "commit": "446b878616f6c2692cd7074d7f18f6bd48733c19",
-          "head": "bb2c187d6a21f28272216936943895efe48d8599",
-          "headChecked": "2026-10-18"
+          "name": "main",
+          "commit": "0542e66336bfc54fe5b7f3b03ebd2051021b752f",
+          "head": "7503e6fe0ae1147cbefa50466392f2f57f3c4a87",
+          "headChecked": "2026-12-08"
         },
         {
-          "name": "main",
-          "commit": "446b878616f6c2692cd7074d7f18f6bd48733c19",
-          "head": "9418386935c67b382a58cbac7084eb67bc20ae86",
-          "headChecked": "2026-10-18"
+          "name": "dev",
+          "commit": "0542e66336bfc54fe5b7f3b03ebd2051021b752f",
+          "head": "adcf3bcd013389393fbecd1dea2510cea2cd4776",
+          "headChecked": "2026-12-08"
         }
       ],
       "watchPaths": [
         "patches/src/main/kotlin/com/zeldrisho/patches/threads",
-        "extensions/threads/src/main/java/com/zeldrisho/threads"
+        "extensions/threads/src/main/java/com/zeldrisho/threads",
+        "patches/src/main/kotlin/app/zeldrisho/patches/threads",
+        "extensions/extension/src/main/java/app/zeldrisho/threads"
       ],
       "license": {
         "spdx": "GPL-3.0",
@@ -635,16 +694,63 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "Found the place HushThreads takes ads out, the feed cache's merge of a fetched page, found by its shape and the Kotlin lambda it builds. That anchor is unique on 449 and HushThreads credits it. Its extension reflects on obfuscated names written down per build (DED, DGK, A05, A02 and more), so none of its code is taken. Its Open links externally (21c07f40cf, 2026-10-02) hooks the named WebLinkUseCase and returns Unit after a launch; HushThreads' own Open links in browser already covers it, so nothing is taken from it either. Its commits from 5711fdf to 446b878 (2026-10-07) make Open links check an http(s) link's host (IDN names too) and port before launching. HushThreads checks only the scheme and leaves a link with a broken host to the browser, which shows its own error, so nothing is taken from those.",
+      "reason": "Found the place HushThreads takes ads out, the feed cache's merge of a fetched page, found by its shape and the Kotlin lambda it builds. That anchor is unique on 449 and HushThreads credits it. Its extension reflects on obfuscated names written down per build (DED, DGK, A05, A02 and more), so none of its code is taken. Its Open links externally (21c07f40cf, 2026-10-02) hooks the named WebLinkUseCase and returns Unit after a launch; HushThreads' own Open links in browser already covers it, so nothing is taken from it either. Its commits from 5711fdf to 446b878 (2026-10-07) make Open links check an http(s) link's host (IDN names too) and port before launching. HushThreads checks only the scheme and leaves a link with a broken host to the browser, which shows its own error, so nothing is taken from those. Read again on 2026-12-08: its Threads code moved to app.zeldrisho package names, and main and dev hold the same watched work (0542e66, 2026-11-10). 0661c2a (2026-11-01) adds Hide suggested accounts for 453.0.0.56.79, which drops the suggested account carousel through spool cache filters. HushThreads' Hide suggested users already takes those rows out, and Threads 455 dropped the spool cache, so nothing is taken. Its docs/consistent-analysis-layout branch was deleted.",
       "archived": false,
       "forks": [
         "truongvantuan/morphe-patches",
         "fakeoomblues/Threads-Patches",
-        "haocv95-netizen/Zalo-mod"
+        "haocv95-netizen/Zalo-mod",
+        "vietlxng28/zalo-morphe-patches"
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "id": "jhangyu",
+      "repository": "https://github.com/jhangyu/morphe_patches",
+      "lineage": "chiggi",
+      "upstream": "https://github.com/durgesh0505/chiggi_morphe_patches",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.barcelona"
+      ],
+      "targetVersions": {
+        "com.instagram.barcelona": [
+          "452.0.0.50.64",
+          "434.0.0.41.74"
+        ]
+      },
+      "features": [
+        "Hide ads",
+        "Remove AD_ID permission",
+        "Change app name",
+        "Change package name"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "345fafd47471ac2a3272d36ae9c6cee2b80e9ec2",
+          "head": "a7cdeaef71b6ea76a24de87a9f05cf824328eb7b",
+          "headChecked": "2026-12-08"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/chiggi/threads"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/jhangyu/morphe_patches/blob/a7cdeaef71b6ea76a24de87a9f05cf824328eb7b/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "A copy of chiggi's patches, not a GitHub fork, described as one with a version-independent Threads Hide ads fix. Its 345fafd (2026-10-25) makes Hide ads drop ad items the server puts inline in a parsed feed response, and a7cdeae adds 452.0.0.50.64 to its list. HushThreads' Hide ads takes those items out where a fetched page joins the feed cache, so nothing is taken. Listed on the Morphe Patch Tracker.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "kareem",
@@ -692,7 +798,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "chirag127",
@@ -737,7 +843,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "mrxsin",
@@ -759,9 +865,15 @@
       "branches": [
         {
           "name": "main",
-          "commit": "e9d84e20961f55f60c7b4a2276c47f1245716a25",
-          "head": "15eb0f885b0d93b29e9bdc0e9531f8517d396c5e",
-          "headChecked": "2026-10-02"
+          "commit": "ae5abfddbfff165fb2cdad4117c9025c815993b5",
+          "head": "cf28f66a259d2825b033094200543f2ce184a353",
+          "headChecked": "2026-12-08"
+        },
+        {
+          "name": "feat/feed-cache-writes",
+          "commit": "fd99595cd0c3c2bc8c3e0528e2e66af75659e051",
+          "head": "fd99595cd0c3c2bc8c3e0528e2e66af75659e051",
+          "headChecked": "2026-12-08"
         }
       ],
       "watchPaths": [
@@ -776,12 +888,12 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "An Xposed module that discovers Threads ad hooks with DexKit and records its findings in HOOK_NOTES.md. The inspected 2.0.0 source uses the modern Xposed API 102, with model, Pando and rendered-label filtering and a compiled Brainfuck policy. Its current compatibility table reports Threads 448.0.0.54.85. Kept as an independent source of ad-anchor evidence. No code has been adopted.",
+      "reason": "An Xposed module that discovers Threads ad hooks with DexKit and records its findings in HOOK_NOTES.md. The inspected 2.0.0 source uses the modern Xposed API 102, with model, Pando and rendered-label filtering and a compiled Brainfuck policy. Its current compatibility table reports Threads 448.0.0.54.85. Kept as an independent source of ad-anchor evidence. No code has been adopted. Read again on 2026-12-08: ae5abfd (2026-11-14) also hides ads between the replies of a post, which HushThreads' Hide ads already does on an opened post. Its feat/feed-cache-writes branch (fd99595, 2026-11-26) remembers organic list items as the feed cache is written and moves DexKit's slow work off attach. HushThreads filters at that cache merge already, so neither adds a boundary.",
       "archived": false,
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "aunali-revanced-experiments",
@@ -849,7 +961,7 @@
         "e61b63f36f6c40866350243845ce0f308b0a8bb4"
       ],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "nexalloy",
@@ -882,9 +994,9 @@
         },
         {
           "name": "main",
-          "commit": "904107829d0479694f1243ce4933e9c6023e1286",
-          "head": "7c3cc7d02f8e02396655159db0eca2f05af612a6",
-          "headChecked": "2026-10-18"
+          "commit": "98bf4078f44115b63b2e7f31d30b9eee314cf8b2",
+          "head": "fed5c3aea469ba42db521cb4175810ccbec6f2b4",
+          "headChecked": "2026-12-08"
         }
       ],
       "watchPaths": [
@@ -904,7 +1016,7 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "The canonical ChsBuffer/ReVancedXposed repository now resolves to NexAlloy/NexAlloy. Its GPL-3.0 current source explicitly routes Threads to Hide ads, matches Is ad pod, and replaces the method with a false return. The 2026-08-03 change claims v435+ compatibility but declares no exact Threads version list. Archived source branches retain the older processValidatedContent void hook. No code has been adopted or fixture compatibility verified. Its 2026-10-17 watched change (9041078) only moved MainHook's resource lookup to the app's own getIdentifier.",
+      "reason": "The canonical ChsBuffer/ReVancedXposed repository now resolves to NexAlloy/NexAlloy. Its GPL-3.0 current source explicitly routes Threads to Hide ads, matches Is ad pod, and replaces the method with a false return. The 2026-08-03 change claims v435+ compatibility but declares no exact Threads version list. Archived source branches retain the older processValidatedContent void hook. No code has been adopted or fixture compatibility verified. Its 2026-10-17 watched change (9041078) only moved MainHook's resource lookup to the app's own getIdentifier. Read again on 2026-12-08: from 9041078 to 98bf407 the watched files changed only for other apps, and the Threads route and its Hide ads hook are as they were. Codename-riho/NexAlloy, a fork the 2026-11-05 census named, was deleted by then.",
       "archived": false,
       "forks": [
         "luthfeew/NexAlloy",
@@ -1041,7 +1153,21 @@
         "Familyye/RevancedXposed",
         "Xennet7/RevancedXposed",
         "victor20010/RevancedXposed",
-        "ammlr/RevancedXposed"
+        "ammlr/RevancedXposed",
+        "ZaiLinn/NexAlloy",
+        "sst2020/NexAlloy",
+        "ghjjvbjj/NexAlloy",
+        "Berkwe/NexAlloy",
+        "KINGZONEQ/NexAlloy",
+        "decrypt64bit/NexAlloy",
+        "MohammedMehdiTBER/NexAlloy",
+        "Thesmartcat2303/NexAlloy",
+        "Gbillou/NexAlloy",
+        "hozin-king/NexAlloy",
+        "ConorReeves/NexAlloyTV",
+        "munnaberum-lab/NexAlloy",
+        "chisewaguri/NexAlloy",
+        "4Clovers-INF/ReVancedXposed"
       ],
       "contentHashes": [
         "02130accf9bbe37e4c5c294febedc9f9d4589701",
@@ -1058,7 +1184,7 @@
         "f013850d61b0d96c0b7cb19be52ea7171d193400"
       ],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "nexalloy-xes",
@@ -1086,16 +1212,10 @@
       ],
       "branches": [
         {
-          "name": "nonroot",
-          "commit": "0c6cff85d67b4e520d91bb2a83bf07d8ed91a895",
-          "head": "d4073b84faf31ddc8518ea7429a6d6b3b705ad6f",
-          "headChecked": "2026-11-05"
-        },
-        {
-          "name": "root",
-          "commit": "0c6cff85d67b4e520d91bb2a83bf07d8ed91a895",
-          "head": "79acad234eadf0d291f3a46d7bd2a85557444589",
-          "headChecked": "2026-11-05"
+          "name": "archive-2026-10-25-zalo-download",
+          "commit": "4563ef1562f6bdfb7340f89127d6a708f462ae66",
+          "head": "e98f27d35b0649c0c279b589b5d9c213296475a5",
+          "headChecked": "2026-12-08"
         }
       ],
       "watchPaths": [
@@ -1111,7 +1231,7 @@
       },
       "contaminatedBy": null,
       "disposition": "rejected",
-      "reason": "Was gnadgnaoh/NexAlloy-XES. A GPL-3.0 fork of NexAlloy whose Threads hook adds eight patches to NexAlloy's Hide ads: Block ads and analytics, Sanitize tracking links, Disable screenshot detection, Save videos, Hide read receipts, Hide typing indicator, Show a post's exact time and Profile picture menu. Its Sanitize tracking links description rewords HushThreads' Sanitize sharing links, and Block ads and analytics hooks the same analytics_endpoint, logging URL and Pigeon reads as HushThreads' Disable analytics, so its Threads work reads as HushThreads' behavior carried over to Xposed. Reviewed by its file list and patch bodies at 0c6cff8 on 2026-11-05. Nothing to take, and no code has been adopted.",
+      "reason": "Was gnadgnaoh/NexAlloy-XES. A GPL-3.0 fork of NexAlloy whose Threads hook adds eight patches to NexAlloy's Hide ads: Block ads and analytics, Sanitize tracking links, Disable screenshot detection, Save videos, Hide read receipts, Hide typing indicator, Show a post's exact time and Profile picture menu. Its Sanitize tracking links description rewords HushThreads' Sanitize sharing links, and Block ads and analytics hooks the same analytics_endpoint, logging URL and Pigeon reads as HushThreads' Disable analytics, so its Threads work reads as HushThreads' behavior carried over to Xposed. Reviewed by its file list and patch bodies at 0c6cff8 on 2026-11-05. Nothing to take, and no code has been adopted. By 2026-12-08 its root and nonroot branches were gone, and its only branch, archive-2026-10-25-zalo-download, holds the Threads hooks as of 4563ef1 (2026-10-23). HushThreads' NOTICE credits it for the idea behind Copy username and Copy bio on a full size profile picture. That's the idea only, and none of its code is used.",
       "archived": false,
       "forks": [
         "TheFloresto/NexAlloy-XES",
@@ -1126,7 +1246,10 @@
         "FiorenMas/NexAlloy",
         "49ronind/NexAlloy",
         "peerkaiser8-create/NexAlloy",
-        "thinhzero/NexAlloy"
+        "thinhzero/NexAlloy",
+        "HiwaYoshihiro/ForkAlloy",
+        "neyako/SexAlloy",
+        "ncd03-nb/SexAlloy"
       ],
       "contentHashes": [
         "044e3cc6ff62f8a78b8c8ce4cc7368ab62297357",
@@ -1153,7 +1276,7 @@
         "ffcb4fad44b40e49064d862c62795f1af4568eab"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-05"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "joel-revancedxposed",
@@ -1202,7 +1325,7 @@
         "b2295a92d0cc2780bb61158ca38c6eed5fb55204"
       ],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "kairus-yt-revanced-icon",
@@ -1246,7 +1369,7 @@
         "bcc0b26f64d22386279b22357f7b5bf061e218c9"
       ],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "soda-revanced-troubleshooting-guide",
@@ -1302,7 +1425,7 @@
         "2cf32f37c1b75ba3f633a34437c29fd6cf33aac8"
       ],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "id": "user2user1-rvmm-config-gen",
@@ -1346,69 +1469,466 @@
         "9356919505866b8a49d24042afda389c64572f58"
       ],
       "mirrors": [],
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "id": "reseam",
+      "repository": "https://github.com/Reseam/patches",
+      "lineage": "reseam",
+      "upstream": null,
+      "kind": "reseam-patches",
+      "packages": [
+        "com.instagram.android",
+        "com.instagram.barcelona"
+      ],
+      "targetVersions": {
+        "com.instagram.barcelona": [
+          "453.0.0.56.79"
+        ]
+      },
+      "features": [
+        "Hide ads",
+        "Fix signature check",
+        "Fix push registration crash",
+        "Disable video autoplay",
+        "Reseam settings entry"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "9b2baf2e7929f80644ac0a5681bad6a397f01db6",
+          "head": "41fbaa74b40f98f1ee24c297cd7818d84c5478c6",
+          "headChecked": "2026-12-08"
+        }
+      ],
+      "watchPaths": [
+        "apps/threads",
+        "shared/meta"
+      ],
+      "license": {
+        "spdx": "AGPL-3.0",
+        "url": "https://github.com/Reseam/patches/blob/41fbaa74b40f98f1ee24c297cd7818d84c5478c6/LICENSE",
+        "sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee"
+      },
+      "contaminatedBy": null,
+      "disposition": "behavior-only",
+      "reason": "The bundle Reseam Manager ships with, for many apps. Its own forge, git.reseam.app, is where Jman's registry finds it, and this GitHub copy carries the same commits. AGPL-3.0, so behavior only. Threads came in 8266a6b (2026-10-29) with Hide ads and a settings row, then Fix push registration crash (ef515d9, 2026-11-20) and Disable video autoplay (8ec7df4, 2026-11-24). The push fix calls a helper in shared/meta that its Instagram, Facebook and Messenger patches use too. HushThreads already has Hide ads, Disable video autoplay, its own settings entry and Restore screens on re-signed builds. The push fix makes the PendingIntent that Meta's instance ID request builds for Play services immutable, since Android 12 and later refuse one without a mutability flag. Threads 458 builds it with flags 0 (read 2026-12-09), so HushThreads' own Fix notification setup crash does the same, and NOTICE credits Reseam for the idea. None of its code is used, so it stays behavior-only.",
+      "archived": false,
+      "forks": [
+        "asmodeus-oos/patches",
+        "BenjaminHalko/patches",
+        "realAmanShah/Reseam",
+        "KaliRootSuperUser/ReseamPatches"
+      ],
+      "contentHashes": [],
+      "mirrors": [
+        {
+          "repository": "https://git.reseam.app/reseam/patches",
+          "reason": "Reseam's own Forgejo, the address Jman's registry lists. Its main head matched the GitHub copy at 41fbaa74b40f98f1ee24c297cd7818d84c5478c6 on 2026-12-08. The audit reads branches and licences on GitHub, so the GitHub copy is the entry and this address points at it.",
+          "blobs": []
+        }
+      ],
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "id": "kazexor",
+      "repository": "https://github.com/k4z3x0r/kazexor-patches",
+      "lineage": "hushthreads",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.barcelona"
+      ],
+      "targetVersions": {
+        "com.instagram.barcelona": [
+          "457.0.0.57.74"
+        ]
+      },
+      "features": [
+        "Allow landscape & split-screen",
+        "Allow screenshots everywhere",
+        "App lock (Biometric & PIN)",
+        "Auto-reveal spoiler text",
+        "Block background-return feed refresh",
+        "Change app name",
+        "Change package name",
+        "Change version code",
+        "Confirm before Like & Repost",
+        "Conscious usage gate & daily timer",
+        "Custom UI font scale",
+        "Custom accent color",
+        "Custom font",
+        "Custom launcher icon",
+        "Custom share domain",
+        "DM ghost mode: Hide read receipts",
+        "DM ghost mode: Hide typing indicator",
+        "Dark theme palettes",
+        "Default home feed",
+        "Default video audio mode",
+        "Disable HDR brightness boost",
+        "Disable analytics",
+        "Disable haptic feedback",
+        "Disable screenshot detection",
+        "Disable swipe to Search",
+        "Disable video autoplay",
+        "Disable video looping",
+        "Double-back to exit",
+        "Filter comments",
+        "Filter feed posts",
+        "Floating tab bar",
+        "Full size profile pictures",
+        "Grayscale monochrome reading mode",
+        "Hide Meta AI prompts",
+        "Hide ads",
+        "Hide engagement counts (Zen mode)",
+        "Hide feed trends & promo cards",
+        "Hide ghost post bubbles",
+        "Hide interest prompts",
+        "Hide navigation tabs",
+        "Hide post buttons",
+        "Hide suggested users",
+        "Hide the Activity badge",
+        "Hide the Create group button",
+        "Hide the Instagram button",
+        "Hide verified badges",
+        "High refresh rate (120Hz / 90Hz)",
+        "High-quality photo uploads",
+        "Keep screen awake",
+        "Local draft & thread notes vault",
+        "Max image quality",
+        "OLED night dimmer & warm filter",
+        "Open links in browser",
+        "Per-app HTTP proxy",
+        "Pure black dark mode",
+        "Recents & screenshot privacy shield",
+        "Remove invasive permissions",
+        "Remove share targets",
+        "Remove the advertising ID",
+        "Restore screens on re-signed builds",
+        "Sanitize sharing links",
+        "Save photos and videos",
+        "Settings menu",
+        "Show exact post times",
+        "Spoof SIM region",
+        "Strip photo EXIF & GPS on upload",
+        "Threads X0R header logo",
+        "Trust user-added certificates",
+        "Video playback speed"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "4cc646166606f678ac7083a34575e15fc3c39264",
+          "head": "add70a8165a9348b6e2134b18e91b38611906267",
+          "headChecked": "2026-12-08"
+        },
+        {
+          "name": "dev",
+          "commit": "4cc646166606f678ac7083a34575e15fc3c39264",
+          "head": "add70a8165a9348b6e2134b18e91b38611906267",
+          "headChecked": "2026-12-08"
+        },
+        {
+          "name": "feat/wave-t-xor-overnight",
+          "commit": "58aeb81e6e15bd7670841f9a4f7ff6fa2874aa6b",
+          "head": "77a3c4ff6818a7a8b7fb3afe965ee8327d7d8a4c",
+          "headChecked": "2026-12-08"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/zaxor/patches/threads",
+        "extensions/threads/src/main/java/app/zaxor/extension/threads"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/k4z3x0r/kazexor-patches/blob/add70a8165a9348b6e2134b18e91b38611906267/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "adopted",
+      "adopted": {
+        "commit": "ffe474f064a020dca3267d448805b3d9e64f50ed",
+        "fixtures": {
+          "builds": [
+            "458.0.0.54.164"
+          ],
+          "receipt": null
+        }
+      },
+      "reason": "KazeXor Patches, a bundle for many apps whose Threads X0R suite (5879b0b, 2026-12-06) starts from HushThreads: its Threads files keep HushThreads' notices under app.zaxor names, and its NOTICE credits HushThreads, Hushfacebook and HushGram. 69 Threads patches for 457.0.0.57.74, 37 of them not in HushThreads. Read on 2026-12-08 for leads: Custom share domain, the DM read receipt and typing switches and Hide Meta AI prompts are already on HushThreads' roadmap. Hide feed trends & promo cards, Filter feed posts, Default home feed, Strip photo EXIF & GPS on upload and High-quality photo uploads are new leads. Most of the rest are app-wide display and system tweaks with no Threads boundary of their own. Its patch names are recorded with a colon where it uses a dash. Adopted 2026-12-09: Disable video looping is ported from it at ffe474f, with its rule in provenance.json, and NOTICE names it. The receipt that proves it on 458's fixtures is the next release's, the first to carry it, so it's filled in then.",
+      "archived": false,
+      "forks": [
+        "XuanKyUEL/kazexor-patches",
+        "oomblues-ai/patch-by-kazexor",
+        "sinonuoikeri-code/kazexor-patches",
+        "huycza01-a11y/finmod",
+        "hhoangclaudeai1226-cpu/kazexor-patches"
+      ],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "id": "jonas8274-hushthreads",
+      "repository": "https://github.com/Jonas8274/HushThreads",
+      "lineage": "hushthreads",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.barcelona"
+      ],
+      "targetVersions": {
+        "com.instagram.barcelona": [
+          "457.0.0.57.74"
+        ]
+      },
+      "features": [
+        "Block background-return feed refresh",
+        "Change app name",
+        "Change package name",
+        "Change version code",
+        "Custom font",
+        "Custom launcher icon",
+        "Disable analytics",
+        "Disable screenshot detection",
+        "Disable swipe to Search",
+        "Disable video autoplay",
+        "Filter comments",
+        "Full size profile pictures",
+        "Hide ads",
+        "Hide ghost post bubbles",
+        "Hide post buttons",
+        "Hide suggested users",
+        "Hide the Instagram button",
+        "HushThreads header logo",
+        "HushThreads settings",
+        "Max image quality",
+        "Open links in browser",
+        "Pure black dark mode",
+        "Remove share targets",
+        "Remove the advertising ID",
+        "Restore screens on re-signed builds",
+        "Sanitize sharing links",
+        "Save photos and videos",
+        "Show exact post times",
+        "Spoof SIM region",
+        "Trust user-added certificates"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "6bf92e55d3406e89a95b4548004108e3894e3e3d",
+          "head": "6bf92e55d3406e89a95b4548004108e3894e3e3d",
+          "headChecked": "2026-12-08"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/morphe/patches/threads",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/Jonas8274/HushThreads/blob/6bf92e55d3406e89a95b4548004108e3894e3e3d/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "A copy of HushThreads in a single commit, \"Snapshot\" (6bf92e5, 2026-11-26), with its 30 Threads patches for 457.0.0.57.74. The Morphe Patch Tracker lists it. Nothing in it is new to HushThreads.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "id": "hushgram",
+      "repository": "https://github.com/SysAdminDoc/HushGram",
+      "lineage": "hushgram",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {},
+      "features": [
+        "Change version code",
+        "Crash report",
+        "Settings screen design",
+        "Save photos and videos",
+        "Don't save recent searches"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "5f960411e7a774d76e7d8babb6f2acd1f6676cb2",
+          "head": "7eaaf4c0127d5e267a33302f8ddd68dcc62aac10",
+          "headChecked": "2026-12-08"
+        }
+      ],
+      "watchPaths": [
+        "extensions/shared/library/src/main/java/app/hushgram/extension/shared/settings/preference/JavaCrashReport.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/download/MediaBridges.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/VersionCode.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/misc/versioncode",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/CategoryGrid.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/CategoryStrip.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/CategoryTiles.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/DescriptionInfo.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/HelpSheet.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/MetaSees.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/PageHero.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/explore/RecentSearches.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/explore/recent"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/SysAdminDoc/HushGram/blob/7eaaf4c0127d5e267a33302f8ddd68dcc62aac10/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "adopted",
+      "adopted": {
+        "commit": "5641a2aeaae11d76075392148a5f43b5ac610783",
+        "fixtures": {
+          "builds": [
+            "457.0.0.57.74"
+          ],
+          "receipt": "https://github.com/SysAdminDoc/HushThreads/releases/download/v0.0.19/release-receipt-0.0.19.json"
+        }
+      },
+      "reason": "HushThreads' Instagram sibling, by the same maintainer. It patches Instagram only, and it's here because HushThreads ships code ported from it, each port with its own rule in provenance.json: the save engine and its Downloads rows (539b646), Change version code (b0a3eca), the crash report (19c6709), the settings screen's category cards, tiles, page hero and description sheet (5641a2a), and Don't save recent searches (da5815b). The watched paths are the HushGram files those ports came from, so a change there is one to look at for HushThreads. Fixture evidence is the v0.0.19 release receipt, which applied every patch to all ten Threads 457 variants.",
+      "archived": false,
+      "forks": [
+        "ayush-xyton/HushGram",
+        "harshvardhand/HushGram_kk",
+        "titosalah/HushGram",
+        "Hiiva/HushGram",
+        "jizzy002/HushGram",
+        "Zeeshanli/HushGram",
+        "MANCrimSon/HushGram",
+        "rocknexus/HushGram-x",
+        "rajaganapathy2000/HushGram",
+        "hisham099/HushGram",
+        "wiwek13/HushGram",
+        "hamedhani1998/HushGram",
+        "rajsahin9000-afk/HushGram",
+        "OtakuArab/HushGram",
+        "AAK1767/HushGram17",
+        "abyssano78/HushGram",
+        "vivovivo1232456-web/HushGram",
+        "MangaThatsFine/HushGram",
+        "Piracola/HushGram",
+        "mooreliving777/HushGram",
+        "Srijal-SS/Instagram-Plus",
+        "wizzwuz/HushGram",
+        "guntherdonar/HushGram",
+        "ggafoor/HushGram",
+        "patriziomoscogiuri3-source/HushGram",
+        "Fexture69/HushGram",
+        "Tajlmao/HushGram",
+        "Rocky0-0/Instagram-Ultimate",
+        "xbmcals/HushGram",
+        "snowyegret23/HushGram",
+        "FarhanZafarr-9/InstaPrime",
+        "Maiiiry/HushGram",
+        "JhouHank/HushGram",
+        "argus2968/HushGram",
+        "meraz9000/HushGram",
+        "huiopwakanda-sudo/HushGram",
+        "ViictorNunes/HushGram",
+        "ozeroztas/HushGram",
+        "ReiZyuki/HushGram",
+        "princeahmedbd/InstaGram",
+        "Aholicknight/HushGram",
+        "sherifrahim/HushGram",
+        "BlackGold8282/HushGram"
+      ],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-08"
     }
   ],
   "outOfScope": [
     {
       "repository": "https://github.com/crimera/piko",
       "reason": "Instagram only, with no Threads target. Its Instagram fingerprints were run against Threads 449 for research: 65 of 299 match uniquely, which is shared-code evidence. HushGram's ledger holds it.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/bluecxt/instagram-revanced-patches",
       "reason": "Instagram only, ReVanced-derived. HushGram's ledger holds it.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/daboynb/revanced-instagram-viewonce",
       "reason": "Instagram only: view-once media.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/wb1016/instagram-revanced-patches",
       "reason": "Instagram only, and no licence.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/ReSo7200/InstaEclipse",
       "reason": "An Instagram Xposed module (Apache-2.0). Nothing for Threads.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/mamiiblt/instafel",
       "reason": "An Instagram Alpha patcher with its own engine (MIT). Nothing for Threads.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/pawjects/PawGram",
       "reason": "An Instagram client (MIT). Nothing for Threads.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/rushiforai/morphe-archive",
       "reason": "An archive of other projects' builds with no licence of its own. It's listed under indexes.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/rushiforai/revanced-archive",
       "reason": "An archive of ReVanced builds with no licence of its own.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/joristdh/platypatch",
       "reason": "No Threads code on main. Its v1.0.0 (2026-04-14) carried a copy of ReVanced's Threads Hide ads and removed it the same day (cc7b0fd). The stale predictive-back-gesture branch still holds that copy, which the revanced entry already covers.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/rookieenough/de-vanced",
       "reason": "A fork of morphe-patches-template that carried the same copy of ReVanced's Threads Hide ads from v1.0.2 to v1.1.1 and dropped it on 2026-08-12 (e554c2b5da). Nothing on main targets Threads.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
     },
     {
       "repository": "https://github.com/kveld9/kveld-morphe-patches",
       "reason": "A universal Block Trackers resource patch, off by default and with no compatibleWith. Its tracker list names two Threads providers (the liteprovider usdid UsdidValuesProvider and BarcelonaLiteContentProvider). Nothing else in it targets Threads and none of its code is taken.",
-      "lastChecked": "2026-10-18"
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "repository": "https://github.com/hemk651/meta-patches",
+      "reason": "No licence, and no Threads code in its tree at 7a761eb (2026-11-27). Jman's registry holds a Threads row for it only as unverified or older metadata.",
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "repository": "https://github.com/elhizazi1/castix",
+      "reason": "A background playback and system control utility (NOASSERTION licence). Threads is one of the apps its Xposed hook targets list names, with no Threads patch of its own.",
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "repository": "https://github.com/peihdoolb/test-morphe",
+      "reason": "Answered 404 on 2026-12-08. On 2026-11-05 the Morphe Patch Tracker listed it with the chiggi lineage's four patches plus Open links externally, all covered by other entries.",
+      "lastChecked": "2026-12-08"
+    },
+    {
+      "repository": "https://github.com/ngocthanhgl/morphe-audit-bot",
+      "reason": "Answered 404 on 2026-12-08. It held an audit bot's report on HushThreads itself, not a source.",
+      "lastChecked": "2026-12-08"
     }
   ]
 }

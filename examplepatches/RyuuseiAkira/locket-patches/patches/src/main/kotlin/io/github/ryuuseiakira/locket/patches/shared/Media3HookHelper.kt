@@ -60,8 +60,8 @@ private val editedMediaItemJsonFingerprint = Fingerprint(
 )
 
 /**
- * Idempotent DEX hook installer shared by `HighQualityMediaPatch`, `VideoPassthroughPatch`,
- * `VideoUploadPatch`, and `NoCropGalleryFitPatch`:
+ * Idempotent DEX hook installer shared by `HighQualityMediaPatch`,
+ * `VideoToolkitPatch`, and `NoCropGalleryFitPatch`:
  *
  * 1. Hooks `VideoTransformer.cropVideo` right after `File.createTempFile` + both `DOUBLE_TO_INT`
  *    conversions to call `LocketVideoHelper.tryPassthroughOrPrepareTranscode(...)` (returning early
@@ -659,15 +659,14 @@ private fun hookMedia3DefaultEncoderFactory() {
             method.parameterTypes.isEmpty() &&
             method.returnType == vesBuilderType
     }
-    if (buildUponMethod == null && AccessFlags.PRIVATE.isSet(builderCopyCtor.accessFlags)) {
-        builderCopyCtor.accessFlags =
-            (builderCopyCtor.accessFlags and AccessFlags.PRIVATE.value.inv()) or AccessFlags.PUBLIC.value
+    if (buildUponMethod == null) {
+        builderCopyCtor.ensurePublic()
     }
-    val hasDefaultBuilderCtor = vesBuilderClass.methods.any { method ->
-        method.name == "<init>" &&
-            method.parameterTypes.isEmpty() &&
-            !AccessFlags.PRIVATE.isSet(method.accessFlags)
+    val defaultBuilderCtor = vesBuilderClass.methods.firstOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.isEmpty()
     }
+    defaultBuilderCtor?.ensurePublic()
+    val hasDefaultBuilderCtor = defaultBuilderCtor != null
 
     val cloneExistingSmali = if (buildUponMethod != null) {
         """
@@ -768,6 +767,14 @@ private fun hookMedia3DefaultEncoderFactory() {
                 iput-object $scratchName, $thisScratchName, $defClassType->$settingsFieldName:$vesClassType
             """.trimIndent()
         }
+    }
+}
+
+private fun MutableMethod.ensurePublic() {
+    if (!AccessFlags.PUBLIC.isSet(accessFlags)) {
+        accessFlags =
+            (accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value).inv()) or
+            AccessFlags.PUBLIC.value
     }
 }
 

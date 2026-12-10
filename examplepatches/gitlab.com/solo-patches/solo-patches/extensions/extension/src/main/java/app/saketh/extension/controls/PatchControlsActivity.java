@@ -21,12 +21,16 @@ import app.saketh.extension.theme.ThemeHooks;
 public final class PatchControlsActivity extends Activity {
     private ControlsUi ui;
     private FontControls fonts;
+    private ThemeGallery themes;
+    private LibraryBackupControls libraryBackup;
     private ScrollView scroll;
     private TextView saved;
 
     @Override public void onCreate(Bundle state) {
         PatchSettings.initialize(this);
-        boolean dark = PatchSettings.installed("material_you") || PatchSettings.installed("amoled") ? ThemeHooks.isDark()
+        boolean communityThemes = PatchSettings.installed("community_themes");
+        boolean dark = communityThemes ? ThemeHooks.isAppDark(this)
+                : PatchSettings.installed("material_you") || PatchSettings.installed("amoled") ? ThemeHooks.isDark()
                 : (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     == Configuration.UI_MODE_NIGHT_YES;
         setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
@@ -58,7 +62,7 @@ public final class PatchControlsActivity extends Activity {
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
-        TextView version = ui.text("WEBNOVEL  8.24.2", 12, ui.accent, true);
+        TextView version = ui.text("WEBNOVEL  8.26.0", 12, ui.accent, true);
         version.setPadding(ui.dp(4), ui.dp(14), 0, ui.dp(4));
         body.addView(version);
         saved = ui.text("Changes save automatically.", 13, ui.muted, false);
@@ -76,6 +80,10 @@ public final class PatchControlsActivity extends Activity {
         ui.valueRow(ui.card(body), "Blocked accounts", "See the users you blocked. Tap one to open their profile and unblock them.",
                 value -> startActivity(new Intent().setClassName(this, "com.qidian.Int.reader.user.UserBlockedListActivity")))
                 .setText("›");
+        if (PatchSettings.installed("library_backup")) {
+            libraryBackup = new LibraryBackupControls(this, ui);
+            libraryBackup.add(body);
+        }
         ui.section(body, "READER");
         LinearLayout reader = ui.card(body);
         toggle(reader, "disable_reward_timer", "Disable reading reward timer",
@@ -87,6 +95,11 @@ public final class PatchControlsActivity extends Activity {
         toggle(appearance, "reader_material_you", "Material You reader", "Use matching colors for reader pages and text. Turn off to restore your saved theme. Reopen the reader to apply.", true);
         ui.divider(appearance);
         toggle(appearance, "amoled", "AMOLED dark theme", "Use pure black backgrounds and reader pages while dark mode is on. Reopen affected screens to apply.", true);
+        if (communityThemes) {
+            themes = new ThemeGallery(ui, dark, this::appearanceChanged);
+            ui.divider(appearance);
+            themes.addAppearance(appearance);
+        }
         ui.section(body, "NAVIGATION");
         if (PatchSettings.installed("navigation_controls")) {
             NavigationControls.add(body, ui);
@@ -194,8 +207,13 @@ public final class PatchControlsActivity extends Activity {
             saved.setText("disable_reward_timer".equals(key)
                     ? "Saved. Close and reopen the reader to apply the timer choice."
                     : "Saved. Reopen affected screens to apply.");
-            if (appearance) recreate();
+            if (appearance) appearanceChanged();
         });
+    }
+
+    private void appearanceChanged() {
+        // The reader patch inserts palette invalidation at this call.
+        recreate();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -208,8 +226,14 @@ public final class PatchControlsActivity extends Activity {
         fonts.refresh();
     }
 
+    @Override protected void onDestroy() {
+        if (themes != null) themes.close();
+        super.onDestroy();
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         fonts.result(request, result, data);
+        if (libraryBackup != null) libraryBackup.result(request, result, data);
     }
 }

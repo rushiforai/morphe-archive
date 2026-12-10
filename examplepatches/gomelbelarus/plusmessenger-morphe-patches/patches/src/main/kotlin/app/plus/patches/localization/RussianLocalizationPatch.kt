@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * делает украинский язык загружать русский словарь. Остальные языки не затронуты.
  */
 internal object LocalizationFileFingerprint : Fingerprint(
-    definingClass = "Lqgk;",
+    definingClass = "Lwik;",
     name = "a",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Ljava/lang/String;",
@@ -30,7 +30,7 @@ internal object LocalizationFileFingerprint : Fingerprint(
  * Украинский язык → русский.
  *
  * Заменяет файл локализации с «localization_uk.bin» на «localization_ru.bin» в
- * методе-загрузчике локализаций mgk.a(Locale). При выбранном украинском языке
+ * методе-загрузчике локализаций wik.a(Locale). При выбранном украинском языке
  * приложение грузит русский словарь, остальные языки остаются без изменений.
  */
 @Suppress("unused")

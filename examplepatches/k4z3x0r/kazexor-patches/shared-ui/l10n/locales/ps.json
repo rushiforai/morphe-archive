@@ -190,5 +190,17 @@
   "support_safe_recovery": "د خوندي رغونې حالت",
   "support_safe_recovery_desc": "اختیاري پیچونه وځنډوئ او په بل پرانیستلو کې خوندي اصلي تنظیمات بېرته راولئ",
   "support_troubleshooting": "د ستونزو د حل لارښود",
-  "support_troubleshooting_desc": "د پیل، کلون نصب، تمونو او بې روټه کتنو چک لېست"
+  "support_troubleshooting_desc": "د پیل، کلون نصب، تمونو او بې روټه کتنو چک لېست",
+  "banner_style_title": "د پیچ بینر پریزنټشن",
+  "banner_style_glass": "د اورورا شیشه",
+  "banner_style_compact": "کمپیکٹ ګولۍ",
+  "banner_style_minimal": "لږترلږه کرښه",
+  "banner_glow_title": "د پیچ بینر اورورا ګلو",
+  "banner_glow_desc": "د پیچ تنظیماتو هیرو بینر شاته نرم متحرک محیطي چمک",
+  "lang_quick_switch": "لومړنۍ ژبې (1-ټپ)",
+  "lang_browse_all": "ټولې ژبې وپلټئ",
+  "lang_browse_all_desc": "%1$d جلا ژبې • %2$d سیمه ایز ډولونه • 100٪ آفلاین",
+  "lang_collapse_all": "د بشپړ ژبې لیست پټ کړئ",
+  "lang_recommended": "وړاندیز شوی",
+  "lang_offline_badge": "100٪ آفلاین"
 }

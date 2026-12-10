@@ -63,7 +63,7 @@ family|hideTopicSuggestions|Hide topic suggestions|topicSuggestions
 family|hideInboxUpdates|Hide Inbox updates|inboxUpdates
 family|quietEmailReminder|Quiet email reminders|emailReminder
 family|hideSurveyPrompts|Hide survey prompts|surveyPrompts
-family|hidePopupBanners|Hide pop-up banners|popupBanners,offlineBanner,tips
+family|hidePopupBanners|Hide pop-up banners|popupBanners,offlineBanner,tips,saveButtonHint
 family|hideRelatedPins|Hide related pins|relatedPins
 family|hideCreatorName|Hide creator name on pins|creatorName
 family|hidePinAuthor|Hide pin author|pinAuthor
@@ -219,5 +219,6 @@ mutation|transparentStatusBar|windowWatch|Lapp/hushpinterest/extension/pinterest
 # to the extension right before the update returns.
 mutation|navBadge|navBadge|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->navigationBadge(Landroid/view/View;I)V
 # Hide tips and tooltips passes every model the experience store hands out through kept(), and the
-# code that shows an experience asks decline() first.
-mutation|tips|tips|Lapp/hushpinterest/extension/pinterest/ui/EducationTips;->kept(Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/ui/EducationTips;->decline(Ljava/lang/Object;)Z
+# code that shows an experience asks decline() first. Hide Save button hint rides the same two hooks,
+# so its flag is expected only where the experience enum names ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP.
+mutation|tips,saveButtonHint|tips|Lapp/hushpinterest/extension/pinterest/ui/EducationTips;->kept(Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/ui/EducationTips;->decline(Ljava/lang/Object;)Z

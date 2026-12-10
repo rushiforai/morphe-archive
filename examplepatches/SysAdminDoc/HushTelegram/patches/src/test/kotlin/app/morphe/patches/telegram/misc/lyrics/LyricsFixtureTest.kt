@@ -68,12 +68,12 @@ class LyricsFixtureTest {
             val context = PatchContexts.of(hosts(build))
             val menu = context.resolveLyricsMenu()
             val dates = context.resolveSongDates(menu.player)
-            if (name.contains("-74079")) {
-                assertEquals("Lb30;", menu.player)
-                assertEquals("Lq10;", menu.method.definingClass)
-                assertEquals("Laq5;", menu.item.definingClass)
+            if (name.contains("-74219")) {
+                assertEquals("Lh30;", menu.player)
+                assertEquals("Lw10;", menu.method.definingClass)
+                assertEquals("Lrq5;", menu.item.definingClass)
                 assertEquals("l", menu.item.name)
-                assertEquals("Lc30;", dates.rows.map { it.first.definingClass }.distinct().single())
+                assertEquals("Li30;", dates.rows.map { it.first.definingClass }.distinct().single())
             }
             val menuBefore = ImmutableMethod.of(menu.method).code()
             val savingBefore = ImmutableMethod.of(dates.saving).code()

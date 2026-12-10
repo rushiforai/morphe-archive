@@ -190,5 +190,17 @@
   "support_safe_recovery": "Imodi Yokululama Ephephile",
   "support_safe_recovery_desc": "Misa izilungiso zokuzithandela bese ubuyisela okuzenzakalelayo okuphephile ekuvuleni okulandelayo",
   "support_troubleshooting": "Umhlahlandlela Wokuxazulula Izinkinga",
-  "support_troubleshooting_desc": "Uhlu lokuhlola lokuqala, ukufaka ikhophi, amatimu nokuhlola ngaphandle kwe-root"
+  "support_troubleshooting_desc": "Uhlu lokuhlola lokuqala, ukufaka ikhophi, amatimu nokuhlola ngaphandle kwe-root",
+  "banner_style_title": "Iphrezentheshini yesibhengezo",
+  "banner_style_glass": "Ingilazi ye-Aurora",
+  "banner_style_compact": "Iphilisi Elihlangene",
+  "banner_style_minimal": "Ulayini Omncane",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Ukukhanya kwe-ambient okuthambile okuthambile ngemuva kwesibhengezo seqhawe le-Patch Settings",
+  "lang_quick_switch": "Izilimi Eziyinhloko (1-Thepha)",
+  "lang_browse_all": "Phequlula Zonke Izilimi",
+  "lang_browse_all_desc": "%1$d izilimi ezihlukile • %2$d okuhlukile kwesifunda • 100% okungaxhunyiwe ku-inthanethi",
+  "lang_collapse_all": "Fihla Uhlu Olugcwele Lolimi",
+  "lang_recommended": "Kunconyiwe",
+  "lang_offline_badge": "100% Okungaxhunyiwe ku-inthanethi"
 }

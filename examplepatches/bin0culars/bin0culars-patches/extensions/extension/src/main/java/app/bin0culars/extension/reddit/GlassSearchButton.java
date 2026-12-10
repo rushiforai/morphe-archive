@@ -159,21 +159,27 @@ public final class GlassSearchButton extends View {
         float parentWidth = (parent instanceof View && ((View) parent).getWidth() > 0)
                 ? ((View) parent).getWidth()
                 : getResources().getDisplayMetrics().widthPixels;
-        int endMargin = Math.round(GlassNavPatch.capsuleSideGapPx(parentWidth)) - margin;
+        int sideMargin = Math.round(GlassNavPatch.capsuleSideGapPx(parentWidth)) - margin;
         int capsuleOffset = Math.round(
                 (GlassNavPatch.barRowHeightPx() - GlassNavPatch.capsuleHeightPx()) / 2f);
         int bottomMargin = Math.max(0, navBarInsetPx + capsuleOffset + GlassBlur.liftPx()) - margin;
+        boolean onLeft = GlassSearch.isButtonOnLeft();
+        int gravity = Gravity.BOTTOM | (onLeft ? Gravity.START : Gravity.END);
+        int marginStart = onLeft ? sideMargin : 0;
+        int marginEnd = onLeft ? 0 : sideMargin;
 
         if (lp.width != viewSize
                 || lp.height != viewSize
-                || lp.gravity != (Gravity.BOTTOM | Gravity.END)
+                || lp.gravity != gravity
                 || lp.bottomMargin != bottomMargin
-                || lp.getMarginEnd() != endMargin) {
+                || lp.getMarginStart() != marginStart
+                || lp.getMarginEnd() != marginEnd) {
             lp.width = viewSize;
             lp.height = viewSize;
-            lp.gravity = Gravity.BOTTOM | Gravity.END;
+            lp.gravity = gravity;
             lp.bottomMargin = bottomMargin;
-            lp.setMarginEnd(endMargin);
+            lp.setMarginStart(marginStart);
+            lp.setMarginEnd(marginEnd);
             setLayoutParams(lp);
         }
     }

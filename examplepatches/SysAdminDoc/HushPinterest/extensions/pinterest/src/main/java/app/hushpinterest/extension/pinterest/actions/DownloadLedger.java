@@ -922,8 +922,8 @@ public final class DownloadLedger {
     /** Android's column for the destination a request asked for (DownloadManager's hidden COLUMN_FILE_NAME_HINT). */
     static final String DESTINATION_HINT = "hint";
 
-    /** One file name Android was given for a pin, the only kind HushPinterest asks for. */
-    private static final Pattern FILE_NAME = Pattern.compile("Pinterest_[0-9]{1,30}_[0-9]{1,20}\\.(?:jpg|png|webp|gif|mp4)");
+    /** One file name Android was given for a pin or a carousel slide, the only kinds HushPinterest asks for. */
+    static final Pattern FILE_NAME = Pattern.compile("Pinterest_[0-9]{1,30}(?:_slide[0-9]{1,3})?_[0-9]{1,20}\\.(?:jpg|png|webp|gif|mp4)");
 
     /** Reads where this app's requests stand. Worker threads only: it asks Android's Downloads. */
     static Queue queue(Context context) {

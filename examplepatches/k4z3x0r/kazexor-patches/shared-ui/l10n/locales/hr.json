@@ -190,5 +190,17 @@
   "support_safe_recovery": "Sigurni način oporavka",
   "support_safe_recovery_desc": "Pauziraj dodatne zakrpe i vrati sigurne zadane postavke",
   "support_troubleshooting": "Vodič za rješavanje problema",
-  "support_troubleshooting_desc": "Provjera pokretanja, klona, tema i rada bez roota"
+  "support_troubleshooting_desc": "Provjera pokretanja, klona, tema i rada bez roota",
+  "banner_style_title": "Patch banner prezentacija",
+  "banner_style_glass": "Aurora staklo",
+  "banner_style_compact": "Kompaktna tableta",
+  "banner_style_minimal": "Minimalna linija",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Blagi animirani ambijentalni sjaj iza bannera heroja Postavke zakrpe",
+  "lang_quick_switch": "Primarni jezici (jedan dodir)",
+  "lang_browse_all": "Pregledaj sve jezike",
+  "lang_browse_all_desc": "%1$d različiti jezici • %2$d regionalne varijante • 100% offline",
+  "lang_collapse_all": "Sakrij cijeli popis jezika",
+  "lang_recommended": "Preporučeno",
+  "lang_offline_badge": "100% izvan mreže"
 }

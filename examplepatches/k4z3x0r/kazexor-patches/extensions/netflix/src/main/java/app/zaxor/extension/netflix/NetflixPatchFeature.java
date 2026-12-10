@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java
 package app.zaxor.extension.netflix;
 
@@ -260,17 +268,6 @@ public enum NetflixPatchFeature {
             "Vô hiệu hóa kiểm tra appMinVersion / maxAppLifeDays trên bản vá.",
             "Bypasses client-side appMinVersion and maxAppLifeDays expiry checks."
     ),
-    BYPASS_SSL_PINNING(
-            "bypass_ssl_pinning",
-            null,
-            false,
-            Section.PRIVACY,
-            false,
-            "Bỏ qua SSL Pinning (Proxy Debug)",
-            "Bypass SSL pinning (Proxy debug)",
-            "Tin cậy chứng chỉ CA người dùng và bỏ qua OkHttp CertificatePinner.",
-            "Trusts user CA certs and disables OkHttp pinning for HTTPS proxy debugging."
-    ),
     UNLOCK_CODECS_HDR(
             "unlock_codecs_hdr",
             "nf_unlock_codecs_hdr",
@@ -314,17 +311,6 @@ public enum NetflixPatchFeature {
             "Swipe brightness & volume gestures",
             "Vuốt dọc nửa trái để chỉnh độ sáng, nửa phải để chỉnh âm lượng ngay trên trình phát (kiểu MX Player).",
             "Vertical swipe on left half adjusts brightness; right half adjusts media volume with a live HUD."
-    ),
-    ALLOW_SCREENSHOTS(
-            "allow_screenshots",
-            "nf_allow_screenshots",
-            false,
-            Section.PRIVACY,
-            false,
-            "Cho phép chụp màn hình giao diện (Gỡ FLAG_SECURE)",
-            "Allow UI screenshots (Strip FLAG_SECURE)",
-            "Gỡ cờ FLAG_SECURE trên các màn hình giao diện/phụ đề (video DRM phần cứng vẫn do Android bảo vệ).",
-            "Strips Window FLAG_SECURE on app screens (hardware Widevine L1 video surfaces remain OS-protected)."
     ),
     UNLOCK_CATALOG_LANGUAGES(
             "unlock_catalog_languages",

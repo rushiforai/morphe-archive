@@ -28,10 +28,14 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeStorage;
 
 public final class QuickJsNgBridge {
+    public static final String INTERNAL_UI_CHOICE_PREFIX = "\u0000__rambler_ui_choice__:";
     private static final int DEFAULT_HTTP_RESPONSE_LIMIT_BYTES =
             GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES;
     private static final int DEFAULT_MEMORY_LIMIT_BYTES =
@@ -86,6 +90,14 @@ public final class QuickJsNgBridge {
 
         default boolean openUrl(String url) {
             throw new IllegalStateException("openUrl host unavailable");
+        }
+
+        default String showSingleChoice(String title, String[] options, int defaultIndex) {
+            throw new IllegalStateException("showSingleChoice host unavailable");
+        }
+
+        default String[] showMultiChoice(String title, String[] options, int[] defaultSelectedIndices) {
+            throw new IllegalStateException("showMultiChoice host unavailable");
         }
     }
 
@@ -172,18 +184,84 @@ public final class QuickJsNgBridge {
     }
 
     public static String storageGetForScript(String key) {
+        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) {
+            return handleInternalUiChoiceRequest(key.substring(INTERNAL_UI_CHOICE_PREFIX.length()));
+        }
         HostEnvironment env = requireHost("storage.get");
         return env.storageGet(key);
     }
 
     public static void storageSetForScript(String key, String value) {
+        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) {
+            throw new IllegalArgumentException("Reserved storage key prefix");
+        }
         HostEnvironment env = requireHost("storage.set");
         env.storageSet(key, value != null ? value : "");
     }
 
     public static boolean storageRemoveForScript(String key) {
+        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) {
+            return false;
+        }
         HostEnvironment env = requireHost("storage.remove");
         return env.storageRemove(key);
+    }
+
+    private static String handleInternalUiChoiceRequest(String payloadJson) {
+        try {
+            JSONObject request = new JSONObject(payloadJson != null ? payloadJson : "{}");
+            String kind = request.optString("kind", "");
+            String title = request.optString("title", "");
+            JSONArray optionsJson = request.optJSONArray("options");
+            if (optionsJson == null || optionsJson.length() == 0) {
+                throw new IllegalArgumentException("Choice dialog requires a non-empty options array");
+            }
+            int optionCount = optionsJson.length();
+            String[] options = new String[optionCount];
+            for (int i = 0; i < optionCount; i++) {
+                options[i] = optionsJson.isNull(i) ? "" : optionsJson.optString(i, "");
+            }
+            JSONObject response = new JSONObject();
+            if ("single".equals(kind)) {
+                HostEnvironment env = requireHost("showSingleChoice");
+                int defaultIndex = request.optInt("defaultIndex", -1);
+                String chosen = env.showSingleChoice(title, options, defaultIndex);
+                if (chosen == null) {
+                    response.put("cancelled", true);
+                } else {
+                    response.put("cancelled", false);
+                    response.put("value", chosen);
+                }
+                return response.toString();
+            }
+            if ("multi".equals(kind)) {
+                HostEnvironment env = requireHost("showMultiChoice");
+                JSONArray defaultSelectedJson = request.optJSONArray("defaultSelected");
+                int[] defaultIndices = new int[defaultSelectedJson != null ? defaultSelectedJson.length() : 0];
+                for (int i = 0; i < defaultIndices.length; i++) {
+                    defaultIndices[i] = defaultSelectedJson.optInt(i, -1);
+                }
+                String[] chosen = env.showMultiChoice(title, options, defaultIndices);
+                if (chosen == null) {
+                    response.put("cancelled", true);
+                } else {
+                    response.put("cancelled", false);
+                    JSONArray values = new JSONArray();
+                    for (String item : chosen) {
+                        values.put(item != null ? item : "");
+                    }
+                    response.put("values", values);
+                }
+                return response.toString();
+            }
+            throw new IllegalArgumentException("Unsupported choice dialog kind: " + kind);
+        } catch (RuntimeException runtimeException) {
+            throw runtimeException;
+        } catch (Throwable throwable) {
+            throw new IllegalStateException(
+                    throwable.getMessage() != null ? throwable.getMessage() : "Choice dialog failed",
+                    throwable);
+        }
     }
 
     public static void storageClearForScript() {

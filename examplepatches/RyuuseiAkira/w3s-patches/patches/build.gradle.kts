@@ -26,13 +26,19 @@ patches {
     }
 }
 
-// Separate configuration so gson is available at runtime for the
-// generatePatchesList task but never bundled into the APK.
-val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+// Host-only source set for generatePatchesList so PatchListGenerator classes and gson
+// are never compiled into the shipped .mpp archive or processed by D8 / AnimalSniffer.
+val patchListGenerator = sourceSets.create("patchListGenerator") {
+    compileClasspath += sourceSets["main"].compileClasspath
+    runtimeClasspath += sourceSets["main"].runtimeClasspath
+}
 
 dependencies {
-    compileOnly(libs.gson)
-    patchListGeneratorClasspath(libs.gson)
+    "patchListGeneratorImplementation"(libs.gson)
+
+    testImplementation(kotlin("test-junit5"))
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
     signature(libs.android.api.signature) { artifact { type = "signature" } }
@@ -45,12 +51,16 @@ animalsniffer {
 }
 
 tasks {
+    test {
+        useJUnitPlatform()
+    }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        dependsOn(build)
+        dependsOn(build, patchListGenerator.classesTaskName)
 
-        classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
+        classpath = patchListGenerator.runtimeClasspath
         mainClass.set("util.PatchListGeneratorKt")
     }
 

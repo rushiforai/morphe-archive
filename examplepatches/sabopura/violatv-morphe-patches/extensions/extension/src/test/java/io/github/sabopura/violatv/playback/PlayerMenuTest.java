@@ -57,6 +57,8 @@ public class PlayerMenuTest {
     @Before
     public void start() {
         fixture = new PlayerFixture();
+        // The channel's volume row is tested with ChannelMemoryTest; these count Twitch's player rows without it.
+        Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, false);
         view = fixture.theatreView();
     }
 

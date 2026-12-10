@@ -190,5 +190,17 @@
   "support_safe_recovery": "بىخەتەر ئەسلىگە كەلتۈرۈش ھالىتى",
   "support_safe_recovery_desc": "ئىختىيارىي ياماقلارنى توختىتىپ كېلەر قېتىم بىخەتەر سۈكۈتتىكى تەڭشەكنى ئەسلىگە كەلتۈرۈش",
   "support_troubleshooting": "مەسىلە ھەل قىلىش قوللانمىسى",
-  "support_troubleshooting_desc": "قوزغىتىش، كلون قاچىلاش، ئۇسلۇب ۋە روتسىز تەكشۈرۈش تىزىملىكى"
+  "support_troubleshooting_desc": "قوزغىتىش، كلون قاچىلاش، ئۇسلۇب ۋە روتسىز تەكشۈرۈش تىزىملىكى",
+  "banner_style_title": "ياماق بايرىقىنى تونۇشتۇرۇش",
+  "banner_style_glass": "قۇتۇپ نۇرى",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "ياماق بايرىقى قۇتۇپ نۇرى",
+  "banner_glow_desc": "ياماق تەڭشەك قەھرىمان بايرىقىنىڭ ئارقىسىدا يۇمشاق ھەرىكەتچان مۇھىت پارقىرايدۇ",
+  "lang_quick_switch": "باشلانغۇچ تىللار (1-چېكىش)",
+  "lang_browse_all": "بارلىق تىللارنى كۆرۈڭ",
+  "lang_browse_all_desc": "%1$d پەرقلىق تىللار • %2$d رايونلۇق ۋارىيانتلىرى •% 100 تورسىز",
+  "lang_collapse_all": "تولۇق تىل تىزىملىكىنى يوشۇرۇش",
+  "lang_recommended": "تەۋسىيە قىلىندى",
+  "lang_offline_badge": "100% Offline"
 }

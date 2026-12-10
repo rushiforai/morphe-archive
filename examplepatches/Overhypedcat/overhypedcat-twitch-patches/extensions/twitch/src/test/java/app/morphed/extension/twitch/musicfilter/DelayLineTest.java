@@ -15,7 +15,7 @@ import app.morphed.extension.twitch.settings.PatchSettings;
  * the filter (switched off) and after a failure; the picture is shifted by the same amount.
  */
 public class DelayLineTest {
-    private static final int LATENCY = Canceller.DELAY + Canceller.HOP;
+    private static final int LATENCY = SongRemoval.LATENCY_FRAMES; // (the filter's, then the Ear condom's look-ahead)
 
     @Before
     public void songRemovalOff() {

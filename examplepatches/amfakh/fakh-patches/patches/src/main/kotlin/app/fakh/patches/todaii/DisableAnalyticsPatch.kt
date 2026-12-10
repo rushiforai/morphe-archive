@@ -165,6 +165,12 @@ val disableAnalyticsPatch = patch(
         if (redirect(classesFrom("NewsViewModel.kt").flatMap { it.methods }, "https://api2.easyjapanese.net/api/news/view", closed) != 1) {
             throw PatchException("Todaii: news view counter URL not found.")
         }
+        // The Beacon SDK (5.6.2 on) posts its events and the first-open attribution to beacon.eup.ai, whose base URL is
+        // set in the generated environments (production and a second, identical copy).
+        val beacon = classesFrom("GeneratedEnvironments.kt").flatMap { it.methods }
+        if (beacon.isNotEmpty() && redirect(beacon, "https://beacon.eup.ai", closed) != 2) {
+            throw PatchException("Todaii: Beacon base URLs not found.")
+        }
         if (redirect(classesFrom("CountryCodeResolver.kt").flatMap { it.methods }, "http://ip-api.com/", closed) != 1) {
             throw PatchException("Todaii: country lookup URL not found.")
         }

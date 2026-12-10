@@ -107,6 +107,19 @@ internal data class PreferenceLaunchTargets(
     val performClickMethod: MutableMethod,
     val contextField: String,
     val intentField: String,
+    val keyField: String = "r",
+    val setVisibleMethod: String = "W",
+)
+
+internal data class VoiceSettingsVisibilityTargets(
+    val voiceSettingsClass: MutableClass,
+    val selectorUpdateMethod: MutableMethod?,
+    val setupUnifiedLayoutMethod: MutableMethod?,
+)
+
+internal data class AppStartupTargets(
+    val ownerClass: MutableClass,
+    val onCreateMethod: MutableMethod,
 )
 
 internal data class SessionBundleTargets(
@@ -114,6 +127,56 @@ internal data class SessionBundleTargets(
     val contextField: String,
     val editorInfoField: String,
     val returnIndicesAndRegisters: List<Pair<Int, Int>>,
+)
+
+internal data class ScriptOutputTarget(
+    val method: MutableMethod,
+    val insertIndex: Int,
+    val templateRegister: Int,
+)
+
+internal data class RamblerToolbarFlagReadSite(
+    val method: MutableMethod,
+    val insertIndex: Int,
+    val boolRegister: Int,
+    val isCursorPositionFlag: Boolean,
+)
+
+internal data class RamblerMinimizeButtonTargets(
+    val alToolbarFieldDescriptor: String,
+    val cursorPositionFieldDescriptor: String?,
+    val sites: List<RamblerToolbarFlagReadSite>,
+)
+
+internal data class RamblerCloseButtonTargets(
+    val controller: MutableClass,
+    val rootField: FieldReference,
+    val waveformField: FieldReference,
+    val stateField: FieldReference,
+    val cancelField: FieldReference,
+    val anchorIdGetter: MethodReference,
+    val bindMethod: MutableMethod,
+    val unbindMethod: MutableMethod,
+    val stateMethods: List<MutableMethod>,
+)
+
+internal data class CollapsedWidgetThemeTargets(
+    val widgetOnLayoutMethod: MutableMethod,
+    val insertIndex: Int,
+    val styledInflaterBgColorMethod: String,
+    val styledInflaterFgColorMethod: String,
+)
+
+internal data class ScriptSpeechLocaleTarget(
+    val owner: MutableClass,
+    val sessionMethod: MutableMethod,
+    val lookupIndex: Int,
+    val argumentRegisters: List<Int>,
+    val stockLookup: MethodReference,
+    val keyboardLookup: MethodReference,
+    val toLocale: MethodReference,
+    val fromLocale: MethodReference,
+    val acceptsSpeechLocale: MethodReference,
 )
 
 internal data class ActivateHookTargets(
@@ -211,6 +274,16 @@ internal object RamblerDynamicResolver {
         "Lcom/google/android/apps/inputmethod/latin/preference/OverrideFlagPreference;"
     private const val VOICE_CORRECTION_LIST_FRAGMENT_TYPE =
         "Lcom/google/android/apps/inputmethod/latin/preference/VoiceCorrectionListFragment;"
+    private const val VOICE_SETTINGS_FRAGMENT_TYPE =
+        "Lcom/google/android/apps/inputmethod/latin/preference/VoiceSettingsFragment;"
+    private const val CUSTOM_SELECTOR_PREF_TYPE =
+        "Lcom/google/android/libraries/inputmethod/preferencewidgets/CustomSelectorWithWidgetPreference;"
+    private const val HILT_LATIN_APP_TYPE =
+        "Lcom/google/android/apps/inputmethod/latin/HiltLatinApp;"
+    private const val ANDROID_APPLICATION_TYPE = "Landroid/app/Application;"
+    private const val WIDGET_SOFT_KEYBOARD_VIEW_TYPE =
+        "Lcom/google/android/libraries/inputmethod/companionwidget/widget/WidgetSoftKeyboardView;"
+    private const val COLOR_STATE_LIST_TYPE = "Landroid/content/res/ColorStateList;"
 
     private const val AGENTIC_EXTENSION_LOG_TAG =
         "com/google/android/apps/inputmethod/libs/agenticdictation/extension/AgenticDictationExtension"
@@ -266,12 +339,171 @@ internal object RamblerDynamicResolver {
         } ?: prefClass.instanceFields.firstOrNull { it.type == CONTEXT_TYPE }?.name
             ?: throw PatchException("Could not locate Context field on $ANDROIDX_PREFERENCE_TYPE")
 
+        val keyField = resolvePreferenceKeyField(prefClass) ?: "r"
+        val setVisibleMethod = resolvePreferenceSetVisibleMethod(prefClass) ?: "W"
+
         return PreferenceLaunchTargets(
             preferenceClass = prefClass,
             performClickMethod = performClick,
             contextField = contextField,
             intentField = intentField,
+            keyField = keyField,
+            setVisibleMethod = setVisibleMethod,
         )
+    }
+
+    internal fun resolvePreferenceKeyField(prefClass: ClassDef): String? {
+        val setKeyMethod = prefClass.methods.firstOrNull { method ->
+            method.parameterTypes.map { it.toString() } == listOf(STRING_TYPE) &&
+                method.returnType == "V" &&
+                method.containsString("Preference does not have a key assigned.")
+        }
+        val fromSetKey = setKeyMethod?.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+            if (insn.opcode == Opcode.IPUT_OBJECT &&
+                ref?.definingClass == prefClass.type &&
+                ref.type == STRING_TYPE
+            ) {
+                ref.name
+            } else {
+                null
+            }
+        }
+        if (fromSetKey != null) return fromSetKey
+
+        // Fallback: hasKey()Z returns !TextUtils.isEmpty(this.keyField)
+        for (method in prefClass.methods) {
+            if (method.parameterTypes.isNotEmpty() || method.returnType != "Z") continue
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            if (insns.size > 10) continue
+            val callsIsEmpty = insns.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass == "Landroid/text/TextUtils;" && ref.name == "isEmpty"
+            }
+            if (!callsIsEmpty) continue
+            val readKey = insns.firstNotNullOfOrNull { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                if (insn.opcode == Opcode.IGET_OBJECT &&
+                    ref?.definingClass == prefClass.type &&
+                    ref.type == STRING_TYPE
+                ) {
+                    ref.name
+                } else {
+                    null
+                }
+            }
+            if (readKey != null) return readKey
+        }
+        return null
+    }
+
+    internal fun resolvePreferenceSetVisibleMethod(prefClass: ClassDef): String? {
+        // AndroidX Preference.setVisible(boolean):
+        //   if (this.mVisible != visible) {
+        //       this.mVisible = visible;
+        //       if (mListener != null) mListener.onPreferenceVisibilityChange(this);
+        //   }
+        // Uniquely distinguished from setEnabled/setSelectable/setIconSpaceReserved because it
+        // invokes a listener method taking (Landroidx/preference/Preference;)V rather than calling
+        // Preference.notifyChanged()V.
+        return prefClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.parameterTypes.map { it.toString() } == listOf("Z") &&
+                method.returnType == "V" &&
+                method.implementation?.instructions?.let { insns ->
+                    val writesBoolField = insns.any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                        insn.opcode == Opcode.IPUT_BOOLEAN &&
+                            ref?.definingClass == prefClass.type &&
+                            ref.type == "Z"
+                    }
+                    val notifiesListenerWithPref = insns.any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ref != null &&
+                            ref.definingClass != prefClass.type &&
+                            ref.parameterTypes.map { it.toString() } == listOf(prefClass.type) &&
+                            ref.returnType == "V"
+                    }
+                    val callsZeroArgSelfNotify = insns.any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ref != null &&
+                            ref.definingClass == prefClass.type &&
+                            ref.parameterTypes.isEmpty() &&
+                            ref.returnType == "V"
+                    }
+                    writesBoolField && notifiesListenerWithPref && !callsZeroArgSelfNotify
+                } == true
+        }?.name
+    }
+
+    fun resolveVoiceSettingsVisibilityTargets(
+        context: BytecodePatchContext,
+    ): VoiceSettingsVisibilityTargets? {
+        val voiceDef = context.classDefByOrNull(VOICE_SETTINGS_FRAGMENT_TYPE) ?: return null
+        val voiceClass = context.mutableClassDefBy(voiceDef.type)
+
+        val selectorCandidates = voiceClass.methods.filter { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                !method.name.startsWith("morphe") &&
+                method.returnType == "V" &&
+                method.parameterTypes.size == 4 &&
+                method.parameterTypes[0].toString() == "Z" &&
+                method.parameterTypes[2].toString() == CUSTOM_SELECTOR_PREF_TYPE &&
+                method.parameterTypes[3].toString() == CUSTOM_SELECTOR_PREF_TYPE &&
+                method.implementation != null
+        }
+        val selectorUpdate = selectorCandidates.firstOrNull {
+            (it.accessFlags and AccessFlags.PUBLIC.value) != 0
+        } ?: selectorCandidates.firstOrNull()
+
+        val setupUnifiedLayout = voiceClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                !method.name.startsWith("morphe") &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.implementation != null &&
+                (method.containsString("Jetson or Traditional preference is null") ||
+                    method.containsString("setupUnifiedLayout"))
+        }
+
+        if (selectorUpdate == null && setupUnifiedLayout == null) {
+            return null
+        }
+        return VoiceSettingsVisibilityTargets(
+            voiceSettingsClass = voiceClass,
+            selectorUpdateMethod = selectorUpdate,
+            setupUnifiedLayoutMethod = setupUnifiedLayout,
+        )
+    }
+
+    fun resolveAppStartupTargets(context: BytecodePatchContext): AppStartupTargets? {
+        // Walk HiltLatinApp -> superclass chain for the concrete Application.onCreate()V.
+        var curType: String? = HILT_LATIN_APP_TYPE
+        var depth = 0
+        while (curType != null && curType != ANDROID_APPLICATION_TYPE && depth < 12) {
+            val clsDef = context.classDefByOrNull(curType) ?: break
+            val hasOnCreate = clsDef.methods.any { method ->
+                (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    method.name == "onCreate" &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == "V" &&
+                    method.implementation != null
+            }
+            if (hasOnCreate) {
+                val owner = context.mutableClassDefBy(clsDef.type)
+                val onCreate = owner.methods.first { method ->
+                    (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                        method.name == "onCreate" &&
+                        method.parameterTypes.isEmpty() &&
+                        method.returnType == "V" &&
+                        method.implementation != null
+                }
+                return AppStartupTargets(ownerClass = owner, onCreateMethod = onCreate)
+            }
+            curType = clsDef.superclass
+            depth++
+        }
+        return null
     }
 
     fun resolveFlagTargets(context: BytecodePatchContext): FlagTargets {
@@ -534,6 +766,138 @@ internal object RamblerDynamicResolver {
             extensionClass = extensionClass,
             contextConstructor = ctor,
             contextParamIndex = 1, // p0 = this, p1 = Context
+        )
+    }
+
+    fun resolveScriptOutputTarget(context: BytecodePatchContext): ScriptOutputTarget? {
+        val candidates = mutableListOf<Method>()
+        context.classDefForEach { cls ->
+            candidates += cls.methods.filter {
+                it.containsString("{HINGLISH_OVERRIDE_RULE}") &&
+                    it.containsString("{GIF_EXTENSION_CONTEXT}")
+            }
+        }
+        val original = candidates.singleOrNull() ?: return null
+        val method = context.mutableClassDefBy(original.definingClass).methods.singleOrNull {
+            it.name == original.name && it.parameterTypes == original.parameterTypes &&
+                it.returnType == original.returnType
+        } ?: return null
+        return resolveScriptOutputTarget(method)
+    }
+
+    internal fun resolveScriptOutputTarget(method: MutableMethod): ScriptOutputTarget? {
+        val instructions = method.implementation?.instructions ?: return null
+        fun stringAt(index: Int): String? =
+            ((instructions.getOrNull(index) as? ReferenceInstruction)?.reference as? StringReference)
+                ?.string
+
+        val index = instructions.indices.singleOrNull { stringAt(it) == "{HINGLISH_OVERRIDE_RULE}" }
+            ?: return null
+        if (stringAt(index - 3) != "{GIF_EXTENSION_CONTEXT}" ||
+            stringAt(index + 4) != "{CURRENT_TEXT}" ||
+            stringAt(index + 1)?.startsWith("\n3. Hinglish Override: ") != true
+        ) return null
+
+        fun replaceInvokeAt(index: Int): FiveRegisterInstruction? {
+            val instruction = instructions.getOrNull(index) ?: return null
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                ?: return null
+            if (instruction.opcode != Opcode.INVOKE_VIRTUAL ||
+                reference.definingClass != "Ljava/lang/String;" || reference.name != "replace" ||
+                reference.parameterTypes.map { it.toString() } !=
+                    listOf("Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;") ||
+                reference.returnType != "Ljava/lang/String;"
+            ) return null
+            return instruction as? FiveRegisterInstruction
+        }
+
+        val previousReplace = replaceInvokeAt(index - 2) ?: return null
+        val result = instructions[index - 1]
+        val nextReplace = replaceInvokeAt(index + 2) ?: return null
+        val templateRegister = (result as? OneRegisterInstruction)?.registerA ?: return null
+        if (result.opcode != Opcode.MOVE_RESULT_OBJECT || nextReplace.registerC != templateRegister ||
+            templateRegister == nextReplace.registerD || templateRegister == nextReplace.registerE ||
+            previousReplace.registerD != (instructions[index - 3] as? OneRegisterInstruction)?.registerA ||
+            nextReplace.registerD != (instructions[index] as? OneRegisterInstruction)?.registerA ||
+            nextReplace.registerE != (instructions[index + 1] as? OneRegisterInstruction)?.registerA
+        ) return null
+
+        // This is the intermediate template after screen-context selection and before any
+        // draft or preference text is interpolated. The original template stays intact for retries.
+        return ScriptOutputTarget(method, index, templateRegister)
+    }
+
+    fun resolveScriptSpeechLocaleTarget(context: BytecodePatchContext): ScriptSpeechLocaleTarget? {
+        val candidates = mutableListOf<Method>()
+        context.classDefForEach { cls ->
+            candidates += cls.methods.filter {
+                it.parameterTypes.map(CharSequence::toString) == listOf(EDITOR_INFO_TYPE, OBJECT_TYPE) &&
+                    it.containsString("session_type") && it.containsString("getSessionParams") &&
+                    it.containsString("user_preferences")
+            }
+        }
+        val original = candidates.singleOrNull() ?: return null
+        val instructions = original.implementation?.instructions?.toList() ?: return null
+        // The primary locale lookup is followed by the branch selecting Rambler's
+        // list of secondary locales. Pass the same session flag to the wrapper.
+        val (index, stockLookup, registers) = instructions.indices.mapNotNull { i ->
+            val invoke = instructions[i] as? FiveRegisterInstruction ?: return@mapNotNull null
+            val ref = (invoke as? ReferenceInstruction)?.reference as? MethodReference
+                ?: return@mapNotNull null
+            val branch = instructions.getOrNull(i + 2) as? OneRegisterInstruction
+                ?: return@mapNotNull null
+            if (invoke.opcode != Opcode.INVOKE_STATIC ||
+                ref.parameterTypes.size != 2 || ref.parameterTypes.first() != CONTEXT_TYPE ||
+                ref.returnType == OBJECT_TYPE || !ref.returnType.startsWith("L") ||
+                instructions[i + 1].opcode != Opcode.MOVE_RESULT_OBJECT ||
+                branch.opcode != Opcode.IF_EQZ || branch.registerA > 15
+            ) return@mapNotNull null
+            Triple(i, ref, listOf(invoke.registerC, invoke.registerD, branch.registerA))
+        }.singleOrNull() ?: return null
+
+        val tagType = stockLookup.returnType
+        val supportedType = stockLookup.parameterTypes[1].toString()
+        val utils = context.classDefByOrNull(stockLookup.definingClass) ?: return null
+        val tagClass = context.classDefByOrNull(tagType) ?: return null
+        val localeType = "Ljava/util/Locale;"
+        val keyboardLookup = utils.methods.singleOrNull { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == tagType &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT_TYPE) &&
+                !method.hasInstruction { (it as? ReferenceInstruction)?.reference == stockLookup }
+        } ?: return null
+        val toLocale = tagClass.virtualMethods.singleOrNull {
+            it.parameterTypes.isEmpty() && it.returnType == localeType
+        } ?: return null
+        val fromLocale = tagClass.directMethods.singleOrNull {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == tagType &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(localeType)
+        } ?: return null
+
+        val filteredLookup = utils.methods.singleOrNull { it == stockLookup } ?: return null
+        val selector = filteredLookup.implementation?.instructions?.mapNotNull {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                ?: return@mapNotNull null
+            ref.takeIf { candidate ->
+                it.opcode == Opcode.INVOKE_STATIC && candidate.definingClass == utils.type &&
+                    candidate.returnType == tagType && candidate.parameterTypes.lastOrNull() == supportedType
+            }
+        }?.singleOrNull() ?: return null
+        val acceptsSpeechLocale = utils.methods.singleOrNull { it == selector }
+            ?.implementation?.instructions?.mapNotNull {
+                val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ?: return@mapNotNull null
+                ref.takeIf { candidate ->
+                    it.opcode == Opcode.INVOKE_VIRTUAL && candidate.definingClass == supportedType &&
+                        candidate.returnType == "Z" &&
+                        candidate.parameterTypes.map(CharSequence::toString) == listOf(tagType)
+                }
+            }?.distinct()?.singleOrNull() ?: return null
+
+        val owner = context.mutableClassDefBy(original.definingClass)
+        val method = owner.methods.single { it == original }
+        return ScriptSpeechLocaleTarget(
+            owner, method, index, registers, stockLookup, keyboardLookup,
+            toLocale, fromLocale, acceptsSpeechLocale,
         )
     }
 
@@ -2225,6 +2589,441 @@ internal object RamblerDynamicResolver {
             agenticUiManagerField = agenticUiManagerField,
             uiManagerGetStateMethod = uiManagerGetStateMethod,
         )
+    }
+
+    private const val ENABLE_RAMBLER_AL_TOOLBAR_FLAG = "enable_rambler_al_toolbar"
+    private const val ENABLE_RAMBLER_TOOLBAR_AT_CURSOR_FLAG =
+        "enable_rambler_toolbar_at_cursor_position"
+
+    private data class FlagFieldId(
+        val definingClass: String,
+        val name: String,
+        val type: String,
+    ) {
+        fun descriptor(): String = "$definingClass->$name:$type"
+
+        fun matches(ref: FieldReference): Boolean =
+            ref.definingClass == definingClass && ref.name == name && ref.type == type
+    }
+
+    /**
+     * Resolves Gboard's static flag fields for {@code enable_rambler_al_toolbar} and
+     * {@code enable_rambler_toolbar_at_cursor_position} along with every bytecode read site
+     * ({@code sget-object -> invoke g() -> move-result-object -> check-cast Boolean -> booleanValue -> move-result}).
+     *
+     * <p>Hooking at the read sites lets Rambler Enhancements offer a live toggle for Gboard's
+     * native minimize-keyboard arrow without modifying GboardWu's {@code oki.g()} hook.</p>
+     */
+    fun resolveRamblerMinimizeButtonTargets(
+        context: BytecodePatchContext,
+    ): RamblerMinimizeButtonTargets? {
+        var alToolbarField: FlagFieldId? = null
+        var cursorPositionField: FlagFieldId? = null
+
+        context.classDefForEach { cls ->
+            if (alToolbarField != null && cursorPositionField != null) return@classDefForEach
+            if (cls.type.startsWith("Ldev/")) return@classDefForEach
+            val clinit = cls.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
+            val insns = clinit.implementation?.instructions?.toList() ?: return@classDefForEach
+            if (alToolbarField == null) {
+                alToolbarField = findStaticFlagFieldInClinit(insns, ENABLE_RAMBLER_AL_TOOLBAR_FLAG)
+            }
+            if (cursorPositionField == null) {
+                cursorPositionField = findStaticFlagFieldInClinit(
+                    insns,
+                    ENABLE_RAMBLER_TOOLBAR_AT_CURSOR_FLAG,
+                )
+            }
+        }
+
+        val resolvedAlField = alToolbarField ?: return null
+        val resolvedCursorField = cursorPositionField
+
+        data class RawSite(
+            val classType: String,
+            val methodName: String,
+            val paramTypes: List<String>,
+            val returnType: String,
+            val insertIndex: Int,
+            val boolRegister: Int,
+            val isCursorPositionFlag: Boolean,
+        )
+
+        val rawSites = mutableListOf<RawSite>()
+        var alSiteCount = 0
+
+        context.classDefForEach { cls ->
+            if (cls.type.startsWith("Ldev/")) return@classDefForEach
+            for (method in cls.methods) {
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                val paramTypes = method.parameterTypes.map { it.toString() }
+                for (i in insns.indices) {
+                    val sget = insns[i]
+                    if (sget.opcode != Opcode.SGET_OBJECT) continue
+                    val fieldRef = (sget as? ReferenceInstruction)?.reference as? FieldReference
+                        ?: continue
+                    val isCursor = when {
+                        resolvedAlField.matches(fieldRef) -> false
+                        resolvedCursorField != null && resolvedCursorField.matches(fieldRef) -> true
+                        else -> continue
+                    }
+                    val flagReg = (sget as? OneRegisterInstruction)?.registerA ?: continue
+                    val match = matchBooleanFlagGetterSequence(insns, i, flagReg) ?: continue
+                    val nextInsn = insns.getOrNull(match.insertIndex)
+                    val nextRef = (nextInsn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (nextRef != null &&
+                        nextRef.definingClass == FLAG_RUNTIME_TYPE &&
+                        (nextRef.name == "overrideRamblerAlToolbar" ||
+                            nextRef.name == "overrideRamblerToolbarAtCursor")
+                    ) {
+                        if (!isCursor) alSiteCount++
+                        continue
+                    }
+                    if (!isCursor) alSiteCount++
+                    rawSites.add(
+                        RawSite(
+                            classType = cls.type,
+                            methodName = method.name,
+                            paramTypes = paramTypes,
+                            returnType = method.returnType,
+                            insertIndex = match.insertIndex,
+                            boolRegister = match.boolRegister,
+                            isCursorPositionFlag = isCursor,
+                        ),
+                    )
+                }
+            }
+        }
+
+        // Stock 18.5.4 and 18.8.3 each have 11 read sites for enable_rambler_al_toolbar
+        // (RamblerUiVkController, DefaultRamblerUiManager, mode listener, WidgetViewShowingController, etc.).
+        if (alSiteCount < 3 || rawSites.isEmpty()) {
+            return null
+        }
+
+        val mutableClasses = mutableMapOf<String, MutableClass>()
+        val resolvedSites = rawSites.mapNotNull { raw ->
+            val mutableClass = mutableClasses.getOrPut(raw.classType) {
+                context.mutableClassDefBy(raw.classType)
+            }
+            val mutableMethod = mutableClass.methods.firstOrNull { m ->
+                m.name == raw.methodName &&
+                    m.returnType == raw.returnType &&
+                    m.parameterTypes.map { it.toString() } == raw.paramTypes
+            } ?: return@mapNotNull null
+            RamblerToolbarFlagReadSite(
+                method = mutableMethod,
+                insertIndex = raw.insertIndex,
+                boolRegister = raw.boolRegister,
+                isCursorPositionFlag = raw.isCursorPositionFlag,
+            )
+        }
+
+        if (resolvedSites.count { !it.isCursorPositionFlag } < 3) {
+            return null
+        }
+
+        return RamblerMinimizeButtonTargets(
+            alToolbarFieldDescriptor = resolvedAlField.descriptor(),
+            cursorPositionFieldDescriptor = resolvedCursorField?.descriptor(),
+            sites = resolvedSites,
+        )
+    }
+
+    private data class FlagReadMatch(
+        val insertIndex: Int,
+        val boolRegister: Int,
+    )
+
+    private fun findStaticFlagFieldInClinit(
+        insns: List<Instruction>,
+        flagName: String,
+    ): FlagFieldId? {
+        for (i in insns.indices) {
+            val strRef = (insns[i] as? ReferenceInstruction)?.reference as? StringReference
+                ?: continue
+            if (strRef.string != flagName) continue
+
+            val upper = minOf(insns.lastIndex, i + 8)
+            var flagObjType: String? = null
+            var flagObjReg: Int? = null
+            for (j in (i + 1)..upper) {
+                val insn = insns[j]
+                if (flagObjType == null &&
+                    (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE)
+                ) {
+                    val mRef = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (mRef != null &&
+                        mRef.parameterTypes.firstOrNull()?.toString() == STRING_TYPE &&
+                        mRef.returnType.startsWith("L") &&
+                        mRef.returnType != STRING_TYPE
+                    ) {
+                        val move = insns.getOrNull(j + 1)
+                        if (move?.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                            flagObjType = mRef.returnType
+                            flagObjReg = (move as? OneRegisterInstruction)?.registerA
+                        }
+                    }
+                    continue
+                }
+                if (flagObjType != null && insn.opcode == Opcode.SPUT_OBJECT) {
+                    val reg = (insn as? OneRegisterInstruction)?.registerA
+                    val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                    if (fRef != null &&
+                        fRef.type == flagObjType &&
+                        (flagObjReg == null || reg == flagObjReg)
+                    ) {
+                        return FlagFieldId(fRef.definingClass, fRef.name, fRef.type)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun matchBooleanFlagGetterSequence(
+        insns: List<Instruction>,
+        sgetIndex: Int,
+        flagReg: Int,
+    ): FlagReadMatch? {
+        val searchEnd = minOf(insns.lastIndex - 4, sgetIndex + 3)
+        for (j in (sgetIndex + 1)..searchEnd) {
+            val call = insns[j]
+            if (call.opcode != Opcode.INVOKE_INTERFACE &&
+                call.opcode != Opcode.INVOKE_INTERFACE_RANGE &&
+                call.opcode != Opcode.INVOKE_VIRTUAL &&
+                call.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+            ) {
+                continue
+            }
+            val getterRef = (call as? ReferenceInstruction)?.reference as? MethodReference
+                ?: continue
+            if (getterRef.parameterTypes.isNotEmpty() || getterRef.returnType != OBJECT_TYPE) {
+                continue
+            }
+            val receiverReg = when (call) {
+                is FiveRegisterInstruction -> if (call.registerCount == 1) call.registerC else -1
+                is RegisterRangeInstruction -> if (call.registerCount == 1) call.startRegister else -1
+                else -> -1
+            }
+            if (receiverReg != flagReg) continue
+
+            val moveObj = insns[j + 1]
+            if (moveObj.opcode != Opcode.MOVE_RESULT_OBJECT) continue
+            val objReg = (moveObj as? OneRegisterInstruction)?.registerA ?: continue
+
+            val cast = insns[j + 2]
+            if (cast.opcode != Opcode.CHECK_CAST) continue
+            val castReg = (cast as? OneRegisterInstruction)?.registerA ?: continue
+            val castType = ((cast as? ReferenceInstruction)?.reference as? TypeReference)?.type
+            if (castReg != objReg || castType != "Ljava/lang/Boolean;") continue
+
+            val unbox = insns[j + 3]
+            if (unbox.opcode != Opcode.INVOKE_VIRTUAL && unbox.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                continue
+            }
+            val unboxRef = (unbox as? ReferenceInstruction)?.reference as? MethodReference
+                ?: continue
+            if (unboxRef.definingClass != "Ljava/lang/Boolean;" ||
+                unboxRef.name != "booleanValue" ||
+                unboxRef.parameterTypes.isNotEmpty() ||
+                unboxRef.returnType != "Z"
+            ) {
+                continue
+            }
+            val unboxReg = when (unbox) {
+                is FiveRegisterInstruction -> if (unbox.registerCount == 1) unbox.registerC else -1
+                is RegisterRangeInstruction -> if (unbox.registerCount == 1) unbox.startRegister else -1
+                else -> -1
+            }
+            if (unboxReg != objReg) continue
+
+            val moveBool = insns[j + 4]
+            if (moveBool.opcode != Opcode.MOVE_RESULT) continue
+            val boolReg = (moveBool as? OneRegisterInstruction)?.registerA ?: continue
+            return FlagReadMatch(insertIndex = j + 5, boolRegister = boolReg)
+        }
+        return null
+    }
+
+    fun resolveCollapsedWidgetThemeTargets(
+        context: BytecodePatchContext,
+    ): CollapsedWidgetThemeTargets? {
+        val widgetClassDef = context.classDefByOrNull(WIDGET_SOFT_KEYBOARD_VIEW_TYPE) ?: return null
+        val widgetClass = context.mutableClassDefBy(widgetClassDef.type)
+        val onLayout = widgetClass.methods.firstOrNull { method ->
+            method.name == "onLayout" &&
+                method.returnType == "V" &&
+                method.parameterTypes.map { it.toString() } == listOf("Z", "I", "I", "I", "I")
+        } ?: return null
+
+        val insns = onLayout.implementation?.instructions?.toList() ?: return null
+        val superIdx = insns.indices.firstOrNull { idx ->
+            val insn = insns[idx]
+            if (insn.opcode != Opcode.INVOKE_SUPER && insn.opcode != Opcode.INVOKE_SUPER_RANGE) {
+                return@firstOrNull false
+            }
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.name == "onLayout" &&
+                ref.parameterTypes.map { it.toString() } == listOf("Z", "I", "I", "I", "I")
+        }
+        val insertIndex = if (superIdx != null) superIdx + 1 else 0
+
+        val (bgMethod, fgMethod) = resolveStyledInflaterColorMethods(context)
+        return CollapsedWidgetThemeTargets(
+            widgetOnLayoutMethod = onLayout,
+            insertIndex = insertIndex,
+            styledInflaterBgColorMethod = bgMethod,
+            styledInflaterFgColorMethod = fgMethod,
+        )
+    }
+
+    fun resolveRamblerCloseButtonTargets(context: BytecodePatchContext): RamblerCloseButtonTargets? {
+        val viewGroupType = "Landroid/view/ViewGroup;"
+        val runnableType = "Ljava/lang/Runnable;"
+        var controllerType: String? = null
+        context.classDefForEach { cls ->
+            if (controllerType != null || !AccessFlags.ABSTRACT.isSet(cls.accessFlags)) {
+                return@classDefForEach
+            }
+            if (cls.instanceFields.none { it.type == runnableType }) return@classDefForEach
+            if (cls.methods.any { it.containsString("ramble_close") && it.containsString("push_to_ramble") }) {
+                controllerType = cls.type
+            }
+        }
+        val controller = context.mutableClassDefBy(controllerType ?: return null)
+        val resetKeys = controller.methods.singleOrNull {
+            it.containsString("ramble_close") && it.containsString("push_to_ramble")
+        } ?: return null
+        val stateType = resetKeys.parameterTypes.firstOrNull()?.toString() ?: return null
+        val stateClass = context.classDefByOrNull(stateType) ?: return null
+        if (stateClass.superclass != "Ljava/lang/Enum;" ||
+            !stateClass.collectStrings().containsAll(listOf("IDLING", "WAITING", "LISTENING", "PROCESSING"))
+        ) return null
+
+        val fields = controller.instanceFields
+        val state = fields.singleOrNull { it.type == stateType } ?: return null
+        val root = fields.singleOrNull { it.type == viewGroupType } ?: return null
+        val waveform = fields.singleOrNull {
+            it.type == VIEW_TYPE && AccessFlags.PROTECTED.isSet(it.accessFlags)
+        } ?: return null
+        val cancel = fields.singleOrNull { it.type == runnableType } ?: return null
+
+        fun Instruction.writes(field: FieldReference): Boolean =
+            opcode == Opcode.IPUT_OBJECT && (this as? ReferenceInstruction)?.reference == field
+
+        val bind = controller.methods.singleOrNull {
+            it.parameterTypes.map(CharSequence::toString) == listOf(viewGroupType) &&
+                it.hasInstruction { insn -> insn.writes(root) }
+        } ?: return null
+        val unbind = controller.methods.singleOrNull {
+            it.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
+                it.hasInstruction { insn -> insn.writes(root) }
+        } ?: return null
+
+        // The base controller binds the minimize/expand slot first and the microphone slot second.
+        val bindInsns = bind.implementation?.instructions?.toList() ?: return null
+        val anchorLookup = bindInsns.indexOfFirst {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.name == "findViewById" && ref.returnType == VIEW_TYPE
+        }
+        val anchorGetter = (bindInsns.getOrNull(anchorLookup - 2) as? ReferenceInstruction)
+            ?.reference as? MethodReference ?: return null
+        if (anchorGetter.definingClass != controller.type || anchorGetter.returnType != "I" ||
+            anchorGetter.parameterTypes.isNotEmpty()
+        ) return null
+
+        val stateMethods = controller.methods.filter { method ->
+            method.name != "<init>" && method.hasInstruction { it.writes(state) }
+        }
+        if (stateMethods.isEmpty()) return null
+        return RamblerCloseButtonTargets(
+            controller, root, waveform, state, cancel, anchorGetter, bind, unbind, stateMethods,
+        )
+    }
+
+    private fun resolveStyledInflaterColorMethods(
+        context: BytecodePatchContext,
+    ): Pair<String, String> {
+        var styledInflaterClass: ClassDef? = null
+        var bgHelperClass: ClassDef? = null
+        context.classDefForEach { classDef ->
+            if (classDef.type.startsWith("Ldev/")) return@classDefForEach
+            if (styledInflaterClass == null &&
+                classDef.methods.any { it.containsString("StyledLayoutInflater.applyStyles") }
+            ) {
+                styledInflaterClass = classDef
+            }
+            if (bgHelperClass == null &&
+                classDef.methods.any { it.containsString("inflateBackgroundColorFromTag(...)") }
+            ) {
+                bgHelperClass = classDef
+            }
+        }
+        val inflater = styledInflaterClass ?: return "" to ""
+        val bgWrapperMethodName = bgHelperClass?.let(::findInflateBgColorWrapperMethodName)
+        val twoArgColorMethods = inflater.methods.filter { method ->
+            method.returnType == COLOR_STATE_LIST_TYPE &&
+                method.parameterTypes.map { it.toString() } == listOf(STRING_TYPE, "I")
+        }
+        if (twoArgColorMethods.isEmpty()) return "" to ""
+
+        val bgWrapper = twoArgColorMethods.firstOrNull { it.name == bgWrapperMethodName }
+            ?: return "" to ""
+        val fgWrapper = twoArgColorMethods.firstOrNull { it.name != bgWrapper.name }
+
+        val bgSingle = extractSingleArgColorLookupMethod(bgWrapper).orEmpty()
+        val fgSingle = fgWrapper?.let(::extractSingleArgColorLookupMethod).orEmpty()
+        return bgSingle to fgSingle
+    }
+
+    private fun findInflateBgColorWrapperMethodName(helperClass: ClassDef): String? {
+        for (method in helperClass.methods) {
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            val markerIdx = insns.indexOfFirst { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                    "inflateBackgroundColorFromTag(...)"
+            }
+            if (markerIdx < 0) continue
+            for (i in markerIdx - 1 downTo 0) {
+                val insn = insns[i]
+                if (insn.opcode != Opcode.INVOKE_INTERFACE &&
+                    insn.opcode != Opcode.INVOKE_INTERFACE_RANGE &&
+                    insn.opcode != Opcode.INVOKE_VIRTUAL &&
+                    insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+                ) {
+                    continue
+                }
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ?: continue
+                if (ref.returnType == COLOR_STATE_LIST_TYPE &&
+                    ref.parameterTypes.map { it.toString() } == listOf(STRING_TYPE, "I")
+                ) {
+                    return ref.name
+                }
+            }
+        }
+        return null
+    }
+
+    private fun extractSingleArgColorLookupMethod(method: Method): String? {
+        val insns = method.implementation?.instructions ?: return null
+        for (insn in insns) {
+            if (insn.opcode != Opcode.INVOKE_INTERFACE &&
+                insn.opcode != Opcode.INVOKE_INTERFACE_RANGE &&
+                insn.opcode != Opcode.INVOKE_VIRTUAL &&
+                insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+            ) {
+                continue
+            }
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (ref.returnType == COLOR_STATE_LIST_TYPE &&
+                ref.parameterTypes.map { it.toString() } == listOf(STRING_TYPE)
+            ) {
+                return ref.name
+            }
+        }
+        return null
     }
 
     private fun descriptorToJavaName(descriptor: String): String {

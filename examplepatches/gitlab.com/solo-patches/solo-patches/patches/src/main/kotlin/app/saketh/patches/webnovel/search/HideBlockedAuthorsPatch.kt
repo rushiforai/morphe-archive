@@ -21,18 +21,22 @@ private const val RESPONSE_BEAN = "Lcom/qidian/reader/Int/retrofit/rthttp/bean/R
 private const val JSON_OBJECT = "Lorg/json/JSONObject;"
 private const val SEARCH_RESULTS = "Lcom/qidian/QDReader/components/entity/SearchBookListModel;"
 
-/** Requests the user's block list. It starts by getting the API client the extension also uses. */
-private object BlockedUsersRequestFingerprint : Fingerprint(
+/**
+ * Lazily builds the API client on the account host, which serves the block list. The app's other
+ * getters for this client are native code; this is the one left in DEX.
+ */
+private object NetworkApiGetterFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = NETWORK_API,
     parameters = listOf(),
-    filters = listOf(methodCall(definingClass = NETWORK_API, name = "getBlockedUsersApi")),
+    filters = listOf(methodCall(name = "newNetworkApiBuilder")),
 )
 
 /** Blocks or unblocks a user from the native profile screen. */
 private object BlockUserRequestFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    parameters = listOf("J", "I"),
-    filters = listOf(methodCall(definingClass = NETWORK_API, name = "blockUser")),
+    returnType = "V",
+    parameters = listOf("J", "I", "Lkotlin/jvm/functions/Function1;"),
+    strings = listOf("blockCallBack"),
 )
 
 /** Unwraps each typed API response on the network thread, before native list screens receive it. */
@@ -76,9 +80,7 @@ val hideBlockedAuthorsPatch = patch(
     dependsOn(patchControlsRuntime)
 
     execute {
-        val apiGetter = BlockedUsersRequestFingerprint.method.implementation!!.instructions
-            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .first { it.returnType == NETWORK_API && it.parameterTypes.isEmpty() }
+        val apiGetter = NetworkApiGetterFingerprint.method
         mutableClassDefBy(BLOCKED_AUTHORS).methods.single { it.name == "networkApi" }.addInstructions(
             0,
             """

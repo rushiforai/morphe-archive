@@ -289,14 +289,17 @@ val hideNavigationBarBadgesPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_X)
 
     execute {
-        // A tab's badge is its count and unread flag, given to its only constructor.
-        mutableClassDefBy(TabDataToStringFingerprint.classDef).methods.single { method ->
-            method.name == "<init>" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "I", "Z")
-        }.addInstructions(
+        // A tab's badge is its count and unread flag, the last two parameters of its only
+        // constructor. 12.49 dropped the String before them.
+        val constructor = mutableClassDefBy(TabDataToStringFingerprint.classDef).methods.single { method ->
+            method.name == "<init>" && method.parameterTypes.map { it.toString() }.takeLast(2) == listOf("I", "Z")
+        }
+        val count = constructor.parameterTypes.size - 1
+        constructor.addInstructions(
             0,
             """
-            const/16 p2, 0x0
-            const/16 p3, 0x0
+            const/16 p$count, 0x0
+            const/16 p${count + 1}, 0x0
             """,
         )
     }

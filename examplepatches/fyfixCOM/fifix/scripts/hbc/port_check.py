@@ -182,6 +182,7 @@ BOOTSTRAP_MODULES = [
     (8660, 'actions/MessageActionCreators.tsx', ['default'], 'MessageActionCreators'),
     (6890, 'utils/native/PrivateChannelCallUtils.tsx', ['openGuildVoiceModal', 'navigateToVoiceChannel', 'openChannelCallModal'], 'PrivateChannelCallUtils (Hidden channels asks before a locked voice channel opens)'),
     (10205, 'modules/icymi/ICYMIStore.tsx', ['ICYMIStore'], 'ICYMIStore (Hidden channels keeps its real VIEW_CHANNEL answers)'),
+    (10234, 'modules/media_viewer/native/MobileMediaViewerShareExperiment.tsx', ['getMobileMediaViewerShareExperimentEnabled', 'useMobileMediaViewerShareExperimentEnabled'], 'MobileMediaViewerShareExperiment (Share media as file)'),
     (16215, 'modules/guilds_bar/GuildMediaStateStore.tsx', ['GuildMediaStateStore'], 'GuildMediaStateStore (Hidden channels keeps its real VIEW_CHANNEL answers)'),
     (18786, 'modules/main_tabs_v2/native/shared_components/happening_now/useHappeningNowData.tsx', ['HappeningNowItem', 'MemberListRowTypes'], 'useHappeningNowData (Hidden channels keeps its real VIEW_CHANNEL answers)'),
     (7029, 'modules/guild_scheduled_events/GuildScheduledEventStore.tsx', ['default', 'getGuildScheduledEventsForGuild'], 'GuildScheduledEventStore'),
@@ -198,6 +199,7 @@ BOOTSTRAP_MODULES = [
     (8873, 'lib/uploader/CloudUpload.tsx', ['NOT_STARTED', 'STARTED', 'UPLOADING'], 'CloudUpload'),
     (8889, 'modules/media_uploads/native/VideoUploadUtils.tsx', ['calculateOptimalBitrate', 'calculateTargetDimensions', 'canSkipVideoTranscode'], 'VideoUploadUtils (Compress big files: video bitrate and size)'),
     (8890, 'modules/media_uploads/UploadLimits.tsx', ['FREE_UPLOAD_LIMIT_BYTES', 'getEffectiveUploadLimit'], 'UploadLimits (Compress big files)'),
+    (8892, 'modules/media_uploads/ImageEncodingLadder.tsx', ['getAdaptiveImageCompressionQuality'], 'ImageEncodingLadder (Send original quality: HEIC quality)'),
     (8900, 'lib/uploader/UploadTargets.tsx', ['getUploadTarget'], 'UploadTargets (Compress big files: the limit for this chat)'),
     ( 9025, 'lib/uploader/native/getPreCompressionFileSize.tsx', ['getPreCompressionFileSize'], 'getPreCompressionFileSize (Compress big files: size gate)'),
     (13319, 'design/components/Icon/native/redesign/generated/FileUpIcon.tsx', ['FileUpIcon'], 'FileUpIcon (Compress big files)'),
@@ -223,6 +225,7 @@ BOOTSTRAP_MODULES = [
     (11642, 'modules/media_keyboard/native/components/MediaKeyboardBottomSheetActions.tsx', ['default'], 'MediaKeyboardBottomSheetActions (Hide extra buttons: attach menu)'),
     (10565, 'design/components/Icon/native/redesign/generated/ShopIcon.tsx', ['ShopIcon'], 'ShopIcon (Hide extra buttons)'),
     (12116, 'design/components/Icon/native/redesign/generated/QuoteIcon.tsx', ['QuoteIcon'], 'QuoteIcon'),
+    (12289, 'design/components/Icon/native/redesign/generated/ShareIcon.tsx', ['ShareIcon'], 'ShareIcon (Share media as file)'),
     ( 7399, 'modules/oauth2/native/OAuth2AuthorizeModal.tsx', ['default'], 'OAuth2AuthorizeModal'),
     (7438, 'design/components/Icon/native/redesign/generated/GameControllerIcon.tsx', ['GameControllerIcon'], 'GameControllerIcon'),
     (10939, 'design/components/Icon/native/redesign/generated/ServerIcon.tsx', ['ServerIcon'], 'ServerIcon'),
@@ -766,22 +769,22 @@ def audit_select_and_kotlin_parity():
         for k in sorted(bundled - known):
             errs.append(f"DiscordPatches.kt bundledPlugin({k!r}) missing from knownRuntimeFeatures")
     # Check selectModules coverage for every feature -> case in activatePlugins
+    # Reads every line that selects modules, wherever it sits in the file. A line with no condition selects for every
+    # build, and one under `if (features.a || features.b ...)` selects for each feature it names.
     core_sel = set()
-    m_core = re.search(r'selectModules\(\[([\d,\s]+)\]\);', bsrc[:2000])
-    if m_core:
-        core_sel.update(int(x) for x in re.findall(r'\d+', m_core.group(1)))
     feat_sel = {}
-    for line in bsrc[:12000].splitlines():
-        mf = re.search(r'if \(features\.(\w+)\)\s*(?:selectModules\(\[([\d,\s]+)\]|targetModules\[(\d+)\]\s*=\s*1|\{([^}]+)\})', line)
-        if mf:
-            fk = mf.group(1)
-            ids = set(int(x) for x in re.findall(r'\d+', mf.group(2) or mf.group(3) or mf.group(4) or ''))
-            feat_sel.setdefault(fk, set()).update(ids)
-        mf2 = re.search(r'if \(features\.(\w+)\s*\|\|\s*features\.(\w+)\)\s*selectModules\(\[([\d,\s]+)\]\)', line)
-        if mf2:
-            ids = set(int(x) for x in re.findall(r'\d+', mf2.group(3)))
-            feat_sel.setdefault(mf2.group(1), set()).update(ids)
-            feat_sel.setdefault(mf2.group(2), set()).update(ids)
+    for line in bsrc.splitlines():
+        lists = re.findall(r'selectModules\(\[([\d,\s]+)\]\)', line)
+        single = re.findall(r'targetModules\[(\d+)\]\s*=\s*1', line)
+        if not lists and not single:
+            continue
+        ids = set(int(x) for group in lists for x in re.findall(r'\d+', group)) | set(int(x) for x in single)
+        condition = re.match(r'\s*if \(([^)]*)\)', line)
+        if condition:
+            for fk in re.findall(r'features\.(\w+)', condition.group(1)):
+                feat_sel.setdefault(fk, set()).update(ids)
+        else:
+            core_sel.update(ids)
     m_act = re.search(r'function activatePlugins\(id, exports\) \{(.*?)^\s*default:\s*return exports;', bsrc, re.S | re.M)
     if m_act:
         body = m_act.group(1)

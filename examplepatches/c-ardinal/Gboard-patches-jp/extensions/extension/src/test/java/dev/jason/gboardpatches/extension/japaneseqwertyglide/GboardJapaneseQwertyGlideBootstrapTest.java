@@ -65,18 +65,18 @@ public final class GboardJapaneseQwertyGlideBootstrapTest {
     @Test
     public void bundledMetadataRequiresAnUnambiguousUsEnglishModel() {
         Assert.assertEquals(2026080409L, GboardJapaneseQwertyGlideBootstrap.englishVersion(
-                new String[]{"ja", "en-us"}, new int[]{7, 0x7f130069}, new int[]{1, 2026080409}));
+                new String[]{"ja", "en-us"}, new int[]{7, 0x7f13006a}, new int[]{1, 2026080409}));
         for (String[] locales : new String[][]{{"ja"}, {"en-US", "en-US"}}) {
             int[] ids = new int[locales.length];
             int[] versions = new int[locales.length];
-            Arrays.fill(ids, 0x7f130069);
+            Arrays.fill(ids, 0x7f13006a);
             Arrays.fill(versions, 1);
             Assert.assertThrows(IllegalArgumentException.class,
                     () -> GboardJapaneseQwertyGlideBootstrap.englishVersion(locales, ids, versions));
         }
         Assert.assertThrows(IllegalArgumentException.class,
                 () -> GboardJapaneseQwertyGlideBootstrap.englishVersion(
-                        new String[]{"en-US"}, new int[]{0x7f130069}, new int[0]));
+                        new String[]{"en-US"}, new int[]{0x7f13006a}, new int[0]));
     }
 
     @Test
@@ -126,7 +126,7 @@ public final class GboardJapaneseQwertyGlideBootstrapTest {
         Map<String, Object> fields = new LinkedHashMap<>();
         GboardJapaneseQwertyGlideDecoder.Wire wire = new GboardJapaneseQwertyGlideDecoder.Wire() {
             public Object message(String type, int presence, Object... values) {
-                Assert.assertEquals("yxj", type);
+                Assert.assertEquals("zin", type);
                 for (int index = 0; index < values.length; index += 2) {
                     fields.put((String) values[index], values[index + 1]);
                 }

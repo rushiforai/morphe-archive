@@ -21,15 +21,15 @@ import app.morphe.patches.threads.feed.reaching
 import app.morphe.patches.threads.feed.writes
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
-import app.morphe.patches.threads.misc.extension.localRegisterCount
 import app.morphe.patches.threads.misc.extension.requireStatusMethod
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.patches.threads.misc.settings.settingsPatch
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.findFreeRegister
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import app.morphe.util.singleOrPatchException
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -41,6 +41,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -66,14 +67,14 @@ internal const val BADGE_DECISION = "badge_decision"
 /**
  * Keeps the feed where it was after a short trip out of Threads.
  *
- * Coming back, Threads makes four calls. BarcelonaActivity's onStart asks a static method for a
- * hot-start decision, which can refresh For you in the background or badge the home tab, and asks
- * whether to reset to the main feed. The feed screen's warm-start check then compares the time away
- * with a server threshold and, past it, clears the cache, reloads every feed and scrolls to the top.
- * When it skips that, For you compares the time away with the same threshold again and, past it,
- * swaps in the posts it fetched while Threads was in the background. Each asks the extension, which
- * gives every check of one return the same answer: the hot-start decision answers null, its own
- * answer when no stop time was recorded; the reset answers false; the warm-start check stores false,
+ * Coming back, Threads makes four calls. BarcelonaActivity's onStart asks the session's hot-start
+ * helper for a hot-start decision, which can refresh For you in the background or badge the home tab,
+ * and asks whether to reset to the main feed. The feed screen's warm-start check then compares the
+ * time away with a server threshold and, past it, clears the cache, reloads every feed and scrolls to
+ * the top. When it skips that, For you compares the time away with the same threshold again and, past
+ * it, swaps in the posts it fetched while Threads was in the background. Each asks the extension,
+ * which gives every check of one return the same answer: the hot-start decision is kept as null, the
+ * helper's own answer when no stop time was recorded; the reset answers false; the warm-start check stores false,
  * its own skip; the swap sees false, as after a short trip. Pull to refresh, a cold start and
  * returns from one Threads screen to another never reach these. Hushfacebook's ten-minute limit and
  * No time limit switch carry over.
@@ -372,39 +373,77 @@ private fun BytecodePatchContext.holdResetToFeed() {
 }
 
 /**
- * The hot-start decision has no string of its own. BarcelonaActivity's handler of it is the one
- * method holding [BADGE_DECISION], and onStart makes the decision with one static call answering
- * the handler's parameter type, from the session's helper, the last surface and two times.
+ * Where the hot-start decision is kept: the [store] in [method] that puts the decision, in
+ * [register], into the wrapper onStart reads it back from, and a [free] local for the hook's answer.
  */
-private fun BytecodePatchContext.holdHotStart() {
+internal class HotStartStore(val method: Method, val store: Int, val register: Int, val free: Int)
+
+/**
+ * The hot-start decision has no string of its own. BarcelonaActivity's handler of it is the one
+ * method holding [BADGE_DECISION], and its one parameter is the decision. Since 458 onStart gets it
+ * inside a wrapper, from one call to the session's hot-start helper. That call's method makes the
+ * decision, or leaves it null when no stop time was recorded, and stores it into the wrapper with
+ * its one write of the decision's type. The patch refuses rather than guessing when onStart calls
+ * no such method or more than one, when that method stores the decision twice, or when anything but
+ * the instruction before it leads into the store.
+ */
+internal fun BytecodePatchContext.hotStartStore(): HotStartStore {
     val handler = methodsHolding(BADGE_DECISION) {
         it.definingClass == BARCELONA_ACTIVITY && it.returnType == "V" && it.parameterTypes.size == 1
     }.singleOrPatchException("$PATCH: BarcelonaActivity's hot-start handler holding \"$BADGE_DECISION\"")
     val decisionType = handler.parameterTypes.single().toString()
     val onStart = mutableClassDefBy(BARCELONA_ACTIVITY).methods.filter { it.name == "onStart" && it.parameterTypes.isEmpty() }
         .singleOrPatchException("$PATCH: BarcelonaActivity.onStart")
-    val decision = onStart.implementation!!.instructions.mapNotNull { instruction ->
-        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
-        instruction.getReference<MethodReference>()?.takeIf {
-            it.returnType == decisionType &&
-                it.parameterTypes.map(CharSequence::toString).let { types ->
-                    types.size == 4 && types[0].startsWith("L") && types[1] == "Ljava/lang/String;" && types[2] == "J" && types[3] == "J"
-                }
+    val helper = onStart.implementation!!.instructions.mapNotNull { it.getReference<MethodReference>() }
+        .distinctBy { it.toString() }
+        .mapNotNull { call ->
+            classDefByOrNull(call.definingClass)?.methods?.firstOrNull { it.sameAs(call) }
         }
-    }.distinctBy { it.toString() }.singleOrPatchException("$PATCH: onStart's static hot-start decision answering $decisionType")
-    val method = mutableClassDefBy(decision.definingClass).findMutableMethodOf(decision)
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.localRegisterCount() < 1) {
-        throw PatchException("$PATCH: the hot-start decision $decision has no free local register at entry")
+        .filter { method -> method.decisionStores(decisionType).isNotEmpty() }
+        .singleOrPatchException("$PATCH: the method onStart calls that stores the hot-start decision, a $decisionType")
+    val method = mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper)
+    val store = method.decisionStores(decisionType)
+        .singleOrPatchException("$PATCH: the hot-start helper's store of its decision, a $decisionType")
+    val flow = ControlFlow.of(method)
+    val into = flow.instructions.indices.filter { from -> store in flow.normal[from] || store in flow.exceptional[from] }
+    if (into != listOf(store - 1)) {
+        throw PatchException("$PATCH: the hot-start helper reaches its store at $store from $into, not only from the instruction before")
     }
+    val (register, holder) = (flow.instructions[store] as TwoRegisterInstruction).let { it.registerA to it.registerB }
+    val free = try {
+        method.findFreeRegister(store, register, holder)
+    } catch (error: IllegalArgumentException) {
+        throw PatchException("$PATCH: the hot-start helper has no free register at its store: ${error.message}")
+    }
+    return HotStartStore(method, store, register, free)
+}
+
+private fun Method.sameAs(call: MethodReference) = name == call.name && returnType == call.returnType &&
+    parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+
+/** Where [this] writes a [type] into a field. */
+internal fun Method.decisionStores(type: String): List<Int> = implementation?.instructions?.toList().orEmpty()
+    .withIndex().filter { (_, instruction) ->
+        instruction.opcode == Opcode.IPUT_OBJECT && instruction.getReference<FieldReference>()?.type == type
+    }.map { it.index }
+
+/**
+ * Asks the extension right before the hot-start decision is stored. A hold stores null instead,
+ * what the helper stores itself when no stop time was recorded: no background refresh of For you
+ * and no home-tab badge.
+ */
+private fun BytecodePatchContext.holdHotStart() {
+    val site = hotStartStore()
+    val method = site.method as MutableMethod
+    val clear = if (site.register < 16) "const/4" else "const/16"
     method.addInstructionsWithLabels(
-        0,
+        site.store,
         """
             invoke-static { }, $RETURN_REFRESH->holdHotStart()Z
-            move-result v0
-            if-eqz v0, :decide
-            const/4 v0, 0x0
-            return-object v0
+            move-result v${site.free}
+            if-eqz v${site.free}, :store
+            $clear v${site.register}, 0x0
         """,
-        ExternalLabel("decide", method.getInstruction(0)),
+        ExternalLabel("store", method.getInstruction(site.store)),
     )
 }

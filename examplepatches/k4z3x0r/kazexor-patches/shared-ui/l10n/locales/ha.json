@@ -190,5 +190,17 @@
   "support_safe_recovery": "Yanayin Farfaɗowa Mai Aminci",
   "support_safe_recovery_desc": "Dakatar da facin zaɓi kuma maido da saituna masu aminci a buɗewa ta gaba",
   "support_troubleshooting": "Jagorar Magance Matsaloli",
-  "support_troubleshooting_desc": "Jerin dubawa don farawa, sanya kwafi, jigogi da gwajin ba tare da root ba"
+  "support_troubleshooting_desc": "Jerin dubawa don farawa, sanya kwafi, jigogi da gwajin ba tare da root ba",
+  "banner_style_title": "Gabatarwar Banner Patch",
+  "banner_style_glass": "Gilashin Aurora",
+  "banner_style_compact": "Karamin kwaya",
+  "banner_style_minimal": "Karamin Layi",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Hasken yanayi mai laushi mai laushi a bayan tutar gwarzon Saitunan Patch",
+  "lang_quick_switch": "Harsuna na Farko (1-Taɓa)",
+  "lang_browse_all": "Nemo Duk Harsuna",
+  "lang_browse_all_desc": "%1$d daban-daban harsuna • %2$d bambance-bambancen yanki • 100% offline",
+  "lang_collapse_all": "Ɓoye Cikakken Jerin Harshe",
+  "lang_recommended": "Nasiha",
+  "lang_offline_badge": "100% Offline"
 }

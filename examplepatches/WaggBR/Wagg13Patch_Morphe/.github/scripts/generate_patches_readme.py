@@ -41,6 +41,12 @@ def pkg_emoji(pkg):
     """Return a standard package emoji regardless of the package name."""
     return "📦"
 
+# Some patches declare compatibility with a package but leave the display name
+# empty; keep the catalogue readable with a fallback label.
+PKG_NAMES = {
+    "com.pinterest": "Pinterest",
+}
+
 # Group patches by package; patches with no compatiblePackages are universal.
 # JSON structure: compatiblePackages is a list of objects with
 # { packageName, name, targets: [{ version, isExperimental, description }] }
@@ -56,7 +62,7 @@ for patch in data["patches"]:
         continue
     for pkg_entry in cp:
         pkg  = pkg_entry["packageName"]
-        name = pkg_entry.get("name") or pkg  # fall back to package name if no label
+        name = pkg_entry.get("name") or PKG_NAMES.get(pkg) or pkg  # fall back to a friendly label
         if pkg not in by_pkg:
             by_pkg[pkg] = {
                 "name":    name,
@@ -80,24 +86,38 @@ def anchor(name):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
 
 
-def patches_table(patches):
-    """Render a sorted markdown table of patches with name, description, and options."""
-    rows = [
-        "| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |",
-        "|----------|----------------|-----------|",
-    ]
+# The "Explore the apps" table links to #app-<slug>. Most slugs match the app
+# name, but a few shortcuts are used there.
+APP_ANCHORS = {
+    "Telegraph (Graph Messenger)": "app-telegraph",
+    "Rastreador Correios (Rastreio Black)": "app-rastreador-correios",
+    "Rastreio Correios (Lardev)": "app-rastreio-correios",
+}
+
+
+def app_anchor(name):
+    return APP_ANCHORS.get(name, "app-" + anchor(name))
+
+
+def patches_list(patches):
+    """Render patches as a markdown list: bold name, description below, options last.
+
+    A list avoids the table problem where GitHub squeezes the Patch column and a long
+    name/description wraps across lines, making it hard to tell which description belongs
+    to which patch (worse on mobile).
+    """
+    items = []
     for p in sorted(patches, key=lambda x: x["name"]):
-        a = anchor(p["name"])
+        desc = " ".join((p.get("description") or "").split())
+        item = f"- **{p['name']}**"
+        if desc:
+            item += f"\n  {desc}"
         options = p.get("options") or []
         if options:
-            # Show only option titles as a bullet list
             parts = [opt.get("title") or opt.get("key") or "" for opt in options]
-            opts_cell = "<br>".join(f"• {t}" for t in parts)
-        else:
-            opts_cell = ""
-        desc = (p.get("description") or "").replace("\n", "<br>")
-        rows.append(f"| [{p['name']}](#{a}) | {desc} | {opts_cell} |")
-    return "\n".join(rows)
+            item += "\n  - ⚙️ Options: " + " • ".join(parts)
+        items.append(item)
+    return "\n".join(items)
 
 
 def versions_table(targets):
@@ -160,7 +180,8 @@ def build_content(expanded=False):
     for pkg, entry in by_pkg.items():
         patches = list(entry["patches"].values())
         label   = f"{entry['emoji']} {entry['name']}"
-        lines.append(spoiler(label, len(patches), entry["targets"], patches_table(patches), expanded))
+        lines.append(f'<a id="{app_anchor(entry["name"])}"></a>')
+        lines.append(spoiler(label, len(patches), entry["targets"], patches_list(patches), expanded))
         lines.append("")
 
     # Universal patches (no specific app)
@@ -168,11 +189,12 @@ def build_content(expanded=False):
         uni_patches = list(universal.values())
         noun = "patch" if len(uni_patches) == 1 else "patches"
         tag  = "<details open>" if expanded else "<details>"
+        lines.append('<a id="app-universal"></a>')
         lines.append(f"""{tag}
 <summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;{len(uni_patches)} {noun}</summary>
 <br>
 
-{patches_table(uni_patches)}
+{patches_list(uni_patches)}
 
 </details>""")
         lines.append("")

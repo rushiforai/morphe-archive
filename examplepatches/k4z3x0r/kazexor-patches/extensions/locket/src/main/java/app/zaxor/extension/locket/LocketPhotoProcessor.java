@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPhotoProcessor.java
 // Java / Android API 26+ / Live GPU Camera Filters, Retro Film Date Stamp & No-Crop Blur Fit / Polaroid processor
 
@@ -131,6 +139,8 @@ public final class LocketPhotoProcessor {
     private static final Object FILTER_SYNC_LOCK = new Object();
     private static final WeakHashMap<TextureView, String> APPLIED_FILTER_KEYS = new WeakHashMap<>();
     private static final WeakHashMap<View, String> PENDING_FILTER_SYNC_KEYS = new WeakHashMap<>();
+    private static final WeakHashMap<Object, Boolean> LAST_PREVIEW_COMPAT_MODE = new WeakHashMap<>();
+    private static final String PREVIEW_IMPL_MODE_CLASS = "com.margelo.nitro.camera.PreviewImplementationMode";
 
     private static final String[] STUDIO_EXPORT_PREFIXES = {
             "locket_photobooth_",
@@ -500,14 +510,78 @@ public final class LocketPhotoProcessor {
     // =========================================================================
 
     /**
+     * Returns {@code true} only when a non-original live filter, non-neutral color tone, or live
+     * 3D LUT preview is actively selected on the viewfinder. When no live effect is active, Locket
+     * stays in native zero-copy {@code PERFORMANCE} ({@code SurfaceView}) mode (Issue #32 fix).
+     */
+    public static boolean hasActiveLivePreviewEffect() {
+        if (LocketPatchesSettings.isPaused()) {
+            return false;
+        }
+        String preset = getActiveFilterPreset(true);
+        int intensity = LocketPatchesSettings.getOptionInt(LocketPatchOption.CAMERA_FILTER_INTENSITY_PCT);
+        return !FILTER_NONE.equals(buildLiveFilterKey(preset, intensity));
+    }
+
+    /**
      * Called by {@code LiveCameraFiltersPatch} DEX hook on Nitro Camera {@code HybridPreviewView}
-     * to prefer {@code COMPATIBLE} ({@link TextureView}) mode so live 120 fps GPU
-     * {@link TextureView#setLayerPaint(Paint)} color filters work instantaneously across Android
-     * 8–15 without camera rebind flicker or Adreno Vulkan {@code RenderEffect} blanking.
+     * to request {@code COMPATIBLE} ({@link TextureView}) mode ONLY while an active live GPU
+     * filter/tone/LUT effect is enabled — preserving native zero-copy {@code SurfaceView}
+     * ({@code PERFORMANCE}) when no filter is active to eliminate Android 15–17 black-camera and
+     * multi-lens zoom preview stalls.
      */
     public static boolean shouldUseCompatiblePreviewMode() {
         return LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_CAMERA_FILTERS)
-                && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_CAMERA_FILTERS);
+                && hasActiveLivePreviewEffect();
+    }
+
+    /**
+     * Dynamically transitions the active VisionCamera 5 {@code HybridPreviewView} between
+     * {@code COMPATIBLE} ({@link TextureView}) and {@code PERFORMANCE} ({@code SurfaceView})
+     * whenever the user enables or clears a live filter/tone/LUT.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void syncPreviewImplementationMode() {
+        final Object previewView = LocketCameraProController.getActivePreviewView();
+        if (previewView == null) {
+            return;
+        }
+        final boolean wantCompat = shouldUseCompatiblePreviewMode();
+        synchronized (FILTER_SYNC_LOCK) {
+            Boolean prev = LAST_PREVIEW_COMPAT_MODE.get(previewView);
+            if (prev != null && prev.booleanValue() == wantCompat) {
+                return;
+            }
+        }
+        Runnable applyMode = () -> {
+            try {
+                ClassLoader cl = previewView.getClass().getClassLoader();
+                Class<?> modeEnum = Class.forName(PREVIEW_IMPL_MODE_CLASS, false, cl);
+                Object modeValue = Enum.valueOf((Class<Enum>) modeEnum, wantCompat ? "COMPATIBLE" : "PERFORMANCE");
+                java.lang.reflect.Method setter = previewView.getClass().getMethod("setImplementationMode", modeEnum);
+                setter.invoke(previewView, modeValue);
+                synchronized (FILTER_SYNC_LOCK) {
+                    LAST_PREVIEW_COMPAT_MODE.put(previewView, wantCompat);
+                }
+                Object rawView = previewView.getClass().getMethod("getView").invoke(previewView);
+                if (rawView instanceof View) {
+                    View v = (View) rawView;
+                    v.post(() -> applyLivePreviewFilter(v));
+                }
+            } catch (Throwable t) {
+                LocketPatchesLogger.debug("PhotoFilter", "syncPreviewImplementationMode skipped: " + t.getMessage());
+            }
+        };
+        try {
+            android.os.Looper main = android.os.Looper.getMainLooper();
+            if (main != null && android.os.Looper.myLooper() != main) {
+                new android.os.Handler(main).post(applyMode);
+            } else {
+                applyMode.run();
+            }
+        } catch (Throwable ignored) {
+            applyMode.run();
+        }
     }
 
     /**

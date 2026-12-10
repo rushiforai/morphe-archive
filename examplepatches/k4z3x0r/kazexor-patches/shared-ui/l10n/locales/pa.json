@@ -190,5 +190,17 @@
   "support_safe_recovery": "ਸੁਰੱਖਿਅਤ ਰਿਕਵਰੀ ਮੋਡ",
   "support_safe_recovery_desc": "ਵਿਕਲਪਿਕ ਪੈਚ ਰੋਕੋ ਅਤੇ ਅਗਲੀ ਵਾਰ ਖੋਲ੍ਹਣ ਉੱਤੇ ਸੁਰੱਖਿਅਤ ਡਿਫ਼ਾਲਟ ਬਹਾਲ ਕਰੋ",
   "support_troubleshooting": "ਸਮੱਸਿਆ ਨਿਵਾਰਣ ਗਾਈਡ",
-  "support_troubleshooting_desc": "ਸ਼ੁਰੂਆਤ, ਕਲੋਨ ਇੰਸਟਾਲ, ਥੀਮ ਅਤੇ ਬਿਨਾਂ ਰੂਟ ਜਾਂਚ ਸੂਚੀ"
+  "support_troubleshooting_desc": "ਸ਼ੁਰੂਆਤ, ਕਲੋਨ ਇੰਸਟਾਲ, ਥੀਮ ਅਤੇ ਬਿਨਾਂ ਰੂਟ ਜਾਂਚ ਸੂਚੀ",
+  "banner_style_title": "ਪੈਚ ਬੈਨਰ ਪੇਸ਼ਕਾਰੀ",
+  "banner_style_glass": "ਅਰੋਰਾ ਗਲਾਸ",
+  "banner_style_compact": "ਸੰਖੇਪ ਗੋਲੀ",
+  "banner_style_minimal": "ਨਿਊਨਤਮ ਲਾਈਨ",
+  "banner_glow_title": "ਪੈਚ ਬੈਨਰ ਅਰੋੜਾ ਗਲੋ",
+  "banner_glow_desc": "ਪੈਚ ਸੈਟਿੰਗਜ਼ ਹੀਰੋ ਬੈਨਰ ਦੇ ਪਿੱਛੇ ਨਰਮ ਐਨੀਮੇਟਡ ਅੰਬੀਨਟ ਗਲੋ",
+  "lang_quick_switch": "ਪ੍ਰਾਇਮਰੀ ਭਾਸ਼ਾਵਾਂ (1-ਟੈਪ)",
+  "lang_browse_all": "ਸਾਰੀਆਂ ਭਾਸ਼ਾਵਾਂ ਬ੍ਰਾਊਜ਼ ਕਰੋ",
+  "lang_browse_all_desc": "%1$d ਵੱਖਰੀਆਂ ਭਾਸ਼ਾਵਾਂ • %2$d ਖੇਤਰੀ ਰੂਪਾਂ • 100% ਔਫਲਾਈਨ",
+  "lang_collapse_all": "ਪੂਰੀ ਭਾਸ਼ਾ ਸੂਚੀ ਲੁਕਾਓ",
+  "lang_recommended": "ਸਿਫ਼ਾਰਿਸ਼ ਕੀਤੀ",
+  "lang_offline_badge": "100% ਔਫਲਾਈਨ"
 }

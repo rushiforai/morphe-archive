@@ -136,6 +136,39 @@ class TipsFixtureTest {
         }
     }
 
+    /**
+     * Hide Save button hint rides on the same two hooks and turns down one experience by its name,
+     * so its switch is there only where the enum the name stub reads has that name.
+     */
+    @Test
+    fun `each declared APK turns on the Save button hint switch, anchored on the save-for-later experience`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val found = read(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + found.classes)
+            context.educationTips()
+            assertEquals("${build.name}: tips", 1, flag(context, "tips"))
+            assertEquals("${build.name}: saveButtonHint", 1, flag(context, "saveButtonHint"))
+            val enum = found.experience.second
+            assertEquals("${build.name}: the name stub reads the enum that has the hint", "$enum->findByValue(I)$enum",
+                reference(stubBody(context, "experienceName")[4]))
+            assertTrue("${build.name}: $enum has $SAVE_HINT", found.classes.single { it.type == enum }.fields.any { it.name == SAVE_HINT })
+        }
+    }
+
+    @Test
+    fun `an experience list without the save-for-later hint keeps tips and leaves the hint switch out`() {
+        val build = Fixtures.declaredBuilds().last()
+        val found = read(build)
+        val classes = found.classes.map { owner -> if (owner.type != found.experience.second) owner else
+            ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
+                owner.annotations, owner.fields.filterNot { it.name == SAVE_HINT }, owner.methods) }
+        val context = PatchContexts.of(ExtensionDex.classes() + classes)
+        context.educationTips()
+        assertEquals("tips stays", 1, flag(context, "tips"))
+        assertEquals("no Save button hint switch", 0, flag(context, "saveButtonHint"))
+        assertEquals("the router is still asked first", TIP_DECLINE_HOOK, reference(patched(context, found.router)[0]))
+    }
+
     @Test
     fun `a missing router, store, status stub or name stub refuses with everything untouched`() {
         val build = Fixtures.declaredBuilds().last()
@@ -148,6 +181,7 @@ class TipsFixtureTest {
             "missing router" to (extension + found.classes.filter { it.type != found.router.definingClass } to "the code that shows an experience"),
             "missing store" to (extension + found.classes.filter { it.type != found.getter.definingClass } to "the store's lookup by spot"),
             "missing tips stub" to (without(SETTINGS_STATUS, "tips") + found.classes to "tips"),
+            "missing saveButtonHint stub" to (without(SETTINGS_STATUS, "saveButtonHint") + found.classes to "saveButtonHint"),
             "missing experienceName stub" to (without(EDUCATION_TIPS, "experienceName") + found.classes to "experienceName"),
             "missing displayName stub" to (without(EDUCATION_TIPS, "displayName") + found.classes to "displayName"),
         )

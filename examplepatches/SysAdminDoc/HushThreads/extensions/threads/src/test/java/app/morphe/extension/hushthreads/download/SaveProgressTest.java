@@ -111,7 +111,7 @@ public class SaveProgressTest {
             }
         };
         context = RuntimeEnvironment.getApplication();
-        context.getApplicationInfo().targetSdkVersion = 36;
+        context.getApplicationInfo().targetSdkVersion = 37;
         // Android 9 saves only with the storage permission, and a save that can't reach the gallery
         // never starts its fetch. Android 10 and later never ask for it.
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(

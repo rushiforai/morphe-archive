@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchOption.java
 // Java / Android API 26+ / Single-source-of-truth declarative registry for runtime-customizable patch options
 
@@ -91,25 +99,6 @@ public enum LocketPatchOption {
                     new Preset("15 s (Default)", "15"),
                     new Preset("30 s", "30"),
                     new Preset("60 s", "60"),
-            }
-    ),
-    VIDEO_MAX_SIZE_MIB(
-            "video_max_size_mib",
-            LocketPatchFeature.VIDEO_UPLOAD,
-            "lp_opt_video_max_size_mib",
-            "maxSize",
-            Type.INT_MIB_TO_BYTES,
-            16,
-            2047,
-            "512",
-            "MiB",
-            "Max gallery video size",
-            "Pre-transcode file-size limit for gallery videos (16–2047 MiB)",
-            new Preset[]{
-                    new Preset("100 MiB (Stock)", "100"),
-                    new Preset("256 MiB", "256"),
-                    new Preset("512 MiB (Default)", "512"),
-                    new Preset("1024 MiB (1 GiB)", "1024"),
             }
     ),
     CAPTIONS_MAX_LINES(
@@ -369,62 +358,6 @@ public enum LocketPatchOption {
                     new Preset("60 min", "60"),
             },
             true
-    ),
-    ANTI_UNSEND_MODE(
-            "anti_unsend_mode",
-            LocketPatchFeature.ANTI_UNSEND,
-            "lp_opt_anti_unsend_mode",
-            "pendingDeletions",
-            Type.PRESET_CHOICE,
-            0,
-            0,
-            "vault",
-            "",
-            "1-on-1 DM persistence",
-            "Full vault catches offline unsends & survives restarts; Live unsends saves caught unsends; Session only stays in RAM",
-            new Preset[]{
-                    new Preset("Full vault (offline + restart)", "vault"),
-                    new Preset("Live unsends (keep on restart)", "live_unsent"),
-                    new Preset("Session only (RAM)", "memory"),
-            },
-            false
-    ),
-    ANTI_UNSEND_RETENTION_HOURS(
-            "anti_unsend_retention_hours",
-            LocketPatchFeature.ANTI_UNSEND,
-            "lp_opt_anti_unsend_retention_h",
-            "ttl",
-            Type.INT_CHOICE,
-            0,
-            8760,
-            "168",
-            "h",
-            "Auto-delete kept messages",
-            "Automatically expire saved 1-on-1 & Group unsent messages (0 = Never, or 1–8760 hours)",
-            new Preset[]{
-                    new Preset("Never (keep forever)", "0"),
-                    new Preset("1 hour", "1"),
-                    new Preset("24 hours", "24"),
-                    new Preset("3 days", "72"),
-                    new Preset("7 days (Default)", "168"),
-                    new Preset("30 days", "720"),
-            },
-            false
-    ),
-    ANTI_UNSEND_SHOW_BADGE(
-            "anti_unsend_show_badge",
-            LocketPatchFeature.ANTI_UNSEND,
-            "lp_opt_anti_unsend_badge",
-            "deletedAt",
-            Type.BOOL,
-            0,
-            1,
-            "true",
-            "",
-            "Mark kept messages as [unsent]",
-            "Prepends an [unsent] prefix to messages the other person retracted",
-            new Preset[0],
-            false
     ),
     VOLUME_KEY_ACTION(
             "volume_key_action",
@@ -1850,10 +1783,10 @@ public enum LocketPatchOption {
             Type.BOOL,
             0,
             1,
-            "true",
+            "false",
             "",
             "Night Low-Light Boost",
-            "Enables hardware low-light camera boost in dim lighting when supported by the active sensor",
+            "Enables hardware low-light camera boost in dim lighting when supported by the active sensor (opt-in for Android 15–17 zoom stability)",
             new Preset[0],
             true
     ),

@@ -27,18 +27,20 @@ object WazeConstants {
         // Newest first, then the previous build. Both unflagged on purpose: a user on either version
         // gets the whole row list without touching a setting.
         targets = listOf(
+            AppTarget(version = "5.29.5.0"),
             AppTarget(version = "5.29.0.0"),
             AppTarget(version = "5.28.4.900"),
         ),
     )
 
-    /** The 5.29.0.0 target on its own, for rows that only exist there. */
+    /** The 5.29 family on its own, for rows that only exist there. */
     val COMPATIBILITY_WAZE_529 = Compatibility(
         name = "Waze",
         packageName = "com.waze",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x33CCFF,
         targets = listOf(
+            AppTarget(version = "5.29.5.0"),
             AppTarget(version = "5.29.0.0"),
         ),
     )

@@ -1,6 +1,6 @@
 import os
 
-p = os.path.join('temp_smali', 'smali', 'com', 'akshaykadam', 'pixelboard', 'extension', 'R$string.smali')
+p = os.path.join('temp_smali', 'smali', 'com', 'smartworldarafath', 'gboardpro', 'extension', 'R$string.smali')
 print('Path exists:', os.path.exists(p))
 if os.path.exists(p):
     print('Size:', os.path.getsize(p))

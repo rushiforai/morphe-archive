@@ -15,7 +15,7 @@ import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
-import io.github.ryuuseiakira.locket.patches.shared.hermes.Wave2FeaturesRewriter
+import io.github.ryuuseiakira.locket.patches.shared.hermes.FeedAndSocialRewriter
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
@@ -50,7 +50,7 @@ val customQuickReactionsPatch = patch(
         description = "Space- or comma-separated list of 1–9 emojis displayed on the Moment reaction bar.",
         required = true,
     ) { value ->
-        value != null && runCatching { Wave2FeaturesRewriter.parseEmojiCodePoints(value) }.isSuccess
+        value != null && runCatching { FeedAndSocialRewriter.parseEmojiCodePoints(value) }.isSuccess
     }
 
     val pinOrder by booleanOption(
@@ -59,14 +59,14 @@ val customQuickReactionsPatch = patch(
         title = "Pin exact emoji order",
         description = "Keep your custom emojis in exact order instead of reordering by usage frequency.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CUSTOM_QUICK_REACTIONS)
 
         val rawEmojis = emojis ?: DEFAULT_EMOJIS
         val parsed = try {
-            Wave2FeaturesRewriter.parseEmojiCodePoints(rawEmojis)
+            FeedAndSocialRewriter.parseEmojiCodePoints(rawEmojis)
         } catch (ex: IllegalArgumentException) {
             throw PatchException("Invalid quick-reaction emojis option: ${ex.message}", ex)
         }

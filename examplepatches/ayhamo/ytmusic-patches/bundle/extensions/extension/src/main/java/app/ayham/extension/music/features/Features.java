@@ -87,7 +87,7 @@ public final class Features {
     }
 
     /** The feature switches in Morphe's settings ("Fork settings"), all on by default but the equalizer. */
-    static final String[] SWITCHES = {"ui", "fullArt", "artistArt", "canvas", "canvasSpotify", "lyricLine", "stats", "native", "eq"};
+    static final String[] SWITCHES = {"ui", "fullArt", "artistArt", "canvas", "canvasSpotify", "stats", "native", "eq"};
 
     /**
      * The features' configuration: the settings switches (Morphe's settings screen, "Fork
@@ -182,6 +182,7 @@ public final class Features {
                 started = true;
                 checkMorpheReachable();
                 drcOffOnce(appContext);
+                liveLyricsOnce(appContext);
                 MusicVideoType.migrateAutoSong(appContext);
                 startLyricsPoll();
                 EqPresets.register(appContext);
@@ -230,8 +231,25 @@ public final class Features {
 
     // ---- Items 2 + 3: incoming player ----
 
+    /** Whether the player onIncomingPlayerReady gets next is a seek's shadow (Morphe 2.5.0+). */
+    private static boolean seekShadow;
+
+    /**
+     * Injection point (Morphe 2.5.0+), right before onIncomingPlayerReady on the same thread:
+     * CrossfadePatch.isSeekShadow of that player. A seek's crossfade is the same song moved.
+     */
+    public static void noteSeekShadow(boolean shadow) {
+        seekShadow = shadow;
+    }
+
     /** Injection point: Morphe CrossfadePatch.onPendingPlayerReady(ExoPlayerAccess). */
     public static void onIncomingPlayerReady(Object player) {
+        boolean seek = seekShadow;
+        seekShadow = false;
+        if (seek) {
+            Log.i(TAG, "incoming player ready: a seek's crossfade, left to Morphe");
+            return;
+        }
         try {
             Log.i(TAG, "incoming player ready: " + player.getClass().getName()
                     + " seekAccess=" + (player instanceof SeekAccess)
@@ -325,46 +343,43 @@ public final class Features {
         }
     }
 
-    private static String lastLine;
-
-    private static java.lang.reflect.Method lineGetter, lineManager;
-    private static boolean linePollFailed;
-
-    /** Morphe's current line, read now (the poll below, or the player screen as a line ends). */
-    static void readLyricLine() {
-        LyricsGuard.listen();
-        if (linePollFailed) return;
-        try {
-            if (lineGetter == null) {
-                Class<?> lm = Class.forName(MORPHE_LYRICS);
-                lineManager = lm.getMethod("getInstance");
-                lineGetter = lm.getMethod("getCurrentLineText");
-            }
-            String line = (String) lineGetter.invoke(lineManager.invoke(null));
-            if (!Objects.equals(line, lastLine)) {
-                lastLine = line;
-                Log.i(TAG, "lyric line: " + line);
-                renderOverlay();
-            }
-        } catch (Throwable t) {
-            linePollFailed = true;
-            Log.e(TAG, "lyrics poll failed", t);
-        }
-    }
-
-    /** Automix holds the line of the song mixing out. */
-    static boolean lyricHeld() {
-        return held;
-    }
-
+    /** The lyrics guard's listener on Morphe's lyrics, registered once Morphe's LyricsManager is up. */
     private static void startLyricsPoll() {
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
-                readLyricLine();
-                if (!linePollFailed) main.postDelayed(this, 500);
+                LyricsGuard.listen();
+                main.postDelayed(this, 2000);
             }
         }, 500);
+    }
+
+    private static final String LIVE_LYRICS_DEFAULT_DONE = "ayham_live_lyrics_default_done";
+
+    /**
+     * Once: Morphe's live lyrics strip (Morphe 2.5.0) takes over from our lyric line. It is switched on
+     * unless our line was switched off; our line's old switches go.
+     */
+    static void liveLyricsOnce(Context c) {
+        android.content.SharedPreferences sp = c.getSharedPreferences("morphe_prefs", Context.MODE_PRIVATE);
+        if (sp.getBoolean(LIVE_LYRICS_DEFAULT_DONE, false)) return;
+        try {
+            if (sp.getBoolean("ayham_lyricLine", true)) {
+                Object setting = Class.forName("app.morphe.extension.music.settings.Settings")
+                        .getField("LYRICS_PLAYER_LIVE").get(null);
+                Method save = null;
+                for (Method m : setting.getClass().getMethods()) {
+                    if (m.getName().equals("save") && m.getParameterTypes().length == 1) save = m;
+                }
+                if (save == null) throw new NoSuchMethodException("save");
+                save.invoke(setting, Boolean.TRUE);
+                Log.i(TAG, "Morphe's live lyrics strip switched on (once): it is the lyric line now");
+            }
+            sp.edit().remove("ayham_lyricLine").remove("ayham_lyricsRealTiming")
+                    .putBoolean(LIVE_LYRICS_DEFAULT_DONE, true).apply();
+        } catch (Throwable t) {
+            Log.w(TAG, "Morphe's live lyrics strip not set (before Morphe 2.5.0?)", t);
+        }
     }
 
     // ---- the music-video flag for automix; songs come from Morphe's "Always play the song version" ----
@@ -455,38 +470,14 @@ public final class Features {
         renderOverlay();
     }
 
-    /** POC overlay: stats line, then the current lyric line from Morphe's lyrics. */
+    /** The overlay used when our player screen is off: the stats line, then the automix line. */
     private static void renderOverlay() {
         TextView tv = overlayView;
         if (tv == null) return;
-        Properties p = props();
         String stats = currentStats(), mix = currentAutomixStats();
-        String line = "0".equals(p.getProperty("lyricLine")) ? null : lastLine;
         StringBuilder text = new StringBuilder(stats == null ? "" : stats);
         if (mix != null && !mix.isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(mix);
-        if (line != null && !line.trim().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(line.trim());
         main.post(() -> tv.setText(text.toString()));
-    }
-
-    private static boolean held;
-    private static String heldLine;
-
-    /**
-     * The lyric line, or null when switched off. During a loop mix it holds the line from the
-     * takeover (as the extension does): YT's position runs on while the loop repeats, so Morphe's
-     * current line would be ahead of what is heard.
-     */
-    static String currentLyricLine() {
-        if ("0".equals(props().getProperty("lyricLine"))) return null;
-        boolean hold;
-        try {
-            hold = app.ayham.extension.music.automix.Automix.holdLyrics();
-        } catch (Throwable t) {
-            hold = false;
-        }
-        if (hold && !held) heldLine = lastLine;
-        held = hold;
-        return hold ? heldLine : lastLine;
     }
 
     static String currentStats() {

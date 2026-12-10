@@ -1406,6 +1406,36 @@ public class AlzaPriceChartInjector {
         } catch (Throwable ignored) {}
     }
 
+    /** Switches the active product, clearing per-product state when the id changes. */
+    private static void setActiveCommodity(String newId) {
+        if (newId == null ? activeCommodityId != null : !newId.equals(activeCommodityId)) {
+            sExplicitCurrency = null;
+            sActivePrimaryPriceText = null;
+            sActiveHeaderText = null;
+            sHasDiscountBox = false;
+            activeProductName = null;
+        }
+        activeCommodityId = newId;
+    }
+
+    /**
+     * Hooked on the product detail data model constructor, called once the detail has loaded.
+     * Authoritative source of the id: deep links open the detail via WithMeta with an href
+     * that carries no product id.
+     */
+    public static void onProductDetailLoaded(int productId, String name) {
+        try {
+            if (productId <= 0) return;
+            setActiveCommodity(String.valueOf(productId));
+            if (name != null) {
+                activeProductName = name;
+            }
+            Log.i(TAG, "onProductDetailLoaded: id=" + activeCommodityId + ", name=" + activeProductName);
+        } catch (Throwable t) {
+            Log.e(TAG, "Error in onProductDetailLoaded", t);
+        }
+    }
+
     /**
      * Hooked on ProductDetailParams$WithId constructor to capture product ID cleanly.
      */
@@ -1449,17 +1479,10 @@ public class AlzaPriceChartInjector {
                     if (href != null) {
                         String hrefStr = href.toString();
                         java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(hrefStr);
-                        if (matcher.find()) {
-                            String newId = matcher.group(1);
-                            if (!newId.equals(activeCommodityId)) {
-                                sExplicitCurrency = null;
-                                sActivePrimaryPriceText = null;
-                                sActiveHeaderText = null;
-                                sHasDiscountBox = false;
-                                activeProductName = null;
-                            }
-                            activeCommodityId = newId;
-                        }
+                        // Without an id in the href (deep links), drop the previous product's id so
+                        // its history is not shown; onProductDetailLoaded sets the real one.
+                        setActiveCommodity(matcher.find() ? matcher.group(1) : null);
+                        Log.i(TAG, "onProductDetailParamsWithMeta: href=" + hrefStr);
                         if (hrefStr.contains(".sk") || hrefStr.contains("/sk/")) {
                             sExplicitCurrency = "€";
                             sDetectedDomain = "alza.sk";

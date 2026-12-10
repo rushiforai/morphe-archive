@@ -73,6 +73,7 @@ public final class CustomizationActivity extends Activity {
     private TextView playingMediaSub;
     private TextView autoLocationSub;
     private Switch overspeedBorder;
+    private Switch oledMode;
     private static final int SAVE_DEBUG_LOG = 1;
     private static final String DEBUG_LOG_FILE = "debug_log_file";
     private File pendingDebugLog;
@@ -89,6 +90,7 @@ public final class CustomizationActivity extends Activity {
         if (playingMediaSub != null) playingMediaSub.setText(playingMediaSummary(Screens.declared(this, MediaListener.class)));
         if (autoLocationSub != null) autoLocationSub.setText(autoLocationSummary());
         if (overspeedBorder != null) overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
+        if (oledMode != null) oledMode.setChecked(OverlaySettings.oledMode(this));
     }
 
     private int bg() { return black ? 0xFF000000 : dark ? BG_D : BG; }
@@ -386,6 +388,11 @@ public final class CustomizationActivity extends Activity {
         overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
         overspeedBorder.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setOverspeedBorder(this, enabled));
         body.addView(toggleRow("Flash red border when speeding", null, overspeedBorder));
+
+        oledMode = new Switch(this);
+        oledMode.setChecked(OverlaySettings.oledMode(this));
+        oledMode.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setOledMode(this, enabled));
+        body.addView(toggleRow("OLED mode", "Turns dark grey backgrounds on the car display black", oledMode));
     }
 
     private String autoLocationSummary() {

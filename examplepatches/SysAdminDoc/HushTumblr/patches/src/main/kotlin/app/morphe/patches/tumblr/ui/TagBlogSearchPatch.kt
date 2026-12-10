@@ -75,7 +75,7 @@ private const val TAG_STRING = "Ljava/lang/String;"
  * blog.tumblr.com/tagged/tag shows, while the switch is on.
  *
  * [WRAPPED_TAGS] gives each tag it draws a click listener built with the screen it's on and the
- * blog that posted the post (Tumblr's `af1.D()` for a post card, an empty blog for anything
+ * blog that posted the post (Tumblr's `gf1.D()` for a post card, an empty blog for anything
  * else). The listener's `onClick` asks a static question of the screen type: whether it belongs to
  * a blog. Yes opens [BLOG_TAG_SEARCH] for the listener's blog; no opens Tumblr's search of every
  * blog, or a community's tag filter for a community's post. `BlogTags.blogScreen` goes right after

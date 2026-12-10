@@ -70,6 +70,43 @@ final class GboardTopRowSwipeSettingsPreviewData {
         return columns;
     }
 
+    static String sanitizeSwipeGroupId(String rawGroupId, List<ActionGroup> groups) {
+        if (rawGroupId != null) {
+            String trimmed = rawGroupId.trim();
+            if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(trimmed)) {
+                return GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL;
+            }
+            if (!trimmed.isEmpty()) {
+                for (ActionGroup group : sanitizeGroups(groups)) {
+                    if (group != null && trimmed.equals(group.id)) {
+                        return group.id;
+                    }
+                }
+            }
+        }
+        return GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID;
+    }
+
+    static List<SlotText> resolveSwipeSlots(
+            List<SlotText> actions,
+            List<ActionGroup> groups,
+            String swipeGroupId,
+            int timeoutMaxMs) {
+        String effectiveGroupId = sanitizeSwipeGroupId(swipeGroupId, groups);
+        if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(effectiveGroupId)) {
+            return sanitizeSlotTexts(actions, timeoutMaxMs);
+        }
+        List<SlotText> filtered = new ArrayList<SlotText>();
+        if (actions != null) {
+            for (SlotText action : actions) {
+                if (action != null && effectiveGroupId.equals(action.groupId)) {
+                    filtered.add(action);
+                }
+            }
+        }
+        return sanitizeSlotTexts(filtered, timeoutMaxMs);
+    }
+
     static List<ActionGroup> sanitizeGroups(List<ActionGroup> rawGroups) {
         List<ActionGroup> sanitized = new ArrayList<ActionGroup>();
         Set<String> seenIds = new LinkedHashSet<String>();
@@ -80,7 +117,7 @@ final class GboardTopRowSwipeSettingsPreviewData {
                     continue;
                 }
                 String id = group.id.trim();
-                if (!seenIds.add(id)) {
+                if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(id) || !seenIds.add(id)) {
                     continue;
                 }
                 String name = group.name != null ? group.name.trim() : "";

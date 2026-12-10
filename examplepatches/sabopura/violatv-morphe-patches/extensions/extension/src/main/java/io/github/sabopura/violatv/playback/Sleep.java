@@ -58,6 +58,11 @@ final class Sleep {
     private Sleep() {
     }
 
+    /** Whether the timer waits for the end of the video [player]'s presenter plays. */
+    static boolean endsVideo(Object player) {
+        return player != null && video.get() == player;
+    }
+
     static String label() {
         if (video.get() != null) return Notice.text("Sleep timer: at the end of this video", "スリープタイマー：この動画の終わり");
         if (deadline == 0) return Notice.text("Sleep timer: off", "スリープタイマー：オフ");

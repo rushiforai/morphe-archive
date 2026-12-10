@@ -9,9 +9,9 @@ internal object Constants {
     const val GBOARD_DEFAULT_PATCHED_PACKAGE_NAME =
         "gboardsamsung.com.google.android.inputmethod.latin"
     const val GBOARD_PATCHED_PACKAGE_NAME = GBOARD_DEFAULT_PATCHED_PACKAGE_NAME
-    const val GBOARD_PATCH_AUTHOR = "Jason Wu (jasonwu1994)"
-    const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/jasonwu1994"
-    const val GBOARD_PATCH_ADAPTER = "vortexnode"
+    const val GBOARD_PATCH_AUTHOR = "Jason Wu"
+    const val GBOARD_PATCH_AUTHOR_URL = ""
+    const val GBOARD_PATCH_ADAPTER = "Vortex Node"
     const val GBOARD_PATCH_ADAPTER_URL = "https://github.com/vortexnode"
     const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/vortexnode/GboardSamsung"
     val GBOARD_PATCH_VERSION = PatchBuildInfo.VERSION

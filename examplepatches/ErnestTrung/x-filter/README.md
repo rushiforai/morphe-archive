@@ -1,6 +1,6 @@
 # X Filter Patches
 
-Morphe patches for X (Twitter) that filter timeline posts by type, author, media and text. They can be used alongside Piko.
+Morphe patches for X (Twitter) that filter timeline posts by type, author, media, text and topic. They can be used alongside Piko.
 
 ## Usage
 
@@ -37,18 +37,33 @@ x86_64 emulators: X ships no x86 native libraries, so install with `adb install 
 
 Text rules match the post text as shown in the app: the leading `@reply` handles and trailing media links are excluded. In Replies, only replies are filtered, never the opened post or its parents.
 
+**For You topics** ("Topic filters" patch). X drops these posts on its side, so pages are refilled. They replace the selection of X's built-in topic picker.
+
+| Filter | Effect |
+|---|---|
+| Hidden topics | hides posts whose topics are all hidden; a topic's subtopics are hidden with it (Sports hides NBA). Hiding a subtopic also hides posts tagged only with its parent (NBA hides Basketball-only posts). Posts without a topic are kept. |
+| Only topic | shows only posts of that topic and its subtopics; posts without a topic are dropped. Takes precedence over Hidden topics. |
+
+The picker's video toggle is kept as set. Turning it off doesn't remove all videos; the Videos or GIFs filter does.
+
+Topics are tagged by X's models. The topic list and subtopics come from [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm) and may differ from what X runs.
+
 ## How it works
 
 One hook at the start of Jackson's `createParser(InputStream)`, the point every API response passes through (the same point Piko's "Log server response" patch uses). GraphQL timeline responses are parsed with `org.json`, matching entries are removed, and the JSON is handed back to the app. Other responses are passed through unbuffered. On any error the original response is used.
 
+Topic filters hook the home timeline's request params, where the app turns the topic picker's selection into the `topic_ids` variable of every For You request.
+
 Debug: `adb logcat -s XFilter` prints the response root and the number of removed entries.
 
+The "Log requests" patch is for debugging only; leave it out for normal use. It prints every API request URL and the variables of every GraphQL query to logcat, which can contain personal data such as searches.
+
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/ErnestTrung/x-filter/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/ErnestTrung/x-filter/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**X**](PATCHES.md#x-comtwitterandroid) | 1 | `12.19.1-release.0` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
+| 1 | [**X**](PATCHES.md#x-comtwitterandroid) | 3 | `12.19.1-release.0` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
 <!-- PATCHES_END -->
 
 ## Building

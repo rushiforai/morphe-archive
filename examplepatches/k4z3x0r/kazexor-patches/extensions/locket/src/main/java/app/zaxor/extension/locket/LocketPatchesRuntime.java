@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesRuntime.java
 // Java / Android API 26+ / RNFirebaseConfigModule synchronous constants bridge (registry-driven)
 
@@ -57,16 +65,6 @@ public final class LocketPatchesRuntime {
                         detailBuf.append(", ");
                     }
                     detailBuf.append("unread=<len=").append(groupUnreadJson.length()).append('>');
-                }
-            }
-            if (feature == LocketPatchFeature.ANTI_UNSEND) {
-                String vaultJson = LocketUnsentStore.buildStartupSnapshotJson();
-                values.put("deletedMoment", vaultJson);
-                if (detailBuf != null) {
-                    if (detailBuf.length() > 0) {
-                        detailBuf.append(", ");
-                    }
-                    detailBuf.append("deletedMoment=<len=").append(vaultJson.length()).append('>');
                 }
             }
             if (feature == LocketPatchFeature.DEFAULT_START_TAB) {
@@ -220,19 +218,9 @@ public final class LocketPatchesRuntime {
         switch (option.type) {
             case INT_CHOICE: {
                 int val = LocketPatchesSettings.getOptionInt(option);
-                // Publish ANTI_UNSEND_RETENTION_HOURS as Double milliseconds to avoid 32-bit Int
-                // overflow past 24.85 days (Integer.MAX_VALUE ms).
-                if (option == LocketPatchOption.ANTI_UNSEND_RETENTION_HOURS) {
-                    return Double.valueOf((double) LocketUnsentStore.hoursToRetentionMs(val));
-                }
                 return Integer.valueOf(val);
             }
             case PRESET_CHOICE: {
-                if (option == LocketPatchOption.ANTI_UNSEND_MODE) {
-                    return Integer.valueOf(
-                            LocketUnsentStore.parseModeCode(LocketPatchesSettings.getOptionString(option))
-                    );
-                }
                 if (option == LocketPatchOption.SELFIE_FLASH_TONE) {
                     return LocketScreenFlash.resolveToneHex(LocketPatchesSettings.getOptionString(option));
                 }
@@ -253,11 +241,6 @@ public final class LocketPatchesRuntime {
                 return Integer.valueOf((int) ((long) LocketPatchesSettings.getOptionInt(option) * 1024L * 1024L));
             case BOOL: {
                 boolean enabled = LocketPatchesSettings.getOptionBoolean(option);
-                // ANTI_UNSEND_SHOW_BADGE publishes the wire badge prefix string directly so Hermes
-                // can prepend "[unsent] " without adding any new strings to the HBC string table.
-                if (option == LocketPatchOption.ANTI_UNSEND_SHOW_BADGE) {
-                    return enabled ? "[unsent] " : "";
-                }
                 // QUICK_REACTIONS_PIN_ORDER maps onto `suggestions_enabled = !pinOrder`,
                 // and TIMESTAMPS_24_HOUR maps onto `hour12 = !use24Hour`.
                 if (option == LocketPatchOption.QUICK_REACTIONS_PIN_ORDER

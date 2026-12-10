@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 /**
  * Banner dourado "TINDER Gold – Veja quem curtiu você" na tela de perfil.
@@ -80,6 +81,7 @@ val tinderRemovePlanBannersPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         ProfileGoldBannerFingerprint.method.addInstructions(0, "return-void")

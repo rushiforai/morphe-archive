@@ -13,7 +13,7 @@
 - **PixelBoard の全機能**: AI Writing Tools、Advanced Voice Typing（Rambler）、Material 3 Expressive、拡張クリップボード履歴、署名チェックバイパス
 - **Mozkey + Zenz 日本語変換エンジン**: ライブ変換・文節編集バー（SegmentStrip：区切りのタップで結合、ドラッグで移動、＋で追加）・SoftCommit・端末内 Zenz ニューラル変換（`llama.cpp`）
 - **グライド入力（Sumire）**: ローマ字 QWERTY をなぞって日本語を入力（[KazumaProject/JapaneseKeyboard](https://github.com/KazumaProject/JapaneseKeyboard) の Sumire エンジン、端末内で動作）。Gboard の「グライド入力」「グライド軌跡」の設定に従います。候補は Mozc の変換コストで選び直します（設定の「日本語入力」> グライド入力 でオフにできます）
-- **日英自動判別（Meltype）**: QWERTY のローマ字入力・物理キーボードで、`google` や `I want` などの英語を自動で判別して英字のまま入力します（[Meltype](https://github.com/yksr-melt/Meltype) の判別処理を移植、端末内で動作）。`iphone → iPhone` のような固有名詞の大文字・小文字の補正と、文節編集バーでの英字・かなの切り替えの学習も行います。12キー・グライド入力には影響しません（設定の「日本語入力」> 日英自動判別 でオフにできます）
+- **日英自動判別（Meltype・実験的）**: QWERTY のローマ字入力・物理キーボードで、`google` や `I want` などの英語を自動で判別して英字のまま入力します（[Meltype](https://github.com/yksr-melt/Meltype) の判別処理を移植、端末内で動作）。`iphone → iPhone` のような固有名詞の大文字・小文字の補正と、文節編集バーでの英字・かなの切り替えの学習も行います。12キー・グライド入力には影響しません（実験的な機能のため初期設定はオフです。設定の「日本語入力」> 日英自動判別 でオンにできます）
 - **軽量なパッチ本体（約 11 MB）**:
   - 実行バイナリ（strip 済み `libmozkey.so` / `libzenz.so` / `libsumire.so`）は `.mpp` 経由で APK 内 `lib/arm64-v8a/` に配置（Android 10〜16 の SELinux W^X 制約に準拠）。グライド用モデル（約 3.3 MB）は APK 内 `assets/mozkey/glide/`、日英自動判別の辞書（約 1.4 MB）は `assets/mozkey/meltype/` に同梱
   - 重い辞書データ **`mozc.data`（約 19 MB）** と AI モデル **`zenz-v3.2-small-Q5_K_M.gguf`（約 74 MB）** は GitHub Releases（`v1.0.0`）に分離配置し、アプリ内「日本語入力」からワンタップ取得（SHA-256 検証付き）またはローカルファイル（SAF）取り込みが可能
@@ -97,7 +97,7 @@
 
 ## ソースからのビルド
 
-1. ネイティブライブラリとグライド用モデルを以下へ配置します（[native-libs-v10](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v10) から取得可能）：
+1. ネイティブライブラリとグライド用モデルを以下へ配置します（[native-libs-v15](https://github.com/nanbeimerco/Panta-Morphe/releases/tag/native-libs-v15) から取得可能）：
    ```text
    patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so
    patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so

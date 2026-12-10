@@ -8,8 +8,11 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 private const val EXT = "Loto/queue/QueueRuntime;"
+private const val SUB_SETTINGS = "Lօؑ;"
+private const val SETTINGS_RENDER = "Lc̋;->ạ(Landroid/widget/LinearLayout;Ljava/util/List;Lіⷮ;)V"
 private const val HELPER = "Loؔ;"
 private const val STATE = "Lo⳱;"
 private const val SNAPSHOT = "Lo⳯;"
@@ -53,6 +56,15 @@ val priorityQueuePatch = patch(
     extendWith("extensions/queue.mpe")
     execute {
         verifyTarget()
+        method("opzioni Audio per la riproduzione automatica", "Lօֹ;", "a̧()Ljava/util/List;",
+            "title_audio", "eyebrow_replay_gain", "pref_fade_in_fade_out_duration")
+        val settings = method("pagina Audio per la riproduzione automatica", SUB_SETTINGS,
+            "onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V",
+            "$SUB_SETTINGS->a̧()Ljava/util/List;", "highlightKey", SETTINGS_RENDER)
+        val render = settings.reference("gruppi di Audio", SETTINGS_RENDER)
+        val container = (settings.implementation!!.instructions[render] as FiveRegisterInstruction).registerC
+        settings.addInstruction(render + 1,
+            "invoke-static {v$container, p0}, Loto/queue/QueueSettings;->addSection(Landroid/widget/LinearLayout;Ljava/lang/Object;)V")
         resourceXml("res/a3/c5.xml").use { layout ->
             val sheet = layout.root
             if (sheet.tag != "com.piyush.music.fragments.player.QueueSheet" ||

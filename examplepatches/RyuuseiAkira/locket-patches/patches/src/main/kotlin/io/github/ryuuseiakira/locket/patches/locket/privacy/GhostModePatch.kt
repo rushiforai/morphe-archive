@@ -46,7 +46,7 @@ val ghostModePatch = patch(
         title = "Hide Locket moment views",
         description = "Hide viewed receipts on History & Catch-Up moments and show a manual mark-as-viewed eye icon.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val ghostChat by booleanOption(
         key = "ghostChat",
@@ -54,7 +54,7 @@ val ghostModePatch = patch(
         title = "Hide chat read receipts",
         description = "Suppress read receipts in 1-on-1 DMs & Group Chats (while clearing local unread badges) and show a manual mark-as-read eye icon.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val ghostReactUnseen by booleanOption(
         key = "ghostReactUnseen",
@@ -62,7 +62,7 @@ val ghostModePatch = patch(
         title = "React without marking as viewed",
         description = "Keep moments unviewed even when you react to them (off = reacting marks the moment viewed; reacting still sends a reaction notification).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.GHOST_MODE)

@@ -33,7 +33,8 @@ object AudioFlushFingerprint : Fingerprint(
 val songRemovalPatch = bytecodePatch(
     name = "Song removal",
     description = "Takes the songs a streamer plays out of the stream's sound (Shazam names the song, its clean " +
-        "copy comes from YouTube, and it is subtracted live). Switched on and off in the video player's Options.",
+        "copy comes from YouTube, and it is subtracted live), and adds the Ear condom, a limit on how loud the " +
+        "stream's sound gets. Both are switched in the video player's Options.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

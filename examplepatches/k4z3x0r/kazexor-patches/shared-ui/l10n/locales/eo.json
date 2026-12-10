@@ -190,5 +190,17 @@
   "support_safe_recovery": "Sekura Reakira Reĝimo",
   "support_safe_recovery_desc": "Paŭzigi nedevigajn flikaĵojn kaj restaŭri sekurajn defaŭltojn ĉe sekva malfermo",
   "support_troubleshooting": "Gvidilo pri Problemsolvado",
-  "support_troubleshooting_desc": "Kontrollisto por startigo, klona instalo, etosoj kaj sen-radikaj kontroloj"
+  "support_troubleshooting_desc": "Kontrollisto por startigo, klona instalo, etosoj kaj sen-radikaj kontroloj",
+  "banner_style_title": "Flikaĵo Banner Prezento",
+  "banner_style_glass": "Aŭrora Vitro",
+  "banner_style_compact": "Kompakta Pilolo",
+  "banner_style_minimal": "Minimuma Linio",
+  "banner_glow_title": "Flikilo Banner Aurora Glow",
+  "banner_glow_desc": "Milda vigla ĉirkaŭa brilo malantaŭ la heroa standardo de Patch Settings",
+  "lang_quick_switch": "Ĉefaj lingvoj (1-Tap)",
+  "lang_browse_all": "Foliumi Ĉiujn Lingvoj",
+  "lang_browse_all_desc": "%1$d distingaj lingvoj • %2$d regionaj variantoj • 100% eksterrete",
+  "lang_collapse_all": "Kaŝi Plenan Lingvan Liston",
+  "lang_recommended": "Rekomendita",
+  "lang_offline_badge": "100% eksterrete"
 }

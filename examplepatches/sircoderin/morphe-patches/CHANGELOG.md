@@ -1,3 +1,9 @@
+## [1.3.7](https://github.com/sircoderin/morphe-patches/compare/v1.3.6...v1.3.7) (2026-12-09)
+
+### 🚀 Updated App Support
+
+* **spotify:** support Spotify 9.2.8.2982 ([af4569a](https://github.com/sircoderin/morphe-patches/commit/af4569a7ab0b98865c5db5b79e867a90a7301cfc))
+
 ## [1.3.6](https://github.com/sircoderin/morphe-patches/compare/v1.3.5...v1.3.6) (2026-12-07)
 
 ### 🚀 Updated App Support

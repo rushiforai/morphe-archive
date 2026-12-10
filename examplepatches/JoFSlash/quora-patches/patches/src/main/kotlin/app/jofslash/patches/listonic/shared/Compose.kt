@@ -30,8 +30,23 @@ private fun com.android.tools.smali.dexlib2.iface.Method.hasStrings(strings: Arr
             ((insn as ReferenceInstruction).reference as StringReference).string
         } else null
     }?.toSet() ?: return false
-    return strings.all { it in found }
+    return strings.all { wanted -> wanted in found || found.any { traceMatches(wanted, it) } }
 }
+
+private val TRACE_LINE = Regex("""\d+\)""")
+
+/**
+ * Whether the string [found] in the app's code is the one [wanted] asks for. A Compose trace name
+ * given without its line number, ending in ".kt:" ("com.l....Carousel (ProfileScreenContent.kt:"),
+ * matches that name with any line number, as the numbers change with every app version. Any other
+ * string has to be equal.
+ */
+internal fun traceMatches(wanted: String, found: String): Boolean =
+    if (wanted.endsWith(".kt:")) {
+        found.startsWith(wanted) && TRACE_LINE.matches(found.substring(wanted.length))
+    } else {
+        found == wanted
+    }
 
 /** The one method whose code has every one of [strings]; see [methodsWithStrings]. */
 internal fun BytecodePatchContext.methodWithStrings(vararg strings: String): MutableMethod {

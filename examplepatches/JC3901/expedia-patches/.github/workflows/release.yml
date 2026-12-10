@@ -1,0 +1,85 @@
+name: Release
+
+# Run by hand (Actions > Release > Run workflow) with the new version, e.g. 1.1.0.
+# Builds and signs the bundle, creates the GitHub release vX.Y.Z with it, and points
+# patches-bundle.json (which Morphe Manager reads from main) at the new file.
+#
+# Needs the repository secret MORPHE_SIGNING_KEY: the contents of morphe-signing.key, the private
+# key that matches morphe-signing.pub. Without it Morphe Manager would reject the bundle, so the
+# workflow stops.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version (X.Y.Z)'
+        required: true
+      notes:
+        description: 'What changed (one line per change, Markdown)'
+        required: true
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check the version and the signing key
+        env:
+          VERSION: ${{ inputs.version }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must be X.Y.Z"; exit 1; }
+          [ -n "$MORPHE_SIGNING_KEY" ] || { echo "::error::Add the MORPHE_SIGNING_KEY secret first"; exit 1; }
+          sed -i "s/^version = .*/version = $VERSION/" gradle.properties
+
+      - name: Build and sign
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          bash .github/scripts/gradle-retry.sh :patches:buildAndroid --no-daemon
+          ls -la patches/build/libs/
+
+      - name: Create the release and update patches-bundle.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+          REPO: ${{ github.repository }}
+        run: |
+          file="patches/build/libs/patches-$VERSION.mpp"
+          gh release create "v$VERSION" "$file" --title "v$VERSION" --notes "$NOTES"
+          python3 - <<'PY'
+          import json, os, datetime
+          version = os.environ["VERSION"]; repo = os.environ["REPO"]
+          bundle = {
+              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"## {version}\n\n" + os.environ["NOTES"],
+              "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
+              "signature_download_url": "",
+              "version": version,
+              "public_key": open("morphe-signing.pub").read().strip(),
+          }
+          with open("patches-bundle.json", "w") as f:
+              json.dump(bundle, f, indent=2); f.write("\n")
+          with open("CHANGELOG.md") as f:
+              old = f.read().split("\n", 2)[2]
+          with open("CHANGELOG.md", "w") as f:
+              f.write(f"# Changelog\n\n## [{version}](https://github.com/{repo}/releases/tag/v{version})\n\n{os.environ['NOTES']}\n\n{old}")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties patches-bundle.json CHANGELOG.md
+          git commit -m "chore: release v$VERSION"
+          git push

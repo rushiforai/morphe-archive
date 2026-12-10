@@ -5,11 +5,13 @@ package io.github.ryuuseiakira.locket.patches.shared
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourceFile
-import io.github.ryuuseiakira.locket.patches.shared.hermes.BatchPatchResult
+import io.github.ryuuseiakira.locket.patches.shared.hermes.AppliedSite
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesPatcher
 import io.github.ryuuseiakira.locket.patches.shared.hermes.TaggedMutation
+import java.io.BufferedOutputStream
+import java.io.FileOutputStream
 
 /**
  * Coordinates all Hermes HBC v96 mutations across Locket patches into a single disk read,
@@ -46,7 +48,7 @@ internal object LocketBundleSession {
         return snapshot
     }
 
-    fun flush(): BatchPatchResult? {
+    fun flush(): List<AppliedSite>? {
         val pending = drain()
         if (pending.isEmpty()) return null
 
@@ -56,16 +58,18 @@ internal object LocketBundleSession {
                 throw PatchException("Target APK does not contain ${HbcDocument.BUNDLE_PATH}.")
             }
 
-            val result = try {
-                HermesPatcher.patchTagged(bundleFile.readBytes(), pending)
+            return try {
+                HermesPatcher.patchTaggedToOutput(
+                    bundle = bundleFile.readBytes(),
+                    entries = pending,
+                    openOutput = { BufferedOutputStream(FileOutputStream(bundleFile)) },
+                    takeOwnership = true,
+                )
             } catch (ex: RuntimeException) {
                 // Surface every engine failure (including non-IAE decoder errors) as a PatchException so
                 // Morphe reports the owning patch names instead of a bare stack trace.
                 throw PatchException(ex.message ?: "Failed to patch ${HbcDocument.BUNDLE_PATH}.", ex)
             }
-
-            bundleFile.writeBytes(result.bytes)
-            return result
         } finally {
             reset()
         }

@@ -1,4 +1,4 @@
-package app.morphe.extension.instagram.patches.story;
+package app.morphe.extension.wagg13.stories;
 
 import android.content.Context;
 import android.graphics.Bitmap;

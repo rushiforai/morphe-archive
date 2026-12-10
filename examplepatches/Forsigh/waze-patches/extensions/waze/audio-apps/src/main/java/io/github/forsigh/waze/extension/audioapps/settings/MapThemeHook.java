@@ -150,7 +150,7 @@ public final class MapThemeHook {
      * first time this runs; every launch then regenerates the file from that copy with the theme the
      * panel currently holds, which makes switching back to Stock work as well as switching themes.
      */
-    public static void prepare(Context context) {
+    public static synchronized void prepare(Context context) {
         try {
             if (!context.getPackageManager()
                     .getApplicationInfo(context.getPackageName(), android.content.pm.PackageManager.GET_META_DATA)
@@ -212,21 +212,49 @@ public final class MapThemeHook {
         } else {
             stock = STOCK_NIGHT;
         }
-        String out = text;
-        for (java.util.Map<String, String> wanted : THEMES.values()) {
-            for (java.util.Map.Entry<String, String> entry : wanted.entrySet()) {
-                String key = entry.getKey();
-                String shipped = stock.get(key);
-                if (shipped == null) {
-                    continue;
+        // One pass over the file: a replace per theme colour meant ~300 full scans per file, which ran
+        // past the 5 s input timeout when the picker called this on the main thread.
+        java.util.regex.Matcher m = PALETTE_LINE.matcher(text);
+        StringBuilder out = null;
+        int last = 0;
+        while (m.find()) {
+            String key = m.group(1);
+            String hex = m.group(2);
+            String shipped = stock.get(key);
+            java.util.Set<String> painted = THEME_COLOURS.get(key);
+            if (shipped == null || painted == null || !painted.contains(hex)) {
+                continue;
+            }
+            if (out == null) {
+                out = new StringBuilder(text.length());
+            }
+            out.append(text, last, m.start(2)).append(shipped);
+            last = m.end(2);
+        }
+        if (out == null) {
+            return text;
+        }
+        return out.append(text, last, text.length()).toString();
+    }
+
+    private static final java.util.regex.Pattern PALETTE_LINE = java.util.regex.Pattern.compile(
+            "(map_background|freeways|primary|secondary|highways|street) = rgb\\(0x([0-9A-Fa-f]{6})\\)");
+
+    /** Every colour any theme paints, per key, as written in the catalogue and in lower case. */
+    private static final Map<String, java.util.Set<String>> THEME_COLOURS = new HashMap<>();
+
+    static {
+        for (Map<String, String> wanted : THEMES.values()) {
+            for (Map.Entry<String, String> entry : wanted.entrySet()) {
+                java.util.Set<String> set = THEME_COLOURS.get(entry.getKey());
+                if (set == null) {
+                    set = new java.util.HashSet<>();
+                    THEME_COLOURS.put(entry.getKey(), set);
                 }
-                out = out.replace(key + " = rgb(0x" + entry.getValue() + ")",
-                        key + " = rgb(0x" + shipped + ")");
-                out = out.replace(key + " = rgb(0x" + entry.getValue().toLowerCase() + ")",
-                        key + " = rgb(0x" + shipped + ")");
+                set.add(entry.getValue());
+                set.add(entry.getValue().toLowerCase());
             }
         }
-        return out;
     }
 
     private static void rewrite(File pristineDir, File skinsDir, String name, String theme, boolean night) {
@@ -291,15 +319,45 @@ public final class MapThemeHook {
         }
     }
 
+    /** One writer at a time: the picker writes on a background thread while Waze may still read. */
+    private static final Object WRITE_LOCK = new Object();
+
     private static void write(File file, String text) {
-        try {
-            java.io.FileOutputStream out = new java.io.FileOutputStream(file);
+        // Temp file + rename, never truncate the live skin in place: Waze reads these files while it
+        // draws, and a reader that opens the file mid-write would see a partial palette (blank map).
+        synchronized (WRITE_LOCK) {
+            File tmp = new File(file.getParentFile(), file.getName() + ".forsigh.tmp");
+            java.io.FileOutputStream out = null;
             try {
+                out = new java.io.FileOutputStream(tmp);
                 out.write(text.getBytes("UTF-8"));
-            } finally {
+                out.flush();
+                out.getFD().sync();
                 out.close();
+                out = null;
+                if (!tmp.renameTo(file)) {
+                    // Some app-private mounts refuse rename over an existing file; fall back to a
+                    // direct write so the theme still lands, accepting the tiny truncation window.
+                    java.io.FileOutputStream direct = new java.io.FileOutputStream(file);
+                    try {
+                        direct.write(text.getBytes("UTF-8"));
+                    } finally {
+                        direct.close();
+                    }
+                    tmp.delete();
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (out != null) {
+                    try {
+                        out.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (tmp.exists()) {
+                    tmp.delete();
+                }
             }
-        } catch (Throwable ignored) {
         }
     }
 
@@ -336,15 +394,31 @@ public final class MapThemeHook {
 
     /** loadSkinJNI seam: the bridge hands us the whole skin file. */
     public static byte[] apply(byte[] data, String assetName) {
-        return transform(data, data == null ? 0 : data.length, assetName);
+        return transform(data, data == null ? 0 : data.length, assetName, STOCK, STOCK);
+    }
+
+    /**
+     * loadSkinJNI seam with the build-time choice as the default: {@code defaults} is
+     * {@code "<day>|<night>"}, so a build that baked a theme still works when the panel was never
+     * touched, and a pick in the panel overrides it.
+     */
+    public static byte[] apply(byte[] data, String assetName, String defaults) {
+        String[] split = split(defaults);
+        return transform(data, data == null ? 0 : data.length, assetName, split[0], split[1]);
     }
 
     /** Extractor seam: rewrite the read bytes in place and report the new length. */
     public static int applyEntry(byte[] buffer, int length, ZipEntry entry) {
+        return applyEntry(buffer, length, entry, STOCK + "|" + STOCK);
+    }
+
+    /** Extractor seam with the build-time choice as the default. */
+    public static int applyEntry(byte[] buffer, int length, ZipEntry entry, String defaults) {
         if (buffer == null || entry == null) {
             return length;
         }
-        byte[] out = transform(buffer, length, entry.getName());
+        String[] split = split(defaults);
+        byte[] out = transform(buffer, length, entry.getName(), split[0], split[1]);
         if (out == null || out == buffer) {
             return length;
         }
@@ -352,7 +426,27 @@ public final class MapThemeHook {
         return out.length;
     }
 
-    private static byte[] transform(byte[] data, int length, String name) {
+    /** {@code "<day>|<night>"} -> {day, night}, any unknown half falling back to Stock. */
+    private static String[] split(String defaults) {
+        String day = STOCK;
+        String night = STOCK;
+        if (defaults != null) {
+            int bar = defaults.indexOf('|');
+            if (bar > 0) {
+                day = defaults.substring(0, bar);
+                night = defaults.substring(bar + 1);
+            }
+        }
+        if (!THEMES.containsKey(day)) {
+            day = STOCK;
+        }
+        if (!THEMES.containsKey(night)) {
+            night = STOCK;
+        }
+        return new String[]{day, night};
+    }
+
+    private static byte[] transform(byte[] data, int length, String name, String dayDefault, String nightDefault) {
         try {
             if (data == null || name == null || length <= 0) {
                 return data;
@@ -365,7 +459,8 @@ public final class MapThemeHook {
             if (!night && !day) {
                 return data;
             }
-            String theme = ForsighSettings.flagText(night ? KEY_NIGHT : KEY_DAY, STOCK);
+            String theme = ForsighSettings.flagText(night ? KEY_NIGHT : KEY_DAY,
+                    night ? nightDefault : dayDefault);
             if (theme == null || STOCK.equals(theme) || !THEMES.containsKey(theme)) {
                 return data;
             }

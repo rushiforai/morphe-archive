@@ -1,34 +1,41 @@
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val VIDEO_CROP =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
-private const val VIDEO_ENCODER =
-    "Lme/toidicakhia/extension/locket/camera/LocketVideoEncoder;"
 
 /**
- * `VideoTransformer.cropVideo(path, width, height, promise)` always starts a
- * Media3 `Transformer` with a square `Presentation` effect. That effect is a
- * no-op only when the recorded video already has the requested width and
- * height, but the transformer still decodes and re-encodes the whole file.
+ * The native video transformer always re-encodes through Media3 with a
+ * square presentation. When the source already has the requested square
+ * size (and stays under Locket's ~10 MB upload ceiling) the helper
+ * stream-copies the file, writes the poster frame and removes the source,
+ * and the transformer call is skipped entirely. Otherwise a bitrate plan
+ * is staged from the source metadata and applied to the encoder settings
+ * the transformer builds, so the output stays under the upload ceiling.
  *
- * The guard below asks the extension to stream-copy the file in that case. It
- * resolves the same `{ path, durationMs }` promise result as the transformer
- * and lets the stock code run for every video that still needs a real crop.
+ * <p>The identity guard sits at the start of the transformer's
+ * first-entry (state 0) branch only: returning there completes the call
+ * synchronously without disturbing the coroutine resume paths (an
+ * entry-point guard that also fired on resumes corrupted locals and
+ * discarded clips in an earlier attempt), and the poster is generated
+ * before returning because the caller pipeline expects it.
  */
 @Suppress("unused")
 val locketVideoCropPatch = bytecodePatch(
@@ -42,88 +49,149 @@ val locketVideoCropPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketVideoTransformerCropFingerprint.matchSingle().method.apply {
-            val implementation = implementation
-                ?: throw PatchException("VideoTransformer.cropVideo() has no body.")
-            val body = instructions
-            // After File.createTempFile(...) the method converts both crop
-            // dimensions to ints:
-            //
-            //   double-to-int v5, v5
-            //   double-to-int v6, v7
-            //   const/4 v7, #1
-            //   invoke-static {v5, v6, v7}, LD3/e1;->j(III)LD3/e1;
-            //
-            // v0 holds the output file, v4 the source URI, v5/v6 the target
-            // size and v9 the Promise.
-            if (body.size < 10 ||
-                body[7].opcode != Opcode.DOUBLE_TO_INT ||
-                body[8].opcode != Opcode.DOUBLE_TO_INT ||
-                body[9].opcode != Opcode.CONST_4
-            ) {
-                throw PatchException(
-                    "VideoTransformer.cropVideo() has an unexpected prologue."
-                )
-            }
+        val method = LocketVideoTransformFingerprint.matchSingle().method
+        val implementation = method.implementation
+            ?: throw PatchException("Video transformer entry has no mutable implementation.")
+        val body = implementation.instructions.toList()
 
-            val original = implementation.newLabelForIndex(9)
-            val copyIfIdentity = ImmutableMethodReference(
-                VIDEO_CROP,
-                "copyIfIdentity",
-                listOf(
-                    "Ljava/lang/String;",
-                    "Ljava/io/File;",
-                    "I",
-                    "I",
-                    "Ljava/lang/Object;"
-                ),
-                "Z"
-            )
+        // Apply the staged bitrate to the encoder settings the transformer
+        // constructs (only present when the stock path customizes them).
+        // Done first so the earlier guard insertion cannot shift indices.
+        val encoderInitIndex = body.indexOfFirst { instruction ->
+            (instruction as? ReferenceInstruction)
+                ?.reference
+                ?.toString()
+                ?.contains("Lalf;-><init>") == true
+        }
+        if (encoderInitIndex < 0) {
+            throw PatchException("Could not locate the encoder settings construction.")
+        }
+        val encoderInstanceIndex = (encoderInitIndex - 1 downTo maxOf(0, encoderInitIndex - 25))
+            .firstOrNull { candidate ->
+                body[candidate].opcode == Opcode.NEW_INSTANCE
+            } ?: throw PatchException("Could not find the encoder settings allocation.")
+        val encoderRegister =
+            (body[encoderInstanceIndex] as OneRegisterInstruction).registerA
+        method.addInstructions(
+            encoderInitIndex + 1,
+            """
+                invoke-static/range {v$encoderRegister .. v$encoderRegister}, $VIDEO_CROP->applyPendingBitrate(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$encoderRegister
+                check-cast v$encoderRegister, Lalf;
+            """.trimIndent()
+        )
 
-            implementation.addInstruction(
-                9,
-                BuilderInstruction35c(
-                    Opcode.INVOKE_STATIC,
-                    5,
-                    4,
-                    0,
-                    5,
-                    6,
-                    9,
-                    copyIfIdentity
-                )
-            )
-            implementation.addInstruction(10, BuilderInstruction11x(Opcode.MOVE_RESULT, 1))
-            implementation.addInstruction(11, BuilderInstruction21t(Opcode.IF_EQZ, 1, original))
-            implementation.addInstruction(12, BuilderInstruction10x(Opcode.RETURN_VOID))
-
-            // Probe the source and lower the target bitrate/resolution when the
-            // clip would otherwise exceed Locket's ~10 MB upload ceiling. The
-            // plan is staged before the doubles are converted to ints.
-            this.addInstructions(
-                7,
-                """
-                    invoke-static/range {p2 .. p5}, $VIDEO_CROP->scaleWidth(DD)D
-                    move-result-wide p2
-                    invoke-static/range {p2 .. p5}, $VIDEO_CROP->scaleHeight(DD)D
-                    move-result-wide p4
-                """.trimIndent()
-            )
-            this.addInstructions(
-                0,
-                "invoke-static/range {p1 .. p5}, " +
-                    "$VIDEO_CROP->stagePlan(Ljava/lang/String;DD)V"
+        // Identity guard at the first-entry branch: the state-0 block starts
+        // by wrapping the continuation result (Lzed;->c). Parameters still
+        // hold (input, output, poster, duration, size, continuation) there,
+        // and v9 is dead (its dispatch constant is overwritten by the MIME
+        // check result before any read on this path).
+        val stateZeroSites = body.indices.filter { index ->
+            val reference = (body[index] as? ReferenceInstruction)?.reference
+            reference is MethodReference &&
+                reference.definingClass == "Lzed;" &&
+                reference.name == "c"
+        }
+        if (stateZeroSites.size != 1) {
+            val samples = body.filterIsInstance<ReferenceInstruction>()
+                .mapNotNull { it.reference?.toString() }
+                .filter { it.contains("zed") }
+                .distinct()
+            throw PatchException(
+                "Expected 1 transformer first-entry site, found ${stateZeroSites.size}; " +
+                    "zed references: $samples"
             )
         }
-
-        // The staged bitrate must be applied by Media3's encoder factory. This
-        // lives here (instead of the Record video patch) so camera-roll videos
-        // keep the adaptive cap even when the recorded-video switch is off.
-        LocketVideoEncoderFactoryInitFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {p1}, $VIDEO_ENCODER->configureEncoderBuilder(Ljava/lang/Object;)V"
-            )
+        // Inserted with builder instructions: the parameter registers sit
+        // above v15 here, so they are first copied into dead low registers
+        // (v11-v14 are only assigned later on this path). v9 is also dead
+        // at the first-entry branch (its dispatch constant is overwritten
+        // by the MIME check result before any read). Instructions are
+        // inserted in reverse order at the same index.
+        // Insert after the invoke + move-result pair: the first-entry label
+        // stays on the invoke itself, so inserting before it would leave
+        // the guard unreachable (dispatch jumps straight to the invoke).
+        val insertIndex = stateZeroSites.single() + 2
+        if (body[insertIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Unexpected instruction after the first-entry invoke.")
         }
+        val slotWidths = method.parameters.map { if (it.type == "J" || it.type == "D") 2 else 1 }
+        val paramRegs = mutableListOf(implementation.registerCount - 1 - slotWidths.sum())
+        var previousWidth = 1
+        for (width in slotWidths) {
+            paramRegs += paramRegs.last() + previousWidth
+            previousWidth = width
+        }
+        val copyReference = ImmutableMethodReference(
+            VIDEO_CROP,
+            "copyIfIdentity",
+            listOf(
+                "Ljava/io/File;",
+                "Ljava/io/File;",
+                "Ljava/io/File;",
+                "I"
+            ),
+            "Z"
+        )
+        val stageReference = ImmutableMethodReference(
+            VIDEO_CROP,
+            "stagePlanFile",
+            listOf("Ljava/io/File;", "I"),
+            "V"
+        )
+        // Stage first and label it, so the guard's false branch lands on the
+        // staging call (later insertions before it keep the label attached).
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction35c(
+                Opcode.INVOKE_STATIC, 2,
+                11, 14, 0, 0, 0,
+                stageReference
+            )
+        )
+        val stock = implementation.newLabelForIndex(insertIndex)
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction11x(Opcode.RETURN_OBJECT, 9)
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction21c(
+                Opcode.SGET_OBJECT, 9,
+                ImmutableFieldReference("Lkotlin/Unit;", "a", "Lkotlin/Unit;")
+            )
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction21t(Opcode.IF_EQZ, 9, stock)
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction11x(Opcode.MOVE_RESULT, 9)
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction35c(
+                Opcode.INVOKE_STATIC, 4,
+                11, 12, 13, 14, 0,
+                copyReference
+            )
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction22x(Opcode.MOVE_FROM16, 14, paramRegs[5])
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 13, paramRegs[3])
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 12, paramRegs[2])
+        )
+        implementation.addInstruction(
+            insertIndex,
+            BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 11, paramRegs[1])
+        )
     }
 }

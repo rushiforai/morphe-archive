@@ -3,11 +3,12 @@
 
 package io.github.ryuuseiakira.locket.patches.locket
 
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.ALLOWED_AUTO_SAVE_SENT_SCOPES
 import io.github.ryuuseiakira.locket.patches.locket.camera.autoSaveSentMomentsPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.fixWeatherLocationOverlaysPatch
-import io.github.ryuuseiakira.locket.patches.locket.history.monthlyRewind247Patch
+import io.github.ryuuseiakira.locket.patches.locket.history.historyFeedAndReactionsPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.ALLOWED_NOTIF_PRIVACY_MODES
 import io.github.ryuuseiakira.locket.patches.locket.privacy.ALLOWED_NOTIF_PRIVACY_TEXTS
 import io.github.ryuuseiakira.locket.patches.locket.privacy.bypassRecaptchaGatesPatch
@@ -15,7 +16,7 @@ import io.github.ryuuseiakira.locket.patches.locket.privacy.notificationPrivacyS
 import io.github.ryuuseiakira.locket.patches.locket.privacy.usernameInFriendListsPatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.ALLOWED_HIGH_REFRESH_RATE_MODES
-import io.github.ryuuseiakira.locket.patches.locket.ui.highRefreshRatePatch
+import io.github.ryuuseiakira.locket.patches.locket.ui.displayAndFeedbackPatch
 import io.github.ryuuseiakira.locket.patches.locket.widget.cleanMinimalWidgetPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
@@ -36,8 +37,8 @@ class Tier1PatchesTest {
             Triple(autoSaveSentMomentsPatch, "Auto-save sent moments", Constants.CATEGORY_CAMERA_MEDIA),
             Triple(notificationPrivacyShieldPatch, "Notification privacy shield", Constants.CATEGORY_FEED_PRIVACY),
             Triple(cleanMinimalWidgetPatch, "Minimalist home-screen widget", Constants.CATEGORY_WIDGETS_SYSTEM),
-            Triple(highRefreshRatePatch, "High refresh rate & fast gallery", Constants.CATEGORY_APPEARANCE),
-            Triple(monthlyRewind247Patch, "Monthly Rewind 24/7", Constants.CATEGORY_FEED_PRIVACY),
+            Triple(displayAndFeedbackPatch, "Display, blur & haptics", Constants.CATEGORY_APPEARANCE),
+            Triple(historyFeedAndReactionsPatch, "History feed, timestamps & reactions", Constants.CATEGORY_FEED_PRIVACY),
             Triple(usernameInFriendListsPatch, "Show usernames in friend lists", Constants.CATEGORY_FEED_PRIVACY),
         )
         assertEquals(8, specs.size)
@@ -87,20 +88,19 @@ class Tier1PatchesTest {
         assertEquals(75, cleanMinimalWidgetPatch.options["privacyBlurStrength"]?.default)
         assertEquals(6, cleanMinimalWidgetPatch.options.size)
 
-        // High refresh rate & fast gallery (2 options)
-        val refreshOption = checkNotNull(highRefreshRatePatch.options["refreshMode"])
+        // Display, blur & haptics (merged High refresh rate & fast gallery: 2 options)
+        val refreshOption = checkNotNull(displayAndFeedbackPatch.options["refreshMode"])
         assertEquals("max", refreshOption.default)
         assertEquals(setOf("max", "120", "90", "system"), ALLOWED_HIGH_REFRESH_RATE_MODES)
         assertEquals(setOf("max", "120", "90", "system"), refreshOption.values?.values?.toSet())
-        assertEquals(true, highRefreshRatePatch.options["flashListGallery"]?.default)
-        assertEquals(2, highRefreshRatePatch.options.size)
+        assertEquals(true, displayAndFeedbackPatch.options["flashListGallery"]?.default)
+        assertEquals(2, displayAndFeedbackPatch.options.size)
 
         // Fix & spoof Weather & Location overlays (5 merged spoofer options)
         assertEquals(5, fixWeatherLocationOverlaysPatch.options.size)
 
-        // Option-less Tier 1 patches (3 surviving standalone patches; KeepScreenAwake & RecentsPrivacyShield folded into LocketSettingsMenuPatch)
+        // Option-less Tier 1 patches (Monthly Rewind 24/7 folded into HistoryFeedAndReactionsPatch)
         assertTrue(bypassRecaptchaGatesPatch.options.isEmpty())
-        assertTrue(monthlyRewind247Patch.options.isEmpty())
         assertTrue(usernameInFriendListsPatch.options.isEmpty())
     }
 
@@ -127,7 +127,7 @@ class Tier1PatchesTest {
         assertEquals("high_refresh_rate_mode", PatchOptionId.HIGH_REFRESH_RATE_MODE)
         assertEquals("flashlist_fast_gallery", PatchOptionId.FLASHLIST_FAST_GALLERY)
 
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -140,20 +140,4 @@ class Tier1PatchesTest {
         assertTrue(File(extRoot, "LocketCacheDialog.java").isFile, "Expected LocketCacheDialog.java to exist.")
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 }

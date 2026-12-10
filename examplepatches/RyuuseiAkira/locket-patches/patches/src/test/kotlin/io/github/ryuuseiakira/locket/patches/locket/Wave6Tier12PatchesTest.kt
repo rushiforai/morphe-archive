@@ -4,9 +4,9 @@
 package io.github.ryuuseiakira.locket.patches.locket
 
 import io.github.ryuuseiakira.locket.patches.locket.camera.cameraExposureAndFocusPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.captionOverlaysAndCopyPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.musicCaptionSpooferPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.pollStreakZodiacCaptionsPatch
-import io.github.ryuuseiakira.locket.patches.locket.camera.videoSpeedAndMutePatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.videoToolkitPatch
 import io.github.ryuuseiakira.locket.patches.locket.camera.zoomTapStopsPatch
 import io.github.ryuuseiakira.locket.patches.locket.history.historySpeedBoostPatch
 import io.github.ryuuseiakira.locket.patches.locket.misc.showEmailLoginPatch
@@ -56,20 +56,24 @@ class Wave6Tier12PatchesTest {
         assertTrue(musicCaptionSpooferPatch.default)
         assertEquals(setOf("autoSyncLiveMusic", "musicSpoofProvider"), musicCaptionSpooferPatch.options.keys)
 
-        assertEquals(Constants.CATEGORY_CAPTIONS, pollStreakZodiacCaptionsPatch.category)
-        assertTrue(pollStreakZodiacCaptionsPatch.default)
-        assertEquals(
-            setOf("includePollCaption", "includeStreakCaption", "includeStarSignCaption", "zodiacOverrideSign"),
-            pollStreakZodiacCaptionsPatch.options.keys,
+        assertEquals(Constants.CATEGORY_CAPTIONS, captionOverlaysAndCopyPatch.category)
+        assertTrue(captionOverlaysAndCopyPatch.default)
+        assertTrue(
+            setOf("includePollCaption", "includeStreakCaption", "includeStarSignCaption", "zodiacOverrideSign")
+                .all { it in captionOverlaysAndCopyPatch.options.keys },
+            "CaptionOverlaysAndCopyPatch must expose all 4 Poll/Streak/Zodiac options.",
         )
 
         assertEquals(Constants.CATEGORY_FEED_PRIVACY, historySpeedBoostPatch.category)
         assertTrue(historySpeedBoostPatch.default)
         assertEquals(setOf("journalCachedMonths"), historySpeedBoostPatch.options.keys)
 
-        assertEquals(Constants.CATEGORY_CAMERA_MEDIA, videoSpeedAndMutePatch.category)
-        assertTrue(videoSpeedAndMutePatch.default)
-        assertEquals(setOf("defaultVideoSpeed", "muteExportAudio"), videoSpeedAndMutePatch.options.keys)
+        assertEquals(Constants.CATEGORY_CAMERA_MEDIA, videoToolkitPatch.category)
+        assertTrue(videoToolkitPatch.default)
+        assertEquals(
+            setOf("maxVideoSizeMiB", "defaultVideoSpeed", "muteExportAudio"),
+            videoToolkitPatch.options.keys,
+        )
 
         assertEquals(Constants.CATEGORY_WIDGETS_SYSTEM, quickSettingsTileAndShortcutsPatch.category)
         assertTrue(quickSettingsTileAndShortcutsPatch.default)

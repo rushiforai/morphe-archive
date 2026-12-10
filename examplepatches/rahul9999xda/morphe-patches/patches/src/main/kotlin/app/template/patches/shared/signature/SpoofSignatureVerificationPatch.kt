@@ -24,15 +24,17 @@ internal var extractedPackageName: String = ""
 // Fingerprint ───────────────────────────────────────────────────────────────
 
 /**
- * Targets the static initializer of [SignatureHookApp] in the extension, which contains
+ * Targets [SignatureHookApp.onCreate] in the extension, which contains
  * two placeholder const-string instructions we replace with the real package name and
  * Base64 certificate signature.
  */
-internal val SignatureHookAppStaticInitFingerprint = Fingerprint(
-    accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
+internal val SignatureHookAppOnCreateFingerprint = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "V",
     parameters = emptyList(),
     custom = { method, classDef ->
         classDef.type == EXTENSION_CLASS &&
+            method.name == "onCreate" &&
             method.implementation?.instructions?.filterIsInstance<
                 com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
             >()?.count { instr ->
@@ -55,7 +57,6 @@ internal val extractPackageNamePatch = resourcePatch {
         }
     }
 }
-
 
 /**
  * Sets `android:name` on `<application>` to [SignatureHookApp] if not already set.
@@ -88,8 +89,8 @@ internal val injectSignatureHookAppPatch = resourcePatch {
  *
  * **What it does:**
  * 1. Extracts the original APK's signing certificate and Base64-encodes it (auto).
- * 2. Injects [SignatureHookApp] as the Application superclass — it replaces
- *    `PackageInfo.CREATOR` (a Parcel deserializer) with a proxy that swaps the
+ * 2. Injects [SignatureHookApp] as the Application superclass. Its `onCreate()` hook
+ *    runs after Application attachment, then replaces `PackageInfo.CREATOR` (a Parcel deserializer) with a proxy that swaps the
  *    re-signed APK's certificate back to the original one at runtime.
  * 3. This intercepts ALL signature reads (via PackageManager, direct Parcel unpacking,
  *    Play Integrity reflection) at the Parcelable layer — deeper than DEX call-site patching.
@@ -144,8 +145,8 @@ val packageNameOption by stringOption(
                     "Provide the Base64-encoded certificate via the 'signature' option."
             )
 
-        // Patch placeholder const-strings in SignatureHookApp's static initializer.
-        SignatureHookAppStaticInitFingerprint.method.apply {
+        // Patch placeholder const-strings in SignatureHookApp.onCreate().
+        SignatureHookAppOnCreateFingerprint.method.apply {
             val instructions = implementation?.instructions?.toList() ?: return@apply
             var packageNameIndex = -1
             var signatureIndex = -1
@@ -157,16 +158,20 @@ val packageNameOption by stringOption(
                     "<signature>"    -> signatureIndex = i
                 }
             }
-            if (packageNameIndex >= 0)
-                replaceInstruction(packageNameIndex, "const-string v0, \"$packageName\"")
-            if (signatureIndex >= 0)
-                replaceInstruction(signatureIndex, "const-string v1, \"${signature.trim()}\"")
+            if (packageNameIndex >= 0) {
+                val register = (instructions[packageNameIndex] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                replaceInstruction(packageNameIndex, "const-string v$register, \"$packageName\"")
+            }
+            if (signatureIndex >= 0) {
+                val register = (instructions[signatureIndex] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                replaceInstruction(signatureIndex, "const-string v$register, \"${signature.trim()}\"")
+            }
         }
 
-        val hookClass = SignatureHookAppStaticInitFingerprint.originalClassDef
+        val hookClass = SignatureHookAppOnCreateFingerprint.originalClassDef
 
         // For apps that already have a custom Application subclass, redirect their superclass
-        // to SignatureHookApp so the static initializer fires without replacing app logic.
+        // to SignatureHookApp so its deferred onCreate hook runs without replacing app logic.
         classDefForEach { classDef ->
             if (classDef != hookClass && classDef.superclass == "Landroid/app/Application;") {
                 mutableClassDefBy(classDef).setSuperClass(hookClass.type)

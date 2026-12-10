@@ -26,7 +26,8 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
-import { theme, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
+import { theme, lensDefs, lensDisp, lensOnly, lensSplit, GLASS_LOOK_PROPS, glassStyled, glassOwns, lensCopyOf,
+  liquidSoon, glassSample } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass)
 const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, BTN_BEND = 1.5, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
@@ -156,10 +157,9 @@ function lqPicked(s) {
 // ---- the filter: the words' copy bent by the map; Full glass three passes (red, green, blue apart), Light one ----
 let liquidN = 0;
 function liquidFilter(copy, tier, caps) {
-  let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
+  let defs = lensDefs();
   const id = "liq" + liquidN++, W = copy.offsetWidth + 120, H = copy.offsetHeight + 120;
-  const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
-  const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
+  const disp = lensDisp, only = lensOnly;
   const img = (r, w) => `<feImage href="" x="0" y="0" width="${w}" height="1" preserveAspectRatio="none" result="${r}"/>`;
   const map = `<feFlood flood-color="rgb(128,128,128)" result="n"/>${img("i", 1)}<feComposite in="i" in2="n" operator="over" result="${caps ? "m0" : "m"}"/>`
     + (caps ? `${img("il", 0)}<feComposite in="il" in2="m0" operator="over" result="m1"/>${img("ir", 0)}<feComposite in="ir" in2="m1" operator="over" result="m"/>` : "");
@@ -286,7 +286,7 @@ function liquidStart(box, kind, from) {
   Object.assign(s, { cx: lmid(r0), cy: r0.y + r0.h / 2, w: r0.w, h: r0.h, tx: lmid(r0), ty: r0.y + r0.h / 2, tw: r0.w, th: r0.h });
   lqStyle(s, fill); s.radius = Math.min(s.radius, rest.w / 2, rest.h / 2); s.mw = rest.w; s.mh = rest.h; s.mr = s.radius;
   lqBind(s);
-  const its = s.items, picked = lqPicked(s), other = its.find(e => e !== picked) || its[0];
+  const its = s.items, picked = lqPicked(s);
   s.inset = kind.inset ? lqWordInset(its) : 0;
   const mids = its.map(e => lmid(lrel(box, e))); s.minX = Math.min(...mids); s.maxX = Math.max(...mids);
   if (kind.name === "switch") { const inset = Math.min(rest.x, box.clientWidth - rest.x - rest.w); s.minX = inset + rest.w / 2; s.maxX = box.clientWidth - inset - rest.w / 2; }
@@ -592,10 +592,17 @@ addEventListener("pointerdown", e => {
   // tap timeout) before it shows, and a scroll in that time never wakes it (pressing and scrolling over
   // choice pills, the glass briefly went to the pill under the finger and came back). A lift in that time is a tap: the
   // glass starts then and plays it as usual.
-  if (e.pointerType !== "mouse" && (kind.name === "pills" || kind.name === "switch")) { lqWaitStop(); lqWait = { ...p, t: setTimeout(() => { const w = lqWait; lqWait = null; if (w) lqBegin(w); }, TAP_SLOP_MS) }; return; }
+  // The tab row scrolls sideways under the finger the same way: its glass waits until the finger has held still long
+  // enough to drive the glass along the row (TAB_GLASS_HOLD, as press.js lets the row scroll until then), and a sideways
+  // move in that time is the row's scroll (swiping the tab row, the glass jumped to the tab under the finger and
+  // followed it for a moment, as if the tab were changing)
+  const wait = e.pointerType === "mouse" ? 0 : kind.name === "tabs" ? TAB_GLASS_HOLD : kind.name === "pills" || kind.name === "switch" ? TAP_SLOP_MS : 0;
+  if (wait) { lqWaitStop(); lqWait = { ...p, axis: kind.name === "tabs" ? "x" : "y", t: setTimeout(() => { const w = lqWait; lqWait = null; if (w) lqBegin(w); }, wait) }; return; }
   lqBegin(p);
 }, true);
-const TAP_SLOP_MS = 100, lqScrolls = (e, p) => Math.abs(e.clientY - p.y) > 10 && Math.abs(e.clientY - p.y) > Math.abs(e.clientX - p.x) * 1.2;
+const TAP_SLOP_MS = 100, TAB_GLASS_HOLD = 200; // ms before a held finger drives the glass instead of scrolling the tab row
+// a move along the way the finger's surroundings scroll (up and down for the list; sideways for the tab row)
+const lqScrolls = (e, p) => { const a = Math.abs(e.clientX - p.x), b = Math.abs(e.clientY - p.y), [m, o] = p.axis === "x" ? [a, b] : [b, a]; return m > (p.axis === "x" ? 8 : 10) && m > o * 1.2; };
 let lqWait = null;
 function lqWaitStop() { if (lqWait) { clearTimeout(lqWait.t); lqWait = null; } }
 function lqBegin({ box, kind, id, x, y }) {
@@ -653,14 +660,17 @@ function liquidWarm() {
   liquidWarmT = requestIdleCallback(step, { timeout: 2000 });
 }
 {
-  const mo = new MutationObserver(liquidWarm);
+  // (not for what the glass itself adds and removes on a press (the bubble, the lens copies), nor for a value wheel
+  // turning: neither adds a control, and the walk only draws maps by control size)
+  const wheelIn = r => { const e = r.target.nodeType === 1 ? r.target : r.target.parentElement; return !!e && !!e.closest(".wheel"); };
+  const mo = new MutationObserver(recs => { if (!recs.every(r => glassOwns(r) || wheelIn(r))) liquidWarm(); });
   ["list", "tabs", "pickGrid", "dlgBox"].forEach(id => { const e = $(id); if (e) mo.observe(e, { childList: true, subtree: true }); });
   const bar = document.querySelector(".appbar"); if (bar) mo.observe(bar, { childList: true, subtree: true });
   mo.observe($("phone"), { attributes: true, attributeFilter: ["data-gt", "class"] });
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { ABERR, liquidTier, liquidGlide, liquidCancel };
+export { ABERR, liquidTier, liquidGlide, TAB_GLASS_HOLD, liquidCancel };
 expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => TAB_PILL_SWELL, BTN_BEND: () => BTN_BEND,
   TAB_SWELL: () => TAB_SWELL, PRESS_MS: () => PRESS_MS, RELEASE_MS: () => RELEASE_MS, WARP_PX: () => WARP_PX,
   SPREAD_PX: () => SPREAD_PX, WARP_Y: () => WARP_Y, RIM_BAND: () => RIM_BAND, WORD_GAP: () => WORD_GAP,
@@ -683,9 +693,9 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, lqAttr: () => lqAttr,
   lqAttrs: () => lqAttrs, liquidLand: () => liquidLand, lqFinish: () => lqFinish, liquidEnd: () => liquidEnd,
   liquidGlide: () => liquidGlide, lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk,
-  TAP_SLOP_MS: () => TAP_SLOP_MS, lqScrolls: () => lqScrolls, lqWait: () => lqWait, lqWaitStop: () => lqWaitStop,
-  lqBegin: () => lqBegin, liquidCancel: () => liquidCancel, liquidHold: () => liquidHold,
-  liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
+  TAP_SLOP_MS: () => TAP_SLOP_MS, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD, lqScrolls: () => lqScrolls,
+  lqWait: () => lqWait, lqWaitStop: () => lqWaitStop, lqBegin: () => lqBegin, liquidCancel: () => liquidCancel,
+  liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
   { lqBendMap: v => (lqBendMap = v), lqCapMaps: v => (lqCapMaps = v), lqDecoded: v => (lqDecoded = v),
   lt7Find: v => (lt7Find = v), liquidKind: v => (liquidKind = v), lqFillRect: v => (lqFillRect = v),
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), liquidN: v => (liquidN = v),

@@ -190,5 +190,17 @@
   "support_safe_recovery": "ආරක්ෂිත ප්‍රතිසාධන ප්‍රකාරය",
   "support_safe_recovery_desc": "විකල්ප පැච් තාවකාලිකව නවතා ඊළඟ විවෘත කිරීමේදී ආරක්ෂිත පෙරනිමි ප්‍රතිසාධනය කරන්න",
   "support_troubleshooting": "දෝෂ නිරාකරණ මාර්ගෝපදේශය",
-  "support_troubleshooting_desc": "ආරම්භය, ක්ලෝන ස්ථාපනය, තේමා සහ රූට්-රහිත පරීක්ෂණ ලැයිස්තුව"
+  "support_troubleshooting_desc": "ආරම්භය, ක්ලෝන ස්ථාපනය, තේමා සහ රූට්-රහිත පරීක්ෂණ ලැයිස්තුව",
+  "banner_style_title": "පැච් බැනර් ඉදිරිපත් කිරීම",
+  "banner_style_glass": "අරෝරා වීදුරු",
+  "banner_style_compact": "සංයුක්ත පෙති",
+  "banner_style_minimal": "අවම රේඛාව",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Patch Settings වීර බැනරය පිටුපස මෘදු සජීවිකරණ සංසරණ දිලිසීම",
+  "lang_quick_switch": "ප්‍රාථමික භාෂා (1-ටැප්)",
+  "lang_browse_all": "සියලුම භාෂා බ්‍රවුස් කරන්න",
+  "lang_browse_all_desc": "%1$d වෙනස් භාෂා • %2$d කලාපීය ප්‍රභේද • 100% නොබැඳි",
+  "lang_collapse_all": "සම්පූර්ණ භාෂා ලැයිස්තුව සඟවන්න",
+  "lang_recommended": "නිර්දේශ කර ඇත",
+  "lang_offline_badge": "100% නොබැඳි"
 }

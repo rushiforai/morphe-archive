@@ -57,7 +57,7 @@ internal fun BytecodePatchContext.resolvePostJsonPresence(): PostJsonPresencePla
     requireShape(PATCH, model != null && model.fields.none { it.name in setOf("hushRootTrailPresent", "hushPaidContextKnown") }
         && model.methods.none { it.name == "hushSetJsonPresence" }, "the shared presence bridge already exists or Post is missing")
     val reader = classDefByOrNull(ADAPTER)?.methods?.singleOrNull {
-        it.name == "fromJson" && it.hasShape(listOf("Lqhb;"), "Ljava/lang/Object;") && !it.isStatic()
+        it.name == "fromJson" && it.hasShape(listOf("Lijb;"), "Ljava/lang/Object;") && !it.isStatic()
     }
     requireShape(PATCH, reader?.implementation?.registerCount == 182, "the erased Post JSON reader changed")
     val method = reader!!
@@ -99,12 +99,12 @@ internal fun BytecodePatchContext.resolvePostJsonPresence(): PostJsonPresencePla
         && move(2133, Opcode.MOVE_FROM16, 162, 7) && untouched(158, 2148, 2206) && untouched(162, 2134, 2206)
         && allocations == listOf(2132) && one(2132, Opcode.NEW_INSTANCE, 4) && constructors == listOf(2205)
         && ctor?.opcode == Opcode.INVOKE_DIRECT_RANGE && ctor.startRegister == 4 && ctor.registerCount == 160
-        && ctorRef?.parameterTypes?.takeLast(6)?.map { it.toString() } == listOf("I", "I", "I", "I", "I", "Lw77;")
+        && ctorRef?.parameterTypes?.takeLast(6)?.map { it.toString() } == listOf("I", "I", "I", "I", "I", "Lo87;")
         && returns == listOf(2206, 2220) && one(2206, Opcode.RETURN_OBJECT, 4)
         && literal(2099, Opcode.CONST_16, 161, 0) && one(2220, Opcode.RETURN_OBJECT, 161)
         && untouched(161, 2100, 2104) && untouched(161, 2207, 2221)
         && one(2103, Opcode.IF_NEZ, 0)
-        && body[2219].methodRef().toString() == "Lrfb;->a(Ljava/lang/String;)V"
+        && body[2219].methodRef().toString() == "Ljhb;->a(Ljava/lang/String;)V"
     requireShape(PATCH, shape, "the explicit followed, can_edit and trail masks or complete Post return paths changed")
     val flow = ControlFlow.of(method)
     val predecessors = body.indices.filter { 2206 in flow.normal[it] || 2206 in flow.exceptional[it] }

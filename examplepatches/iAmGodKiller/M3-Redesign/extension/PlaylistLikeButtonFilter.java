@@ -90,7 +90,7 @@ public final class PlaylistLikeButtonFilter {
 
     // Exportable Morphe Settings (placed in Morphe -> General -> Playlist song like button)
     public static final BooleanSetting ENABLED =
-            new BooleanSetting("morphe_music_playlist_like_enabled", true, false);
+            new BooleanSetting("morphe_music_playlist_like_enabled", false, false);
     public static final BooleanSetting SHOW_IN_PLAYLISTS =
             new BooleanSetting("morphe_music_playlist_like_show_playlists", true, false, Setting.parent(ENABLED));
     public static final BooleanSetting SHOW_IN_QUEUE =

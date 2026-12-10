@@ -1,6 +1,6 @@
 # Muslim Pro
 
-Patches for **Muslim Pro** (`com.bitsmedia.android.muslimpro`), version `17.12`, as an APKS.
+Patches for **Muslim Pro** (`com.bitsmedia.android.muslimpro`), version `17.12.3`, as an XAPK.
 
 ## Patches
 
@@ -11,6 +11,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Ads | Hide ads | Removes banner, full-screen, app open and rewarded ads, the ad cards in the Today feed, the partner card on the prayer times screen, and the empty strip the banner leaves at the bottom of screens such as Al-Qur'an and Doa. |
 | Ads | Hide Alipay+ Rewards | Removes the Alipay+ Rewards card and the cube icon in the header. |
 | Feature | Disable Play license check | Stops the Google Play license check from blocking the patched app with a "Get this app from Play" screen. |
+| Feature | Disable Ummah swipe | Removes the "Swipe up to Ummah" hint at the bottom of the Today feed and stops the swipe from jumping to the Ummah tab. |
 | Feature | GmsCore support | Makes "Continue with Google" work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) (GmsCore) instead of Google Play services. Needs microG RE installed and signed in to a Google account, and a toast says so when "Continue with Google" is tapped without it. |
 | Feature | Hide Guest Pass | Removes the gift icon in the header and the invite section and row in the profile. |
 | Premium | Premium unlock | Unlocks Premium on the device: no ads, no upgrade banners and the Premium-only features that do not need the server. |
@@ -38,10 +39,10 @@ See the [repo README](../../README.md).
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o muslimpro-patched.apk <Muslim Pro 17.12 APKS>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o muslimpro-patched.apk <Muslim Pro 17.12.3 XAPK>
 ```
 
 ## Getting the APK
 
-Download the `17.12` APKS from APKCube by hand and patch the whole bundle, not its `base.apk`.
+Download the `17.12.3` XAPK from APKPure by hand and patch the whole bundle, not its `base.apk`.
 Morphe Manager's own lookup only knows APKMirror and Uptodown pages.

@@ -57,11 +57,6 @@ internal const val TDS_SPACING = "Lcom/instagram/barcelona/tds/tokens/TdsSpacing
 /** The test tag Threads gives its bottom bar, held only by the function that draws it. */
 internal const val BOTTOM_BAR_TAG = "tabs_bottom_bar"
 
-/** The start of the kept names of the lambdas the tabs screen makes. */
-internal const val TABS_SCREEN_LAMBDA = "Lcom/instagram/barcelona/mainactivity/tabsscreen/BarcelonaMainTabsScreenKt\$BarcelonaMainTabsScreen\$"
-
-private const val MUTABLE_STATE = "Landroidx/compose/runtime/MutableState;"
-private const val JAVA_STRING = "Ljava/lang/String;"
 private const val JAVA_OBJECT = "Ljava/lang/Object;"
 
 /**
@@ -125,6 +120,11 @@ internal class FloatingTabBarSites(
  * a shadow, a ring and a see-through fill of the theme's color. In the bar, each tab's modifier
  * goes through the extension with whether it's the tab you're on, which gets a rounded highlight.
  *
+ * In that mode Threads also draws a compose button in the screen's bottom corner, under the bar, and
+ * shows it as the bar slides away. Its modifier goes through the extension with how far the bar has
+ * slid away and gets a graphics layer that fades it in with the bar's slide, so it doesn't show
+ * through the see-through pill, and shrinks it to nothing while none of it shows (composeButtonSites).
+ *
  * Compose's functions are obfuscated, so the extension calls them through stubs the patch writes:
  * the padding the bar function uses with Threads' spacing token, the background the overlaid bar is
  * painted with, the graphics layer Threads' clip calls, and the fully rounded TdsShape. Everything
@@ -150,6 +150,7 @@ val floatingTabBarPatch = bytecodePatch(
     execute {
         requireStatusMethod("floatingTabBar")
         val sites = floatingTabBarSites()
+        val compose = composeButtonSites(sites)
         writeStub(
             FLOATING_TAB_BAR, "padding", 4,
             """
@@ -239,6 +240,42 @@ val floatingTabBarPatch = bytecodePatch(
                 check-cast v$tab, ${sites.modifier}
             """,
         )
+        // Both scales and the alpha passed, and TdsShape.none's outline left unclipped.
+        writeStub(
+            FLOATING_TAB_BAR, "fade", 17,
+            """
+                move-object/from16 v0, p0
+                check-cast v0, ${sites.modifier}
+                sget-object v1, ${compose.noneShape}
+                move/from16 v2, p1
+                move/from16 v3, p1
+                move/from16 v4, p2
+                const/4 v5, 0x0
+                const/4 v6, 0x0
+                const/4 v7, 0x0
+                const/4 v8, 0x0
+                const/4 v9, 0x0
+                const v10, ${sites.layerMask and FADE_DEFAULTS.inv()}
+                const-wide/16 v11, 0x0
+                const/4 v13, 0x0
+                invoke-static/range { v0 .. v13 }, ${sites.layer.descriptor()}
+                move-result-object v0
+                return-object v0
+            """,
+        )
+        // Above the color and pill hooks in the same method, so it goes in after them and their indexes still hold.
+        val (heldModifier, heldHidden) = compose.locals
+        val button = compose.modifierRegister
+        content.addInstructions(
+            compose.call,
+            """
+                move-object/from16 v$heldModifier, v$button
+                move/from16 v$heldHidden, v${compose.hiddenRegister}
+                invoke-static { v$heldModifier, v$heldHidden }, $BUTTON_HOOK
+                move-result-object v$button
+                check-cast v$button, ${sites.modifier}
+            """,
+        )
         enableStatus("floatingTabBar")
     }
 }
@@ -308,7 +345,7 @@ internal fun BytecodePatchContext.floatingTabBarSites(): FloatingTabBarSites {
         it.name == "full" && it.type == shape && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: throw PatchException("$FLOATING_PATCH: $TDS_SHAPE has no static shape named full")
 
-    val (screen, gate) = collapseGate()
+    val (screen, gate) = collapseGate(content)
     val gateRegister = (screen.code()[gate] as OneRegisterInstruction).registerA
 
     val loop = tabLoop(bar, modifier)
@@ -513,12 +550,13 @@ private fun Method.requireUnreadAfter(index: Int, registers: Set<Int>, what: Str
 /**
  * The tabs screen's check that makes the bar's hiding state, or leaves it null: a static call
  * answering that state, a null loaded, an `if-eqz` on Threads' flag over a move of the state. The
- * state's type is the one the screen hands a kept lambda of its own, with a MutableState and a String.
+ * state's type is one the screen hands the lambda it makes of [content], the overlaid bar's own
+ * (458 merges the screen's smaller lambdas into shared classes, so their types say nothing).
  * The flag also has to reach the screen's content unchanged, where it lays the bar over the screen.
  */
-private fun BytecodePatchContext.collapseGate(): Pair<Method, Int> {
+private fun BytecodePatchContext.collapseGate(content: Method): Pair<Method, Int> {
     val screens = classesNoted(TABS_NOTE).flatMap { it.methods }.distinctBy { it.descriptor() }.filter { it.holdsNote(TABS_NOTE) }
-    val gates = screens.flatMap { screen -> screen.collapseGates().map { screen to it } }
+    val gates = screens.flatMap { screen -> screen.collapseGates(content.definingClass).map { screen to it } }
     val (screen, gate) = gates.singleOrPatchException("$FLOATING_PATCH: the tabs screen's check that makes the bar's hiding state")
     screen.requireStraightInto(gate, "the check of the bar's hiding state")
     val code = screen.code()
@@ -539,20 +577,14 @@ private fun BytecodePatchContext.collapseGate(): Pair<Method, Int> {
 }
 
 /** The `if-eqz` instructions in this tabs screen that keep the bar's hiding state or leave it null. */
-private fun Method.collapseGates(): List<Int> {
+private fun Method.collapseGates(content: String): List<Int> {
     val code = code()
-    val states = code.mapNotNull { instruction ->
+    val states = code.flatMap { instruction ->
         val made = instruction.takeIf { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
-            ?.getReference<MethodReference>() ?: return@mapNotNull null
-        val takes = made.parameters()
-        if (made.name != "<init>" || !made.definingClass.startsWith(TABS_SCREEN_LAMBDA) || takes.size != 4 ||
-            takes[0] != MUTABLE_STATE || takes[2] != JAVA_STRING
-        ) {
-            return@mapNotNull null
-        }
-        takes[1]
+            ?.getReference<MethodReference>()
+        if (made == null || made.name != "<init>" || made.definingClass != content) emptyList() else made.parameters()
     }.toSet()
-    val state = states.singleOrNull() ?: return emptyList()
+    if (states.isEmpty()) return emptyList()
     val flow = ControlFlow.of(this)
     return (3 until code.size - 1).filter { at ->
         val test = code[at]
@@ -561,10 +593,140 @@ private fun Method.collapseGates(): List<Int> {
         test.opcode == Opcode.IF_EQZ && empty.opcode in CONSTANTS && (empty as NarrowLiteralInstruction).narrowLiteral == 0 &&
             keep.opcode in OBJECT_MOVES && (keep as TwoRegisterInstruction).registerA == (empty as OneRegisterInstruction).registerA &&
             code[at - 2].opcode == Opcode.MOVE_RESULT_OBJECT && (code[at - 2] as OneRegisterInstruction).registerA == keep.registerB &&
-            code[at - 3].staticCall()?.returnType == state &&
+            code[at - 3].staticCall()?.returnType?.let { it in states } == true &&
             flow.normal[at].toSet() == setOf(at + 1, at + 2)
     }
 }
+
+internal const val BUTTON_HOOK = "$FLOATING_TAB_BAR->button(Ljava/lang/Object;F)Ljava/lang/Object;"
+
+/** The mask bits Compose's `graphicsLayer` defaults its first three parameters with, both scales and the alpha, each to 1. */
+internal const val FADE_DEFAULTS = 0x7
+
+/** In the graphics layer function: the horizontal and vertical scales and the alpha, as parameters, with their mask bits. */
+private val FADE_PARAMETERS = listOf(2 to 0x1, 3 to 0x2, 4 to 0x4)
+
+/** 1f, as a `const` holds it. */
+private const val ONE = 0x3f800000
+
+private const val FUNCTION_0 = "Lkotlin/jvm/functions/Function0;"
+
+/**
+ * The compose button Threads keeps under the overlaid bar, all found and checked before anything
+ * changes: its call at [call] in the tabs screen's content, its modifier in [modifierRegister] and
+ * how far the bar has slid away in [hiddenRegister]. The hook there borrows the two locals in
+ * [locals], and the fade's layer gets TdsShape.none's outline, [noneShape].
+ */
+internal class ComposeButtonSites(
+    val call: Int,
+    val modifierRegister: Int,
+    val hiddenRegister: Int,
+    val locals: List<Int>,
+    val noneShape: String,
+)
+
+/**
+ * The compose button, in the screen's content before the overlaid bar is painted: the one static
+ * call taking a modifier, a Function0 for the tap and one size, that size last written by the
+ * result of the bar's hiding state's one getter of a size, which answers a division (how far the
+ * bar has slid away, over the bar's height). The state is what the screen's check keeps or leaves
+ * null. The hook takes the button's first modifier, the one Compose's convention puts outside
+ * everything else. The graphics layer the fade calls has to default both scales and the alpha to 1
+ * with the mask bits Compose gives them, and the clip has to pass those bits.
+ */
+internal fun BytecodePatchContext.composeButtonSites(sites: FloatingTabBarSites): ComposeButtonSites {
+    if ((sites.layerMask and FADE_DEFAULTS) != FADE_DEFAULTS) {
+        throw PatchException("$FLOATING_PATCH: the clip's mask ${Integer.toHexString(sites.layerMask)} doesn't leave the scales and the alpha to their defaults")
+    }
+    val layer = classDefBy(sites.layer.definingClass).methods.singleOrNull { it.same(sites.layer) }
+        ?: throw PatchException("$FLOATING_PATCH: ${sites.layer.descriptor()} isn't in its class")
+    for ((parameter, expected) in FADE_PARAMETERS) {
+        val found = layer.defaultBitTo(parameter, MASK_PARAMETER, ONE)
+        if (found != expected) {
+            throw PatchException("$FLOATING_PATCH: ${sites.layer.descriptor()} defaults its size ${parameter - 1} to 1 with " +
+                "${found?.let { Integer.toHexString(it) }}, not ${Integer.toHexString(expected)}")
+        }
+    }
+
+    val state = sites.screen.code()[sites.gate - 3].staticCall()?.returnType
+        ?: throw PatchException("$FLOATING_PATCH: ${sites.screen.descriptor()} doesn't make the bar's hiding state above its check")
+    val getter = classDefBy(state).methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "F"
+    }.singleOrPatchException("$FLOATING_PATCH: the getter of a size on the bar's hiding state $state")
+    val body = getter.code()
+    val returned = body.lastOrNull()?.takeIf { it.opcode == Opcode.RETURN } as? OneRegisterInstruction
+    val answer = returned?.let { last -> body.dropLast(1).lastOrNull { it.writes(last.registerA) } }
+    if (body.any { it is OffsetInstruction } || (answer?.opcode != Opcode.DIV_FLOAT && answer?.opcode != Opcode.DIV_FLOAT_2ADDR)) {
+        throw PatchException("$FLOATING_PATCH: ${getter.descriptor()} doesn't answer a division, how far the bar has slid away")
+    }
+
+    val content = sites.content
+    val code = content.code()
+    val calls = (0 until sites.background).filter { at ->
+        val call = code[at].staticCall() ?: return@filter false
+        val takes = call.parameters()
+        if (call.returnType != "V" || sites.modifier !in takes || FUNCTION_0 !in takes || takes.count { it == "F" } != 1) return@filter false
+        val size = code[at].namedRegisters()[call.slotOf(takes.indexOf("F"))]
+        val write = (at - 1 downTo 1).firstOrNull { code[it].writes(size) } ?: return@filter false
+        val read = code[write - 1]
+        code[write].opcode == Opcode.MOVE_RESULT &&
+            (read.opcode == Opcode.INVOKE_VIRTUAL || read.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+            read.getReference<MethodReference>()?.same(getter) == true
+    }
+    val call = calls.singleOrPatchException("$FLOATING_PATCH: the compose button, handed how far the bar has slid away")
+    val reference = code[call].staticCall()!!
+    val takes = reference.parameters()
+    val passed = code[call].namedRegisters()
+    val modifierRegister = passed[reference.slotOf(takes.indexOf(sites.modifier))]
+    val hiddenRegister = passed[reference.slotOf(takes.indexOf("F"))]
+    requireByteRegister(modifierRegister, "the compose button's modifier")
+    content.requireStraightInto(call, "the call of the compose button")
+    content.requireUnreadAfter(call, setOf(modifierRegister), "the compose button's modifier")
+    val locals = content.freeLocalsAt("$FLOATING_PATCH: the compose button's call", call, 2, excluding = passed)
+    return ComposeButtonSites(call, modifierRegister, hiddenRegister, locals, "$TDS_SHAPE->none:${sites.shape}")
+}
+
+/**
+ * The defaults mask bit that, in this `$default` function, puts parameter [parameter] back to
+ * [literal]: an `and-int/lit` of the mask parameter [mask], or a plain copy of it, tested by the
+ * `if` right after it, or one further on past an instruction that leaves the test alone. Either an
+ * `if-eqz` jumps over [literal] loaded into the parameter or a copy of it, or an `if-nez` (the form
+ * R8 gives the alpha) jumps over the parameter's copy into a register that otherwise only ever
+ * holds [literal], loaded before the test. Null unless exactly one bit does.
+ */
+private fun Method.defaultBitTo(parameter: Int, mask: Int, literal: Int): Int? {
+    val code = code()
+    val source = parameterRegisterNumber(parameter)
+    val held = code.copiesOf(source)
+    val masks = code.copiesOf(parameterRegisterNumber(mask))
+    val flow = ControlFlow.of(this)
+    return code.indices.mapNotNull { at ->
+        val masked = code[at]
+        if (masked.opcode != Opcode.AND_INT_LIT8 && masked.opcode != Opcode.AND_INT_LIT16) return@mapNotNull null
+        if ((masked as TwoRegisterInstruction).registerB !in masks) return@mapNotNull null
+        val tested = masked.registerA
+        val test = (at + 1..minOf(at + 2, code.size - 2)).firstOrNull { code[it].opcode in TESTS } ?: return@mapNotNull null
+        val between = code.subList(at + 1, test)
+        if ((code[test] as OneRegisterInstruction).registerA != tested || between.any { it is OffsetInstruction || it.writes(tested) } ||
+            flow.normal[test].toSet() != setOf(test + 1, test + 2)
+        ) {
+            return@mapNotNull null
+        }
+        val skipped = code[test + 1]
+        val resets = if (code[test].opcode == Opcode.IF_EQZ) {
+            skipped.isConstant(literal) && (skipped as OneRegisterInstruction).registerA in held
+        } else {
+            val into = (skipped as? TwoRegisterInstruction)?.takeIf { skipped.opcode in MOVES && it.registerB == source }?.registerA
+            val loads = into?.let { register -> code.indices.filter { it != test + 1 && code[it].writes(register) } }.orEmpty()
+            loads.isNotEmpty() && loads.all { it < at && code[it].isConstant(literal) }
+        }
+        if (resets) (masked as NarrowLiteralInstruction).narrowLiteral else null
+    }.singleOrNull()
+}
+
+private fun Instruction.isConstant(literal: Int) = opcode in CONSTANTS && (this as NarrowLiteralInstruction).narrowLiteral == literal
+
+private val TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
 
 /** The bar's call of its tab button, with what the hook there reads and borrows. */
 private class TabLoop(
@@ -578,7 +740,8 @@ private class TabLoop(
 /**
  * The tab button's call in the lambda the bottom [bar] makes for its tabs: the one call of the
  * function carrying [BDS_TAB_BAR_BUTTON] from the classes the bar makes. The button's last
- * parameter has to be whether it's the tab you're on, worked out only by Kotlin's `areEqual`.
+ * parameter has to be whether it's the tab you're on, worked out only by Kotlin's `areEqual` or,
+ * as 458 does, by `Object.equals`.
  */
 private fun BytecodePatchContext.tabLoop(bar: Method, modifier: String): TabLoop {
     val button = classesNoted(BDS_TAB_BAR_BUTTON)
@@ -607,12 +770,13 @@ private fun BytecodePatchContext.tabLoop(bar: Method, modifier: String): TabLoop
     val selected = passed[button.slotOf(takes.lastIndex)]
     val writes = code.indices.filter { code[it].writes(selected) }
     val fromEqual = writes.isNotEmpty() && writes.all { at ->
-        at > 0 && code[at].opcode == Opcode.MOVE_RESULT && code[at - 1].staticCall()?.let {
+        at > 0 && code[at].opcode == Opcode.MOVE_RESULT && (code[at - 1].staticCall()?.let {
             it.name == "areEqual" && it.parameters() == listOf(JAVA_OBJECT, JAVA_OBJECT) && it.returnType == "Z"
-        } == true
+        } == true || code[at - 1].takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.getReference<MethodReference>()
+            ?.toString() == "$JAVA_OBJECT->equals($JAVA_OBJECT)Z")
     }
     if (!fromEqual) {
-        throw PatchException("$FLOATING_PATCH: the tab button's selected flag v$selected in ${loop.descriptor()} isn't only an areEqual")
+        throw PatchException("$FLOATING_PATCH: the tab button's selected flag v$selected in ${loop.descriptor()} isn't only an areEqual or equals")
     }
     requireByteRegister(tabModifier, "the tab's modifier")
     loop.requireStraightInto(call, "the call of the tab button")

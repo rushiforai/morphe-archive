@@ -12,7 +12,7 @@ object Constants {
     const val EXTENSION = "extensions/extension.mpe"
 
     /** Instagram build the patch set is developed and verified against. */
-    const val INSTAGRAM_VERSION = "447.0.0.55.81"
+    const val INSTAGRAM_VERSION = "458.0.0.58.163"
 
     val COMPATIBILITY_INSTAGRAM = Compatibility(
         name = "Instagram",

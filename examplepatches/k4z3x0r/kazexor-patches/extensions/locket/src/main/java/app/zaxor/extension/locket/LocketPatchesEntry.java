@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesEntry.java
 // Java / Android API 26+ / MainActivity deep-link interceptor & launcher shortcut opening LocketPatchesDialog
 
@@ -127,7 +135,6 @@ public final class LocketPatchesEntry {
                     + LocketPatchesSettings.getAppliedPatchCount()
                     + ", paused=" + LocketPatchesSettings.isPaused() + ")");
         }
-        enforceScreenshotPrivacy(activity);
         applyWindowPreferences(activity);
         if (!LocketPatchesSettings.isPaused() && LocketMusicSpoofer.isFeatureActive()) {
             LocketLiveMusicReader.ensureBroadcastReceiverRegistered(activity);
@@ -174,31 +181,6 @@ public final class LocketPatchesEntry {
                 LocketWaveVEngines.applyHighContrastCameraHud(activity);
             } catch (RuntimeException ex) {
                 LocketPatchesLogger.warn("Entry", "Failed to apply window preferences: " + ex.getMessage());
-            }
-        });
-    }
-
-    /** Strips {@code FLAG_SECURE} from the Activity window when Screenshot Privacy is active. */
-    static void enforceScreenshotPrivacy(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
-        }
-        if (LocketAppLock.isLocked() || LocketPanicShield.isShieldActive()) {
-            return;
-        }
-        if (!LocketPatchesSettings.isApplied(LocketPatchFeature.SCREENSHOT_PRIVACY)
-                || !LocketPatchesSettings.isActive(LocketPatchFeature.SCREENSHOT_PRIVACY)) {
-            return;
-        }
-        activity.runOnUiThread(() -> {
-            try {
-                Window window = activity.getWindow();
-                if (window != null) {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                    LocketPatchesLogger.debug("Entry", "Cleared FLAG_SECURE on MainActivity window");
-                }
-            } catch (RuntimeException ex) {
-                LocketPatchesLogger.warn("Entry", "Failed to clear FLAG_SECURE: " + ex.getMessage());
             }
         });
     }

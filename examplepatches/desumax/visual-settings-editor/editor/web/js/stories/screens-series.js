@@ -4,14 +4,14 @@ import "./screens-car.js"; // runs first: the files keep their old order (tools/
 import { expose } from "../env.js";
 import { I, ART, AV, state, slid } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
-import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
-  tapF } from "./kit.js";
+import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
+  fingerTo, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, flashX7, fingerOn, hidePage, feed7, search7,
-  player7, chat7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7,
+  fingerOn, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { watch7 } from "./playback.js";
 
@@ -427,25 +427,78 @@ scen("shorts", "shorts_remember_playback_speed", (box, on) => {
   // the whole story: the Short plays at 1×, you set 1.5× on it (both phones), then swipe. The next
   // Short brings its own readout: still 1.5× when remembered, back to 1× when not.
   const sp = (t, cls = "") => `<div class="sp7 toastin ${cls}" style="top:8px">${t}</div>`;
-  box.innerHTML = device("port", `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transition:transform .4s var(--ease)">${sp("1×", "chg7")}</div>`);
+  box.innerHTML = device("port", sv7(ART[5], 0, sp("1×", "chg7")) + shortsNav7());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(400, () => { fingerTo(f, W * .5, 13); tapF(f); });
   at(700, () => { dev.querySelector(".sp7").textContent = "1.5×"; });
   at(880, () => f.classList.remove("show"));
-  at(1700, () => fingerTo(f, W * .5, H * .7)); at(1900, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp(on ? "1.5×" : "1×")); });
+  at(1700, () => fingerTo(f, W * .5, H * .7)); at(1900, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp(on ? "1.5×" : "1×"), 1); });
   at(2400, () => { f.classList.remove("show"); flash7([...dev.querySelectorAll(".sp7")].pop()); });
   return on ? "The next Short keeps your speed" : "Every Short starts at normal speed (stock)";
 });
 scen("shorts", "hide_shorts_live_streams", (box, on) => {
-  box.innerHTML = device("port", `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transition:transform .4s var(--ease)"></div>`);
+  box.innerHTML = device("port", sv7(ART[5], 0) + shortsNav7());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   // the LIVE badge is part of the live Short: it slides in with it
   const live = `<span style="position:absolute;left:5px;top:8px;background:#cc0000;font-size:6px;padding:0 3px;border-radius:2px">LIVE</span>`;
   // Morphe 2.5.0-dev.8 (ShortsFilter.filterSequenceResponse; "Skip live Shorts" and "Hide live preview" became this
   // one setting) takes live streams out of the Shorts sequence: Off the swipe brings the live Short, On the next
   // regular Short, with nothing shown about it
-  at(400, () => fingerTo(f, W * .5, H * .7)); at(600, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, on ? ART[6] : ART[0], 400, on ? "" : live); });
-  at(1100, () => f.classList.remove("show"));
+  at(0, KEEP); at(800, () => fingerTo(f, W * .5, H * .7)); at(1000, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, on ? ART[6] : ART[0], 400, on ? "" : live, on ? 1 : 3); });
+  at(1500, () => f.classList.remove("show"));
+  return "";
+});
+// ---------- New in Morphe 2.5/2.6, batch 2e: Shorts (each from Morphe's code)
+// Hide posts (ShortsFilter.filterSequenceResponse, CONTENT_TYPE_POST): a channel's post is a page of the Shorts
+// sequence; Morphe takes it out of the server's answer, so the swipe brings the next Short instead. Off shows the
+// post page: the channel line, the post's words and picture, its like and comment counts
+const POST7 = `<div style="position:absolute;inset:0;background:#0f0f0f;display:grid;align-content:center;padding:0 7px;gap:4px;font-size:6px">
+  <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]}"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
+  <div style="line-height:1.3">Roof is on! Which colour for the door?</div>
+  <div style="height:58px;border-radius:4px;background:${ART[2]}"></div>
+  <div style="display:flex;gap:7px;align-items:center;color:#ccc">${ico7("like", 7)}<span>1.2K</span>${ico7("dislike", 7)}${ico7("comment", 7)}<span>86</span></div></div>`;
+// The feed holds Short, post, Short, post, Short. Both phones swipe twice (New tab review: "in the Hide side that should
+// happen also on the second screen scroll"): Show brings the post, then the next Short; Hide skips each post, so both
+// swipes bring the next Short
+SCN_HOLD.morphe_hide_shorts_posts = 3600;
+scen("shorts", "hide_shorts_posts", (box, on) => {
+  box.innerHTML = device("port", sv7(ART[5], 0) + shortsNav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP); // the first Short stays a moment before the swipe
+  const swipe = (t, page) => { at(t, () => fingerTo(f, W * .5, H * .7)); at(t + 200, () => { fingerTo(f, W * .5, H * .25, 400); page(); }); at(t + 700, () => f.classList.remove("show")); };
+  swipe(800, () => on ? swipeShort7(dev, ART[6], 400, "", 1) : swipeShort7(dev, "#0f0f0f", 400, POST7, false));
+  swipe(2000, () => swipeShort7(dev, on ? ART[2] : ART[6], 400, "", on ? 2 : 1));
+  return "";
+});
+// Disable horizontal swiping (ShortsFilter.filterSequenceResponse, HORIZONTAL_SEQUENCE_PARAMS_PATH): YouTube can open a
+// Short as the first page of a carousel of Shorts swiped sideways. Morphe removes the carousel's params, so it is a
+// regular Short: Off a swipe to the left brings the next Short in from the right, On the Short stays
+scen("shorts", "disable_shorts_horizontal_swiping", (box, on) => {
+  box.innerHTML = device("port", `<div class="hz7" style="position:absolute;inset:0;background:${ART[5]}">${shortUI7(0)}</div><div class="hz7n" style="position:absolute;inset:0;background:${ART[6]};transform:translateX(100%)">${shortUI7(1)}</div>` + shortsNav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP); at(800, () => fingerTo(f, W * .8, H * .5));
+  at(1000, () => {
+    fingerTo(f, W * .2, H * .5, 400);
+    if (on) return;
+    const d = Math.round(400 * scStretch), o = { duration: d, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
+    dev.querySelector(".hz7").animate([{ transform: "none" }, { transform: "translateX(-100%)" }], o);
+    dev.querySelector(".hz7n").animate([{ transform: "translateX(100%)" }, { transform: "none" }], o);
+  });
+  at(1500, () => f.classList.remove("show"));
+  return "";
+});
+// Enable scrolling in incognito (EnableShortsIncognitoScrollingPatch.overrideIncognito): YouTube flags Shorts requests
+// made in incognito, and the server answers them with a "Recommendations are off" page, so the swipe after the first
+// Short ends there. On, Morphe drops the flag (the request goes out signed out, with the incognito visitor id) and
+// the next recommended Short comes. YouTube's incognito bar sits at the bottom of the screen
+const INCOG7 = `<div style="position:absolute;left:0;right:0;bottom:16px;height:13px;background:#212121;display:flex;align-items:center;justify-content:center;font-size:5.5px;color:#ddd;z-index:3">You're incognito</div>`;
+scen("shorts", "enable_shorts_incognito_scrolling", (box, on) => {
+  box.innerHTML = device("port", sv7(ART[5], 0) + INCOG7 + shortsNav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  dev.style.setProperty("--sb", "31px"); at(0, KEEP); // the first Short stays a moment before the swipe (KEEP holds the lead-in)
+  const off7 = `<div style="position:absolute;inset:0 0 29px;display:grid;place-content:center;justify-items:center;gap:3px;padding:0 10px;text-align:center"><b style="font-size:7px">Recommendations are off</b></div>`;
+  at(800, () => fingerTo(f, W * .5, H * .7)); at(1000, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, on ? ART[6] : "#0f0f0f", 400, on ? "" : off7, on ? 1 : false); });
+  at(1500, () => f.classList.remove("show"));
   return "";
 });
 // Morphe (QuickActionsMarginPatch): the quick actions container under the fullscreen seekbar gets a top
@@ -516,5 +569,6 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
 expose({ serCard: () => serCard, seriesRows7: () => seriesRows7, seriesRowsUnrecorded7: () => seriesRowsUnrecorded7,
   serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
   AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
-  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+  ambDim: () => ambDim, POST7: () => POST7, INCOG7: () => INCOG7, DEV_INNER: () => DEV_INNER,
+  devInnerH: () => devInnerH },
   { serMove: v => (serMove = v), ambFilm: v => (ambFilm = v) });

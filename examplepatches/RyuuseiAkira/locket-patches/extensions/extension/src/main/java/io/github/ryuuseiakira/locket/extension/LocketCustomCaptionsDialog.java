@@ -43,7 +43,7 @@ import java.util.Random;
  * <p>Adapted from {@code k4z3x0r/kazexor-patches} (GPL-3.0).
  */
 @SuppressWarnings("unused")
-final class LocketCustomCaptionsDialog extends Dialog {
+final class LocketCustomCaptionsDialog extends LocketBaseSheetDialog {
 
     private static final int MAX_CUSTOM_CARDS = LocketCaptionPresets.MAX_CUSTOM_CARDS;
     private static final int STAGE_BG_COLOR = 0xFF101114;
@@ -100,19 +100,12 @@ final class LocketCustomCaptionsDialog extends Dialog {
 
     private static WeakReference<LocketCustomCaptionsDialog> activeDialogRef;
 
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final Runnable onChanged;
     private final List<LocketCaptionPresets.CustomCard> cards;
     private final Random random = new Random();
 
     // Window / sheet refs
-    private View backdropView;
-    private View sheetContainer;
     private ScrollView mainScrollView;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
 
     // Header & status views
     private TextView liveBadgePill;
@@ -128,6 +121,8 @@ final class LocketCustomCaptionsDialog extends Dialog {
 
     // Input views
     private EditText emojiInput;
+    private TextView noEmojiChip;
+    private Boolean lastNoEmojiChipActive;
     private EditText textInput;
     private TextView charCountView;
 
@@ -212,54 +207,39 @@ final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     LocketCustomCaptionsDialog(Activity activity, LocketTheme theme, Runnable onChanged) {
-        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = activity;
-        this.theme = theme != null ? theme : new LocketTheme(activity);
-        this.ui = new LocketSheetComponents(this.theme);
+        super(activity, theme);
         this.onChanged = onChanged;
         this.cards = new ArrayList<>(LocketCaptionPresets.parseCustomCards(
                 LocketPatchesSettings.getCustomCaptionsSpec()));
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         buildUi();
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            activeDialogRef = new WeakReference<>(this);
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException ex) {
-            LocketPatchesLogger.warn("Captions", "Failed to show Custom Caption Studio: " + ex.getMessage());
-        }
+    protected int getTopInsetGapPx() {
+        return theme.dp(36);
     }
 
     @Override
-    public void dismiss() {
+    protected int getMinBottomInsetPadPx() {
+        return theme.dp(12);
+    }
+
+    @Override
+    protected int getSwipeDismissThresholdPx() {
+        return theme.dp(110);
+    }
+
+    @Override
+    protected void onSheetShown() {
+        activeDialogRef = new WeakReference<>(this);
+    }
+
+    @Override
+    protected void onSheetDismissed() {
         LocketCustomCaptionsDialog cur = activeDialogRef != null ? activeDialogRef.get() : null;
         if (cur == this) {
             activeDialogRef = null;
         }
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                backdropView, sheetContainer, theme.dp(36), theme.dp(12), true);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -554,8 +534,8 @@ final class LocketCustomCaptionsDialog extends Dialog {
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        emojiInput = buildInput("\u2728", LocketCaptionPresets.MAX_EMOJI_LENGTH);
-        emojiInput.setContentDescription("Caption emoji");
+        emojiInput = buildInput("\u2014", LocketCaptionPresets.MAX_EMOJI_LENGTH);
+        emojiInput.setContentDescription("Caption emoji (optional, leave blank for none)");
         emojiInput.setText("\u2728");
         emojiInput.setGravity(Gravity.CENTER);
         emojiInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
@@ -627,6 +607,23 @@ final class LocketCustomCaptionsDialog extends Dialog {
         emojiRow.setOrientation(LinearLayout.HORIZONTAL);
         emojiRow.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        noEmojiChip = new TextView(hostActivity);
+        noEmojiChip.setText("None");
+        noEmojiChip.setContentDescription("No emoji (text only)");
+        noEmojiChip.setGravity(Gravity.CENTER);
+        noEmojiChip.setMinimumWidth(theme.dp(54));
+        noEmojiChip.setMinimumHeight(theme.dp(44));
+        noEmojiChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        noEmojiChip.setTypeface(theme.fontBold);
+        noEmojiChip.setPadding(theme.dp(12), theme.dp(6), theme.dp(12), theme.dp(6));
+        LinearLayout.LayoutParams noneLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        noneLp.rightMargin = theme.dp(6);
+        noEmojiChip.setLayoutParams(noneLp);
+        noEmojiChip.setOnClickListener(v -> emojiInput.setText(""));
+        emojiRow.addView(noEmojiChip);
+
         for (int i = 0; i < QUICK_EMOJIS.length; i++) {
             final String em = QUICK_EMOJIS[i];
             TextView chip = new TextView(hostActivity);
@@ -1399,11 +1396,31 @@ final class LocketCustomCaptionsDialog extends Dialog {
                 : new int[]{topColor, bottomColor};
     }
 
+    private void refreshNoEmojiChipState(boolean active) {
+        if (noEmojiChip == null || Boolean.valueOf(active).equals(lastNoEmojiChipActive)) {
+            return;
+        }
+        lastNoEmojiChipActive = active;
+        if (active) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(LocketTheme.COLOR_GOLD_TINT);
+            bg.setCornerRadius(theme.dp(10));
+            bg.setStroke(theme.dp(1), LocketTheme.COLOR_GOLD_STROKE);
+            noEmojiChip.setBackground(bg);
+            noEmojiChip.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
+        } else {
+            noEmojiChip.setBackground(theme.buildValueChipBackground());
+            noEmojiChip.setTextColor(LocketTheme.COLOR_WHITE_60);
+        }
+    }
+
+    private static String formatCardPillText(String emoji, String text) {
+        return (emoji == null || emoji.isEmpty()) ? text : (emoji + "  " + text);
+    }
+
     private void updatePreview() {
         String emoji = sanitizeField(emojiInput.getText() == null ? "" : emojiInput.getText().toString());
-        if (emoji.isEmpty()) {
-            emoji = "\u2728";
-        }
+        refreshNoEmojiChipState(emoji.isEmpty());
         String text = sanitizeField(textInput.getText() == null ? "" : textInput.getText().toString());
         if (text.isEmpty()) {
             text = "Your custom caption";
@@ -1412,7 +1429,7 @@ final class LocketCustomCaptionsDialog extends Dialog {
         String textColorHex = resolveActiveTextColorHex();
         int textColorInt = LocketCaptionPresets.parseCssColorInt(textColorHex, LocketTheme.COLOR_WHITE);
 
-        previewPill.setText(emoji + "  " + text);
+        previewPill.setText(formatCardPillText(emoji, text));
         previewPill.setTextColor(textColorInt);
         GradientDrawable bg = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1449,9 +1466,6 @@ final class LocketCustomCaptionsDialog extends Dialog {
             return;
         }
         String emoji = sanitizeField(emojiInput.getText() == null ? "" : emojiInput.getText().toString());
-        if (emoji.isEmpty()) {
-            emoji = "\u2728";
-        }
         String fromHex = LocketColorPickerView.formatHexRgb(topColor);
         String midHex = hasMidStop ? LocketColorPickerView.formatHexRgb(midColor) : "";
         String toHex = LocketColorPickerView.formatHexRgb(bottomColor);
@@ -1638,7 +1652,7 @@ final class LocketCustomCaptionsDialog extends Dialog {
             pillHolder.setLayoutParams(holderLp);
 
             TextView pill = new TextView(hostActivity);
-            pill.setText(card.emoji + "  " + card.text);
+            pill.setText(formatCardPillText(card.emoji, card.text));
             pill.setTextColor(card.toTextColorInt());
             pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             pill.setTypeface(theme.fontBold);
@@ -1717,47 +1731,6 @@ final class LocketCustomCaptionsDialog extends Dialog {
         int visualSize = theme.dp(30);
         touchBox.addView(btn, new FrameLayout.LayoutParams(visualSize, visualSize, Gravity.CENTER));
         return touchBox;
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(110);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = false;
-                    return true;
-                case MotionEvent.ACTION_MOVE: {
-                    float dy = event.getRawY() - dragStartRawY;
-                    if (dy > theme.dp(6)) {
-                        isDraggingSheet = true;
-                    }
-                    if (isDraggingSheet) {
-                        sheetContainer.setTranslationY(Math.max(0f, dy));
-                    }
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL: {
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    isDraggingSheet = false;
-                    if (dy >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                }
-                default:
-                    return false;
-            }
-        });
     }
 
     private static int interpolateColor(int colorA, int colorB) {

@@ -4,7 +4,7 @@
  * The entries come from StoryLikeHistory (local JSON), loaded off the UI thread.
  */
 
-package app.morphe.extension.instagram.patches.story;
+package app.morphe.extension.wagg13.stories;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -453,24 +453,19 @@ public final class StoryLikeHistoryActivity extends Activity implements StoryLik
 
     // ---- "..." menu hooks (called from the patched story options dialog) -----------------
 
-    /** Label of the entry appended to the story "..." menu. */
+    /** Label of the entry added to the story "..." menu. */
     private static String menuLabel() {
-        return pt() ? "Curtidas em Stories" : "Story likes";
+        return StoryMenuEntries.likesLabel();
     }
 
-    /** Appends our entry to the labels of the story "..." menu and returns the new array. */
+    /** Adds our entry to the labels of the story "..." menu and returns the new array. */
     public static CharSequence[] addButtons(CharSequence[] items) {
         try {
-            Log.i(TAG, "addButtons items=" + (items == null ? "null" : items.length));
             if (items == null) {
                 Log.e(TAG, "addButtons items was null");
                 return null;
             }
-            CharSequence[] out = new CharSequence[items.length + 1];
-            System.arraycopy(items, 0, out, 0, items.length);
-            out[items.length] = menuLabel();
-            Log.i(TAG, "addButtons appended -> len=" + out.length + " label=" + menuLabel());
-            return out;
+            return StoryMenuEntries.insert(items, menuLabel(), StoryMenuEntries.RANK_LIKES);
         } catch (Throwable t) {
             Log.e(TAG, "addButtons failed", t);
             return items;

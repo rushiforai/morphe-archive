@@ -6,7 +6,7 @@ Gemini is a launcher. Its native assistant/chat implementation is in the **Googl
 
 ## Input versions and variants
 
-Supported **Google app** versions are `17.54.18.ve.arm64`, `17.70.11.ve.arm64`, `17.72.17.ve.arm64`, `17.76.20.ve.arm64`, `17.78.14.ve.arm64`, and `17.78.15.sa.arm64`. Supported **Gemini launcher** versions are `1.0.958859967`, `1.0.995038376`, and `1.0.1009090390`. Check the APK variant for your Android version. [Exact version codes](versions/README.md)
+The latest supported pair is **Google 17.82.15.ve.arm64** and **Gemini 1.0.1029085851**. For Android 12, use the Google standalone APK for Android 11+ and the Gemini APK for Android 9+. [Exact supported versions and codes](versions/README.md)
 
 | Component | Current local build input / tested version | Minimum Android |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Supported **Google app** versions are `17.54.18.ve.arm64`, `17.70.11.ve.arm64`, 
 | Gemini launcher, arm64/arm variant | Same version; [Android 10+ download](https://www.apkmirror.com/apk/google-inc/google-gemini/google-gemini-1-0-995038376-release/google-gemini-1-0-995038376-3-android-apk-download/) | API 29 |
 | microG RE | `7.3.0`, package `app.revanced.android.gms`, previously verified on the Samsung device | Check microG's own requirements |
 
-**The APK variant matters as well as its version number.** API 31 rejects the default API 32 files with `INSTALL_FAILED_OLDER_SDK`; this does not establish that the app version or patch bundle is incompatible with Android 12. For Android 12, use the original API 30 Google and API 29 Gemini variants above. Their minimum SDK is preserved during patching. The Google nodpi APK contains its resources and does not use the API 32 xxhdpi split.
+The historical API 32 build inputs in the table require Android 12L or later. On Android 12, pick the API 30 and API 28 variants of the latest supported pair above, or the API 30 and API 29 variants of the earlier pair in the table.
 
 No root operation or de-Googled ROM is required by the install procedure. The Issue #8 regression passed on Google APIs emulators running **Android 12 / API 31** and API 36, with the original Google system app present, using shell UID 2000 and without `adb root`/`su`. The API 31 run used the API 30/API 29 variants above and passed all 26 assertions. See the [Android 12 verification and exact input hashes](testing/issue-8-android12.md). Account login/chat and the reporter's physical OnePlus 8 were not tested in these emulators.
 
@@ -26,7 +26,7 @@ The `17.78.14.ve.arm64` nodpi APK also reached Gemini sign-in on API 31 with the
 
 `17.78.15.sa.arm64` was tested as an update from `17.78.14.ve.arm64` on both emulator configurations above. [Verification and exact input](testing/google-17.78.15-sa.md)
 
-The development bundle adds Google `17.80.18.ve.arm64` (standalone nodpi APK, API 30) and Gemini `1.0.1029085851` (recorded API 28 and 32 bases). [Exact variants and verification](testing/apps-2026-12-05.md)
+The Google 17.82.15.ve.arm64 standalone APK requires Android 11 or later. The recorded arm64/mdpi split bundle requires Android 12L or later. Gemini 1.0.1029085851 has recorded API 28 and 32 bases. [Downloads and variant details](testing/apps-2026-12-10.md)
 
 ## Morphe Manager configuration
 

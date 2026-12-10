@@ -294,57 +294,14 @@ public final class LocketDeletedMomentsStore {
     }
 
     private static void writeAtomicUtf8Locked(File target, String content) {
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            return;
-        }
-        File tmp = new File(parent, FILE_NAME + ".tmp");
-        try (FileOutputStream fos = new FileOutputStream(tmp)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-            fos.getFD().sync();
-        } catch (IOException e) {
-            LocketPatchesLogger.warn("AntiUnsend", "Failed writing deleted moments temp file: " + e.getMessage());
-            return;
-        }
-        if (!tmp.renameTo(target)) {
-            if (target.exists() && !target.delete()) {
-                LocketPatchesLogger.warn("AntiUnsend", "Failed replacing deleted moments file");
-                return;
-            }
-            if (!tmp.renameTo(target)) {
-                LocketPatchesLogger.warn("AntiUnsend", "Failed renaming deleted moments temp file");
-            }
-        }
+        LocketStoreIo.writeAtomicUtf8(target, FILE_NAME + ".tmp", content, "AntiUnsend");
     }
 
     private static void deleteFileQuietly(File file) {
-        if (file != null && file.exists() && !file.delete()) {
-            LocketPatchesLogger.warn("AntiUnsend", "Failed deleting file: " + file.getName());
-        }
+        LocketStoreIo.deleteFileQuietly(file, "AntiUnsend");
     }
 
     private static String readFileUtf8(File file) {
-        if (file == null || file.length() > MAX_STORE_FILE_BYTES) {
-            LocketPatchesLogger.warn("AntiUnsend", "Deleted moments file exceeded 4 MiB safety cap");
-            return null;
-        }
-        try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[4096];
-            int total = 0;
-            int n;
-            while ((n = fis.read(buf)) >= 0) {
-                total += n;
-                if (total > MAX_STORE_FILE_BYTES) {
-                    LocketPatchesLogger.warn("AntiUnsend", "Deleted moments stream exceeded 4 MiB safety cap");
-                    return null;
-                }
-                baos.write(buf, 0, n);
-            }
-            return new String(baos.toByteArray(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            LocketPatchesLogger.warn("AntiUnsend", "Failed reading deleted moments file: " + e.getMessage());
-            return null;
-        }
+        return LocketStoreIo.readUtf8Bounded(file, MAX_STORE_FILE_BYTES, "AntiUnsend");
     }
 }

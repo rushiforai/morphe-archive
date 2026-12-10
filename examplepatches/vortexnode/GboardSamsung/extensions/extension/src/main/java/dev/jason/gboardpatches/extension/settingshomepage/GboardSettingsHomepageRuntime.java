@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class GboardSettingsHomepageRuntime {
     private static final String TAG = "GboardPatches";
-    private static final String POLICY_CLASS_NAME = "dto";
+    private static final String POLICY_CLASS_NAME = "dsu";
     private static final String POLICY_FIELD_NAME = "a";
     private static final int POLICY_STATE_AUTO = 1;
     private static final int POLICY_STATE_NEW = 2;

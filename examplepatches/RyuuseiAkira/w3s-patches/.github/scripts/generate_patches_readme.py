@@ -10,6 +10,7 @@ Usage:
 import json
 import re
 import sys
+from html import escape
 from pathlib import Path
 
 AUTO_EXPAND_THRESHOLD = 20
@@ -53,14 +54,36 @@ for patch in data["patches"]:
         by_pkg[pkg]["patches"].setdefault(patch["name"], patch)
 
 
+def clean_description(text):
+    return re.sub(r"\s+", " ", (text or "")).strip()
+
+
+def markdown_cell(text):
+    return escape(text, quote=False).replace("|", "\\|").replace("\n", "<br>")
+
+
+def options_summary(options, visible=3):
+    titles = [opt.get("title") or opt.get("key") for opt in options or []]
+    titles = [title for title in titles if title]
+    if not titles:
+        return ""
+    shown = titles[:visible]
+    remaining = len(titles) - len(shown)
+    summary = ", ".join(markdown_cell(clean_description(title)) for title in shown)
+    if remaining > 0:
+        summary += f", +{remaining} more"
+    return f"<br><sub>Options: {summary}</sub>"
+
+
 def patches_table(patches):
     rows = [
         "| 💊&nbsp;Patch | 📜&nbsp;Description |",
         "|----------|----------------|",
     ]
     for p in sorted(patches, key=lambda x: x["name"]):
-        desc = (p.get("description") or "").replace("\n", "<br>")
-        rows.append(f"| **{p['name']}** | {desc} |")
+        desc = markdown_cell(clean_description(p.get("description") or ""))
+        details = desc + options_summary(p.get("options") or [])
+        rows.append(f"| **{markdown_cell(p['name'])}** | {details} |")
     return "\n".join(rows)
 
 

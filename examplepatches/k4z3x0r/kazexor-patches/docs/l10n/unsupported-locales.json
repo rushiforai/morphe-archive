@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T16:54:49Z",
+  "generatedAt": "2026-12-09T10:18:08Z",
   "blockedOrUnsupportedLanguages": [
     {
       "canonicalId": "aam",
@@ -9831,13 +9831,13 @@
       "iso639_1": "sa",
       "iso639_3": "san",
       "englishName": "Sanskrit",
-      "nativeName": "Sanskrit",
+      "nativeName": "संस्कृतम्",
       "defaultScript": "Deva",
       "rtl": false,
       "scope": "macrolanguage",
       "livingStatus": "H",
       "inCldr": true,
-      "xorLocaleCode": "",
+      "xorLocaleCode": "sa",
       "status": "BLOCKED",
       "dispositionReason": "Non-living language (ISO 639-3 type=H); no contemporary localization target",
       "sourceRevision": "IANA:2026-11-30"

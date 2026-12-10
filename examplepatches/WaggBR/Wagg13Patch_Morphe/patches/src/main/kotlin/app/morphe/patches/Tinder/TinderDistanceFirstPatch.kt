@@ -3,6 +3,7 @@ package app.morphe.patches.tinder
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 /**
  * `Ldon;->l(List<Limw>, Lrhw;, Lerw;, Function1)`: transforma as páginas Tappy do card
@@ -29,6 +30,7 @@ val tinderDistanceFirstPatch = bytecodePatch(
     description = "Shows profile distance before Bio and Interests.",
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
     extendWith("extensions/extension.mpe")
 
     execute {

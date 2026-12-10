@@ -190,5 +190,17 @@
   "support_safe_recovery": "Turvallinen palautustila",
   "support_safe_recovery_desc": "Keskeytä valinnaiset paikat ja palauta turvalliset oletukset",
   "support_troubleshooting": "Vianmääritysopas",
-  "support_troubleshooting_desc": "Tarkistuslista käynnistykselle, kloonille, teemoille ja ilman roottia"
+  "support_troubleshooting_desc": "Tarkistuslista käynnistykselle, kloonille, teemoille ja ilman roottia",
+  "banner_style_title": "Patch Banner Presentation",
+  "banner_style_glass": "Aurora lasi",
+  "banner_style_compact": "Kompakti pilleri",
+  "banner_style_minimal": "Minimaalinen linja",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Pehmeä animoitu ympäristön hehku Patch Settings -sankaribannerin takana",
+  "lang_quick_switch": "Primary Languages (1-Tap)",
+  "lang_browse_all": "Selaa kaikkia kieliä",
+  "lang_browse_all_desc": "%1$d erilliset kielet • %2$d alueelliset variantit • 100 % offline-tilassa",
+  "lang_collapse_all": "Piilota koko kieliluettelo",
+  "lang_recommended": "Suositeltava",
+  "lang_offline_badge": "100 % offline-tilassa"
 }

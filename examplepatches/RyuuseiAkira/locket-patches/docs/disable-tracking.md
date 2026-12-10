@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1` (version code `632`)
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1` (version code `632`)
 - **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + Dalvik bytecode (`classes*.dex`) + `AndroidManifest.xml`
 
 ## Mechanism

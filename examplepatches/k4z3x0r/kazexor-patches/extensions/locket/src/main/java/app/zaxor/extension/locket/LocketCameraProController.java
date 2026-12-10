@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCameraProController.java
 // Java / Android API 26+ / Hardware EV exposure bias, Tap-to-Focus reticle & Dual-Lens filter sync
 
@@ -105,7 +113,8 @@ public final class LocketCameraProController {
             }
         }
         LocketCameraHardwarePro.onControllerReady(controller);
-        // Trigger viewfinder live-filter re-sync immediately in case Front/Back preset differs.
+        // Trigger viewfinder live-filter & PreviewView mode re-sync immediately in case Front/Back preset differs.
+        LocketPhotoProcessor.syncPreviewImplementationMode();
         LocketGridDrawable.refreshAll();
     }
 

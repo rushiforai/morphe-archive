@@ -1,6 +1,15 @@
+/*
+ * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/AlwaysShowZoomButtonPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Always show camera zoom overlay button on every device
 // Clean-room dynamic patch inspired by toidicakhia/morphe-app-patches PR #69 (GPL-3.0).
+// Modified by https://github.com/k4z3x0r/kazexor-patches
 
 package app.zaxor.patches.locket.camera
 

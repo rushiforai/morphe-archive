@@ -17,6 +17,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -155,13 +157,7 @@ public final class ZaloTweaksUI {
         ZaloTweaks.hideContactsTab();
         final Map<String, Boolean> openSnapshot = ZaloRestartTracker.snapshot();
         final boolean vi = isVietnamese(ctx);
-        final boolean dark = isDarkMode(ctx);
-        final int bgColor = dark ? 0xFF121212 : 0xFFFFFFFF;
-        final int dividerColor = dark ? 0xFF1E1E1E : 0xFFF3F4F6;
-        final int titleColor = dark ? 0xFFE5E7EB : 0xFF111827;
-        final int mutedColor = dark ? 0xFF9CA3AF : 0xFF6B7280;
-        final int borderColor = dark ? 0xFF2A2A2A : 0xFFE5E7EB;
-        final int accentBlue = 0xFF0068FF;
+        final ThemePalette p = ThemePalette.of(ctx);
 
         final Dialog dialog = new Dialog(ctx);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -170,7 +166,7 @@ public final class ZaloTweaksUI {
             @Override
             public void run() {
                 if (ZaloRestartTracker.changedSince(openSnapshot)) {
-                    ZaloRestartTracker.showConfirmDialog(ctx, dark, new Runnable() {
+                    ZaloRestartTracker.showConfirmDialog(ctx, p.dark, new Runnable() {
                         @Override
                         public void run() {
                             dialog.dismiss();
@@ -195,7 +191,7 @@ public final class ZaloTweaksUI {
 
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(bgColor);
+        root.setBackgroundColor(p.bg);
         root.setLayoutParams(new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
@@ -214,7 +210,7 @@ public final class ZaloTweaksUI {
         TextView backBtn = new TextView(ctx);
         backBtn.setText("\u2190");
         backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        backBtn.setTextColor(titleColor);
+        backBtn.setTextColor(p.title);
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setMinimumWidth(dp(ctx, 48f));
         backBtn.setMinimumHeight(dp(ctx, 48f));
@@ -230,12 +226,12 @@ public final class ZaloTweaksUI {
         headerTitle.setText(vi ? "Tùy chỉnh Zalo" : "Zalo Tweaks");
         headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
         headerTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        headerTitle.setTextColor(titleColor);
+        headerTitle.setTextColor(p.title);
         headerTitle.setPadding(dp(ctx, 8f), 0, 0, 0);
         topBar.addView(headerTitle);
 
         root.addView(topBar);
-        root.addView(makeHairline(ctx, borderColor));
+        root.addView(makeHairline(ctx, p.border));
 
         // Footer notice + Restart button (declared before switches so callbacks can toggle notice)
         final TextView restartNotice = new TextView(ctx);
@@ -243,7 +239,7 @@ public final class ZaloTweaksUI {
             ? "Khởi động lại Zalo để áp dụng thay đổi tab hoặc video."
             : "Restart Zalo to apply tab or video changes.");
         restartNotice.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        restartNotice.setTextColor(accentBlue);
+        restartNotice.setTextColor(p.accent);
         restartNotice.setPadding(0, 0, 0, dp(ctx, 8f));
         restartNotice.setVisibility(ZaloRestartTracker.anyPending() ? View.VISIBLE : View.GONE);
 
@@ -268,8 +264,8 @@ public final class ZaloTweaksUI {
             ctx,
             vi ? "Danh sách tin nhắn" : "Messages list",
             vi ? "Áp dụng ngay lập tức" : "Applies immediately",
-            accentBlue,
-            mutedColor
+            p.accent,
+            p.muted
         ));
         content.addView(makeToggleRow(
             ctx,
@@ -291,6 +287,7 @@ public final class ZaloTweaksUI {
             true,
             restartNotice
         ));
+        final boolean oaPatchActive = ZaloOABlocker.isPatchActive();
         content.addView(makeToggleRow(
             ctx,
             ZaloTweaks.KEY_HIDE_BIZ_BOX,
@@ -298,18 +295,42 @@ public final class ZaloTweaksUI {
             null,
             true,
             false,
-            false,
+            oaPatchActive,
             restartNotice
         ));
-        content.addView(makeSectionDivider(ctx, dividerColor));
+        if (oaPatchActive) {
+            final ListItemSetting[] oaRowRef = new ListItemSetting[1];
+            ListItemSetting oaRow = makeActionRow(
+                ctx,
+                vi ? "Chặn tài khoản OA" : "Block Official Accounts",
+                ZaloOABlocker.getSummaryText(ctx),
+                false,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        ZaloOABlockerUI.showDialog(v.getContext(), new Runnable() {
+                            @Override
+                            public void run() {
+                                if (oaRowRef[0] != null) {
+                                    oaRowRef[0].setSubtitle(ZaloOABlocker.getSummaryText(ctx));
+                                }
+                            }
+                        });
+                    }
+                }
+            );
+            oaRowRef[0] = oaRow;
+            content.addView(oaRow);
+        }
+        content.addView(makeSectionDivider(ctx, p.divider));
 
         // Section 2: Bottom bar
         content.addView(makeSectionHeader(
             ctx,
             vi ? "Thanh điều hướng dưới" : "Bottom navigation bar",
             vi ? "Khởi động lại Zalo để áp dụng" : "Restart Zalo to apply",
-            accentBlue,
-            mutedColor
+            p.accent,
+            p.muted
         ));
         content.addView(makeToggleRow(
             ctx,
@@ -341,15 +362,15 @@ public final class ZaloTweaksUI {
             false,
             restartNotice
         ));
-        content.addView(makeSectionDivider(ctx, dividerColor));
+        content.addView(makeSectionDivider(ctx, p.divider));
 
         // Section 3: Video & Feed
         content.addView(makeSectionHeader(
             ctx,
             vi ? "Video & Nhật ký" : "Video & Feed",
             null,
-            accentBlue,
-            mutedColor
+            p.accent,
+            p.muted
         ));
         content.addView(makeToggleRow(
             ctx,
@@ -371,15 +392,15 @@ public final class ZaloTweaksUI {
             false,
             restartNotice
         ));
-        content.addView(makeSectionDivider(ctx, dividerColor));
+        content.addView(makeSectionDivider(ctx, p.divider));
 
         // Section 4: Privacy
         content.addView(makeSectionHeader(
             ctx,
             vi ? "Quyền riêng tư" : "Privacy",
             vi ? "Áp dụng ngay lập tức" : "Applies immediately",
-            accentBlue,
-            mutedColor
+            p.accent,
+            p.muted
         ));
         content.addView(makeToggleRow(
             ctx,
@@ -393,7 +414,7 @@ public final class ZaloTweaksUI {
             false,
             restartNotice
         ));
-        content.addView(makeSectionDivider(ctx, dividerColor));
+        content.addView(makeSectionDivider(ctx, p.divider));
 
         // Section 5: Updates & Debugging
         final String bundleVersion = ZaloBuildInfo.version();
@@ -401,8 +422,8 @@ public final class ZaloTweaksUI {
             ctx,
             vi ? "Cập nhật & Gỡ lỗi" : "Updates & Debugging",
             null,
-            accentBlue,
-            mutedColor
+            p.accent,
+            p.muted
         ));
         content.addView(makeCustomToggleRow(
             ctx,
@@ -471,17 +492,17 @@ public final class ZaloTweaksUI {
         root.addView(scroll);
 
         // Footer
-        root.addView(makeHairline(ctx, borderColor));
+        root.addView(makeHairline(ctx, p.border));
         LinearLayout footer = new LinearLayout(ctx);
         footer.setOrientation(LinearLayout.VERTICAL);
         footer.setPadding(dp(ctx, 16f), dp(ctx, 12f), dp(ctx, 16f), dp(ctx, 14f));
-        footer.setBackgroundColor(bgColor);
+        footer.setBackgroundColor(p.bg);
         footer.addView(restartNotice);
 
         Button restartBtn = makeRoundedButton(
             ctx,
             vi ? "Khởi động lại Zalo" : "Restart Zalo",
-            accentBlue,
+            p.accent,
             Color.WHITE,
             24f
         );
@@ -502,7 +523,7 @@ public final class ZaloTweaksUI {
         TextView versionLabel = new TextView(ctx);
         versionLabel.setText("Zalo Tweaks v" + bundleVersion);
         versionLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        versionLabel.setTextColor(mutedColor);
+        versionLabel.setTextColor(p.muted);
         versionLabel.setGravity(Gravity.CENTER);
         versionLabel.setPadding(0, dp(ctx, 8f), 0, 0);
         footer.addView(versionLabel);
@@ -515,11 +536,12 @@ public final class ZaloTweaksUI {
         Window win = dialog.getWindow();
         if (win != null) {
             win.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            win.setBackgroundDrawable(new ColorDrawable(bgColor));
+            win.setBackgroundDrawable(new ColorDrawable(p.bg));
+            styleSystemBars(win, p);
         }
     }
 
-    private static View makeSectionHeader(Context ctx, String title, String hint, int titleColor, int hintColor) {
+    static View makeSectionHeader(Context ctx, String title, String hint, int titleColor, int hintColor) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(ctx, 16f), dp(ctx, 14f), dp(ctx, 16f), dp(ctx, 4f));
@@ -573,7 +595,7 @@ public final class ZaloTweaksUI {
         );
     }
 
-    private static ListItemSetting makeCustomToggleRow(
+    static ListItemSetting makeCustomToggleRow(
         Context ctx,
         String title,
         String subtitle,
@@ -598,7 +620,7 @@ public final class ZaloTweaksUI {
         return item;
     }
 
-    private static ListItemSetting makeActionRow(
+    static ListItemSetting makeActionRow(
         Context ctx,
         String title,
         String subtitle,
@@ -638,7 +660,7 @@ public final class ZaloTweaksUI {
         return b;
     }
 
-    private static View makeSectionDivider(Context ctx, int color) {
+    static View makeSectionDivider(Context ctx, int color) {
         View v = new View(ctx);
         v.setLayoutParams(new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -648,7 +670,7 @@ public final class ZaloTweaksUI {
         return v;
     }
 
-    private static View makeHairline(Context ctx, int color) {
+    static View makeHairline(Context ctx, int color) {
         View v = new View(ctx);
         v.setLayoutParams(new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -697,25 +719,41 @@ public final class ZaloTweaksUI {
                     Context clickCtx = v.getContext();
                     boolean next = !ZaloTweaks.hideMySeen();
                     ZaloTweaks.set(clickCtx, ZaloTweaks.KEY_HIDE_MY_SEEN, next);
-                    Toast prev = sLastToastRef != null ? sLastToastRef.get() : null;
-                    if (prev != null) {
-                        prev.cancel();
-                    }
-                    Toast toast = Toast.makeText(
+                    showShortToast(
                         clickCtx,
                         isVietnamese(clickCtx)
                             ? (next ? "Đã ẩn trạng thái Đã xem" : "Đã hiện trạng thái Đã xem")
-                            : (next ? "Seen status hidden" : "Seen status visible"),
-                        Toast.LENGTH_SHORT
+                            : (next ? "Seen status hidden" : "Seen status visible")
                     );
-                    sLastToastRef = new WeakReference<Toast>(toast);
-                    toast.show();
                 }
             });
 
             menu.addView(btn, 0);
         } catch (Throwable t) {
             ZaloBugLog.e("ZaloTweaksUI", "attachSeenQuickToggle failed", t);
+        }
+    }
+
+    static void showShortToast(final Context ctx, final String text) {
+        if (ctx == null || text == null) {
+            return;
+        }
+        Runnable task = new Runnable() {
+            @Override
+            public void run() {
+                Toast prev = sLastToastRef != null ? sLastToastRef.get() : null;
+                if (prev != null) {
+                    prev.cancel();
+                }
+                Toast toast = Toast.makeText(ctx, text, Toast.LENGTH_SHORT);
+                sLastToastRef = new WeakReference<Toast>(toast);
+                toast.show();
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            task.run();
+        } else {
+            new Handler(Looper.getMainLooper()).post(task);
         }
     }
 
@@ -852,8 +890,110 @@ public final class ZaloTweaksUI {
     }
 
     static boolean isDarkMode(Context ctx) {
-        int night = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return night == Configuration.UI_MODE_NIGHT_YES;
+        if (ctx != null) {
+            try {
+                ListItemSetting probe = new ListItemSetting(ctx);
+                probe.onFinishInflate();
+                TextView tv = findFirstTextView(probe);
+                if (tv != null) {
+                    int c = tv.getCurrentTextColor();
+                    float lum = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f;
+                    return lum > 0.55f;
+                }
+            } catch (Throwable ignored) {
+            }
+            int night = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return night == Configuration.UI_MODE_NIGHT_YES;
+        }
+        return false;
+    }
+
+    private static TextView findFirstTextView(View view) {
+        if (view instanceof TextView) {
+            return (TextView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                TextView found = findFirstTextView(vg.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    static void styleSystemBars(Window win, ThemePalette p) {
+        if (win == null || p == null) {
+            return;
+        }
+        try {
+            win.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            win.setStatusBarColor(p.bg);
+            win.setNavigationBarColor(p.bg);
+            View decor = win.getDecorView();
+            if (decor != null && Build.VERSION.SDK_INT >= 23) {
+                int flags = decor.getSystemUiVisibility();
+                if (!p.dark) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                } else {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                decor.setSystemUiVisibility(flags);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static final class ThemePalette {
+        final boolean dark;
+        final int bg;
+        final int cardBg;
+        final int subtleBg;
+        final int divider;
+        final int border;
+        final int title;
+        final int body;
+        final int muted;
+        final int btnMutedBg;
+        final int btnMutedFg;
+        final int accent;
+        final int pillBg;
+        final int pillFg;
+        final int danger;
+
+        private ThemePalette(boolean dark) {
+            this.dark = dark;
+            this.bg = dark ? 0xFF16171A : 0xFFFFFFFF;
+            this.cardBg = dark ? 0xFF1E2024 : 0xFFFFFFFF;
+            this.subtleBg = dark ? 0xFF26292E : 0xFFF5F6F8;
+            this.divider = dark ? 0xFF101113 : 0xFFF2F3F5;
+            this.border = dark ? 0xFF2C2F36 : 0xFFE5E7EB;
+            this.title = dark ? 0xFFF0F2F5 : 0xFF14171A;
+            this.body = dark ? 0xFFD1D5DB : 0xFF374151;
+            this.muted = dark ? 0xFF9AA0A6 : 0xFF6E7681;
+            this.btnMutedBg = dark ? 0xFF2C2F36 : 0xFFEBEDF0;
+            this.btnMutedFg = dark ? 0xFFE5E7EB : 0xFF1F2328;
+            this.accent = 0xFF0068FF;
+            this.pillBg = dark ? 0xFF1A3154 : 0xFFE8F1FF;
+            this.pillFg = dark ? 0xFF60A5FA : 0xFF0068FF;
+            this.danger = dark ? 0xFFEF5350 : 0xFFE53935;
+        }
+
+        static ThemePalette of(Context ctx) {
+            return new ThemePalette(isDarkMode(ctx));
+        }
+
+        static ThemePalette fromDark(boolean dark) {
+            return new ThemePalette(dark);
+        }
     }
 
     public static void collapseFeedCard(View view, boolean zeroMinHeight) {

@@ -69,7 +69,7 @@ The coordinator talks to the process with JSON lines over stdin/stdout. Audio fi
 
 #### Additional services include:
 
-- `src/media-cache.ts`: keeps prepared tracks on disk, keyed by source, so a repeated song is hardlinked into its session instead of downloaded again.
+- `src/media-cache.ts`: keeps prepared tracks on disk, keyed by source, so a repeated song is hardlinked into its session instead of downloaded again. The coordinator also downloads into it ahead of time the pick it holds ready: the song after the autoplay pick in the queue, or, while nothing plays, what Play something will start, which is first picked as soon as HuddleFM starts joining a huddle.
 - `src/stream-relay.ts`: serves a streamed YouTube video's sound and picture to the media process over a token-protected loopback URL, fetched from YouTube in retried pieces like yt-dlp, since ffmpeg reading YouTube directly is throttled and sometimes refused.
 - `src/pot-server.ts`: runs and restarts the BgUtils proof-of-origin token server yt-dlp gets YouTube's tokens from, on Deno with network access to loopback only.
 - `src/youtube-cookies.ts`: the optional YouTube account cookies yt-dlp signs in with, copied for each run and kept as YouTube rotates them.

@@ -38,16 +38,16 @@ class GboardAboutPageResourcePatchTest {
         assertEquals(7, children.size)
         assertEquals(ABOUT_VERSION_KEY_REF, androidAttribute(children[3], "key"))
         assertTrue(originalVersion.isEqualNode(children[3]))
-        assertEquals("Jason Wu (jasonwu1994)", GBOARD_PATCH_AUTHOR)
-        assertEquals("https://github.com/jasonwu1994", GBOARD_PATCH_AUTHOR_URL)
-        assertEquals("vortexnode", GBOARD_PATCH_ADAPTER)
+        assertEquals("Jason Wu", GBOARD_PATCH_AUTHOR)
+        assertEquals("", GBOARD_PATCH_AUTHOR_URL)
+        assertEquals("Vortex Node", GBOARD_PATCH_ADAPTER)
         assertEquals("https://github.com/vortexnode", GBOARD_PATCH_ADAPTER_URL)
         assertAboutRow(
             element = children[4],
             key = "gboard_about_author",
             title = "Author",
             summary = GBOARD_PATCH_AUTHOR,
-            intentUrl = GBOARD_PATCH_AUTHOR_URL,
+            intentUrl = null,
         )
         assertAboutRow(
             element = children[5],
@@ -134,7 +134,7 @@ class GboardAboutPageResourcePatchTest {
         val stockVersion = screen.childElements().last()
         val titleDecoy = document.createElement("Preference").apply {
             setAttributeNS(ANDROID_NS, "android:key", "unrelated_key")
-            setAttributeNS(ANDROID_NS, "android:title", "@string/APKTOOL_RENAMED_0x7f140b3a")
+            setAttributeNS(ANDROID_NS, "android:title", "@string/APKTOOL_RENAMED_0x7f140b33")
         }
         val oldKeyDecoy = document.createElement(ABOUT_PREFERENCE_CLASS).apply {
             setAttributeNS(ANDROID_NS, "android:key", "@string/APKTOOL_RENAMED_0x7f140c23")
@@ -203,7 +203,7 @@ class GboardAboutPageResourcePatchTest {
     fun `mixed raw and sanitized identities are rejected before any mutation`() {
         val document = parse(readFixture())
         document.documentElement.childElements().last().setAttributeNS(
-            ANDROID_NS, "android:title", "@string/string_0x7f140b3a",
+            ANDROID_NS, "android:title", "@string/string_0x7f140b33",
         )
 
         assertRejectedWithoutMutation(document)
@@ -236,7 +236,7 @@ class GboardAboutPageResourcePatchTest {
         key: String,
         title: String,
         summary: String,
-        intentUrl: String,
+        intentUrl: String?,
     ) {
         assertEquals(ABOUT_PREFERENCE_CLASS, element.tagName)
         assertEquals(key, androidAttribute(element, "key"))
@@ -244,13 +244,17 @@ class GboardAboutPageResourcePatchTest {
         assertEquals(summary, androidAttribute(element, "summary"))
         assertEquals("false", androidAttribute(element, "persistent"))
         assertEquals("false", androidAttribute(element, "focusable"))
-        assertEquals("true", androidAttribute(element, "selectable"))
+        assertEquals(if (intentUrl != null) "true" else "false", androidAttribute(element, "selectable"))
         assertEquals("100", androidAttribute(element, "maxLines"))
 
         val intents = element.childElements("intent").toList()
-        assertEquals(1, intents.size)
-        assertEquals("android.intent.action.VIEW", androidAttribute(intents.single(), "action"))
-        assertEquals(intentUrl, androidAttribute(intents.single(), "data"))
+        if (intentUrl != null) {
+            assertEquals(1, intents.size)
+            assertEquals("android.intent.action.VIEW", androidAttribute(intents.single(), "action"))
+            assertEquals(intentUrl, androidAttribute(intents.single(), "data"))
+        } else {
+            assertEquals(0, intents.size)
+        }
     }
 
     private fun parse(bytes: ByteArray): Document =
@@ -289,13 +293,13 @@ class GboardAboutPageResourcePatchTest {
                 <Preference android:persistent="false" android:title="@string/APKTOOL_RENAMED_0x7f140c1c" android:key="@string/APKTOOL_RENAMED_0x7f140a47" android:summary="@string/APKTOOL_RENAMED_0x7f140c1b">
                     <intent android:targetPackage="" android:action="android.intent.action.MAIN" android:targetClass="com.google.android.libraries.social.licenses.LicenseMenuActivity" />
                 </Preference>
-                <com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference android:persistent="false" android:focusable="false" android:maxLines="100" android:title="@string/APKTOOL_RENAMED_0x7f140b3a" android:selectable="false" android:key="@string/APKTOOL_RENAMED_0x7f140b30" />
+                <com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference android:persistent="false" android:focusable="false" android:maxLines="100" android:title="@string/APKTOOL_RENAMED_0x7f140b33" android:selectable="false" android:key="@string/APKTOOL_RENAMED_0x7f140b29" />
             </PreferenceScreen>
         """
         const val FIXTURE_SHA256 =
-            "6789332303973A6D4242BBAFDDD9677DB7E1003615C1E06D8EE40204EF61B927"
-        const val ABOUT_VERSION_KEY_REF = "@string/APKTOOL_RENAMED_0x7f140b30"
-        const val ABOUT_VERSION_SANITIZED_KEY_REF = "@string/string_0x7f140b30"
+            "28B3D78A5E26E6411C2A03E38E3F1A636ED20357B51BCAACDB638EA502CC6753"
+        const val ABOUT_VERSION_KEY_REF = "@string/APKTOOL_RENAMED_0x7f140b29"
+        const val ABOUT_VERSION_SANITIZED_KEY_REF = "@string/string_0x7f140b29"
         const val ABOUT_PREFERENCE_CLASS =
             "com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference"
     }

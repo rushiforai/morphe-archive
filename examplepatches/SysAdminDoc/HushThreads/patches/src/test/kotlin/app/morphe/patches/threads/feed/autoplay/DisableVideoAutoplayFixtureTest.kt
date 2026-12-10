@@ -52,8 +52,10 @@ import java.io.File
  * two of those that leave the flag to PostVideo's default get that default's bit cleared and ask
  * about the default's 1 instead. From 454 to 456 they went through a shortened forwarder that pinned
  * the flag to false, so there the hook asked about the 1 and kept the mask's bit only when the video
- * may play. 457's two forwarders hand the caller's flag and mask on. PostVideo, its lambda, the
- * forwarders, the video player, its playback effect and the full-screen viewer are left as they were.
+ * may play. 457's two forwarders hand the caller's flag and mask on. 458's trend preview goes through
+ * one that pins the mask as well, so the hook goes inside it, in front of its own call. PostVideo, its
+ * lambda, the other forwarders, the video player, its playback effect and the full-screen viewer are
+ * left as they were.
  */
 class DisableVideoAutoplayFixtureTest {
     private val play = "$VIDEO_AUTOPLAY->play(Z)Z"
@@ -82,8 +84,8 @@ class DisableVideoAutoplayFixtureTest {
                 assertTrue(build.name, fixture.postVideo.body().any { it.getReference<TypeReference>()?.type == tester.definingClass })
                 assertTrue(build.name, fixture.postVideo.body().none { it.reference() == fixture.effect.reference() })
             }
-            assertTrue(build.name, fixture.sites.any { it.method.holdsNote(POST_SINGLE_MEDIA) })
-            assertTrue(build.name, fixture.sites.any { it.method.holdsNote(POST_CAROUSEL) })
+            assertTrue(build.name, fixture.sites.any { it.caller.holdsNote(POST_SINGLE_MEDIA) })
+            assertTrue(build.name, fixture.sites.any { it.caller.holdsNote(POST_CAROUSEL) })
             // The viewer reaches PostVideo another way, and holds neither note.
             assertTrue(build.name, fixture.viewer.none { it.holdsNote(POST_SINGLE_MEDIA) || it.holdsNote(POST_CAROUSEL) })
         }
@@ -96,11 +98,11 @@ class DisableVideoAutoplayFixtureTest {
             val types = fixture.postVideo.parameterTypes.map { it.toString() }
             // The default mask is PostVideo's last int, and the flag's default, a 1, sits behind its PLAY_BIT.
             assertEquals(build.name, PlayDefault(types.lastIndexOf("I"), PLAY_BIT, 1), fixture.postVideo.playDefault(context(fixture).playTest(fixture.postVideo, fixture.effect)))
-            for (note in EMBEDS) assertEquals("${build.name} $note", 1, fixture.embeds.count { it.method.holdsNote(note) })
+            for (note in EMBEDS) assertEquals("${build.name} $note", 1, fixture.embeds.count { it.caller.holdsNote(note) })
             // Feed posts and the Instagram post hand PostVideo their own flag. The trend preview and the
             // ad card leave it to the default, so a hook on what they pass would never be read.
             assertTrue(build.name, fixture.sites.none { it.defaulted })
-            assertEquals(build.name, listOf(false, true, true), EMBEDS.map { note -> fixture.embeds.single { it.method.holdsNote(note) }.defaulted })
+            assertEquals(build.name, listOf(false, true, true), EMBEDS.map { note -> fixture.embeds.single { it.caller.holdsNote(note) }.defaulted })
             // The viewer leaves it to the default too, so a hook at PostVideo's default would hold the viewer.
             assertTrue(build.name, fixture.viewerCalls.isNotEmpty() && fixture.viewerCalls.all { it.defaulted })
             assertTrue(build.name, fixture.viewer.none { viewer -> VIDEO_CALLERS.any { viewer.holdsNote(it) } })
@@ -144,7 +146,8 @@ class DisableVideoAutoplayFixtureTest {
      * those, nothing reads them after the call, and nothing else in the method changes.
      */
     private fun assertAsksBefore(build: File, context: BytecodePatchContext, sites: List<Site>) {
-        for ((method, inMethod) in sites.groupBy { it.method }) {
+        // A forwarder that pins the mask too is asked once, whoever calls it.
+        for ((method, inMethod) in sites.distinctBy { it.method.reference() to it.call }.groupBy { it.method }) {
             val label = "${build.name} ${method.definingClass}"
             val before = method.body()
             val after = context.method(method)
@@ -319,7 +322,7 @@ class DisableVideoAutoplayFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = fixture(build)
             val noCarousel = context(fixture)
-            for (site in fixture.sites.filter { it.method.holdsNote(POST_CAROUSEL) }) {
+            for (site in fixture.sites.filter { it.caller.holdsNote(POST_CAROUSEL) }) {
                 val method = noCarousel.mutableMethod(site.method)
                 method.body().noteSites(POST_CAROUSEL).forEach {
                     method.replaceInstruction(it, "const v${(method.body()[it] as OneRegisterInstruction).registerA}, 0x12345678")
@@ -342,7 +345,7 @@ class DisableVideoAutoplayFixtureTest {
     fun `a caller whose default mask isn't one constant, or that reads it again after PostVideo, is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = fixture(build)
-            val site = fixture.embeds.first { it.defaulted }
+            val site = fixture.embeds.first { it.defaulted && !it.inside }
             val computed = context(fixture)
             computed.mutableMethod(site.method).addInstructions(site.call, "add-int/lit8 v${site.maskRegister}, v${site.maskRegister}, 0x0")
             val notConstant = assertThrows(build.name, PatchException::class.java) { disableVideoAutoplayPatch.execute(computed) }
@@ -379,6 +382,26 @@ class DisableVideoAutoplayFixtureTest {
                         assertFalse(build.name, context.method(site.method).any { it.reference() == play })
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `a forwarder that pins a mask that never plays is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val fixture = fixture(build)
+            for (forwarder in fixture.pinnedForwarders) {
+                val body = forwarder.body()
+                val call = body.indices.single { body[it].reference() == fixture.postVideo.reference() }
+                val mask = fixture.postVideo.parameterTypes.map { it.toString() }.lastIndexOf("I")
+                val register = body[call].argumentRegister(fixture.postVideo.argumentOffset(mask))!!
+                val write = (call - 1 downTo 0).first { body[it].opcode.setsRegister() && (body[it] as? OneRegisterInstruction)?.registerA == register }
+                val pinned = (body[write] as NarrowLiteralInstruction).narrowLiteral
+                val context = context(fixture)
+                context.mutableMethod(forwarder).replaceInstruction(write, "const v$register, ${pinned and PLAY_BIT.inv()}")
+                val error = assertThrows(build.name, PatchException::class.java) { disableVideoAutoplayPatch.execute(context) }
+                assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("pins PostVideo's mask to ${pinned and PLAY_BIT.inv()}, which never plays"))
+                assertEquals(build.name, 0, status(context))
             }
         }
     }
@@ -520,7 +543,12 @@ class DisableVideoAutoplayFixtureTest {
      * play flag, so its [register] and [parameter] are the mask's.
      */
     private data class Site(val method: Method, val call: Int, val register: Int, val parameter: Int,
-        val maskRegister: Int, val mask: Int, val target: Method, val maskParameter: Int, val pinned: Boolean = false) {
+        val maskRegister: Int, val mask: Int, val target: Method, val maskParameter: Int, val pinned: Boolean = false,
+        /** The composable the call is made for: [method] itself, or the caller of a forwarder that pins the mask too, where [method] is that forwarder. */
+        val caller: Method = method) {
+        /** Whether the hook goes inside a forwarder that pins the mask as well as the flag. */
+        val inside get() = caller !== method
+
         /** Whether the caller leaves the play flag to PostVideo's default. */
         val defaulted get() = mask and PLAY_BIT != 0
     }
@@ -537,14 +565,19 @@ class DisableVideoAutoplayFixtureTest {
         val viewer: List<Method>,
         val viewerCalls: List<Site>,
         val prefetch: Prefetch,
+        /** The forwarders that pin the mask as well as the flag, which the hook goes inside. */
+        val pinnedForwarders: List<Method>,
     )
 
     /** What the patch must leave as Threads wrote it. */
     private val Fixture.untouched
         get() = (listOf(postVideo, effect, shape.method) + forwarders + players + viewer).distinctBy { it.reference() }
 
-    /** A forwarder's parameter count, the parameter carrying PostVideo's play flag (null when it pins it), and its mask, the last int. */
-    private data class Forwarder(val size: Int, val play: Int?, val mask: Int)
+    /**
+     * A forwarder's parameter count, the parameter carrying PostVideo's play flag (null when it pins
+     * it), and its mask, the last int (null when it pins that too).
+     */
+    private data class Forwarder(val size: Int, val play: Int?, val mask: Int?)
 
     private fun fixture(build: File): Fixture = fixtures.getOrPut(build) {
         val notes = listOf(POST_VIDEO, PLAYBACK_EFFECT, VIDEO_PLAYER, MEDIA_VIEWER) + VIDEO_CALLERS
@@ -569,6 +602,8 @@ class DisableVideoAutoplayFixtureTest {
         // parameters, ending on four ints and a boolean, so the mask is its last int (12). It has no
         // play flag: PostVideo's is pinned to a 0 the overload loads itself. 457 has two, and both
         // hand their own play flag on.
+        // 458 has two: one hands its own flag and mask on, the other pins the flag to 0 and the mask
+        // to a constant with the default's bit, so its video plays by the default.
         val overloads = FORWARDERS.entries.singleOrNull { build.name.startsWith(it.key) }?.value.orEmpty()
         val forwarders = methods.filter { method ->
             method.definingClass == postVideo.definingClass && method.reference() != postVideo.reference() &&
@@ -579,8 +614,10 @@ class DisableVideoAutoplayFixtureTest {
         }
         assertEquals("${build.name}: the shortened overloads", overloads.sortedBy { it.size }, forwarders.values.sortedBy { it.size })
         for ((forwarder, overload) in forwarders) {
-            assertEquals(build.name, List(overload.size - overload.mask - 1) { "Z" }, forwarder.parameterTypes.drop(overload.mask + 1).map { it.toString() })
-            assertEquals(build.name, "I", forwarder.parameterTypes[overload.mask].toString())
+            overload.mask?.let { mask ->
+                assertEquals(build.name, List(overload.size - mask - 1) { "Z" }, forwarder.parameterTypes.drop(mask + 1).map { it.toString() })
+                assertEquals(build.name, "I", forwarder.parameterTypes[mask].toString())
+            }
             val body = forwarder.body()
             val call = body.indices.single { body[it].reference() == postVideo.reference() }
             assertEquals(build.name, body.lastIndex - 1, call)
@@ -588,15 +625,20 @@ class DisableVideoAutoplayFixtureTest {
             val first = forwarder.implementation!!.registerCount - overload.size
             for ((into, from) in listOf(parameter to overload.play, maskParameter to overload.mask)) {
                 val argument = body[call].argumentRegister(postVideo.argumentOffset(into))!!
-                val copy = (call - 1 downTo 0).first { body[it].opcode.setsRegister() && (body[it] as? OneRegisterInstruction)?.registerA == argument }
-                assertEquals(build.name, Opcode.MOVE_FROM16, body[copy].opcode)
-                val source = (body[copy] as TwoRegisterInstruction).registerB
+                val write = (call - 1 downTo 0).first { body[it].opcode.setsRegister() && (body[it] as? OneRegisterInstruction)?.registerA == argument }
                 if (from != null) {
-                    assertEquals(build.name, first + from, source)
+                    assertEquals(build.name, Opcode.MOVE_FROM16, body[write].opcode)
+                    assertEquals(build.name, first + from, (body[write] as TwoRegisterInstruction).registerB)
                 } else {
-                    val pin = (copy - 1 downTo 0).first { body[it].opcode.setsRegister() && (body[it] as? OneRegisterInstruction)?.registerA == source }
-                    assertEquals(build.name, 0, (body[pin] as NarrowLiteralInstruction).narrowLiteral)
+                    // A pinned argument is the forwarder's own constant, copied in or loaded straight into place.
+                    val source = if (body[write].opcode == Opcode.MOVE_FROM16) (body[write] as TwoRegisterInstruction).registerB else argument
+                    val pin = if (source == argument) write else (write - 1 downTo 0).first {
+                        body[it].opcode.setsRegister() && (body[it] as? OneRegisterInstruction)?.registerA == source
+                    }
                     assertTrue(build.name, source < first)
+                    val literal = (body[pin] as NarrowLiteralInstruction).narrowLiteral
+                    // The flag is pinned to false, and a pinned mask hands it to the default.
+                    if (into == parameter) assertEquals(build.name, 0, literal) else assertTrue(build.name, literal and PLAY_BIT != 0)
                 }
             }
         }
@@ -605,6 +647,11 @@ class DisableVideoAutoplayFixtureTest {
             return body.indices.mapNotNull { at ->
                 val reference = body[at].reference()
                 val overload = forwarders.entries.singleOrNull { it.key.reference() == reference }
+                // A forwarder that pins the mask too is asked inside, about the mask it hands PostVideo.
+                if (overload != null && overload.value.mask == null) {
+                    val inner = calls(overload.key).single()
+                    return@mapNotNull inner.copy(register = inner.maskRegister, parameter = maskParameter, pinned = true, caller = method)
+                }
                 val target = if (reference == postVideo.reference()) postVideo else overload?.key ?: return@mapNotNull null
                 val passedMask = overload?.value?.mask ?: maskParameter
                 // A forwarder that pins the flag takes only the mask.
@@ -621,7 +668,9 @@ class DisableVideoAutoplayFixtureTest {
         val embeds = methods.filter { method -> EMBEDS.any { method.holdsNote(it) } }.flatMap(::calls)
         val viewer = methods.filter { it.holdsNote(MEDIA_VIEWER) }
         val players = methods.filter { it.holdsNote(VIDEO_PLAYER) }
-        Fixture(classes, postVideo, effect, shape, players, forwarders.keys.toList(), sites, embeds, viewer, viewer.flatMap(::calls), prefetch(build))
+        // One that pins the mask too is hooked, so only the others stay as they were.
+        Fixture(classes, postVideo, effect, shape, players, forwarders.filterValues { it.mask != null }.keys.toList(), sites, embeds, viewer,
+            viewer.flatMap(::calls), prefetch(build), forwarders.filterValues { it.mask == null }.keys.toList())
     }
 
     /**
@@ -696,7 +745,7 @@ class DisableVideoAutoplayFixtureTest {
 
         /** The shortened PostVideo forwarders of each build that has them: their parameter counts, play flags and masks. */
         val FORWARDERS = mapOf(
-            "threads-457." to listOf(Forwarder(size = 22, play = 19, mask = 16), Forwarder(size = 12, play = 11, mask = 10)),
+            "threads-458." to listOf(Forwarder(size = 17, play = 14, mask = 12), Forwarder(size = 10, play = null, mask = null)),
         )
 
         /** The bit of PostVideo's default mask that hands its play flag to the default, since 454 (0x4000 from 450 to 453). */

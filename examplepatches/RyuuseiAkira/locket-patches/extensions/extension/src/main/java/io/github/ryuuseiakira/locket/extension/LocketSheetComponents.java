@@ -50,10 +50,7 @@ final class LocketSheetComponents {
     }
 
     /** Lifecycle-guarded bottom-sheet modal used by {@link #showConfirmSheet} and {@link #showChoiceSheet}. */
-    private static final class LocketModalSheetDialog extends Dialog {
-        private final Activity hostActivity;
-        private final View backdropView;
-        private final View sheetView;
+    private static final class LocketModalSheetDialog extends LocketBaseSheetDialog {
         private final int topGapPx;
         private final int minBottomPadPx;
 
@@ -64,47 +61,37 @@ final class LocketSheetComponents {
                 int topGapPx,
                 int minBottomPadPx
         ) {
-            super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-            this.hostActivity = activity;
+            super(activity, null);
             this.backdropView = backdropView;
-            this.sheetView = sheetView;
+            this.sheetContainer = sheetView;
             this.topGapPx = topGapPx;
             this.minBottomPadPx = minBottomPadPx;
-            requestWindowFeature(Window.FEATURE_NO_TITLE);
-            setCanceledOnTouchOutside(true);
             setContentView(backdropView);
         }
 
         @Override
-        public void show() {
-            if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-                return;
-            }
-            try {
-                super.show();
-                LocketLifecycle.registerDialog(this);
-            } catch (RuntimeException t) {
-                LocketLifecycle.unregisterDialog(this);
-                LocketPatchesLogger.warn("Dialog", "LocketModalSheetDialog show failed: " + t.getClass().getSimpleName());
-            }
+        protected int getTopInsetGapPx() {
+            return topGapPx;
         }
 
         @Override
-        public void dismiss() {
-            LocketLifecycle.unregisterDialog(this);
-            try {
-                if (isShowing()) {
-                    super.dismiss();
-                }
-            } catch (RuntimeException ignored) {
-            }
+        protected int getMinBottomInsetPadPx() {
+            return minBottomPadPx;
         }
 
         @Override
-        protected void onStart() {
-            super.onStart();
-            applyBottomSheetWindowInsets(getWindow(), backdropView, sheetView, topGapPx, minBottomPadPx, false);
-            animateSheetEntrance(sheetView, 48f, 180L);
+        protected boolean includeImeInsets() {
+            return false;
+        }
+
+        @Override
+        protected float getEntranceOffsetPx() {
+            return 48f;
+        }
+
+        @Override
+        protected long getEntranceDurationMs() {
+            return 180L;
         }
     }
 

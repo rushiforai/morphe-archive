@@ -14,7 +14,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), os = r
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
 const HERE = __dirname, VE = path.join(HERE, "..", ".."), WEB = path.join(VE, "web");
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg, serve, CHROME_FLAGS, hr, captureErrors, vclock } = require("../lib.js");
 const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "animcheck")));
 const TARGETS = arg("target", "both") === "both" ? ["app", "web"] : [arg("target")];
 const [VW, VH] = String(arg("size", "412x896")).split("x").map(Number);
@@ -31,47 +31,30 @@ const ALLOW = [
   ["morphe_disable_layout_updates", "slow-start", "the server's message is held 1 s to be read before the outcome (Max, round 9: it flashed for 1/20 s)"],
   ["morphe_swipe_press_to_engage", "sides-end-same", "both phones end on the volume overlay: the difference is the press before the swipe"],
 ];
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
-function serve(dir) {
-  return new Promise(res => {
-    const srv = http.createServer((q, r) => {
-      const u = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, u === "/" ? "index.html" : u);
-      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); });
-    });
-    srv.listen(0, () => res(srv));
-  });
-}
 // The browser draws a frame only when told to (begin-frame control), and its clock only moves when
 // given a budget (virtual time). One step = let `ms` of timers run, then draw one frame at that time:
 // requestAnimationFrame, CSS transitions and scripted animations all advance by exactly `ms`, so a run
 // is the same every time and takes a few milliseconds per frame instead of real time.
-const FLAGS = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging", "--disable-new-content-rendering-timeout", "--disable-image-animation-resync"];
-const hr = () => Number(process.hrtime.bigint() / 1000000n), sleep = ms => new Promise(r => setTimeout(r, ms));
+const FLAGS = CHROME_FLAGS;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 // (size, pixel ratio and extra init scripts: for tools that drive the page the same way)
 async function openPage(browser, url, { size = [VW, VH], scripts = [], dpr = 1 } = {}) {
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: dpr, hasTouch: true, colorScheme: "dark" }); // YouTube dark, as the checks were written (Dec 1: the editor follows YouTube light or dark)
-  const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  const errors = captureErrors(page);
   await routeFonts(page);
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); ["tabs", "clean", "grouped"].forEach(x => localStorage.setItem("morphe-visual-editor-v1-tut-" + x, "1")); } catch (e) { /* no storage */ } });
   await page.addInitScript({ path: path.join(HERE, "probe.js") });
   for (const f of scripts) await page.addInitScript({ path: f });
   const cdp = await page.context().newCDPSession(page);
-  let ticks = hr(), pumping = true;
-  const frame = (interval, shot) => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: ticks, interval, noDisplayUpdates: !shot, ...(shot ? { screenshot: { format: "png" } } : {}) });
+  let pumping = true;
+  const clk = vclock(cdp, { ticks: hr() }), { frame, step } = clk;
   // while the page loads, frames follow the real clock
-  const pump = (async () => { while (pumping) { ticks = Math.max(ticks + 1, hr()); try { await frame(16, false); } catch (e) { /* navigating */ } await sleep(12); } })();
+  const pump = (async () => { while (pumping) { clk.ticks = Math.max(clk.ticks + 1, hr()); try { await frame(16, false); } catch (e) { /* navigating */ } await sleep(12); } })();
   await page.goto(url);
   await page.waitForFunction(() => typeof PREF !== "undefined" && Object.keys(PREF).length > 100 && typeof MEMBERS !== "undefined" && Object.keys(MEMBERS).length > 3, null, { polling: 50 });
   await sleep(300);
   pumping = false; await pump;
-  await cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" });
-  const grant = ms => new Promise((res, rej) => {
-    const to = setTimeout(() => rej(new Error("virtual time stalled")), 20000);
-    cdp.once("Emulation.virtualTimeBudgetExpired", () => { clearTimeout(to); res(); });
-    cdp.send("Emulation.setVirtualTimePolicy", { policy: "pauseIfNetworkFetchesPending", budget: ms }).catch(rej);
-  });
-  // one step of `ms`; with shot, returns the frame as a PNG buffer
-  const step = async (ms, shot) => { await grant(ms); ticks += ms; const r = await frame(ms, shot); return shot && r.screenshotData ? Buffer.from(r.screenshotData, "base64") : null; };
+  await clk.pause();
   const run = async (ms, every = 50) => { for (let t = 0; t < ms; t += every) await step(Math.min(every, ms - t)); };
   const ev = (fn, a) => page.evaluate(([f, x]) => window.__animcheck[f](x), [fn, a]);
   return { page, step, run, ev, errors };

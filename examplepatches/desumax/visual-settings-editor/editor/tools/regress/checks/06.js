@@ -2,7 +2,7 @@
 // Regression checks, part 6 (in the order they were written; reports from Dec 2 to Dec 2).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { sleep, open, ok } = h;
 
 module.exports = [
   {
@@ -11,7 +11,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
-        const o = {}, k = "morphe_navigation_buttons_order", wait = ms => new Promise(r => setTimeout(r, ms));
+        const o = {}, k = "morphe_navigation_buttons_order", wait = __rt.wait;
         const navOrder = () => [...document.querySelectorAll('#stage [data-k$="_button"]')].filter(e => /home|shorts|create|subscriptions|library|you/.test(e.dataset.k) && !/toolbar/.test(e.dataset.k)).map(e => e.dataset.k).join(",");
         ensureMod(); setPicker(false); goToSetting(k); await wait(1400);
         const b = document.querySelector(`#list [data-ordbtn="${k}"]`); b.scrollIntoView({ block: "center" }); b.click(); await wait(700);
@@ -41,16 +41,10 @@ module.exports = [
     name: "settings-menu-filter-lists-what-morphe-found",
     report: "Dec 2 (Max, round 10): \"Settings menu filter\" on my phone returns \"settings menu filter. open the standard app settings screen once to populate the list\", can't this be called automatically without asking the user?",
     async run() {
-      const ctx = await h.browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
-      const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
-      await p.addInitScript(() => {
-        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
-        const found = JSON.stringify([{ title: "General" }, { parent: "General", title: "Playback in feeds" }, { title: "Data saving" }, { title: "Captions" }]);
-        const nav = JSON.stringify([{ id: "FEwhat_to_watch", label: "Home" }, { id: "FEshorts", label: "Shorts" }]);
-        const meta = { morphe_settings_menu_filter: { type: "action", available: true, title: "Settings menu filter", screenTitle: "General" }, morphe_settings_menu_filter_strings: { type: "string", default: "" } };
-        let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: { morphe_settings_menu_filter_strings: "", morphe_settings_menu_filter_discovered: found, morphe_navigation_buttons_discovered: nav }, version: "", meta }); } });
-      });
-      await p.goto(h.BASE + "app/index.html"); await sleep(1500);
+      const found = JSON.stringify([{ title: "General" }, { parent: "General", title: "Playback in feeds" }, { title: "Data saving" }, { title: "Captions" }]);
+      const nav = JSON.stringify([{ id: "FEwhat_to_watch", label: "Home" }, { id: "FEshorts", label: "Shorts" }]);
+      const meta = { morphe_settings_menu_filter: { type: "action", available: true, title: "Settings menu filter", screenTitle: "General" }, morphe_settings_menu_filter_strings: { type: "string", default: "" } };
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { morphe_settings_menu_filter_strings: "", morphe_settings_menu_filter_discovered: found, morphe_navigation_buttons_discovered: nav }, meta }) });
       const r = await p.evaluate(async () => {
         const o = { found: typeof state.morphe_settings_menu_filter_discovered, nav: typeof state.morphe_navigation_buttons_discovered };
         menuFilterDialog(); await new Promise(r => setTimeout(r, 600));
@@ -416,8 +410,12 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
+        // (every New setting was reviewed on Dec 9: the last fifteen reviewed are made New again for this check)
+        if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const out = {};
-        for (const sec of ["feed", "look", "behaviour"]) {
+        // (three screens that still have New settings: one loses its last when Max approves them, Look on Dec 9)
+        const secs = Object.keys(MEMBERS).filter(sec => [...MEMBERS[sec].live, ...MEMBERS[sec].misc].some(k => isNewKey(k) && !PARENT_OF[k])).slice(0, 3);
+        for (const sec of secs) {
           setPicker(false); quickSection(sec); await new Promise(r => setTimeout(r, 1100));
           const seq = [...document.querySelectorAll("#list .sechead, #list .gtitle, #list .subhead, #list [data-row]")].filter(e => !e.closest(".kin")).map(e => e.dataset.row || "#" + (e.dataset.h || ""));
           const want = [...MEMBERS[sec].live, ...MEMBERS[sec].misc].filter(k => isNewKey(k) && !PARENT_OF[k] && document.querySelector(`#list [data-row="${k}"]`));
@@ -440,7 +438,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
-        const keys = Object.keys(PREF).filter(isNewKey), before = Object.fromEntries(keys.map(k => [k, sectionOf(k)]));
+        // (the New settings and the ones approved since: once most New settings were approved, the New ones alone were too few)
+        const keys = [...new Set([...Object.keys(PREF).filter(isNewKey), ...(CAT.newSince.reviewed || []).filter(k => PREF[k] && !isNote(k) && PREF[k].type !== "screen")])], before = Object.fromEntries(keys.map(k => [k, sectionOf(k)]));
         SECTIONS.push({ id: "t_place", icon: "list", title: "Test", scopes: [], byPlace: true, keys: () => keys });
         buildMembers(); setPicker(false); quickSection("t_place"); await new Promise(r => setTimeout(r, 1200));
         const heads = [...document.querySelectorAll("#list .gtitle")].map(e => e.dataset.h);
@@ -575,7 +574,7 @@ module.exports = [
         for (const k of ["morphe_miniplayer_docked", "morphe_miniplayer_restore_session"]) {
           setPicker(false); quickSection("miniplayer"); await new Promise(r => setTimeout(r, 600)); select(k, "list");
           await new Promise(r => setTimeout(r, 2600));
-          const devs = [...document.querySelectorAll("#canvas .dev")];
+          const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
           out[k] = { scn: !!SCN[k], toast: !!document.querySelector(".pvtoast.show"), devs: devs.length,
             bars: devs.map(d => { const m = d.querySelector(".mb7"); if (!m) return null; const a = m.getBoundingClientRect(), b = d.getBoundingClientRect(); return Math.round(a.left - b.left - d.clientLeft); }),
             mini: devs.map(d => { const m = d.querySelector(".rs7"); return !!m && getComputedStyle(m).opacity > .9; }) };
@@ -738,7 +737,7 @@ module.exports = [
       if (crowd.under.length !== 2 || crowd.inside.length) out.push(`Comments that would overlap: the messages are not under the two phones: ${JSON.stringify(crowd)}`);
       for (const k of ["morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_display_area", "morphe_niconico_comments_portrait_travel_duration"]) {
         await play(k);
-        const c = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("ctop7") && +d.dataset.cut > 60));
+        const c = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => d.classList.contains("ctop7") && +d.dataset.cut > 60));
         if (!c.length || c.some(x => !x)) out.push(`${k}: the phones are not cut under the player: ${JSON.stringify(c)}`);
       }
       ok(!out.length, out.join("; "));
@@ -800,7 +799,8 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const K = "morphe_splash_screen_style";
-        setPref("morphe_splash_screen_duration", 2400); setPref(K, "RIVE_GLOW_MORPHE");
+        // a Lottie style beside the default Glow (Morphe 2.6 default on 21.30+): the default itself shows "Choose an option"
+        setPref("morphe_splash_screen_duration", 2400); setPref(K, "MORPHE_COLOR");
         setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
         const seen = [null, null], t0 = performance.now();
         while (performance.now() - t0 < 9000 && seen.some(v => v === null)) {
@@ -972,12 +972,12 @@ module.exports = [
         for (const k of ["morphe_custom_branding_icon", "morphe_custom_branding_notification_icon", "morphe_ungroup_notifications", "morphe_force_animations", "morphe_playlist_search"]) out[k] = SCN[k] ? await moves(k) : "no story";
         // the App icon story ends on the chosen icon, drawn as that icon
         setPref("morphe_custom_branding_icon", "PLAY_BLACK"); await moves("morphe_custom_branding_icon");
-        out.shown = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".new7, .old7")].filter(e => +getComputedStyle(e).opacity > .5).map(e => e.dataset.icon).join(","));
+        out.shown = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [...d.querySelectorAll(".new7, .old7")].filter(e => +getComputedStyle(e).opacity > .5).map(e => e.dataset.icon).join(","));
         out.playBg = (document.querySelector('#canvas [data-icon="PLAY_BLACK"] rect') || {}).getAttribute?.("fill");
         // Match app icon takes the App icon's glyph; YouTube's own icons keep YouTube's
         out.follow = ["BLACK", "PLAY", "YOUTUBE_ICON3"].map(a => { setPref("morphe_custom_branding_icon", a); return notifGlyphOf("FOLLOW"); });
         // Ungroup notifications: one row a video, On
-        for (const on of [false, true]) { setPref("morphe_ungroup_notifications", on); await moves("morphe_ungroup_notifications"); out["rows" + on] = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".nr7")].filter(e => /Fjord/.test(e.textContent)).length); }
+        for (const on of [false, true]) { setPref("morphe_ungroup_notifications", on); await moves("morphe_ungroup_notifications"); out["rows" + on] = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [...d.querySelectorAll(".nr7")].filter(e => /Fjord/.test(e.textContent)).length); }
         stopScenario();
         return out;
       });
@@ -1066,7 +1066,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_fix_status_bar_layout"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 900));
-        const sides = [...document.querySelectorAll("#canvas .dev")];
+        const sides = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const covered = sides.map(d => { const sb = d.querySelector(".sb7").getBoundingClientRect(), pg = d.querySelector(".pg7").getBoundingClientRect(); return Math.round((sb.bottom - pg.top) / (sb.height / 8)); });
         await new Promise(r => setTimeout(r, 1400));
         const gaps = sides.map(d => { const w = d.querySelector(".wp7 > div"); return Math.round(parseFloat(w.style.top)); });
@@ -1086,7 +1086,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_hide_status_bar_tabletop"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 3000));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
           const a = up.getBoundingClientRect(), b = lo.getBoundingClientRect(), sb = d.querySelector(".sb7").getBoundingClientRect();
           return { framed: getComputedStyle(up).borderTopWidth !== "0px" && getComputedStyle(lo).borderBottomWidth !== "0px", wider: Math.round(b.width - a.width), flat: +(b.height / lo.offsetHeight / (a.height / up.offsetHeight)).toFixed(2), bar: sb.bottom - a.top > sb.height }; });
         stopScenario(); return out;
@@ -1150,7 +1150,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const k = "morphe_series_tracker_record_followed_progress"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
-        const read = () => [...document.querySelectorAll("#canvas .dev")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
+        const read = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
         await new Promise(r => setTimeout(r, 300)); const a = read();
         await new Promise(r => setTimeout(r, 4200)); const b = read();
         stopScenario(); return { a, b, vals: duoValues(k).map(x => x[0]) };

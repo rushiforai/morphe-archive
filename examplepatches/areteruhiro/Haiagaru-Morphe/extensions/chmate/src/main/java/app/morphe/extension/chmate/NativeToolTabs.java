@@ -333,8 +333,9 @@ public final class NativeToolTabs {
         if(offset!=-1&&offset!=1)return false;
         try{
             ThreadSelection selection=paneSelection(activity,fragment,home);
-            if(selection==null||selection.index+offset<0||selection.index+offset>=selection.count)return false;
-            if(!home&&NativeTabGroups.movePastCollapsed(activity,offset))return true;
+            if(selection==null)return false;
+            if(!home&&NativeTabGroups.moveInDisplayOrder(activity,offset))return true;
+            if(selection.index+offset<0||selection.index+offset>=selection.count)return false;
             tabCall(selection.owner,selection.select,new Class<?>[]{int.class},selection.relative?offset:selection.index+offset);
             return true;
         }catch(Exception error){android.util.Log.w("Haiagaru","Could not select adjacent thread tab",error);return false;}

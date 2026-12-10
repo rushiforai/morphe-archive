@@ -49,14 +49,14 @@ internal const val HUSH_BLOCK_ROW = "$EXTENSION_PACKAGE/timeline/HushBlockRow;"
 private const val LIST = "Ljava/util/List;"
 private const val IMMUTABLE_LIST = "Lcom/google/common/collect/ImmutableList;"
 
-// Tumblr 47.4.1.100's names: the class that lists a post's rows for the timeline, the post as it
+// Tumblr 47.5.0.107's names: the class that lists a post's rows for the timeline, the post as it
 // holds it, one row of blocks, and the screen's timeline, whose n() is Tumblr's own test for
 // whether this screen draws an author's Read more cut (true in the feeds, false on a post opened
 // by itself).
-internal const val POST_COMPOSER = "Lgtf;"
-internal const val COMPOSED_POST = "Lem2;"
-internal const val BLOCK_ROW = "Loj2;"
-internal const val TIMELINE_SCREEN = "Ly5m;"
+internal const val POST_COMPOSER = "Livf;"
+internal const val COMPOSED_POST = "Lmm2;"
+internal const val BLOCK_ROW = "Lwj2;"
+internal const val TIMELINE_SCREEN = "Lo9m;"
 
 private const val TIMELINE_FIELD = "m"
 private const val READ_MORE_FIELD = "d"
@@ -79,7 +79,7 @@ internal class PostSite(
 internal class CollapseLongPostsPlan(val post: PostSite)
 
 /**
- * Tumblr lists the rows it draws for a post in the timeline (`gtf.h` in 47.4.1.100). When the
+ * Tumblr lists the rows it draws for a post in the timeline (`ivf.h` in 47.5.0.107). When the
  * author cut a post with a Read more, it appends only the post's own rows above the cut and then
  * its own Read more row, whose tap opens the post by itself. For a post the author didn't cut, the
  * hook goes in front of the call that appends every one of the post's own rows. It hands them to
@@ -89,11 +89,11 @@ internal class CollapseLongPostsPlan(val post: PostSite)
  * a post this cut opens it where it is ([expandLongPostsInPlace]).
  *
  * This hook cuts only the post's own rows. Tumblr's block binders find their row by counting the
- * rows drawn before them and reading that index from a list it built with the post (`em2`'s trail
+ * rows drawn before them and reading that index from a list it built with the post (`mm2`'s trail
  * rows, then its own rows). The own rows come last, so dropping the end of them leaves every
  * earlier index in place, the same as an author's cut does. Dropping rows from a trail entry here
  * would shift every row after it onto the wrong block, so a long trail entry is cut where Tumblr
- * builds it instead ([collapseLongTrailEntries]), before `em2` or this list reads it.
+ * builds it instead ([collapseLongTrailEntries]), before `mm2` or this list reads it.
  */
 @Suppress("unused")
 val collapseLongPostsPatch = bytecodePatch(
@@ -198,7 +198,7 @@ internal fun BytecodePatchContext.resolveCollapseLongPosts(): CollapseLongPostsP
         "Tumblr's timeline no longer answers whether it draws a Read more cut",
     )
     val post = resolvePostSite(composer.methods.filter {
-        it.name == "h" && it.hasShape(listOf("Lgcg;", "I"), LIST) && !it.isStatic()
+        it.name == "h" && it.hasShape(listOf("Ljeg;", "I"), LIST) && !it.isStatic()
     }.only(PATCH, "the post row composer"))
     return CollapseLongPostsPlan(post)
 }

@@ -81,6 +81,72 @@ public final class FilesUsb {
         }
     }
 
+    private static boolean devicesLogged;
+
+    /**
+     * Injection point: the start of Files' "is a USB drive plugged in?" check (1.13298: qtz.aI(Context)), which gates
+     * the "USB storage" entry. Files looks in Android's USB device list for a mass storage device with a product
+     * name; on head units the drive is often behind the car's own USB hub, or listed without a name, so Files hides a
+     * drive it has already found. While a USB drive is mounted this returns its name (its label, such as the one
+     * Android's settings show), and Files shows it; otherwise null, and Files' own check runs.
+     */
+    public static String usbDriveName(Context context) {
+        try {
+            if (!devicesLogged) {
+                devicesLogged = true;
+                logUsbDevices(context);
+            }
+            String[] drive = fromMounts();
+            if (drive == null) drive = fromStorageVolumes();
+            if (drive == null) return null;
+            String name = null;
+            Context c = context != null ? context : context();
+            StorageManager storage = c == null ? null
+                    : (StorageManager) c.getSystemService(Context.STORAGE_SERVICE);
+            if (storage != null) {
+                for (StorageVolume volume : storage.getStorageVolumes()) {
+                    if (drive[0].equalsIgnoreCase(String.valueOf(volume.getUuid()))) {
+                        name = volume.getDescription(c);
+                        break;
+                    }
+                }
+            }
+            if (name == null || name.trim().isEmpty()) name = "USB drive";
+            Log.i(TAG, "USB storage entry: " + name + " (" + drive[0] + ")");
+            return name;
+        } catch (Throwable error) {
+            Log.w(TAG, "USB drive name failed", error);
+            return null;
+        }
+    }
+
+    /** What Android's USB device list shows Files (once): the check Files itself uses. */
+    private static void logUsbDevices(Context context) {
+        try {
+            android.hardware.usb.UsbManager usb = context == null ? null
+                    : (android.hardware.usb.UsbManager) context.getSystemService(Context.USB_SERVICE);
+            if (usb == null) {
+                Log.i(TAG, "USB devices: no USB service");
+                return;
+            }
+            java.util.Map<String, android.hardware.usb.UsbDevice> devices = usb.getDeviceList();
+            Log.i(TAG, "USB devices: " + (devices == null ? "none" : devices.size()));
+            if (devices == null) return;
+            for (android.hardware.usb.UsbDevice device : devices.values()) {
+                StringBuilder classes = new StringBuilder();
+                for (int i = 0; i < device.getInterfaceCount(); i++) {
+                    if (i > 0) classes.append(',');
+                    classes.append(device.getInterface(i).getInterfaceClass());
+                }
+                Log.i(TAG, "  " + device.getDeviceName() + " product " + device.getProductName()
+                        + ", class " + device.getDeviceClass() + ", interface classes " + classes
+                        + " (8 = mass storage)");
+            }
+        } catch (Throwable error) {
+            Log.i(TAG, "USB devices not readable: " + error);
+        }
+    }
+
     /** SCSI disk block majors (sd*): USB mass storage. 179 is an SD card (mmc). */
     private static boolean usbMajor(int major) {
         return major == 8 || (major >= 65 && major <= 71) || (major >= 128 && major <= 135);

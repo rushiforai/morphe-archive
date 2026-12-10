@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.buglog;
 
 import android.app.Dialog;
@@ -194,7 +202,18 @@ public final class FeedbackDialog {
                         send.setEnabled(true);
                         cancel.setEnabled(true);
                         send.setText(vietnamese ? "Gửi ngay" : "Send now");
-                        Toast.makeText(context, errorMessage(outcome.errorCode, vietnamese), Toast.LENGTH_LONG).show();
+                        if (FeedbackReporter.shouldOfferManualFallback(outcome.errorCode)) {
+                            showFallbackOptions(
+                                context,
+                                vietnamese,
+                                outcome.errorCode,
+                                selectedType[0],
+                                msg,
+                                contactInput.getText().toString()
+                            );
+                        } else {
+                            Toast.makeText(context, errorMessage(outcome.errorCode, vietnamese), Toast.LENGTH_LONG).show();
+                        }
                     }
                 }
             );
@@ -239,7 +258,52 @@ public final class FeedbackDialog {
         }
     }
 
+    private static void showFallbackOptions(
+            Context context,
+            boolean vietnamese,
+            String errorCode,
+            String type,
+            String message,
+            String contact
+    ) {
+        String body = errorMessage(errorCode, vietnamese) + "\n\n" + (vietnamese
+            ? "Bạn có thể mở thẳng trang GitHub Issues đã điền sẵn mô tả, hoặc chia sẻ tệp nhật ký lỗi đã che thông tin riêng tư."
+            : "You can open a pre-filled GitHub Issue directly or share the redacted bug log file.");
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context)
+            .setTitle(vietnamese ? "Cổng gửi 1 chạm tạm không khả dụng" : "1-tap gateway unavailable")
+            .setMessage(body)
+            .setPositiveButton(vietnamese ? "Mở GitHub Issues" : "Open GitHub Issue", (d, w) -> {
+                String url = FeedbackReporter.buildFallbackIssueUrl(context, type, message, contact);
+                Browser.open(context, url, Patch.BUG_LOG);
+            })
+            .setNeutralButton(vietnamese ? "Chia sẻ tệp log" : "Share redacted log", (d, w) ->
+                BugLogExport.share(context, vietnamese, saved -> {
+                    if (saved == null) {
+                        Toast.makeText(context,
+                            vietnamese ? "Không thể xuất tệp nhật ký lỗi." : "Could not export bug log.",
+                            Toast.LENGTH_SHORT).show();
+                    }
+                })
+            )
+            .setNegativeButton(vietnamese ? "Đóng" : "Close", null);
+        try {
+            builder.show();
+        } catch (RuntimeException ignored) {
+            Toast.makeText(context, errorMessage(errorCode, vietnamese), Toast.LENGTH_LONG).show();
+        }
+    }
+
     private static String errorMessage(String code, boolean vietnamese) {
+        if ("gateway_unavailable".equals(code) || "gateway_not_deployed".equals(code)) {
+            return vietnamese
+                ? "Cổng gửi 1 chạm trực tuyến hiện đang ngoại tuyến hoặc không phân giải được tên miền."
+                : "The 1-tap feedback gateway is currently offline or unreachable.";
+        }
+        if ("network_timeout".equals(code)) {
+            return vietnamese
+                ? "Hết thời gian kết nối tới cổng phản hồi."
+                : "Timed out connecting to the feedback gateway.";
+        }
         if ("rate_limited".equals(code) || "cooldown".equals(code)) {
             return vietnamese ? "Bạn gửi hơi nhanh, vui lòng thử lại sau ít phút."
                 : "Rate limit reached. Please try again later.";

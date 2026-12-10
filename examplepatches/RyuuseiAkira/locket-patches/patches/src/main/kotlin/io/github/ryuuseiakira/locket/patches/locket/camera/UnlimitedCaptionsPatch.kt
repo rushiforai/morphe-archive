@@ -83,7 +83,7 @@ val unlimitedCaptionsPatch = patch(
         title = "Show full captions in History",
         description = "Uncaps the 4-line ellipsis truncation on History moment cards so long captions render in full.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.UNLIMITED_CAPTIONS)

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/ZoomTapStopsPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Locket Widget Customizable zoom tap stops + DEX range clamp patch
 
@@ -6,7 +14,7 @@ package app.zaxor.patches.locket.camera
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
@@ -14,15 +22,16 @@ import com.android.tools.smali.dexlib2.Opcode
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
-import app.zaxor.patches.locket.shared.LOCKET_PATCHES_SETTINGS_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.hermes.Wave4HermesRewriter
-import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+
+private const val LOCKET_CAMERA_HARDWARE_PRO_CLASS =
+    "Lapp/zaxor/extension/locket/LocketCameraHardwarePro;"
 
 private val cameraControllerSetZoomFingerprint = Fingerprint(
     name = "setZoom",
@@ -75,35 +84,29 @@ val zoomTapStopsPatch = patch(
         val canonicalEditable = Wave4HermesRewriter.formatZoomStopsEditable(parsedStops)
         applyPatchDefaultInMainApplication(PatchOptionId.ZOOM_TAP_STOPS_LIST, canonicalEditable)
 
-        // 1. DEX safety clamp on HybridCameraController.setZoom(D) -> clamp p1..p2 to [minZoom, maxZoom].
+        // 1. DEX safety clamp on HybridCameraController.setZoom(D) and startZoomAnimation(DD):
+        // delegates to LocketCameraHardwarePro.clampNativeZoomRequest(Object, double) which
+        // guards NaN/Infinity, handles float-narrowing endpoint precision, and avoids clamping to
+        // (1.0, 1.0) when CameraX ZoomState LiveData is not yet populated (Issue #32).
         val setZoomMethod = cameraControllerSetZoomFingerprint.method
-        val controllerClass = cameraControllerSetZoomFingerprint.classDef.type
-        if (setZoomMethod.localRegisterCount() < 3) {
-            throw PatchException(
-                "$controllerClass->setZoom(D) requires >= 3 local registers for double range clamp " +
-                    "(found ${setZoomMethod.localRegisterCount()}).",
-            )
-        }
+        val controllerClass = mutableClassDefBy(cameraControllerSetZoomFingerprint.classDef.type)
         setZoomMethod.addInstructions(
             0,
             """
-                const-string v2, "${PatchFeatureId.ZOOM_TAP_STOPS}"
-                invoke-static {v2}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                move-result v2
-                if-eqz v2, :cond_stock_zoom
-                invoke-virtual/range {p0 .. p0}, $controllerClass->getMinZoom()D
-                move-result-wide v0
-                cmpg-double v2, p1, v0
-                if-gez v2, :cond_check_max_zoom
-                move-wide/16 p1, v0
-                goto :cond_stock_zoom
-                :cond_check_max_zoom
-                invoke-virtual/range {p0 .. p0}, $controllerClass->getMaxZoom()D
-                move-result-wide v0
-                cmpl-double v2, p1, v0
-                if-lez v2, :cond_stock_zoom
-                move-wide/16 p1, v0
-                :cond_stock_zoom
+                invoke-static/range { p0 .. p2 }, $LOCKET_CAMERA_HARDWARE_PRO_CLASS->clampNativeZoomRequest(Ljava/lang/Object;D)D
+                move-result-wide p1
+            """.trimIndent(),
+        )
+        val startZoomAnimMethod = controllerClass.methods.firstOrNull { m ->
+            m.name == "startZoomAnimation" &&
+                m.parameterTypes == listOf("D", "D") &&
+                m.implementation != null
+        }
+        startZoomAnimMethod?.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p2 }, $LOCKET_CAMERA_HARDWARE_PRO_CLASS->clampNativeZoomRequest(Ljava/lang/Object;D)D
+                move-result-wide p1
             """.trimIndent(),
         )
 

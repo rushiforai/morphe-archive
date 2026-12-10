@@ -4,7 +4,7 @@ Patches for apps patched with [Morphe](https://morphe.software), made by bin0cul
 
 ## ❓ About
 
-bin0culars patches adds quality-of-life and layout changes to Android apps. It currently targets Reddit: tablet layouts, a customizable glass navigation bar, Material You wallpaper colors, feed and comment tweaks, media and sharing improvements, and tracker removal. Everything is built to work alongside Morphe's own Reddit patches.
+bin0culars patches adds quality-of-life and layout changes to Android apps. It currently targets Reddit and Gboard. For Reddit: tablet layouts, a customizable glass navigation bar, Material You wallpaper colors, feed and comment tweaks, media and sharing improvements, and tracker removal. Everything is built to work alongside Morphe's own Reddit patches. For Gboard: Rambler (Gemini voice typing) settings and privacy tweaks.
 
 ### How to use these patches
 
@@ -17,9 +17,9 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.23.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total
+> **[v1.24.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.24.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;75 patches total
 <details open>
-<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;42 patches</summary>
+<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;43 patches</summary>
 <br>
 
 **Package name:** `com.reddit.frontpage`
@@ -61,6 +61,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [Navigation bar editor](#navigation-bar-editor) | Adds an editor to reorder, remove and add back navigation bar buttons or add shortcuts, and an option to move You to the Home top bar. Turn it on in Settings → bin0culars mods. |  |
 | [Post quick buttons](#post-quick-buttons) | Adds options to choose the two buttons on the right of the bar under posts (Repost, Share, Download, Copy link, Copy text, Award, Save, Follow post, Hide) or hide them. Set them in Settings → bin0culars mods. |  |
 | [Post side panel](#post-side-panel) | Opens posts in a panel on the right on tablets in landscape, or in a bottom sheet on phones. Each can be turned on or off in Settings → bin0culars mods. |  |
+| [Rounded post cards](#rounded-post-cards) | Adds an option to show feed posts as rounded cards with space between them. |  |
 | [Same-subreddit full-screen media](#same-subreddit-full-screen-media) | Lets full-screen videos and images show only posts from the subreddit you opened. Turn it on in Settings → bin0culars mods. |  |
 | [See-through status bar](#see-through-status-bar) | Lets the home feed scroll up under the status bar, with an optional fade. Turn it on in Settings → bin0culars mods. |  |
 | [Share post content](#share-post-content) | App shortcuts and "Share via…" in the share sheet send the post's image, video or text instead of its link. |  |
@@ -73,6 +74,54 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [Video playback speed](#video-playback-speed) | Adds Reddit's playback speed controls to the full-screen video player. Turn it on in Settings → bin0culars mods. |  |
 | [Volume key navigation](#volume-key-navigation) | Volume down jumps to the next post on feeds and the next top-level comment on a post's page; volume up goes back. Normal volume while media plays. Turn it on in Settings → bin0culars mods. |  |
 | [Wallpaper colors](#wallpaper-colors) | Recolors Reddit's blue accents and grey surfaces to match your wallpaper (Android 12+). Turn it on in Settings → bin0culars mods. |  |
+
+</details>
+
+<details open>
+<summary>📦 Gboard&nbsp;&nbsp;•&nbsp;&nbsp;32 patches</summary>
+<br>
+
+**Package name:** `com.google.android.inputmethod.latin`
+
+**🎯 Supported versions:**
+
+| 18.8.3.1022711984-release-arm64-v8a |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Beep when voice typing stops](#beep-when-voice-typing-stops) | Plays a short sound when Gboard stops listening. |  |
+| [Calmer Rambler animations](#calmer-rambler-animations) | Turns off Rambler's moving dots, colour glow and toolbar animations. |  |
+| [Change package name](#change-package-name) | Gives Gboard its own package name so the patched keyboard installs next to the stock Gboard. Always applied. Don't also use "Clone app". | • Package name |
+| [Compact Rambler toolbar](#compact-rambler-toolbar) | Uses Rambler's smaller toolbar with an overflow menu. |  |
+| [Custom keyboard height](#custom-keyboard-height) | Sets the keyboard height in portrait and landscape beyond Gboard's own steps. |  |
+| [Don't keep Rambler voice clips](#don-t-keep-rambler-voice-clips) | Stops Gboard keeping Rambler voice recordings on the device for model training. |  |
+| [Enter key on the voice toolbar](#enter-key-on-the-voice-toolbar) | Adds the Enter/action key to the voice typing toolbar. |  |
+| [Free cursor](#free-cursor) | Turns on Gboard's free cursor: hold the space bar and move the cursor in any direction. |  |
+| [Full keyboard option](#full-keyboard-option) | Shows Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys. |  |
+| [Grammar check](#grammar-check) | Turns on Gboard's grammar checker. |  |
+| [Hide Gboard tips and promos](#hide-gboard-tips-and-promos) | Hides Gboard's tips, promo banners and feature tooltips. |  |
+| [Hide Rambler promos](#hide-rambler-promos) | Hides Rambler voice typing promo banners, surveys and tooltips. |  |
+| [Keep Rambler clean-up on undo](#keep-rambler-clean-up-on-undo) | Undoing Rambler's clean-up keeps it available so you can switch back. |  |
+| [Keep manual capitals](#keep-manual-capitals) | Autocorrect keeps capital letters you typed yourself. |  |
+| [Keyboard width in landscape](#keyboard-width-in-landscape) | Makes the keyboard narrower when the screen is sideways, with space on both sides. |  |
+| [Longer clipboard history](#longer-clipboard-history) | Lets Gboard keep clipboard history for up to a week. |  |
+| [No Emoji Kitchen suggestions while typing](#no-emoji-kitchen-suggestions-while-typing) | Stops Gboard suggesting Emoji Kitchen stickers as you type. |  |
+| [Paste as plain text chip](#paste-as-plain-text-chip) | Adds a paste as plain text suggestion for formatted text you copied. |  |
+| [Physical keyboard auto-capitalization](#physical-keyboard-auto-capitalization) | Shows Gboard's auto-capitalization setting for physical keyboards. |  |
+| [Rambler correction settings](#rambler-correction-settings) | Shows Gboard's hidden Rambler settings for learning and clearing your corrections. |  |
+| [Rambler custom instructions](#rambler-custom-instructions) | Give Rambler standing instructions, such as British spelling or no emoji. |  |
+| [Rambler toolbar at the cursor](#rambler-toolbar-at-the-cursor) | Shows Rambler's toolbar next to where you're typing instead of at the top of the keyboard. |  |
+| [Rambler voice correction list](#rambler-voice-correction-list) | Shows Rambler's hidden voice correction list setting, with import and export. |  |
+| [Rounded keyboard corners](#rounded-keyboard-corners) | Rounds the top corners of the keyboard. |  |
+| [Seamless voice typing](#seamless-voice-typing) | Shows Gboard's hidden option to start voice typing when the keyboard opens. |  |
+| [Split keyboard width](#split-keyboard-width) | Sets how wide the split keyboard is on tablets and foldables. |  |
+| [Swipe down on space to hide](#swipe-down-on-space-to-hide) | Swipe down on the space bar to hide the keyboard. |  |
+| [Toolbar icon count](#toolbar-icon-count) | Sets how many icons fit on Gboard's top toolbar. |  |
+| [Touch and hold for numbers option](#touch-and-hold-for-numbers-option) | Shows Gboard's hidden switch for touch & hold keys for numbers. |  |
+| [Trackpad key in split keyboard](#trackpad-key-in-split-keyboard) | Adds a trackpad key in the gap of the split keyboard. |  |
+| [Turn on Rambler](#turn-on-rambler) | Turns on Rambler, Gboard's Gemini-powered voice typing, on phones that don't get it yet. Google's server may still refuse it. |  |
+| [Voice typing auto-punctuation](#voice-typing-auto-punctuation) | Turns on automatic punctuation from Google's voice typing server. |  |
 
 </details>
 
@@ -95,11 +144,11 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - No surprise reloads: Home keeps its place when you come back to the app or press back to exit.
   - Hide the "If you're trying to exit the app, swipe again" hint on back (Feed → Hide exit hint, off by default). A second back still exits.
 - **Navigation bar** (Customize navigation bar)
-  - **Templates:** iOS Liquid Glass, Material 3, One UI, ColorOS or Reddit default set a ready-made look in one tap, then switch to Custom as you fine-tune. iOS Liquid Glass also turns on Shine, Readability, Grain, Refraction and Sliding selection; Material 3 and ColorOS slide the selection too, and One UI and ColorOS add a soft Shine.
+  - **Templates:** iOS Liquid Glass, Material 3, One UI, ColorOS, HarmonyOS or Reddit default set a ready-made look in one tap, matched to the latest system bars, then switch to Custom as you fine-tune. iOS Liquid Glass, One UI, ColorOS and HarmonyOS use Frosted glass with Shine, Readability, Refraction and Sliding selection (iOS also adds Grain); Material 3 is a solid floating bar with the round Search button. **Save as My template** in the Template dialog keeps your own look in one slot: pick My template to bring it back, or Remove My template to clear it.
   - **Custom style:** the bottom bar (side rail on tablets) floats over the feed, which scrolls underneath.
   - **Look:** Colour (Auto, Light or Dark), Effect (Tinted, or Frosted: a real blur with a light edge on Android 14 and newer), Blur, Shine (a bright rim at the ends of the glass with a soft glow along the top), Readability (Frosted only: evens out very bright or very dark content behind the glass so icons and labels stay clear), Grain (fine frosted-acrylic grain), Refraction (Frosted only, Android 14 and newer: the glass bends what's behind its edges like a lens, on the bar, the Search button, the top tabs and the menu and avatar circles), Sliding selection (the selected-tab highlight slides and stretches to the new tab; phone bar only), Contrast (Clear, Balanced or Solid), Opacity, Round ends, Labels (Always, Selected only, "Selected, beside icon", which widens the open tab into a pill with its name next to the icon, or Never).
   - **Size and position:** Height, Width, Distance from bottom (the bar keeps the same height on every screen, including Inbox and profiles).
-  - **Search and tabs:** search moves into a round button next to the bar (under the side rail on tablets), the menu and avatar float as small circles over the feed, and the For You / Following / Popular tabs move up into a capsule in the same row (Tabs height and Tabs width sliders). To put search inside the bar instead of the round button, add **Search** in Edit navigation bar and drag it where you want it. Both open search even when Reddit starts from a link. The round button stays in place after opening and closing posts, communities and settings. On tablets the tabs capsule is centred over the feed and at most 420dp wide. Turning off **Glass tabs** shows the Home tabs in the top bar as plain tabs with an underline instead of a glass capsule. The selected tab and bar item get a soft pill highlight, on the tablet side rail too. On phones the top bar is white or black at the top of Home and see-through once you scroll, with a soft fade that keeps posts clear of the clock.
+  - **Search and tabs:** search moves into a round button next to the bar (under the side rail on tablets; on phones choose Right or Left in Search button side), the menu and avatar float as small circles over the feed, and the For You / Following / Popular tabs move up into a capsule in the same row (Tabs height and Tabs width sliders). To put search inside the bar instead of the round button, add **Search** in Edit navigation bar and drag it where you want it. Both open search even when Reddit starts from a link. The round button stays in place after opening and closing posts, communities and settings. On tablets the tabs capsule is centred over the feed and at most 420dp wide. Turning off **Glass tabs** shows the Home tabs in the top bar as plain tabs with an underline instead of a glass capsule. The selected tab and bar item get a soft pill highlight, on the tablet side rail too. On phones the top bar is white or black at the top of Home and see-through once you scroll, with a soft fade that keeps posts clear of the clock.
   - **Buttons:** high-contrast icons, labels and top tabs (black or white instead of grey), and a + button in each community's top bar to start a post there.
   - **Behaviour:** keep the bar visible while scrolling. Swipe down on the bar to hide it and let it auto-hide again (handy when it covers a sheet such as the text size slider), or swipe up on it to keep it visible. On by default (Navigation bar → Behaviour → Swipe on bar to hide or pin it).
 - **Navigation bar editor**
@@ -134,6 +183,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - Material You wallpaper colors (Android 12 and newer): backgrounds, greys, blue accents, notification badges, the navigation bar and the Reddit logo (can be turned off separately) follow your wallpaper in light and dark mode. On Android 14 and newer, so do older screens such as Reddit's own Settings and community sidebars.
   - Choose Subtle (Android's neutral tones) or Vivid (stronger tinted backgrounds behind lighter cards, plus accent-colored buttons such as Join). Upvote and downvote colors stay. Restart Reddit after changing your wallpaper.
   - A see-through status bar lets the home feed scroll up under the clock and fade into it (phone layout). Turn off **Status bar fade** for a fully clear status bar.
+  - Rounded post cards: feed posts become separate rounded cards with a little space around them, images clipped to the corners and no divider lines (Appearance → Rounded post cards, with Corner roundness and Card spacing sliders). Turn on Stacked cards under it for a card deck: the next posts pile up above the bottom bar as shadowed strips (Cards in the stack, 1–5, default 3), the post in view scrolls normally and the one leaving the top shrinks and fades. The deck is on the home feeds (Home, Popular, Latest, News, Following); subreddit pages keep plain rounded cards.
   - Communities, custom feeds and profiles can open with the banner header already folded into the top bar; scroll up to see it (Appearance → Open pages with the header collapsed).
   - Finer text sizes: Reddit's Increase text size slider (Settings → Accessibility) goes from 85% to 150% in 5% steps, then 180% and 200%, instead of only 130–200%. Appearance → Text size shows the current size and opens that screen.
 - **Privacy**
@@ -149,7 +199,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 
 ### Settings
 
-All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages: Feed, Posts and comments, Media viewer, Navigation bar (with Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar and Profile button in top bar) and Behaviour headings), Appearance (Collapsed page headers, Wallpaper colors, See-through status bar and Status bar fade, Text size), Links and sharing, Privacy, Other, and About (AI search switch and a link to this repository). Tap the search icon to find any setting by name or by describing what you want (AI search); change them straight from the results, or tap the page line above a result to jump to it. Some changes need a restart; Reddit offers one when you leave the screen. To give the entry another name (sidebar, Reddit Settings and page titles), use Appearance → Settings name.
+All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages: Feed, Posts and comments, Media viewer, Navigation bar (with Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar and Profile button in top bar) and Behaviour headings), Appearance (Rounded post cards, Collapsed page headers, Wallpaper colors, See-through status bar and Status bar fade, Text size), Links and sharing, Privacy, Other, and About (AI search switch and a link to this repository). Tap the search icon to find any setting by name or by describing what you want (AI search); change them straight from the results, or tap the page line above a result to jump to it. Some changes need a restart; Reddit offers one when you leave the screen. To give the entry another name (sidebar, Reddit Settings and page titles), use Appearance → Settings name.
 
 In Morphe Manager the patch list is grouped into the same sections (Feed, Posts and comments, Media viewer, Navigation bar, Appearance, Links and sharing, Privacy), so you can fold away the ones you don't need. Download all from gallery is under Media viewer.
 
@@ -165,6 +215,59 @@ Morphe Manager's simple mode patches each app from one source. To combine these 
 4. Tap Patch and confirm **Proceed anyway** on the "Multiple patch sources selected" notice.
 
 Reddit settings then show both a **bin0culars mods** and a **Morphe** entry.
+
+## ⌨️ Gboard
+
+### Highlights
+
+- **Rambler (Gemini voice typing)**
+  - Turn on Rambler: turns on Rambler on devices that don't have it yet. Then pick it in Gboard's Voice typing settings → Dictation type. Google's server decides whether it answers. Off by default.
+  - Voice correction list: shows Rambler's hidden list of words it keeps getting wrong, with import and export (Voice typing → Rambler → Voice corrections).
+  - Keep clean-up on undo: after you undo Rambler's tidied-up text, you can switch back to it.
+  - Calmer animations: no moving dots, colour glow or toolbar animations while Rambler listens.
+  - Hide Rambler promos: no promo banners, surveys or tooltips for Rambler.
+  - Custom instructions: standing instructions Rambler follows every time you dictate, such as "Use British spelling". Tap the line under the setting to write them.
+  - Toolbar at the cursor: Rambler's toolbar sits next to where you're typing.
+  - Compact toolbar: a smaller Rambler toolbar with the extra buttons in a menu.
+  - Rambler correction settings: shows "Use dictionary words" and "Clear all corrected words" in Gboard's Rambler voice settings.
+- **Voice typing**
+  - Enter key while dictating: send or start a new line without leaving voice typing.
+  - Beep when listening stops. It plays at your system (ring) volume.
+  - Automatic punctuation from Google's voice typing server.
+  - Seamless voice typing: shows Gboard's own "Seamless voice typing" switch in Voice typing settings, so voice typing starts when the keyboard opens.
+- **Typing**
+  - Free cursor: hold the space bar, then slide to move the cursor up, down and sideways like a trackpad.
+  - Keep my capitals: autocorrect won't change capital letters you typed on purpose.
+  - No Emoji Kitchen suggestions: Gboard won't pop up Emoji Kitchen stickers while you type. Emoji Kitchen itself still works.
+  - Full keyboard option: shows Gboard's hidden "Show accessibility layout" switch (Preferences → Layout), which adds Esc, F1–F12, Tab, Ctrl, Alt and arrow keys. A patch with no settings row.
+  - Physical keyboard auto-capitalization: shows Gboard's own Auto-capitalization switch in Settings → Physical keyboard, for keyboard covers and Bluetooth keyboards.
+  - Touch and hold for numbers option: shows Gboard's own "Touch & hold keys for numbers" switch in Preferences.
+  - Grammar check: turns on Gboard's grammar checker (blue underlines). Works when this Gboard is the system spell checker.
+  - Swipe down on space to hide: swipe down from the space bar to hide the keyboard. A patch with no settings row: turn it on in Morphe Manager (off by default).
+- **Layout** (sliders: turn the switch on, then pick the size)
+  - Narrower keyboard in landscape: space on both sides of the keyboard when the screen is sideways, 0–400 dp per side. Made for tablets.
+  - Keyboard height in landscape and in portrait: 50–150%, on top of Gboard's own height setting.
+  - Split keyboard width: total width of the split keyboard on tablets and foldables, 400–1000 dp.
+  - Trackpad key in split keyboard: a trackpad key in the gap between the two halves of the split keyboard. Needs Free cursor on.
+- **Clipboard**
+  - Longer clipboard history: adds 2 days, 3 days and a week to Gboard's own "Keep clipboard history for" setting.
+  - Paste as plain text: when you copy formatted text, a second suggestion pastes it without formatting.
+- **Appearance**
+  - Toolbar icons: how many icons fit on Gboard's top toolbar, 3–8.
+  - Rounded keyboard corners: rounds the top corners of the keyboard, 4–40 dp.
+- **Other**
+  - Hide tips and promos: no layout, handwriting, language, font size or autofill tips and banners.
+  - Change package name: the patched Gboard installs next to the stock one. Always applied, no Clone app needed.
+- **Privacy**
+  - Don't keep Rambler voice clips: Gboard stops saving your Rambler recordings on the device for training.
+
+### Settings
+
+All Gboard patches are controlled from Gboard settings → **bin0culars mods**: a search bar on top (finds settings by name or by related words) and one page per category: Voice typing, Typing, Layout, Clipboard, Privacy, Appearance and Other. Changes apply after a restart: tap **Restart** in the banner that appears.
+
+Gboard comes preinstalled on most phones, so a patched copy can't replace it. The **Change package name** patch is always applied: it installs the patched Gboard next to the original (package `com.google.android.inputmethod.latin.bin0culars`, changeable in the patch options). Then choose it in Android Settings → Keyboard. Don't also add Morphe's **Clone app** patch.
+
+Tested on Gboard 18.8.3 (arm64).
 
 ## 🐛 Issues and requests
 

@@ -1,3 +1,174 @@
+## [1.96.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.95.0...v1.96.0) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio:** remove 15 overlapping third-party apps and focus bundle on 4 apps (408 patches) ([0783a47](https://github.com/k4z3x0r/kazexor-patches/commit/0783a47a65f561ec4d2d2ee12ac7c924c0355653)), closes [#58](https://github.com/k4z3x0r/kazexor-patches/issues/58)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** hook all three static count formatters via matchAll() in Show exact counts ([d3637ed](https://github.com/k4z3x0r/kazexor-patches/commit/d3637edd529016a9485c835cc02af3d5c90219ab))
+* **zalo,ci:** add GitHub fallback for offline feedback gateway ([#30](https://github.com/k4z3x0r/kazexor-patches/issues/30)) and prune retired apps in version watch ([#39](https://github.com/k4z3x0r/kazexor-patches/issues/39)) ([7ae6270](https://github.com/k4z3x0r/kazexor-patches/commit/7ae627064ac16add543d87f196bf8f597a382e5e))
+* **zalo:** keep the glass chat composer under the gallery and panels above it ([703cc7e](https://github.com/k4z3x0r/kazexor-patches/commit/703cc7e2e8f5f4cb032042a36b4375527e90212c))
+* **zalo:** lay the Mini Chat out again when the keyboard opens or closes ([16cd5b7](https://github.com/k4z3x0r/kazexor-patches/commit/16cd5b790887d3f18fd313a3745609661d268c8b))
+* **zalo:** put the Mini Chat composer on top of the keyboard from the chat's position ([5d3d9d8](https://github.com/k4z3x0r/kazexor-patches/commit/5d3d9d8749b4ffe1029fd2f3860db9361bb63ec2))
+
+### 🚀 Updated App Support
+
+* **portfolio:** pin all 19 apps to single latest official Google Play stable versions ([612276d](https://github.com/k4z3x0r/kazexor-patches/commit/612276d708c2612574766765efbec73c305a13ad))
+
+## [1.96.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.95.1-dev.2...v1.96.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio:** remove 15 overlapping third-party apps and focus bundle on 4 apps (408 patches) ([0783a47](https://github.com/k4z3x0r/kazexor-patches/commit/0783a47a65f561ec4d2d2ee12ac7c924c0355653)), closes [#58](https://github.com/k4z3x0r/kazexor-patches/issues/58)
+
+## [1.95.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.95.1-dev.1...v1.95.1-dev.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** hook all three static count formatters via matchAll() in Show exact counts ([d3637ed](https://github.com/k4z3x0r/kazexor-patches/commit/d3637edd529016a9485c835cc02af3d5c90219ab))
+* **zalo,ci:** add GitHub fallback for offline feedback gateway ([#30](https://github.com/k4z3x0r/kazexor-patches/issues/30)) and prune retired apps in version watch ([#39](https://github.com/k4z3x0r/kazexor-patches/issues/39)) ([7ae6270](https://github.com/k4z3x0r/kazexor-patches/commit/7ae627064ac16add543d87f196bf8f597a382e5e))
+* **zalo:** keep the glass chat composer under the gallery and panels above it ([703cc7e](https://github.com/k4z3x0r/kazexor-patches/commit/703cc7e2e8f5f4cb032042a36b4375527e90212c))
+* **zalo:** lay the Mini Chat out again when the keyboard opens or closes ([16cd5b7](https://github.com/k4z3x0r/kazexor-patches/commit/16cd5b790887d3f18fd313a3745609661d268c8b))
+* **zalo:** put the Mini Chat composer on top of the keyboard from the chat's position ([5d3d9d8](https://github.com/k4z3x0r/kazexor-patches/commit/5d3d9d8749b4ffe1029fd2f3860db9361bb63ec2))
+
+## [1.95.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.95.0...v1.95.1-dev.1) (2026-12-10)
+
+### 🚀 Updated App Support
+
+* **portfolio:** pin all 19 apps to single latest official Google Play stable versions ([612276d](https://github.com/k4z3x0r/kazexor-patches/commit/612276d708c2612574766765efbec73c305a13ad))
+
+## [1.95.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.94.0...v1.95.0) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio:** remove InShot suite and consolidate to 19 apps (1,375 patches) ([1d30613](https://github.com/k4z3x0r/kazexor-patches/commit/1d30613d32993525944466f7ec546641c3aa0486))
+
+## [1.94.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.93.0...v1.94.0) (2026-12-10)
+
+### ✨ New Features
+
+* **messenger:** curate 85 flagship patches with default iOS 27.3 Liquid Glass, fix 590 ModularSync read receipts & drop 82 broken/bloat patches ([7fc7121](https://github.com/k4z3x0r/kazexor-patches/commit/7fc7121b275d37232d72edcdd49807da0dd047c4))
+
+## [1.93.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.92.0...v1.93.0) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio:** remove 29 apps and consolidate suite to 20 apps (1,466 patches) ([9147003](https://github.com/k4z3x0r/kazexor-patches/commit/9147003efb82bafec486f2678198074c19d4ff51))
+
+## [1.92.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.91.0...v1.92.0) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio:** harden 45 apps, purge copied CapCut pro/ & policy bypasses, fix FB 589 Redex crash & sync docs ([edb3b88](https://github.com/k4z3x0r/kazexor-patches/commit/edb3b8860aad788a82f482c36c81aa3f3483736d)), closes [#36](https://github.com/k4z3x0r/kazexor-patches/issues/36) [#59](https://github.com/k4z3x0r/kazexor-patches/issues/59) [56/#55](https://github.com/56/kazexor-patches/issues/55) [#48](https://github.com/k4z3x0r/kazexor-patches/issues/48) [8/#7](https://github.com/8/kazexor-patches/issues/7) [38/#29](https://github.com/38/kazexor-patches/issues/29)
+
+## [1.91.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.90.0...v1.91.0) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** add per-tab show/hide toggles for built-in inbox filter tabs in inline editor and Settings ([85f4b49](https://github.com/k4z3x0r/kazexor-patches/commit/85f4b49ac71793073a7616f3dc9f4702141e0dfb))
+
+## [1.90.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.89.0...v1.90.0) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** upgrade chat classifier to floating iOS 27.3 RC Liquid Glass tab dock with inline top editor, drag-reorder, anchored color popover, and 3-piece chat glass rims ([944f8d0](https://github.com/k4z3x0r/kazexor-patches/commit/944f8d0e6191abc808a380fa3be1a278405beacb))
+
+## [1.89.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.88.0...v1.89.0) (2026-12-10)
+
+### ✨ New Features
+
+* **messenger:** build GPU AGSL iOS 27.3 RC Liquid Glass dock, chat bars, top search pill, spring menus, and live presets ([02907b0](https://github.com/k4z3x0r/kazexor-patches/commit/02907b0daac04044a15ddc71a2fe6c3150369b6e))
+* **zalo:** upgrade UI to iOS 27.3 RC Liquid Glass preset, GPU blur guard, crystal bubbles, spring popovers, and 120Hz haptics ([4a0ad8c](https://github.com/k4z3x0r/kazexor-patches/commit/4a0ad8c89863f60a914ca6f99ec3b6a435844bbc))
+
+## [1.88.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.87.0...v1.88.0) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** upgrade iOS 26 Liquid Glass floating search pill, circular QR/+ buttons, 75% icon-only dock, and 3-piece Chat/Search strips ([133dece](https://github.com/k4z3x0r/kazexor-patches/commit/133dece898579edaa6fa0d40e1db1ad6fe38da75))
+
+## [1.87.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.86.0...v1.87.0) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** upgrade Full Liquid Glass v2, local Chat Tags, Dock Stretch, Bubble Glass, Lunar Calendar, and launcher icon recovery ([b154b24](https://github.com/k4z3x0r/kazexor-patches/commit/b154b2436acacffe1d1b922b4a66915f4b954011))
+
+## [1.86.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.85.2...v1.86.0) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** add phishing link guard, chat entity extractor, image OCR, and OLED night dimmer ([083bd91](https://github.com/k4z3x0r/kazexor-patches/commit/083bd914c8c07ac853c28fd79b3543f56173d2a1))
+
+## [1.85.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.85.1...v1.85.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **locket:** transcode uploads to empirical AVC target ([123f177](https://github.com/k4z3x0r/kazexor-patches/commit/123f177b97fa323e9b3c873d2b2fa8447e4b5277))
+* **spotify:** restrict diagnostic service labels ([1cce201](https://github.com/k4z3x0r/kazexor-patches/commit/1cce201d9beeafc0680f2d1f491d1263b331c505))
+
+## [1.85.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.85.0...v1.85.1) (2026-12-10)
+
+### 🔧 Improvements
+
+* **discord,messenger:** curate Discord (219->60) and Messenger (175->171) to verified hooks and sync README ([7871822](https://github.com/k4z3x0r/kazexor-patches/commit/787182266c9a775ccc6a9d26b2fbd3cdbb92aba5))
+* **instagram:** curate Instagram X0R catalog from 302 to 64 focused patches ([48d2147](https://github.com/k4z3x0r/kazexor-patches/commit/48d21479a5749a41d5a4410b858a459a91279523))
+
+## [1.85.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.84.0...v1.85.0) (2026-12-10)
+
+### ✨ New Features
+
+* add Android device and release readiness checks ([b6200ed](https://github.com/k4z3x0r/kazexor-patches/commit/b6200eda9d6a311b19c46c5a18cacfacdfd8a340))
+* add compatibility monitoring and review gates ([e56ac07](https://github.com/k4z3x0r/kazexor-patches/commit/e56ac07d0ac3e16d100f0c2d3b8a9585c467f661))
+* **locket:** add persistent tappable iOS-style camera filter pill ([5093718](https://github.com/k4z3x0r/kazexor-patches/commit/50937182d9458c36189f985b0fdc9a7510b71256))
+* **zalo:** close the open Mini Chat with an edge swipe on the HyperOS home screen ([5c0ceef](https://github.com/k4z3x0r/kazexor-patches/commit/5c0ceefbb75fc312373d90f6c094dc7ae54c017e))
+
+### 🐛 Bug Fixes
+
+* **zalo:** keep Mini Chat overlays under Android's touch occlusion limit ([01ede75](https://github.com/k4z3x0r/kazexor-patches/commit/01ede7522db722ebc655a1348c5a94e0631ce096))
+* **zalo:** keep Zalo's own Mini Chat window flags while the window is hidden ([9e5650b](https://github.com/k4z3x0r/kazexor-patches/commit/9e5650b076793d97b7fa866770b8d5af5080e75e))
+* **zalo:** let taps reach apps that filter obscured touches around a resting Mini Chat bubble ([26270d2](https://github.com/k4z3x0r/kazexor-patches/commit/26270d2770655c09fd42514511c2fc45c15bfdc7))
+* **zalo:** lift the Mini Chat composer fully above the keyboard ([99a7b55](https://github.com/k4z3x0r/kazexor-patches/commit/99a7b55041f5edcbbd462ad5d47b1b139d59c87d))
+
+## [1.84.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.83.0...v1.84.0) (2026-12-09)
+
+### ✨ New Features
+
+* **locket:** port cherry, holo, peach, and sky cloud frames from VPS TEST into Photobooth and VIP Widget ([433648c](https://github.com/k4z3x0r/kazexor-patches/commit/433648c1200a1785e23f2835f1d09757b198ef74))
+
+### 🔧 Improvements
+
+* **locket:** coalesce Photobooth preview renders on single executor and enable widget gradient dithering ([157eb94](https://github.com/k4z3x0r/kazexor-patches/commit/157eb94e697faefbb1315c9b6d2badb1f6865f83))
+
+### 🐛 Bug Fixes
+
+* **locket:** update cached streak on self-post and guard syncFromOwnMoments fallback ([fcc5435](https://github.com/k4z3x0r/kazexor-patches/commit/fcc5435752d77fc4563ce6becb578d4f93734f2c))
+
+## [1.83.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.82.1...v1.83.0) (2026-12-09)
+
+### ✨ New Features
+
+* **locket:** add 3-shot triptych, 2160px XL auto-armed photobooth, and daily/streak VIP widget frames ([70b853f](https://github.com/k4z3x0r/kazexor-patches/commit/70b853f8d16c6dbd2dfed7b1cc601be83659c674))
+* **locket:** add mint/sky/gold photobooth palettes, film sprockets, and Y2K/MintSky widget frames ([14e3172](https://github.com/k4z3x0r/kazexor-patches/commit/14e3172104179e39e02255dab67032c5466d6cbd))
+* **locket:** add split_2x1 photobooth, starry/floral widget frames, and winter snowfall FX ([4c5c574](https://github.com/k4z3x0r/kazexor-patches/commit/4c5c574045ed31299179468f152d473aef7e8e01))
+
+## [1.82.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.82.0...v1.82.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **locket:** guard LocketMicrophone RECORD_AUDIO permission & refresh l10n ledger ([383ef20](https://github.com/k4z3x0r/kazexor-patches/commit/383ef2097945976838aad165abfc348d7000590f)), closes [#32](https://github.com/k4z3x0r/kazexor-patches/issues/32)
+
+## [1.82.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.81.0...v1.82.0) (2026-12-09)
+
+### ✨ New Features
+
+* **wave-w:** harden Gmail X0R (20 patches), expand Aurora v5.0 to 222 distinct offline languages & Patch Banner Studio, and remediate P0/P1 security & code-review findings ([c6533cf](https://github.com/k4z3x0r/kazexor-patches/commit/c6533cf1219cca47cddaf4f683e1b8effa239228))
+
+## [1.81.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.80.0...v1.81.0) (2026-12-09)
+
+### ✨ New Features
+
+* **wave-w:** add Gmail X0R (20 patches), 214+ Aurora languages, and fix Locket [#32](https://github.com/k4z3x0r/kazexor-patches/issues/32) & Zalo [#27](https://github.com/k4z3x0r/kazexor-patches/issues/27) ([0a9dce1](https://github.com/k4z3x0r/kazexor-patches/commit/0a9dce1b3b2b55ce44cae51e23802d8c75a7eabd)), closes [#33](https://github.com/k4z3x0r/kazexor-patches/issues/33)
+
 ## [1.80.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.79.0...v1.80.0) (2026-12-09)
 
 ### ✨ New Features

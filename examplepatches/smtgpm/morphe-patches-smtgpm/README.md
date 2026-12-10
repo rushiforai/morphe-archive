@@ -73,16 +73,16 @@ Details: [docs/tarot.md](docs/tarot.md)
 | Refuse cookies and consent | Refuses all cookies and data sharing purposes automatically, without showing the consent notice. |
 | Disable AI features | Hides the AI assistant chat, its suggestions and its consent screen. |
 | Disable over-the-air updates | Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back. |
-| Availability service (off by default) | Automatic alerts when an appointment becomes available: lets the [Doctolib alerts](https://github.com/smtgpm/doctolib-alerts) app check the practitioners you pick for free slots through Doctolib, in the background, and notify you. |
+| Allow Doctolib assistant | Lets the [Doctolib assistant](https://github.com/smtgpm/doctolib-alerts) app search for appointments and watch for free slots through Doctolib, even while it is closed, and notify you. Does nothing until that app is installed. |
 | Log network requests (off by default) | For development: writes the app's requests and responses, which contain your personal and health data, to the system log. |
 
 Patches "off by default" can only be selected with **Expert mode** turned on in Morphe Manager's
 settings.
 
-**Doctolib alerts:** a companion app that notifies you when one of the practitioners you picked has
-a free slot in the period you chose. Patch Doctolib with **Availability service** and install the
-app from its [releases](https://github.com/smtgpm/doctolib-alerts/releases/latest) (Expert mode
-needed to select the patch, see above): the app sends
+**Doctolib assistant:** a companion app that searches Doctolib for free slots, with each
+practitioner's next one, and notifies you when one of the practitioners you picked has a free slot
+in the period you chose. Patch Doctolib (**Allow Doctolib assistant** is on by default) and install
+the app from its [releases](https://github.com/smtgpm/doctolib-alerts/releases/latest): the app sends
 no request of its own, everything goes through Doctolib, with your session when you are signed in.
 I have no idea whether this can affect your Doctolib account: use it at your own risk. Step-by-step guide:
 [doctolib-alerts](https://github.com/smtgpm/doctolib-alerts#installation).
@@ -97,7 +97,7 @@ Details: [docs/doctolib.md](docs/doctolib.md)
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -124,7 +124,7 @@ Details: [docs/doctolib.md](docs/doctolib.md)
 Not affiliated with GameDuell, Eryod Soft, Doctolib or the Morphe project. Patching changes the
 app and may break its terms of service. Use at your own risk.
 
-With **Availability service**, the Doctolib alerts app makes its checks through your Doctolib
+With **Allow Doctolib assistant**, the Doctolib assistant app makes its checks through your Doctolib
 app, with its session: while you are signed in, they are made as your account. I have no idea
 whether Doctolib can notice them, or whether they can affect your account.
 

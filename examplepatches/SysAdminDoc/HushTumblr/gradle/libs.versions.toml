@@ -27,9 +27,9 @@ morphe-patcher = "2.8.2"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
 manager-floor = "2.10.2"
-# Read by the app.morphe.patches settings plugin, not by anything in this repo: remove it and
+# Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
-# (plugin 2.2.0 takes a library entry first and falls back to a bare version like this one). The commit
+# (plugin 2.2.0 and later take a library entry first and fall back to a bare version like this one). The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to be the commit the
 # patcher above requests (2.8.2 asks for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for
@@ -40,8 +40,8 @@ manager-floor = "2.10.2"
 # already present").
 #noinspection GradleDependency
 smali = "a68ae1212f"
-# The Android Gradle plugin and Kotlin come from the app.morphe.patches settings plugin
-# (2.2.0 brings AGP 9.5.3 and Kotlin 2.4.21; 2.1.0 brought AGP 9.1.0); nothing here pins them.
+# The Android Gradle plugin and Kotlin come from the software.morphe.patches settings plugin
+# (2.3.0 and 2.2.0 bring AGP 9.5.3 and Kotlin 2.4.21; 2.1.0 brought AGP 9.1.0); nothing here pins them.
 annotation = "1.11.0"
 gson = "2.15.0"
 # No build file references this alias: the extension gets its stdlib from the Kotlin plugin
@@ -66,7 +66,9 @@ httpclient = "4.5.14"
 bouncycastle = "1.87"
 
 [libraries]
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+# Maven Central's copy since plugin 2.3.0. Its 2.8.2 jar is byte for byte the GitHub Packages one
+# (sha256 7b7a34ed...), so nothing a build or bundle holds changes with the move.
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }

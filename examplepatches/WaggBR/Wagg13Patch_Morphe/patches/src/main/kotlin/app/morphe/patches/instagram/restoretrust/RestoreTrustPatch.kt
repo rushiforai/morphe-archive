@@ -59,8 +59,7 @@ internal object PackageSignersFingerprint : Fingerprint(
 @Suppress("unused")
 val restoreTrustPatch = bytecodePatch(
     name = "Restore trust on re-signed builds",
-    description = "Lets Instagram's own checks of who signed the app pass on a patched build, so the " +
-        "parts that need them keep working.",
+    description = "Fixes the patched app so Instagram features that check the app's signature keep working instead of failing.",
     default = true,
 ) {
     compatibleWith(

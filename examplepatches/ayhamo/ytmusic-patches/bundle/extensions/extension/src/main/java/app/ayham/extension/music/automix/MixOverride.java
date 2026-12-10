@@ -84,6 +84,47 @@ public final class MixOverride {
 
     static final double CUT_DB = Planner.BASS_CUT_DB, LP_CLOSED = 400, HP_CLOSED = 1000, CUT_RAMP_SEC = 0.008;
 
+    // editor.md §3 "The bass band" (measured on Spotify's own playback of DJ club Mixes, 2026-12-08;
+    // automix.js BASS_KILL_DB ... bassStages): Spotify's EQ low is a 300 Hz isolator band, y = 0 taking
+    // it out entirely. bassDb is that band's level: BASS_KILL_DB at y = 0, gain (y / 0.5)^1.5 below
+    // 0.5, y / 0.5 above (a boost, +6.02 dB at 1).
+    public static final double BASS_KILL_DB = -54, BASS_BOOST_DB = 20 * Math.log10(2);
+    /** The bass band's other two filters, after the 250 Hz low shelf: peaking 309 Hz Q 0.585, peaking 1475 Hz Q 0.85. */
+    public static final double BASS_PEAK_HZ = 309, BASS_PEAK_Q = 0.585, BASS_DIP_HZ = 1475, BASS_DIP_Q = 0.85;
+    /**
+     * bassDb to the three filters' gains [shelf, peak 309, peak 1475], fitted to a 4th-order
+     * Linkwitz-Riley split at 300 Hz over 30 Hz-16 kHz (0.33 dB rms). All 0 at 0 dB, so at rest the
+     * samples pass unchanged.
+     */
+    static final double[][] BASS_STAGES = {{-54, -56.06, 20.94, -2.13}, {-48, -49.87, 16.77, -1.94}, {-42, -43.56, 12.79, -1.65}, {-36, -37.2, 9.13, -1.3},
+            {-30, -30.85, 5.92, -0.91}, {-24, -24.53, 3.26, -0.53}, {-18, -18.28, 1.26, -0.2}, {-15, -15.17, 0.54, -0.08},
+            {-12, -12.09, 0.01, 0.02}, {-9, -9.03, -0.31, 0.08}, {-6, -5.99, -0.42, 0.09}, {-3, -2.98, -0.31, 0.07},
+            {-1.5, -1.49, -0.18, 0.04}, {0, 0, 0, 0}, {1.5, 1.48, 0.24, -0.05}, {3, 2.96, 0.52, -0.11},
+            {4.5, 4.43, 0.86, -0.17}, {6.02, 5.91, 1.25, -0.25}};
+
+    /** The EQ low knob y (0..1) as the band's level in dB. */
+    public static double bassDbOfY(double y) {
+        if (!(y > 0)) return BASS_KILL_DB;
+        return y >= 0.5 ? Math.min(BASS_BOOST_DB, 20 * Math.log10(y / 0.5)) : Math.max(BASS_KILL_DB, 30 * Math.log10(y / 0.5));
+    }
+
+    /** bassDbOfY's inverse: the knob y for a level. */
+    public static double yOfBassDb(double v) {
+        return v <= BASS_KILL_DB ? 0 : v >= 0 ? Math.min(1, 0.5 * Math.pow(10, v / 20)) : 0.5 * Math.pow(10, v / 30);
+    }
+
+    /** A bassDb as the three filters' gains in dB [shelf, peak 309, peak 1475], interpolated in BASS_STAGES. */
+    public static double[] bassStages(double v) {
+        double[][] T = BASS_STAGES;
+        double x = Double.isNaN(v) ? 0 : Math.max(T[0][0], Math.min(T[T.length - 1][0], v));
+        if (x == 0) return new double[]{0, 0, 0};
+        int i = 1;
+        while (i < T.length - 1 && T[i][0] < x) i++;
+        double[] a = T[i - 1], b = T[i];
+        double u = (x - a[0]) / (b[0] - a[0]);
+        return new double[]{a[1] + u * (b[1] - a[1]), a[2] + u * (b[2] - a[2]), a[3] + u * (b[3] - a[3])};
+    }
+
     /** null: Auto. */
     public String preset;
     /**
@@ -692,12 +733,16 @@ public final class MixOverride {
             default:
                 return null;
         }
+        // the bass goes to BASS_KILL_DB (the band out, as Spotify plays it); the highs to C. h2: one beat
+        double K = BASS_KILL_DB, h2 = Math.min(0.5, 2 * hb);
         switch (String.valueOf(lanes[1])) {
             case "centerBassSwap":
                 swap(c, D, 0.5, hb);
                 break;
             case "endBassSwap":
-                swap(c, D, 0.875, hb);
+                // (Spotify's: over the window's last beat, B's bass in at its end; measured 2026-12-08)
+                c.out.put("bassDb", at(D, new double[][]{{1 - h2, 0}, {1, K}}));
+                c.in.put("bassDb", at(D, new double[][]{{0, K}, {1 - h2, K}, {1, 0}}));
                 break;
             case "threeBandFade":
                 swap(c, D, 0.5, hb);
@@ -705,20 +750,22 @@ public final class MixOverride {
                 c.in.put("highDb", at(D, new double[][]{{0, C}, {0.5, 0}}));
                 break;
             case "quickBassCut":
-                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {2 * hb, C}}));
+                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {2 * hb, K}}));
                 break;
             case "startBassSwap":
-                swap(c, D, 0.125, hb);
+                // (Spotify's: over the window's first beat; measured 2026-12-08)
+                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {h2, K}}));
+                c.in.put("bassDb", at(D, new double[][]{{0, K}, {h2, 0}}));
                 break;
             case "longBassCut":
-                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {0.5, C}}));
+                c.out.put("bassDb", at(D, new double[][]{{0, 0}, {0.5, K}}));
                 break;
             case "bassFadeOut": {
-                // an S-curve to CUT at the middle, then held
+                // A's bass eases out over the first half (an S-curve on the EQ knob, y 0.5 to 0), then held
                 double[][] a = new double[17][];
                 for (int i = 0; i <= 16; i++) {
                     double t = i / 16.0;
-                    a[i] = new double[]{t / 2, C * (1 - Math.cos(t * Math.PI)) / 2};
+                    a[i] = new double[]{t / 2, bassDbOfY(0.25 * (1 + Math.cos(t * Math.PI)))};
                 }
                 c.out.put("bassDb", at(D, a));
                 break;
@@ -823,8 +870,8 @@ public final class MixOverride {
     }
 
     private static void swap(Curves c, double D, double centre, double hb) {
-        c.out.put("bassDb", at(D, new double[][]{{centre - hb, 0}, {centre + hb, CUT_DB}}));
-        c.in.put("bassDb", at(D, new double[][]{{0, CUT_DB}, {centre - hb, CUT_DB}, {centre + hb, 0}}));
+        c.out.put("bassDb", at(D, new double[][]{{centre - hb, 0}, {centre + hb, BASS_KILL_DB}}));
+        c.in.put("bassDb", at(D, new double[][]{{0, BASS_KILL_DB}, {centre - hb, BASS_KILL_DB}, {centre + hb, 0}}));
     }
 
     /** Points at fractions of the window, in seconds (rounded as the extension rounds them). */
@@ -857,11 +904,11 @@ public final class MixOverride {
     }
 
     private static double lo(String key) {
-        return amount(key) ? 0 : key.endsWith("Db") ? CUT_DB : 20;
+        return amount(key) ? 0 : key.equals("bassDb") ? BASS_KILL_DB : key.endsWith("Db") ? CUT_DB : 20;
     }
 
     private static double hi(String key) {
-        return amount(key) ? 1 : key.endsWith("Db") ? 0 : 20000;
+        return amount(key) ? 1 : key.equals("bassDb") ? BASS_BOOST_DB : key.endsWith("Db") ? 0 : 20000;
     }
 
     private static boolean hz(String key) {
@@ -1147,7 +1194,11 @@ public final class MixOverride {
         // seconds only: the song's nearest beat, the nudge on top; never moved
         if (pos.secOnly) {
             long j = Math.round((pos.sec - nudge - downbeatSec) / beatSec);
-            return new Resolved(r6(downbeatSec + j * beatSec + nudge), false, true, (int) Math.floorDiv(j, 4L));
+            double sec = r6(downbeatSec + j * beatSec + nudge);
+            // a song's opening, its nearest beat before 0:00: the second as saved, not the first downbeat
+            // the clamp would move it to (editor.md §6, ruled 2026-12-08 [all]: Spotify's SexyBack -> Gimme More, B at 0.003 s)
+            if (sec < 0 && pos.sec >= 0) return new Resolved(pos.sec, false, false, pos.bar);
+            return new Resolved(sec, false, true, (int) Math.floorDiv(j, 4L));
         }
         double bar = 4 * beatSec;
         double t = downbeatSec + pos.bar * bar + pos.beat * beatSec + nudge;

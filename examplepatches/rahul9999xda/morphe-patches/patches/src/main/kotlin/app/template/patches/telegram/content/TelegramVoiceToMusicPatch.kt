@@ -3,15 +3,22 @@ package app.template.patches.telegram.content
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.MessageObjectIsMusicFingerprint
+import app.template.patches.telegram.Telegram1344DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1344DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.Telegram1343DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1343DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.Telegram1342DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1342DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.Telegram1341DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1341DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.Telegram1340DocumentIsMusicNormalFingerprint
+import app.template.patches.telegram.Telegram1340DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.TelegramR8DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.TelegramR8DocumentIsMusicWebFingerprint
-import app.template.patches.telegram.TelegramPlusR8DocumentIsMusicFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8DocumentIsMusicFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 /**
@@ -26,7 +33,6 @@ val telegramVoiceToMusicPatch = bytecodePatch(
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
     )
 
@@ -34,17 +40,27 @@ val telegramVoiceToMusicPatch = bytecodePatch(
 
     execute {
         val currentDocumentClassifier =
-            Telegram1331DocumentIsMusicNormalFingerprint.methodOrNull
+            Telegram1344DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1344DocumentIsMusicWebFingerprint.methodOrNull
+                ?: Telegram1343DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1343DocumentIsMusicWebFingerprint.methodOrNull
+                ?: Telegram1342DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1342DocumentIsMusicWebFingerprint.methodOrNull
+                ?: Telegram1341DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1341DocumentIsMusicWebFingerprint.methodOrNull
+                ?: Telegram1340DocumentIsMusicNormalFingerprint.methodOrNull
+                ?: Telegram1340DocumentIsMusicWebFingerprint.methodOrNull
+                ?: Telegram1331DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: Telegram1331DocumentIsMusicWebFingerprint.methodOrNull
                 ?: TelegramR8DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: TelegramR8DocumentIsMusicWebFingerprint.methodOrNull
-                ?: TelegramPlus13221R8DocumentIsMusicFingerprint.methodOrNull
-                ?: TelegramPlusR8DocumentIsMusicFingerprint.methodOrNull
 
         if (currentDocumentClassifier != null) {
-            // The audited Android/Web J3(Document) and Plus R5(Document) classifiers
-            // return false for voice audio attributes. Promote only that case; all other
-            // documents fall through to the original native classifier.
+            // Telegram Android/Web classifiers use the verified six-register
+            // implementation. Keep the original classifier as the fall-through.
+            require(currentDocumentClassifier.implementation!!.registerCount >= 6) {
+                "Telegram document classifier has insufficient scratch registers"
+            }
             currentDocumentClassifier.addInstructions(0, """
                 if-eqz p0, :morphe_voice_music_original
                 iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;

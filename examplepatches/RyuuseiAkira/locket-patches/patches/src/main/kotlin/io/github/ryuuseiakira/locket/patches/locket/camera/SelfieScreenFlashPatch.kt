@@ -70,7 +70,7 @@ val selfieScreenFlashPatch = patch(
         title = "Boost screen brightness to 100%",
         description = "Temporarily sets window screenBrightness to 1.0 before front-camera faux flash and restores immediately afterward.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val settleDelayMs by intOption(
         key = "settleDelayMs",

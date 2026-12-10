@@ -9,7 +9,7 @@ Custom [Morphe](https://morphe.software) patches for **YouTube Music** (Pixel No
 3. Enable **Settings → Patching → Expert mode** to combine these patches with official Morphe / Piko patches when patching an app.
 
 <!-- PATCHES_START -->
-> **[v1.0.1](https://github.com/zax4r0/zax-morphe-patches/releases/tag/v1.0.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.2](https://github.com/zax4r0/zax-morphe-patches/releases/tag/v1.0.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

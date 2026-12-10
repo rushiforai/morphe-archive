@@ -32,11 +32,16 @@ import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRambler1803
 import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerAutoStopPatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeGesturePatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipePointerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedTogglePopupPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributions1803Patch
 
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
@@ -147,6 +152,26 @@ internal object GboardContributionWiring {
                 "rounded_keyboard_panel.style",
             ) {
                 arrayOf(gboardRoundedKeyboardBytecodePatch)
+            },
+        ),
+        "swipeable_custom_top_row" to listOf(
+            unit(
+                "swipeable_custom_top_row.soft_key_before",
+                "swipeable_custom_top_row.soft_key_after",
+            ) {
+                arrayOf(gboardTopRowSwipeSoftKeyPatch)
+            },
+            unit("swipeable_custom_top_row.pointer") {
+                arrayOf(gboardTopRowSwipePointerPatch)
+            },
+            unit("swipeable_custom_top_row.gesture") {
+                arrayOf(gboardTopRowSwipeGesturePatch)
+            },
+            unit("swipeable_custom_top_row.runtime") {
+                arrayOf(
+                    gboardTopRowPanelLifecyclePatch,
+                    gboardAccessPointContributions1803Patch,
+                )
             },
         ),
         "zhuyin_quick_traditional_simplified_toggle" to listOf(

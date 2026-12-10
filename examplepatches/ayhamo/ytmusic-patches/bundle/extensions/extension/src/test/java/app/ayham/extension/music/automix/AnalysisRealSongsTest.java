@@ -27,6 +27,7 @@ import org.junit.Test;
  * pairs averaged to 22050 Hz), the opening (150 s) and the end (120 s) are kept as 16-bit stereo, and
  * Analyzer.analyzeDecoded runs on them. Written to AUTOMIX_SONGS/phone/&lt;videoId&gt;.json as
  * {side: "phone", videoId, ...the analysis}. Needs the natives as AnalysisCasesRealTest does.
+ * pairsPlannedOnEachSidesAnalysis then plans the pairs on AUTOMIX_SONGS/pc and /phone (no natives needed).
  */
 public class AnalysisRealSongsTest {
     /** A WAV's samples, interleaved, as floats (32-bit float or 16-bit PCM). */
@@ -98,6 +99,56 @@ public class AnalysisRealSongsTest {
                     a.tailGrid == null ? "none" : String.format(Locale.US, "%.2f BPM", a.tailGrid.bpm),
                     a.keyName, a.keyConfidence, a.vocals.size(), (System.nanoTime() - t0) / 1000000));
         }
+    }
+
+    /**
+     * Layer 2 on our planner (analysis_cases.mjs --compare pc phone, layer 2): each spec/automix/pairs
+     * pair planned on AUTOMIX_SONGS/pc's analyses and on AUTOMIX_SONGS/phone's, Automix 2 and 3. A pair
+     * that plays differently is a threshold case when it sits on a planner threshold (analysis-cases.md
+     * layer 2), else it fails. Needs no natives: the two sides' JSONs are read.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    public void pairsPlannedOnEachSidesAnalysis() throws Exception {
+        String dir = System.getenv("AUTOMIX_SONGS");
+        Assume.assumeTrue("AUTOMIX_SONGS not set: the real songs are compared only on request", dir != null);
+        Map<String, Map<String, Object>> pc = side(new File(dir, "pc")), phone = side(new File(dir, "phone"));
+        AnalysisCases.Rules rules = AnalysisCases.rules();
+        File[] pairs = new File(AnalysisCases.specFile().getParentFile(), "pairs").listFiles((d, n) -> n.endsWith(".json"));
+        assertTrue("no pair files", pairs != null && pairs.length > 0);
+        java.util.Arrays.sort(pairs);
+        java.util.List<String> failed = new java.util.ArrayList<>();
+        System.out.println("layer 2: each pair planned on each side's analysis (pc / phone)");
+        for (File f : pairs) {
+            Map<String, Object> pair = (Map<String, Object>) Json.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            boolean both = true;
+            for (Object s : (java.util.List<Object>) pair.get("songs")) {
+                Object id = ((Map<String, Object>) s).get("id");
+                both &= pc.containsKey(id) && phone.containsKey(id);
+            }
+            if (!both) {
+                System.out.println("skip " + f.getName() + ": a song has no analysis on one side");
+                continue;
+            }
+            for (int v : new int[]{2, 3}) {
+                String[] r = AnalysisCases.layer2(pair, pc, phone, v, rules);
+                if (r[0].equals("DIFF")) failed.add(f.getName() + " v" + v);
+                System.out.println((r[0].equals("ok") ? "ok   " : r[0].equals("DIFF") ? "DIFF " : "THRS ") + f.getName() + " v" + v + ": " + r[1]);
+            }
+        }
+        assertTrue("pairs planned differently on the two sides (printed above): " + failed, failed.isEmpty());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Map<String, Object>> side(File d) throws IOException {
+        File[] js = d.listFiles((x, n) -> n.endsWith(".json"));
+        Assume.assumeTrue("no analyses in " + d, js != null && js.length > 0);
+        Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        for (File f : js) {
+            Map<String, Object> j = (Map<String, Object>) Json.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            out.put((String) j.get("videoId"), j);
+        }
+        return out;
     }
 
     /**

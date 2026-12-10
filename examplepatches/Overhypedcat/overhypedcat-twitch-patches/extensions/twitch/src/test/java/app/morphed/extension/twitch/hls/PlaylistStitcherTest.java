@@ -167,4 +167,36 @@ public class PlaylistStitcherTest {
         assertTrue(next.contains(Playlists.segment("n", 706)));
         assertEquals(1, next.split("#EXT-X-DISCONTINUITY\n", -1).length - 1);
     }
+
+    @Test
+    public void anAdThatPlaysPassesThroughWithItsTags() {
+        process(Playlists.media("n", 100, "llll", false), PlaylistStitcher.NATIVE);
+        String text = Playlists.media("n", 102, "llaa", true);
+
+        String out = stitcher.process(MediaPlaylist.parse(text), text, PlaylistStitcher.NATIVE, true);
+
+        assertSame("Twitch's playlist as it is", text, out);
+        assertFalse(stitcher.isRewriting());
+    }
+
+    @Test
+    public void midStitchAnAdThatPlaysIsNumberedOn() {
+        process(Playlists.media("n", 100, "llll", false), PlaylistStitcher.NATIVE);
+        process(Playlists.media("n", 102, "llaa", true), "backup:site"); // (a copy served: stitching)
+        String text = Playlists.media("n", 104, "aaaa", true);
+
+        String out = stitcher.process(MediaPlaylist.parse(text), text, PlaylistStitcher.NATIVE, true);
+
+        assertTrue(out.contains("/ads/n107.ts"));
+        assertTrue(stitcher.isRewriting());
+    }
+
+    @Test
+    public void anAdCanBeHeldBackOnlyWhenThePlayerHasSomethingToWaitOn() {
+        MediaPlaylist preRoll = MediaPlaylist.parse(Playlists.media("n", 100, "aaaa", true));
+        assertFalse("a pre-roll on a fresh player: nothing to wait on", stitcher.canHoldBack(preRoll));
+        assertTrue("live segments beside the ad", stitcher.canHoldBack(MediaPlaylist.parse(Playlists.media("n", 100, "llaa", true))));
+        process(Playlists.media("n", 100, "llll", false), PlaylistStitcher.NATIVE);
+        assertTrue("its last playlist is served again", stitcher.canHoldBack(preRoll));
+    }
 }

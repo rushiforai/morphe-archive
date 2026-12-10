@@ -12,11 +12,12 @@ import kotlin.test.assertTrue
 class HighQualityMediaPatchTest {
     @Test
     fun `patch metadata, defaults, dependencies, and options are configured properly`() {
-        assertEquals("High-quality media", highQualityMediaPatch.name)
+        assertEquals("High-quality media & JPEG uploads", highQualityMediaPatch.name)
         assertTrue(highQualityMediaPatch.default)
         assertEquals("com.locket.Locket", highQualityMediaPatch.compatibility?.single()?.packageName)
         assertTrue(spoofSignaturePatch in highQualityMediaPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in highQualityMediaPatch.dependencies)
+        assertTrue(highQualityMediaPatch.description?.contains("JPEG") == true)
         assertEquals(
             setOf("imageUploadSizePx", "imageUploadQualityPercent", "videoResolutionPx", "maxRecordingSeconds"),
             highQualityMediaPatch.options.keys,

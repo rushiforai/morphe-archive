@@ -33,8 +33,8 @@ import java.util.concurrent.Executors;
  *
  * <p>{@code content://app.nogoogle.gifproxy/fetch?u=<url>} (GIF sites, at most 25 MB) opens a pipe
  * carrying the HTTP status code (4 bytes, big-endian) and then the body.
- * {@code .../download?u=<url>&from=<offset>} (model hosts and Google's keyboard dictionary folder, any
- * size, resumable) carries the status,
+ * {@code .../download?u=<url>&from=<offset>} (model hosts and Google's keyboard dictionary and
+ * handwriting model folders, any size, resumable) carries the status,
  * the full file size (8 bytes, -1 if unknown) and the body from the offset. A transfer that breaks
  * off closes the pipe with an error.
  */
@@ -47,12 +47,16 @@ public final class FetchProvider extends ContentProvider {
     // Model downloads: Hugging Face (and its hf.co file CDN), Mozilla's Firefox Translations models.
     private static final String[] MODEL_HOSTS = {"huggingface.co", "hf.co",
             "firefox.settings.services.mozilla.com", "firefox-settings-attachments.cdn.mozilla.net"};
-    // Gboard's dictionaries (when turned on in its settings): only this folder of this host.
-    private static final String DICTIONARY_HOST = "www.gstatic.com";
-    private static final String DICTIONARY_FOLDER = "/android/keyboard/dictionarypack/";
+    // Gboard's dictionaries and handwriting models (each when turned on in its settings): only these
+    // folders of these hosts.
+    private static final String[][] GOOGLE_FOLDERS = {
+            {"www.gstatic.com", "/android/keyboard/dictionarypack/"},
+            {"dl.google.com", "/handwriting/models/"},
+    };
     private static final long MAX_GIF_BYTES = 25 << 20;
     private static final long MAX_MODEL_BYTES = 4L << 30;
     private static final int MAX_REDIRECTS = 3;
+    private static final int UNREACHABLE_TRIES = 10; // 300 ms apart
     private static final String USER_AGENT = "GifHelper/1.0";
 
     private final ExecutorService pool = Executors.newFixedThreadPool(6);
@@ -116,7 +120,7 @@ public final class FetchProvider extends ContentProvider {
 
     /**
      * HTTPS on the default port: GIF requests to the GIF domains or their subdomains, downloads to the
-     * model domains (or their subdomains) or the dictionary folder.
+     * model domains (or their subdomains) or Google's folders.
      */
     static URL allowed(String target, boolean download) throws FileNotFoundException {
         if (target != null) {
@@ -129,9 +133,11 @@ public final class FetchProvider extends ContentProvider {
                         if (host.equals(d) || host.endsWith("." + d)) return url;
                     }
                     String path = url.getPath();
-                    if (download && host.equals(DICTIONARY_HOST) && path.startsWith(DICTIONARY_FOLDER)
-                            && !path.contains("..") && path.indexOf('%') < 0) {
-                        return url;
+                    for (String[] f : GOOGLE_FOLDERS) {
+                        if (download && host.equals(f[0]) && path.startsWith(f[1])
+                                && !path.contains("..") && path.indexOf('%') < 0) {
+                            return url;
+                        }
                     }
                 }
             } catch (MalformedURLException ignored) {
@@ -208,6 +214,23 @@ public final class FetchProvider extends ContentProvider {
     /** Follows redirects only to allowed hosts; from > 0 asks for the rest of the file. */
     private static HttpURLConnection open(URL url, boolean download, long from) throws IOException {
         for (int hop = 0; ; hop++) {
+            HttpURLConnection c = request(url, from);
+            int code = c.getResponseCode();
+            if (code < 300 || code >= 400 || code == 304) return c;
+            String location = c.getHeaderField("Location");
+            c.disconnect();
+            if (location == null || hop >= MAX_REDIRECTS) throw new IOException("redirect " + code);
+            url = allowed(new URL(url, location).toString(), download);
+        }
+    }
+
+    /**
+     * Sends the request and reads the answer's status. Android 15 and up cut an idle app off the
+     * network, and a request that wakes this process can come before the keyboard's binding gives the
+     * network back: a host that can't be looked up or reached is tried again for a few seconds.
+     */
+    private static HttpURLConnection request(URL url, long from) throws IOException {
+        for (int attempt = 1; ; attempt++) {
             HttpURLConnection c = (HttpURLConnection) url.openConnection();
             c.setInstanceFollowRedirects(false);
             c.setUseCaches(false);
@@ -215,12 +238,19 @@ public final class FetchProvider extends ContentProvider {
             c.setReadTimeout(60_000);
             c.setRequestProperty("User-Agent", USER_AGENT);
             if (from > 0) c.setRequestProperty("Range", "bytes=" + from + "-");
-            int code = c.getResponseCode();
-            if (code < 300 || code >= 400 || code == 304) return c;
-            String location = c.getHeaderField("Location");
-            c.disconnect();
-            if (location == null || hop >= MAX_REDIRECTS) throw new IOException("redirect " + code);
-            url = allowed(new URL(url, location).toString(), download);
+            try {
+                c.getResponseCode();
+                return c;
+            } catch (UnknownHostException | ConnectException | NoRouteToHostException e) {
+                c.disconnect();
+                if (attempt >= UNREACHABLE_TRIES) throw e;
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 

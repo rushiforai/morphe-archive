@@ -1,3 +1,88 @@
+## [1.24.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0...v1.24.0) (2026-12-09)
+
+### ✨ New Features
+
+* **gboard:** always change the package name so patched Gboard installs next to the stock one ([#187](https://github.com/bin0culars/bin0culars-patches/issues/187)) ([36ee91b](https://github.com/bin0culars/bin0culars-patches/commit/36ee91b575f2355ed5f9d56b17408eb00a83ef19))
+* **gboard:** bin0culars mods for Gboard with Rambler settings ([#184](https://github.com/bin0culars/bin0culars-patches/issues/184)) ([bce51e6](https://github.com/bin0culars/bin0culars-patches/commit/bce51e6859e126ebaa8b4983bf94a1f9f57da7ee))
+* **gboard:** Rambler custom instructions and more voice typing settings ([#185](https://github.com/bin0culars/bin0culars-patches/issues/185)) ([6cd09e2](https://github.com/bin0culars/bin0culars-patches/commit/6cd09e2b715bd7e041f8a90039876074dd7c1b33))
+* **gboard:** settings search, keyboard size sliders, clipboard options and more hidden Gboard settings ([#186](https://github.com/bin0culars/bin0culars-patches/issues/186)) ([935b347](https://github.com/bin0culars/bin0culars-patches/commit/935b34782cc9a042479671ebd0bdb8566df25c90))
+* **reddit:** choose Left or Right for the round search button beside the navigation bar ([#183](https://github.com/bin0culars/bin0culars-patches/issues/183)) ([10fc910](https://github.com/bin0culars/bin0culars-patches/commit/10fc910fed407b2ff303111742fac81cbeae3e1e))
+* **reddit:** Navigation bar templates match the latest system bars, add HarmonyOS and My template ([#180](https://github.com/bin0culars/bin0culars-patches/issues/180)) ([6cb2a4c](https://github.com/bin0culars/bin0culars-patches/commit/6cb2a4c60f462eb9db13a0ed12410cf24941a0da))
+* **reddit:** rounded post cards in feeds ([#189](https://github.com/bin0culars/bin0culars-patches/issues/189)) ([8b62b9b](https://github.com/bin0culars/bin0culars-patches/commit/8b62b9b0b3ac877ab2254c1c28265bd4d46d6861))
+* **reddit:** stacked cards on home feeds only, stack size setting, per-card shadows ([#193](https://github.com/bin0culars/bin0culars-patches/issues/193)) ([cb8de91](https://github.com/bin0culars/bin0culars-patches/commit/cb8de91d11dd5884438d07041058f33a886deb72))
+* **reddit:** stacked post cards option ([#191](https://github.com/bin0culars/bin0culars-patches/issues/191)) ([7db26f9](https://github.com/bin0culars/bin0culars-patches/commit/7db26f959f2cc11f56158aa7ec10d867b8a954ff))
+
+### 🐛 Bug Fixes
+
+* **gboard:** find the clipboard retention array by reference so Longer clipboard history works with patcher 2.9 ([#188](https://github.com/bin0culars/bin0culars-patches/issues/188)) ([4065398](https://github.com/bin0culars/bin0culars-patches/commit/406539886a5dc9b50400de4ef30556ff675c4d6b))
+* **reddit:** softer stacked-card shadows that stay under the nav bar and post sheet ([#192](https://github.com/bin0culars/bin0culars-patches/issues/192)) ([53d1944](https://github.com/bin0culars/bin0culars-patches/commit/53d1944e5b02c29c3e80509ba12ce7cd9703f336))
+
+## [1.24.0-dev.11](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.10...v1.24.0-dev.11) (2026-12-09)
+
+### ✨ New Features
+
+* **reddit:** stacked cards on home feeds only, stack size setting, per-card shadows ([#193](https://github.com/bin0culars/bin0culars-patches/issues/193)) ([cb8de91](https://github.com/bin0culars/bin0culars-patches/commit/cb8de91d11dd5884438d07041058f33a886deb72))
+
+## [1.24.0-dev.10](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.9...v1.24.0-dev.10) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **reddit:** softer stacked-card shadows that stay under the nav bar and post sheet ([#192](https://github.com/bin0culars/bin0culars-patches/issues/192)) ([53d1944](https://github.com/bin0culars/bin0culars-patches/commit/53d1944e5b02c29c3e80509ba12ce7cd9703f336))
+
+## [1.24.0-dev.9](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.8...v1.24.0-dev.9) (2026-12-09)
+
+### ✨ New Features
+
+* **reddit:** stacked post cards option ([#191](https://github.com/bin0culars/bin0culars-patches/issues/191)) ([7db26f9](https://github.com/bin0culars/bin0culars-patches/commit/7db26f959f2cc11f56158aa7ec10d867b8a954ff))
+
+## [1.24.0-dev.8](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.7...v1.24.0-dev.8) (2026-12-09)
+
+### ✨ New Features
+
+* **reddit:** rounded post cards in feeds ([#189](https://github.com/bin0culars/bin0culars-patches/issues/189)) ([8b62b9b](https://github.com/bin0culars/bin0culars-patches/commit/8b62b9b0b3ac877ab2254c1c28265bd4d46d6861))
+
+## [1.24.0-dev.7](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.6...v1.24.0-dev.7) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **gboard:** find the clipboard retention array by reference so Longer clipboard history works with patcher 2.9 ([#188](https://github.com/bin0culars/bin0culars-patches/issues/188)) ([4065398](https://github.com/bin0culars/bin0culars-patches/commit/406539886a5dc9b50400de4ef30556ff675c4d6b))
+
+## [1.24.0-dev.6](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.5...v1.24.0-dev.6) (2026-12-09)
+
+### ✨ New Features
+
+* **gboard:** always change the package name so patched Gboard installs next to the stock one ([#187](https://github.com/bin0culars/bin0culars-patches/issues/187)) ([36ee91b](https://github.com/bin0culars/bin0culars-patches/commit/36ee91b575f2355ed5f9d56b17408eb00a83ef19))
+
+## [1.24.0-dev.5](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.4...v1.24.0-dev.5) (2026-12-08)
+
+### ✨ New Features
+
+* **gboard:** settings search, keyboard size sliders, clipboard options and more hidden Gboard settings ([#186](https://github.com/bin0culars/bin0culars-patches/issues/186)) ([935b347](https://github.com/bin0culars/bin0culars-patches/commit/935b34782cc9a042479671ebd0bdb8566df25c90))
+
+## [1.24.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.3...v1.24.0-dev.4) (2026-12-07)
+
+### ✨ New Features
+
+* **gboard:** Rambler custom instructions and more voice typing settings ([#185](https://github.com/bin0culars/bin0culars-patches/issues/185)) ([6cd09e2](https://github.com/bin0culars/bin0culars-patches/commit/6cd09e2b715bd7e041f8a90039876074dd7c1b33))
+
+## [1.24.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.2...v1.24.0-dev.3) (2026-12-07)
+
+### ✨ New Features
+
+* **gboard:** bin0culars mods for Gboard with Rambler settings ([#184](https://github.com/bin0culars/bin0culars-patches/issues/184)) ([bce51e6](https://github.com/bin0culars/bin0culars-patches/commit/bce51e6859e126ebaa8b4983bf94a1f9f57da7ee))
+
+## [1.24.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0-dev.1...v1.24.0-dev.2) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** choose Left or Right for the round search button beside the navigation bar ([#183](https://github.com/bin0culars/bin0culars-patches/issues/183)) ([10fc910](https://github.com/bin0culars/bin0culars-patches/commit/10fc910fed407b2ff303111742fac81cbeae3e1e))
+
+## [1.24.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.23.0...v1.24.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **reddit:** Navigation bar templates match the latest system bars, add HarmonyOS and My template ([#180](https://github.com/bin0culars/bin0culars-patches/issues/180)) ([6cb2a4c](https://github.com/bin0culars/bin0culars-patches/commit/6cb2a4c60f462eb9db13a0ed12410cf24941a0da))
+
 ## [1.23.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0...v1.23.0) (2026-12-07)
 
 ### ✨ New Features

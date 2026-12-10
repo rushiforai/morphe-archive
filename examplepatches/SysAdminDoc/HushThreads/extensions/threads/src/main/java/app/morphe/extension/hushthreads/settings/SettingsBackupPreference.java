@@ -53,7 +53,8 @@ import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragmen
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
- * Export settings and Import settings, and the font file row for Custom font (#28).
+ * Export settings and Import settings, and the font file row for Custom font (#28). A press and
+ * hold on the font file row removes the kept font at once.
  *
  * <p>Both open Android's file picker through {@link SettingsFilePicker}. The picker is an activity
  * of its own, so Android may rebuild Threads' activity behind it, and the settings dialog and its
@@ -469,12 +470,49 @@ public class SettingsBackupPreference extends Preference {
         }
     }
 
-    /** A new font is kept: with the switch on, the next start shows it, so a restart is owed. Main thread. */
+    /**
+     * A new font is kept, or the kept one removed: with the switch on, the next start shows it, so a
+     * restart is owed. Main thread.
+     */
     private static void fontKept() {
         if (!Settings.CUSTOM_FONT.get()) return;
         AbstractPreferenceFragment.restartPending.add(FONT_FILE_CHANGE);
         HushThreadsPreferenceFragment page = latestPage.get();
         if (page != null && page.isAdded()) page.onRestartPendingChanged();
+    }
+
+    /**
+     * What a press and hold on this row does: on the font file row, with a font kept and no file run
+     * or picker going, it removes the font. Null on the other rows, and whenever there's nothing to remove.
+     */
+    @Nullable
+    Runnable longPress() {
+        if (rowAction != FONT || busyLine != null || OWNER.get() != null || asking) return null;
+        if (CustomFont.keptName(getContext()) == null) return null;
+        return () -> removeFont(owner);
+    }
+
+    /**
+     * Removes the kept font at once, with a toast and no question: picking the file again brings it
+     * back. Threads keeps its own font from the next start, which the switch on makes a restart owed.
+     * The row names no font from then on. Main thread.
+     */
+    private static void removeFont(HushThreadsPreferenceFragment page) {
+        if (OWNER.get() != null) return;
+        Context context = appContext(page);
+        if (context == null || !CustomFont.remove(context)) {
+            tell(FONT, L10n.t("Couldn't remove the font file. Try again."));
+            return;
+        }
+        // The row's last outcome was about a font that's gone.
+        if (page.backupOutcomeAction == FONT) page.backupOutcome = null;
+        fontKept();
+        for (WeakReference<SettingsBackupPreference> held : ROWS) {
+            SettingsBackupPreference row = held.get();
+            if (row != null && row.busyLine == null) row.showResting();
+        }
+        Utils.showToastLong(Settings.CUSTOM_FONT.get() ? L10n.t("Font file removed. Restart Threads to see the change.")
+                : L10n.t("Font file removed."));
     }
 
     /** The name the file's app gives it, or null when it gives none. */
@@ -797,12 +835,16 @@ public class SettingsBackupPreference extends Preference {
         setSummary(busyLine);
     }
 
-    /** Usable again, under how this row's last run ended, or its own summary. */
+    /**
+     * Usable again, under how this row's last run ended, or its own summary. The font file row's
+     * own summary is read again each time, so it names the font kept now.
+     */
     private void showResting() {
         busyLine = null;
         setEnabled(true);
         String said = owner.backupOutcomeAction == rowAction ? owner.backupOutcome : null;
-        setSummary(said != null ? said : restingSummary);
+        CharSequence own = rowAction == FONT ? HushThreadsPreferenceFragment.fontFileSummary(getContext()) : restingSummary;
+        setSummary(said != null ? said : own);
     }
 
     @Override

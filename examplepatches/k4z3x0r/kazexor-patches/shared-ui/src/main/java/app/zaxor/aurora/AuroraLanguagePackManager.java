@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.aurora;
 
 import android.content.Context;
@@ -197,15 +205,20 @@ public final class AuroraLanguagePackManager {
         return false;
     }
 
+    private static final int MAX_DECOMPRESSED_CHARS = 512 * 1024;
+
     private static String decodeUtf8OrGzip(byte[] raw) throws Exception {
         if (raw.length >= 2 && (raw[0] == (byte) 0x1F) && (raw[1] == (byte) 0x8B)) {
             try (GZIPInputStream gis = new GZIPInputStream(new ByteArrayInputStream(raw));
                  BufferedReader br = new BufferedReader(new InputStreamReader(gis, StandardCharsets.UTF_8))) {
                 StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = br.readLine()) != null) {
-                    if (sb.length() > 0) sb.append('\n');
-                    sb.append(line);
+                char[] buf = new char[4096];
+                int n;
+                while ((n = br.read(buf)) != -1) {
+                    if (sb.length() + n > MAX_DECOMPRESSED_CHARS) {
+                        throw new IllegalStateException("Decompressed language pack exceeds safety limit");
+                    }
+                    sb.append(buf, 0, n);
                 }
                 return sb.toString();
             }

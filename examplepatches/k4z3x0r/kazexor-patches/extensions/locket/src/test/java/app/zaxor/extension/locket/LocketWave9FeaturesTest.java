@@ -85,7 +85,6 @@ public class LocketWave9FeaturesTest {
     public void wave9FeaturesAndOptionsHaveFullVietnameseTranslations() {
         LocketPatchFeature[] wave9Features = {
                 LocketPatchFeature.USERNAME_LOOKUP_BYPASS,
-                LocketPatchFeature.KEEP_DELETED_MOMENTS,
                 LocketPatchFeature.SHOW_EMAIL_LOGIN,
                 LocketPatchFeature.CUSTOM_APP_FONT,
                 LocketPatchFeature.CUSTOM_GOLD_COLOR,

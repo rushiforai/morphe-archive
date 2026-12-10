@@ -67,10 +67,10 @@ private data class GboardPointerOwnerTransformationPlan(
     fun commit() {
         val fields = committedFields ?: return
         val methods = checkNotNull(committedMethods)
-        ownerClass.fields.clear()
-        ownerClass.fields.addAll(fields)
-        ownerClass.methods.clear()
-        ownerClass.methods.addAll(methods)
+        ownerClass.getMutableFields().clear()
+        ownerClass.getMutableFields().addAll(fields)
+        ownerClass.getMutableMethods().clear()
+        ownerClass.getMutableMethods().addAll(methods)
     }
 
     companion object {
@@ -100,8 +100,8 @@ private data class GboardPointerOwnerTransformationPlan(
 
             return GboardPointerOwnerTransformationPlan(
                 ownerClass = ownerClass,
-                committedFields = candidate.fields.toList(),
-                committedMethods = candidate.methods.toList(),
+                committedFields = candidate.getMutableFields().toList(),
+                committedMethods = candidate.getMutableMethods().toList(),
             )
         }
     }
@@ -543,9 +543,9 @@ internal class GboardPointerOwnerTransformationContext private constructor(
 }
 
 private fun GboardPointerOwnerTransformationContext.hasAnyTransformationState(): Boolean =
-    ownerClass.fields.any { field -> field.name == ENGLISH_ANCHOR_FIELD_NAME } ||
-        ownerClass.methods.any { method -> method.name in englishHelperNames(targets.pointerOwner.ownerDescriptor) } ||
-        ownerClass.methods.any { method ->
+    ownerClass.getMutableFields().any { field -> field.name == ENGLISH_ANCHOR_FIELD_NAME } ||
+        ownerClass.getMutableMethods().any { method -> method.name in englishHelperNames(targets.pointerOwner.ownerDescriptor) } ||
+        ownerClass.getMutableMethods().any { method ->
             allTransformationCalls(targets).any { descriptor -> method.countCalls(descriptor) > 0 }
         }
 
@@ -558,17 +558,17 @@ private fun GboardPointerOwnerTransformationContext.verifyCompleteTransformation
     } else {
         GboardPointerOwnerRegisterContract.stockRegisterCount
     }
-    check(pointerOwnerMethod.implementation?.registerCount == expectedRegisterCount) {
+    check(pointerOwnerMethod.getMutableImplementation()?.registerCount == expectedRegisterCount) {
         "Incomplete Gboard pointer-owner transformation: unexpected register count"
     }
     val hasEnglish = GboardPointerOwnerFeature.ENGLISH_QWERTY in selected
     val expectedEnglishMemberCount = if (hasEnglish) 1 else 0
-    check(ownerClass.fields.count { field -> field.name == ENGLISH_ANCHOR_FIELD_NAME } ==
+    check(ownerClass.getMutableFields().count { field -> field.name == ENGLISH_ANCHOR_FIELD_NAME } ==
         expectedEnglishMemberCount &&
-        ownerClass.fields.count { field ->
+        ownerClass.getMutableFields().count { field ->
             field.name == ENGLISH_ANCHOR_FIELD_NAME &&
                 field.type == SOFT_KEY_VIEW_TYPE &&
-                field.accessFlags == AccessFlags.PRIVATE.value
+                AccessFlags.PRIVATE.isSet(field.accessFlags)
         } == expectedEnglishMemberCount) {
         "Incomplete Gboard pointer-owner transformation: English anchor field"
     }

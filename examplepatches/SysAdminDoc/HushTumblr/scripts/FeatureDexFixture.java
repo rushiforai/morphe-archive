@@ -108,7 +108,7 @@ public final class FeatureDexFixture {
     private static final String PAGINATION_FRAGMENT = "Lcom/tumblr/ui/fragment/PaginationFragment;";
     private static final String PAGE_LINKS = "Lcom/tumblr/timeline/model/link/TimelinePaginationLink;";
     private static final String PAGE_LINK = "Lcom/tumblr/timeline/model/link/Link;";
-    private static final String LOAD_TYPE = "Ljam;";
+    private static final String LOAD_TYPE = "Lzdm;";
     private static final String FEATURE = "Lfixture/Feature;";
     private static final String FEATURE_CHECK = "Lfixture/FeatureCheck;";
     private static final String FEATURE_SWITCHES = BASE + "flags/FeatureSwitches;";
@@ -134,9 +134,9 @@ public final class FeatureDexFixture {
     private static final String PHOTO_CONTAINER = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotoContainer;";
     private static final String PHOTO_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotoViewHolder;";
     private static final String PHOTO_ROW_ITEM = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotosetRowItem;";
-    private static final String PHOTO_BINDER = "Lrsa$a;";
-    private static final String GALLERY_BINDER = "Lcdf;";
-    private static final String GALLERY_ROW = "Lzcf;";
+    private static final String PHOTO_BINDER = "Lxta$a;";
+    private static final String GALLERY_BINDER = "Leff;";
+    private static final String GALLERY_ROW = "Lbff;";
     private static final String ALT_TEXT = BASE + "ui/AltTextCaptions;";
     private static final String IMAGE_DESCRIPTION = BASE + "ui/HushImageDescription;";
     private static final String IMAGE_CONTAINER = BASE + "ui/HushImageContainer;";
@@ -665,7 +665,7 @@ public final class FeatureDexFixture {
         // v0-v3 locals, this in v4, the view in v5. Both branches jump to the last return.
         List<Instruction> click = new ArrayList<>(List.of(
                 new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, new ImmutableFieldReference(TAG_SCREEN, "BLOG", TAG_SCREEN)),
-                invoke(Opcode.INVOKE_STATIC, ref("Lkv2;", "j", "Z", TAG_SCREEN), 0), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
+                invoke(Opcode.INVOKE_STATIC, ref("Ltv2;", "j", "Z", TAG_SCREEN), 0), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
         if (hooked && !variant.equals("missing")) click.addAll(List.of(
                 invoke(Opcode.INVOKE_STATIC, ref(BLOG_TAGS, "blogScreen", "Z", "I", OBJECT), variant.equals("wrong-answer") ? 1 : 0, 4),
                 new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
@@ -979,7 +979,7 @@ public final class FeatureDexFixture {
                         new ImmutableFieldReference(PHOTO_BINDER, variant.equals("wrong-photo-field") ? "d" : "c", IMAGE_BLOCK)),
                 invoke(Opcode.INVOKE_STATIC, ref(ALT_TEXT, "photo", VOID, OBJECT, OBJECT), variant.equals("wrong-photo-holder") ? 3 : 2, 0)));
         photo.add(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0)); photo.add(end());
-        classes.put(PHOTO_BINDER, List.of(method(PHOTO_BINDER, "i", VOID, false, 5, photo, PHOTO_HOLDER, "Lnek;", STRING)));
+        classes.put(PHOTO_BINDER, List.of(method(PHOTO_BINDER, "i", VOID, false, 5, photo, PHOTO_HOLDER, "Lihk;", STRING)));
         List<Instruction> gallery = new ArrayList<>(), full = new ArrayList<>();
         if (hooked && !variant.equals("missing-gallery")) gallery.add(invoke(Opcode.INVOKE_STATIC, ref(ALT_TEXT, "gallery", VOID, OBJECT, OBJECT),
                 2, variant.equals("wrong-gallery-image") ? 1 : 3));
@@ -987,7 +987,7 @@ public final class FeatureDexFixture {
                 variant.equals("wrong-clear-row") ? 5 : 6));
         gallery.add(end()); full.add(end());
         classes.put(GALLERY_BINDER, List.of(method(GALLERY_BINDER, "r", VOID, false, 4, gallery, CONTEXT, PHOTO_ROW_ITEM, IMAGE_BLOCK),
-                method(GALLERY_BINDER, "n", VOID, false, 9, full, CONTEXT, "Lcom/tumblr/analytics/ScreenType;", "Lpao;", "Ld28;", "Lqke;", GALLERY_ROW, "Lnek;", "Loj2;")));
+                method(GALLERY_BINDER, "n", VOID, false, 9, full, CONTEXT, "Lcom/tumblr/analytics/ScreenType;", "Lgeo;", "Lc38;", "Lrme;", GALLERY_ROW, "Lihk;", "Lwj2;")));
     }
 
     private static void smallCase(File root, String name, Map<String, List<Method>> classes, String family, String reason) throws Exception {
@@ -1224,7 +1224,7 @@ public final class FeatureDexFixture {
 
     private static void postJsonPresence(Map<String, List<Method>> classes, boolean patched, String fault) {
         String adapter = POST.substring(0, POST.length() - 1) + "JsonAdapter;";
-        String[] parameters = new String[159]; Arrays.fill(parameters, "I"); parameters[158] = "Lw77;";
+        String[] parameters = new String[159]; Arrays.fill(parameters, "I"); parameters[158] = "Lo87;";
         List<Method> model = new ArrayList<>(classes.get(POST));
         model.removeIf(m -> m.getName().equals("<init>") && m.getParameterTypes().size() == 159);
         model.add(new ImmutableMethod(POST, "<init>", Arrays.stream(parameters).map(p -> new ImmutableMethodParameter(p, Set.of(), null)).toList(),
@@ -1262,11 +1262,11 @@ public final class FeatureDexFixture {
         reader.set(2132, new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 4, new ImmutableTypeReference(POST)));
         reader.set(2133, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 162, 7));
         reader.set(2147, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 158, 10));
-        // The range's last register is the constructor's Lw77; marker, which a null fills here.
+        // The range's last register is the constructor's Lo87; marker, which a null fills here.
         reader.set(2204, new ImmutableInstruction21s(Opcode.CONST_16, 163, 0));
         reader.set(2205, new ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 4, 160, ref(POST, "<init>", VOID, parameters)));
         reader.set(2206, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 4));
-        reader.set(2219, invoke(Opcode.INVOKE_STATIC, ref("Lrfb;", "a", VOID, STRING), 0));
+        reader.set(2219, invoke(Opcode.INVOKE_STATIC, ref("Ljhb;", "a", VOID, STRING), 0));
         reader.set(2220, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 161));
         int error = 2207;
         if (patched && !fault.equals("missing-presence-hook")) {
@@ -1279,7 +1279,7 @@ public final class FeatureDexFixture {
         reader.set(2103, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, codeOffset(reader, 2103, error)));
         if (patched && fault.equals("missing-error-return")) reader.set(error + 13, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1));
         List<Method> adapterMethods = new ArrayList<>(classes.get(adapter)); adapterMethods.removeIf(m -> m.getName().equals("fromJson"));
-        adapterMethods.add(method(adapter, "fromJson", OBJECT, false, 182, reader, "Lqhb;")); classes.put(adapter, adapterMethods);
+        adapterMethods.add(method(adapter, "fromJson", OBJECT, false, 182, reader, "Lijb;")); classes.put(adapter, adapterMethods);
     }
 
     private static String postKey(String name) {

@@ -1,6 +1,7 @@
 package dev.custom.gboardpatches.patches.haptics
 
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -21,9 +22,9 @@ object PressEffectPlayerFinder {
      * In Gboard 18.0.3, this is `Lpvi;->m:Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;`.
      */
     fun findSoftKeyViewFieldName(ownerClass: MutableClass): String {
-        return ownerClass.fields.firstOrNull {
-            it.type == "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
-        }?.name ?: "m"
+        return ownerClass.getMutableFields().firstOrNull {
+            it.getType() == "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
+        }?.getName() ?: "m"
     }
 
     /**

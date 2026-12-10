@@ -3633,3 +3633,45 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	Gruplar'daki Keşfet düğmesini gizle
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Keşfet'i Gruplar sekmesinin üstündeki düğmelerden kaldırır. Sekme Keşfet'te açılıyorsa kalan ilk düğmede açılır.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	%1$d fotoğraf kaydediliyor. Facebook diğer %2$d fotoğrafı gönderiyle birlikte yüklemedi, onları kaydetmek için albümü aç.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Video hikayeyi 2x için basılı tut
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Bir video hikayenin sağ tarafını basılı tutmak, bırakana kadar onu iki kat hızda oynatır. 2x'te kalması için bırakmadan önce aşağı çekin, sonra geri dönmek için hikayeye dokunun. Dokunmak yine hikaye değiştirir, başka bir yeri basılı tutmak da yine duraklatır.
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	Reels'te yakınlaştırmak için kıstır
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	Yakınlaştırmak için kıstır açıkken, Reels sekmesindeki ya da tam ekran açılmış bir videoyu oynarken yakınlaştırmak için iki parmağınızla açın. Bıraktığınızda eski haline döner, tek parmakla yaptığınız her şey eskisi gibi çalışır. Reels ekranı doldursun açıkken bu yakınlaştırma, videoyu tamamen gösteren kıstırma hareketinin yerini alır.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	Ses gecikmesi
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	Videoların ve Reels'in sesini, aşağıdaki gecikme kadar görüntüden sonra ya da önce çalar. Sesi görüntüyle uyuşmayan videolar içindir. Değişiklik oynatılan videoda hemen görülür. Varsayılan olarak kapalı.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	Ses kaydırma
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	Sesin görüntüden kaç milisaniye sonra geleceği, en fazla %1$s. Sesin bunun yerine o kadar önce gelmesi için başına eksi işareti koyun. 0 için boş bırakın.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	Ses görüntüden %1$s ms sonra gelir.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	Ses görüntüden %1$s ms önce gelir.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	Ses görüntüyle birlikte gelir.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Karanlık modda siyah ya da seçtiğiniz arka plan rengi. Yeniden yamalamadan Facebook'un koyu grisine dönmek için kapatın. Değişikliği görmek için Facebook'u yeniden başlatın.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Gönderilerin üç nokta menüsü sırası
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Reels videolarının üç nokta menüsü sırası
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Facebook'ta olduğu gibi. Üstte duracak öğeleri istediğiniz sırayla seçmek için dokunun.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Üstte, bu sırayla: %1$s. Her öğe menünün kendi bölümünde yer değiştirir, gerisi Facebook'un sırasını korur.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Bir öğeyi üste koymak için ona dokunun. Yukarı taşımak için yeniden dokunun.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	İndir, Fotoğrafı kaydet, Fotoğrafla ara ve Başka uygulamada aç
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Üç nokta menüleriniz Facebook'un sırasını koruyacak.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Üç nokta menüleriniz seçtiğiniz öğeleri üste koyacak.

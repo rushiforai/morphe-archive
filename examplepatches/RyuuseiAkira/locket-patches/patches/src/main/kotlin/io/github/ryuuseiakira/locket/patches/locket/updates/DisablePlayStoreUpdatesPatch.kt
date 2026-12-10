@@ -13,7 +13,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -29,6 +28,7 @@ import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCK
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_VERSION_SPOOF_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.withManifestRoot
 
 private const val PACKAGE_INFO_TYPE = "Landroid/content/pm/PackageInfo;"
 
@@ -57,10 +57,8 @@ val disablePlayStoreUpdatesPatch = patch(
         originalVersionCode = 0
         markFeatureAppliedInMainApplication(PatchFeatureId.DISABLE_PLAY_STORE_UPDATES)
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val root = manifest.elements("manifest").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
-            val raw = root.attribute("android:versionCode")
+        withManifestRoot {
+            val raw = attribute("android:versionCode")
             originalVersionCode = raw?.toIntOrNull()
                 ?: throw PatchException("Invalid android:versionCode '$raw' in AndroidManifest.xml.")
         }
@@ -74,10 +72,8 @@ val disablePlayStoreUpdatesPatch = patch(
         }
 
         // 1. Set manifest versionCode to Int.MAX_VALUE so Play Store never offers an overwrite update.
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val root = manifest.elements("manifest").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
-            root.setAttribute("android:versionCode", Int.MAX_VALUE.toString())
+        withManifestRoot {
+            setAttribute("android:versionCode", Int.MAX_VALUE.toString())
         }
 
         // 2. Bake genuine stock versionCode into LocketVersionSpoof.originalVersionCode().

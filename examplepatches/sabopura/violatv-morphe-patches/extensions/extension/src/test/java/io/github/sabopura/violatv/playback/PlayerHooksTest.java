@@ -351,13 +351,29 @@ public class PlayerHooksTest {
     }
 
     @Test
-    public void reloadTellsALiveStreamByItsLength() {
+    public void reloadTellsALivePresenterByItsKindEvenBeforeItsStreamComes() {
+        // A live stream that fails before Twitch has its stream: its presenter is live all the same, and Reload shows
+        // (QA 1.1.0, Q6-W2). The kind is read through the channel memory's read of the stream, else the stream rhythm's.
         View view = fixture.theatreView();
         fixture.onScreen(player, view, media, 0);
         fixture.reloads.when(() -> Reload.live(player)).thenCallRealMethod();
-        assertTrue("a live length", Reload.live(player));
-        fixture.events.when(() -> PlayerEvents.durationOf(media)).thenReturn(60_000L);
-        assertFalse("a video's length", Reload.live(player));
+        try (MockedStatic<ChannelMemory> memory = mockStatic(ChannelMemory.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+                MockedStatic<StreamRhythm> rhythm = mockStatic(StreamRhythm.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            memory.when(() -> ChannelMemory.streamOf(player)).thenReturn(null);
+            assertTrue("a live presenter without its stream yet", Reload.shown());
+            memory.when(() -> ChannelMemory.streamOf(player)).thenThrow(new ClassCastException("a video's presenter"));
+            assertFalse(Reload.shown());
+            fixture.appliedWithout("playback.channel_memory");
+            rhythm.when(() -> StreamRhythm.streamOf(player)).thenReturn(null);
+            assertTrue("through the stream rhythm", Reload.live(player));
+            rhythm.when(() -> StreamRhythm.streamOf(player)).thenThrow(new ClassCastException("a video's presenter"));
+            assertFalse(Reload.live(player));
+            // Neither in the app (a Twitch where the live presenter is not found): Reload is still there, by the length IVS knows.
+            fixture.appliedWithout("playback.channel_memory", "playback.stream_rhythm");
+            assertTrue("a live length", Reload.live(player));
+            fixture.events.when(() -> PlayerEvents.durationOf(media)).thenReturn(60_000L);
+            assertFalse("a video's length", Reload.live(player));
+        }
     }
 
     @Test

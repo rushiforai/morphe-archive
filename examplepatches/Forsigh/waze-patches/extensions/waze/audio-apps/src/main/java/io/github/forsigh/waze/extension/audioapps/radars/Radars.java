@@ -57,6 +57,7 @@ public final class Radars {
     private static final String PREFS = "forsigh_settings";
     private static final String KEY_ON = "radars_on";
     private static final String KEY_UNITS = "radars_units";
+    static final String KEY_MAP_ICONS = "radars_map_icons";
     private static final String RB_TS = "rb_ts_";
     private static final String RB_ETAG = "rb_etag_";
     /** Never hammer a failed/unchanged country: minimum gap between attempts. */
@@ -70,6 +71,11 @@ public final class Radars {
     private static final double LATERAL_M = 45;
     /** Half-angle of the "ahead" cone. */
     private static final double CONE_DEG = 30;
+    /**
+     * A camera checks one direction of travel (its record's heading). A driver heading more than this
+     * away from it is on the other carriageway, a crossing road or a road that forks off: no alert.
+     */
+    private static final double HEADING_TOL_DEG = 60;
     /** Feeds whose limits are in mph: UK, US, Isle of Man, Jersey, Puerto Rico, Bahamas, Belize. */
     private static final List<String> MPH_COUNTRIES = java.util.Arrays.asList("gb", "us", "im", "je", "pr", "bs", "bz");
 
@@ -181,6 +187,21 @@ public final class Radars {
         return !"TT".equals(typeOf(cam));
     }
 
+    /** Angle between two headings, 0..180. */
+    private static double angleBetween(double a, double b) {
+        return Math.abs(((a - b) % 360 + 540) % 360 - 180);
+    }
+
+    /** False when the camera's own heading is known and a driver going {@code bearing} is not on its way. */
+    private static boolean headingOk(int[] cam, double bearing) {
+        return cam.length < 6 || cam[5] < 0 || angleBetween(cam[5], bearing) <= HEADING_TOL_DEG;
+    }
+
+    /** Two records are one camera only when they face the same way (the opposite carriageway is another). */
+    private static boolean sameWay(int[] a, int[] b) {
+        return a.length < 6 || b.length < 6 || a[5] < 0 || b[5] < 0 || angleBetween(a[5], b[5]) <= 90;
+    }
+
     /** True for cameras that take pictures, as opposed to warning zones (mobile-camera areas, blackspots). */
     static boolean isCamera(int[] cam) {
         String t = typeOf(cam);
@@ -205,6 +226,7 @@ public final class Radars {
     public static void setEnabled(Context context, boolean on) {
         // commit(), not apply(): turning the cameras on must be readable by the start below.
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ON, on).commit();
+        MapIcons.invalidate();
         if (on) {
             start(context); // off at launch: nothing ran yet
             final Context app = context.getApplicationContext();
@@ -225,6 +247,16 @@ public final class Radars {
                 }
             });
         }
+    }
+
+    /** Camera icons on Waze's map, for the cameras Waze does not show itself (on by default). */
+    static boolean mapIcons(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_MAP_ICONS, true);
+    }
+
+    /** The panel changed a switch the map icons depend on: they are rebuilt on the next tick. */
+    public static void mapIconsChanged() {
+        MapIcons.invalidate();
     }
 
     /** The unit the cards and sheets show: Texts.UNITS_WAZE (default), _METRIC or _IMPERIAL. */
@@ -266,9 +298,11 @@ public final class Radars {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                WazeCameras.load(app);
                 loadData(app);
             }
         }, "Radars").start();
+        MapIcons.start();
         MAIN.post(new Runnable() {
             @Override
             public void run() {
@@ -409,7 +443,14 @@ public final class Radars {
             c.setInstanceFollowRedirects(true);
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             String etag = prefs.getString(RB_ETAG + cc, null);
-            boolean cond = !forceGet && etag != null;
+            // A 304 only helps when the rows are already here. Waze empties its files directory when
+            // its version changes, and the ETag outlives the file: a conditional GET then answers
+            // "unchanged" for data the phone no longer has, and the country stays silent for a week.
+            boolean held;
+            synchronized (LOCK) {
+                held = rbRows.containsKey(cc);
+            }
+            boolean cond = !forceGet && etag != null && held;
             if (cond) c.setRequestProperty("If-None-Match", etag);
             int code = c.getResponseCode();
             if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
@@ -467,7 +508,7 @@ public final class Radars {
     }
 
     /** Countries whose coarse box contains the point. */
-    private static List<String> countryAt(double lat, double lon) {
+    static List<String> countryAt(double lat, double lon) {
         List<String> out = new ArrayList<>(2);
         for (String box : BOXES) {
             String[] p = box.split(" ");
@@ -547,8 +588,17 @@ public final class Radars {
                     if (TYPES[k].equals(ty)) { t = k; break; }
                 }
                 int decimals = Math.min(decimals(f[1].trim()), decimals(f[2].trim()));
+                // field 8: the direction of travel the camera checks, in degrees; -1 when absent
+                int heading = -1;
+                if (f.length > 8) {
+                    try {
+                        double h = Double.parseDouble(f[8].trim());
+                        if (h >= 0 && h <= 360) heading = (int) Math.round(h) % 360;
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
                 out.add(new int[] {(int) Math.round(la * 1e6), (int) Math.round(lo * 1e6),
-                        limit, t, decimals >= 4 ? 1 : 0});
+                        limit, t, decimals >= 4 ? 1 : 0, heading});
                 ok++;
             } catch (NumberFormatException ignored) {
             }
@@ -591,6 +641,7 @@ public final class Radars {
                         if (ids == null) continue;
                         for (int id : ids) {
                             int[] m = merged.get(id);
+                            if (!sameWay(m, r)) continue;
                             double d = meters(la, lo, m[0] / 1e6, m[1] / 1e6);
                             if (d < bestD) { bestD = d; best = id; }
                         }
@@ -616,6 +667,118 @@ public final class Radars {
         }
         Log.i(TAG, "radars: merged total=" + merged.size() + " duplicates=" + duplicates
                 + " countries=" + rb.keySet());
+        MapIcons.invalidate(); // the data came after the first map draw: put its icons up now
+    }
+
+    /** The newest location fix seen; null before the first one. */
+    static Location lastFix() {
+        return last;
+    }
+
+    /**
+     * Cameras within {@code radius} meters of a point, nearest first, at most {@code cap}. Each entry
+     * is the camera's record (shared, not to be changed).
+     */
+    static List<int[]> near(double lat, double lon, int radius, int cap) {
+        int[][] list;
+        HashMap<Long, List<Integer>> g;
+        synchronized (LOCK) {
+            list = cams;
+            g = grid;
+        }
+        List<int[]> out = new ArrayList<>();
+        List<Float> dist = new ArrayList<>();
+        int reach = (int) Math.ceil(radius / 5000.0); // a cell is 0.05 deg, about 5.5 km north-south
+        float[] d = new float[1];
+        for (int dy = -reach; dy <= reach; dy++) {
+            for (int dx = -reach; dx <= reach; dx++) {
+                List<Integer> idx = g.get(cell(lat + dy * 0.05, lon + dx * 0.05));
+                if (idx == null) continue;
+                for (int i : idx) {
+                    int[] c = list[i];
+                    Location.distanceBetween(lat, lon, c[0] / 1e6, c[1] / 1e6, d);
+                    if (d[0] > radius) continue;
+                    int at = 0;
+                    while (at < dist.size() && dist.get(at) <= d[0]) at++;
+                    if (at >= cap) continue;
+                    out.add(at, c);
+                    dist.add(at, d[0]);
+                    if (out.size() > cap) {
+                        out.remove(cap);
+                        dist.remove(cap);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Cameras inside a latitude/longitude box (degrees), nearest to {@code (cLat, cLon)} first, at most
+     * {@code cap}. Each entry is the camera's record (shared, not to be changed).
+     */
+    static List<int[]> inBox(double minLat, double minLon, double maxLat, double maxLon,
+                             double cLat, double cLon, int cap) {
+        int[][] list;
+        HashMap<Long, List<Integer>> g;
+        synchronized (LOCK) {
+            list = cams;
+            g = grid;
+        }
+        List<int[]> out = new ArrayList<>();
+        if (g == null) return out;
+        int lo0 = (int) (minLat * 1e6), lo1 = (int) (minLon * 1e6);
+        int hi0 = (int) (maxLat * 1e6), hi1 = (int) (maxLon * 1e6);
+        for (double la = Math.floor(minLat * 20) / 20; la <= maxLat; la += 0.05) {
+            for (double lo = Math.floor(minLon * 20) / 20; lo <= maxLon; lo += 0.05) {
+                List<Integer> idx = g.get(cell(la + 0.025, lo + 0.025)); // a cell's middle: no edge rounding
+                if (idx == null) continue;
+                for (int i : idx) {
+                    int[] c = list[i];
+                    if (c[0] >= lo0 && c[0] <= hi0 && c[1] >= lo1 && c[1] <= hi1) out.add(c);
+                }
+            }
+        }
+        final double kLon = Math.cos(Math.toRadians(cLat));
+        out.sort((a, b) -> Double.compare(flat(a, cLat, cLon, kLon), flat(b, cLat, cLon, kLon)));
+        return out.size() > cap ? new ArrayList<>(out.subList(0, cap)) : out;
+    }
+
+    /** Squared flat distance in degrees, good enough to order cameras on one screen. */
+    private static double flat(int[] c, double lat, double lon, double kLon) {
+        double dy = c[0] / 1e6 - lat, dx = (c[1] / 1e6 - lon) * kLon;
+        return dy * dy + dx * dx;
+    }
+
+    /**
+     * The camera ahead whose straight-line distance fits an alert {@code routeMeters} ahead along the
+     * road, or null. A road is never shorter than the straight line, and bends make it longer: the
+     * camera may sit up to 30% nearer.
+     */
+    static int[] aheadAt(int routeMeters) {
+        Location fix = last;
+        float bearing = lastBearing;
+        if (fix == null || Float.isNaN(bearing) || routeMeters <= 0) return null;
+        double lat = fix.getLatitude(), lon = fix.getLongitude();
+        double min = routeMeters * 0.7 - 80, max = routeMeters + 80;
+        int[] best = null;
+        double bestGap = Double.MAX_VALUE;
+        float[] out = new float[2];
+        for (int[] c : near(lat, lon, (int) max, 32)) {
+            if (!isCamera(c)) continue;
+            Location.distanceBetween(lat, lon, c[0] / 1e6, c[1] / 1e6, out);
+            double d = out[0];
+            if (d < min || d > max) continue;
+            double off = Math.abs(((out[1] - bearing) % 360 + 540) % 360 - 180);
+            if (off > CONE_DEG + 15) continue; // the road may bend before a far camera
+            if (!headingOk(c, bearing)) continue;
+            double gap = Math.abs(d - routeMeters);
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = c;
+            }
+        }
+        return best;
     }
 
     private static double meters(double la1, double lo1, double la2, double lo2) {
@@ -631,6 +794,10 @@ public final class Radars {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Location last;
     private static int[] active;
+    /** The closest the car came to the active camera (meters). */
+    private static int activeBest;
+    /** Heading of the last usable fix (degrees), NaN before the first one. */
+    private static volatile float lastBearing = Float.NaN;
     /** The camera the last beep was for, kept while the card is briefly gone, and when it was last seen. */
     private static int[] announced;
     private static long announcedAt;
@@ -756,6 +923,7 @@ public final class Radars {
         } else {
             return;
         }
+        lastBearing = bearing;
         float speed = fix.hasSpeed() ? fix.getSpeed() : 0;
         int[] best = null;
         int bestDist = Integer.MAX_VALUE;
@@ -773,7 +941,7 @@ public final class Radars {
                 if (idx == null) continue;
                 for (int i : idx) {
                     int[] c = list[i];
-                    if (!forCars(c)) continue;
+                    if (!forCars(c) || !headingOk(c, bearing)) continue;
                     Location.distanceBetween(lat, lon, c[0] / 1e6, c[1] / 1e6, out);
                     double d = out[0];
                     if (d > WARN_M || d >= bestDist) continue;
@@ -803,6 +971,7 @@ public final class Radars {
             // single bounced fix never rips an alert off the screen.
             if (missStrikes++ >= MISS_STRIKES) {
                 missStrikes = 0;
+                if (active != null) WazeCameras.passed(active, activeBest);
                 hide();
                 announced = null; // passed or left behind: the next time it comes up is news again
             }
@@ -817,6 +986,10 @@ public final class Radars {
                 || nowMs - announcedAt > ANNOUNCED_MS;
         announced = best;
         announcedAt = nowMs; // counted from the last fix that saw it: a long jam stays one camera
+        // by position: a country loaded meanwhile rebuilds the records, the camera stays the same
+        boolean other = active == null || best[0] != active[0] || best[1] != active[1];
+        if (other && active != null) WazeCameras.passed(active, activeBest);
+        activeBest = other ? bestDist : Math.min(activeBest, bestDist);
         active = best;
         show(best, bestDist, speed, WARN_M, fresh);
     }
@@ -834,7 +1007,7 @@ public final class Radars {
         public void onActivityResumed(Activity activity) {
             resumed = activity;
             Context context = activity.getApplicationContext();
-            if (!activity.getClass().getName().contains("AlertDistancesActivity") && enabled(context)) {
+            if (!ownScreen(activity) && enabled(context)) {
                 listen(context);
             }
         }
@@ -873,13 +1046,21 @@ public final class Radars {
         }
     };
 
+    /**
+     * Our own screens (the panel, its pickers, the alert-distances sheet): no card over them, and no
+     * location while one is in front.
+     */
+    private static boolean ownScreen(Activity activity) {
+        return activity.getClass().getName().startsWith("io.github.forsigh.");
+    }
+
     /** The overlay card attached to Waze's window, or null when it cannot be shown now. */
     private static Card ensureCard() {
         Activity activity = resumed;
         if (activity == null) {
             activity = resumed = foreground(); // started after Waze's screen was already up
         }
-        if (activity == null || activity.getClass().getName().contains("AlertDistancesActivity")) return null;
+        if (activity == null || ownScreen(activity)) return null;
         // the window's own frame: Waze's content view does not honour a child's size or gravity
         View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
         if (!(decor instanceof FrameLayout)) return null;
@@ -926,7 +1107,7 @@ public final class Radars {
     }
 
     /** The activity on screen, from the process's activity records (resumed and not paused). */
-    private static Activity foreground() {
+    static Activity foreground() {
         try {
             Class<?> at = Class.forName("android.app.ActivityThread");
             Object thread = at.getMethod("currentActivityThread").invoke(null);
@@ -968,7 +1149,7 @@ public final class Radars {
         }
     }
 
-    private static String title(int[] cam) {
+    static String title(int[] cam) {
         return Texts.cameraTitle(typeOf(cam), cam[2]);
     }
 

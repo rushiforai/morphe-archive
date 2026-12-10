@@ -460,7 +460,7 @@ ctx.__d((g, r1, r2, r3, mod) => { mod.exports = {default: () => true}; }, 120, [
 ctx.__r(19); ctx.__r(17); ctx.__r(120).default();
 
 // Runtime contract check 5: every setting in defaultSettings() maps via featureFor() to a valid feature or core setting
-const CORE_SETTINGS = new Set(['debugLog', 'crashScreen', 'language', 'hiddenFeatures', 'pinnedFeatures', 'recentFeatures', 'customPresets']);
+const CORE_SETTINGS = new Set(['debugLog', 'crashScreen', 'masterPause', 'language', 'hiddenFeatures', 'pinnedFeatures', 'recentFeatures', 'customPresets']);
 if (ctx.__bcAudit) {
     const defs = ctx.__bcAudit.defaultSettings();
     const icons = ctx.__bcAudit.FEATURE_ICONS;

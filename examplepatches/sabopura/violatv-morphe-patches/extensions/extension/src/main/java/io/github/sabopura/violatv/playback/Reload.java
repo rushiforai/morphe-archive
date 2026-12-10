@@ -89,6 +89,18 @@ public final class Reload {
      * that read is not found keeps Reload, told by the length IVS knows.
      */
     static boolean live(Object player) {
+        try {
+            if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) {
+                ChannelMemory.streamOf(player);
+                return true;
+            }
+            if (PlayerEvents.applied(Features.PLAYBACK_STREAM_RHYTHM)) {
+                StreamRhythm.streamOf(player);
+                return true;
+            }
+        } catch (ClassCastException notLive) {
+            return false;
+        }
         return OnScreen.live(player);
     }
 

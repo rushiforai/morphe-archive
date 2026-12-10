@@ -1,3 +1,9 @@
+## [1.5.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.5.0...v1.5.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* auto unblock microphone with Rambler voice typing ([5c1abf3](https://github.com/richomeless/Gboard-learn-patch/commit/5c1abf39ec6c414bf27df88026a77b0fda4d0b0a))
+
 ## [1.5.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.4.0...v1.5.0) (2026-12-07)
 
 ### ✨ New Features

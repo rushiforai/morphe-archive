@@ -4,10 +4,10 @@ import app.jofslash.patches.kaloricketabulky.shared.Constants.APP
 import app.jofslash.patches.kaloricketabulky.shared.Constants.COMPATIBILITY_KALORICKE_TABULKY
 import app.jofslash.patches.kaloricketabulky.shared.editManifest
 import app.jofslash.patches.kaloricketabulky.shared.elements
-import app.jofslash.patches.kaloricketabulky.shared.methodOf
-import app.jofslash.patches.kaloricketabulky.shared.methodsOf
-import app.jofslash.patches.kaloricketabulky.shared.methodsWhere
-import app.jofslash.patches.kaloricketabulky.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodsOf
+import app.jofslash.patches.shared.methodsWhere
+import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.kaloricketabulky.shared.setApplicationMetaData
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch

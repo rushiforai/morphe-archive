@@ -1,6 +1,6 @@
-# Bettercord Patches (`v0.0.11`)
+# Bettercord Patches (`v0.0.12`)
 
-Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **185** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; off by default with in-app confirmation).
 
@@ -18,10 +18,20 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Auto-mute new servers` | Safe | On | Automatically mutes and suppresses @everyone/@here/role pings on newly joined servers without touching existing ones. |
 | `Auto-spoiler media uploads` | Safe | On | Automatically marks outgoing photos, videos, or all file uploads as spoilers across all chats, servers, or NSFW channels. |
 | `Banners in Do Not Disturb` | Safe | On | New messages still pop up at the top while you're on Do Not Disturb, without a sound. |
+| `Better channel menu` | Safe | On | Collapses Bettercord's channel long-press actions into a single Bettercord Channel Tools sheet while keeping top pinned actions inline. |
+| `Better chat composer` | Safe | On | Adds a collapsible Bettercord Quick Bar above the chat input with 1-tap Timestamp, Quick Reply, @silent, /shorten, and Char Count tools. |
+| `Better media viewer` | Safe | On | Adds a native Edit (pencil) button and Better Media Tools menu (HD save, copy URL, reverse search, info) directly to Discord's media viewer. |
+| `Better message menu` | Safe | On | Collapses Bettercord's message long-press actions into a single categorized Bettercord Tools sheet with optional pinned shortcuts. |
+| `Better server menu` | Safe | On | Groups overflow Bettercord server hold-menu tools cleanly into a Bettercord Server Tools sheet without cluttering Discord's stock menu. |
+| `Better settings quick jump` | Safe | On | Adds a 1-tap Bettercord Quick Jump launcher button to the YouBar & Settings so any patch, studio, or log opens effortlessly. |
+| `Better user profile card` | Safe | On | Injects a compact Better Profile card showing Snowflake creation date, account age, local timezone, local nickname, and quick ID/avatar actions. |
+| `Better voice control bar` | Safe | On | Adds a live voice quick strip in calls with 1-tap Fake Deafen, Sleep Timer, Volume Boost cap, and Call Timer controls. |
 | `Bettercord button on profile bar` | Safe | On | A shortcut to Bettercord settings, next to the notifications bell. |
 | `Bettercord settings` | Safe | On | Adds Bettercord to Discord's settings, where you turn each feature on or off, in your language. Needed by every feature. |
 | `Bring back Tenor GIFs` | Safe | On | Tenor GIFs show in Discord's GIF picker again, mixed with Discord's own or on their own. Inspired by BringBackTenor by Livie. |
 | `Browse & save server emojis` | Safe | On | Adds Browse emojis & stickers to any server hold menu with search, CDN link copy, and gallery download. |
+| `Built-in image editor` | Safe | On | Telegram-style native editor with pinch-to-zoom, crop, rotate, shapes, mosaic blur, stickers, text, warmth/vignette/presets, and pre-upload attach. |
+| `Built-in link shortener` | Safe | On | Shorten URLs in chat using /shorten: <url> via TinyURL or is.gd without leaving Discord. |
 | `Bulk delete messages` | Safe | On | Select multiple messages and delete them all at once, in one chat or across channels, servers and DMs. |
 | `Bypass NSFW and spoiler gates` | Safe | On | Auto-reveals blurred spoilers and bypasses client-side NSFW channel and sensitive media gates. |
 | `Bypass client slowmode lock` | Safe | On | Unlocks the message composer during slowmode and auto-queues early messages to send the instant slowmode ends. |
@@ -36,7 +46,9 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Complete badges automatically` | Account Risk | On | Account risk: Sends simulated desktop PC game heartbeats toward Hours Played and Unique Games badges. Violates Discord ToS. |
 | `Compress big files` | Safe | On | Photos, videos and audio over Discord's file size limit are made smaller to fit as you send them, instead of being refused. |
 | `Confirm before calling` | Safe | On | Asks before starting voice or video calls so you never dial by accident, or skips Discord's call prompt. |
+| `Confirm before joining servers` | Safe | On | Ask for confirmation before accepting a server invite link or embed. |
 | `Confirm before reacting` | Safe | On | Asks before adding reactions on older messages or tap-reactions so scrolling never adds accidental reactions. |
+| `Confirm before sending stickers` | Safe | On | Ask for confirmation before sending a sticker to prevent accidental taps in the picker. |
 | `Confirm leaving group DMs` | Safe | On | Always show Discord's confirmation alert before leaving a group DM, even if you previously dismissed it. |
 | `Copy Spotify track & cover art` | Safe | On | One-tap menu on user profiles to copy the song/artist, track URL, open in Spotify, or download 640px album cover art. |
 | `Copy bot & webhook embeds` | Safe | On | Adds a Copy Embed action to message hold menus to copy formatted embed titles, fields, descriptions, and links. |
@@ -56,8 +68,10 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Direct friend invite links` | Safe | On | Create, share, and revoke direct discord.gg friend invite links straight from Bettercord settings. |
 | `Disable advertising identifiers` | Safe | On | Stops Discord and AppsFlyer from reading your Google advertising ID. Always on once patched. |
 | `Disable analytics` | Safe | On | Stops Discord's usage tracking and the analytics events it uploads. Always on once patched. |
+| `Disable auto-emoji conversion` | Safe | On | Stop Discord from automatically converting typed emoticons like :) into emojis. |
 | `Disable crash reporting` | Safe | On | Stops crash reports, screenshots and system logs from being sent to Sentry. Always on once patched. |
 | `Disable install attribution` | Safe | On | Stops AppsFlyer from tracking how you installed the app. Some invite links that open before install may not work. |
+| `Disable swipe-to-reply` | Safe | On | Disable Discord's swipe-to-reply gesture on chat messages. |
 | `Disable telemetry and touch logging` | Safe | On | Stops performance tracking, per-screen smoothness stats and records of what you tap. Always on once patched. |
 | `Discord Achievements` | Safe | On | Client-side Discord achievements inspired by ilickft's Revenge Achievements plugin — earn trophies as you chat, react, join calls, and customize Bettercord. |
 | `Discord timestamp builder` | Safe | On | Build and copy or insert <t:unix:style> Discord dynamic timestamps with live preview and quick date presets. |
@@ -118,6 +132,7 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Prevent voice note cancel` | Safe | On | Stops accidental gesture slips or switching apps from cancelling a voice message recording. |
 | `Preview Discord message links` | Safe | On | Hold any message containing a discord.com/channels/... link to inspect the linked message or jump straight to it. |
 | `Preview servers without joining` | Safe | On | Open a server from its ID or invite link and read it without joining. Based on GuildLurk by fshin. |
+| `Quest rewards claim badge` | Safe | On | Display a live badge counter for ready-to-claim Quest rewards and Orbs on Bettercord Hub without opening the Quests page. |
 | `Quick privacy toggles` | Safe | On | One-tap controls in Bettercord Hub & settings for Online/Idle/DND/Invisible status, Activity Sharing, Hide Typing, and Stealth mode. |
 | `Quick reply snippets` | Safe | On | Save reusable reply templates and send or insert them from any message's hold menu in one tap. |
 | `Quick text macros & timestamps` | Safe | On | Expand /shrug, /tableflip, /lenny, dynamic /ts Discord timestamps and your own custom chat macros without touching code blocks. |

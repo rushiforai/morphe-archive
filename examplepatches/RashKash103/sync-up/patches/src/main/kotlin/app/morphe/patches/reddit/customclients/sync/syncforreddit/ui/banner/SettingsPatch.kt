@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.banner
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
@@ -15,6 +16,13 @@ internal val subredditBannerSettingsPatch = resourcePatch(
     description = "Adds the banner setting to the posts View tweaks category.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Subreddit banner",
+            "",
+            ours = listOf("sync_up_subreddit_banner"),
+            icon = "outline_photo_size_select_actual_24",
+        )
+
         document("res/xml/cat_posts.xml").use { document ->
             val headers = document.getElementsByTagName(CATEGORY_HEADER)
             val category = (0 until headers.length)

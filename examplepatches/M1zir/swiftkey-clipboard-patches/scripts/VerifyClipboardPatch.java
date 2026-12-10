@@ -113,7 +113,8 @@ class VerifyClipboardPatch {
         throw new AssertionError("Instruction limit exceeded");
     }
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) throw new IllegalArgumentException("original.apk patched.apk");
+        if (args.length != 2 && !(args.length == 3 && args[2].equals("--with-pinned-first")))
+            throw new IllegalArgumentException("original.apk patched.apk [--with-pinned-first]");
         var original = load(args[0]);
         var patched = load(args[1]);
         Method oldExpiry = method(original, "Lu90/v;", "b"), expiry = method(patched, "Lu90/v;", "b");
@@ -133,6 +134,8 @@ class VerifyClipboardPatch {
         for (var pair : List.of(new String[]{"Lnh0/c;", "invoke"}, new String[]{"Lu90/o;", "h"},
                 new String[]{"Lu90/o;", "j"}, new String[]{"Lu90/l;", "b"}, new String[]{"Lyo0/b;", "P"},
                 new String[]{"Lyo0/b;", "w"}, new String[]{"Lu90/o;", "g"})) {
+            // The independent pinned-first patch intentionally changes the move on unpin.
+            if (args.length == 3 && pair[0].equals("Lu90/o;") && pair[1].equals("g")) continue;
             check(signatures(method(original, pair[0], pair[1])).equals(signatures(method(patched, pair[0], pair[1]))),
                 "Unexpected deletion/pinning/persistence change " + Arrays.toString(pair));
         }
@@ -151,7 +154,8 @@ class VerifyClipboardPatch {
         check(execute(oldSort, recent, old) > 0, "Original 30-day overflow was not reproduced");
         check(execute(sort, recent, old) < 0, "30-day overflow not corrected");
         System.out.println("PASS: " + (assertions - beforeBehavior) + " emitted-DEX behavior assertions.");
-        System.out.println("PASS: exact expiry/order edits; deletion, pinning, save/load methods preserved.");
+        System.out.println("PASS: exact expiry/order edits; deletion and persistence methods preserved." +
+            (args.length == 2 ? " Native pin toggle preserved." : ""));
         System.out.println("Scope: local bytecode execution model, not Android/ART or physical-device validation.");
     }
 }

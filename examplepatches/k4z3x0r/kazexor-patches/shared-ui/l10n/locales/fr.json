@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mode de récupération sécurisée",
   "support_safe_recovery_desc": "Mettre en pause les patchs optionnels et restaurer les valeurs sûres",
   "support_troubleshooting": "Guide de dépannage",
-  "support_troubleshooting_desc": "Liste de contrôle démarrage, clone, thèmes et sans root"
+  "support_troubleshooting_desc": "Liste de contrôle démarrage, clone, thèmes et sans root",
+  "banner_style_title": "Présentation de la bannière de patch",
+  "banner_style_glass": "Verre Aurore",
+  "banner_style_compact": "Pilule compacte",
+  "banner_style_minimal": "Ligne minimale",
+  "banner_glow_title": "Patch Bannière Aurora Glow",
+  "banner_glow_desc": "Lueur ambiante douce et animée derrière la bannière du héros des paramètres de patch",
+  "lang_quick_switch": "Langues principales (1-Tap)",
+  "lang_browse_all": "Parcourir toutes les langues",
+  "lang_browse_all_desc": "Langues distinctes %1$d • Variantes régionales %2$d • 100 % hors ligne",
+  "lang_collapse_all": "Masquer la liste complète des langues",
+  "lang_recommended": "Recommandé",
+  "lang_offline_badge": "100 % hors ligne"
 }

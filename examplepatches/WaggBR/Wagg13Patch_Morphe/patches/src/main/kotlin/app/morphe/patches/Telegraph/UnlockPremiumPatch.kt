@@ -32,9 +32,7 @@ private const val LICENSE_DAYS_LEFT = 999
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock Telegraph Premium",
-    description = "Makes Telegraph treat the current account as Premium and disables the app's own " +
-        "license/trial system (which also controls ad display). Client-side only; features that " +
-        "depend on the Telegram server still require a real Premium account.",
+    description = "Pretends your account is Premium inside the app. Premium-only features that Telegram checks on its own computers still need a real Premium account.",
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)

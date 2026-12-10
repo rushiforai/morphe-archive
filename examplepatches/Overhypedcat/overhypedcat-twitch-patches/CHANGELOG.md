@@ -1,3 +1,147 @@
+## [4.9.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.8.0...v4.9.0) (2026-12-10)
+
+### Bug Fixes
+
+* Interface review: React Native's start-up order kept, a safer Following tap, a script file per content, restarts per host, failures on the Interface row ([ff41159](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/ff41159aa0aa062fe88ec1322b05fa4ed3865751))
+* Interface: a start drops the last start's ids before clearing notes; a finger already down when the watch begins counts ([344373d](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/344373df4690449f728016cd4709726a97ddfa67))
+* Interface: start problems and screen notes kept apart, a failed start retried only on a change, touches followed once Open on Following is on ([37f2590](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/37f25907f731486da9491fc967a61f150fd3b8e4))
+* Interface: the hold waits until it's on React Native's JS thread, late loads and gone elements clear their notes, touches followed from the start ([da54546](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/da545461b9bbbaa393b1a864bcd754bb14d4471a))
+* Interface: what still shows clears only on its own screen, a slow start stays noted, failed starts restart on a change, touches followed only for the Following tap ([42333dc](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/42333dc8410966e052cc114d63be112245bc6cb7))
+* Open on Following after a restart with a stream open: the tap waits for Home to come to the front, and a mini player beside the tab doesn't hold it back ([dcc7de7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/dcc7de73a7ecc80b7db8932bb7114f475d61a4c9))
+* Open on Following also after the Interface page restarts Twitch's screens ([7eff283](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/7eff283422c7ca3f505f98d7b9cc826760f5e9d6))
+* Open on Following: the window counts from Home itself in front, a pass when focus returns, one coordinate space for the cover check ([664df69](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/664df6919f915775bf5d9f886e0830ea7967cda0))
+* the Interface script loads (React Native's file loader is private in the app); gift and subscribe beside full screen chat are left out by the script ([b2da7f0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/b2da7f036bce52c1649ace6d909ff18385d60520))
+
+### New Features
+
+* an Interface page in Patch settings: hide stories, banners above chat, gift and subscribe beside full screen chat, on-screen celebrations; open on Following ([dd4df6e](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/dd4df6ebbeb600dc5841cc813e72ea29bdd198e3))
+* the Interface changes are a patch of their own (Interface), which adds its row to Patch settings and the script hook ([a727523](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/a727523b6a8149bc75188847928062de4fa04975))
+
+## [4.9.0-dev.5](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0-dev.4...v4.9.0-dev.5) (2026-12-10)
+
+### Bug Fixes
+
+* Open on Following after a restart with a stream open: the tap waits for Home to come to the front, and a mini player beside the tab doesn't hold it back ([dcc7de7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/dcc7de73a7ecc80b7db8932bb7114f475d61a4c9))
+* Open on Following: the window counts from Home itself in front, a pass when focus returns, one coordinate space for the cover check ([664df69](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/664df6919f915775bf5d9f886e0830ea7967cda0))
+
+## [4.9.0-dev.4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0-dev.3...v4.9.0-dev.4) (2026-12-10)
+
+### Bug Fixes
+
+* Interface review: React Native's start-up order kept, a safer Following tap, a script file per content, restarts per host, failures on the Interface row ([ff41159](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/ff41159aa0aa062fe88ec1322b05fa4ed3865751))
+* Interface: a start drops the last start's ids before clearing notes; a finger already down when the watch begins counts ([344373d](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/344373df4690449f728016cd4709726a97ddfa67))
+* Interface: start problems and screen notes kept apart, a failed start retried only on a change, touches followed once Open on Following is on ([37f2590](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/37f25907f731486da9491fc967a61f150fd3b8e4))
+* Interface: the hold waits until it's on React Native's JS thread, late loads and gone elements clear their notes, touches followed from the start ([da54546](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/da545461b9bbbaa393b1a864bcd754bb14d4471a))
+* Interface: what still shows clears only on its own screen, a slow start stays noted, failed starts restart on a change, touches followed only for the Following tap ([42333dc](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/42333dc8410966e052cc114d63be112245bc6cb7))
+* Open on Following also after the Interface page restarts Twitch's screens ([7eff283](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/7eff283422c7ca3f505f98d7b9cc826760f5e9d6))
+
+## [4.9.0-dev.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0-dev.2...v4.9.0-dev.3) (2026-12-10)
+
+### New Features
+
+* the Interface changes are a patch of their own (Interface), which adds its row to Patch settings and the script hook ([a727523](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/a727523b6a8149bc75188847928062de4fa04975))
+
+## [4.9.0-dev.2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0-dev.1...v4.9.0-dev.2) (2026-12-10)
+
+### Bug Fixes
+
+* the Interface script loads (React Native's file loader is private in the app); gift and subscribe beside full screen chat are left out by the script ([b2da7f0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/b2da7f036bce52c1649ace6d909ff18385d60520))
+
+## [4.9.0-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.8.0...v4.9.0-dev.1) (2026-12-10)
+
+### New Features
+
+* an Interface page in Patch settings: hide stories, banners above chat, gift and subscribe beside full screen chat, on-screen celebrations; open on Following ([dd4df6e](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/dd4df6ebbeb600dc5841cc813e72ea29bdd198e3))
+
+## [4.8.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.7.0...v4.8.0) (2026-12-10)
+
+### Bug Fixes
+
+* a label shown while the picture still owes a played ad doesn't bring its end forward ([f45e24a](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/f45e24aa6cb7fd31bfd970e15856f1b73f1c5ab1))
+* a played ad's cover follows the video until it's off; a break right after keeps the cover and mute ([c691f40](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/c691f4043fff9ad0fda57ec75facbe09fb2be944))
+* a played ad's mute ends when the polls stop; a quality switched to keeps the played ad; a flash leaves a played ad's end alone ([31eb4eb](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/31eb4eb1300ef4e9ceb952532485e45478d7d225))
+* one picture-end deadline keeps a played ad's cover and mute through every path, a break right after included; the cover follows the video until then ([1651e70](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/1651e7059312527a5c8d9c457ab5c6a12306e61a))
+* the played ad's cover stays until the picture is past it; a held ad over at the live edge stays cut; muted without a cover too ([5004872](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5004872c41f599b03f2d6f197cf9702060919218))
+
+### New Features
+
+* Mor 2.1.3: an ad no copy replaces plays under the black cover instead of freezing the stream; the cover takes every touch on the player ([8c7b953](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/8c7b9538a2242ca65b02404fa69e683f29d44d01))
+
+## [4.8.0-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.7.0...v4.8.0-dev.1) (2026-12-09)
+
+### Bug Fixes
+
+* a label shown while the picture still owes a played ad doesn't bring its end forward ([f45e24a](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/f45e24aa6cb7fd31bfd970e15856f1b73f1c5ab1))
+* a played ad's cover follows the video until it's off; a break right after keeps the cover and mute ([c691f40](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/c691f4043fff9ad0fda57ec75facbe09fb2be944))
+* a played ad's mute ends when the polls stop; a quality switched to keeps the played ad; a flash leaves a played ad's end alone ([31eb4eb](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/31eb4eb1300ef4e9ceb952532485e45478d7d225))
+* one picture-end deadline keeps a played ad's cover and mute through every path, a break right after included; the cover follows the video until then ([1651e70](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/1651e7059312527a5c8d9c457ab5c6a12306e61a))
+* the played ad's cover stays until the picture is past it; a held ad over at the live edge stays cut; muted without a cover too ([5004872](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5004872c41f599b03f2d6f197cf9702060919218))
+
+### New Features
+
+* Mor 2.1.3: an ad no copy replaces plays under the black cover instead of freezing the stream; the cover takes every touch on the player ([8c7b953](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/8c7b9538a2242ca65b02404fa69e683f29d44d01))
+
+## [4.7.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.6.0...v4.7.0) (2026-12-09)
+
+### Bug Fixes
+
+* A numbering reset is not taken for a stale poll; neutral words once the ad is past ([76ea6bd](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/76ea6bd921fb5aa2004f4b6f1e8fed163b9221af))
+* A stale poll is told by sequence numbers, the Options line says the stream plays again ([4fc3cfe](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/4fc3cfe92884faf51acf650bd6a0a1f58acfeebe))
+* Ad cover off once the live edge is past the ad, a stale search starts no wait, one break counted once ([59f4d6b](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/59f4d6b1a004afcf40b16b7fc2ca779ff3a0b0bb))
+* Ear condom graph cut to its squircle once (no hairline at the corners), its shape made once per size; gaps in its levels logged ([dd17603](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/dd176039a5e9613306d1cc7344eaca11edca3a76))
+* Ear condom graph: only the stream heard, pauses as silence, height from width on a squircle panel, crisp limit line ([9ec018f](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/9ec018f94d3a81e14d8f3b03090cb691d2f4378e))
+* Ear condom graph's corners cut with the outside of its squircle (DST_IN under a path kept them square) ([45fd6c4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/45fd6c42525a782a8577cf059da176d299226b97))
+* Ear condom limit label as wide as its widest value, never cut short, slider length steady while dragged ([d2033af](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/d2033aff51f88d7a031761d3f0ce438aff9564bf))
+
+### New Features
+
+* Ear condom graph: the stream's loudness of the last 8 s, the limit across it, what goes over in purple ([535d343](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/535d34300ee6f266afa1102ab2bb7e641c7be28a))
+* Twitch 32.4.0, black ad cover with countdown, Ear condom, and Mor 2.0.13 to 2.1.2's filter and unlock changes ([6d9d626](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/6d9d626fa6febd798dc659ee4dd3eebebf95dd47))
+
+## [4.7.0-dev.4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.7.0-dev.3...v4.7.0-dev.4) (2026-12-09)
+
+### Bug Fixes
+
+* Ear condom limit label as wide as its widest value, never cut short, slider length steady while dragged ([d2033af](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/d2033aff51f88d7a031761d3f0ce438aff9564bf))
+
+## [4.7.0-dev.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.7.0-dev.2...v4.7.0-dev.3) (2026-12-09)
+
+### Bug Fixes
+
+* Ear condom graph cut to its squircle once (no hairline at the corners), its shape made once per size; gaps in its levels logged ([dd17603](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/dd176039a5e9613306d1cc7344eaca11edca3a76))
+* Ear condom graph: only the stream heard, pauses as silence, height from width on a squircle panel, crisp limit line ([9ec018f](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/9ec018f94d3a81e14d8f3b03090cb691d2f4378e))
+* Ear condom graph's corners cut with the outside of its squircle (DST_IN under a path kept them square) ([45fd6c4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/45fd6c42525a782a8577cf059da176d299226b97))
+
+### New Features
+
+* Ear condom graph: the stream's loudness of the last 8 s, the limit across it, what goes over in purple ([535d343](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/535d34300ee6f266afa1102ab2bb7e641c7be28a))
+
+## [4.7.0-dev.2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.7.0-dev.1...v4.7.0-dev.2) (2026-12-09)
+
+### Bug Fixes
+
+* A numbering reset is not taken for a stale poll; neutral words once the ad is past ([76ea6bd](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/76ea6bd921fb5aa2004f4b6f1e8fed163b9221af))
+* A stale poll is told by sequence numbers, the Options line says the stream plays again ([4fc3cfe](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/4fc3cfe92884faf51acf650bd6a0a1f58acfeebe))
+* Ad cover off once the live edge is past the ad, a stale search starts no wait, one break counted once ([59f4d6b](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/59f4d6b1a004afcf40b16b7fc2ca779ff3a0b0bb))
+
+## [4.7.0-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.6.0...v4.7.0-dev.1) (2026-12-09)
+
+### New Features
+
+* Twitch 32.4.0, black ad cover with countdown, Ear condom, and Mor 2.0.13 to 2.1.2's filter and unlock changes ([6d9d626](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/6d9d626fa6febd798dc659ee4dd3eebebf95dd47))
+
+## [4.6.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.5.0...v4.6.0) (2026-12-09)
+
+### New Features
+
+* Ad blocker asks Twitch's other players ahead of breaks, logged in and as more player types ([bf9bdb7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/bf9bdb7255d762c57ac1f600712c6235a4085366))
+
+## [4.6.0-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.5.0...v4.6.0-dev.1) (2026-12-07)
+
+### New Features
+
+* Ad blocker asks Twitch's other players ahead of breaks, logged in and as more player types ([bf9bdb7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/bf9bdb7255d762c57ac1f600712c6235a4085366))
+
 ## [4.5.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.4.0...v4.5.0) (2026-12-03)
 
 ### Bug Fixes

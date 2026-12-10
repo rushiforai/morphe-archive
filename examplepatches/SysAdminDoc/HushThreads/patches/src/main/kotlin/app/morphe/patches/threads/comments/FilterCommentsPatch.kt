@@ -12,6 +12,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.threads.download.TreeModel
+import app.morphe.patches.threads.download.modelField
+import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.requireStatusMethod
@@ -25,13 +28,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Filter comments"
@@ -41,9 +43,9 @@ internal const val COMMENTS = "$EXTENSION_PACKAGE/comments/CommentFilter;"
 
 /**
  * What parses an opened post's replies: its screen coordinator from 457 on, the repository up to 456.
- * Its name survives Redex; its methods' names don't.
+ * Its name survives Redex; its methods' names don't. 458 moved it into the repository package.
  */
-internal const val PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/PermalinkScreenCoordinator;"
+internal const val PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/repository/PermalinkScreenCoordinator;"
 
 /** The answer Threads parses an opened post's replies from. */
 internal const val REPLIES_RESPONSE = "Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;"
@@ -54,17 +56,17 @@ internal const val THREAD = "Lcom/instagram/api/schemas/ThreadIntf;"
 /** One post inside a reply; a reply's text is the text of the post it carries. */
 internal const val THREAD_ITEM = "Lcom/instagram/api/schemas/ThreadItemIntf;"
 
-/** A post. A kept class. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
-
 /** A post's text with its mentions and links. A kept schema interface. */
 internal const val TEXT_WITH_ENTITIES = "Lcom/instagram/api/schemas/TextWithEntitiesIntf;"
 
 /** The link preview a post carries, when a reply shares a shop link rather than writing it out. */
 internal const val LINK_PREVIEW = "Lcom/instagram/api/schemas/LinkPreviewAttachmentIntf;"
 
-/** Pando's field name a post's caption getter checks before it reads the caption. */
+/** The server's field name for a post's caption. */
 internal const val CAPTION_FIELD = "caption"
+
+/** The server's field name for a post's Threads info, which holds a link preview the post carries. */
+internal const val TEXT_POST_INFO_FIELD = "text_post_app_info"
 
 /** The field Pando's model of a caption reads its text from. */
 internal const val CAPTION_TEXT_FIELD = "text"
@@ -78,13 +80,21 @@ private const val STRING = "Ljava/lang/String;"
 /**
  * The coordinator's parse of one opened post's answer: it takes the answer, the coordinator, two
  * state objects and two flags, and answers the next state. A suspend function, so its answer is an
- * object, and the names of its own and the state's types change with every build.
+ * object, and the names of its own and the state's types change with every build. Redex sorts the
+ * parameters, so 458 takes the coordinator after the two states; any order is read the same.
  */
 internal object RepliesParseFingerprint : Fingerprint(
     definingClass = PERMALINK_SCREEN,
     returnType = "L",
-    parameters = listOf(REPLIES_RESPONSE, PERMALINK_SCREEN, "L", "L", "Z", "Z"),
+    custom = { method, _ -> method.isRepliesParse() },
 )
+
+/** Whether this takes an answer, the coordinator, two other objects and two flags, in any order. */
+internal fun Method.isRepliesParse(): Boolean {
+    val types = parameterTypes.map { it.toString() }
+    return types.size == 6 && types.count { it == REPLIES_RESPONSE } == 1 && types.count { it == PERMALINK_SCREEN } == 1 &&
+        types.count { it == "Z" } == 2 && types.count { it.startsWith("L") } == 4 && returnType.startsWith("L")
+}
 
 /**
  * Takes replies that match the user's patterns, or that carry a link while links are hidden, out of
@@ -98,8 +108,9 @@ internal object RepliesParseFingerprint : Fingerprint(
  * build, so five of them are written into the extension here: the reply's list of posts, a post's
  * media, a media's own text, the caption Threads keeps beside it, and the address of a link preview
  * the post carries (a reply can share a shop link as an attachment with none of it in its text).
- * Each is found by its shape on a class Threads keeps the name of, the caption by the field names
- * Pando reads it from, and each has to be the only one of its shape, or the patch refuses rather
+ * Each is found by its shape on a class Threads keeps the name of, the post's own fields on the
+ * object its model keeps them in (458 drops the model's getters), the caption by the field names
+ * the server gives it, and each has to be the only one of its shape, or the patch refuses rather
  * than filtering the wrong thing.
  */
 @Suppress("unused")
@@ -123,12 +134,13 @@ val filterCommentsPatch = bytecodePatch(
         // Read before the first stub is written, so a refusal leaves the extension as it was.
         val list = (parse.implementation!!.instructions.toList()[site + 1] as OneRegisterInstruction).registerA
 
+        val post = postModel(PATCH)
         val threadList = threadListGetter()
-        val itemMedia = itemMediaGetter()
-        val mediaText = mediaTextGetter()
-        val textBody = textBodyGetter(mediaText.returnType)
-        val caption = captionRead()
-        val link = linkRead()
+        val itemMedia = itemMediaGetter(post)
+        val mediaText = mediaTextField(post)
+        val textBody = textBodyGetter(mediaText.type)
+        val caption = captionRead(post)
+        val link = linkRead(post)
         val url = previewUrlGetter()
 
         writeStub(
@@ -151,7 +163,7 @@ val filterCommentsPatch = bytecodePatch(
                 instance-of v0, p0, $THREAD_ITEM
                 if-eqz v0, :none
                 check-cast p0, $THREAD_ITEM
-                invoke-interface { p0 }, $THREAD_ITEM->${itemMedia.name}()$MEDIA
+                invoke-interface { p0 }, $THREAD_ITEM->${itemMedia.name}()${post.type}
                 move-result-object v0
                 return-object v0
                 :none
@@ -162,13 +174,12 @@ val filterCommentsPatch = bytecodePatch(
         writeStub(
             COMMENTS, "mediaText", 2,
             """
-                instance-of v0, p0, $MEDIA
+                instance-of v0, p0, ${post.type}
                 if-eqz v0, :nothing
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${mediaText.name}()${mediaText.returnType}
-                move-result-object v0
+                check-cast p0, ${post.type}
+                ${post.read(mediaText, "v0", "p0")}
                 if-eqz v0, :nothing
-                invoke-interface { v0 }, ${mediaText.returnType}->${textBody.name}()$STRING
+                invoke-interface { v0 }, ${mediaText.type}->${textBody.name}()$STRING
                 move-result-object v0
                 return-object v0
                 :nothing
@@ -179,13 +190,12 @@ val filterCommentsPatch = bytecodePatch(
         writeStub(
             COMMENTS, "mediaCaption", 2,
             """
-                instance-of v0, p0, $MEDIA
+                instance-of v0, p0, ${post.type}
                 if-eqz v0, :nothing
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${caption.getter.name}()${caption.getter.returnType}
-                move-result-object v0
+                check-cast p0, ${post.type}
+                ${post.read(caption.field, "v0", "p0")}
                 if-eqz v0, :nothing
-                invoke-interface { v0 }, ${caption.getter.returnType}->${caption.text}()$STRING
+                invoke-interface { v0 }, ${caption.field.type}->${caption.text}()$STRING
                 move-result-object v0
                 return-object v0
                 :nothing
@@ -197,13 +207,12 @@ val filterCommentsPatch = bytecodePatch(
         writeStub(
             COMMENTS, "mediaLink", 2,
             """
-                instance-of v0, p0, $MEDIA
+                instance-of v0, p0, ${post.type}
                 if-eqz v0, :nothing
-                check-cast p0, $MEDIA
-                invoke-virtual { p0 }, $MEDIA->${link.info.name}()${link.info.returnType}
-                move-result-object v0
+                check-cast p0, ${post.type}
+                ${post.read(link.info, "v0", "p0")}
                 if-eqz v0, :nothing
-                ${link.invoke} { v0 }, ${link.info.returnType}->${link.preview.name}()$LINK_PREVIEW
+                ${link.invoke} { v0 }, ${link.info.type}->${link.preview.name}()$LINK_PREVIEW
                 move-result-object v0
                 if-eqz v0, :nothing
                 invoke-interface { v0 }, $LINK_PREVIEW->${url.name}()$STRING
@@ -303,44 +312,38 @@ internal fun BytecodePatchContext.threadListGetter(): Method =
     classDefBy(THREAD).methods.filter { it.parameterTypes.isEmpty() && it.returnType == LIST }
         .singleOrPatchException("$PATCH: the reply's one no-argument List getter in $THREAD")
 
-/** The one no-argument method on [THREAD_ITEM] answering a post. */
-internal fun BytecodePatchContext.itemMediaGetter(): Method =
-    classDefBy(THREAD_ITEM).methods.filter { it.parameterTypes.isEmpty() && it.returnType == MEDIA }
-        .singleOrPatchException("$PATCH: the post's only no-argument Media getter in $THREAD_ITEM")
+/** The one no-argument method on [THREAD_ITEM] answering a post, [post]'s model. */
+internal fun BytecodePatchContext.itemMediaGetter(post: TreeModel): Method =
+    classDefBy(THREAD_ITEM).methods.filter { it.parameterTypes.isEmpty() && it.returnType == post.type }
+        .singleOrPatchException("$PATCH: the post's only no-argument post getter in $THREAD_ITEM")
 
-/** The one no-argument method on [MEDIA] answering the post's text with its entities. */
-internal fun BytecodePatchContext.mediaTextGetter(): Method =
-    classDefBy(MEDIA).methods.filter {
-        it.parameterTypes.isEmpty() && it.returnType == TEXT_WITH_ENTITIES &&
-            !AccessFlags.STATIC.isSet(it.accessFlags)
-    }.singleOrPatchException("$PATCH: the post's one no-argument text getter in $MEDIA")
+/** The one public field of [post]'s data holding the post's text with its entities. */
+internal fun BytecodePatchContext.mediaTextField(post: TreeModel): FieldReference =
+    classDefBy(post.holder).fields.filter {
+        it.type == TEXT_WITH_ENTITIES && !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }.singleOrPatchException("$PATCH: the post's one text field in ${post.holder}")
 
 /**
  * A post's link preview, as the post's info and the preview getter on it, with the invoke that
  * reaches the preview getter: `invoke-interface` when the info's type is an interface, as it is on
- * 457, and `invoke-virtual` when a build makes it a class.
+ * 457 and 458, and `invoke-virtual` when a build makes it a class.
  */
-internal class LinkRead(val info: Method, val preview: Method, val invoke: String)
+internal class LinkRead(val info: FieldReference, val preview: Method, val invoke: String)
 
 /**
  * The link preview a post carries: a reply can share a shop link as an attachment, with no part of
- * the address in its text, and this is where Threads keeps it. The post's info is the one
- * no-argument getter on [MEDIA] whose answer itself answers a [LINK_PREVIEW], and the info has one
- * no-argument getter answering one.
+ * the address in its text, and this is where Threads keeps it. The post's info is the field the
+ * post answers [TEXT_POST_INFO_FIELD] with, and the info has one no-argument getter answering a
+ * [LINK_PREVIEW].
  */
-internal fun BytecodePatchContext.linkRead(): LinkRead {
-    val infos = classDefBy(MEDIA).methods.filter { method ->
-        method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-            classDefByOrNull(method.returnType)?.methods?.any {
-                it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW && !AccessFlags.STATIC.isSet(it.accessFlags)
-            } == true
-    }.singleOrPatchException("$PATCH: the post's one no-argument info getter in $MEDIA")
-    val infoType = classDefBy(infos.returnType)
+internal fun BytecodePatchContext.linkRead(post: TreeModel): LinkRead {
+    val info = modelField(PATCH, post, TEXT_POST_INFO_FIELD)
+    val infoType = classDefByOrNull(info.type) ?: throw PatchException("$PATCH: Threads carries no ${info.type}, the post's info")
     val previews = infoType.methods.filter {
         it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW && !AccessFlags.STATIC.isSet(it.accessFlags)
-    }.singleOrPatchException("$PATCH: the info's one no-argument link preview getter in ${infos.returnType}")
+    }.singleOrPatchException("$PATCH: the info's one no-argument link preview getter in ${info.type}")
     val invoke = if (AccessFlags.INTERFACE.isSet(infoType.accessFlags)) "invoke-interface" else "invoke-virtual"
-    return LinkRead(infos, previews, invoke)
+    return LinkRead(info, previews, invoke)
 }
 
 /**
@@ -361,34 +364,32 @@ internal fun BytecodePatchContext.textBodyGetter(type: String): Method =
     classDefBy(type).methods.filter { it.parameterTypes.isEmpty() && it.returnType == STRING }
         .singleOrPatchException("$PATCH: the text's one no-argument String getter in $type")
 
-/** A post's caption: its [getter] on the post, and the name of the String getter of its [text]. */
-internal class CaptionRead(val getter: Method, val text: String)
+/** A post's caption: the [field] of the post's data holding it, and the name of the String getter of its [text]. */
+internal class CaptionRead(val field: FieldReference, val text: String)
 
 /**
- * The post's caption, as two reads. The post's one no-argument getter whose body names Pando's
- * [CAPTION_FIELD] field answers the caption, an interface with many String getters. That getter
- * also names the Pando model it builds the caption as, and the model reads each String getter from
- * a field by the hash of its name: the caption's text is the one it reads from [CAPTION_TEXT_FIELD].
- * 456 had a helper in MediaExtKt doing both, and 457 copies it into every caller instead.
+ * The post's caption, as two reads. The post answers the server's [CAPTION_FIELD] with a field of
+ * its data, an interface with many String getters. Pando's models of the caption implement it, and
+ * each reads a String getter from a field by the hash of its name: the caption's text is the one
+ * read from [CAPTION_TEXT_FIELD], and every model reading it has to call it by one name.
+ * 456 had a helper in MediaExtKt doing both, 457 copied it into every caller, and 458 drops the
+ * post's getters, so the caption is read off the post's data.
  */
-internal fun BytecodePatchContext.captionRead(): CaptionRead {
-    val getter = classDefBy(MEDIA).methods.filter { method ->
-        method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.implementation?.instructions?.any { it.string() == CAPTION_FIELD } == true
-    }.singleOrPatchException("$PATCH: the post's \"$CAPTION_FIELD\" getter in $MEDIA")
-    val caption = classDefByOrNull(getter.returnType)
+internal fun BytecodePatchContext.captionRead(post: TreeModel): CaptionRead {
+    val field = modelField(PATCH, post, CAPTION_FIELD)
+    val caption = classDefByOrNull(field.type)
     if (caption == null || !AccessFlags.INTERFACE.isSet(caption.accessFlags)) {
-        throw PatchException("$PATCH: $MEDIA->${getter.name} answers ${getter.returnType}, not a caption interface")
+        throw PatchException("$PATCH: the post holds its caption as ${field.type}, not a caption interface")
     }
     val getters = caption.methods.filter { it.parameterTypes.isEmpty() && it.returnType == STRING }.map { it.name }.toSet()
-    val model = getter.implementation!!.instructions
-        .mapNotNull { if (it.opcode == Opcode.CONST_CLASS) it.getReference<TypeReference>()?.type else null }
-        .mapNotNull { classDefByOrNull(it) }
-        .filter { caption.type in it.interfaces }
-        .singleOrPatchException("$PATCH: the Pando model $MEDIA->${getter.name} builds its caption as")
-    val text = model.methods.filter { it.name in getters && it.readsPandoString(CAPTION_TEXT_FIELD) }
-        .singleOrPatchException("$PATCH: the caption's \"$CAPTION_TEXT_FIELD\" getter in ${model.type}")
-    return CaptionRead(getter, text.name)
+    val texts = mutableSetOf<String>()
+    classDefForEach { classDef ->
+        if (caption.type !in classDef.interfaces) return@classDefForEach
+        classDef.methods.filter { it.name in getters && it.readsPandoString(CAPTION_TEXT_FIELD) }.forEach { texts += it.name }
+    }
+    val text = texts.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one \"$CAPTION_TEXT_FIELD\" getter on ${caption.type}'s Pando models, found $texts")
+    return CaptionRead(field, text)
 }
 
 /** Whether [this] answers Pando's String field [field] and nothing else: the hash of its name, then the read. */
@@ -401,6 +402,3 @@ internal fun Method.readsPandoString(field: String): Boolean {
         } == true &&
         body[2].opcode == Opcode.MOVE_RESULT_OBJECT && body[3].opcode == Opcode.RETURN_OBJECT
 }
-
-private fun Instruction.string() =
-    if (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) getReference<StringReference>()?.string else null

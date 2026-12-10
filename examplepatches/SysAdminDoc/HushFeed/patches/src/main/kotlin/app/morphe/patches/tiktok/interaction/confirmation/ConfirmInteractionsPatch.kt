@@ -63,16 +63,20 @@ internal const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comm
  */
 internal object CommentLikeClickFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Ljava/lang/String;"),
     strings = listOf(COMMENT_LIKE_LOG),
-    custom = { _, classDef -> classDef.superclass == "Landroid/widget/FrameLayout;" },
+    // Up to 48.1.3 the handler took the comment id (LJ(String)V); 48.2.1's reads it itself (LJFF()V).
+    // The hook only hands over the view, so either shape takes it.
+    custom = { method, classDef ->
+        classDef.superclass == "Landroid/widget/FrameLayout;" &&
+            method.parameterTypes.map(CharSequence::toString) in listOf(listOf("Ljava/lang/String;"), emptyList())
+    },
 )
 
 internal const val PHOTO_COMMENT_DIGG_ASSEM = "Lcom/ss/android/ugc/aweme/comment/photocomment/CommentInnerDiggAssem;"
 
 /**
  * A photo post's comment like. It doesn't keep the comment where the list's view does: it reads it
- * off the item the photo post's like component is bound to, before anything else happens. 48.1.3
+ * off the item the photo post's like component is bound to, before anything else happens. 48.2.1
  * folded the component's handler into one of TikTok's generated click listeners, a static method
  * that casts the listener's captured object to the component (LY/ACListenerS130S0100000_35_I1;
  * onClick$19), and dropped the second version (CommentInnerDiggAssemV2) 48.0.4 still had.
@@ -147,7 +151,7 @@ internal fun Method.firstParameterRegister(): Int = implementation!!.registerCou
 /**
  * Asks with the comment the method has just read, before it has done anything else. p0 is what the
  * second tap has to come from: the like component on a build that keeps the handler there, the
- * generated listener that holds it on one that folds the handler into a static method (48.1.3).
+ * generated listener that holds it on one that folds the handler into a static method (48.2.1).
  */
 internal fun MutableMethod.hookAfterCommentRead() {
     val read = firstCommentRead()

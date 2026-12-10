@@ -92,8 +92,13 @@ public final class UiHooksForTests {
         public float y;
 
         public SearchWindow() {
+            this("header_bar");
+        }
+
+        /** The header goes by [headerName]: header_bar on most phones, static_search_bar on a Galaxy S22 (#63). */
+        public SearchWindow(String headerName) {
             Context context = RuntimeEnvironment.getApplication();
-            Resources resources = naming(context, "header_bar");
+            Resources resources = naming(context, headerName);
             header = new FrameLayout(context) {
                 @Override public Resources getResources() { return resources; }
                 @Override public boolean dispatchTouchEvent(MotionEvent event) {

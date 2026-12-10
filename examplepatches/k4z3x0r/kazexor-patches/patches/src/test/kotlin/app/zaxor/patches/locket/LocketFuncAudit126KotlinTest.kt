@@ -3,7 +3,6 @@
 
 package app.zaxor.patches.locket
 
-import app.zaxor.patches.locket.gold.unlockGoldPatch
 import app.zaxor.patches.locket.misc.ghostFriendsRadarPatch
 import app.zaxor.patches.locket.privacy.localFriendMutePatch
 import app.zaxor.patches.locket.shared.HbcTestFixtures
@@ -35,15 +34,6 @@ class LocketFuncAudit126KotlinTest {
         assertTrue(
             ghostFriendsRadarPatch.dependencies.contains(localFriendMutePatch),
             "ghostFriendsRadarPatch must depend on localFriendMutePatch for FriendDirectorySync.",
-        )
-    }
-
-    @Test
-    fun `UnlockGoldPatch description does not falsely advertise Year of the Horse icon`() {
-        val desc = unlockGoldPatch.description.orEmpty()
-        assertFalse(
-            desc.contains("Horse", ignoreCase = true),
-            "UnlockGoldPatch must not claim Year of the Horse icon (owned by Native UX Polish Pack / App Icon Studio).",
         )
     }
 

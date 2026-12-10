@@ -1,18 +1,31 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.navigation;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import app.zaxor.aurora.AuroraMotion;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.ui.ZaloUi;
 
-/** Wraps the conversation long-press popover menu in a live Liquid Glass lens when Liquid Glass is on. */
+/** Wraps the conversation long-press popover menu in a live iOS 27.3 RC Liquid Glass lens. */
 public final class ConversationGlass {
     private static final String TAG = "ConversationGlass";
 
@@ -30,9 +43,17 @@ public final class ConversationGlass {
             if (parent instanceof LiquidGlassView) return;
 
             float density = popup.getResources().getDisplayMetrics().density;
+            float radiusPx = 22f * density;
+            boolean dark = ZaloUi.isDarkMode(popup.getContext(), popup);
             LiquidGlassView glass = new LiquidGlassView(popup.getContext());
-            glass.setCornerRadius(18f * density);
+            glass.setCornerRadius(radiusPx);
+            glass.setSampleNearestSourceEdge(true);
             LiquidGlassNav.styleOverlay(glass);
+            GradientDrawable rim = new GradientDrawable();
+            rim.setCornerRadius(radiusPx);
+            rim.setColor(0x00000000);
+            rim.setStroke(Math.max(1, Math.round(density)), dark ? 0x52FFFFFF : 0x48FFFFFF);
+            glass.setForeground(rim);
 
             int index = parent.indexOfChild(content);
             ViewGroup.LayoutParams placement = content.getLayoutParams();
@@ -62,9 +83,23 @@ public final class ConversationGlass {
                     if (activity != null && activity.getWindow() != null) {
                         glass.setBackdropSource(activity.getWindow().getDecorView());
                     }
+                    if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
+                        glass.animate().cancel();
+                        glass.setAlpha(0f);
+                        glass.setScaleX(0.92f);
+                        glass.setScaleY(0.92f);
+                        glass.animate()
+                            .alpha(1f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(210L)
+                            .setInterpolator(AuroraMotion.SPRING_EXPRESSIVE)
+                            .start();
+                    }
                 }
 
                 @Override public void onViewDetachedFromWindow(View view) {
+                    glass.animate().cancel();
                     glass.setBackdropSource(null);
                 }
             });

@@ -119,6 +119,8 @@ public final class Vi {
         p("In Android settings, open Permissions > Location. Choose Allow all the time and enable precise location.",
                 "Trong cài đặt Android, mở Quyền > Vị trí. Chọn Luôn cho phép và bật Vị trí chính xác.");
         p("Flash red border when speeding", "Nháy viền đỏ khi quá tốc độ");
+        p("OLED mode", "Chế độ OLED");
+        p("Turns dark grey backgrounds on the car display black", "Đổi nền xám tối trên màn hình xe thành đen");
         p("Waze Mod source", "Nguồn Waze Mod");
         p("Alert source", "Nguồn cảnh báo");
         p("Manage alert access", "Quản lý quyền chia sẻ cảnh báo");

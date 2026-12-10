@@ -79,3 +79,23 @@ internal object ShouldShowSubsBadgeFingerprint : Fingerprint(
         } == true
     },
 )
+
+/**
+ * AppCompatDelegateImpl.mapNightMode(int mode, Context) (myobfuscated.n.x.D in 30.9.5).
+ *
+ * Picsart's Application.onCreate hard-codes AppCompatDelegate.setDefaultNightMode(
+ * MODE_NIGHT_NO), so the app ignores the system dark theme even though it ships a
+ * full dark palette (darkBackgroundMain, dark_canvas, ... plus 45 values-night colors).
+ * Every night-mode decision (AppCompatActivity.attachBaseContext and applyDayNight)
+ * goes through this mapper, so overriding its result is enough.
+ *
+ * The AppCompat classes are obfuscated in this APK, so we anchor on the exception
+ * message this method throws, which is stable across AppCompat releases.
+ */
+internal object MapNightModeFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("I", "Landroid/content/Context;"),
+    strings = listOf(
+        "Unknown value set for night mode. Please use one of the MODE_NIGHT values from AppCompatDelegate.",
+    ),
+)

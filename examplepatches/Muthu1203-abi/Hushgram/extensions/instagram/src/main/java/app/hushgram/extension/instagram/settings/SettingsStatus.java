@@ -1112,8 +1112,6 @@ public final class SettingsStatus {
         return false;
     }
 
-    /** Rewritten by the Liquid Glass navigation bar patch. */
-    public static boolean liquidGlassNavBar() { return false; }
 
     /** Rewritten by the Open developer options patch. */
     public static boolean developerOptions() { return false; }

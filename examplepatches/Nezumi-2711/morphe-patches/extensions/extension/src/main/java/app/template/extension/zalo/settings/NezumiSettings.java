@@ -53,6 +53,10 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_MUTE_MENTION_ALL);
     }
 
+    public static void attachNotificationKeywordFilter(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_NOTIFICATION_KEYWORD_FILTER);
+    }
+
     public static void attachMessageAds(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_MESSAGE_ADS);
     }

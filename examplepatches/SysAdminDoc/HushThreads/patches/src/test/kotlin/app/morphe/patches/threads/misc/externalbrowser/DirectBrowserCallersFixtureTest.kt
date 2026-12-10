@@ -78,6 +78,21 @@ internal class BrowserFixture(
     val card get() = callers.single { it.readsCardMode() }
     val ad get() = direct.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Landroid/content/Intent;" }
     val media get() = direct.single { it.name == "invokeSuspend" }
+
+    /**
+     * Where the hook goes: the launcher, or on 458, where the launcher is a static method taking its
+     * own class first, the one instance method of that class that runs it.
+     */
+    val hooked: Method get() =
+        if (!AccessFlags.STATIC.isSet(launcher.accessFlags) ||
+            launcher.parameterTypes.firstOrNull()?.toString() != launcher.definingClass
+        ) {
+            launcher
+        } else {
+            classes.single { it.type == launcher.definingClass }.methods.single { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) && m.code().any { it.ref() == launcher.toString() }
+            }
+        }
     private val direct get() = callers.filterNot { it === launcherHelper || it.note(IMMERSIVE_FRAGMENT) || it.readsCardMode() }
 }
 
@@ -118,11 +133,12 @@ class DirectBrowserCallersFixtureTest {
             assertEquals(6, setOf(fixture.launcher, fixture.launcherHelper, fixture.immersive, fixture.card, fixture.ad, fixture.media).size)
 
             // 451 through 453 built the browser Intent in a lead form helper of its own. 454 hands the
-            // privacy policy and disclaimer links to a lambda that builds the launcher and runs it.
+            // privacy policy and disclaimer links to a lambda that builds the launcher and runs it
+            // (on 458, through the instance method that runs the launcher's static work).
             val handOff = FixtureDex.classesWhere(build, { LEAD_NOTE in it.stringSection }) { it.note(LEAD_NOTE) }
                 .flatMap { it.methods }.single { it.note(LEAD_NOTE) }
             val lambdas = handOff.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { it.ref() }.toSet()
-            val launcher = fixture.launcher.toString()
+            val launcher = fixture.hooked.toString()
             assertTrue("${build.name}: the lead form's link runs the launcher", FixtureDex.classes(build, lambdas).values
                 .flatMap { it.methods }.any { m ->
                     m.code().any { it.opcode == Opcode.NEW_INSTANCE && it.ref() == fixture.launcher.definingClass } &&
@@ -143,8 +159,8 @@ class DirectBrowserCallersFixtureTest {
             fun after(stock: Method) = context.mutable(stock).code()
 
             // The launcher keeps its context and link in fields and reads them through `this`.
-            val launcherStock = fixture.launcher.code()
-            val launcher = after(fixture.launcher)
+            val launcherStock = fixture.hooked.code()
+            val launcher = after(fixture.hooked)
             assertEquals("${build.name}: launcher added", launcherStock.size + 7, launcher.size)
             assertEquals(
                 "${build.name}: launcher hook",
@@ -158,7 +174,7 @@ class DirectBrowserCallersFixtureTest {
             val contextRead = launcher[1] as TwoRegisterInstruction
             val linkRead = launcher[2] as TwoRegisterInstruction
             assertEquals(
-                fixture.launcher.implementation!!.registerCount - MethodUtil.getParameterRegisterCount(fixture.launcher),
+                fixture.hooked.implementation!!.registerCount - MethodUtil.getParameterRegisterCount(fixture.hooked),
                 self.registerB,
             )
             assertEquals(self.registerA, contextRead.registerB)
@@ -208,8 +224,11 @@ class DirectBrowserCallersFixtureTest {
             assertEquals(1, (openerCode[6] as NarrowLiteralInstruction).narrowLiteral)
             assertEquals("${build.name}: ad opener stock", openerStock.map { it.key() }, openerCode.drop(8).map { it.key() })
 
-            // The helper, the immersive screen, the factory and the ad click handler are untouched.
-            for (unchanged in listOf(fixture.launcherHelper, fixture.immersive, fixture.factory, fixture.request)) {
+            // The helper, the immersive screen, the factory and the ad click handler are untouched,
+            // and so is 458's static launcher work when the hook went in the method that runs it.
+            val untouched = listOf(fixture.launcherHelper, fixture.immersive, fixture.factory, fixture.request) +
+                listOfNotNull(fixture.launcher.takeIf { it !== fixture.hooked })
+            for (unchanged in untouched) {
                 val actual = context.mutable(unchanged)
                 assertEquals(unchanged.toString(), unchanged.code().map { it.key() to (it as? OffsetInstruction)?.codeOffset },
                     actual.code().map { it.key() to (it as? OffsetInstruction)?.codeOffset })
@@ -286,7 +305,7 @@ class DirectBrowserCallersFixtureTest {
                 val error = assertThrows("${build.name}: $fault", PatchException::class.java) { openLinksExternallyPatch.execute(context) }
                     .message.orEmpty()
                 assertTrue("$fault: $error", error.contains(expected))
-                for (hooked in listOf(fixture.launcher, fixture.ad, fixture.media)) {
+                for (hooked in listOf(fixture.hooked, fixture.ad, fixture.media)) {
                     assertTrue("$fault: nothing changed before the refusal", context.mutable(hooked).code().none { it.ref() == OPEN_LINK })
                 }
             }

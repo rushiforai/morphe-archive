@@ -2,10 +2,10 @@ package app.jofslash.patches.kaloricketabulky.ads
 
 import app.jofslash.patches.kaloricketabulky.shared.Constants.APP
 import app.jofslash.patches.kaloricketabulky.shared.Constants.COMPATIBILITY_KALORICKE_TABULKY
-import app.jofslash.patches.kaloricketabulky.shared.methodOf
-import app.jofslash.patches.kaloricketabulky.shared.methodsWhere
-import app.jofslash.patches.kaloricketabulky.shared.returnBoolean
-import app.jofslash.patches.kaloricketabulky.shared.returnEarly
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodsWhere
+import app.jofslash.patches.shared.returnBoolean
+import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.patch.bytecodePatch
 
 private const val FUNDING_CHOICES_ACTIVITY = "$APP/activity/FundingChoicesActivity;"

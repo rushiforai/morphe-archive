@@ -5,6 +5,8 @@ import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.EditTextPreference;
+import android.preference.ListPreference;
+import android.preference.MultiSelectListPreference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceScreen;
@@ -16,6 +18,9 @@ import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toolbar;
+
+import java.util.Collections;
+import java.util.Set;
 
 import static app.xfilter.extension.PostFilter.*;
 
@@ -113,6 +118,55 @@ public final class FilterSettingsActivity extends Activity {
             toggle(scope, SCOPE_SEARCH, "Search");
             toggle(scope, SCOPE_REPLIES, "Replies");
             toggle(scope, SCOPE_LISTS, "Lists");
+
+            PreferenceCategory topics = category(screen, "For You topics");
+            String[] names = TopicFilter.NAMES.values().toArray(new String[0]);
+            String[] ids = TopicFilter.NAMES.keySet().toArray(new String[0]);
+
+            MultiSelectListPreference hidden = new MultiSelectListPreference(getActivity());
+            hidden.setKey(TopicFilter.HIDDEN_TOPICS);
+            hidden.setTitle("Hidden topics");
+            hidden.setDialogTitle("Hidden topics");
+            hidden.setEntries(names);
+            hidden.setEntryValues(ids);
+            topics.addPreference(hidden);
+            hidden.setSummary(topicNames(hidden.getValues()));
+            hidden.setOnPreferenceChangeListener((pref, value) -> {
+                pref.setSummary(topicNames((Set<?>) value));
+                return true;
+            });
+
+            ListPreference only = new ListPreference(getActivity());
+            only.setKey(TopicFilter.ONLY_TOPIC);
+            only.setTitle("Only topic");
+            only.setDialogTitle("Only topic");
+            only.setEntries(prepend("Off", names));
+            only.setEntryValues(prepend("", ids));
+            only.setDefaultValue("");
+            topics.addPreference(only);
+            only.setSummary(topicNames(Collections.singleton(only.getValue())));
+            only.setOnPreferenceChangeListener((pref, value) -> {
+                pref.setSummary(topicNames(Collections.singleton(value)));
+                return true;
+            });
+        }
+
+        /** Names of the given topic ids, comma-separated, or Off. */
+        private static String topicNames(Set<?> ids) {
+            StringBuilder out = new StringBuilder();
+            for (String name : TopicFilter.NAMES.values()) {
+                if (!ids.contains(TopicFilter.id(name))) continue;
+                if (out.length() > 0) out.append(", ");
+                out.append(name);
+            }
+            return out.length() == 0 ? "Off" : out.toString();
+        }
+
+        private static String[] prepend(String first, String[] rest) {
+            String[] out = new String[rest.length + 1];
+            out[0] = first;
+            System.arraycopy(rest, 0, out, 1, rest.length);
+            return out;
         }
 
         private PreferenceCategory category(PreferenceScreen screen, String title) {

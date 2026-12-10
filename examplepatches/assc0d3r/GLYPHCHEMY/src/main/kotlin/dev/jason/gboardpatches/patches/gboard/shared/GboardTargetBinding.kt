@@ -79,7 +79,7 @@ internal class GboardFieldTarget(
         resolve(context.mutableClass(owner))
 
     fun resolve(ownerClass: MutableClass): MutableField =
-        ownerClass.fields.firstOrNull(::matches)
+        ownerClass.getMutableFields().firstOrNull(::matches)
             ?: error("Could not find $reference")
 
     fun resolveOrNull(context: BytecodePatchContext): MutableField? = runCatching {
@@ -88,7 +88,7 @@ internal class GboardFieldTarget(
     }.getOrNull()
 
     fun resolveOrNull(ownerClass: MutableClass): MutableField? = runCatching {
-        ownerClass.fields.firstOrNull(::matches)
+        ownerClass.getMutableFields().firstOrNull(::matches)
     }.getOrNull()
 
     fun matches(field: FieldReference): Boolean =

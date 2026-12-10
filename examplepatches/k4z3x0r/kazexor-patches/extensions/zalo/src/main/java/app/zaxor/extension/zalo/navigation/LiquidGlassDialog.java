@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.navigation;
 
 import android.animation.ValueAnimator;
@@ -24,6 +32,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -59,11 +68,19 @@ public final class LiquidGlassDialog {
     private static final float SELECTED_WEIGHT = 1.7f;
     private static final float MAX_HEIGHT_FRACTION = 0.86f;
 
+    /** Visual order in the segmented preset selector (flagship iOS 27.3 RC first). */
+    private static final int[] PRESET_ORDER = {
+        GlassConfig.PRESET_IOS27_RC,
+        GlassConfig.PRESET_CLEAR,
+        GlassConfig.PRESET_BALANCED,
+        GlassConfig.PRESET_FROSTED,
+    };
+
     /** Name of the style the saved or drafted look matches, or "Custom". */
     public static String styleName(GlassConfig config, boolean vietnamese) {
         Strings strings = new Strings(vietnamese);
         int preset = config.preset();
-        return preset >= 0 ? strings.presets[preset] : strings.custom;
+        return preset >= 0 && preset < strings.presets.length ? strings.presets[preset] : strings.custom;
     }
 
     /** Opens the dialog over {@code context}'s window; {@code onApplied} runs after Apply saved. */
@@ -94,7 +111,7 @@ public final class LiquidGlassDialog {
     private final TextView[] bgChips = new TextView[3];
     private TextView runChip;
     private TextView styleHeader;
-    private final TextView[] presetButtons = new TextView[3];
+    private final TextView[] presetButtons = new TextView[PRESET_ORDER.length];
     private Slider blurSlider;
     private Slider refractSlider;
     private Slider tintSlider;
@@ -171,6 +188,7 @@ public final class LiquidGlassDialog {
         dialog.setOnDismissListener(view -> backdrop.stop());
         Window window = dialog.getWindow();
         if (window != null) window.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        ChatScreenGlass.applyDialogGlass(dialog, box, context, dark);
         refresh(true);
         dialog.show();
         if (window != null) {
@@ -212,6 +230,9 @@ public final class LiquidGlassDialog {
         } catch (RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "preview indicator failed", failure);
         }
+        try {
+            DockGlassStretch.install(pill);
+        } catch (RuntimeException | LinkageError ignored) { }
 
         FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(46), Gravity.BOTTOM);
@@ -258,23 +279,25 @@ public final class LiquidGlassDialog {
         border.setCornerRadius(dp(10));
         segment.setBackground(border);
         segment.setClipToOutline(true);
-        for (int index = 0; index < 3; index++) {
-            if (index > 0) {
+        for (int slot = 0; slot < PRESET_ORDER.length; slot++) {
+            if (slot > 0) {
                 View line = new View(context);
                 line.setBackgroundColor(dividerColor);
                 segment.addView(line, new LinearLayout.LayoutParams(Math.max(1, dp(1)), ViewGroup.LayoutParams.MATCH_PARENT));
             }
-            int preset = index;
-            TextView button = ZaloUi.text(context, s.presets[index], dark);
-            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            int preset = PRESET_ORDER[slot];
+            TextView button = ZaloUi.text(context, s.presets[preset], dark);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             button.setGravity(Gravity.CENTER);
             button.setSingleLine(true);
-            button.setPadding(dp(4), dp(7), dp(4), dp(7));
+            button.setEllipsize(TextUtils.TruncateAt.END);
+            button.setPadding(dp(3), dp(8), dp(3), dp(8));
             button.setOnClickListener(view -> {
+                try { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); } catch (Throwable ignored) { }
                 draft.applyPreset(preset);
                 refresh(true);
             });
-            presetButtons[index] = button;
+            presetButtons[slot] = button;
             segment.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         list.addView(segment, new LinearLayout.LayoutParams(
@@ -325,7 +348,11 @@ public final class LiquidGlassDialog {
         reset.setClickable(true);
         reset.setOnClickListener(view -> {
             GlassConfig defaults = GlassConfig.defaults();
-            draft.applyPreset(GlassConfig.PRESET_BALANCED);
+            draft.blurDp = defaults.blurDp;
+            draft.refractDp = defaults.refractDp;
+            draft.tintLight = defaults.tintLight;
+            draft.tintDark = defaults.tintDark;
+            draft.dispersion = defaults.dispersion;
             draft.drop = defaults.drop;
             draft.drag = defaults.drag;
             draft.press = defaults.press;
@@ -370,11 +397,12 @@ public final class LiquidGlassDialog {
             LiquidGlassNav.applyLook(pill, context, draft, dark);
             if (indicator != null) indicator.applyConfig(draft);
             int preset = draft.preset();
-            styleHeader.setText(preset >= 0 ? s.style : s.style + " · " + s.custom);
-            for (int index = 0; index < presetButtons.length; index++) {
-                boolean on = index == preset;
-                presetButtons[index].setBackgroundColor(on ? accent : 0x00000000);
-                presetButtons[index].setTextColor(on ? 0xFFFFFFFF : textColor);
+            styleHeader.setText(preset >= 0 && preset < s.presets.length ? s.style : s.style + " · " + s.custom);
+            for (int slot = 0; slot < presetButtons.length; slot++) {
+                boolean on = PRESET_ORDER[slot] == preset;
+                presetButtons[slot].setBackgroundColor(on ? accent : 0x00000000);
+                presetButtons[slot].setTextColor(on ? 0xFFFFFFFF : textColor);
+                presetButtons[slot].setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
             }
             if (controls) {
                 blurSlider.set(draft.blurDp);
@@ -628,7 +656,9 @@ public final class LiquidGlassDialog {
             backgrounds = vi ? new String[] { "Ảnh", "Danh sách", "Chữ" } : new String[] { "Photo", "List", "Text" };
             run = vi ? "Nội dung chạy" : "Moving content";
             style = vi ? "Kiểu" : "Style";
-            presets = vi ? new String[] { "Trong", "Cân bằng", "Mờ" } : new String[] { "Clear", "Balanced", "Frosted" };
+            presets = vi
+                ? new String[] { "Trong", "Cân bằng", "Mờ", "iOS 27.3 RC" }
+                : new String[] { "Clear", "Balanced", "Frosted", "iOS 27.3 RC" };
             custom = vi ? "Tuỳ chỉnh" : "Custom";
             look = vi ? "Thông số" : "Look";
             blur = vi ? "Độ mờ nền" : "Background blur";
@@ -642,8 +672,8 @@ public final class LiquidGlassDialog {
             drag = vi ? "Kéo giọt kính để chuyển mục" : "Drag the drop to switch tabs";
             dragNote = vi ? "Cần bật giọt kính" : "Needs the glass drop";
             press = vi ? "Hiệu ứng khi nhấn" : "Press effect";
-            note = vi ? "Thay đổi áp dụng ngay cho thanh điều hướng, không cần khởi động lại."
-                : "Changes apply to the navigation bar right away, no restart needed.";
+            note = vi ? "Thay đổi áp dụng ngay cho thanh điều hướng, kính lỏng Chat/Tìm kiếm & thanh lọc tin nhắn."
+                : "Changes apply immediately to the navigation bar, Chat/Search glass, and inbox filter bar.";
             defaults = vi ? "Mặc định" : "Default";
             cancel = vi ? "Huỷ" : "Cancel";
             apply = vi ? "Áp dụng" : "Apply";

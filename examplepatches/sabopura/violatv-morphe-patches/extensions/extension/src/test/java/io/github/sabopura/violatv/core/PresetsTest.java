@@ -172,21 +172,25 @@ public class PresetsTest {
         assertNotNull(change);
         assertEquals("480p", Settings.choice(MOBILE));
         assertEquals(Features.CHOICE_DEFAULT[Features.CHOICE_PLAYBACK_DEFAULT_QUALITY_WIFI], Settings.choice(Features.CHOICE_PLAYBACK_DEFAULT_QUALITY_WIFI));
+        // Audio only was off: only when the phone lies face down, not on mobile data.
+        assertTrue(Settings.switched(Features.PLAYBACK_AUDIO_ONLY));
+        assertTrue(Settings.checked(Features.CHECK_PLAYBACK_AUDIO_ONLY_FACE_DOWN));
+        assertFalse(Settings.checked(Features.CHECK_PLAYBACK_AUDIO_ONLY_MOBILE));
         assertTrue(Presets.applied(all, SAVE));
         assertNull(Presets.apply(context, all, SAVE));
         change.undo(context);
         assertEquals(Features.CHOICE_DEFAULT[MOBILE], Settings.choice(MOBILE));
+        assertFalse(Settings.switched(Features.PLAYBACK_AUDIO_ONLY));
+        assertTrue(Settings.checked(Features.CHECK_PLAYBACK_AUDIO_ONLY_MOBILE));
     }
 
     @Test
     public void aQualityTheViewerPickedStays() {
         Patched all = every(SAVE);
-        Switches.set(Features.PLAYBACK_NEXT_VIDEO, false);
         Settings.choose(context, MOBILE, "360p");
         assertFalse(Presets.applied(all, SAVE));
         Presets.apply(context, all, SAVE);
         assertEquals("360p", Settings.choice(MOBILE));
-        assertTrue(Settings.switched(Features.PLAYBACK_NEXT_VIDEO));
         assertTrue(Presets.applied(all, SAVE));
     }
 

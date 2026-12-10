@@ -1,6 +1,6 @@
-# Fifix Patches (`v0.1.19`)
+# Fifix Patches (`v0.1.20`)
 
-Total patches: **203** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **205** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; pre-ticked in Morphe, and gated by an in-app confirmation).
 
@@ -165,9 +165,11 @@ Total patches: **203** — target app: `com.discord` (Discord Android `355.10`).
 | `Send Nitro stickers and emojis as links` | Client-Only | On | Client-only: Sends Nitro emojis and stickers as image links instead of real server-entitled Nitro reactions. |
 | `Send audio as voice messages` | Safe | On | Audio files are sent as voice messages. Android 10 or newer. |
 | `Send long messages` | Safe | On | Type past the character limit. Long messages are sent in parts, split between lines or words. Based on SplitLargeMessages by sunnie. |
+| `Send original quality` | Safe | On | Photos and videos you send upload as they are, not as Discord's smaller, compressed copy. HEIC photos still become JPEG. Videos over your limit still shrink to fit; pair with Compress big files for oversized photos. |
 | `Send silent messages` | Safe | On | Sends messages silently without push notifications (@silent), with a quick toggle option. |
 | `Server info` | Safe | On | Hold a server's icon to see its details, boosts and friends there. Based on ServerInfo by fshin. |
 | `Server member & online count` | Safe | On | Displays live online and total member counts in server menus and headers using GuildMemberCountStore. |
+| `Share media as file` | Client-Only | On | Client-only: Share in the full-screen viewer sends the picture or video itself, not its link. Turns on Discord's own file sharing, which Discord is still testing. Only on this phone. |
 | `Share message as quote` | Safe | On | Adds a Share as quote action to message hold menus to send a formatted quote to any Android app via the system share sheet. |
 | `Shorten repeated characters` | Safe | On | Turns soooooo into sooo and !!!!!! into !!! before sending. Code and links are left alone. |
 | `Show device indicators` | Safe | On | Desktop, mobile, web, console or VR icons next to names, colored by status. |

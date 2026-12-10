@@ -379,6 +379,46 @@ internal val diagnostics = bytecodePatch {
             returnType = "V",
             parameters = listOf()
         ).method)
+        // Pause GIF animations during ChatListView fast flings (#27) when performanceBoost + perfPauseScrollGifs are ON.
+        val scrollMethod = Fingerprint(
+            definingClass = "Lub/f0;",
+            name = "a",
+            returnType = "V",
+            parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "I")
+        ).method
+        requireUnpatched(scrollMethod, "ScrollPerf")
+        scrollMethod.addInstructions(0, "invoke-static {p1, p2}, Lapp/bettercord/diag/ScrollPerf;->onScrollStateChanged(Ljava/lang/Object;I)V")
+
+        val draweeMethod = Fingerprint(
+            definingClass = "Ls6/l;",
+            name = "S",
+            returnType = "V",
+            parameters = listOf(
+                "Lcom/facebook/drawee/view/SimpleDraweeView;",
+                "Ljava/lang/String;",
+                "Ljava/lang/Boolean;",
+                "Ljava/lang/Boolean;",
+                "Lxl/g;",
+                "Ljava/lang/Integer;",
+                "Ljava/lang/Integer;"
+            )
+        ).method
+        requireUnpatched(draweeMethod, "ScrollPerf")
+        val draweeInsns = draweeMethod.implementation?.instructions?.toList()
+            ?: throw PatchException("Ls6/l;->S has no code")
+        val autoPlayIdx = draweeInsns.indexOfFirst { ins ->
+            ins.opcode == Opcode.IPUT_BOOLEAN &&
+                ((ins as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference)?.let {
+                    it.definingClass == "Lxl/e;" && it.name == "g"
+                } == true
+        }
+        if (autoPlayIdx < 0) throw PatchException("Ls6/l;->S autoPlay field Lxl/e;->g missing")
+        val reg = (draweeInsns[autoPlayIdx] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+        if (reg > 15) throw PatchException("Ls6/l;->S autoPlay register $reg > 15")
+        draweeMethod.addInstructions(autoPlayIdx, """
+            invoke-static {v$reg}, Lapp/bettercord/diag/ScrollPerf;->shouldAutoPlay(Z)Z
+            move-result v$reg
+        """)
     }
 }
 
@@ -1427,7 +1467,7 @@ internal fun keepDesktopQuestAgent(method: app.morphe.patcher.util.proxy.mutable
     method.addInstructions(0, """
         move-object/from16 v0, p0
         iget v1, v0, $USER_AGENT_INTERCEPTOR->a:I
-        if-nez v1, :bettercord_android_agent
+        if-nez v1, :bettercord_desktop_ua
         move-object/from16 v0, p1
         iget-object v0, v0, $OKHTTP_CHAIN->e:$OKHTTP_REQUEST
         iget-object v1, v0, $OKHTTP_REQUEST->v:Ljava/lang/Object;
@@ -1435,16 +1475,16 @@ internal fun keepDesktopQuestAgent(method: app.morphe.patcher.util.proxy.mutable
         const-string v2, "User-Agent"
         invoke-virtual {v1, v2}, $OKHTTP_HEADERS->a(Ljava/lang/String;)Ljava/lang/String;
         move-result-object v1
-        if-eqz v1, :bettercord_android_agent
+        if-eqz v1, :bettercord_desktop_ua
         const-string v2, "$QUEST_DESKTOP_AGENT"
         invoke-virtual {v1, v2}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
         move-result v1
-        if-eqz v1, :bettercord_android_agent
+        if-eqz v1, :bettercord_desktop_ua
         move-object/from16 v1, p1
         invoke-virtual {v1, v0}, $OKHTTP_CHAIN->b($OKHTTP_REQUEST)$OKHTTP_RESPONSE
         move-result-object v0
         return-object v0
-        :bettercord_android_agent
+        :bettercord_desktop_ua
         nop
     """)
 }
@@ -2060,3 +2100,63 @@ val customWallpaper = bundledPlugin("customWallpaper", "Custom wallpapers",
 @Suppress("unused")
 val customAddons = bundledPlugin("customAddons", "Custom & local add-ons",
     "Experimental (untested on-device, OFF by default): Safe-Mode-guarded loader to import and run local .js add-ons in an isolated sandbox.")
+
+@Suppress("unused")
+val linkShortener = bundledPlugin("linkShortener", "Built-in link shortener",
+    "Shorten URLs in chat using /shorten: <url> via TinyURL or is.gd without leaving Discord.")
+
+@Suppress("unused")
+val questRewardsBadge = bundledPlugin("questRewardsBadge", "Quest rewards claim badge",
+    "Display a live badge counter for ready-to-claim Quest rewards and Orbs on Bettercord Hub without opening the Quests page.")
+
+@Suppress("unused")
+val stickerConfirm = bundledPlugin("stickerConfirm", "Confirm before sending stickers",
+    "Ask for confirmation before sending a sticker to prevent accidental taps in the picker.")
+
+@Suppress("unused")
+val inviteConfirm = bundledPlugin("inviteConfirm", "Confirm before joining servers",
+    "Ask for confirmation before accepting a server invite link or embed.")
+
+@Suppress("unused")
+val noSwipeToReply = bundledPlugin("noSwipeToReply", "Disable swipe-to-reply",
+    "Disable Discord's swipe-to-reply gesture on chat messages.")
+
+@Suppress("unused")
+val noAutoEmoji = bundledPlugin("noAutoEmoji", "Disable auto-emoji conversion",
+    "Stop Discord from automatically converting typed emoticons like :) into emojis.")
+
+@Suppress("unused")
+val imageEditor = bundledPlugin("imageEditor", "Built-in image editor",
+    "Telegram-style native editor with pinch-to-zoom, crop, rotate, shapes, mosaic blur, stickers, text, warmth/vignette/presets, and pre-upload attach.")
+
+@Suppress("unused")
+val betterMessageMenu = bundledPlugin("betterMessageMenu", "Better message menu",
+    "Collapses Bettercord's message long-press actions into a single categorized Bettercord Tools sheet with optional pinned shortcuts.")
+
+@Suppress("unused")
+val betterMediaViewer = bundledPlugin("betterMediaViewer", "Better media viewer",
+    "Adds a native Edit (pencil) button and Better Media Tools menu (HD save, copy URL, reverse search, info) directly to Discord's media viewer.")
+
+@Suppress("unused")
+val betterComposer = bundledPlugin("betterComposer", "Better chat composer",
+    "Adds a collapsible Bettercord Quick Bar above the chat input with 1-tap Timestamp, Quick Reply, @silent, /shorten, and Char Count tools.")
+
+@Suppress("unused")
+val betterProfile = bundledPlugin("betterProfile", "Better user profile card",
+    "Injects a compact Better Profile card showing Snowflake creation date, account age, local timezone, local nickname, and quick ID/avatar actions.")
+
+@Suppress("unused")
+val betterVoicePanel = bundledPlugin("betterVoicePanel", "Better voice control bar",
+    "Adds a live voice quick strip in calls with 1-tap Fake Deafen, Sleep Timer, Volume Boost cap, and Call Timer controls.")
+
+@Suppress("unused")
+val betterChannelMenu = bundledPlugin("betterChannelMenu", "Better channel menu",
+    "Collapses Bettercord's channel long-press actions into a single Bettercord Channel Tools sheet while keeping top pinned actions inline.")
+
+@Suppress("unused")
+val betterServerMenu = bundledPlugin("betterServerMenu", "Better server menu",
+    "Groups overflow Bettercord server hold-menu tools cleanly into a Bettercord Server Tools sheet without cluttering Discord's stock menu.")
+
+@Suppress("unused")
+val betterSettingsNav = bundledPlugin("betterSettingsNav", "Better settings quick jump",
+    "Adds a 1-tap Bettercord Quick Jump launcher button to the YouBar & Settings so any patch, studio, or log opens effortlessly.")

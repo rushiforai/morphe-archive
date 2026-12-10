@@ -9,25 +9,35 @@ import android.net.Uri;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 
+import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Opens the Locket Extra dialog from Locket's settings (profile menu).
+ * Opens the Locket Extra dialog from a row in Locket's profile menu.
  *
- * <p>The patch inserts a second row after the original "Try new features early"
- * row and points its handler at {@code com.locket.locket://x/extras}. That
- * scheme is already handled by Locket's exported AppEntry alias, which targets
- * MainActivity. MainActivity is singleTask, so the intent arrives through
- * onNewIntent while Locket is running; onResume is kept as a fallback for the
- * cold-start path.
+ * <p>Locket 2.2.0 renders the profile/settings sheet with Jetpack Compose.
+ * {@code LocketExtraMenuPatch} inserts an extra {@code kcf.c} row call into
+ * the Support section lambda, after "Report a problem", with
+ * {@link #menuAction()} as its click handler. The row uses the same
+ * icon/text/tint path as the stock rows and opens the native Extra dialog.
+ *
+ * <p>The {@code com.locket.locket://x/extras} deep link is kept as a fallback
+ * entry point. The activity reference set by {@link #install(Activity)} is
+ * needed because the menu click arrives outside the extension's own views.
  */
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
 
     private static final String LEGACY_SHORTCUT_ID = "locket_extra_menu";
 
-    private static WeakReference<LocketExtraDialog> dialogRef = new WeakReference<>(null);
+    private static final Function1<Object, Object> MENU_ACTION = new MenuAction();
+
+    private static final WeakReference<LocketExtraDialog> NO_DIALOG =
+            new WeakReference<>(null);
+
+    private static WeakReference<Activity> activityRef = new WeakReference<>(null);
+    private static WeakReference<LocketExtraDialog> dialogRef = NO_DIALOG;
 
     private LocketExtraEntry() {
     }
@@ -37,9 +47,29 @@ public final class LocketExtraEntry {
         if (activity == null || activity.isFinishing()) {
             return;
         }
+        activityRef = new WeakReference<>(activity);
         LocketSettings.init(activity);
         removeLegacyShortcut(activity);
+        // Firebase is initialized by the time the activity resumes; warm the
+        // username-search auth token cache on a background thread.
+        try {
+            me.toidicakhia.extension.locket.friends.LocketUsernameLookup.warmUp();
+        } catch (Throwable ignored) {
+            // Username lookup patch absent or already warm.
+        }
         handleIntent(activity, activity.getIntent());
+    }
+
+    /** Click handler for the injected Locket Extra menu row. */
+    public static Function1<Object, Object> menuAction() {
+        return MENU_ACTION;
+    }
+
+    private static void showCurrentActivity() {
+        Activity activity = activityRef.get();
+        if (activity != null) {
+            show(activity);
+        }
     }
 
     /** Called from MainActivity.onNewIntent and from install() on a cold start. */
@@ -69,6 +99,7 @@ public final class LocketExtraEntry {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        activityRef = new WeakReference<>(activity);
         LocketSettings.init(activity);
 
         LocketExtraDialog current = dialogRef.get();
@@ -80,14 +111,14 @@ public final class LocketExtraEntry {
         LocketExtraDialog dialog = new LocketExtraDialog(activity);
         dialog.setOnDismissListener(ignored -> {
             if (dialogRef.get() == dialog) {
-                dialogRef.clear();
+                dialogRef = NO_DIALOG;
             }
         });
         dialogRef = new WeakReference<>(dialog);
         try {
             dialog.show();
         } catch (RuntimeException ignored) {
-            dialogRef.clear();
+            dialogRef = NO_DIALOG;
         }
     }
 
@@ -101,6 +132,17 @@ public final class LocketExtraEntry {
             manager.removeDynamicShortcuts(Collections.singletonList(LEGACY_SHORTCUT_ID));
         } catch (RuntimeException ignored) {
             // The shortcut was already gone, or the launcher does not support them.
+        }
+    }
+
+    private static final class MenuAction implements Function1<Object, Object> {
+        @Override
+        public Object invoke(Object argument) {
+            showCurrentActivity();
+            // The row composable ignores the handler's return value, and
+            // returning kotlin.Unit.INSTANCE can fail when R8 strips the
+            // field, so null is enough.
+            return null;
         }
     }
 }

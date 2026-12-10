@@ -134,10 +134,14 @@ public final class AudioAppPickerActivity extends Activity {
             settings.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    Intent intent = new Intent();
-                    intent.setClassName(AudioAppPickerActivity.this,
-                            "io.github.forsigh.waze.extension.forsigh.settings.ForsighSettingsActivity");
-                    startActivity(intent);
+                    try {
+                        Intent intent = Brand.carry(new Intent(), palette);
+                        intent.setClassName(AudioAppPickerActivity.this,
+                                "io.github.forsigh.waze.extension.audioapps.settings.ForsighSettingsActivity");
+                        startActivity(intent);
+                    } catch (Throwable ignored) {
+                        // No panel in this build: stay on the picker.
+                    }
                 }
             });
             sheet.addView(settings);

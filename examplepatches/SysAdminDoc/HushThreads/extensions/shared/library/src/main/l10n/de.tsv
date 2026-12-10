@@ -203,6 +203,10 @@ Full size profile pictures	Profilbilder in voller Größe
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Ein Profilbild, das du in einem Profil öffnest, erscheint in voller Größe statt im kleinen Kreis, sodass du hineinzoomen und es speichern kannst.
 Close	Schließen
 Couldn't load the picture. Try again in a moment.	Das Bild konnte nicht geladen werden. Versuch es gleich noch einmal.
+Copy username	Nutzernamen kopieren
+Copy bio	Bio kopieren
+Username copied	Nutzername kopiert
+Bio copied	Bio kopiert
 Turn features on or off	Funktionen ein- oder ausschalten
 # Fotos und Videos speichern
 %1$d saved in lower quality than on Threads.	%1$d in niedrigerer Qualität als auf Threads gespeichert.
@@ -284,8 +288,13 @@ The name under the app's icon.	Der Name unter dem App-Symbol.
 the new app name	der neue App-Name
 Hide screenshots from Threads	Screenshots vor Threads verbergen
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	Threads erfährt nicht, wenn du einen Screenshot machst, und kann ihn daher weder protokollieren noch darauf reagieren.
+Remove location from photos	Standort aus Fotos entfernen
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	Fotos, die du postest, werden ohne den darin gespeicherten GPS-Standort und die Kameradaten hochgeladen. Das Bild selbst bleibt gleich.
 Spoof SIM region	SIM-Region vortäuschen
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads sieht deine SIM und dein Netz als die unten gewählte Region. Meta kann sich weiterhin an deiner Verbindung und deinem Konto orientieren. Starte Threads neu, damit die Änderung greift.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	Letzte Suchen nicht speichern
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Konten und Wörter, nach denen du suchst, landen nicht in der Liste deiner letzten Suchen, weder in der Suche noch in Nachrichten. Suchen, die schon dort sind, bleiben, bis du sie löschst.
 SIM region	SIM-Region
 Full size photos	Fotos in voller Größe
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Fotos werden in der größten Größe geladen, die Threads hat, nicht in einer für deinen Bildschirm gewählten. Sie wirken schärfer und verbrauchen mehr Daten.
@@ -317,6 +326,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Text kopieren und genaue Beitragszeiten
 Show the date and time	Datum und Uhrzeit anzeigen
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Beiträge und Antworten zeigen Datum und Uhrzeit ihrer Veröffentlichung statt nur, wie lange das her ist, im 12- oder 24-Stunden-Format deines Telefons.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	Auch zeigen, wie lange es her ist
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	Wenn der Schalter oben an ist, zeigen Beiträge der letzten Woche neben Datum und Uhrzeit auch, wie lange es her ist. Ältere Beiträge zeigen nur Datum und Uhrzeit.
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	Problem melden
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Öffnet eine GitHub-Meldung, in der deine Versionen und Einstellungen schon stehen. Ergänze, was passiert ist.
@@ -381,6 +393,9 @@ Hide the share button	Teilen-Button ausblenden
 Takes the share button off posts and replies. Restart Threads to see the change.	Entfernt den Teilen-Button unter Beiträgen und Antworten. Starte Threads neu, damit die Änderung greift.
 Hide the save button	Speichern-Button ausblenden
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Entfernt den Speichern-Button unter Beiträgen und Antworten, damit du ihn nicht aus Versehen antippst. Starte Threads neu, damit die Änderung greift.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	Gedrückt halten zum Reposten
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	Wenn du den Reposten-Button gedrückt hältst, wird sofort repostet, statt ein Zitat zu beginnen. Antippen funktioniert wie bisher.
 # The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
 Use the HushThreads logo	HushThreads-Logo verwenden
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Zeigt oben in deinem Feed das HushThreads-Logo statt des Threads-Logos. Es dreht sich nicht, während der Feed aktualisiert wird. Starte Threads neu, damit die Änderung greift.
@@ -392,13 +407,16 @@ Custom font	Eigene Schriftart
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Zeigt den Text in Threads in der Schriftdatei, die du unten auswählst. Symbole behalten ihre eigene Schrift. Starte Threads neu, damit die Änderung greift.
 Font file	Schriftdatei
 No font picked yet. Pick a .ttf or .otf file.	Noch keine Schrift ausgewählt. Wähle eine .ttf- oder .otf-Datei.
-A font file is picked. Tap to pick another.	Eine Schriftdatei ist ausgewählt. Tippe, um eine andere zu wählen.
-%1$s is picked. Tap to pick another.	%1$s ist ausgewählt. Tippe, um eine andere zu wählen.
+A font file is picked. Tap to pick another, or hold to remove it.	Eine Schriftdatei ist ausgewählt. Tippe, um eine andere zu wählen, oder drücke lange, um sie zu entfernen.
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$s ist ausgewählt. Tippe, um eine andere zu wählen, oder drücke lange, um sie zu entfernen.
 Copying the font file	Schriftdatei wird kopiert
 Font file saved. Restart Threads to see it.	Schriftdatei gespeichert. Starte Threads neu, um sie zu sehen.
 Font file saved. Turn on Custom font to use it.	Schriftdatei gespeichert. Schalte Eigene Schriftart ein, um sie zu nutzen.
 That file is too large to be a font. Nothing was changed.	Diese Datei ist zu groß für eine Schriftart. Es wurde nichts geändert.
 That isn't a font file Android can use. Nothing was changed.	Das ist keine Schriftdatei, die Android verwenden kann. Es wurde nichts geändert.
+Font file removed. Restart Threads to see the change.	Schriftdatei entfernt. Starte Threads dafür neu.
+Font file removed.	Schriftdatei entfernt.
+Couldn't remove the font file. Try again.	Schriftdatei nicht entfernt. Versuch es noch einmal.
 Hide interest prompts	Interessensfragen ausblenden
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Entfernt die Karten, die fragen, ob dich ein Beitrag interessiert oder ob Suchergebnisse relevant waren. Für dich wird nichts beantwortet.
 Hide the Activity badge	Aktivitäts-Badge ausblenden
@@ -436,3 +454,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Erstelle kein neues Konto, während du wartest, und ignoriere alle, die anbieten, dein Konto gegen Geld zurückzuholen.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Wenn du wieder drin bist, schalte die Schalter mit einem roten ! aus, falls du es nicht noch einmal riskieren möchtest.
 Open Threads' help page	Hilfeseite von Threads öffnen
+Play videos once	Videos nur einmal abspielen
+Videos stop at the end instead of starting over.	Videos halten am Ende an, statt von vorn zu beginnen.
+Notification setup fix	Fix für die Benachrichtigungseinrichtung
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Die ältere Art, wie sich Threads für Benachrichtigungen anmeldet, konnte unter Android 12 und neuer abstürzen. Dieser Fix verhindert den Absturz.
+the notification setup fix	der Fix für die Benachrichtigungseinrichtung

@@ -234,8 +234,13 @@ private fun Method.roomFrom(flag: String): Pair<Int, Int> {
     val at = stored + 1
     requireShape(PATCH, room <= 15, "$where keeps the room $flag gives in v$room, past what the added call can name")
     requireShape(PATCH, at < body.size && !isJumpTarget(at), "something in $where jumps past the room $flag gives")
+    val adds = setOf(Opcode.ADD_INT_2ADDR, Opcode.ADD_INT)
     val used = (at until body.size).firstOrNull { room in body[it].namedRegisters() }
-    requireShape(PATCH, used != null && body[used].opcode in setOf(Opcode.ADD_INT_2ADDR, Opcode.ADD_INT),
+    // 47.5.0.107 parks the diamond's room in a high register (move/from16) before it adds it in.
+    val parked = used?.let { body[it] }?.takeIf { it.opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16) }
+        ?.let { it as TwoRegisterInstruction }?.takeIf { it.registerB == room }?.registerA
+    requireShape(PATCH, used != null && (body[used].opcode in adds
+        || parked != null && (used + 1 until body.size).any { body[it].opcode in adds && parked in body[it].namedRegisters() }),
         "$where doesn't add the room $flag gives into the search bar's margin")
     return at to room
 }

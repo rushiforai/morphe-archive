@@ -55,7 +55,8 @@ import app.hushpinterest.extension.shared.settings.Setting;
  * Pinterest's logo. That
  * build carries Pinterest's launch theme as it came, {@link #STOCK_THEME}, and hands it to Android
  * in place of 0 for Pinterest's own screen. Pinterest's holiday launch animation, which plays over
- * the launch screen once its code starts, gives way while the switch is on.
+ * the launch screen once its code starts, gives way while the switch is on, and in a build with a
+ * picked logo with the switch off too.
  */
 public final class SplashLogo {
     /** The theme the patch adds next to Pinterest's launch theme. */
@@ -81,8 +82,11 @@ public final class SplashLogo {
         /** The number of {@link #THEME} in [activity]'s app, or 0 when this build has none. */
         int theme(Activity activity);
 
-        /** The number of {@link #STOCK_THEME}, or 0 when this build's launch theme already shows Pinterest's logo. */
-        int stock(Activity activity);
+        /**
+         * The number of {@link #STOCK_THEME} in [context]'s app, or 0 when this build's launch theme
+         * already shows Pinterest's logo, that is, when no logo was picked when patching.
+         */
+        int stock(Context context);
 
         /** Has Android show [theme] from the next start on; 0 gives Pinterest's own back. */
         void use(Activity activity, int theme);
@@ -132,12 +136,14 @@ public final class SplashLogo {
      * Injected before each return of Pinterest's check for its holiday launch animation, with its
      * answer (non-zero plays the animation). Pinterest plays it over the launch screen once its own
      * code starts, so with the switch on the picked logo gave way to the Christmas animation (#66).
-     * While the switch is on the answer is no. Off, paused or before the settings can be read,
-     * Pinterest's answer stands.
+     * While the switch is on the answer is no, and in a build with a logo picked when patching it's no
+     * with the switch off too, since that logo shows from the launch theme either way. Paused or
+     * before the settings can be read, Pinterest's answer stands.
      */
     public static int holidayLaunch(int pinterest) {
         try {
-            if (pinterest != 0 && UiHooks.enabled(FamilyNames.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO)) {
+            if (pinterest != 0 && (UiHooks.enabled(FamilyNames.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO)
+                    || pickedLogoShows())) {
                 HookStatus.counted(FamilyNames.CUSTOM_SPLASH_LOGO, HOLIDAY_SKIPPED);
                 return 0;
             }
@@ -145,6 +151,17 @@ public final class SplashLogo {
             HookStatus.threw(FamilyNames.CUSTOM_SPLASH_LOGO, "holiday launch", failure);
         }
         return pinterest;
+    }
+
+    /**
+     * Whether this build's launch theme shows a logo picked when patching, which it does with the
+     * switch off as well (#66: the reporter picked one and left the switch as it starts). False while
+     * paused or before the settings can be read.
+     */
+    private static boolean pickedLogoShows() {
+        if (!Utils.settingsReady() || HushPinterestPause.isPaused()) return false;
+        Context context = Utils.getContext();
+        return context != null && splash.stock(context) != 0;
     }
 
     /** Has {@link #follow} run for [activity] on a background thread, so no frame waits on Android. */
@@ -259,14 +276,14 @@ public final class SplashLogo {
             return find(activity, THEME);
         }
 
-        @Override public int stock(Activity activity) {
-            return find(activity, STOCK_THEME);
+        @Override public int stock(Context context) {
+            return find(context, STOCK_THEME);
         }
 
-        private static int find(Activity activity, String name) {
-            Resources resources = activity.getResources();
-            int theme = resources.getIdentifier(name, "style", activity.getPackageName());
-            int own = activity.getApplicationInfo().theme;
+        private static int find(Context context, String name) {
+            Resources resources = context.getResources();
+            int theme = resources.getIdentifier(name, "style", context.getPackageName());
+            int own = context.getApplicationInfo().theme;
             if (theme == 0 && own != 0) {
                 theme = resources.getIdentifier(name, "style", resources.getResourcePackageName(own));
             }

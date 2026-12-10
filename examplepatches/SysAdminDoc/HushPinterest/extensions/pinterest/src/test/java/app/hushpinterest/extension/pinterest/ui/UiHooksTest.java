@@ -104,7 +104,7 @@ public class UiHooksTest {
             Settings.BEST_VIDEO_QUALITY, Settings.BOARD_ORDER_WHEN_SAVING,
             Settings.NO_PIN_VIDEO_AUTOPLAY, Settings.START_PIN_VIDEOS_MUTED,
             Settings.DISABLE_UPDATE_NAG, Settings.HIDE_SHOPPING,
-            Settings.HIDE_NAV_BADGE, Settings.HIDE_TIPS
+            Settings.HIDE_NAV_BADGE, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT
     }; }
 
     @After public void restore() {
@@ -2048,9 +2048,17 @@ public class UiHooksTest {
         assertSame("not a field type", built, UiHooks.requestFields("BOARD_SECTION_PIN_JOIN", built));
         assertSame("no type", built, UiHooks.requestFields(null, built));
         assertNull(UiHooks.requestFields(FieldType.BOARD_SECTION_PIN_JOIN, null));
-        // A write never wants orig, so it comes out with the switch off too.
+    }
+
+    @Test public void offOrPausedAPinWriteKeepsTheTextPinterestBuilt() {
+        String built = "pin.id,pin.images[236x,orig],pin.title";
         Settings.ORIGINAL_IMAGES.save(false);
-        assertEquals("pin.images[236x]", UiHooks.requestFields(FieldType.BOARD_SECTION_PIN_JOIN, "pin.images[236x,orig]"));
+        assertSame("off, Pinterest's text", built, UiHooks.requestFields(FieldType.BOARD_SECTION_PIN_JOIN, built));
+        Settings.ORIGINAL_IMAGES.save(true);
+        assertEquals("on, the write loses orig", "pin.id,pin.images[236x],pin.title",
+                UiHooks.requestFields(FieldType.BOARD_SECTION_PIN_JOIN, built));
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertSame("paused, Pinterest's text", built, UiHooks.requestFields(FieldType.BOARD_SECTION_PIN_JOIN, built));
     }
 
     @Test public void theOriginalSizeComesOutOfEverySizeListAndNothingElseMoves() {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Fake GPS Location icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EF5350"/><stop offset="1" stop-color="#B71C1C"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<path fill-rule="evenodd" d="M36 10c-11 0-19 8-19 19 0 13 15 26 17.5 29a2 2 0 0 0 3 0C40 55 55 42 55 29c0-11-8-19-19-19zm0 12a8 8 0 1 0 0 16 8 8 0 0 0 0-16z" fill="white"/>
+</svg>

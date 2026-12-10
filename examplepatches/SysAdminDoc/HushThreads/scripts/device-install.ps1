@@ -3,18 +3,101 @@
     Shared device-lease checks and ADB execution. Existing apps and data are preserved.
 #>
 
+# One shell line for the call check: how many calls telecom lists right now, the audio mode
+# owner's mode, and the activity in front. Only the live values count: the call and audio-mode
+# history further down both dumps would match a looser grep on any phone that ever took a call.
+$HushThreadsCallProbe = "echo calls=`$(dumpsys telecom | grep -A1 'mCalls:' | grep -c TC@); dumpsys audio | grep -m1 -o 'mAudioModeOwner.*mMode=[A-Za-z_0-9]*'; dumpsys activity activities | grep topResumedActivity"
+
+function Get-HushThreadsInputKind {
+    <#
+    .SYNOPSIS
+        'touch' for a tap, swipe, key or text, 'screen' for an app start, a force-stop, an install
+        or the wake key, and '' for an adb call that changes nothing anyone sees. Takes the
+        arguments after -s <serial>; a shell command given as one string is split into words.
+    #>
+    param([AllowEmptyCollection()][string[]]$Arguments = @())
+    $verb = [string]@($Arguments)[0]
+    if ($verb -cin 'install', 'install-multiple', 'install-multi-package') { return 'screen' }
+    if ($verb -cne 'shell') { return '' }
+    $words = @((@($Arguments | Select-Object -Skip 1) -join ' ') -split '\s+' | Where-Object { $_ })
+    if ($words.Count -eq 0) { return '' }
+    if ($words[0] -ceq 'input') {
+        if ($words.Count -ge 3 -and $words[1] -ceq 'keyevent' -and $words[2] -cin 'KEYCODE_WAKEUP', '224') { return 'screen' }
+        return 'touch'
+    }
+    if ($words[0] -ceq 'am' -and $words.Count -ge 2 -and $words[1] -cin 'start', 'start-activity', 'force-stop', 'kill', 'instrument') { return 'screen' }
+    if ($words[0] -ceq 'monkey') { return 'screen' }
+    if ($words[0] -cin 'pm', 'cmd' -and $words.Count -ge 2 -and ($words[1] -clike 'install*' -or ($words[1] -ceq 'package' -and $words.Count -ge 3 -and $words[2] -clike 'install*'))) { return 'screen' }
+    return ''
+}
+
+function Get-HushThreadsInputBlock {
+    <#
+    .SYNOPSIS
+        Why nothing may act on the phone now, or '' when it may, from $HushThreadsCallProbe's
+        output. A call telecom lists, or an audio mode other than normal (a VoIP call such as
+        Aircall's, or a ringtone), blocks everything, and so does a probe that didn't answer. A
+        -Touch also needs -Package in front, so a tap never lands on a call card or an app someone
+        opened by hand. The S25 reads mMode=0 and the S22 mMode=MODE_NORMAL; both mean normal.
+    #>
+    param([AllowEmptyCollection()][string[]]$Lines = @(), [Parameter(Mandatory = $true)][string]$Package, [bool]$Touch)
+    $text = $Lines -join "`n"
+    $calls = [regex]::Match($text, '(?m)^calls=(\d+)\s*$')
+    if (-not $calls.Success) { return "telecom didn't answer, so a call could be on" }
+    if ([int]$calls.Groups[1].Value -gt 0) { return 'a call is on' }
+    $mode = [regex]::Match($text, 'mAudioModeOwner\b.*?\bmMode=([A-Za-z_0-9]+)')
+    if (-not $mode.Success) { return "the audio mode didn't read, so a call could be on" }
+    if ($mode.Groups[1].Value -cnotin '0', 'MODE_NORMAL') { return "the audio mode is $($mode.Groups[1].Value), so a call or a ringtone is on" }
+    if (-not $Touch) { return '' }
+    $fronts = @([regex]::Matches($text, 'topResumedActivity[:=]\s*ActivityRecord\{\S+\s+u\d+\s+([^/\s]+)/') | ForEach-Object { $_.Groups[1].Value })
+    if ($fronts -ccontains $Package) { return '' }
+    return "$(if ($fronts.Count) { $fronts[0] } else { 'nothing readable' }) is in front, not $Package"
+}
+
+function Wait-HushThreadsCalm {
+    <#
+    .SYNOPSIS
+        Reads the call probe right before an input, and throws when the phone isn't calm. A probe
+        that fails or a call that is on gets re-read for up to -Seconds; a dumpsys that broke off
+        is a reason to read again, never to go ahead.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$Adb, [Parameter(Mandatory = $true)][string]$Serial,
+        [scriptblock]$Invoker, [Parameter(Mandatory = $true)][string]$Package, [bool]$Touch, [int]$Seconds = 60
+    )
+    $deadline = [DateTimeOffset]::UtcNow.AddSeconds($Seconds)
+    while ($true) {
+        $probe = Invoke-HushThreadsAdbCommand -Adb $Adb -Invoker $Invoker -Arguments @('-s', $Serial, 'shell', $HushThreadsCallProbe)
+        $block = Get-HushThreadsInputBlock -Lines @($probe.Output) -Package $Package -Touch $Touch
+        if (-not $block) { return }
+        # Something else in front won't change by waiting, and a tap must never land there.
+        if ($Touch -and $block -clike '* is in front, not *') { throw "Stopped before an input on ${Serial}: $block." }
+        if ([DateTimeOffset]::UtcNow -ge $deadline) { throw "Stopped before an input on ${Serial}: $block." }
+        Start-Sleep -Seconds 3
+    }
+}
+
 function Invoke-HushThreadsAdbCommand {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$Adb,
         [Parameter(Mandatory = $true)][string[]]$Arguments,
         [scriptblock]$Invoker,
-        [switch]$RequireLease
+        [switch]$RequireLease,
+        # The app a tap, swipe or key is meant for. A leased input waits for a calm phone first.
+        [string]$FrontPackage = 'com.instagram.barcelona'
     )
 
     if ($RequireLease) {
         if ($Arguments.Count -lt 3 -or $Arguments[0] -cne '-s') { throw 'A leased ADB command needs an exact -s serial.' }
-        return (Assert-HushThreadsDeviceLease -Adb $Adb -Serial $Arguments[1] -AdbInvoker $Invoker -Operation { Invoke-HushThreadsAdbCommand -Adb $Adb -Arguments $Arguments -Invoker $Invoker })
+        # Every tap, key, app start and install on a leased phone waits for the call check, so a
+        # walk or install never lands on an incoming call card or under a call (the S25 carries a
+        # work line).
+        $kind = Get-HushThreadsInputKind -Arguments @($Arguments | Select-Object -Skip 2)
+        return (Assert-HushThreadsDeviceLease -Adb $Adb -Serial $Arguments[1] -AdbInvoker $Invoker -Operation {
+                if ($kind) { Wait-HushThreadsCalm -Adb $Adb -Serial $Arguments[1] -Invoker $Invoker -Package $FrontPackage -Touch ($kind -ceq 'touch') }
+                Invoke-HushThreadsAdbCommand -Adb $Adb -Arguments $Arguments -Invoker $Invoker
+            })
     }
     if ($Invoker) {
         $result = & $Invoker $Adb $Arguments

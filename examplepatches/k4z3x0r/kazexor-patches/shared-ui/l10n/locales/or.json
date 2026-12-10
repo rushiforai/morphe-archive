@@ -190,5 +190,17 @@
   "support_safe_recovery": "ନିରାପଦ ପୁନରୁଦ୍ଧାର ମୋଡ୍",
   "support_safe_recovery_desc": "ବୈକଳ୍ପିକ ପ୍ୟାଚ୍ ସ୍ଥଗିତ ରଖନ୍ତୁ ଓ ପରବର୍ତ୍ତୀ ଖୋଲାରେ ନିରାପଦ ଡିଫଲ୍ଟ ଫେରାନ୍ତୁ",
   "support_troubleshooting": "ସମସ୍ୟା ସମାଧାନ ମାର୍ଗଦର୍ଶିକା",
-  "support_troubleshooting_desc": "ଆରମ୍ଭ, କ୍ଲୋନ୍ ସଂସ୍ଥାପନ, ଥିମ୍ ଓ ରୁଟ୍ ବିହୀନ ଯାଞ୍ଚ ତାଲିକା"
+  "support_troubleshooting_desc": "ଆରମ୍ଭ, କ୍ଲୋନ୍ ସଂସ୍ଥାପନ, ଥିମ୍ ଓ ରୁଟ୍ ବିହୀନ ଯାଞ୍ଚ ତାଲିକା",
+  "banner_style_title": "ପ୍ୟାଚ୍ ବ୍ୟାନର ଉପସ୍ଥାପନା |",
+  "banner_style_glass": "ଅରୋରା ଗ୍ଲାସ |",
+  "banner_style_compact": "କମ୍ପାକ୍ଟ ବଟିକା |",
+  "banner_style_minimal": "ସର୍ବନିମ୍ନ ରେଖା |",
+  "banner_glow_title": "ପ୍ୟାଚ୍ ବ୍ୟାନର ଅରୋରା ଗ୍ଲୋ |",
+  "banner_glow_desc": "ପ୍ୟାଚ୍ ସେଟିଂସମୂହ ହିରୋ ବ୍ୟାନର ପଛରେ ସଫ୍ଟ ଆନିମେଟେଡ୍ ଆମ୍ବିଏଣ୍ଟ୍ ଗ୍ଲୋ |",
+  "lang_quick_switch": "ପ୍ରାଥମିକ ଭାଷା (1-ଟ୍ୟାପ୍)",
+  "lang_browse_all": "ସମସ୍ତ ଭାଷା ବ୍ରାଉଜ୍ କରନ୍ତୁ |",
+  "lang_browse_all_desc": "%1$d ପୃଥକ ଭାଷା • %2$d ଆଞ୍ଚଳିକ ପ୍ରକାରଗୁଡିକ • 100% ଅଫଲାଇନ୍ |",
+  "lang_collapse_all": "ପୂର୍ଣ୍ଣ ଭାଷା ତାଲିକା ଲୁଚାନ୍ତୁ |",
+  "lang_recommended": "ପରାମର୍ଶିତ",
+  "lang_offline_badge": "100% ଅଫଲାଇନ୍ |"
 }

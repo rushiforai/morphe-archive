@@ -3,7 +3,7 @@
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Manifest (`USE_BIOMETRIC`) + `LocketLifecycle` / `LocketAppLock` / `LocketResultActivity` + Hermes HBC v96 (`HomeTabs`, `focus`, `MainNavigator` `CommandChannel`)
 
 ## Mechanism
@@ -24,4 +24,4 @@
 
 ## Notes
 
-- Included by default in the patch bundle (`default: true`), but **starts OFF in Locket Patches settings** until you opt in and enable it.
+- Included by default in the patch bundle (`default: true`), but **starts OFF in Akira Patches settings** until you opt in and enable it.

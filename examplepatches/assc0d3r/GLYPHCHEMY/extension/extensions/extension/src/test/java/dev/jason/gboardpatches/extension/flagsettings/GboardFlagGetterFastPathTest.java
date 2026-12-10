@@ -15,8 +15,6 @@ import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCount
 import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettings;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsRuntime;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettings;
-import dev.jason.gboardpatches.extension.quickinsert.GboardQuickInsertRuntime;
-import dev.jason.gboardpatches.extension.quickinsert.GboardQuickInsertSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsRuntime;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettings;
@@ -34,10 +32,9 @@ public final class GboardFlagGetterFastPathTest {
         contextField(GboardFlagRuntimeContext.class).set(null, context);
         contextField(GboardAiWritingToolsRuntime.class).set(null, context);
         preferences().edit().clear()
-                .putBoolean(GboardQuickInsertSettings.PREF_KEY_ENABLED, true)
-                .putBoolean(GboardCloseProactiveSuggestionsSettings.PREF_KEY_ENABLED, true)
-                .putBoolean(GboardAccessPointCountSettings.PREF_KEY_ENABLED, true)
-                .putInt(GboardAccessPointCountSettings.PREF_KEY_COUNT, 7).commit();
+                        .putBoolean(GboardCloseProactiveSuggestionsSettings.PREF_KEY_ENABLED, true)
+                        .putBoolean(GboardAccessPointCountSettings.PREF_KEY_ENABLED, true)
+                        .putInt(GboardAccessPointCountSettings.PREF_KEY_COUNT, 7).commit();
         context.getSharedPreferences(GboardAiWritingToolsSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit().clear().commit();
         context.lookups = 0;
@@ -49,13 +46,12 @@ public final class GboardFlagGetterFastPathTest {
     }
 
     @Test public void thousandUnrelatedFlagsDoNotReadSettingsInThreeDelegates() {
-        for (int i = 0; i < 1000; i++) {
-            assertSame(Boolean.FALSE, GboardQuickInsertRuntime.applyFlagValue("unrelated", Boolean.FALSE));
-            assertSame(Boolean.FALSE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue("unrelated", Boolean.FALSE));
-            assertSame(Boolean.FALSE, GboardAccessPointCountRuntime.applyFlagValue("unrelated", Boolean.FALSE));
+            for (int i = 0; i < 1000; i++) {
+                assertSame(Boolean.FALSE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue("unrelated", Boolean.FALSE));
+                assertSame(Boolean.FALSE, GboardAccessPointCountRuntime.applyFlagValue("unrelated", Boolean.FALSE));
+            }
+            assertEquals(0, context.lookups);
         }
-        assertEquals(0, context.lookups);
-    }
 
     @Test public void writingToolsDoesNotSnapshotThousandUnrelatedFlags() {
         for (int i = 0; i < 1000; i++) {
@@ -66,26 +62,25 @@ public final class GboardFlagGetterFastPathTest {
     }
 
     @Test public void targetNamesWithWrongTypesDoNotReadSettings() {
-        assertSame("wrong", GboardQuickInsertRuntime.applyFlagValue("super_insert", "wrong"));
-        assertSame("wrong", GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
-                "enable_close_proactive_suggestions_access_point", "wrong"));
-        assertSame(Boolean.FALSE, GboardAccessPointCountRuntime.applyFlagValue("config_max_access_points", Boolean.FALSE));
-        assertSame("wrong", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools"), "wrong"));
-        assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                new FlagCarrier("writing_tools_v2_backend_type"), Boolean.FALSE));
-        assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                new FlagCarrier("writing_helper_model_version"), Boolean.FALSE));
-        assertEquals(0, context.lookups);
-    }
+            assertSame("wrong", GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
+                    "enable_close_proactive_suggestions_access_point", "wrong"));
+            assertSame(Boolean.FALSE, GboardAccessPointCountRuntime.applyFlagValue("config_max_access_points", Boolean.FALSE));
+            assertSame("wrong", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools"), "wrong"));
+            assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+                    new FlagCarrier("writing_tools_v2_backend_type"), Boolean.FALSE));
+            assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+                    new FlagCarrier("writing_helper_model_version"), Boolean.FALSE));
+            assertEquals(0, context.lookups);
+        }
 
     @Test public void targetFlagsKeepOverridesAndObserveSettingChanges() {
-        assertSame(Boolean.TRUE, GboardQuickInsertRuntime.applyFlagValue("super_insert", Boolean.FALSE));
-        assertSame(Boolean.TRUE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
-                "enable_close_proactive_suggestions_access_point", Boolean.FALSE));
-        assertEquals(Long.valueOf(7), GboardAccessPointCountRuntime.applyFlagValue("config_max_access_points", 5L));
-        assertTrue(context.lookups > 0);
-        preferences().edit().putBoolean(GboardQuickInsertSettings.PREF_KEY_ENABLED, false).commit();
-        assertSame(Boolean.FALSE, GboardQuickInsertRuntime.applyFlagValue("super_insert", Boolean.FALSE));
+            assertSame(Boolean.TRUE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
+                    "enable_close_proactive_suggestions_access_point", Boolean.FALSE));
+            assertEquals(Long.valueOf(7), GboardAccessPointCountRuntime.applyFlagValue("config_max_access_points", 5L));
+            assertTrue(context.lookups > 0);
+            preferences().edit().putBoolean(GboardCloseProactiveSuggestionsSettings.PREF_KEY_ENABLED, false).commit();
+            assertSame(Boolean.FALSE, GboardCloseProactiveSuggestionsRuntime.applyFlagValue(
+                    "enable_close_proactive_suggestions_access_point", Boolean.FALSE));
     }
 
     @Test public void writingToolsKeepsBooleanStringAndLongOverridesAndCanBeDisabled() {

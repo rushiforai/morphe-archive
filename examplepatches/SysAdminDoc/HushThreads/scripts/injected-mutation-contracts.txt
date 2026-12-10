@@ -56,8 +56,10 @@ start-call Lapp/morphe/extension/hushthreads/misc/NativeLibraries;->soLoaderFlag
 # Background-return refresh holds each of its four calls to where Threads makes that check's answer.
 # Video autoplay asks right before each call a feed post, an Instagram post, a trend preview or an
 # ad card makes to PostVideo, on the flag PostVideo plays by. A call whose default mask leaves the
-# flag to PostVideo's default first clears that bit and loads the default into the flag. PostVideo
-# and the viewer stay as they were. The video prefetcher's skip test, the dispatcher's callee that
+# flag to PostVideo's default first clears that bit and loads the default into the flag. A shortened
+# forwarder that pins both the flag and the mask is asked inside, in front of its own call, and its
+# callers stay as they were. PostVideo and the viewer stay as they were. The video prefetcher's skip
+# test, the dispatcher's callee that
 # calls Instagram's autoplay-off check, gains skipPrefetch right after the check's move-result: a
 # call on the register the if-nez reads, its answer moved back into that register, and every branch
 # to the if-nez landing on the call. The if-nez and its target, the check, its Olympus sibling,
@@ -74,8 +76,9 @@ start-call Lapp/morphe/extension/hushthreads/misc/NativeLibraries;->soLoaderFlag
 # Pando hash, kept name, or for a post's linked and shared posts, by the fields their one serializer
 # reads. Left out, the menu and every one of those stubs stay as they shipped;
 # bundles from before Save had a status are read as leaving it out.
-# The settings row asks once, right before the goto ending the More settings case, on its composer,
-# and showRow calls the Accounts Center row. Copy text on long press comes with it: each override
+# The settings row asks once, right before the goto ending the More settings case (or the case's
+# own call of a shortened row, where it makes one), on its composer, and showRow calls the Accounts
+# Center row. Copy text on long press comes with it: each override
 # check the clean post row lambdas make gets the patch's hook in front of it, passing the override
 # and its own action to longPress in a free local and casting the answer back, and PostText asks
 # selection() first thing about the boolean its selection check reads (a copy of one parameter, or

@@ -3,8 +3,8 @@
 Structural, Resource, and Bytecode-Signature Verification Suite for Gboard Pro v2.0.6 (Beta 2).
 Verifies:
 1. All values*/strings.xml & values/public.xml parse cleanly and have no duplicate public IDs/names.
-2. All 83 locales have pixelboard_clipboard_pin_tip_{short,24h,7d,30d} and public.xml has 0x7f1416e6..16e9.
-3. Every com/akshaykadam/pixelboard/* method call across all smali* directories exists in compiled build_classes/ with exact JVM descriptor & static/virtual flag, and uses safe register encoding.
+2. All 83 locales have gboardpro_clipboard_pin_tip_{short,24h,7d,30d} and public.xml has 0x7f1416e6..16e9.
+3. Every com/smartworldarafath/gboardpro/* method call across all smali* directories exists in compiled build_classes/ with exact JVM descriptor & static/virtual flag, and uses safe register encoding.
 """
 from pathlib import Path
 import re
@@ -36,10 +36,10 @@ def check_resources():
         id_by_name[(t, n)] = i
 
     expected = {
-        ("string", "pixelboard_clipboard_pin_tip_short"): "0x7f1416e6",
-        ("string", "pixelboard_clipboard_pin_tip_24h"): "0x7f1416e7",
-        ("string", "pixelboard_clipboard_pin_tip_7d"): "0x7f1416e8",
-        ("string", "pixelboard_clipboard_pin_tip_30d"): "0x7f1416e9",
+        ("string", "gboardpro_clipboard_pin_tip_short"): "0x7f1416e6",
+        ("string", "gboardpro_clipboard_pin_tip_24h"): "0x7f1416e7",
+        ("string", "gboardpro_clipboard_pin_tip_7d"): "0x7f1416e8",
+        ("string", "gboardpro_clipboard_pin_tip_30d"): "0x7f1416e9",
     }
     for k, v in expected.items():
         assert id_by_name.get(k) == v, f"Missing/mismatch {k}: got {id_by_name.get(k)}, want {v}"
@@ -51,13 +51,13 @@ def check_resources():
         xml_count += 1
         st = ET.parse(sxml)
         names = {e.attrib.get("name") for e in st.getroot().findall("string")}
-        if "pixelboard_clipboard_pin_tip_short" in names:
+        if "gboardpro_clipboard_pin_tip_short" in names:
             tip_short_count += 1
-        if "pixelboard_clipboard_pin_tip_24h" in names:
+        if "gboardpro_clipboard_pin_tip_24h" in names:
             tip_24h_count += 1
         if sxml.parent.name in ("values", "values-ar", "values-fr", "values-ja", "values-de"):
-            for req in ("pixelboard_clipboard_pin_tip_short", "pixelboard_clipboard_pin_tip_24h",
-                        "pixelboard_clipboard_pin_tip_7d", "pixelboard_clipboard_pin_tip_30d"):
+            for req in ("gboardpro_clipboard_pin_tip_short", "gboardpro_clipboard_pin_tip_24h",
+                        "gboardpro_clipboard_pin_tip_7d", "gboardpro_clipboard_pin_tip_30d"):
                 assert req in names, f"Missing {req} in {sxml}"
 
     assert tip_short_count == 83, f"Expected 83 values*/strings.xml with pin_tip_short, got {tip_short_count}"
@@ -110,7 +110,7 @@ def collect_compiled_methods():
 
 def check_smali_hooks(compiled):
     invoke_re = re.compile(
-        r"^\s+invoke-(static|virtual|direct|interface)(?:/range)?\s+\{([^}]*)\},\s+(Lcom/akshaykadam/pixelboard/[^;]+;)->([^\s(]+)(\([^\)]*\)\S+)"
+        r"^\s+invoke-(static|virtual|direct|interface)(?:/range)?\s+\{([^}]*)\},\s+(Lcom/smartworldarafath/gboardpro/[^;]+;)->([^\s(]+)(\([^\)]*\)\S+)"
     )
     checked = 0
     errors = []
@@ -127,7 +127,7 @@ def check_smali_hooks(compiled):
     }
     for smali in DECOMPILED.glob("smali*/**/*.smali"):
         rel = str(smali.relative_to(DECOMPILED)).replace("\\", "/")
-        if "/com/akshaykadam/pixelboard/" in rel:
+        if "/com/smartworldarafath/gboardpro/" in rel:
             continue
         lines = smali.read_text(encoding="utf-8", errors="ignore").splitlines()
         cur_locals = 0

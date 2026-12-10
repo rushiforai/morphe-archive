@@ -22,7 +22,7 @@ OUT=work/bench/cold
 mkdir -p "$OUT"
 for pair in "old:$OLD" "new:$NEW"; do
   name=${pair%%:*}; file=${pair#*:}
-  { cat tests/hermes-startup.js; echo; sed "s#/\*__FEATURES__\*/#$FEATURES#" "$file"; } > "$OUT/combined-$name.js"
+  { cat tests/hermes-startup.js; echo; sed "s#/\*__FEATURES__\*/{}#$FEATURES#" "$file"; } > "$OUT/combined-$name.js"
   java -Xmx600m -cp patches/build/hbc-prelude-tests.jar:patches/build/classes.jar:work/tools/morphe.jar \
     app.fifix.patches.HbcPreludeTestKt "$BUNDLE" "$OUT/$name" "$OUT/combined-$name.js" | tail -1
   rm -f "$OUT/$name/invalid.hbc" "$OUT/$name/normal.hbc" "$OUT/$name/throwing.hbc"

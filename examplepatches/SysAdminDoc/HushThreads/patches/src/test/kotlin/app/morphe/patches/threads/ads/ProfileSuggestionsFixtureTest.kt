@@ -77,16 +77,16 @@ internal object ProfileSuggestionsFixture {
 class ProfileSuggestionsFixtureTest {
     /** The carousel's read, its check and the check's landing, then the view model's check, by version code. */
     private val buildOffsets = mapOf(
-        "512708483" to intArrayOf(614, 615, 655, 250),
-        "512708484" to intArrayOf(614, 615, 655, 249),
-        "512708486" to intArrayOf(613, 614, 654, 249),
-        "512708487" to intArrayOf(614, 615, 655, 250),
-        "512708497" to intArrayOf(612, 613, 653, 249),
-        "512708498" to intArrayOf(614, 615, 655, 250),
-        "512708507" to intArrayOf(613, 614, 654, 249),
-        "512708508" to intArrayOf(614, 615, 655, 250),
-        "512708509" to intArrayOf(614, 615, 655, 249),
-        "512708510" to intArrayOf(614, 615, 655, 250),
+        "512814857" to intArrayOf(630, 631, 670, 132),
+        "512814858" to intArrayOf(632, 633, 672, 132),
+        "512814859" to intArrayOf(632, 633, 672, 132),
+        "512814862" to intArrayOf(632, 633, 672, 132),
+        "512814863" to intArrayOf(632, 633, 672, 132),
+        "512814873" to intArrayOf(630, 631, 670, 132),
+        "512814875" to intArrayOf(630, 631, 670, 132),
+        "512814882" to intArrayOf(630, 631, 670, 132),
+        "512814883" to intArrayOf(632, 633, 672, 132),
+        "512814884" to intArrayOf(632, 633, 672, 132),
     )
 
     @Test
@@ -103,18 +103,21 @@ class ProfileSuggestionsFixtureTest {
             val context = context(build)
             val targets = context.profileSuggestionTargets()
 
-            // One call under each profile file's note, both to the same overload of the row, and no
+            // One call under each profile file's note, each to the row or one of its overloads, and no
             // others among the classes holding profile code. On 455 a merged lambda there called the
-            // row for Activity too, and through 453 another one called it for Search.
+            // row for Activity too, and through 453 another one called it for Search. Through 457 both
+            // went through the same overload; 458's info rows call the row itself.
             assertTrue(where, targets.screen.note.orEmpty().contains("($PROFILE_SCREEN_FILE:"))
             assertTrue(where, targets.infoRows.note.orEmpty().contains("($PROFILE_INFO_ROWS_FILE:"))
-            assertEquals(where, targets.screen.callee.toString(), targets.infoRows.callee.toString())
+            val entries = context.suggestedRow().entries
+            assertTrue(where, targets.screen.callee.toString() in entries)
+            assertTrue(where, targets.infoRows.callee.toString() in entries)
             assertEquals(
                 where, listOf("ProfileInfoRows.kt:473", "ProfileScreen.kt:1649"),
                 targets.calls.map { it.note.orEmpty().substringAfterLast('(').removeSuffix(")") }.sorted(),
             )
 
-            // Read off each 456 build apart from the patch: the profile screen reads the profile's
+            // Read off each 458 build apart from the patch: the profile screen reads the profile's
             // carousel list at the read below, the only read of that field outside its own class,
             // checks it just after, and builds the carousel from the landing below.
             val carousel = targets.carousel
@@ -132,19 +135,23 @@ class ProfileSuggestionsFixtureTest {
             assertEquals(where, offsets[2], landing)
             assertTrue(where, screenStock[landing + 2].isNewInstanceOf(targets.screen.method.definingClass))
 
-            // The view model checks for Threads' suggestions at 288 (286 on ARMv7), makes the row from the
-            // next instruction on, and goes 12 past the check without them. What the check compared,
-            // and the hook's register, are dead there.
+            // The view model checks for Threads' suggestions at 132 on every 458 build, makes the row
+            // from the next instruction on, and goes 13 past the check without them. The check
+            // compares the suggestions' state with a constant: the state, and the hook's register,
+            // are dead there, and only the constant is read again.
             val rowAt = offsets[3]
             assertEquals(where, rowAt, row.guard)
             assertEquals(where, rowAt + 1, row.start)
-            assertEquals(where, rowAt + 12, row.away)
+            assertEquals(where, rowAt + 13, row.away)
             assertEquals(where, Opcode.IF_NE, rowStock[row.guard].opcode)
             assertEquals(where, row.away, rowStock.jumpTarget(row.guard))
             val live = RegisterLiveness.of(row.method)
             assertFalse(where, row.free in live.liveInto(row.start))
             assertFalse(where, row.free in live.liveInto(row.away))
-            assertTrue(where, rowStock[row.guard].namedRegisters().none { it in live.liveInto(row.away) })
+            val (state, constant) = rowStock[row.guard].namedRegisters()
+            assertEquals(where, Opcode.SGET_OBJECT, rowStock[row.guard - 1].opcode)
+            assertEquals(where, constant, (rowStock[row.guard - 1] as OneRegisterInstruction).registerA)
+            assertFalse(where, state in live.liveInto(row.away))
             val screenRegisters = carousel.method.implementation!!.registerCount
             val rowRegisters = row.method.implementation!!.registerCount
 
@@ -269,8 +276,10 @@ class ProfileSuggestionsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             val row = context.profileSuggestionTargets().headerRow
-            val compared = row.method.body()[row.guard].namedRegisters().last()
-            row.method.addInstructionsAtControlFlowLabel(row.away, "move-object/16 v$compared, v$compared")
+            // Reading back the state the check compared, beside the constant Threads reads anyway,
+            // would tell which way the check went.
+            val state = row.method.body()[row.guard].namedRegisters().first()
+            row.method.addInstructionsAtControlFlowLabel(row.away, "move-object/16 v$state, v$state")
             val error = assertThrows(build.name, PatchException::class.java) { context.profileSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("again past its check"))
         }

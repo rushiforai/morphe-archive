@@ -114,7 +114,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final String GBOARD_SETTINGS_ACTIVITY_CLASS =
             "com.google.android.apps.inputmethod.latin.preference.SettingsActivity";
     private static final String SUPPORTED_DEVELOPER_OPTIONS_TARGET_VERSION =
-            "18.5.4.993608717-release-arm64-v8a";
+            "18.8.3.1022711984-release-arm64-v8a";
     private static final String GBOARD_PACKAGE_STABLE =
             "com.google.android.inputmethod.latin";
     private static final String GBOARD_PACKAGE_SAMSUNG_DEFAULT =
@@ -4172,7 +4172,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                 BuildConfig.PATCH_AUTHOR,
                 BuildConfig.PATCH_ADAPTER,
                 BuildConfig.PATCH_VERSION,
-                () -> openExternalUrl(ABOUT_AUTHOR_URL),
+                ABOUT_AUTHOR_URL.isEmpty() ? null : () -> openExternalUrl(ABOUT_AUTHOR_URL),
                 () -> openExternalUrl(ABOUT_ADAPTER_URL),
                 () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL));
     }
@@ -4228,13 +4228,19 @@ public final class GboardPatchesSettingsActivity extends Activity
                         .leadingIcon(GboardPatchesIcons.TRANSLATE, "slate")));
         List<GboardPatchesSettingsContract.Row> aboutRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
-        aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_about_author_title),
-                aboutAuthor,
-                true,
-                authorAction)
-                .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(GboardPatchesIcons.PERSON, "slate")));
+        GboardPatchesSettingsContract.Row authorRow = authorAction == null
+                ? new GboardPatchesSettingsContract.DetailRow(
+                        GboardSettingsText.get(context, R.string.gboard_patches_about_author_title),
+                        aboutAuthor,
+                        true)
+                : new GboardPatchesSettingsContract.CommandRow(
+                        GboardSettingsText.get(context, R.string.gboard_patches_about_author_title),
+                        aboutAuthor,
+                        true,
+                        authorAction);
+        authorRow.setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                .leadingIcon(GboardPatchesIcons.PERSON, "slate"));
+        aboutRows.add(authorRow);
         if (aboutAdapter != null && !aboutAdapter.isEmpty()) {
             aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
                     GboardSettingsText.get(context,

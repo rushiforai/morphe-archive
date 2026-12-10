@@ -1,11 +1,20 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/FasterPhotoFallbackPatch.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Speed-first VisionCamera fallback + live JPEG quality control
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / VisionCamera live JPEG quality control + opt-in ZSL speed fallback
 
 package app.zaxor.patches.locket.camera
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
@@ -31,16 +40,21 @@ private val photoOutputGetQualityFingerprint = Fingerprint(
 )
 
 /**
- * Switches VisionCamera's `usePhotoOutput()` fallback `qualityPrioritization` from `"balanced"` to
- * `"speed"` (enabling CameraX ZSL fastest capture) and hooks `PhotoOutputOptions.getQuality()` so
- * camera capture JPEG quality can be tuned LIVE from Zaxor Locket Settings (60–100%, default 85%).
+ * Hooks `PhotoOutputOptions.getQuality()` so camera capture JPEG quality can be tuned LIVE from
+ * Zaxor Locket Settings (60–100%, default 85%), while keeping VisionCamera's safe `"balanced"`
+ * (`CAPTURE_MODE_MINIMIZE_LATENCY`) capture prioritization by default.
+ *
+ * Opt-in `enableZslCapture` can additionally switch `usePhotoOutput()` fallback `qualityPrioritization`
+ * from `"balanced"` to `"speed"` (`CAPTURE_MODE_ZERO_SHUTTER_LAG`); left disabled by default because
+ * Android 15–17 multi-lens Camera2 HALs (e.g. OnePlus/ColorOS) can freeze or black out zoomed Photo
+ * preview when ZSL attaches a private reprocessing stream to Photo mode (Issue #32).
  *
  * Inspired by toidicakhia/morphe-app-patches (GPL-3.0), upgraded for single-pass HBC v96 + live Settings.
  */
 @Suppress("unused")
 val fasterPhotoFallbackPatch = patch(
     name = "Faster photo fallback",
-    description = "Uses speed-first ZSL camera capture when Remote Config omits photo tuning and adds a live JPEG quality control (60–100%) on VisionCamera's PhotoOutputOptions. [Toggle in Settings: Live]",
+    description = "Adds live JPEG quality control (60–100%) on VisionCamera's PhotoOutputOptions while keeping safe low-latency capture by default (opt-in ZSL speed mode available). [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -61,6 +75,14 @@ val fasterPhotoFallbackPatch = patch(
         description = "Initial live JPEG quality returned by PhotoOutputOptions.getQuality() (60–100%).",
         required = false,
     ) { value -> value != null && value in 60..100 }
+
+    val enableZslCapture by booleanOption(
+        key = "enableZslCapture",
+        default = false,
+        title = "Enable ZSL speed-first capture (experimental)",
+        description = "Switches VisionCamera photo fallback from 'balanced' (MINIMIZE_LATENCY) to 'speed' (ZERO_SHUTTER_LAG). Keep OFF on Android 15–17 multi-lens devices (e.g. OnePlus/ColorOS) to prevent zoomed Photo preview freezes.",
+        required = false,
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.FASTER_PHOTO_FALLBACK)
@@ -87,9 +109,11 @@ val fasterPhotoFallbackPatch = patch(
             """.trimIndent(),
         )
 
-        queueBundleMutations(
-            "Faster photo fallback",
-            HermesMutation.FasterPhotoFallback,
-        )
+        if (enableZslCapture == true) {
+            queueBundleMutations(
+                "Faster photo fallback",
+                HermesMutation.FasterPhotoFallback,
+            )
+        }
     }
 }

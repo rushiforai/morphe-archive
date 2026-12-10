@@ -1,41 +1,24 @@
 package me.toidicakhia.patches.locket.chat
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import me.toidicakhia.patches.util.hexToByteArray
-import me.toidicakhia.patches.util.uniqueOffset
+
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * `Date.now() - 86400000` inside the message action sheet:
- *
- *   LoadConstInt r3, 86400000
- *   Sub r3, r7, r3
- *   LoadFromEnvironment r7, r6, 23
- *   GetById r7, r7, 5, "androidUnsendMessageEnabled"
- *
- * The comparison keeps only messages newer than 24 hours. Replacing `Sub`
- * with `Div` leaves the constant in place but turns the threshold into
- * `Date.now() / 86400000`, a number around 20,000. Every real message
- * timestamp is larger than that, so the age gate no longer hides Undo Send.
- */
-private val UNSEND_24H_CHECK =
-    "6f03005c26051d0307032e070617".hexToByteArray()
-
-/** Offset of the `Sub` opcode inside [UNSEND_24H_CHECK]. */
-private const val UNSEND_24H_OPERATOR_OFFSET = 6
-
-private val HERMES_SUB = 0x1D.toByte()
-private val HERMES_DIV = 0x1A.toByte()
-
-/**
- * Removes Locket's 24-hour check from the message action sheet. The sender,
- * message-uid and Extra-switch checks remain untouched, so this only widens
- * the set of the user's own messages that can offer Undo Send.
+ * Removes Locket's 24-hour check from the message action sheet. The sender
+ * ownership check remains, so this only widens the set of the user's own
+ * messages that can offer Undo Send. This is a build-time change, so pausing
+ * Locket Extra does not restore the 24-hour limit. Experimental: the server
+ * may still refuse older messages.
  */
 @Suppress("unused")
-val locketUnsendAnyMessagePatch = resourcePatch(
+val locketUnsendAnyMessagePatch = bytecodePatch(
     name = "Unsend any message",
     description = "Shows Undo Send for your own chat messages even after Locket's 24-hour window. " +
         "This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. " +
@@ -45,26 +28,30 @@ val locketUnsendAnyMessagePatch = resourcePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
     dependsOn(locketUnsendMessagePatch)
+    extendWith("extensions/extension.mpe")
 
-    finalize {
-        val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
-        bytecode.requireHermes96(HERMES_BUNDLE_PATH)
-
-        val checkOffset = bytecode.uniqueOffset(
-            UNSEND_24H_CHECK,
-            "Locket's 24-hour unsend window"
-        )
-        val operatorOffset = checkOffset + UNSEND_24H_OPERATOR_OFFSET
-        if (bytecode[operatorOffset] != HERMES_SUB) {
-            throw PatchException(
-                "Unexpected Hermes opcode 0x${bytecode[operatorOffset].toUByte().toString(16)} " +
-                    "in Locket's 24-hour unsend window."
-            )
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markUnsendAnyMessagePatchApplied()V")
         }
 
-        bytecode[operatorOffset] = HERMES_DIV
-        bytecode.rehashHermes()
-        bundle.writeBytes(bytecode)
+        val method = LocketUnsendWindowFingerprint.matchSingle().method
+        // At method entry every local register is uninitialized, so v0 is a
+        // safe scratch (parameters occupy the top registers).
+        val scratch = 0
+        method.addInstructions(
+            0,
+            """
+                invoke-static/range {p0 .. p1}, $SETTINGS->unsendAnyOwnOnly(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Boolean;
+                move-result-object v$scratch
+                if-eqz v$scratch, :stock
+                invoke-virtual {v$scratch}, Ljava/lang/Boolean;->booleanValue()Z
+                move-result v$scratch
+                return v$scratch
+                :stock
+                nop
+            """.trimIndent()
+        )
     }
 }

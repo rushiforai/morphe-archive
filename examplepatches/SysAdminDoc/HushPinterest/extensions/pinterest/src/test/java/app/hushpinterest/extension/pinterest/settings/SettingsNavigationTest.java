@@ -1342,6 +1342,8 @@ public class SettingsNavigationTest {
                 "next time your connection drops");
         summaryContains(Settings.HIDE_TIPS.key, "how-to tips", "hint on the Save button", "first-time tours",
                 "\"Invite collaborators\" pop-up after you save", "already open stays");
+        summaryContains(Settings.HIDE_SAVE_BUTTON_HINT.key, "Only the save-for-later hint", "on the Save button",
+                "Every other tip keeps showing", "already open stays");
         summaryContains(Settings.HIDE_SAVED_PINS_ELSEWHERE.key, "out of search results", "More to explore pins under a pin you open",
                 "Your boards still show them");
         summaryContains(Settings.QUIET_EMAIL_REMINDER.key, "optional reminder to confirm your email", "already open stays", "sign-in still work as usual");

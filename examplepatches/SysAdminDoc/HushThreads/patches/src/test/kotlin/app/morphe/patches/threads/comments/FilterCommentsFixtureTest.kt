@@ -17,6 +17,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.threads.download.TreeModelFixtures
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
@@ -29,9 +30,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,8 +47,9 @@ import java.io.File
 /**
  * Filter comments on each declared build: the opened post's parse hands the answer's reply list to
  * the extension right after reading it, into the register it iterates, and the reads the
- * extension needs are written in from getters Threads can actually call. A second reply list, a
- * second caption getter or a second caption text getter is refused before anything changes.
+ * extension needs are written in from getters Threads can actually call and fields of the post's
+ * data. A second reply list, a second caption field or a second caption text getter is refused
+ * before anything changes.
  */
 class FilterCommentsFixtureTest {
     @Test
@@ -81,48 +85,52 @@ class FilterCommentsFixtureTest {
             assertEquals(where, Opcode.MOVE_RESULT_OBJECT, kept.opcode)
             val list = (kept as OneRegisterInstruction).registerA
 
-            // The four getters, each the only one of its shape and each one the extension may call.
+            // The post's model and the object it keeps the post's fields on, since 458 drops its getters.
+            val models = TreeModelFixtures.of(build)
+            val post = models.post
+            val holder = models.holder(post)
+            val data = models.data(post)
+
+            // The getters and fields, each the only one of its shape and each one the extension may reach.
             val threadList = classes.getValue(THREAD).methods.single { it.parameterTypes.isEmpty() && it.returnType == LIST }
-            val itemMedia = classes.getValue(THREAD_ITEM).methods.single { it.parameterTypes.isEmpty() && it.returnType == MEDIA }
-            val mediaText = classes.getValue(MEDIA).methods.single {
-                it.parameterTypes.isEmpty() && it.returnType == TEXT_WITH_ENTITIES && !AccessFlags.STATIC.isSet(it.accessFlags)
-            }
+            val itemMedia = classes.getValue(THREAD_ITEM).methods.single { it.parameterTypes.isEmpty() && it.returnType == post }
+            val mediaText = classes.getValue(holder).fields.single {
+                it.type == TEXT_WITH_ENTITIES && !AccessFlags.STATIC.isSet(it.accessFlags)
+            }.let { "$holder->${it.name}:${it.type}" }
             val textBody = classes.getValue(TEXT_WITH_ENTITIES).methods.single { it.parameterTypes.isEmpty() && it.returnType == STRING }
-            // The caption: the post's getter naming Pando's "caption" field, then the getter its
-            // Pando model reads from the field "text". Read by hand: A2y and Cxn on 512708508, A2y
-            // and Cxm on 512708483.
-            val captionGetter = classes.getValue(MEDIA).methods.single { it.parameterTypes.isEmpty() && it.namesCaption() }
-            val captionType = captionGetter.returnType
-            val model = classes.getValue(captionGetter.body().single { it.opcode == Opcode.CONST_CLASS }.getReference<TypeReference>()!!.type)
-            assertTrue(where, captionType in model.interfaces)
+            // The caption: the field the post's model hands out for the server's "caption", then the
+            // getter its Pando models read from the field "text".
+            val caption = models.field(post, CAPTION_FIELD)
+            val captionType = caption.type
+            assertTrue("$where: $captionType is an interface", AccessFlags.INTERFACE.isSet(classes.getValue(captionType).accessFlags))
+            val captionModels = classes.values.filter { captionType in it.interfaces }
+            assertTrue("$where: the caption's Pando models", captionModels.isNotEmpty())
             val captionText = classes.getValue(captionType).methods.single { method ->
-                method.parameterTypes.isEmpty() && method.returnType == STRING &&
-                    model.methods.single { it.name == method.name && it.parameterTypes.isEmpty() }.readsField("text")
-            }
-            BY_HAND.entries.singleOrNull { where.contains(it.key) }?.let { (_, names) ->
-                assertEquals(where, names, captionGetter.name to captionText.name)
+                method.parameterTypes.isEmpty() && method.returnType == STRING && captionModels.any { model ->
+                    model.methods.any { it.name == method.name && it.parameterTypes.isEmpty() && it.readsField("text") }
+                }
             }
             // The link a reply shares as an attachment: the post's info, the preview on it, and the
             // preview's address, which keeps its name.
-            val info = classes.getValue(MEDIA).methods.single { method ->
-                method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    classes[method.returnType]?.methods?.any {
-                        it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW
-                    } == true
-            }
-            val preview = classes.getValue(info.returnType).methods.single {
+            val info = models.field(post, TEXT_POST_INFO_FIELD)
+            val preview = classes.getValue(info.type).methods.single {
                 it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW
             }
             val previewUrl = classes.getValue(LINK_PREVIEW).methods.single {
                 it.parameterTypes.isEmpty() && it.returnType == STRING && it.name == "getUrl"
             }
             assertTrue("$where: $LINK_PREVIEW is an interface", AccessFlags.INTERFACE.isSet(classes.getValue(LINK_PREVIEW).accessFlags))
-            // Read off 512708483's dex by hand: Media.A35 answers X/8xn, and ByD on it answers the preview.
-            BY_HAND_LINK[where.substringAfterLast('-').substringBefore('.')]?.let { names ->
-                assertEquals(where, names, info.name to preview.name)
+            BY_HAND[where.substringAfterLast('-').substringBefore('.')]?.let { reads ->
+                assertEquals(where, reads, listOf(mediaText, caption.toString(), captionText.name, info.toString(), preview.name))
             }
-            for (method in listOf(threadList, itemMedia, mediaText, textBody, captionGetter, captionText, info, preview, previewUrl)) {
+            for (method in listOf(threadList, itemMedia, textBody, captionText, preview, previewUrl)) {
                 assertTrue("$where: ${method.signature()} is public", AccessFlags.PUBLIC.isSet(method.accessFlags))
+            }
+            for (field in listOf(mediaText, caption.toString(), info.toString())) {
+                val name = field.substringAfter("->").substringBefore(':')
+                assertTrue("$where: $field is public", classes.getValue(holder).fields.single { it.name == name }.accessFlags.let {
+                    AccessFlags.PUBLIC.isSet(it) && !AccessFlags.STATIC.isSet(it)
+                })
             }
 
             val context = context(build)
@@ -145,22 +153,23 @@ class FilterCommentsFixtureTest {
             assertEquals(where, THREAD, patched.castsEntriesTo(site + 3))
 
             assertEquals(where, listOf("$THREAD->${threadList.name}()$LIST"), context.stubCalls("threadItems"))
-            assertEquals(where, listOf("$THREAD_ITEM->${itemMedia.name}()$MEDIA"), context.stubCalls("itemMedia"))
+            assertEquals(where, listOf("$THREAD_ITEM->${itemMedia.name}()$post"), context.stubCalls("itemMedia"))
             assertEquals(
                 where,
-                listOf("$MEDIA->${mediaText.name}()$TEXT_WITH_ENTITIES", "$TEXT_WITH_ENTITIES->${textBody.name}()$STRING"),
+                listOf(data, mediaText, "$TEXT_WITH_ENTITIES->${textBody.name}()$STRING"),
                 context.stubCalls("mediaText"),
             )
             assertEquals(
                 where,
-                listOf("$MEDIA->${captionGetter.name}()$captionType", "$captionType->${captionText.name}()$STRING"),
+                listOf(data, caption.toString(), "$captionType->${captionText.name}()$STRING"),
                 context.stubCalls("mediaCaption"),
             )
             assertEquals(
                 where,
                 listOf(
-                    "$MEDIA->${info.name}()${info.returnType}",
-                    "${info.returnType}->${preview.name}()$LINK_PREVIEW",
+                    data,
+                    info.toString(),
+                    "${info.type}->${preview.name}()$LINK_PREVIEW",
                     "$LINK_PREVIEW->${previewUrl.name}()$STRING",
                 ),
                 context.stubCalls("mediaLink"),
@@ -242,37 +251,46 @@ class FilterCommentsFixtureTest {
     }
 
     @Test
-    fun `a second caption getter or caption text getter is refused before any stub is written`() {
+    fun `a second caption field or caption text getter is refused before any stub is written`() {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
-            val media = context.mutableClassDefBy(MEDIA)
-            val getter = media.methods.single { it.parameterTypes.isEmpty() && it.namesCaption() }
-            media.methods.add(
-                ImmutableMethod(
-                    getter.definingClass, "hushThreadsOther", getter.parameters, getter.returnType,
-                    getter.accessFlags, getter.annotations, getter.hiddenApiRestrictions, getter.implementation,
-                ).toMutable(),
-            )
+            val models = TreeModelFixtures.of(build)
+            // A second reader on the post's model hands out another field for "caption".
+            val model = context.mutableClassDefBy(models.post)
+            val reader = model.methods.first { TreeModelFixtures.cases(it, CAPTION_FIELD.hashCode()).isNotEmpty() && it.returnType == OBJECT }
+            val copy = ImmutableMethod(
+                reader.definingClass, "hushThreadsOther", reader.parameters, reader.returnType,
+                reader.accessFlags, reader.annotations, reader.hiddenApiRestrictions, reader.implementation,
+            ).toMutable()
+            model.methods.add(copy)
+            val at = TreeModelFixtures.cases(copy, CAPTION_FIELD.hashCode()).first() + 1
+            val read = copy.getInstruction(at) as TwoRegisterInstruction
+            // The post's text, a field of the same object the caption is kept on.
+            val text = classes(build).getValue(models.holder(models.post)).fields.first {
+                it.type == TEXT_WITH_ENTITIES && !AccessFlags.STATIC.isSet(it.accessFlags)
+            }
+            copy.replaceInstruction(at, "iget-object v${read.registerA}, v${read.registerB}, ${text.definingClass}->${text.name}:${text.type}")
             val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
-            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("\"caption\" getter") &&
-                error.message.orEmpty().contains("expected exactly one match, found 2"))
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("answers $CAPTION_FIELD with, found ") &&
+                error.message.orEmpty().contains(text.name))
             assertUntouched(build.name, context, context.mutable(stockParse(build)))
         }
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
-            val getter = classes(build).getValue(MEDIA).methods.single { it.parameterTypes.isEmpty() && it.namesCaption() }
-            val type = getter.body().single { it.opcode == Opcode.CONST_CLASS }.getReference<TypeReference>()!!.type
-            val model = context.mutableClassDefBy(type)
-            val names = classes(build).getValue(getter.returnType).methods
+            val models = TreeModelFixtures.of(build)
+            val captionType = models.field(models.post, CAPTION_FIELD).type
+            val names = classes(build).getValue(captionType).methods
                 .filter { it.parameterTypes.isEmpty() && it.returnType == STRING }.map { it.name }.toSet()
+            val type = classes(build).values.first { captionType in it.interfaces && it.methods.any { m -> m.name in names && m.readsField("text") } }.type
+            val captionModel = context.mutableClassDefBy(type)
             // Another of the caption's String getters reads "text" too.
-            val other = model.methods.first { it.name in names && !it.readsField("text") && it.body().size == 4 }
+            val other = captionModel.methods.first { it.name in names && !it.readsField("text") && it.body().size == 4 }
             other.replaceInstruction(0, "const v${(other.getInstruction(0) as OneRegisterInstruction).registerA}, ${"text".hashCode()}")
             val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
-            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("\"text\" getter") &&
-                error.message.orEmpty().contains("expected exactly one match, found 2"))
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("\"text\" getter on") &&
+                error.message.orEmpty().contains(other.name))
             assertUntouched(build.name, context, context.mutable(stockParse(build)))
         }
     }
@@ -282,8 +300,9 @@ class FilterCommentsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
-            val info = context.linkRead().info
-            val holder = context.mutableClassDefBy(info.returnType)
+            val models = TreeModelFixtures.of(build)
+            val info = models.field(models.post, TEXT_POST_INFO_FIELD)
+            val holder = context.mutableClassDefBy(info.type)
             val preview = holder.methods.single {
                 it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW && !AccessFlags.STATIC.isSet(it.accessFlags)
             }
@@ -339,19 +358,28 @@ class FilterCommentsFixtureTest {
         else -> null
     }
 
-    /** The app methods the stub [name] calls, in order: none while it's the extension's empty stub. */
+    /** The app methods the stub [name] calls and the fields it reads, in order: none while it's the extension's empty stub. */
     private fun BytecodePatchContext.stubCalls(name: String): List<String> {
         val stub = mutableClassDefBy(COMMENTS).methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
         assertNotNull(stub.implementation)
-        return stub.body().mapNotNull { it.getReference<MethodReference>()?.toString() }
+        return stub.body().mapNotNull {
+            it.getReference<MethodReference>()?.toString() ?: it.getReference<FieldReference>()?.toString()
+        }
     }
 
     private fun stockParse(build: File): Method = classes(build).getValue(PERMALINK_SCREEN).methods.single { it.isParse() }
 
-    /** A method taking the answer, the coordinator, two objects and two flags, and answering an object. */
-    private fun Method.isParse() = returnType.startsWith("L") && parameterTypes.size == 6 &&
-        parameterTypes[0] == REPLIES_RESPONSE && parameterTypes[1] == PERMALINK_SCREEN &&
-        parameterTypes.drop(2).map { it.first() } == listOf('L', 'L', 'Z', 'Z')
+    /**
+     * A method taking the answer, the coordinator, two objects and two flags, and answering an
+     * object. Redex orders the parameters as it likes: 457 takes the answer and the coordinator
+     * first, 458 the two objects ahead of the coordinator.
+     */
+    private fun Method.isParse(): Boolean {
+        val types = parameterTypes.map { it.toString() }
+        return returnType.startsWith("L") && types.size == 6 && types.count { it == REPLIES_RESPONSE } == 1 &&
+            types.count { it == PERMALINK_SCREEN } == 1 && types.count { it == "Z" } == 2 &&
+            types.count { it.startsWith("L") } == 4
+    }
 
     private fun Method.body(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -384,14 +412,25 @@ class FilterCommentsFixtureTest {
     private companion object {
         const val LIST = "Ljava/util/List;"
         const val STRING = "Ljava/lang/String;"
+        const val OBJECT = "Ljava/lang/Object;"
         const val FILTER = "$COMMENTS->filter($LIST)$LIST"
         val TYPES = FILTER_COMMENTS_TYPES
 
-        /** The caption's getter and its text getter, read off by hand. */
-        val BY_HAND = mapOf("512708508" to ("A2y" to "Cxn"), "512708483" to ("A2y" to "Cxm"))
-
-        /** The post's info getter and the preview getter on its answer, read off 512708483's dex by hand. */
-        val BY_HAND_LINK = mapOf("512708483" to ("A35" to "ByD"))
+        /**
+         * Read off 512814873's dex by hand: the post's text, its caption, the caption's text getter,
+         * the post's info and the preview getter on it. The model's readers answer "caption" with
+         * A2m and "text_post_app_info" with A2t, and of the caption's two Pando models only 02Lx
+         * reads "text", in Co8.
+         */
+        val BY_HAND = mapOf(
+            "512814873" to listOf(
+                "LX/008K;->A2U:$TEXT_WITH_ENTITIES",
+                "LX/008K;->A2m:LX/001C;",
+                "Co8",
+                "LX/008K;->A2t:LX/007Y;",
+                "Bnk",
+            ),
+        )
 
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Map<String, ClassDef>>()
@@ -399,26 +438,22 @@ class FilterCommentsFixtureTest {
 }
 
 /** The classes Filter comments reads that keep their names. */
-internal val FILTER_COMMENTS_TYPES = setOf(PERMALINK_SCREEN, REPLIES_RESPONSE, THREAD, THREAD_ITEM, MEDIA, TEXT_WITH_ENTITIES)
+internal val FILTER_COMMENTS_TYPES = setOf(PERMALINK_SCREEN, REPLIES_RESPONSE, THREAD, THREAD_ITEM, TEXT_WITH_ENTITIES)
 
 /**
- * [types] from [build], with the caption's interface and every class the post's caption getter
- * names, one of them its Pando model, plus the link preview's kept interface and every type a
- * post's no-argument getters answer, one of them the info that carries the preview.
+ * [types] from [build], with the tree models and their data, the link preview's kept interface,
+ * the caption's interface and every class implementing it (its Pando models among them), and the
+ * post's info, which carries the preview.
  */
 internal fun filterCommentsClasses(build: File, types: Set<String>): Map<String, ClassDef> {
-    val kept = FixtureDex.classes(build, types)
-    val getter = kept.getValue(MEDIA).methods.single { it.parameterTypes.isEmpty() && it.namesCaption() }
-    val named = getter.implementation!!.instructions.mapNotNull {
-        if (it.opcode == Opcode.CONST_CLASS) it.getReference<TypeReference>()?.type else null
+    val models = TreeModelFixtures.of(build)
+    val caption = models.field(models.post, CAPTION_FIELD).type
+    val info = models.field(models.post, TEXT_POST_INFO_FIELD).type
+    val captionModels = mutableMapOf<String, ClassDef>()
+    FixtureDex.forEach(build) { dex ->
+        for (classDef in dex.classes) {
+            if (caption in classDef.interfaces) captionModels[classDef.type] = ImmutableClassDef.of(classDef)
+        }
     }
-    val answers = kept.getValue(MEDIA).methods
-        .filter { it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") }
-        .map { it.returnType }
-    return kept + FixtureDex.classes(build, setOf(getter.returnType, LINK_PREVIEW) + named + answers)
+    return FixtureDex.classes(build, types + setOf(LINK_PREVIEW, caption, info)) + models.classes + captionModels
 }
-
-/** Whether this checks Pando's "caption" field. Media's static initializer names it too, so it never counts. */
-internal fun Method.namesCaption() = !AccessFlags.STATIC.isSet(accessFlags) && implementation?.instructions?.any {
-    it.opcode == Opcode.CONST_STRING && it.getReference<StringReference>()?.string == "caption"
-} == true

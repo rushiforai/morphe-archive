@@ -127,15 +127,17 @@ public final class InAppDownloads {
      * Saves the video Pinterest streams at [source], an HLS playlist, as one MP4 in [folder] (#27),
      * with a history entry from the start. Android's Downloads can't fetch a stream, so HushPinterest
      * fetches the best variant's parts and joins picture and sound itself. [alone] shows a toast when
-     * it ends. False when the history couldn't take the save, so nothing started.
+     * it ends. [fileName] is the name {@link PinDownloads#fileName} gave it. False when the history
+     * couldn't take the save, so nothing started.
      */
-    static boolean stream(Context app, String pinId, PinMedia.Source source, @Nullable String folder, boolean alone) {
+    static boolean stream(Context app, String pinId, String fileName, PinMedia.Source source, @Nullable String folder,
+                          boolean alone) {
         long id = DownloadLedger.recordInApp(app, pinId, folder, source.mime);
         if (id < 0) return false;
         try {
             STREAMS.execute(() -> {
                 try {
-                    saveStream(app, id, pinId, source, folder, alone);
+                    saveStream(app, id, fileName, source, folder, alone);
                 } finally {
                     SAVING.remove(id);
                 }
@@ -148,7 +150,7 @@ public final class InAppDownloads {
         }
     }
 
-    private static void saveStream(Context app, long id, String pinId, PinMedia.Source source, @Nullable String folder,
+    private static void saveStream(Context app, long id, String fileName, PinMedia.Source source, @Nullable String folder,
                                    boolean alone) {
         ContentResolver resolver = app.getContentResolver();
         File parts = new File(app.getCacheDir(), STREAM_FOLDER);
@@ -165,7 +167,7 @@ public final class InAppDownloads {
             Uri collection = collection(folder, source.mime);
             if (collection == null) return;
             ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, PinDownloads.fileName(pinId, source));
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
             values.put(MediaStore.MediaColumns.MIME_TYPE, source.mime);
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, (folder != null ? folder : Environment.DIRECTORY_DOWNLOADS) + "/");
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);

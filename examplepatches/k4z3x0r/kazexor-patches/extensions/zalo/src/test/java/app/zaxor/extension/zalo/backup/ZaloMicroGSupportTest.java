@@ -40,4 +40,24 @@ public class ZaloMicroGSupportTest {
         assertTrue(vi.contains("MicroG-RE") && vi.contains("Google Drive"));
         assertTrue(en.contains("MicroG-RE") && en.contains("Allow apps to find accounts"));
     }
+
+    @Test
+    public void oauthConsentResultAccountResolutionAndForegroundFallbackGuardWork() {
+        // Explicit Intent extra always wins
+        assertEquals("picked@gmail.com",
+            ZaloMicroGSupport.resolveAuthResultAccount("picked@gmail.com", "old@gmail.com", 1000L, "single@gmail.com"));
+        // Missing Intent extra after microG consent falls back to fresh remembered account (#27)
+        assertEquals("pending@gmail.com",
+            ZaloMicroGSupport.resolveAuthResultAccount(null, "pending@gmail.com", 5000L, "single@gmail.com"));
+        // Expired remembered account (>5 min) falls back to sole visible microG account
+        assertEquals("single@gmail.com",
+            ZaloMicroGSupport.resolveAuthResultAccount("", "stale@gmail.com", ZaloMicroGSupport.PENDING_ACCOUNT_TTL_MS + 1L, "single@gmail.com"));
+        // Nothing available returns null cleanly
+        assertEquals(null, ZaloMicroGSupport.resolveAuthResultAccount(null, null, -1L, null));
+
+        // Foreground consent fallback fires ONLY when Zalo's own Activity did NOT pause since request
+        assertTrue(DriveTokenRecovery.shouldTriggerForegroundConsentFallback(10_000L, 9_500L));
+        assertFalse(DriveTokenRecovery.shouldTriggerForegroundConsentFallback(10_000L, 10_000L));
+        assertFalse(DriveTokenRecovery.shouldTriggerForegroundConsentFallback(10_000L, 10_250L));
+    }
 }

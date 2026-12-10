@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import app.jofslash.patches.listonic.shared.requireLocalRegisters
+import app.jofslash.patches.shared.requireLocalRegisters
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -49,16 +49,16 @@ internal object PremiumBadgeToStringFingerprint : Fingerprint(
 )
 
 // The cards on the profile screen (rate the app, Premium, rewards), as Compose's trace names it.
-internal const val PROFILE_CAROUSEL = "com.l.shared.ui.user.profile.Carousel (ProfileScreenContent.kt:566)"
+internal const val PROFILE_CAROUSEL = "com.l.shared.ui.user.profile.Carousel (ProfileScreenContent.kt:"
 
 // The route name of the onboarding's Premium offer (with its introductory price).
 private const val INTRODUCTORY_PRICE = "IntroductoryPrice"
 
 // The profile's "Discover Premium benefits" section.
-private const val PROFILE_PREMIUM_BENEFITS = "com.l.shared.ui.user.profile.PremiumBenefits (ProfileScreenContent.kt:803)"
+private const val PROFILE_PREMIUM_BENEFITS = "com.l.shared.ui.user.profile.PremiumBenefits (ProfileScreenContent.kt:"
 
 // The settings screen's PREMIUM section (Remove ads, Explore Premium, Get perks for free).
-private const val SETTINGS_PREMIUM_SECTION = "com.l.shared.ui.settings.settings.PremiumSection (SettingsScreen.kt:577)"
+private const val SETTINGS_PREMIUM_SECTION = "com.l.shared.ui.settings.settings.PremiumSection (SettingsScreen.kt:"
 
 @Suppress("unused")
 val hidePremiumOffersPatch = bytecodePatch(

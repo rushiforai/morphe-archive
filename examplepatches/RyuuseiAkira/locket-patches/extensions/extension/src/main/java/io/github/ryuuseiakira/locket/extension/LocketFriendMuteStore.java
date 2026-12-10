@@ -138,7 +138,8 @@ public final class LocketFriendMuteStore {
         Context app = context.getApplicationContext();
         Context effective = app != null ? app : context;
         File dir = effective.getFilesDir();
-        boolean needPrefsSeed = false;
+        final boolean needLoad;
+        final boolean needPrefsSeed;
         synchronized (LOCK) {
             if (dir != null && !dir.equals(storeDir)) {
                 storeDir = dir;
@@ -146,14 +147,25 @@ public final class LocketFriendMuteStore {
                 prefsSeeded = false;
                 ENTRIES.clear();
             }
-            ensureLoadedLocked();
+            needLoad = !loaded;
             if (!prefsSeeded) {
                 prefsSeeded = true;
                 needPrefsSeed = true;
+            } else {
+                needPrefsSeed = false;
             }
         }
-        if (needPrefsSeed) {
-            seedFromStockDataPrefs(effective);
+        if (needLoad || needPrefsSeed) {
+            IO_EXECUTOR.execute(() -> {
+                if (needLoad) {
+                    synchronized (LOCK) {
+                        ensureLoadedLocked();
+                    }
+                }
+                if (needPrefsSeed) {
+                    seedFromStockDataPrefs(effective);
+                }
+            });
         }
     }
 
@@ -697,6 +709,7 @@ public final class LocketFriendMuteStore {
         final File syncTarget;
         final boolean syncEmpty;
         final String syncSnapshot;
+        final long gen;
         synchronized (LOCK) {
             ensureLoadedLocked();
             for (MutableFriend existing : ENTRIES.values()) {
@@ -719,15 +732,32 @@ public final class LocketFriendMuteStore {
                 }
             }
             rebuildSnapshotsLocked();
-            PERSIST_GEN.incrementAndGet();
+            gen = PERSIST_GEN.incrementAndGet();
             syncTarget = storeFile();
             syncEmpty = ENTRIES.isEmpty();
             syncSnapshot = syncEmpty ? null : serializeLocked();
             startupJson = feedMutedStartupJsonSnapshot;
         }
-        writeSyncSnapshot(syncTarget, syncEmpty, syncSnapshot);
+        writeSyncSnapshotIfGenMatches(syncTarget, syncEmpty, syncSnapshot, gen);
         LocketJsChannel.emitJson("friends", startupJson);
         LocketPatchesLogger.info("FriendMute", "Imported friend mutes (" + imported.size() + " entries)");
+    }
+
+    static void resetForTesting() {
+        synchronized (LOCK) {
+            PERSIST_GEN.incrementAndGet();
+            ENTRIES.clear();
+            feedMutedUidsSnapshot = Collections.emptySet();
+            notifMutedUidsSnapshot = Collections.emptySet();
+            feedMutedStartupJsonSnapshot = "{}";
+            storeDir = null;
+            loaded = false;
+            prefsSeeded = false;
+        }
+    }
+
+    static long bumpPersistGenForTest() {
+        return PERSIST_GEN.incrementAndGet();
     }
 
     private static void ensureLoadedIfNeeded() {
@@ -943,80 +973,27 @@ public final class LocketFriendMuteStore {
         final long gen = PERSIST_GEN.incrementAndGet();
         final boolean empty = ENTRIES.isEmpty();
         final String snapshot = empty ? null : serializeLocked();
-        IO_EXECUTOR.execute(() -> {
-            synchronized (IO_LOCK) {
-                if (gen != PERSIST_GEN.get()) {
-                    return;
-                }
-                if (empty) {
-                    if (target.exists() && !target.delete()) {
-                        LocketPatchesLogger.warn("FriendMute", "Failed to delete empty friend mute file");
-                    }
-                    return;
-                }
-                writeAtomicUtf8Locked(target, snapshot);
-            }
-        });
+        IO_EXECUTOR.execute(() -> writeSyncSnapshotIfGenMatches(target, empty, snapshot, gen));
     }
 
-    private static void writeSyncSnapshot(File target, boolean empty, String snapshot) {
+    static boolean writeSyncSnapshotIfGenMatches(File target, boolean empty, String snapshot, long gen) {
         if (target == null) {
-            return;
+            return false;
         }
         synchronized (IO_LOCK) {
+            if (gen != PERSIST_GEN.get()) {
+                return false;
+            }
             if (empty) {
-                if (target.exists() && !target.delete()) {
-                    LocketPatchesLogger.warn("FriendMute", "Failed to delete empty friend mute file");
-                }
-                return;
+                LocketStoreIo.deleteFileQuietly(target, "FriendMute");
+                return true;
             }
-            writeAtomicUtf8Locked(target, snapshot);
-        }
-    }
-
-    private static void writeAtomicUtf8Locked(File target, String content) {
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            return;
-        }
-        File tmp = new File(parent, FILE_NAME + ".tmp");
-        try (FileOutputStream fos = new FileOutputStream(tmp)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-            fos.getFD().sync();
-        } catch (IOException ex) {
-            LocketPatchesLogger.warn("FriendMute", "Failed writing friend mute temp file: " + ex.getMessage());
-            return;
-        }
-        if (!tmp.renameTo(target)) {
-            if (target.exists() && !target.delete()) {
-                LocketPatchesLogger.warn("FriendMute", "Failed replacing friend mute file");
-                return;
-            }
-            if (!tmp.renameTo(target)) {
-                LocketPatchesLogger.warn("FriendMute", "Failed renaming friend mute temp file");
-            }
+            return LocketStoreIo.writeAtomicUtf8(target, FILE_NAME + ".tmp", snapshot, "FriendMute");
         }
     }
 
     private static String readFileUtf8(File file) {
-        try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[4096];
-            int n;
-            int total = 0;
-            while ((n = fis.read(buf)) >= 0) {
-                total += n;
-                if (total > 4 * 1024 * 1024) {
-                    LocketPatchesLogger.warn("FriendMute", "Friend mute file exceeded 4 MB gate; refusing");
-                    return null;
-                }
-                baos.write(buf, 0, n);
-            }
-            return new String(baos.toByteArray(), StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            LocketPatchesLogger.warn("FriendMute", "Failed reading friend mute file: " + ex.getMessage());
-            return null;
-        }
+        return LocketStoreIo.readUtf8Bounded(file, 4 * 1024 * 1024L, "FriendMute");
     }
 
     private static String getMapString(Map<String, String> map, String key) {

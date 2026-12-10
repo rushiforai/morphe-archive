@@ -53,7 +53,7 @@ val momentDraftsPatch = patch(
         title = "Return to camera after saving draft",
         description = "Returns cleanly to the live camera after tapping DRAFT. Disable to stay on the preview with the DRAFT badge shown.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val autoDeleteDraftOnSend by booleanOption(
         key = "autoDeleteDraftOnSend",
@@ -61,7 +61,7 @@ val momentDraftsPatch = patch(
         title = "Remove draft after sending",
         description = "Automatically deletes a loaded draft from local storage once you send it to friends.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val showDraftsQuickToggle by booleanOption(
         key = "showDraftsQuickToggle",
@@ -69,7 +69,7 @@ val momentDraftsPatch = patch(
         title = "Show Saved drafts viewfinder button",
         description = "Displays a Saved drafts shortcut with a live gold count badge inside the camera viewfinder drawer.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.MOMENT_DRAFTS)
@@ -93,6 +93,7 @@ val momentDraftsPatch = patch(
         queueBundleMutations(
             "Moment drafts",
             HermesMutation.ViewfinderDrawerStageSync,
+            HermesMutation.HomeDraftsBridge,
             HermesMutation.MomentDrafts(
                 configKey = "createDraft",
                 returnToCameraValueKey = "finishDraft",

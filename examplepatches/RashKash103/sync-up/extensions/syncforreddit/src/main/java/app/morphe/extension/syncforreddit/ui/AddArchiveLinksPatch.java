@@ -22,6 +22,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.http.instagram.Instagram;
 
 /**
  * Adds archive options to the menu behind a post's overflow button, next to Sync's own
@@ -96,6 +97,11 @@ public class AddArchiveLinksPatch {
             if (archive == null) {
                 return false;
             }
+            if (Instagram.isOurAddress(url)) {
+                Logger.printDebug(() -> "Not archiving an address on the reader's own server");
+                // Ours to answer, so Sync does not go on to open it either.
+                return true;
+            }
             if (url == null || url.isEmpty()) {
                 Logger.printDebug(() -> "The sheet has no link to archive");
                 // Still ours, so Sync should not act on it either.
@@ -125,6 +131,15 @@ public class AddArchiveLinksPatch {
         // A menu that loses two rows is a much better outcome than one that crashes the app.
         try {
             if (root == null || url == null || url.isEmpty()) {
+                return;
+            }
+
+            // **Never an address on the reader's own server.** A mirrored post lives on an
+            // instance they run, and handing that address to a public archive would publish the
+            // name of a server that is theirs alone — and archive nothing, since no crawler can
+            // reach it. The two rows are simply not offered on a mirror.
+            if (Instagram.isOurAddress(url)) {
+                Logger.printDebug(() -> "No archive rows for an address on the reader's server");
                 return;
             }
 

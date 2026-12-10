@@ -1,68 +1,72 @@
 // patches/src/main/kotlin/app/w3s/patches/w3schools/misc/update/BypassForcedUpdatesPatch.kt
 package app.w3s.patches.w3schools.misc.update
 
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
 import app.w3s.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
+import app.w3s.patches.w3schools.shared.AkiraRuntime
+import app.w3s.patches.w3schools.shared.AkiraToggleSpec
+import app.w3s.patches.w3schools.shared.ChunkRule
+import app.w3s.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
 import app.w3s.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-
-private const val CHUNKS_PREFIX = "assets/public/_next/static/chunks/"
-private const val IDENT = """[A-Za-z_${'$'}][\w${'$'}]*"""
+import app.w3s.patches.w3schools.shared.Constants.IDENT
+import app.w3s.patches.w3schools.shared.JsChunkWorkspace
+import app.w3s.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private val MIN_CLIENT_BUILD_GATE_REGEX = Regex(
-    """!$IDENT\.bypass&&($IDENT\.Capacitor\.isNativePlatform\(\)&&$IDENT\?\.currentBuild&&$IDENT\.versionConfig\?\.minimumClientBuild)""",
+    """(!$IDENT\.bypass)&&($IDENT\.Capacitor\.isNativePlatform\(\)&&$IDENT\?\.currentBuild&&$IDENT\.versionConfig\?\.minimumClientBuild)""",
 )
 
 private val IN_APP_REVIEW_PREPARE_REGEX = Regex(
-    """(async function $IDENT\($IDENT,$IDENT\)\{if\()(?:$IDENT|\(0,$IDENT\.$IDENT\))\(\)&&(!$IDENT\)try\{let $IDENT=await $IDENT\()""",
+    """(async function $IDENT\($IDENT,$IDENT\)\{if\()((?:$IDENT|\(0,$IDENT\.$IDENT\))\(\)&&!$IDENT\)try\{let $IDENT=await $IDENT\()""",
 )
+
+internal val BYPASS_FORCED_UPDATES_TOGGLE = AkiraToggleSpec(
+    key = AkiraRuntime.KEY_BYPASS_FORCED_UPDATES,
+    title = "Bypass forced updates",
+    description = "Skip remote minimumClientBuild lockouts and review prompts",
+    category = CATEGORY_SYSTEM,
+    defaultEnabled = true,
+    requiresReload = true,
+)
+
+internal fun bypassForcedUpdatesRules(): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(
+        BYPASS_FORCED_UPDATES_TOGGLE.key,
+        BYPASS_FORCED_UPDATES_TOGGLE.defaultEnabled,
+    )
+    return listOf(
+        ChunkRule(
+            id = "BypassForcedUpdates.minClientBuildGate",
+            prefilter = { it.contains("W3SAppUpdateProvider") },
+            regex = MIN_CLIENT_BUILD_GATE_REGEX,
+            transform = { match ->
+                "!$enabledCheck&&${match.groupValues[1]}&&${match.groupValues[2]}"
+            },
+        ),
+        ChunkRule(
+            id = "BypassForcedUpdates.inAppReviewPrepare",
+            prefilter = { it.contains("prepareChapterReview") },
+            regex = IN_APP_REVIEW_PREPARE_REGEX,
+            transform = { match ->
+                "${match.groupValues[1]}!$enabledCheck&&${match.groupValues[2]}"
+            },
+        ),
+    )
+}
 
 @Suppress("unused")
 val bypassForcedUpdatesPatch = patch(
     name = "Bypass forced updates",
-    description = "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds.",
+    description = "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> Akira patches.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
+    category(CATEGORY_SYSTEM)
 
-    dependsOn(pairipLicenseBypassPatch)
+    dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val chunkEntries = listApkEntries(CHUNKS_PREFIX).filter { it.endsWith(".js") }
-        var patchedUpdateGate = 0
-
-        for (entry in chunkEntries) {
-            val file = resourceFile(entry)
-            var content = file.readText()
-            var changed = false
-
-            if (content.contains("W3SAppUpdateProvider")) {
-                MIN_CLIENT_BUILD_GATE_REGEX.find(content)?.let { gateMatch ->
-                    content = content.replaceRange(gateMatch.range, "!1&&${gateMatch.groupValues[1]}")
-                    patchedUpdateGate++
-                    changed = true
-                }
-            }
-
-            if (content.contains("prepareChapterReview")) {
-                IN_APP_REVIEW_PREPARE_REGEX.find(content)?.let { reviewMatch ->
-                    content = content.replaceRange(
-                        reviewMatch.range,
-                        "${reviewMatch.groupValues[1]}!1&&${reviewMatch.groupValues[2]}",
-                    )
-                    changed = true
-                }
-            }
-
-            if (changed) {
-                file.writeText(content)
-            }
-        }
-
-        if (patchedUpdateGate == 0) {
-            throw PatchException("Could not find W3SAppUpdateProvider minimumClientBuild check in $CHUNKS_PREFIX.")
-        }
+        JsChunkWorkspace.registerToggle(BYPASS_FORCED_UPDATES_TOGGLE)
+        JsChunkWorkspace.registerRules("Bypass forced updates", bypassForcedUpdatesRules())
     }
 }

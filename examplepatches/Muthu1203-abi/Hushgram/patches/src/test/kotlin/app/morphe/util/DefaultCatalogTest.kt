@@ -179,6 +179,9 @@ import app.morphe.patches.instagram.reels.watchhistory.dontSendReelWatchHistoryP
 import app.morphe.patches.instagram.reels.zoom.pinchZoomReelsPatch
 import app.morphe.patches.instagram.share.hideRepostButtonPatch
 import app.morphe.patches.instagram.reels.topshare.reelTopSharePatch
+import app.morphe.patches.instagram.reels.liked.continueLikedReelsPatch
+import app.morphe.patches.instagram.direct.translate.translateMessagesPatch
+import app.morphe.patches.instagram.misc.developeroptions.openDeveloperOptionsPatch
 import app.morphe.patches.instagram.feed.likes.changeLikeAnimationPatch
 import app.morphe.patches.instagram.share.hideShareSheetGroupPatch
 import app.morphe.patches.instagram.stories.autoadvance.stopStoryAutoAdvancePatch
@@ -211,6 +214,7 @@ import app.morphe.patches.instagram.stories.replybox.hideStoryReplyBoxPatch
 import app.morphe.patches.instagram.stories.buttonsroom.storyButtonsRoomPatch
 import app.morphe.patches.instagram.stories.quality.uploadStoriesAtFullQualityPatch
 import app.morphe.patches.instagram.stories.tray.hideSuggestedStoriesPatch
+import app.morphe.patches.instagram.misc.glass.glassTabBarPatch
 import app.morphe.patches.instagram.reels.fullscreen.fullScreenBarsPatch
 import app.morphe.patches.instagram.misc.heartbeat.stopHeartbeatPatch
 import app.morphe.patches.instagram.misc.refreshrate.refreshRatePatch
@@ -271,6 +275,7 @@ class DefaultCatalogTest {
         findReelOriginPatch,
         fontPatch,
         fullResolutionPhotosPatch,
+        glassTabBarPatch,
         groupNotificationsPatch,
         hideActiveStatusPatch,
         hideCommentsPatch,
@@ -313,6 +318,8 @@ class DefaultCatalogTest {
         hideReelsTabPatch,
         hideRepostButtonPatch,
         reelTopSharePatch,
+        continueLikedReelsPatch,
+        translateMessagesPatch,
         hideShareSheetGroupPatch,
         hideStoryFollowPatch,
         hideThreadsButtonPatch,
@@ -451,6 +458,7 @@ class DefaultCatalogTest {
     private val optIn = listOf<Patch>(
         changeVersionCodePatch,
         gmsCoreSupportPatch,
+        openDeveloperOptionsPatch,
         pureBlackPatch,
         viewDmMediaAnonymouslyPatch,
     )
@@ -461,7 +469,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(193, neutral.size)
+        assertEquals(195, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -473,7 +481,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 216, all.size)
+        assertEquals("every named patch needs one reviewed decision", 218, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")

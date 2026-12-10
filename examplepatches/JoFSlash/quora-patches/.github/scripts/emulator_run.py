@@ -7,11 +7,16 @@ Before each command it waits until Android has really started: the emulator runn
 device is listed, and an install right then can fail with "Can't find service: package". A command
 that still fails on the emulator itself (adb lost, a system service missing) is run once more after
 waiting again. A failure of the patches or the app is not retried: the command's own output decides.
+When the command fails on the emulator twice, the emulator is probably gone: with EMULATOR_LOST set
+to a file name, that file is written, so the workflow can run the check once more on a new emulator.
+With EMULATOR_STARTED set, that file is written first: no file means the emulator never started.
 
 python3 emulator_run.py <app>
+python3 emulator_run.py --lost <log>   exits 0 when the log shows the emulator failed, not the app
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -25,6 +30,7 @@ ADB = "adb"
 EMULATOR_TROUBLE = re.compile(
     r"Can't find service|Failure calling service|Broken pipe|device offline|device not found"
     r"|no devices/emulators found|Unable to connect to adb daemon|cannot connect to daemon"
+    r"|device '[^']*' not found|could not connect to TCP port|gave no answer within"
     r"|error: closed|Is the system running\?|DeadSystemException|INSTALL_FAILED_INSUFFICIENT_STORAGE"
     # The check tried the original app too and it failed the same way: the emulator is at fault
     # (for example "Pixel Launcher isn't responding" covering the screen).
@@ -92,21 +98,34 @@ def run(command):
     return process.wait(), "".join(lines)
 
 
+def emulator_lost(output):
+    """Whether a failed command's output shows the emulator failed, not the patches or the app."""
+    return bool(EMULATOR_TROUBLE.search(output))
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--lost":
+        log = Path(sys.argv[2])
+        sys.exit(0 if log.is_file() and emulator_lost(log.read_text(encoding="utf-8", errors="replace")) else 1)
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    if os.environ.get("EMULATOR_STARTED"):
+        Path(os.environ["EMULATOR_STARTED"]).touch()
     settings = json.loads((ROOT / ".github" / "apps" / f"{sys.argv[1]}.json").read_text(encoding="utf-8"))
     for command in settings["check"]:
         wait_until_ready()
         no_install_checks()
         print(f"$ {command}", flush=True)
         code, output = run(command)
-        if code != 0 and EMULATOR_TROUBLE.search(output):
+        if code != 0 and emulator_lost(output):
             print("::warning::The emulator failed, not the app: waiting for it and trying once more.", flush=True)
             why_emulator_failed()
             adb("reconnect")
             wait_until_ready()
             code, output = run(command)
+            if code != 0 and emulator_lost(output) and os.environ.get("EMULATOR_LOST"):
+                Path(os.environ["EMULATOR_LOST"]).write_text(output[-4000:], encoding="utf-8")
+                print("::warning::The emulator failed again: the workflow tries once more on a new emulator.", flush=True)
         if code != 0:
             sys.exit(code)
 

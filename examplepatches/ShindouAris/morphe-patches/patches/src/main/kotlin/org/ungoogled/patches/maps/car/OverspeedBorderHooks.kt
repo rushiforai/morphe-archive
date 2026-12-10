@@ -7,26 +7,29 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-internal const val OVERSPEED_BORDER_PREF = "Lorg/ungoogled/car/OverspeedBorderPreference;"
+internal const val CAR_DISPLAY_PREF = "Lorg/ungoogled/car/CarDisplayPreference;"
 private const val BORDER = "Lorg/ungoogled/car/OverspeedBorder;"
 
-internal fun BytecodePatchContext.bridgeOverspeedBorder() {
-    val preference = mutableClassDefBy(OVERSPEED_BORDER_PREF)
+internal fun BytecodePatchContext.bridgeCarDisplayPreference() {
+    val preference = mutableClassDefBy(CAR_DISPLAY_PREF)
     // The stock switch model uses a Boolean supplier and a checked-change callback.
     (preference.interfaces as MutableList<String>).addAll(listOf("Lbwhm;", "Luat;"))
     preference.methods.add(
         ImmutableMethod(
-            OVERSPEED_BORDER_PREF, "createRow", emptyList(), "Ljava/lang/Object;",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(5),
+            CAR_DISPLAY_PREF, "createRow",
+            listOf(ImmutableMethodParameter("Z", null, null)),
+            "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null, null, MutableMethodImplementation(6),
         ).toMutable().apply {
             addInstructions(0, """
                 new-instance v0, Luau;
-                new-instance v1, $OVERSPEED_BORDER_PREF
-                invoke-direct {v1}, $OVERSPEED_BORDER_PREF-><init>()V
+                new-instance v1, $CAR_DISPLAY_PREF
+                invoke-direct {v1, p0}, $CAR_DISPLAY_PREF-><init>(Z)V
                 move-object v2, v1
                 const/4 v3, 0x0
-                invoke-static {}, $OVERSPEED_BORDER_PREF->title()Ljava/lang/CharSequence;
+                invoke-virtual {v1}, $CAR_DISPLAY_PREF->title()Ljava/lang/CharSequence;
                 move-result-object v4
                 invoke-direct {v0, v1, v2, v3, v4}, Luau;-><init>(Lbwhm;Luat;Lbxyl;Ljava/lang/CharSequence;)V
                 new-instance v1, Lcqsc;
@@ -36,7 +39,9 @@ internal fun BytecodePatchContext.bridgeOverspeedBorder() {
             """)
         },
     )
+}
 
+internal fun BytecodePatchContext.bridgeOverspeedBorder() {
     // The projected speed-limit controller owns the native model for this display.
     val controller = mutableClassDefBy("Lred;")
     if (controller.fields.none { it.name == "f" && it.type == "Laibf;" }) {

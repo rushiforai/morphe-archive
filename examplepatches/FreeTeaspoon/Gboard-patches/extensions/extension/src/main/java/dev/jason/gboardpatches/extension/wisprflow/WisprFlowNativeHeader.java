@@ -19,15 +19,14 @@ final class WisprFlowNativeHeader {
     private final Object controller;
     private final Object starting;
     private final Method show;
-    private final Method listen;
+    private final Object listening;
     private final Method voiceLevel;
-    private final Method process;
+    private final Object processing;
     private final Field nativeState;
     private final Field cancelKey;
     private final Field glowDrawable;
     private final Field glowShader;
     private final Field dismissalCallback;
-    private final Method shouldCollapse;
     private final Method reset;
     private final Method release;
     private final Runnable finish;
@@ -36,11 +35,11 @@ final class WisprFlowNativeHeader {
     WisprFlowNativeHeader(InputMethodService service, Runnable cancel, Runnable finish)
             throws ReflectiveOperationException {
         ClassLoader loader = service.getClassLoader();
-        Class<?> controllerType = loader.loadClass("flz");
-        Class<?> stateType = loader.loadClass("fkw");
-        Class<?> providerType = loader.loadClass("psy");
-        Class<?> slotType = loader.loadClass("qcl");
-        Object provider = service.getClass().getField("G").get(service);
+        Class<?> controllerType = loader.loadClass("fnm");
+        Class<?> stateType = loader.loadClass("fmg");
+        Class<?> providerType = loader.loadClass("pvz");
+        Class<?> slotType = loader.loadClass("qgi");
+        Object provider = service.getClass().getMethod("dJ").invoke(service);
         Object slot = slotType.getField("a").get(null);
         if (!(slot instanceof Enum<?> headerSlot) || !"HEADER".equals(headerSlot.name())) {
             throw new IllegalStateException("Gboard keyboard header slot changed");
@@ -52,21 +51,27 @@ final class WisprFlowNativeHeader {
         controller = controllerType.getConstructor(Context.class, providerType, Runnable.class,
                 Consumer.class, boolean.class).newInstance(header.getContext(), provider, cancel,
                 (Consumer<Object>) ignored -> {}, true);
-        starting = stateType.getField("b").get(null);
-        show = controllerType.getMethod("j", stateType);
-        listen = controllerType.getMethod("d");
-        voiceLevel = controllerType.getMethod("p", int.class);
-        process = controllerType.getMethod("e");
-        nativeState = controllerType.getField("g");
-        cancelKey = controllerType.getSuperclass().getDeclaredField("l");
+        starting = enumConstant(stateType, "WAITING");
+        listening = enumConstant(stateType, "LISTENING");
+        processing = enumConstant(stateType, "PROCESSING");
+        show = controllerType.getMethod("l", stateType);
+        voiceLevel = controllerType.getMethod("r", int.class);
+        nativeState = controllerType.getField("f");
+        cancelKey = controllerType.getSuperclass().getDeclaredField("o");
         cancelKey.setAccessible(true);
-        glowDrawable = controllerType.getField("f");
+        glowDrawable = controllerType.getField("e");
         glowShader = glowDrawable.getType().getField("e");
         dismissalCallback = glowShader.getType().getField("p");
-        shouldCollapse = loader.loadClass("fku").getMethod("f", stateType);
-        reset = controllerType.getMethod("c");
-        release = controllerType.getMethod("i", boolean.class);
+        reset = controllerType.getMethod("d");
+        release = controllerType.getMethod("k", boolean.class);
         this.finish = finish;
+    }
+
+    private static Object enumConstant(Class<?> type, String name) {
+        for (Object value : type.getEnumConstants()) {
+            if (((Enum<?>) value).name().equals(name)) return value;
+        }
+        throw new IllegalStateException("Gboard voice header state is unavailable: " + name);
     }
 
     Runnable finishAction(Object owner) {
@@ -81,8 +86,8 @@ final class WisprFlowNativeHeader {
     void update(Phase phase) throws ReflectiveOperationException {
         if (renderedPhase == phase) return;
         switch (phase) {
-            case LISTENING -> listen.invoke(controller);
-            case PROCESSING -> process.invoke(controller);
+            case LISTENING -> show.invoke(controller, listening);
+            case PROCESSING -> show.invoke(controller, processing);
             default -> { return; }
         }
         renderedPhase = phase;
@@ -101,7 +106,7 @@ final class WisprFlowNativeHeader {
 
     void close(Dismissal dismissal) throws ReflectiveOperationException {
         boolean collapseToCenter = dismissal == Dismissal.CENTER || dismissal == Dismissal.NATIVE
-                && (Boolean) shouldCollapse.invoke(null, nativeState.get(controller));
+                && nativeState.get(controller) != processing;
         try {
             reset.invoke(controller);
         } finally {

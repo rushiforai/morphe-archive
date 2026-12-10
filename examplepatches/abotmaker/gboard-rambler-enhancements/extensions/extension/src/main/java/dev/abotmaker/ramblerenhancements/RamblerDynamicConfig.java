@@ -13,11 +13,14 @@ public final class RamblerDynamicConfig {
     // Feature selection flags (rewritten in <clinit> by selected patches)
     public static boolean FEATURE_WAVEFORM = false;
     public static boolean FEATURE_CUSTOM_INSTRUCTIONS = false;
+    public static boolean FEATURE_SCRIPT_OUTPUT = false;
     public static boolean FEATURE_PERSONAL_DICTIONARY = false;
     public static boolean FEATURE_CONTACT_NAMES = false;
     public static boolean FEATURE_CURSOR_EDITING = false;
     public static boolean FEATURE_APP_CONTEXT = false;
     public static boolean FEATURE_PRODUCTIVITY_TOOLS = false;
+    public static boolean FEATURE_MINIMIZE_KEYBOARD_BUTTON = false;
+    public static boolean FEATURE_ROTATION_GRACE = false;
 
     // Flag class (oki in Gboard 18.5.4, adfs in 18.8.0, omn in 18.8.3)
     public static String FLAG_NAME_FIELD = "a";
@@ -71,6 +74,8 @@ public final class RamblerDynamicConfig {
     // AndroidX Preference (Landroidx/preference/Preference;)
     public static String PREF_CONTEXT_FIELD = "j";
     public static String PREF_INTENT_FIELD = "s";
+    public static String PREF_KEY_FIELD = "r";
+    public static String PREF_SET_VISIBLE_METHOD = "W";
 
     // AgenticDictationExtension fields for per-app custom instructions (fhv in Gboard 18.5.4)
     public static String AGENTIC_CONTEXT_FIELD = "b";
@@ -112,6 +117,10 @@ public final class RamblerDynamicConfig {
     public static String SPACEBAR_LP_AGENTIC_CLASS = "fhv";
     public static String SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD = "c";
     public static String SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD = "h";
+
+    // Gboard StyledLayoutInflater CSS color lookup methods (18.5.4 / 18.8.3 defaults)
+    public static String STYLED_INFLATER_BG_COLOR_METHOD = "a";
+    public static String STYLED_INFLATER_FG_COLOR_METHOD = "d";
 
     private RamblerDynamicConfig() {
     }

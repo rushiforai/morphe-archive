@@ -3,6 +3,7 @@
 
 package io.github.ryuuseiakira.locket.patches.locket.privacy
 
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import app.morphe.patcher.xml.XmlElement
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
@@ -102,7 +103,7 @@ class DisableTrackingPatchTest {
 
     @Test
     fun `native analytics helper guards init with isActive and null-checks SDK fields on void virtual methods`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val patchSource = File(
@@ -122,22 +123,6 @@ class DisableTrackingPatchTest {
         )
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "patches/src/main/kotlin").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "patches/src/main/kotlin").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 
     private class TestXmlElement(
         override var tag: String,

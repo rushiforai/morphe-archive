@@ -24,6 +24,14 @@
       "expect": { "ok": false, "why": "Apple tempo out of range" } }
   ],
   "map": [
+    { "name": "a tempo that moves after the first 59 s: the grid of the first 59 s (I Like To Move It, 2026-12-09)", "offsetSec": 0, "durationSec": 186,
+      "beats": { "startMs": 500, "stepMs": 470, "count": 130, "then": { "stepMs": 455, "count": 270 } }, "bars": { "every": 4, "fromBeat": 0, "plusMs": 0 },
+      "key": { "tonic": "C", "mode": "minor" },
+      "expect": { "bpm": 127.65957446808511, "beatIntervalSec": 0.47, "firstDownbeatSec": 0.5, "gridConfidence": 1, "tailBeats": true } },
+    { "name": "a tempo that moves inside the first 59 s too: no grid, the beat model gives it", "offsetSec": 0, "durationSec": 186,
+      "beats": { "startMs": 500, "stepMs": 470, "count": 100, "then": { "stepMs": 455, "count": 300 } }, "bars": { "every": 4, "fromBeat": 0, "plusMs": 0 },
+      "key": { "tonic": "C", "mode": "minor" },
+      "expect": { "bpm": null, "gridConfidence": null, "tailBeats": true } },
     { "name": "grid, bars on the second beat, tail grid, beat tracks", "offsetSec": 0.1, "durationSec": 200,
       "beats": { "startMs": 250, "stepMs": 500, "count": 399 }, "bars": { "every": 4, "fromBeat": 1, "plusMs": 20 },
       "key": { "tonic": "Bb", "mode": "minor" },

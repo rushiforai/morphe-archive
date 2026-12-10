@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.toprowswipe;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -51,7 +52,29 @@ import dev.jason.gboardpatches.extension.quickjs.QuickJsNgBridge;
 
 public final class GboardQuickJsFeature {
     static final long DEFAULT_TIMEOUT_MS = GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MS;
+    static final long INTERACTIVE_SCRIPT_TIMEOUT_MS = 120_000L;
     static final long FUTURE_TIMEOUT_GRACE_MS = 100L;
+    private static final String INTERACTIVE_CHOICE_JS_PRELUDE =
+            "function showSingleChoice(title,options,defaultIndex){\n"
+            + "if(!Array.isArray(options)||options.length===0){"
+            + "throw new TypeError(\"showSingleChoice requires a non-empty options array\");}\n"
+            + "var list=[];for(var i=0;i<options.length;i++){list.push(options[i]==null?\"\":String(options[i]));}\n"
+            + "var defIdx=-1;if(typeof defaultIndex===\"number\"&&defaultIndex>=0&&defaultIndex<list.length){"
+            + "defIdx=Math.floor(defaultIndex);}else if(typeof defaultIndex===\"string\"){defIdx=list.indexOf(defaultIndex);}\n"
+            + "var raw=storage.get(\"\\u0000__rambler_ui_choice__:\"+JSON.stringify({"
+            + "kind:\"single\",title:title==null?\"\":String(title),options:list,defaultIndex:defIdx}));\n"
+            + "if(!raw)return null;var res=JSON.parse(raw);return res&&!res.cancelled?res.value:null;}\n"
+            + "function showMultiChoice(title,options,defaultSelected){\n"
+            + "if(!Array.isArray(options)||options.length===0){"
+            + "throw new TypeError(\"showMultiChoice requires a non-empty options array\");}\n"
+            + "var list=[];for(var i=0;i<options.length;i++){list.push(options[i]==null?\"\":String(options[i]));}\n"
+            + "var defIdx=[];if(Array.isArray(defaultSelected)){for(var j=0;j<defaultSelected.length;j++){"
+            + "var it=defaultSelected[j];var idx=-1;if(typeof it===\"number\"&&it>=0&&it<list.length){"
+            + "idx=Math.floor(it);}else if(it!=null){idx=list.indexOf(String(it));}"
+            + "if(idx>=0&&defIdx.indexOf(idx)===-1)defIdx.push(idx);}}\n"
+            + "var raw=storage.get(\"\\u0000__rambler_ui_choice__:\"+JSON.stringify({"
+            + "kind:\"multi\",title:title==null?\"\":String(title),options:list,defaultSelected:defIdx}));\n"
+            + "if(!raw)return null;var res=JSON.parse(raw);return res&&!res.cancelled&&Array.isArray(res.values)?res.values:null;}\n";
     static final int MAX_AUTO_INPUT_CHARS = 32_768;
     static final int MAX_AUTO_INPUT_SURROUNDING_CHARS = 16_384;
     private static final int QUICK_JS_EXECUTOR_MAX_THREADS = 2;
@@ -254,17 +277,43 @@ public final class GboardQuickJsFeature {
         return wrapScript(scriptBody, input, "");
     }
 
+    public static boolean usesInteractiveChoiceApi(String scriptBody, String globalJavaScript) {
+        return (scriptBody != null && (scriptBody.contains("showSingleChoice")
+                || scriptBody.contains("showMultiChoice")))
+                || (globalJavaScript != null && (globalJavaScript.contains("showSingleChoice")
+                || globalJavaScript.contains("showMultiChoice")));
+    }
+
+    public static long effectiveExecutionTimeoutMs(long requestedTimeoutMs,
+            String scriptBody, String globalJavaScript) {
+        if (requestedTimeoutMs <= 0L) {
+            return requestedTimeoutMs;
+        }
+        return usesInteractiveChoiceApi(scriptBody, globalJavaScript)
+                ? Math.max(requestedTimeoutMs, INTERACTIVE_SCRIPT_TIMEOUT_MS)
+                : requestedTimeoutMs;
+    }
+
     public static String wrapScript(String scriptBody, String input, String globalJavaScript) {
         String body = scriptBody != null ? scriptBody : "";
         String global = globalJavaScript != null ? globalJavaScript : "";
-        if (global.isBlank()) {
+        boolean injectChoiceApi = usesInteractiveChoiceApi(body, global);
+        if (global.isBlank() && !injectChoiceApi) {
             return "(function(input){\n" + body + "\n})(" + jsonStringLiteral(input) + ")";
         }
-        return "(function(){\n"
-                + global
-                + "\nreturn (function(input){\n"
-                + body
-                + "\n})(" + jsonStringLiteral(input) + ");\n})()";
+        StringBuilder wrapped = new StringBuilder("(function(){\n");
+        if (injectChoiceApi) {
+            wrapped.append(INTERACTIVE_CHOICE_JS_PRELUDE);
+        }
+        if (!global.isBlank()) {
+            wrapped.append(global).append('\n');
+        }
+        wrapped.append("return (function(input){\n")
+                .append(body)
+                .append("\n})(")
+                .append(jsonStringLiteral(input))
+                .append(");\n})()");
+        return wrapped.toString();
     }
 
     public enum AutoInputMode {
@@ -544,6 +593,53 @@ public final class GboardQuickJsFeature {
         }
     }
 
+    static boolean consumeTopRowSwipeScript(
+            GboardTopRowSwipeRuntimeSupport.ReflectionHandles handles,
+            Object gestureDispatcher,
+            GboardTopRowSwipeRuntime.QuickJsSlotConfig config,
+            boolean consumeMissingConfig) {
+        Context context = null;
+        try {
+            context = handles != null
+                    ? handles.extractGestureDispatcherContext(gestureDispatcher) : null;
+        } catch (Throwable ignored) {
+            context = null;
+        }
+        if (config == null) {
+            if (!consumeMissingConfig) {
+                return false;
+            }
+            showOverwriteToast(context, TOAST_FAILED);
+            return true;
+        }
+        InputMethodService imeService = resolveInputMethodService(context);
+        QuickJsSlotConfig slotConfig = new QuickJsSlotConfig(
+                config.rowIndex,
+                config.scriptSource,
+                config.timeoutMs,
+                config.autoUseAllInput);
+        return consumePanelScript(context != null ? context : imeService, imeService, slotConfig);
+    }
+
+    private static InputMethodService resolveInputMethodService(Context context) {
+        Context current = context;
+        for (int depth = 0; depth < 8 && current != null; depth++) {
+            if (current instanceof InputMethodService service) {
+                return service;
+            }
+            if (current instanceof ContextWrapper wrapper) {
+                Context base = wrapper.getBaseContext();
+                if (base == current) {
+                    break;
+                }
+                current = base;
+            } else {
+                break;
+            }
+        }
+        return GboardTopRowFloatingPanelRuntime.currentInputMethodService();
+    }
+
     public static boolean consumePanelScript(
             Context context,
             InputMethodService inputMethodService,
@@ -612,12 +708,27 @@ public final class GboardQuickJsFeature {
             quickJsTimeoutExecutor = newTimeoutExecutor();
         }
         RUNNING_SLOT_KEYS.clear();
+        GboardScriptChoiceDialog.dismissActiveAndCancel();
         synchronized (TOAST_LOCK) {
             if (currentToastHandle != null) {
                 currentToastHandle.cancel();
             }
             currentToastHandle = null;
         }
+    }
+
+    static void cancelActiveToast() {
+        postToMainThread(() -> {
+            synchronized (TOAST_LOCK) {
+                if (currentToastHandle != null) {
+                    try {
+                        currentToastHandle.cancel();
+                    } catch (Throwable ignored) {
+                    }
+                    currentToastHandle = null;
+                }
+            }
+        });
     }
 
     public static boolean tryBeginSlotRunForTests(QuickJsSlotKey slotKey) {
@@ -647,18 +758,23 @@ public final class GboardQuickJsFeature {
             String preRunFullText,
             String globalJavaScript,
             GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits) {
-        long timeoutMs = config != null ? config.timeoutMs : DEFAULT_TIMEOUT_MS;
+        long requestedTimeoutMs = config != null ? config.timeoutMs : DEFAULT_TIMEOUT_MS;
+        long effectiveTimeoutMs = effectiveExecutionTimeoutMs(
+                requestedTimeoutMs,
+                config != null ? config.scriptSource : "",
+                globalJavaScript);
         ImeHostEnvironment hostEnvironment = new ImeHostEnvironment(
                 inputMethodService,
                 launchInputConnection,
-                timeoutMs,
+                requestedTimeoutMs,
+                effectiveTimeoutMs,
                 javaScriptRuntimeLimits != null
                         ? javaScriptRuntimeLimits.storageLimitBytes
                         : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES);
         executeSlotScript(inputMethodService, launchInputConnection, slotKey,
                 config, inputCapture, partialUndoSnapshot, preRunFullText, globalJavaScript,
                 new QuickJsNgScriptRuntime(
-                        timeoutMs,
+                        effectiveTimeoutMs,
                         javaScriptRuntimeLimits,
                         hostEnvironment,
                         hostEnvironment::persistStorageIfDirty),
@@ -669,18 +785,22 @@ public final class GboardQuickJsFeature {
         private final InputMethodService imeService;
         private final InputConnection launchConnection;
         private final long timeoutMs;
+        private final long interactiveTimeoutMs;
         private final int defaultStorageLimitBytes;
         private final AtomicBoolean editorMutated = new AtomicBoolean(false);
         private final AtomicBoolean customToastShown = new AtomicBoolean(false);
+        private final AtomicBoolean choiceCancelled = new AtomicBoolean(false);
         private volatile GboardTopRowSwipeStorage.Session storageSession;
 
         ImeHostEnvironment(InputMethodService imeService,
                 InputConnection launchConnection,
                 long timeoutMs,
+                long interactiveTimeoutMs,
                 int defaultStorageLimitBytes) {
             this.imeService = imeService;
             this.launchConnection = launchConnection;
             this.timeoutMs = timeoutMs;
+            this.interactiveTimeoutMs = interactiveTimeoutMs;
             this.defaultStorageLimitBytes = defaultStorageLimitBytes;
         }
 
@@ -690,6 +810,10 @@ public final class GboardQuickJsFeature {
 
         boolean wasCustomToastShown() {
             return customToastShown.get();
+        }
+
+        boolean wasChoiceCancelled() {
+            return choiceCancelled.get();
         }
 
         @Override
@@ -959,6 +1083,28 @@ public final class GboardQuickJsFeature {
             }).booleanValue();
         }
 
+        @Override
+        public String showSingleChoice(String title, String[] options, int defaultIndex) {
+            String result = GboardScriptChoiceDialog.showSingleChoiceSync(
+                    imeService, title, options, defaultIndex,
+                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS));
+            if (result == null) {
+                choiceCancelled.set(true);
+            }
+            return result;
+        }
+
+        @Override
+        public String[] showMultiChoice(String title, String[] options, int[] defaultSelectedIndices) {
+            String[] result = GboardScriptChoiceDialog.showMultiChoiceSync(
+                    imeService, title, options, defaultSelectedIndices,
+                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS));
+            if (result == null) {
+                choiceCancelled.set(true);
+            }
+            return result;
+        }
+
         void persistStorageIfDirty() {
             GboardTopRowSwipeStorage.Session session = storageSession;
             if (session == null || !session.isDirty() || imeService == null) {
@@ -1082,6 +1228,8 @@ public final class GboardQuickJsFeature {
             return;
         }
 
+        long effectiveTimeoutMs = effectiveExecutionTimeoutMs(
+                config.timeoutMs, config.scriptSource, globalJavaScript);
         AtomicBoolean completed = new AtomicBoolean(false);
         AtomicReference<Future<?>> workerFutureRef = new AtomicReference<>();
         AtomicReference<ScheduledFuture<?>> timeoutFutureRef = new AtomicReference<>();
@@ -1091,7 +1239,7 @@ public final class GboardQuickJsFeature {
                         runtime,
                         config.scriptSource,
                         input,
-                        config.timeoutMs,
+                        effectiveTimeoutMs,
                         globalJavaScript);
                 ScheduledFuture<?> timeoutFuture = timeoutFutureRef.get();
                 if (timeoutFuture != null) {
@@ -1114,10 +1262,11 @@ public final class GboardQuickJsFeature {
             return;
         }
 
-        long timeoutDelayMs = config.timeoutMs + FUTURE_TIMEOUT_GRACE_MS;
+        long timeoutDelayMs = effectiveTimeoutMs + FUTURE_TIMEOUT_GRACE_MS;
         try {
             ScheduledFuture<?> timeoutFuture = timeoutExecutor().schedule(() -> {
                 if (completed.compareAndSet(false, true)) {
+                    GboardScriptChoiceDialog.dismissActiveAndCancel();
                     cancelFuture(workerFutureRef.get());
                     if (!postToMainThread(() -> finishSlotScript(
                             inputMethodService,
@@ -1293,7 +1442,8 @@ public final class GboardQuickJsFeature {
                     && !safeResult.timedOut
                     && safeResult.errorMessage == null
                     && hostEnvironment != null
-                    && hostEnvironment.wasCustomToastShown();
+                    && (hostEnvironment.wasCustomToastShown()
+                            || (!safeResult.shouldCommit && hostEnvironment.wasChoiceCancelled()));
             if (!suppressSuccessToast) {
                 showOverwriteToast(inputMethodService,
                         completionToastMessage(safeResult, commitFailed));

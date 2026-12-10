@@ -18,7 +18,7 @@ internal const val EXTENSION_CLASS =
 internal const val USER_MODEL_CLASS = "Lcom/instagram/user/model/User;"
 internal const val LIVE_TREE_USER_DICT_CLASS = "Lcom/instagram/user/model/LiveTreeUserDict;"
 
-private const val GET_OPTIONAL_STRING_VALUE_NATIVE = "getOptionalStringValueNative"
+private val liveTreeStringGetters = setOf("getOptionalStringValueNative", "getOptionalStringValueByHashCode")
 
 internal var userModelClass: String = LIVE_TREE_USER_DICT_CLASS
 internal var friendshipStatusClass: String = ""
@@ -33,7 +33,7 @@ private fun Method.readsLiveTreeStringWithoutLiteralKey(): Boolean {
             instruction.opcode == Opcode.CONST_STRING ||
                 instruction.opcode == Opcode.CONST_STRING_JUMBO -> return false
             instruction is ReferenceInstruction &&
-                (instruction.reference as? MethodReference)?.name == GET_OPTIONAL_STRING_VALUE_NATIVE ->
+                (instruction.reference as? MethodReference)?.name in liveTreeStringGetters ->
                 readsLiveTreeString = true
         }
     }
@@ -84,6 +84,7 @@ internal object StoryViewerResponseFingerprint : Fingerprint(
 
 internal object UserNameLiveTreeUserDictFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
     custom = { methodDef, _ ->
         methodDef.inUserModel() && methodDef.readsLiveTreeStringWithoutLiteralKey()
     },
@@ -114,6 +115,11 @@ internal object GetAlertNonFollowersExtensionFingerprint : Fingerprint(
 internal object GetTargetUsernamesExtensionFingerprint : Fingerprint(
     definingClass = EXTENSION_CLASS,
     name = "getTargetUsernames",
+)
+
+internal object GetViewerUserFieldNameExtensionFingerprint : Fingerprint(
+    definingClass = EXTENSION_CLASS,
+    name = "getViewerUserFieldName",
 )
 
 internal object GetUserInfoFieldNameExtensionFingerprint : Fingerprint(

@@ -3851,7 +3851,6 @@ These settings are locked. Tap to unlock them with your PIN.	이 설정은 잠�
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	HushGram 설정 잠금 해제
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Liquid Glass 알약 너머로 보이는 콘텐츠를 릴스까지 흐리게 합니다. 끄면 선명하게 보입니다.
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Instagram의 id_name_mapping JSON을 선택하세요. 업로드한 뒤 Instagram을 다시 시작하면 MetaConfig에 이름이 표시됩니다.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	고스트 모드 버튼 색을 선택하세요. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Continue through liked Reels	좋아요한 릴스로 계속 보기
@@ -3863,7 +3862,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	매핑 항목 %1$d개를 가져왔습니다. MetaConfig에 이름을 표시하려면 Instagram을 다시 시작하세요.
 Instagram	Instagram
 Invisible Share touch area	보이지 않는 공유 터치 영역
-Liquid Glass navigation bar	Liquid Glass 탐색 바
 No app can translate this	이 내용을 번역할 앱이 없습니다
 Open MetaConfig directly when long pressing Home.	홈을 길게 누르면 MetaConfig를 바로 엽니다.
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	내 활동 > 좋아요에서 릴스를 열면 위로 스와이프할 때 릴스 피드 대신 좋아요한 릴스가 이어집니다. 변경한 뒤에는 릴스를 다시 여세요.
@@ -3875,5 +3873,24 @@ There's no file picker. Try again.	파일 선택기가 없습니다. 다시 시�
 Translate chat messages	채팅 메시지 번역
 Unlocks Instagram's developer options by long pressing the Home tab.	홈 탭을 길게 누르면 Instagram 개발자 옵션이 열립니다.
 Upload developer names mapping	개발자 이름 매핑 업로드
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	스크롤하면 작아지고 드래그로 탭을 고를 수 있는 Liquid Glass 바를 사용합니다. 프로필의 슬라이더 버튼을 열어 스타일, 유리, 모양, 선택 표시를 바꾸세요.
 White text over dark chat themes	어두운 채팅 테마에서 흰색 글자
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	하이라이트가 탭을 지날 때마다 가벼운 진동이 울려, 탭하거나 화면 사이를 넘길 때 막대를 따라갑니다.
+Slide across the tabs	탭 사이 밀어서 이동
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	탭 바에 손가락을 대고 옆으로 미세요. 하이라이트가 손가락을 따라가고, 손을 떼면 그 아래의 탭이 열립니다. 탭을 누르거나 길게 누르는 동작은 그대로입니다. 유리 탭 바를 켜든 끄든 작동합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
+Haptics on the tab bar	탭 바 햅틱
+Hide the tab bar as you scroll	스크롤할 때 탭 바 숨기기
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	목록을 아래로 스크롤하면 탭 바가 아래로 비켜 줍니다. 위로 스크롤하거나 맨 위에 닿거나 탭을 바꾸면 다시 나타납니다. 유리 탭 바를 켜든 끄든 작동합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
+Tap sound on the tab bar	탭 바 터치음
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	하이라이트가 다른 탭으로 옮겨갈 때마다 딸깍 소리가 납니다. 휴대전화의 터치음이 꺼져 있어도 들리며, 무음 및 진동 모드에서는 소리가 나지 않습니다.
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	탭 바 위에 알림 표시
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	"저장됨" 같은 HushGram 자체 짧은 메시지가 탭 바 바로 위에 탭 바와 같은 모양으로 표시됩니다. "유리 탭 바"가 켜져 있으면 유리처럼, 꺼져 있으면 탭 바 색상으로 보입니다. 탭 바가 없는 화면과 Instagram 자체 메시지는 원래 위치에 그대로 표시됩니다.
+Developer option names	개발자 옵션 이름
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	이 Instagram 버전의 매핑 파일이 없습니다. MetaConfig에 설정 이름을 표시하려면 다운로드할까요?
+Couldn't download the mapping for this Instagram version. Try again later.	이 Instagram 버전의 매핑을 다운로드하지 못했습니다. 나중에 다시 시도하세요.
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	매핑을 다운로드했습니다. MetaConfig에 이름을 표시하려면 Instagram을 다시 시작하세요.
+Restart	다시 시작
+Later	나중에
+Red dot for new hidden messages	숨긴 새 메시지에 빨간 점
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	숨긴 채팅에 메시지가 오면 메시지 버튼에 빨간 점이 표시됩니다. 숨긴 채팅을 표시하면 사라집니다.

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/BurstPhotoboothPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Live 4-Shot Burst-to-Photobooth Camera Pipeline
 
@@ -15,8 +23,8 @@ import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 
-internal val VALID_BURST_PHOTOBOOTH_LAYOUTS = setOf("grid_2x2", "strip_4", "polaroid_duo")
-internal val VALID_BURST_PHOTOBOOTH_THEMES = setOf("white", "black", "cream", "pink")
+internal val VALID_BURST_PHOTOBOOTH_LAYOUTS = setOf("grid_2x2", "split_2x1", "strip_3", "strip_4", "polaroid_duo")
+internal val VALID_BURST_PHOTOBOOTH_THEMES = setOf("white", "black", "cream", "pink", "lavender", "charcoal", "mint", "sky", "gold", "cherry", "holo", "peach")
 
 /**
  * Enables live sequential 2-shot or 4-shot camera capture inside `LocketPhotoProcessor` via
@@ -39,6 +47,8 @@ val burstPhotoboothPatch = patch(
         default = "grid_2x2",
         values = mapOf(
             "2×2 Grid (4 shots — Default)" to "grid_2x2",
+            "2×1 Top-Bottom Split (2 shots)" to "split_2x1",
+            "3-Shot Editorial Triptych (3 shots)" to "strip_3",
             "4-Photo Film Strip (4 shots)" to "strip_4",
             "Polaroid Duo (2 shots)" to "polaroid_duo",
         ),
@@ -55,6 +65,14 @@ val burstPhotoboothPatch = patch(
             "Darkroom Black" to "black",
             "Cream Film" to "cream",
             "Pastel Pink" to "pink",
+            "Soft Lavender" to "lavender",
+            "Film Charcoal" to "charcoal",
+            "Pastel Mint" to "mint",
+            "Pastel Sky" to "sky",
+            "Locket Gold" to "gold",
+            "Cherry Cream" to "cherry",
+            "Holo Prism" to "holo",
+            "Peach Sorbet" to "peach",
         ),
         title = "Default Live Burst frame palette",
         description = "Border color used for auto-composed live Photobooth collages.",

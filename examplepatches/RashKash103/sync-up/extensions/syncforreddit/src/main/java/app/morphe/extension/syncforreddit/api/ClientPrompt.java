@@ -125,18 +125,19 @@ public final class ClientPrompt {
 
         withTheKeyboardUp(prompt, typing);
         prompt.show();
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(prompt);
     }
 
     /** Any later run: what is wrong, and the way to the row that fixes it. */
     private static void sayItIsMissing(Activity activity) {
-        new AlertDialog.Builder(activity)
+        app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.show(new AlertDialog.Builder(activity)
                 .setTitle("No OAuth client ID")
                 .setMessage("Sync needs an OAuth client ID to sign in to Reddit.\n\nYou can "
                         + "add one under Settings > Everything else > Sync Up client.")
                 .setPositiveButton("Set it now", (dialog, which) -> openTheRow(activity))
                 .setNeutralButton("How to get one", (dialog, which) -> openTheInstructions(activity))
                 .setNegativeButton("Later", null)
-                .show();
+                );
     }
 
     /** Opens Sync's own settings at the screen holding the row, with the row picked out. */
@@ -162,7 +163,7 @@ public final class ClientPrompt {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
         } catch (Exception ex) {
             Logger.printInfo(() -> "client: could not open " + address + ": " + ex);
-            Utils.showToastShort("Could not open " + address);
+            Utils.showToastShort(app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.said("Could not open " + address));
         }
     }
 

@@ -15,6 +15,10 @@ final class FakeHttp implements Http {
     final Map<String, String> postResponses = new LinkedHashMap<>();
     // Backup player types are requested in parallel.
     final List<String> requests = Collections.synchronizedList(new ArrayList<>());
+    /** The headers of each POST, in order. */
+    final List<Map<String, String>> postHeaders = Collections.synchronizedList(new ArrayList<>());
+    /** POSTs whose headers this matches are refused (401). */
+    volatile java.util.function.Predicate<Map<String, String>> refuse;
 
     @Override
     public Response get(String url, Map<String, String> headers) throws IOException {
@@ -24,7 +28,11 @@ final class FakeHttp implements Http {
 
     @Override
     public Response post(String url, Map<String, String> headers, String body) throws IOException {
-        requests.add("POST " + body);
+        // (the device asking, last: an ask made logged out on purpose goes as a device of its own)
+        requests.add("POST " + body + " device=" + headers.get("X-Device-Id"));
+        postHeaders.add(new LinkedHashMap<>(headers));
+        java.util.function.Predicate<Map<String, String>> refused = refuse;
+        if (refused != null && refused.test(headers)) return new Response(401, "");
         return find(postResponses, body);
     }
 

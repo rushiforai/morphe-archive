@@ -164,7 +164,9 @@ public final class SettingsActivity extends Activity {
 
         for (Settings.Section s : Settings.SECTIONS) {
             addSectionHeader(s.title);
-            boolean isMeltype = "日英自動判別（Meltype）".equals(s.title);
+            // By its first setting, not its title (the title changes: "実験的").
+            boolean isMeltype = !s.items.isEmpty()
+                && Settings.MELTYPE_AUTO_DETECT.equals(s.items.get(0).key);
             for (int i = 0; i < s.items.size(); i++) {
                 boolean isLast = !isMeltype && i == s.items.size() - 1;
                 View row = row(s.items.get(i), i == 0, isLast);
@@ -175,8 +177,23 @@ public final class SettingsActivity extends Activity {
             if (isMeltype) {
                 View learnRow = dataRow("学習した日英の語を管理", false, true, v -> showMeltypeLearnedDialog());
                 TextView sum = (TextView) learnRow.getTag();
-                int cnt = MeltypeBridge.learnedItems().size();
-                sum.setText(cnt == 0 ? "学習した語はまだありません" : cnt + " 語を学習済み（タップして確認・削除）");
+                // The learned words load with the dictionary, in the background: count them
+                // once they are there (opened before, it said "none" and the list had words).
+                Runnable count = new Runnable() {
+                    int tries;
+                    @Override public void run() {
+                        if (!MeltypeBridge.isReady() && tries++ < 50) {
+                            MeltypeBridge.init(SettingsActivity.this);
+                            sum.setText("学習した語を読み込んでいます…");
+                            sum.postDelayed(this, 200);
+                            return;
+                        }
+                        int cnt = MeltypeBridge.learnedItems().size();
+                        sum.setText(cnt == 0 ? "学習した語はまだありません" : cnt + " 語を学習済み（タップして確認・削除）");
+                    }
+                };
+                count.run();
+                refreshers.add(count);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
                 lp.setMargins(dp(16), dp(2), dp(16), 0);
                 list.addView(learnRow, lp);

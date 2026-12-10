@@ -4,8 +4,8 @@
 package io.github.ryuuseiakira.locket.patches.locket
 
 import app.morphe.patcher.patch.Option
-import io.github.ryuuseiakira.locket.patches.locket.camera.unlockOverlaysPatch
-import io.github.ryuuseiakira.locket.patches.locket.gold.goldColorPatch
+import io.github.ryuuseiakira.locket.patches.locket.camera.captionOverlaysAndCopyPatch
+import io.github.ryuuseiakira.locket.patches.locket.gold.locketGoldPatch
 import io.github.ryuuseiakira.locket.patches.locket.privacy.antiUnsendPatch
 import io.github.ryuuseiakira.locket.patches.locket.ui.customFontPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
@@ -34,21 +34,22 @@ class Community79eePatchesTest {
         assertEquals(true, antiUnsendPatch.options["keepDeletedLockets"]?.default)
         assertEquals(true, antiUnsendPatch.options["showDeletedLocketBadge"]?.default)
 
-        assertEquals("Unlock all caption overlays", unlockOverlaysPatch.name)
-        assertEquals(Constants.CATEGORY_CAPTIONS, unlockOverlaysPatch.category)
-        assertTrue(unlockOverlaysPatch.default)
-        assertEquals(true, unlockOverlaysPatch.options["keepHolidayCaptions"]?.default)
-        assertEquals(true, unlockOverlaysPatch.options["unlockMusicCaption"]?.default)
+        assertEquals("Caption overlays, polls & copy", captionOverlaysAndCopyPatch.name)
+        assertEquals(Constants.CATEGORY_CAPTIONS, captionOverlaysAndCopyPatch.category)
+        assertTrue(captionOverlaysAndCopyPatch.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["keepHolidayCaptions"]?.default)
+        assertEquals(true, captionOverlaysAndCopyPatch.options["unlockMusicCaption"]?.default)
 
-        assertEquals("Gold colour", goldColorPatch.name)
-        assertEquals(Constants.CATEGORY_APPEARANCE, goldColorPatch.category)
-        assertFalse(goldColorPatch.default)
+        assertEquals("Locket Gold & cosmetics", locketGoldPatch.name)
+        assertEquals(Constants.CATEGORY_APPEARANCE, locketGoldPatch.category)
+        assertTrue(locketGoldPatch.default)
+        assertEquals(HermesMutation.STOCK_GOLD_HEX, locketGoldPatch.options["goldColor"]?.default)
 
         assertEquals("Custom font", customFontPatch.name)
         assertEquals(Constants.CATEGORY_APPEARANCE, customFontPatch.category)
         assertTrue(customFontPatch.default)
 
-        for (patch in listOf(goldColorPatch, customFontPatch)) {
+        for (patch in listOf(locketGoldPatch, customFontPatch)) {
             for ((key, rawOpt) in patch.options) {
                 @Suppress("UNCHECKED_CAST")
                 val opt = rawOpt as Option<Any?>
@@ -65,7 +66,7 @@ class Community79eePatchesTest {
 
     @Test
     fun `CustomFontPatch uses structural non-obfuscated fingerprint and icon-safe LocketFonts override`() {
-        val repoRoot = checkNotNull(locateRepoRoot())
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot())
         val customFontKt = File(
             repoRoot,
             "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket/ui/CustomFontPatch.kt",
@@ -162,20 +163,4 @@ class Community79eePatchesTest {
         }
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 }

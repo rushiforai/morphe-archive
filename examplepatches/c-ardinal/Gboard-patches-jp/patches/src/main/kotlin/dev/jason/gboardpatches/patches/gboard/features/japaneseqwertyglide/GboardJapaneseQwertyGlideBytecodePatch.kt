@@ -114,7 +114,7 @@ private val INPUT_AREA_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRI
 private val EVENT_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_HANDLE_HANDLER_EVENT
 private val SESSION_CALL = RuntimeCallId.JAPANESE_QWERTY_GLIDE_RUNTIME_ON_INPUT_SESSION_CHANGED
 
-// pmm.<init>: index 13 is `iput-object v2, p0, h` (a branch join point), so the delegate goes
+// ppe.<init>: index 13 is `iput-object v2, p0, h` (a branch join point), so the delegate goes
 // after it and re-stores h; the stock array-length at 0x0024 then sizes g/t from the new array.
 private const val ATTACH_INSERT_INDEX = 14
 
@@ -242,7 +242,7 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
         },
         mutate = {},
         replace = { original ->
-            // The stock method has no locals. Reserve v0 so p0 remains the pml context.
+            // The stock method has no locals. Reserve v0 so p0 remains the ppd context.
             ImmutableMethod(
                 original.definingClass, original.name, original.parameters, original.returnType,
                 original.accessFlags, original.annotations, original.hiddenApiRestrictions,
@@ -260,10 +260,10 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
             """.trimIndent()) }
         },
     ),
-    sessionHook(GboardJapaneseQwertyGlideTargets.keyboardActivate, 3) { instructions ->
+    sessionHook(GboardJapaneseQwertyGlideTargets.keyboardActivate, 4) { instructions ->
         instructions.firstOrNull()?.isReference("Keyboard.onActivate") == true &&
             instructions[1].isMethodReference("Landroid/os/Trace;->beginSection(Ljava/lang/String;)V") &&
-            instructions[3].isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->G:Z")
+            instructions[3].isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->F:Z")
     },
     JapaneseGlideHook(
         target = GboardJapaneseQwertyGlideTargets.keyboardDeactivate,
@@ -272,19 +272,19 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
         delegateRange = 0..3,
         isStockShape = { instructions ->
             instructions.firstOrNull()?.isRegisterOperation("IGET_BOOLEAN", 0, 9) == true &&
-                instructions.first().isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->G:Z") &&
+                instructions.first().isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->F:Z") &&
                 instructions.last().isOpcode("RETURN_VOID")
         },
         isDelegateShape = { block ->
             block[0].isRegisterOperation("IGET_BOOLEAN", 0, 9) &&
-                block[0].isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->G:Z") &&
+                block[0].isFieldReference("${GboardJapaneseQwertyGlideTargets.KEYBOARD}->F:Z") &&
                 block[1].isRegisterOperation("IF_EQZ", 0) &&
                 block[2].isInvoke("INVOKE_STATIC", abiReference(SESSION_CALL)) && block[3].isOpcode("NOP")
         },
         mutate = {
             // An inactive keyboard has no session to invalidate.
             addEntryInterceptor("""
-                iget-boolean v0, p0, ${GboardJapaneseQwertyGlideTargets.KEYBOARD}->G:Z
+                iget-boolean v0, p0, ${GboardJapaneseQwertyGlideTargets.KEYBOARD}->F:Z
                 if-eqz v0, :$CONTINUE_LABEL
                 ${RuntimeCallEmitter.invoke(SESSION_CALL, "")}
             """.trimIndent())
@@ -296,7 +296,7 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
         registerCount = 15,
         delegateRange = 0..0,
         isStockShape = { instructions ->
-            instructions.firstOrNull()?.isInvoke("INVOKE_VIRTUAL", "Lohe;->g()Lqbc;", 14) == true &&
+            instructions.firstOrNull()?.isInvoke("INVOKE_VIRTUAL", "Lojj;->g()Lqey;", 14) == true &&
                 instructions[1].isRegisterOperation("MOVE_RESULT_OBJECT", 0) &&
                 instructions.last().isOpcode("RETURN")
         },
@@ -314,22 +314,22 @@ internal val JAPANESE_GLIDE_HOOKS = listOf(
         delegateRange = 0..2,
         isStockShape = { instructions ->
             instructions.firstOrNull()?.isRegisterOperation("IGET_OBJECT", 0, 8) == true &&
-                instructions.first().isFieldReference("Lmiz;->e:Lmjf;") &&
+                instructions.first().isFieldReference("Lmli;->e:Lmlo;") &&
                 instructions[1].isRegisterOperation("IF_NEZ", 0) &&
                 instructions[2].isRegisterOperation("SGET_OBJECT", 0) &&
-                instructions[2].isFieldReference("Lmjf;->a:Lmjf;") &&
+                instructions[2].isFieldReference("Lmlo;->a:Lmlo;") &&
                 instructions.last().isOpcode("RETURN_OBJECT")
         },
         isDelegateShape = { block ->
             block[0].isInvoke("INVOKE_STATIC", abiReference(RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT), 7, 8, 10) &&
                 block[1].isRegisterOperation("MOVE_RESULT_OBJECT", 8) &&
-                block[2].isRegisterOperation("CHECK_CAST", 8) && block[2].isReference("Lmiz;")
+                block[2].isRegisterOperation("CHECK_CAST", 8) && block[2].isReference("Lmli;")
         },
         mutate = {
             addInstructions(0, """
                 ${RuntimeCallEmitter.invoke(RuntimeCallId.JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT, "p0, p1, p3")}
                 move-result-object p1
-                check-cast p1, Lmiz;
+                check-cast p1, Lmli;
             """.trimIndent())
         },
     ),

@@ -46,7 +46,7 @@ public final class Hits {
         NezumiLog.hit(Patch.CUSTOM_ACCENT_COLOR);
     }
 
-    public static void customAppIcon() {
+    public static void customAppIconAndName() {
         NezumiLog.hit(Patch.CUSTOM_APP_ICON_AND_NAME);
     }
 
@@ -124,6 +124,10 @@ public final class Hits {
 
     public static void nativeSignatureFix() {
         NezumiLog.hit(Patch.NATIVE_SIGNATURE_FIX);
+    }
+
+    public static void notificationKeywordFilter() {
+        NezumiLog.hit(Patch.NOTIFICATION_KEYWORD_FILTER);
     }
 
     public static void openLinksInExternalBrowser() {

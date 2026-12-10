@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- **Community themes** adds Parchment, Midnight, Moss and Catppuccin with light and dark colors and original reader backgrounds. Go to **Patch controls > Appearance > Theme Gallery** to preview a theme. Choose an **Icon pack** separately to mix styles across the bottom bar and supported Reader and Profile controls. Some Flutter and web screens keep their stock icons.
+- **Library backup** saves books and their last saved reading positions to a `.wnlibrary` file. **Restore Library backup** adds missing books, skips duplicates and keeps existing reading progress. WebNovel may sync restored books to the signed-in account. The file does not include chapter text, downloads or purchases.
+
+Both patches are optional in Morphe. The supported input remains WebNovel **8.26.0 APKM**.
+
+## 1.1.0
+
+### Changed
+
+- Patches now target WebNovel **8.26.0**. Patch 8.24.2 with 1.0.9 or earlier.
+- **WebNovel GmsCore compatibility** skips the Credential Manager sign-in that WebNovel 8.26.0 tries first, which only Google Play services can answer. Google sign-in uses the classic flow through GmsCore, as in 8.24.2.
+- **Material You colors** recolors the selected tab's icon and indicator in WebNovel's new bottom bar and side navigation rail.
+- **Main navigation controls** reorders and hides bottom-bar tabs only. The side navigation rail that WebNovel 8.26.0 shows on wide windows keeps its stock order.
+
 ## 1.0.9
 
 ### Changed

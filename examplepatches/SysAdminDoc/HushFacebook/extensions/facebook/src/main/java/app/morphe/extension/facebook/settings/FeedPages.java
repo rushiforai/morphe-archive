@@ -633,6 +633,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.FROSTED_POST_MENU,
                         L10n.t("A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark "
                                 + "mode and light. It uses the same Bar opacity and Blur strength as See-through bars.")));
+                // Each menu reads the order as it opens, so a change shows on the next one (#705).
+                feed.addPreference(MenuOrderRow.row(page, context, false));
+                feed.addPreference(MenuOrderRow.row(page, context, true));
             }
         }
     }
@@ -946,7 +949,8 @@ final class FeedPages {
                 || build.contains(PatchFamily.STORY_MUSIC_LENGTH) || build.contains(PatchFamily.STORIES_TRAY_CIRCLES)
                 || build.contains(PatchFamily.STORY_TAPS) || build.contains(PatchFamily.STORY_VIEWER_CLEANUP)
                 || build.contains(PatchFamily.STORY_RINGS) || build.contains(PatchFamily.PINCH_TO_ZOOM)
-                || build.contains(PatchFamily.ASK_BEFORE_LIKE) || storyNamesBoxed(build)) {
+                || build.contains(PatchFamily.ASK_BEFORE_LIKE) || build.contains(PatchFamily.REEL_HOLD)
+                || storyNamesBoxed(build)) {
             PreferenceCategory stories = category(screen, L10n.t("Stories"));
             if (build.contains(PatchFamily.SPONSORED_STORIES)) {
                 stories.addPreference(toggle(context, Settings.HIDE_SPONSORED_STORIES,
@@ -1060,6 +1064,13 @@ final class FeedPages {
                                 + "for the next. A single tap pauses or plays the story, or shows the play button when "
                                 + "that's on.")));
             }
+            if (build.contains(PatchFamily.REEL_HOLD)) {
+                // Asked as each finger lands, so a change shows from the next hold.
+                stories.addPreference(toggle(context, Settings.HOLD_STORY_FOR_2X,
+                        L10n.t("Holding the right side of a video story plays it at double speed until you let go. Pull "
+                                + "down before you let go to keep it at 2x, then tap the story to go back. A tap still "
+                                + "changes stories, and a hold anywhere else still pauses.")));
+            }
             if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
                 // Read on each tap, so a change shows on the next one.
                 stories.addPreference(toggle(context, Settings.ASK_BEFORE_REACTING_TO_STORIES,
@@ -1149,6 +1160,13 @@ final class FeedPages {
                         L10n.t("With Pinch to zoom on, a video you zoom keeps playing, stories included. "
                                 + "To zoom a story on a still frame, hold it first and then pinch. "
                                 + "With Stay zoomed on too, press and hold the zoom to pause the video, and again to play it."))
+                        .needs(Settings.PINCH_TO_ZOOM));
+                // Asked as each second finger lands on a reel (#707).
+                stories.addPreference(toggle(context, Settings.PINCH_TO_ZOOM_REELS,
+                        L10n.t("With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in "
+                                + "while it plays. It goes back when you let go, and anything you do with one finger works "
+                                + "as before. With Fill the screen with reels on, this zoom takes over the pinch that shows "
+                                + "a reel whole."))
                         .needs(Settings.PINCH_TO_ZOOM));
             }
         }

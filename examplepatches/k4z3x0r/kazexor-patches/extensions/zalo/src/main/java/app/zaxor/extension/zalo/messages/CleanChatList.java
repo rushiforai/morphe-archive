@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.messages;
 
 import android.app.Activity;
@@ -447,30 +455,54 @@ public final class CleanChatList {
             if (nextFlags != 0) HIDDEN_STATE.put(rowView, nextFlags);
             else if (prevFlags != 0) HIDDEN_STATE.remove(rowView);
 
-            // 3. List item module (biometric lock redaction / preview hide / emoji strip / local rename)
+            // 3. List item module (biometric lock redaction / preview hide / emoji strip / custom Tem chat tags / local rename)
             boolean bioLocked = convId != null && BiometricLock.locksChats(context)
                 && BiometricLock.isChatLocked(context, convId);
             boolean hidePreview = convId != null && isPreviewHidden(context, convId);
             boolean stripEmojis = isStripEmojisEnabled(context);
             String customName = convId != null ? getCustomName(context, convId) : null;
-            if (bioLocked || hidePreview || stripEmojis || customName != null) {
+            boolean hasChatTags = convId != null && !bioLocked
+                && ChatTags.isEnabled(context) && ChatTags.isRowBadgeEnabled(context)
+                && !ChatTags.getAssignedTagIds(context, convId).isEmpty();
+            if (bioLocked || hidePreview || stripEmojis || customName != null || hasChatTags) {
                 Object listItem = invokeCachedZeroArg(rowView, "getMListItemModule", 2);
                 if (listItem != null) {
                     if (bioLocked) {
                         boolean vi = ZaloEnv.isVietnamese(Patch.CLEAN_CHAT_LIST, context);
                         invokeCachedCharSeq(listItem, true, vi ? "🔒 Cuộc trò chuyện đã khóa" : "🔒 Locked conversation");
-                    } else if (hidePreview) {
-                        invokeCachedCharSeq(listItem, true, "");
-                    } else if (stripEmojis) {
-                        Object previewChild = readPreviewModule(listItem);
-                        if (previewChild != null) {
-                            String curPreview = readCachedCharSequence(previewChild);
-                            if (curPreview != null && !curPreview.isEmpty()) {
-                                String cleaned = stripPreviewEmojis(curPreview);
-                                if (!curPreview.equals(cleaned)) {
-                                    invokeCachedCharSeq(listItem, true, cleaned);
+                    } else if (hidePreview || stripEmojis || hasChatTags) {
+                        CharSequence nextPreview = null;
+                        boolean previewChanged = false;
+                        if (hidePreview) {
+                            nextPreview = "";
+                            previewChanged = true;
+                        } else {
+                            Object previewChild = readPreviewModule(listItem);
+                            CharSequence curPreview = readCachedRawCharSequence(previewChild);
+                            if (stripEmojis && curPreview != null && curPreview.length() > 0) {
+                                String curStr = curPreview.toString();
+                                String cleaned = stripPreviewEmojis(curStr);
+                                if (!curStr.equals(cleaned)) {
+                                    nextPreview = cleaned;
+                                    previewChanged = true;
+                                } else {
+                                    nextPreview = curPreview;
                                 }
+                            } else {
+                                nextPreview = curPreview;
                             }
+                        }
+                        if (hasChatTags) {
+                            boolean dark = ZaloUi.isDarkMode(context, rowView);
+                            CharSequence decorated = ChatTags.decoratePreviewWithTags(
+                                context, convId, nextPreview == null ? "" : nextPreview, dark);
+                            if (decorated != nextPreview) {
+                                nextPreview = decorated;
+                                previewChanged = true;
+                            }
+                        }
+                        if (previewChanged && nextPreview != null) {
+                            invokeCachedCharSeq(listItem, true, nextPreview);
                         }
                     }
                     if (customName != null) {
@@ -557,13 +589,18 @@ public final class CleanChatList {
     }
 
     private static String readCachedCharSequence(Object obj) {
+        CharSequence raw = readCachedRawCharSequence(obj);
+        return raw == null ? "" : raw.toString();
+    }
+
+    private static CharSequence readCachedRawCharSequence(Object obj) {
         if (obj == null) return "";
         try {
             Class<?> cls = obj.getClass();
             Field cached = cachedCharSeqField;
             if (cached != null && cachedCharSeqCls == cls) {
                 Object v = cached.get(obj);
-                if (v instanceof CharSequence) return v.toString();
+                if (v instanceof CharSequence) return (CharSequence) v;
             }
             for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
                 for (Field f : c.getDeclaredFields()) {
@@ -573,7 +610,7 @@ public final class CleanChatList {
                         if (v instanceof CharSequence && ((CharSequence) v).length() > 0) {
                             cachedCharSeqCls = cls;
                             cachedCharSeqField = f;
-                            return v.toString();
+                            return (CharSequence) v;
                         }
                     }
                 }

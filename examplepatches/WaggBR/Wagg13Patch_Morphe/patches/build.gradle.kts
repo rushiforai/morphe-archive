@@ -1,12 +1,17 @@
 group = "app.wagg13"
 
+// No hardcoded version here: project.version comes from the `version` property in
+// gradle.properties, which gradle-semantic-release-plugin sets to the next release
+// version before building — so the .mpp filename matches the release tag and the
+// download_url written to patches-bundle.json.
+
 patches {
     about {
         name = "Wagg13Patch_Morphe"
-        description = "Modding apps i like "
-        source = "git@github.com:WaggBR/Wagg13Patch_Morphe.git"
+        description = "Extra patches for the apps I use, built for Morphe."
+        source = "https://github.com/WaggBR/Wagg13Patch_Morphe"
         author = "Wagg13"
-        contact = "t.me/wagg13"
+        contact = "https://github.com/WaggBR/Wagg13Patch_Morphe/issues"
         website = "https://github.com/WaggBR"
         license = "GPLv3"
     }

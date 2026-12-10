@@ -16,8 +16,10 @@ object HbcOpcodes {
     const val OP_NOT: Byte = 0x0b
     const val OP_TYPEOF: Byte = 0x0d
     const val OP_STRICT_EQ: Byte = 0x0f
+    const val OP_LESS: Byte = 0x12
     const val OP_ADD: Byte = 0x16
     const val OP_MUL: Byte = 0x18
+    const val OP_DIV: Byte = 0x1a
     const val OP_SUB: Byte = 0x1d
     const val OP_INC: Byte = 0x25
     const val OP_DEC: Byte = 0x26
@@ -47,6 +49,7 @@ object HbcOpcodes {
     const val OP_PUT_NEW_OWN_NE_BY_ID: Byte = 0x42
     const val OP_PUT_NEW_OWN_NE_BY_ID_LONG: Byte = 0x43
     const val OP_DEFINE_OWN_BY_INDEX: Byte = 0x44
+    const val OP_PUT_OWN_BY_VAL: Byte = 0x46
     const val OP_DEL_BY_ID: Byte = 0x47
     const val OP_DEL_BY_ID_LONG: Byte = 0x48
     const val OP_GET_BY_VAL: Byte = 0x49
@@ -110,13 +113,16 @@ object HbcOpcodes {
     const val OP_JEQUAL_LONG: Byte = 0xb9.toByte()
     const val OP_JNOT_EQUAL: Byte = 0xba.toByte()
     const val OP_JNOT_EQUAL_LONG: Byte = 0xbb.toByte()
+    const val OP_JSTRICT_EQUAL: Byte = 0xbc.toByte()
     const val OP_JSTRICT_EQUAL_LONG: Byte = 0xbd.toByte()
     const val OP_JSTRICT_NOT_EQUAL: Byte = 0xbe.toByte()
     const val OP_JSTRICT_NOT_EQUAL_LONG: Byte = 0xbf.toByte()
 
-    /** StackFrameLayout::CallerExtraRegistersAtEnd (6) + this + arg0 = 8 slots for Call2. */
+    /** StackFrameLayout::CallerExtraRegistersAtEnd (6) + fixed-arity arguments for Call2..Call4. */
     const val CALL_HEADER_SLOTS: Int = 6
     const val CALL2_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 2
+    const val CALL3_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 3
+    const val CALL4_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 4
 
     // Exact HBC v96 instruction widths indexed by opcode byte (0x00..0xbf).
     val OPCODE_LENGTHS = intArrayOf(
@@ -159,9 +165,9 @@ object HbcOpcodes {
     /** Outgoing `StackFrameLayout` slots written at the top of the caller frame (`frameSize - N .. frameSize - 1`). */
     fun fixedCallOutgoingSlots(op: Byte): Int = when (op) {
         OP_CALL1 -> CALL_HEADER_SLOTS + 1 // 7: 6 header + this
-        OP_CALL2 -> CALL_HEADER_SLOTS + 2 // 8: 6 header + this + arg0
-        OP_CALL3 -> CALL_HEADER_SLOTS + 3 // 9: 6 header + this + arg0 + arg1
-        OP_CALL4 -> CALL_HEADER_SLOTS + 4 // 10: 6 header + this + arg0 + arg1 + arg2
+        OP_CALL2 -> CALL2_OUTGOING_SLOTS // 8: 6 header + this + arg0
+        OP_CALL3 -> CALL3_OUTGOING_SLOTS // 9: 6 header + this + arg0 + arg1
+        OP_CALL4 -> CALL4_OUTGOING_SLOTS // 10: 6 header + this + arg0 + arg1 + arg2
         else -> 0
     }
 
@@ -176,20 +182,6 @@ object HbcOpcodes {
         }
         return maxSlots
     }
-
-    /** True if [code] contains any lazy-arguments opcode (`0x81..0x83`) reading uninitialized registers as `undefined`. */
-    fun hasLazyArgumentsOp(code: ByteArray): Boolean {
-        var pos = 0
-        while (pos < code.size) {
-            val op = code[pos].toInt() and 0xff
-            if (op in 0x81..0x83) return true
-            pos += stepInstruction(code, pos, code.size)
-        }
-        return false
-    }
-
-    /** True if [op] is a jump opcode (`0x8e..0xbf`). Even opcodes are `Addr8` short jumps; odd are `Addr32` long jumps. */
-    fun isJumpOpcode(op: Byte): Boolean = (op.toInt() and 0xff) in 0x8e..0xbf
 
     fun isShortJumpOpcode(op: Byte): Boolean {
         val id = op.toInt() and 0xff

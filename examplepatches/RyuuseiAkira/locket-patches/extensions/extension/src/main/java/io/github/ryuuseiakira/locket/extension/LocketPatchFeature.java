@@ -17,7 +17,7 @@ public enum LocketPatchFeature {
 
     UNLOCK_GOLD(
             "unlock_gold",
-            "unlock_gold",
+            "locket_gold",
             "lp_unlock_gold",
             "android_gold_subscription_override",
             true,
@@ -30,7 +30,7 @@ public enum LocketPatchFeature {
     ),
     GOLD_RING(
             "gold_ring",
-            "gold_ring_badge",
+            "locket_gold",
             "lp_gold_ring",
             "withBorderInGold",
             true,
@@ -43,7 +43,7 @@ public enum LocketPatchFeature {
     ),
     GOLD_BADGE(
             "gold_badge",
-            "gold_ring_badge",
+            "locket_gold",
             "lp_gold_badge",
             "gold_badge_enabled",
             false,
@@ -56,7 +56,7 @@ public enum LocketPatchFeature {
     ),
     GOLD_COLOR(
             "gold_color",
-            "gold_color",
+            "locket_gold",
             null,
             null,
             true,
@@ -95,7 +95,7 @@ public enum LocketPatchFeature {
     ),
     BACKGROUND_BLUR(
             "background_blur",
-            "background_blur",
+            "display_and_feedback",
             "lp_background_blur",
             "android_background_blur_enabled",
             true,
@@ -108,7 +108,7 @@ public enum LocketPatchFeature {
     ),
     HIGH_REFRESH_RATE(
             "high_refresh_rate",
-            "high_refresh_rate",
+            "display_and_feedback",
             "lp_high_refresh_rate",
             null,
             true,
@@ -134,7 +134,7 @@ public enum LocketPatchFeature {
     ),
     DISABLE_HAPTICS(
             "disable_haptics",
-            "disable_haptics",
+            "display_and_feedback",
             "lp_disable_haptics",
             "android_haptics_enabled",
             false,
@@ -147,7 +147,7 @@ public enum LocketPatchFeature {
     ),
     HIDE_UPSELLS(
             "hide_upsells",
-            "hide_upsells",
+            "hide_ui_clutter",
             "lp_hide_upsells",
             "android_subscribe_gold_button_enabled",
             true,
@@ -160,7 +160,7 @@ public enum LocketPatchFeature {
     ),
     HIDE_ROLLCALL_BANNERS(
             "hide_rollcall_banners",
-            "hide_rollcall_banners",
+            "hide_ui_clutter",
             "lp_hide_rollcall_banners",
             "android_rollcall_banner_config",
             false,
@@ -173,7 +173,7 @@ public enum LocketPatchFeature {
     ),
     HIDE_HISTORY_FRIEND_CARD(
             "hide_history_friend_card",
-            "hide_history_friend_card",
+            "hide_ui_clutter",
             "lp_hide_history_friend_card",
             "android_history_friend_card_enabled",
             false,
@@ -189,7 +189,7 @@ public enum LocketPatchFeature {
 
     UNLOCK_OVERLAYS(
             "unlock_overlays",
-            "unlock_overlays",
+            "caption_overlays_and_copy",
             "lp_unlock_overlays",
             "android_overlay_items_enabled",
             true,
@@ -215,7 +215,7 @@ public enum LocketPatchFeature {
     ),
     KEEP_HOLIDAY_CAPTIONS(
             "keep_holiday_captions",
-            "keep_holiday_captions",
+            "caption_overlays_and_copy",
             "lp_keep_holiday_captions",
             "isItemEnabled",
             true,
@@ -228,7 +228,7 @@ public enum LocketPatchFeature {
     ),
     MUSIC_CAPTION(
             "music_caption",
-            "music_caption",
+            "caption_overlays_and_copy",
             "lp_music_caption",
             "android_music_caption_send_enabled",
             true,
@@ -254,7 +254,7 @@ public enum LocketPatchFeature {
     ),
     WEATHER_LOCATION_SPOOFER(
             "weather_location_spoofer",
-            "weather_location_spoofer",
+            "fix_weather_location_overlays",
             "lp_weather_location_spoofer",
             null,
             false,
@@ -267,7 +267,7 @@ public enum LocketPatchFeature {
     ),
     COPY_TEXT(
             "copy_text",
-            "copy_text",
+            "caption_overlays_and_copy",
             "lp_copy_text",
             "getBodyText",
             true,
@@ -296,7 +296,7 @@ public enum LocketPatchFeature {
     ),
     VIDEO_UPLOAD(
             "video_upload",
-            "video_upload",
+            "video_toolkit",
             null,
             null,
             true,
@@ -309,7 +309,7 @@ public enum LocketPatchFeature {
     ),
     VIDEO_PASSTHROUGH(
             "video_passthrough",
-            "video_passthrough",
+            "video_toolkit",
             "lp_video_passthrough",
             null,
             true,
@@ -331,7 +331,7 @@ public enum LocketPatchFeature {
             "ic_videocam",
             false,
             "Video autoplay & data saver",
-            "Play full-screen videos with sound, top-right speaker toggle, tap-to-play/pause, and autoplay / data-saver controls"
+            "Play full-screen videos with sound, bottom-right mute toggle, tap-to-play/pause, and autoplay / data-saver controls"
     ),
     NO_CROP_GALLERY_FIT(
             "no_crop_gallery_fit",
@@ -348,7 +348,7 @@ public enum LocketPatchFeature {
     ),
     SAVE_MOMENTS(
             "save_moments",
-            "save_moments",
+            "moment_save_share",
             "lp_save_moments",
             "android_history_share_config",
             true,
@@ -361,7 +361,7 @@ public enum LocketPatchFeature {
     ),
     REMOVE_WATERMARKS(
             "remove_watermarks",
-            "remove_watermarks",
+            "moment_save_share",
             "lp_remove_watermarks",
             null,
             true,
@@ -387,7 +387,7 @@ public enum LocketPatchFeature {
     ),
     BULK_SAVE_MOMENTS(
             "bulk_save_moments",
-            "bulk_save_moments",
+            "moment_save_share",
             "lp_bulk_save_moments",
             null,
             true,
@@ -400,7 +400,7 @@ public enum LocketPatchFeature {
     ),
     FAST_CAMERA(
             "fast_camera",
-            "fast_camera",
+            "camera_capture_stability",
             "lp_fast_camera",
             "take_photo_api_levels",
             true,
@@ -413,7 +413,7 @@ public enum LocketPatchFeature {
     ),
     FASTER_PHOTO_FALLBACK(
             "faster_photo_fallback",
-            "faster_photo_fallback",
+            "camera_capture_stability",
             "lp_faster_photo_fallback",
             "qualityPrioritization",
             true,
@@ -426,7 +426,7 @@ public enum LocketPatchFeature {
     ),
     CAP_CAMERA_PHOTO_RESOLUTION(
             "cap_camera_photo_resolution",
-            "cap_camera_photo_resolution",
+            "camera_capture_stability",
             "lp_cap_camera_photo_resolution",
             null,
             true,
@@ -439,7 +439,7 @@ public enum LocketPatchFeature {
     ),
     FORCE_JPEG_UPLOADS(
             "force_jpeg_uploads",
-            "force_jpeg_uploads",
+            "high_quality_media",
             "lp_force_jpeg_uploads",
             "android_upload_use_webp_thumbnail",
             true,
@@ -452,7 +452,7 @@ public enum LocketPatchFeature {
     ),
     SMOOTH_CAMERA_RENDER(
             "smooth_camera_render",
-            "smooth_camera_render",
+            "camera_capture_stability",
             null,
             null,
             true,
@@ -465,7 +465,7 @@ public enum LocketPatchFeature {
     ),
     PREVENT_DOUBLE_SHUTTER(
             "prevent_double_shutter",
-            "prevent_double_shutter",
+            "camera_capture_stability",
             "lp_prevent_double_shutter",
             "Camera is not ready for a snapshot",
             true,
@@ -478,7 +478,7 @@ public enum LocketPatchFeature {
     ),
     DEFAULT_BACK_CAMERA(
             "default_back_camera",
-            "default_back_camera",
+            "camera_viewfinder_defaults",
             "lp_default_back_camera",
             "cameraPosition",
             false,
@@ -491,7 +491,7 @@ public enum LocketPatchFeature {
     ),
     UNMIRROR_SELFIE(
             "unmirror_selfie",
-            "unmirror_selfie",
+            "camera_viewfinder_defaults",
             "lp_unmirror_selfie",
             "is_mirrored",
             false,
@@ -504,7 +504,7 @@ public enum LocketPatchFeature {
     ),
     CAMERA_ORIENTATION_ROTATION(
             "camera_orientation_rotation",
-            "camera_orientation_rotation",
+            "camera_viewfinder_defaults",
             "lp_camera_orientation_rotation",
             "android_orientation_rotation_enabled",
             true,
@@ -517,7 +517,7 @@ public enum LocketPatchFeature {
     ),
     CAMERA_ROLL_HOME_PREVIEW(
             "camera_roll_home_preview",
-            "camera_roll_home_preview",
+            "camera_viewfinder_defaults",
             "lp_camera_roll_home_preview",
             "android_camera_roll_home_preview",
             true,
@@ -645,8 +645,47 @@ public enum LocketPatchFeature {
             "Unlock QR code & scanner",
             "Enables the 3D gyroscope QR profile card and in-app camera QR friend scanner"
     ),
+    REMEMBER_RECIPIENTS(
+            "remember_recipients",
+            "composer_safety_recipients",
+            "lp_remember_recipients",
+            "selectedUsers",
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_save",
+            true,
+            "Remember recipients & presets",
+            "Auto-selects your last-used recipients or a saved friend preset after capture"
+    ),
+    CONFIRM_BEFORE_SEND(
+            "confirm_before_send",
+            "composer_safety_recipients",
+            "lp_confirm_before_send",
+            "confirmation",
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_shield_verified",
+            true,
+            "Confirm before sending",
+            "Requires a second tap within 3 seconds before sending a moment"
+    ),
+    SHARE_TO_LOCKET(
+            "share_to_locket",
+            "share_to_locket",
+            "lp_share_to_locket",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_photo_library",
+            true,
+            "Share to Locket",
+            "Receive photos & videos directly from Android's Share sheet into Locket's post-capture composer"
+    ),
 
-    // ── FEED & PRIVACY (21) ──────────────────────────────────────────────────────────────────────
+    // ── FEED & PRIVACY (22) ──────────────────────────────────────────────────────────────────────
 
     GHOST_MODE(
             "ghost_mode",
@@ -715,7 +754,7 @@ public enum LocketPatchFeature {
     ),
     RECENTS_PRIVACY_SHIELD(
             "recents_privacy_shield",
-            "recents_privacy_shield",
+            "settings_menu",
             "lp_recents_privacy_shield",
             null,
             false,
@@ -741,7 +780,7 @@ public enum LocketPatchFeature {
     ),
     LOCAL_FRIEND_MUTE(
             "local_friend_mute",
-            "local_friend_mute",
+            "friend_mute",
             "lp_local_friend_mute",
             "toggleFriendHidden",
             true,
@@ -754,7 +793,7 @@ public enum LocketPatchFeature {
     ),
     FRIEND_NOTIF_MUTE(
             "friend_notif_mute",
-            "friend_notif_mute",
+            "friend_mute",
             "lp_friend_notif_mute",
             null,
             true,
@@ -793,7 +832,7 @@ public enum LocketPatchFeature {
     ),
     UNLOCK_CATCH_UP(
             "unlock_catch_up",
-            "unlock_catch_up",
+            "history_feed_and_reactions",
             "lp_unlock_catch_up",
             "android_catch_up_enabled",
             false,
@@ -806,7 +845,7 @@ public enum LocketPatchFeature {
     ),
     MONTHLY_REWIND_247(
             "monthly_rewind_247",
-            "monthly_rewind_247",
+            "history_feed_and_reactions",
             "lp_monthly_rewind_247",
             "widget_rewind_monthly_schedule",
             true,
@@ -832,7 +871,7 @@ public enum LocketPatchFeature {
     ),
     EXACT_TIMESTAMPS(
             "exact_timestamps",
-            "exact_timestamps",
+            "history_feed_and_reactions",
             "lp_exact_timestamps",
             "createdAtString",
             false,
@@ -845,7 +884,7 @@ public enum LocketPatchFeature {
     ),
     FIX_HISTORY_REACTIONS(
             "fix_history_reactions",
-            "fix_history_reactions",
+            "history_feed_and_reactions",
             null,
             null,
             true,
@@ -855,6 +894,19 @@ public enum LocketPatchFeature {
             false,
             "Fix reactions in History",
             "Fixes broken History reactions and keeps emoji rain visible even when Android animations are off — baked at patch time"
+    ),
+    DOUBLE_TAP_QUICK_REACT(
+            "double_tap_quick_react",
+            "history_feed_and_reactions",
+            "lp_double_tap_quick_react",
+            "doubleTap",
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_heart",
+            true,
+            "Double-tap to quick-react",
+            "Double-tap any History photo or video to instantly send your chosen reaction emoji"
     ),
     USERNAME_IN_FRIEND_LISTS(
             "username_in_friend_lists",
@@ -978,7 +1030,7 @@ public enum LocketPatchFeature {
     ),
     KEEP_SCREEN_AWAKE(
             "keep_screen_awake",
-            "keep_screen_awake",
+            "settings_menu",
             "lp_keep_screen_awake",
             null,
             false,
@@ -1030,7 +1082,7 @@ public enum LocketPatchFeature {
     ),
     ALWAYS_SHOW_ZOOM_BUTTON(
             "always_show_zoom_button",
-            "always_show_zoom_button",
+            "zoom_tap_stops",
             "lp_always_show_zoom_button",
             "minZoom",
             true,
@@ -1082,7 +1134,7 @@ public enum LocketPatchFeature {
     ),
     POLL_STREAK_ZODIAC_CAPTIONS(
             "poll_streak_zodiac_captions",
-            "poll_streak_zodiac_captions",
+            "caption_overlays_and_copy",
             "lp_poll_streak_zodiac_captions",
             "star_sign",
             true,
@@ -1108,7 +1160,7 @@ public enum LocketPatchFeature {
     ),
     VIDEO_SPEED_AND_MUTE(
             "video_speed_and_mute",
-            "video_speed_and_mute",
+            "video_toolkit",
             "lp_video_speed_and_mute",
             null,
             true,
@@ -1170,6 +1222,32 @@ public enum LocketPatchFeature {
             true,
             "Unlock Groups, Rollcall & Birthday",
             "Unlocks Groups chat & creation, Rollcall, Birthday profile frame & higher group/friend caps"
+    ),
+    HISTORY_SEARCH_FILTER(
+            "history_search_filter",
+            "history_search_and_bookmarks",
+            "lp_history_search_filter",
+            "filteredHistory",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_search",
+            true,
+            "History search & filters",
+            "Search History captions & overlay text and filter by media type, date range, or bookmarks"
+    ),
+    BOOKMARKS_VAULT(
+            "bookmarks_vault",
+            "history_search_and_bookmarks",
+            "lp_bookmarks_vault",
+            "bookmark",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_heart",
+            true,
+            "Bookmarks & favorites vault",
+            "Bookmark any History moment from its menu with offline cached photo & video backup"
     );
 
     public enum Section {

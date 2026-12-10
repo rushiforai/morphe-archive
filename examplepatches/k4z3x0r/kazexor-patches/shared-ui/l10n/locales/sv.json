@@ -190,5 +190,17 @@
   "support_safe_recovery": "Säkert återställningsläge",
   "support_safe_recovery_desc": "Pausa valfria patchar och återställ säkra standarder",
   "support_troubleshooting": "Felsökningsguide",
-  "support_troubleshooting_desc": "Checklista för start, kloning, teman och utan root"
+  "support_troubleshooting_desc": "Checklista för start, kloning, teman och utan root",
+  "banner_style_title": "Patch Banner Presentation",
+  "banner_style_glass": "Aurora glas",
+  "banner_style_compact": "Kompakt piller",
+  "banner_style_minimal": "Minimal linje",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Mjukt animerat omgivande glöd bakom Patch Settings-hjältebannern",
+  "lang_quick_switch": "Primära språk (1-tryck)",
+  "lang_browse_all": "Bläddra bland alla språk",
+  "lang_browse_all_desc": "%1$d distinkta språk • %2$d regionala varianter • 100 % offline",
+  "lang_collapse_all": "Dölj hela språklistan",
+  "lang_recommended": "Rekommenderas",
+  "lang_offline_badge": "100 % offline"
 }

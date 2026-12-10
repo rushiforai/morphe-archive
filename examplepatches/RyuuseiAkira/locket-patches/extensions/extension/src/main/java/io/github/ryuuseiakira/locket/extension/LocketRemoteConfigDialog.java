@@ -37,7 +37,7 @@ import java.util.Locale;
  * modification state, toggling booleans inline, and editing numbers, JSON, or strings with
  * validation. Persists overrides into {@link LocketRemoteConfigStore}.
  */
-final class LocketRemoteConfigDialog extends Dialog {
+final class LocketRemoteConfigDialog extends LocketBaseSheetDialog {
 
     private enum FilterMode {
         ALL("All"),
@@ -52,15 +52,8 @@ final class LocketRemoteConfigDialog extends Dialog {
         }
     }
 
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final Runnable onChanged;
 
-    private View backdropView;
-    private View sheetContainer;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
     private LinearLayout listCard;
     private LinearLayout chipsRow;
     private TextView countSummary;
@@ -70,49 +63,20 @@ final class LocketRemoteConfigDialog extends Dialog {
     private List<LocketRemoteConfigStore.RcEntry> allEntries = new ArrayList<>();
 
     LocketRemoteConfigDialog(Activity activity, LocketTheme theme, Runnable onChanged) {
-        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = activity;
-        this.theme = theme;
-        this.ui = new LocketSheetComponents(theme);
+        super(activity, theme);
         this.onChanged = onChanged;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         buildUi();
         reloadEntries();
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException t) {
-            LocketLifecycle.unregisterDialog(this);
-            LocketPatchesLogger.warn("Dialog", "LocketRemoteConfigDialog show failed: " + t.getClass().getSimpleName());
-        }
+    protected float getEntranceOffsetPx() {
+        return theme.dp(56);
     }
 
     @Override
-    public void dismiss() {
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                backdropView, sheetContainer, theme.dp(24), 0, true);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(56), 200L);
+    protected long getEntranceDurationMs() {
+        return 200L;
     }
 
     private void buildUi() {
@@ -662,42 +626,6 @@ final class LocketRemoteConfigDialog extends Dialog {
         lp.leftMargin = theme.dp(8);
         btn.setLayoutParams(lp);
         return btn;
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = true;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    sheetContainer.setTranslationY(dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    isDraggingSheet = false;
-                    if (sheetContainer.getTranslationY() >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                default:
-                    return false;
-            }
-        });
     }
 
     private void copyToClipboard(String label, String text) {

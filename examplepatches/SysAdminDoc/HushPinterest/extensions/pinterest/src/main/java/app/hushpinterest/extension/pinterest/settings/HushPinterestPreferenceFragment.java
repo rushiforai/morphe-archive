@@ -945,6 +945,12 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                             + "first-time tours it shows again and the \"Invite collaborators\" pop-up after you save. "
                             + "A tip that's already open stays.")), SettingsIcons.BELL));
             }
+            // The same hooks, by one experience's name: no row where the build doesn't name that hint.
+            if (build.contains(PatchFamily.HIDE_POPUP_BANNERS) && PatchFamily.Capability.SAVE_BUTTON_HINT.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_SAVE_BUTTON_HINT, L10n.t("Hide Save button hint"),
+                        L10n.t("Only the save-for-later hint Pinterest shows on the Save button is turned down. "
+                            + "Every other tip keeps showing. A hint that's already open stays.")), SettingsIcons.BELL));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_SAVE_TOASTS, Settings.HIDE_SAVE_TOASTS,
                     L10n.t("Hide save toasts"),
                     L10n.t("Saving a pin no longer shows the \"Saved to\" message or a suggestion to follow its creator. The pin is still saved."), SettingsIcons.BELL);

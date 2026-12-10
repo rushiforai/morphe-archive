@@ -25,7 +25,7 @@ class ReviewFixesRegressionTest {
     @Test
     fun `optional patch options accept null reset without failing validation`() {
         val allPatches = ExtensionSyncTest.ALL_PATCHES
-        assertEquals(80, allPatches.size, "Expected all 80 Locket patches for runtime null-option validation.")
+        assertEquals(61, allPatches.size, "Expected all 61 Locket patches for runtime null-option validation.")
 
         var validatedOptionalOptions = 0
         for (patch in allPatches) {
@@ -44,14 +44,14 @@ class ReviewFixesRegressionTest {
                 }
             }
         }
-        assertTrue(validatedOptionalOptions >= 55, "Expected at least 55 optional patch-time options validated across all 80 patches, got $validatedOptionalOptions.")
+        assertTrue(validatedOptionalOptions >= 55, "Expected at least 55 optional patch-time options validated across all 58 patches, got $validatedOptionalOptions.")
 
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val patchesRoot = File(repoRoot, "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket")
         val optionBlockRegex = Regex(
-            """\b(?:intOption|booleanOption|stringOption)\s*\((.*?)\)\s*\{(.*?)\}""",
+            """\b(?:intOption|booleanOption|stringOption)\s*\(((?:[^()]|\([^()]*\))*)\)[ \t]*\{(.*?)\}""",
             RegexOption.DOT_MATCHES_ALL,
         )
         for (file in patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }) {
@@ -72,7 +72,7 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `all 5 viewfinder drawer patches queue ViewfinderDrawerStageSync`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val cameraDir = File(repoRoot, "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket/camera")
@@ -94,7 +94,7 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `HermesPatcher deduplicates all singleton mutations and validates UnlockMonthlyRewind247 and VideoPlaybackControl on real bundle`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val hbcMutationsText = File(
@@ -156,7 +156,7 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `critical Wave A-D review fixes stay enforced across Java extension and DEX helpers`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -290,9 +290,13 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `RNFB getAllValuesForApp hooks preserve branch labels via replaceAndShiftPreservingLabels`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
+        val dexRegisterUtils = File(
+            repoRoot,
+            "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/shared/DexRegisterUtils.kt",
+        ).readText()
         val dexHookEngine = File(
             repoRoot,
             "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/shared/DexHookEngine.kt",
@@ -319,7 +323,7 @@ class ReviewFixesRegressionTest {
         }
 
         val helperBody = extractFunctionBody(
-            dexHookEngine,
+            dexRegisterUtils,
             "internal fun MutableMethod.replaceAndShiftPreservingLabels(",
         )
         assertTrue(
@@ -352,7 +356,7 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `video upload 10 MiB hardening hooks and 120s recording bounds stay wired`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val videoHelper = File(
@@ -440,7 +444,7 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `GUI overhaul F1-F10 contracts stay enforced across dialogs, sheet components, and viewfinder drawable`() {
-        val repoRoot = checkNotNull(locateRepoRoot()) {
+        val repoRoot = checkNotNull(HbcTestFixtures.locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
         val extRoot = File(repoRoot, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
@@ -483,7 +487,8 @@ class ReviewFixesRegressionTest {
 
         // F2: Every Locket*Dialog.java + LocketSheetComponents.java uses a11y labels; LocketPatchesDialog sets live regions.
         val dialogFiles = extRoot.listFiles { f ->
-            f.isFile && f.extension == "java" && f.name.startsWith("Locket") && f.name.endsWith("Dialog.java")
+            f.isFile && f.extension == "java" && f.name.startsWith("Locket") && f.name.endsWith("Dialog.java") &&
+                f.name != "LocketBaseSheetDialog.java"
         }?.sortedBy { it.name }.orEmpty()
         assertTrue(dialogFiles.size >= 14, "Expected at least 14 Locket*Dialog.java files, found ${dialogFiles.size}.")
         for (dialogFile in dialogFiles) {
@@ -623,7 +628,7 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `adversarial review P1 regression guards across runtime DEX UI and CI workflows`() {
-        val root = locateRepoRoot() ?: return
+        val root = HbcTestFixtures.locateRepoRoot() ?: return
         val extRoot = File(root, "extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension")
         val patchesRoot = File(root, "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket")
         val workflowsRoot = File(root, ".github/workflows")
@@ -669,26 +674,26 @@ class ReviewFixesRegressionTest {
             "LocketPatchesLogger must expose package-private isInitialized() (P1 #8).",
         )
 
-        // P1 #9: RemoveShareWatermarksPatch must not hardcode obfuscated Lcom/jimmydaddy/imagemarker/a;
-        val watermarkPatch = File(patchesRoot, "share/RemoveShareWatermarksPatch.kt").readText()
+        // P1 #9: MomentSaveSharePatch (merged RemoveShareWatermarks) must not hardcode obfuscated Lcom/jimmydaddy/imagemarker/a;
+        val watermarkPatch = File(patchesRoot, "share/MomentSaveSharePatch.kt").readText()
         assertFalse(
             watermarkPatch.contains("Lcom/jimmydaddy/imagemarker/a;"),
-            "RemoveShareWatermarksPatch must not hardcode obfuscated class Lcom/jimmydaddy/imagemarker/a; (P1 #9).",
+            "MomentSaveSharePatch must not hardcode obfuscated class Lcom/jimmydaddy/imagemarker/a; (P1 #9).",
         )
         assertTrue(
             watermarkPatch.contains("Watermark bitmap at index ") &&
                 watermarkPatch.contains("startsWith(\"Lcom/jimmydaddy/imagemarker/\")"),
-            "RemoveShareWatermarksPatch must match structurally via string + package prefix (P1 #9).",
+            "MomentSaveSharePatch must match structurally via string + package prefix (P1 #9).",
         )
 
-        // P1 #10: FriendNotificationMutePatch resolves getTitle via gcm.n.title -> IPUT_OBJECT -> IGET_OBJECT (no blind fallback).
-        val friendMutePatch = File(patchesRoot, "privacy/FriendNotificationMutePatch.kt").readText()
+        // P1 #10: FriendMutePatch (merged FriendNotificationMute) resolves getTitle via gcm.n.title -> IPUT_OBJECT -> IGET_OBJECT (no blind fallback).
+        val friendMutePatch = File(patchesRoot, "privacy/FriendMutePatch.kt").readText()
         assertTrue(
             friendMutePatch.contains("gcm.n.title") &&
                 friendMutePatch.contains("Opcode.IPUT_OBJECT") &&
                 friendMutePatch.contains("Opcode.IGET_OBJECT") &&
                 friendMutePatch.contains("PatchException"),
-            "FriendNotificationMutePatch must resolve getTitle structurally via gcm.n.title -> IPUT_OBJECT -> IGET_OBJECT (P1 #10).",
+            "FriendMutePatch must resolve getTitle structurally via gcm.n.title -> IPUT_OBJECT -> IGET_OBJECT (P1 #10).",
         )
 
         // P1 #11: UsernameLookupBypassPatch does not exclude Lcom/google/firebase/functions/ and uses singleOrNull().
@@ -794,20 +799,4 @@ class ReviewFixesRegressionTest {
         )
     }
 
-    private fun locateRepoRoot(): File? {
-        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
-        repeat(4) {
-            if (dir != null) {
-                if (File(dir, "extensions/extension/src/main/java").isDirectory) {
-                    return dir
-                }
-                val nested = File(dir, "locket-patches")
-                if (File(nested, "extensions/extension/src/main/java").isDirectory) {
-                    return nested
-                }
-            }
-            dir = dir?.parentFile
-        }
-        return null
-    }
 }

@@ -258,7 +258,10 @@ public final class GboardLongPressQuickActionsReflectionHandles {
         setPopupLabelsMethod.invoke(actionBuilder, (Object) GboardLongPressShortcutPlacement
                 .labels(existingLabels, existingEntries.length, shortcutFirst));
         actionBuilderIconsField.set(actionBuilder, GboardLongPressShortcutPlacement.icons(
-                existingIcons, existingEntries.length, action.iconResId, shortcutFirst));
+                existingIcons, existingEntries.length,
+                GboardLongPressQuickActionsPolicy.resolveIconResId(
+                        context.getResources(), context.getPackageName(), action.iconResName),
+                shortcutFirst));
 
         Object patchedAction = buildActionMethod.invoke(actionBuilder);
         if (patchedAction == null) {

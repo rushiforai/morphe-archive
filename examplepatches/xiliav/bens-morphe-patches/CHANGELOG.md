@@ -1,3 +1,9 @@
+## [1.1.11](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.10...v1.1.11) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **Citizen:** support 0.1322.0 (1156) with updated fingerprints ([d8dd4cc](https://github.com/xiliav/bens-morphe-patches/commit/d8dd4cc97770196a2fa0289bf80c8de1c1bb9166))
+
 ## [1.1.10](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.9...v1.1.10) (2026-12-06)
 
 ### 🐛 Bug Fixes

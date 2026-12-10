@@ -62,7 +62,7 @@ private val licenseCheckFingerprint = Fingerprint(
 @Suppress("unused")
 val removeThirdPartyAdSdkPatch = bytecodePatch(
     name = "Remove third-party ad SDKs",
-    description = "Blocks third-party ad networks bundled inside the app.",
+    description = "Blocks ad networks built into the app by other companies.",
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)

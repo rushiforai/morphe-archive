@@ -1251,6 +1251,12 @@
     <string name="gboard_patches_top_row_panel_auto_close_summary">點擊自訂格執行後自動關閉懸浮面板。</string>
     <string name="gboard_patches_top_row_swipe_gesture_title">第一排水平滑動</string>
     <string name="gboard_patches_top_row_swipe_gesture_summary">在第一排左右滑動切換自訂頁。若使用滑動輸入可關閉此項。</string>
+    <string name="gboard_patches_top_row_swipe_group_title">第一排滑動分組</string>
+    <string name="gboard_patches_top_row_swipe_group_summary">選擇橫向滑動第一排時要顯示的動作分組。</string>
+    <string name="gboard_patches_top_row_swipe_group_all">所有分組（前 10 項）</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_title">新增為新動作</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_summary">新增至「%1$s」而不覆蓋現有項目。</string>
+    <string name="gboard_patches_top_row_js_guide_examples_added_format">已將「%1$s」新增至 %2$s</string>
     <string name="gboard_patches_top_row_reset_pick_group_title">選擇要重設的分組</string>
     <string name="gboard_patches_top_row_reset_confirm_custom_message">這會清除「%1$s」分組內的所有動作並保留此分組，其他分組不會受影響。</string>
     <string name="gboard_patches_top_row_reset_done_format">已重設「%1$s」的 slot</string>

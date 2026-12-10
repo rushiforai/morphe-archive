@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Preview for Instagram Feed icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EC407A"/><stop offset="1" stop-color="#AD1457"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="18" y="12" width="36" height="48" rx="8" fill="white"/><circle cx="36" cy="33" r="9" fill="none" stroke="#AD1457" stroke-width="4"/><circle cx="36" cy="33" r="4" fill="#AD1457"/><rect x="31" y="50" width="10" height="3" rx="1.5" fill="#AD1457"/>
+</svg>

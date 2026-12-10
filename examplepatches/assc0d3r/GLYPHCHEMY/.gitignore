@@ -28,3 +28,36 @@ __pycache__/
 
 # Local npm cache created by tooling runs
 .tmp-npm-cache/
+
+# Node.js dependencies
+node_modules/
+
+# Build scratch outputs
+META-INF/
+apk_index.txt
+apply_output*.txt
+build_output*.txt
+check_*.py
+extract_bindings.py
+list_patches.py
+parse_results.py
+check_groups.py
+check_patch.py
+check_patches.py
+check_release.py
+check_deps.py
+check_failures.py
+compile_java.sh
+gen_colorwheel.sh
+failure_details.txt
+failures_detailed*.txt
+failures_summary.txt
+failures_utf8.txt
+rkb.json
+
+# Patch source trees (not committed)
+kveld-source/
+rambler-bangla-v35-src/
+rea-1883-release/
+extensions/
+*.zip

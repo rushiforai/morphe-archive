@@ -43,8 +43,8 @@ internal fun MutableMethod.preservePendingRamblerResetCleanup(classes: List<Clas
         Triple("Lfkm;", "p", "Ljava/lang/Runnable;"),
         Triple("Les;", "b", "Ljava/lang/Object;"), Triple("Les;", "c", "Ljava/lang/Object;"),
     ).forEach { (owner, fieldName, type) ->
-        val field = checkNotNull(byType[owner]).fields.single { it.name == fieldName && it.type == type }
-        check(field.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.STATIC.value) == 0) {
+        val field = checkNotNull(byType[owner]).getStaticFields().plus(checkNotNull(byType[owner]).getInstanceFields()).single { it.getName() == fieldName && it.getType() == type }
+        check(!AccessFlags.PRIVATE.isSet(field.getAccessFlags()) && !AccessFlags.STATIC.isSet(field.getAccessFlags())) {
             "Inaccessible Rambler cleanup field: $owner->$fieldName"
         }
     }

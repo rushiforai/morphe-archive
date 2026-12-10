@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.bytecodePatch
 
 // The coins button with the coin count in the top bars of the lists and of each list.
 private const val COINS_BUTTON =
-    "com.l.shared.ui.rewards.components.BroccoliCoinsNavButton (BroccoliCoinsCountBadge.kt:38)"
+    "com.l.shared.ui.rewards.components.BroccoliCoinsNavButton (BroccoliCoinsCountBadge.kt:"
 
 @Suppress("unused")
 val hideBroccoliCoinsPatch = bytecodePatch(

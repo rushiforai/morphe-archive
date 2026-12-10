@@ -3633,3 +3633,45 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	Masquer le bouton Découvrir dans Groupes
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Retire Découvrir des boutons en haut de l'onglet Groupes. Si l'onglet s'ouvrait sur Découvrir, il s'ouvre sur le premier bouton restant.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Enregistrement de %1$d photos. Facebook n'a pas chargé les %2$d autres avec la publication, ouvrez donc l'album pour les enregistrer.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Maintenir une story vidéo pour 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Maintenir le côté droit d'une story vidéo la lit en vitesse double jusqu'à ce que vous relâchiez. Tirez vers le bas avant de relâcher pour la garder en 2x, puis touchez la story pour revenir. Un appui change toujours de story, et un maintien ailleurs la met toujours en pause.
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	Pincer pour zoomer sur les reels
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	Avec Pincer pour zoomer activé, pincez un reel dans l'onglet Reels ou un reel ouvert en plein écran pour zoomer pendant sa lecture. Il revient quand vous relâchez, et tout ce que vous faites avec un doigt fonctionne comme avant. Avec Remplir l'écran avec les reels activé, ce zoom remplace le pincement qui affiche le reel en entier.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	Décalage audio
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	Joue le son des vidéos et des reels plus tard ou plus tôt que l'image, du décalage indiqué ci-dessous, pour une vidéo dont le son ne correspond pas à ce que vous voyez. Le changement s'applique à la vidéo en cours de lecture. Désactivé par défaut.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	Décalage du son
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	Le nombre de millisecondes dont le son suit l'image, jusqu'à %1$s. Ajoutez un signe moins devant pour que le son passe plutôt avant l'image d'autant. Laissez vide pour 0.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	Le son passe %1$s ms après l'image.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	Le son passe %1$s ms avant l'image.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	Le son passe en même temps que l'image.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Du noir, ou votre couleur de fond, en mode sombre. Désactivez l'option pour revenir au gris foncé de Facebook sans patcher à nouveau. Redémarrez Facebook pour voir le changement.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Ordre du menu à 3 points des publications
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Ordre du menu à 3 points des reels
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Comme Facebook l'affiche. Touchez pour choisir les éléments à mettre en haut, dans l'ordre voulu.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	En haut, dans cet ordre : %1$s. Chaque élément se déplace dans sa partie du menu, et les autres gardent l'ordre de Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Touchez un élément pour le mettre en haut. Touchez-le encore pour le faire monter.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Télécharger, Enregistrer la photo, Rechercher la photo et Ouvrir dans une autre appli
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Vos menus à 3 points garderont l'ordre de Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Vos menus à 3 points mettront en haut les éléments choisis.

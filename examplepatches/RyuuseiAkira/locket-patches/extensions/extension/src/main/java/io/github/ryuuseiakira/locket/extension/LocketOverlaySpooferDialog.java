@@ -32,7 +32,7 @@ import java.lang.ref.WeakReference;
  *
  * <p>Adapted from {@code k4z3x0r/kazexor-patches} (GPL-3.0).
  */
-final class LocketOverlaySpooferDialog extends Dialog {
+final class LocketOverlaySpooferDialog extends LocketBaseSheetDialog {
 
     static final String PREF_SPOOF_LOC_NAME = "lp_spoof_location_name";
     static final String PREF_SPOOF_LOC_SUBTITLE = "lp_spoof_location_subtitle";
@@ -51,15 +51,7 @@ final class LocketOverlaySpooferDialog extends Dialog {
 
     private static WeakReference<LocketOverlaySpooferDialog> activeDialogRef;
 
-    private final Activity hostActivity;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final Runnable onChanged;
-
-    private View backdropView;
-    private View sheetContainer;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
 
     private LocketToggleView masterToggleView;
     private LocketToggleView locationToggleView;
@@ -97,63 +89,38 @@ final class LocketOverlaySpooferDialog extends Dialog {
     }
 
     LocketOverlaySpooferDialog(Activity activity, LocketTheme theme, Runnable onChanged) {
-        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = activity;
-        this.theme = theme != null ? theme : new LocketTheme(activity);
-        this.ui = new LocketSheetComponents(this.theme);
+        super(activity, theme);
         this.onChanged = onChanged;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        setCanceledOnTouchOutside(true);
         buildUi();
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            activeDialogRef = new WeakReference<>(this);
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException ex) {
-            if (activeDialogRef != null && activeDialogRef.get() == this) {
-                activeDialogRef = null;
-            }
-            LocketLifecycle.unregisterDialog(this);
-            LocketPatchesLogger.warn("Spoofer", "Unable to show spoofer dialog: " + ex.getMessage());
-        }
+    protected int getTopInsetGapPx() {
+        return theme.dp(48);
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
+    protected int getMinBottomInsetPadPx() {
+        return theme.dp(16);
+    }
+
+    @Override
+    protected void onSheetShown() {
+        activeDialogRef = new WeakReference<>(this);
+    }
+
+    @Override
+    protected void onShowFailed(RuntimeException error) {
         if (activeDialogRef != null && activeDialogRef.get() == this) {
             activeDialogRef = null;
         }
-        LocketLifecycle.unregisterDialog(this);
     }
 
     @Override
-    public void dismiss() {
-        LocketLifecycle.unregisterDialog(this);
+    protected void onSheetDismissed() {
         if (activeDialogRef != null && activeDialogRef.get() == this) {
             activeDialogRef = null;
         }
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                getWindow(), backdropView, sheetContainer, theme.dp(48), theme.dp(16), true);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(48), 190L);
     }
 
     private void buildUi() {
@@ -478,42 +445,5 @@ final class LocketOverlaySpooferDialog extends Dialog {
         return trimmed.length() > MAX_LOCATION_FIELD_LENGTH
                 ? trimmed.substring(0, MAX_LOCATION_FIELD_LENGTH)
                 : trimmed;
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = true;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    sheetContainer.setTranslationY(dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    isDraggingSheet = false;
-                    float dragged = sheetContainer.getTranslationY();
-                    if (dragged >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                default:
-                    return false;
-            }
-        });
     }
 }

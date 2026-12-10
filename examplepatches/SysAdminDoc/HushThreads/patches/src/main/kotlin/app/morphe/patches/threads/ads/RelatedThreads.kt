@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Hide suggested users"
@@ -77,69 +78,79 @@ internal fun hookRelatedThreads(read: RelatedThreadsRead) {
  */
 internal class RelatedThreadsFetch(val method: MutableMethod, val read: Int, val list: Int)
 
+/** What the query fetching an opened post's suggested threads logs when it fails. */
+internal const val RELATED_THREADS_QUERY_FAILED = "Permalink chaining query failed"
+
+/** Whether this is a Flow collector's `emit(Object, continuation)`, answering an Object. */
+internal fun Method.isEmit() = name == "emit" && returnType == OBJECT && parameterTypes.size == 2
+
+/** Whether this method loads [RELATED_THREADS_QUERY_FAILED]. */
+internal fun Method.logsFetchFailure() = implementation?.instructions?.any {
+    (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+        it.getReference<StringReference>()?.string == RELATED_THREADS_QUERY_FAILED
+} == true
+
 /**
- * The row Threads draws for each suggested thread under an opened post: what the replies parse
- * turns each related thread into, the one static call taking a [RELATED_THREAD].
+ * What the fetched suggested threads' query hands on, read off its emit: the type built by the
+ * `new-instance` that last writes what it passes to an `emit` call. Exactly one such type, or the
+ * patch refuses.
  */
-internal fun Method.relatedThreadRow(): String {
-    val body = implementation?.instructions?.toList() ?: throw PatchException("$PATCH: $definingClass->$name has no body")
-    return body.mapNotNull { instruction ->
-        val call = instruction.getReference<MethodReference>() ?: return@mapNotNull null
-        if (instruction.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) return@mapNotNull null
-        if (call.parameterTypes.map(CharSequence::toString) != listOf(RELATED_THREAD) || !call.returnType.startsWith("L")) {
-            return@mapNotNull null
-        }
-        call.returnType
-    }.singleOrPatchException("$PATCH: the row the opened post's parse makes of a related thread")
+internal fun Method.fetchedAnswer(): String {
+    val body = implementation?.instructions?.toList() ?: throw PatchException("$PATCH: ${this} has no body")
+    return body.indices.mapNotNull { at ->
+        val call = body[at].getReference<MethodReference>() ?: return@mapNotNull null
+        if (body[at].opcode != Opcode.INVOKE_INTERFACE && body[at].opcode != Opcode.INVOKE_INTERFACE_RANGE) return@mapNotNull null
+        if (call.name != "emit" || call.returnType != OBJECT || call.parameterTypes.size != 2) return@mapNotNull null
+        val handed = body[at].handedRegisters().getOrNull(1) ?: return@mapNotNull null
+        val made = (at - 1 downTo 0).firstOrNull { from ->
+            body[from].opcode.setsRegister() && (body[from] as? OneRegisterInstruction)?.registerA == handed
+        } ?: return@mapNotNull null
+        body[made].takeIf { it.opcode == Opcode.NEW_INSTANCE }?.getReference<TypeReference>()?.type
+    }.toSet().singleOrPatchException("$PATCH: what the fetched suggested threads' query hands on")
 }
 
 /**
  * Finds where an opened post takes in the suggested threads Threads fetches on their own.
  *
  * Since 455 the cards under an opened post's replies come from a query of their own rather than
- * the page of replies [relatedThreadsRead] hooks. A collector takes each answer (the header's two
- * lines and the threads), builds the same row the replies parse makes of a related thread for each
- * thread, and writes the rows into the post's state, where an answer with no threads clears them.
- * On 455 the collector held the permalink repository, and 456 moved that to a class of its own, so
- * it's found as the one `emit` that builds that row. The answer is the type its first cast names,
- * and the read is the answer's one List field, walked with each entry cast to something the row is
- * built from: the thread, which up to 456 was the row's only source and since 457 sits beside the
- * header's own. Anything else, or a branch onto the instruction after the read, and the patch refuses.
+ * the page of replies [relatedThreadsRead] hooks. The query's emit, the one logging
+ * [RELATED_THREADS_QUERY_FAILED], builds one answer (the header's lines and the threads) and hands
+ * it on, and a collector, the one `emit` whose first cast names that answer, writes it into the
+ * post's state. The read is the answer's one List field. Up to 457 the collector walked the threads
+ * into rows itself; 458 asks the list whether it's empty right after the read, clearing the cards
+ * when it is, and otherwise hands the post's state the list whole. A collector doing anything else
+ * with it first, one that never hands it to a constructor taking a List, or a branch onto the
+ * instruction after the read, and the patch refuses.
  */
 internal fun BytecodePatchContext.relatedThreadsFetch(): RelatedThreadsFetch {
-    val row = RepliesParseFingerprint.method.relatedThreadRow()
-    val collectors = mutableListOf<Pair<String, String>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            if (method.name != "emit" || method.returnType != OBJECT || method.parameterTypes.size != 2) return@forEach
-            val code = method.implementation?.instructions ?: return@forEach
-            if (code.any { it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == row }) {
-                collectors += classDef.type to method.toString()
-            }
-        }
-    }
-    val (type, signature) = collectors.singleOrPatchException("$PATCH: the collector that builds $row rows from fetched suggested threads")
+    val emits = mutableListOf<Method>()
+    classDefForEach { classDef -> classDef.methods.filterTo(emits) { it.isEmit() } }
+    val query = emits.filter { it.logsFetchFailure() }
+        .singleOrPatchException("$PATCH: the fetched suggested threads' query, the emit logging \"$RELATED_THREADS_QUERY_FAILED\"")
+    val answer = query.fetchedAnswer()
+    val (type, signature) = emits.filter { emit ->
+        emit.implementation?.instructions?.firstOrNull { it.opcode == Opcode.CHECK_CAST }?.getReference<TypeReference>()?.type == answer
+    }.map { it.definingClass to it.toString() }
+        .singleOrPatchException("$PATCH: the collector of the fetched suggested threads, the emit first casting to $answer")
     val method = mutableClassDefBy(type).methods.single { it.toString() == signature }
     val body = method.implementation!!.instructions.toList()
-    val answer = body.firstOrNull { it.opcode == Opcode.CHECK_CAST }?.getReference<TypeReference>()?.type
-        ?: throw PatchException("$PATCH: $signature never casts what it's handed")
     val read = body.indices.filter { at ->
         val field = body[at].getReference<FieldReference>() ?: return@filter false
         body[at].opcode == Opcode.IGET_OBJECT && field.definingClass == answer && field.type == LIST
     }.singleOrPatchException("$PATCH: the threads $signature reads off $answer")
     val list = (body[read] as TwoRegisterInstruction).registerA
-    val constructor = body.mapNotNull { instruction ->
-        val call = instruction.getReference<MethodReference>() ?: return@mapNotNull null
-        if (instruction.opcode !in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) ||
-            call.definingClass != row || call.name != "<init>"
-        ) {
-            return@mapNotNull null
-        }
-        call.parameterTypes.map(CharSequence::toString)
-    }.toSet().singleOrPatchException("$PATCH: the $row constructor $signature calls")
-    val sources = constructor.filter { it.startsWith("L") && it != STRING }
-    val walked = body.entryCast(read, list)
-    if (walked !in sources) throw PatchException("$PATCH: $signature walks $answer's threads as $walked, not one of $sources")
+    val asked = body.getOrNull(read + 1)
+    if (asked == null || asked.getReference<MethodReference>()?.toString() != "$LIST->isEmpty()Z" ||
+        asked.handedRegisters() != listOf(list)
+    ) {
+        throw PatchException("$PATCH: $signature doesn't ask whether the fetched suggested threads are empty right after reading them")
+    }
+    val kept = body.indices.any { at ->
+        val call = body[at].getReference<MethodReference>()
+        at > read + 1 && call != null && call.name == "<init>" && LIST in call.parameterTypes.map(CharSequence::toString) &&
+            list in body[at].handedRegisters()
+    }
+    if (!kept) throw PatchException("$PATCH: $signature never hands the fetched suggested threads to a constructor taking a List")
     // The hook goes in front of the instruction after the read. A branch or handler landing there
     // would skip it and hand Threads the threads untouched, so that build is refused.
     val flow = ControlFlow.of(method)
@@ -150,35 +161,11 @@ internal fun BytecodePatchContext.relatedThreadsFetch(): RelatedThreadsFetch {
     return RelatedThreadsFetch(method, read, list)
 }
 
-/**
- * What the entries of the list put in [list] at [read] are cast to: the iterator made from it within
- * eight instructions, its next entry within twelve more, and the first cast within eight of that on
- * the entry or on a register a `move-object` copied it into. Null when it isn't walked that way.
- */
-internal fun List<Instruction>.entryCast(read: Int, list: Int): String? {
-    fun Instruction.callsOn(owner: String, name: String, register: Int): Boolean {
-        val call = getReference<MethodReference>() ?: return false
-        val first = when (this) {
-            is FiveRegisterInstruction -> registerC
-            is RegisterRangeInstruction -> startRegister
-            else -> return false
-        }
-        return call.definingClass == owner && call.name == name && first == register
-    }
-    val iterator = (read + 1 until minOf(size, read + 9)).firstOrNull { this[it].callsOn(LIST, "iterator", list) } ?: return null
-    val iterating = (getOrNull(iterator + 1) as? OneRegisterInstruction)?.registerA ?: return null
-    val next = (iterator + 1 until minOf(size, iterator + 13))
-        .firstOrNull { this[it].callsOn("Ljava/util/Iterator;", "next", iterating) } ?: return null
-    val entry = (getOrNull(next + 1) as? OneRegisterInstruction)?.registerA ?: return null
-    val holders = mutableSetOf(entry)
-    for (at in next + 2 until minOf(size, next + 10)) {
-        val instruction = this[at]
-        if (instruction.opcode in MOVES && (instruction as TwoRegisterInstruction).registerB in holders) holders += instruction.registerA
-        if (instruction.opcode == Opcode.CHECK_CAST && (instruction as OneRegisterInstruction).registerA in holders) {
-            return instruction.getReference<TypeReference>()?.type
-        }
-    }
-    return null
+/** The registers an invoke passes, in argument order; empty for anything else. */
+private fun Instruction.handedRegisters(): List<Int> = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    else -> emptyList()
 }
 
 /**
@@ -197,5 +184,3 @@ internal fun hookRelatedThreadsFetch(fetch: RelatedThreadsFetch) {
 
 private const val LIST = "Ljava/util/List;"
 private const val OBJECT = "Ljava/lang/Object;"
-private const val STRING = "Ljava/lang/String;"
-private val MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)

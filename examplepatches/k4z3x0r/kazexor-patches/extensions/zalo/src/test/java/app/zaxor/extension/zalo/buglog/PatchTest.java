@@ -73,7 +73,7 @@ public class PatchTest {
 
     @Test
     public void ownerLookup() {
-        assertEquals(Patch.KEEP_RECALLED_MESSAGES, Patch.ownerOf("app.zaxor.extension.zalo.chat.RecalledMessages", "x"));
+        assertEquals(Patch.HIDE_READ_RECEIPTS, Patch.ownerOf("app.zaxor.extension.zalo.chat.MarkAsRead", "x"));
         assertEquals(Patch.HIDE_TEXT_TYPING, Patch.ownerOf("app.zaxor.extension.zalo.chat.ChatOptions", "isTypingHidden"));
         assertEquals(Patch.CORE, Patch.ownerOf("app.zaxor.extension.zalo.chat.ChatOptions", "unknown"));
         assertEquals(Patch.CALL_RECORDING, Patch.ownerOf("app.zaxor.extension.zalo.call.RecordingSaver$Job", "run"));
@@ -108,7 +108,6 @@ public class PatchTest {
         assertEquals(Patch.DISABLE_TIMELINE_PRECACHE_AND_RELOAD, Patch.ownerOf(extrasClass, "filterTimelinePrecacheFlag"));
         assertEquals(Patch.ENHANCE_VIDEO_CALLS, Patch.ownerOf(extrasClass, "enableVideoCallFeature"));
         assertEquals(Patch.UNLOCK_MY_CLOUD_HIDE_AND_PINNING, Patch.ownerOf(extrasClass, "unlockMyCloudHideAndPinFlag"));
-        assertEquals(Patch.KEEP_DISAPPEARING_MESSAGES, Patch.ownerOf(extrasClass, "isDisappearingMessagesKept"));
         assertEquals(Patch.ENABLE_E2EE_EVERYWHERE, Patch.ownerOf(extrasClass, "overrideE2eeGate"));
         assertEquals(Patch.SHARE_HIDDEN_STICKER_PACKS, Patch.ownerOf(extrasClass, "filterHiddenStickerPackFlag"));
         assertEquals(Patch.ONE_TAP_GHOST_MODE, Patch.ownerOf("app.zaxor.extension.zalo.chat.GhostMode", "setEnabled"));
@@ -162,12 +161,17 @@ public class PatchTest {
         }
         assertEquals(Patch.AUTO_SAVE_CHAT_DRAFTS, Patch.ownerOf(waveVClass, "resolveDraftConversationKey"));
         assertEquals(Patch.CLEAN_TEXT_QUICK_COPY, Patch.ownerOf(waveVClass, "isSensitiveClipboardText"));
+        assertEquals(Patch.PHISHING_AND_PUNYCODE_LINK_GUARD, Patch.ownerOf("app.zaxor.extension.zalo.chat.PhishingLinkGuard", "analyzeUrl"));
+        assertEquals(Patch.CHAT_ENTITY_EXTRACTOR, Patch.ownerOf("app.zaxor.extension.zalo.chat.ChatEntityExtractor", "extractEntities"));
+        assertEquals(Patch.ON_DEVICE_IMAGE_OCR, Patch.ownerOf("app.zaxor.extension.zalo.media.ImageOcrTool", "parseVietQrPayload"));
+        assertEquals(Patch.OLED_NIGHT_DIMMER, Patch.ownerOf("app.zaxor.extension.zalo.ui.OledNightDimmer", "computeOverlayColor"));
     }
 
     @Test
     public void settingsPageFeatureMasksAreDistinctSingleBits() throws IllegalAccessException {
         Set<Long> bank1 = new HashSet<>();
         Set<Long> bank2 = new HashSet<>();
+        Set<Long> bank3 = new HashSet<>();
         for (java.lang.reflect.Field f : app.zaxor.extension.zalo.settings.ZaxorSettingsPage.class.getDeclaredFields()) {
             int mods = f.getModifiers();
             if (!Modifier.isStatic(mods) || !Modifier.isFinal(mods) || f.getType() != long.class) continue;
@@ -179,9 +183,35 @@ public class PatchTest {
             } else if (f.getName().startsWith("FEATURE2_")) {
                 assertEquals("not single bit: " + f.getName(), 1, Long.bitCount(bit));
                 assertTrue("duplicate FEATURE2_ bit: " + f.getName(), bank2.add(bit));
+            } else if (f.getName().startsWith("FEATURE3_")) {
+                assertEquals("not single bit: " + f.getName(), 1, Long.bitCount(bit));
+                assertTrue("duplicate FEATURE3_ bit: " + f.getName(), bank3.add(bit));
             }
         }
-        assertTrue("expected FEATURE_ bits", bank1.size() >= 50);
-        assertTrue("expected FEATURE2_ bits", bank2.size() >= 42);
+        assertTrue("expected FEATURE_ bits", bank1.size() >= 47);
+        assertTrue("expected FEATURE2_ bits", bank2.size() >= 41);
+        assertTrue("expected FEATURE3_ bits", bank3.size() >= 4);
+    }
+
+    @Test
+    public void forbiddenPolicyPatchesStayRemoved() throws IOException {
+        Set<String> forbidden = new HashSet<>(java.util.Arrays.asList(
+            "bypass-conversation-protection",
+            "keep-disappearing-messages",
+            "keep-recalled-messages",
+            "chat-reaction-picker"
+        ));
+        for (Patch patch : Patch.values()) {
+            assertTrue("Forbidden Section 19 patch re-introduced: " + patch.id, !forbidden.contains(patch.id));
+        }
+        File[] sources = PATCH_SOURCES.listFiles((dir, name) -> name.endsWith(".kt"));
+        assertNotNull(sources);
+        for (File source : sources) {
+            Matcher matcher = PATCH_NAME.matcher(new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8));
+            while (matcher.find()) {
+                String id = kebab(matcher.group(1));
+                assertTrue("Forbidden Section 19 patch source found: " + id, !forbidden.contains(id));
+            }
+        }
     }
 }

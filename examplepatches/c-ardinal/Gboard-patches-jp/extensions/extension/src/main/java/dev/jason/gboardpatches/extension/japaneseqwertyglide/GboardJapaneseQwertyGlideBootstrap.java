@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /** Builds an English decoder snapshot from bundled resources without activating a Latin IME. */
 final class GboardJapaneseQwertyGlideBootstrap {
-    private static final int RAW_MODEL = 0x7f130069;
+    private static final int RAW_MODEL = 0x7f13006a;
     private static final long MAX_MODEL_BYTES = 64L * 1024 * 1024;
     private static final byte[] FST_MAGIC = {6, 111, 80, 7};
     private static final byte[] XZ_MAGIC = {(byte) 253, 55, 122, 88, 90, 0};
@@ -112,8 +112,8 @@ final class GboardJapaneseQwertyGlideBootstrap {
     }
 
     private static void initializeLibrary(ClassLoader loader, Context context) throws Exception {
-        Class<?> locations = Class.forName("gai", false, loader);
-        Object singleton = locations.getField("c").get(null);
+        Class<?> locations = Class.forName("gcg", false, loader);
+        Object singleton = locations.getField("b").get(null);
         File crashDirectory = (File) locations.getMethod("b", Context.class).invoke(singleton, context);
         Class.forName("com.google.android.keyboard.client.delight5.JniUtil", false, loader)
                 .getMethod("loadLibrary", String.class).invoke(null, crashDirectory.getAbsolutePath());
@@ -147,7 +147,7 @@ final class GboardJapaneseQwertyGlideBootstrap {
     }
 
     private static InputStream xz(ClassLoader loader, InputStream raw) throws Exception {
-        return xzStream(Class.forName("adsp", false, loader), Class.forName("adrw", false, loader), raw);
+        return xzStream(Class.forName("aekb", false, loader), Class.forName("aeji", false, loader), raw);
     }
 
     static InputStream xzStream(Class<?> reader, Class<?> cache, InputStream raw) throws Exception {
@@ -197,7 +197,7 @@ final class GboardJapaneseQwertyGlideBootstrap {
         if (length < 32 || length > MAX_MODEL_BYTES || version <= 0) {
             throw new IllegalArgumentException("Invalid expanded model metadata");
         }
-        return wire.message("yxj", 1 | 2 | 4 | 8 | 32 | 64 | 128,
+        return wire.message("zin", 1 | 2 | 4 | 8 | 32 | 64 | 128,
                 "e", 1, "f", path, "g", 0, "h", (int) length, "i", "en", "j", "US", "l", version);
     }
 
@@ -210,24 +210,24 @@ final class GboardJapaneseQwertyGlideBootstrap {
         List<Object> fields = new ArrayList<Object>();
         fields.addAll(Arrays.<Object>asList("c", "en", "d", "US"));
         String[] names = {"e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "u", "r", "y", "z"};
-        int[] ids = {0x7f141096, 0x7f1410c2, 0x7f1410bf, 0x7f1410be, 0x7f1410c8,
-                0x7f1410c7, 0x7f1410c5, 0x7f1410bd, 0x7f1410c3, 0x7f1410c4,
-                0x7f1410c0, 0x7f1402bc, 0x7f140005, 0x7f140b2d, 0x7f1410c6};
+        int[] ids = {0x7f1410b1, 0x7f14110a, 0x7f141107, 0x7f141106, 0x7f141110,
+                0x7f14110f, 0x7f14110d, 0x7f141105, 0x7f14110b, 0x7f14110c,
+                0x7f141108, 0x7f1402bc, 0x7f140005, 0x7f140b26, 0x7f14110e};
         for (int index = 0; index < names.length; index++) {
             fields.add(names[index]);
             fields.add(resources.getString(ids[index]));
         }
-        fields.addAll(Arrays.<Object>asList("p", resources.getBoolean(0x7f050020),
-                "w", resources.getBoolean(0x7f05001f),
-                "t", resources.getBoolean(0x7f050007), "s", Class.forName("fyw", false, loader)
+        fields.addAll(Arrays.<Object>asList("p", resources.getBoolean(0x7f05001f),
+                "w", resources.getBoolean(0x7f05001e),
+                "t", resources.getBoolean(0x7f050006), "s", Class.forName("gar", false, loader)
                         .getMethod("a", Context.class, Locale.class).invoke(null, english, Locale.US),
-                "q", protoList(loader, "ywo", "q", split(resources.getString(0x7f1416b2))),
-                "x", protoList(loader, "ywo", "x", split(resources.getString(0x7f1416b1)))));
+                "q", protoList(loader, "zhs", "q", split(resources.getString(0x7f1416f0))),
+                "x", protoList(loader, "zhs", "x", split(resources.getString(0x7f1416ef)))));
         int presence = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 4096
                 | 8192 | 16384 | 32768 | 262144 | 524288 | 1048576 | 2097152 | 4194304;
-        Object locale = wire.message("ywo", presence, fields.toArray());
+        Object locale = wire.message("zhs", presence, fields.toArray());
         // Only MAIN is loaded; keep the decoder's data path separate from stock personalized models.
-        return wire.message("yse", 3, "c", protoList(loader, "yse", "c", Collections.singletonList(locale)),
+        return wire.message("zdk", 3, "c", protoList(loader, "zdk", "c", Collections.singletonList(locale)),
                 "d", false, "e", directory.getAbsolutePath());
     }
 
@@ -245,8 +245,8 @@ final class GboardJapaneseQwertyGlideBootstrap {
             throws Exception {
         Object prototype = Class.forName(type, false, loader).getField("a").get(null);
         Field listField = prototype.getClass().getField(field);
-        Method copy = Class.forName("aaln", false, loader)
-                .getMethod("E", Class.forName("aamd", false, loader));
+        Method copy = Class.forName("aaxe", false, loader)
+                .getMethod("E", Class.forName("aaxu", false, loader));
         @SuppressWarnings("unchecked")
         List<Object> mutable = (List<Object>) copy.invoke(null, listField.get(prototype));
         mutable.addAll(values);

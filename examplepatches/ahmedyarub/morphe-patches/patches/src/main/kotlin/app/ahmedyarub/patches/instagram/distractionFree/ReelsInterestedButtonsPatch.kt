@@ -100,26 +100,29 @@ val reelsInterestedButtonsPatch = bytecodePatch(
             )
         }
 
-        // The helper runs an option through one method, which the menu's Interested and Not
-        // interested rows call with that option, whichever way the menu lays them out.
+        // The helper runs an option through one method, which the menu's rows call from their own
+        // listener classes with the option they were built for. 458's listeners capture the
+        // option instead of loading INTERESTED next to the call, so the handler is found as the
+        // helper's (Option)V method that other classes call.
         val helper = AddMenuRowFingerprint.method.definingClass
-        var handler: String? = null
+        val handlers = mutableSetOf<String>()
         classDefForEach { classDef ->
-            if (handler != null) return@classDefForEach
+            if (classDef.type == helper) return@classDefForEach
             classDef.methods.forEach { method ->
-                val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-                for (index in 1 until instructions.size) {
-                    val option = instructions[index - 1].getReference<FieldReference>()
-                    if (option?.definingClass != MEDIA_OPTION || option.name != "INTERESTED") continue
-                    val call = instructions[index].getReference<MethodReference>() ?: continue
-                    if (call.definingClass == helper && call.parameterTypes.map { it.toString() } == listOf(MEDIA_OPTION)) {
-                        handler = call.name
-                        return@forEach
+                method.implementation?.instructions?.forEach { instruction ->
+                    val call = instruction.getReference<MethodReference>() ?: return@forEach
+                    if (call.definingClass == helper && call.returnType == "V" &&
+                        call.parameterTypes.map { it.toString() } == listOf(MEDIA_OPTION)
+                    ) {
+                        handlers += call.name
                     }
                 }
             }
         }
-        OptionHandlerFingerprint.changeString("optionHandler", handler ?: throw PatchException("No option handler on the menu helper"))
+        OptionHandlerFingerprint.changeString(
+            "optionHandler",
+            handlers.singleOrNull() ?: throw PatchException("Expected one option handler on the menu helper, found $handlers"),
+        )
 
         // The menu lists Interested (SEE_MORE) only while two server config flags say so, which a
         // reinstall resets, though it lists Not interested regardless. The check of those flags,

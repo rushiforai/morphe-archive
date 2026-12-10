@@ -1,3 +1,179 @@
+## [2.0.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0...v2.0.0) (2026-12-10)
+
+### ⚠ BREAKING CHANGES
+
+* **patches:** consolidate Social, Share, Captions, UI, and History patches (68 -> 58)
+* **patches:** consolidate Camera, Gold, and Video patches (80 -> 68)
+
+### ✨ New Features
+
+* **bookmarks:** alias bookmark-outline/filled to stock media3 bookmark drawables ([0e8fc7c](https://github.com/RyuuseiAkira/locket-patches/commit/0e8fc7cf343dc084c96c3622901aa511a436b7ce))
+* **bookmarks:** save full captions/overlays, add VIP confirm dialog and live pill toggles ([9721d19](https://github.com/RyuuseiAkira/locket-patches/commit/9721d1921d53bd199437b16db050a0d2592414a5))
+* **camera:** add Composer recipients & send guard patch ([#1](https://github.com/RyuuseiAkira/locket-patches/issues/1), [#2](https://github.com/RyuuseiAkira/locket-patches/issues/2), default OFF) ([0947f15](https://github.com/RyuuseiAkira/locket-patches/commit/0947f15e5adee77402e924c0654959568d71ecf5))
+* **captions:** support no-emoji (text-only) cards in Custom Captions Studio ([237ff99](https://github.com/RyuuseiAkira/locket-patches/commit/237ff996a28bf1d54442feec3a661cc456819baf))
+* **history,settings:** merge bookmark pill icon and move pill controls under Master ([5a40678](https://github.com/RyuuseiAkira/locket-patches/commit/5a406784ae42317fbd59a957944bc2c6dfcb68e3))
+* **history:** add Bookmark, Bookmarks Vault, and Search in HistoryShareSheet Custom category ([8c549f6](https://github.com/RyuuseiAkira/locket-patches/commit/8c549f6946bb7e14806ca0fcb49d0f57b8fdf14a))
+* **history:** add Double-Tap to Quick-React with video tap coordination ([#6](https://github.com/RyuuseiAkira/locket-patches/issues/6), default OFF) ([a8b8a54](https://github.com/RyuuseiAkira/locket-patches/commit/a8b8a54c370c9900ba2929f4dce273af2a2904f4))
+* **history:** add History search, filters & Bookmarks Vault patch ([#7](https://github.com/RyuuseiAkira/locket-patches/issues/7), [#8](https://github.com/RyuuseiAkira/locket-patches/issues/8)) ([055f8a9](https://github.com/RyuuseiAkira/locket-patches/commit/055f8a936467195fdc5d3a79e3cda804ccaf09f8))
+* **history:** bookmark ribbon icon, heart clipping fix, and pinch-zoom pill fade ([981cbee](https://github.com/RyuuseiAkira/locket-patches/commit/981cbee1e3abcde3b1f5b97a8c5cf37b99ddfc61))
+* **history:** group custom share actions under Custom category in overflow sheet ([90a81cb](https://github.com/RyuuseiAkira/locket-patches/commit/90a81cbc45cc3c16f435dca3a9a32cc03011af39))
+* **history:** merge bookmark snapshots in feed and add translucent mode indicators ([a88896b](https://github.com/RyuuseiAkira/locket-patches/commit/a88896b5935cfc3d6bc9c6d04f7150856d030362))
+* **patches:** add clean DM copy, native rich group/rollcall notifications, and streak/invite QoL guards ([ccfcce0](https://github.com/RyuuseiAkira/locket-patches/commit/ccfcce0242bf749d772003d5bba3a9fd6590b2ee))
+* **patches:** consolidate Camera, Gold, and Video patches (80 -> 68) ([69f493d](https://github.com/RyuuseiAkira/locket-patches/commit/69f493d2ee9415f2457f691aed6467f23e9e3c61))
+* **patches:** consolidate Social, Share, Captions, UI, and History patches (68 -> 58) ([2484c22](https://github.com/RyuuseiAkira/locket-patches/commit/2484c22e713282a2f56cdf21ff4b3507d1b5383f))
+* **pill:** add floating translucent quick-action pill on history moments and viewfinder ([273e633](https://github.com/RyuuseiAkira/locket-patches/commit/273e633f83f1bced6affce5f429b7648b02feafb))
+* **pill:** move quick-action pill under Friends header with native vector icons and hold-to-view gestures ([12bdaeb](https://github.com/RyuuseiAkira/locket-patches/commit/12bdaeb023f35b75eee75148bf4204c53f4210c6))
+* **share:** add Share to Locket (ACTION_SEND) patch with standalone drafts bridge ([#3](https://github.com/RyuuseiAkira/locket-patches/issues/3)) ([c78750b](https://github.com/RyuuseiAkira/locket-patches/commit/c78750b93334c71548794d6c52240f52c926a79b))
+* **video:** move mute icon to bottom-right and match translucent overlay style ([81d2152](https://github.com/RyuuseiAkira/locket-patches/commit/81d21525133860efed5c6145e1e31e344c7402f7))
+
+### 🔧 Improvements
+
+* **hermes:** harden stack-top validation, stream final HBC, zero-copy string scans ([2f6aee0](https://github.com/RyuuseiAkira/locket-patches/commit/2f6aee019b2c982e87cb7b8c57ec75615f04b7a3))
+* **ui,stores:** recycle bookmark thumbs, cache theme/animations, async init and search/export opts ([4f7e64c](https://github.com/RyuuseiAkira/locket-patches/commit/4f7e64ce555109ccab0cf0dd2b8130f755f887eb))
+
+### 🐛 Bug Fixes
+
+* **applock,ui:** prevent permission lockout, fix dialog lock bypass, extract LocketBaseSheetDialog ([ac80cac](https://github.com/RyuuseiAkira/locket-patches/commit/ac80cacfa8dc327d2b252ece8dce75e76bd444a9))
+* **bookmarks:** guard nullable icon placeholder, catch gallery RuntimeException, and confine cache deletions ([af9846a](https://github.com/RyuuseiAkira/locket-patches/commit/af9846a011acdc80caafe3dbefd468e7c5b10850))
+* **bookmarks:** harden file URI check, dedupe VIP push and expand tests ([39c4a25](https://github.com/RyuuseiAkira/locket-patches/commit/39c4a258a31f499a7c36b807d2242d698d010789))
+* **camera:** zero all t2 orig regs, fail-closed NaN confirm guard, and prevent preset rename overwrite ([97c1d20](https://github.com/RyuuseiAkira/locket-patches/commit/97c1d206d25b94d5b187ff15427d87cd0debead2))
+* **dex:** harden register/privacy/Media3/widget hooks and remove API-34 MainActivity synthesis ([410def0](https://github.com/RyuuseiAkira/locket-patches/commit/410def07118ff9a1f1665293824d8490574e807b))
+* **hermes:** use exception-aware liveness in getStreakConfig and post-put PutByVal in BannerGroup ([c86b2d7](https://github.com/RyuuseiAkira/locket-patches/commit/c86b2d7fce731e898619a3d0e214eb1796594fc2))
+* **history,viewfinder:** redesign and align quick-action pills ([86a7e0c](https://github.com/RyuuseiAkira/locket-patches/commit/86a7e0c1fde797977226b2b35ad9762190d7681f))
+* **history:** guard bridge looper stub, test applied routes, and sync PATCHES.md ([e865962](https://github.com/RyuuseiAkira/locket-patches/commit/e865962c7dfde87959f3dd41870c5189105f1c6d))
+* **history:** preserve Custom group title across overflow blur mapper ([0b2db3e](https://github.com/RyuuseiAkira/locket-patches/commit/0b2db3e5e212cb75df9564ba961425d50fc67aab))
+* **history:** reload globalThis on onTouchEnd cold path and clear reactToMoment on own moments ([cf0b06d](https://github.com/RyuuseiAkira/locket-patches/commit/cf0b06d123f7f070d167f7a167f0f459e8fac090))
+* **history:** route HistoryHeader pill dismiss through VolumeKeyModule bridge ([472711b](https://github.com/RyuuseiAkira/locket-patches/commit/472711bee247622ed7c74e04f435c2fd38bc3fcc))
+* **history:** tighten TileGrid Custom container spacing and add overflow header key ([1d24892](https://github.com/RyuuseiAkira/locket-patches/commit/1d24892334b53a848124aec0ca3d8687b7c7d319))
+* **locket:** harden iTunes track matching and guard clobbered return-void params ([1a9b3d5](https://github.com/RyuuseiAkira/locket-patches/commit/1a9b3d553abdcf4fdaa093de76d1e15881829b0c))
+* **locket:** harden iTunes track matching and guard clobbered return-void params ([0cb5d01](https://github.com/RyuuseiAkira/locket-patches/commit/0cb5d01daf8e625c9ef59ec4142a8cb9b8fa5c54))
+* **parser,build:** enforce ASCII hex in JSON parser, harden registry generator, add store/parser tests ([70448af](https://github.com/RyuuseiAkira/locket-patches/commit/70448af24ee73763d0a8910b4b1d5679ff908244))
+* **patches:** regenerate patches-list.json with kotlin-reflect types and dedupe appendJsonString ([98d8ba6](https://github.com/RyuuseiAkira/locket-patches/commit/98d8ba60a0117797f40e4b05d253606064cefa38))
+* **pill:** load HistoryCell action pill components from react-native instead of Reanimated ([c0d7c09](https://github.com/RyuuseiAkira/locket-patches/commit/c0d7c0965fe2441fefad832fee7ea01390c94021))
+* **pill:** replace missing ic_gold icon and hide quick-action pills in cover mode ([8b08e84](https://github.com/RyuuseiAkira/locket-patches/commit/8b08e848ac8e9552e23bc5b302aac13ca7a1553e))
+* **pill:** sync viewfinder pill invalidation on filter changes and isolate paint ([71f8954](https://github.com/RyuuseiAkira/locket-patches/commit/71f8954d4c84b863afe3e85aad143bd5b1b95271))
+* **qol:** resolve final-review share lifecycle, async UI, persist race, and emoji validation ([4810778](https://github.com/RyuuseiAkira/locket-patches/commit/4810778c81e6da435fd715d6437e03172200a47f))
+* **security:** enforce media SSRF allowlist and defer avatar fetch until show ([df68a76](https://github.com/RyuuseiAkira/locket-patches/commit/df68a7613cee84eee9615f09aef5c68e50bacb7b))
+* **settings,camera:** wire live custom presets & cover mode, fix patch count and 100% torch ([00b0414](https://github.com/RyuuseiAkira/locket-patches/commit/00b041420b8813a9c8aefaee9de8f9eb8177dbde))
+* **share:** ignore Recents relaunch and recreated-Activity ACTION_SEND replays ([e9aa875](https://github.com/RyuuseiAkira/locket-patches/commit/e9aa875d6ff900012272ef482dc5ed9f90eee38e))
+* **stores:** fix compaction/import races, photos-only poster filter, extract LocketStoreIo & LocketGallerySaver ([08043c0](https://github.com/RyuuseiAkira/locket-patches/commit/08043c071249026329d129cb4a09359a5f26acc3))
+
+## [2.0.0-dev.11](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.10...v2.0.0-dev.11) (2026-12-10)
+
+### ✨ New Features
+
+* **history,settings:** merge bookmark pill icon and move pill controls under Master ([5a40678](https://github.com/RyuuseiAkira/locket-patches/commit/5a406784ae42317fbd59a957944bc2c6dfcb68e3))
+
+## [2.0.0-dev.10](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.9...v2.0.0-dev.10) (2026-12-10)
+
+### ✨ New Features
+
+* **bookmarks:** alias bookmark-outline/filled to stock media3 bookmark drawables ([0e8fc7c](https://github.com/RyuuseiAkira/locket-patches/commit/0e8fc7cf343dc084c96c3622901aa511a436b7ce))
+* **captions:** support no-emoji (text-only) cards in Custom Captions Studio ([237ff99](https://github.com/RyuuseiAkira/locket-patches/commit/237ff996a28bf1d54442feec3a661cc456819baf))
+* **history:** bookmark ribbon icon, heart clipping fix, and pinch-zoom pill fade ([981cbee](https://github.com/RyuuseiAkira/locket-patches/commit/981cbee1e3abcde3b1f5b97a8c5cf37b99ddfc61))
+
+## [2.0.0-dev.9](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.8...v2.0.0-dev.9) (2026-12-10)
+
+### 🔧 Improvements
+
+* **hermes:** harden stack-top validation, stream final HBC, zero-copy string scans ([2f6aee0](https://github.com/RyuuseiAkira/locket-patches/commit/2f6aee019b2c982e87cb7b8c57ec75615f04b7a3))
+* **ui,stores:** recycle bookmark thumbs, cache theme/animations, async init and search/export opts ([4f7e64c](https://github.com/RyuuseiAkira/locket-patches/commit/4f7e64ce555109ccab0cf0dd2b8130f755f887eb))
+
+### 🐛 Bug Fixes
+
+* **applock,ui:** prevent permission lockout, fix dialog lock bypass, extract LocketBaseSheetDialog ([ac80cac](https://github.com/RyuuseiAkira/locket-patches/commit/ac80cacfa8dc327d2b252ece8dce75e76bd444a9))
+* **dex:** harden register/privacy/Media3/widget hooks and remove API-34 MainActivity synthesis ([410def0](https://github.com/RyuuseiAkira/locket-patches/commit/410def07118ff9a1f1665293824d8490574e807b))
+* **parser,build:** enforce ASCII hex in JSON parser, harden registry generator, add store/parser tests ([70448af](https://github.com/RyuuseiAkira/locket-patches/commit/70448af24ee73763d0a8910b4b1d5679ff908244))
+* **security:** enforce media SSRF allowlist and defer avatar fetch until show ([df68a76](https://github.com/RyuuseiAkira/locket-patches/commit/df68a7613cee84eee9615f09aef5c68e50bacb7b))
+* **settings,camera:** wire live custom presets & cover mode, fix patch count and 100% torch ([00b0414](https://github.com/RyuuseiAkira/locket-patches/commit/00b041420b8813a9c8aefaee9de8f9eb8177dbde))
+* **stores:** fix compaction/import races, photos-only poster filter, extract LocketStoreIo & LocketGallerySaver ([08043c0](https://github.com/RyuuseiAkira/locket-patches/commit/08043c071249026329d129cb4a09359a5f26acc3))
+
+## [2.0.0-dev.8](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.7...v2.0.0-dev.8) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **history,viewfinder:** redesign and align quick-action pills ([86a7e0c](https://github.com/RyuuseiAkira/locket-patches/commit/86a7e0c1fde797977226b2b35ad9762190d7681f))
+
+## [2.0.0-dev.7](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.6...v2.0.0-dev.7) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **pill:** replace missing ic_gold icon and hide quick-action pills in cover mode ([8b08e84](https://github.com/RyuuseiAkira/locket-patches/commit/8b08e848ac8e9552e23bc5b302aac13ca7a1553e))
+
+## [2.0.0-dev.6](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.5...v2.0.0-dev.6) (2026-12-09)
+
+### ✨ New Features
+
+* **pill:** move quick-action pill under Friends header with native vector icons and hold-to-view gestures ([12bdaeb](https://github.com/RyuuseiAkira/locket-patches/commit/12bdaeb023f35b75eee75148bf4204c53f4210c6))
+
+## [2.0.0-dev.5](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.4...v2.0.0-dev.5) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **pill:** load HistoryCell action pill components from react-native instead of Reanimated ([c0d7c09](https://github.com/RyuuseiAkira/locket-patches/commit/c0d7c0965fe2441fefad832fee7ea01390c94021))
+
+## [2.0.0-dev.4](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.3...v2.0.0-dev.4) (2026-12-09)
+
+### ✨ New Features
+
+* **bookmarks:** save full captions/overlays, add VIP confirm dialog and live pill toggles ([9721d19](https://github.com/RyuuseiAkira/locket-patches/commit/9721d1921d53bd199437b16db050a0d2592414a5))
+* **history:** merge bookmark snapshots in feed and add translucent mode indicators ([a88896b](https://github.com/RyuuseiAkira/locket-patches/commit/a88896b5935cfc3d6bc9c6d04f7150856d030362))
+* **pill:** add floating translucent quick-action pill on history moments and viewfinder ([273e633](https://github.com/RyuuseiAkira/locket-patches/commit/273e633f83f1bced6affce5f429b7648b02feafb))
+* **video:** move mute icon to bottom-right and match translucent overlay style ([81d2152](https://github.com/RyuuseiAkira/locket-patches/commit/81d21525133860efed5c6145e1e31e344c7402f7))
+
+### 🐛 Bug Fixes
+
+* **bookmarks:** harden file URI check, dedupe VIP push and expand tests ([39c4a25](https://github.com/RyuuseiAkira/locket-patches/commit/39c4a258a31f499a7c36b807d2242d698d010789))
+* **history:** route HistoryHeader pill dismiss through VolumeKeyModule bridge ([472711b](https://github.com/RyuuseiAkira/locket-patches/commit/472711bee247622ed7c74e04f435c2fd38bc3fcc))
+* **locket:** harden iTunes track matching and guard clobbered return-void params ([1a9b3d5](https://github.com/RyuuseiAkira/locket-patches/commit/1a9b3d553abdcf4fdaa093de76d1e15881829b0c))
+* **locket:** harden iTunes track matching and guard clobbered return-void params ([0cb5d01](https://github.com/RyuuseiAkira/locket-patches/commit/0cb5d01daf8e625c9ef59ec4142a8cb9b8fa5c54))
+* **pill:** sync viewfinder pill invalidation on filter changes and isolate paint ([71f8954](https://github.com/RyuuseiAkira/locket-patches/commit/71f8954d4c84b863afe3e85aad143bd5b1b95271))
+
+## [2.0.0-dev.3](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.2...v2.0.0-dev.3) (2026-12-09)
+
+### ✨ New Features
+
+* **history:** add Bookmark, Bookmarks Vault, and Search in HistoryShareSheet Custom category ([8c549f6](https://github.com/RyuuseiAkira/locket-patches/commit/8c549f6946bb7e14806ca0fcb49d0f57b8fdf14a))
+* **history:** group custom share actions under Custom category in overflow sheet ([90a81cb](https://github.com/RyuuseiAkira/locket-patches/commit/90a81cbc45cc3c16f435dca3a9a32cc03011af39))
+
+### 🐛 Bug Fixes
+
+* **history:** guard bridge looper stub, test applied routes, and sync PATCHES.md ([e865962](https://github.com/RyuuseiAkira/locket-patches/commit/e865962c7dfde87959f3dd41870c5189105f1c6d))
+* **history:** preserve Custom group title across overflow blur mapper ([0b2db3e](https://github.com/RyuuseiAkira/locket-patches/commit/0b2db3e5e212cb75df9564ba961425d50fc67aab))
+* **history:** tighten TileGrid Custom container spacing and add overflow header key ([1d24892](https://github.com/RyuuseiAkira/locket-patches/commit/1d24892334b53a848124aec0ca3d8687b7c7d319))
+
+## [2.0.0-dev.2](https://github.com/RyuuseiAkira/locket-patches/compare/v2.0.0-dev.1...v2.0.0-dev.2) (2026-12-09)
+
+### ✨ New Features
+
+* **camera:** add Composer recipients & send guard patch ([#1](https://github.com/RyuuseiAkira/locket-patches/issues/1), [#2](https://github.com/RyuuseiAkira/locket-patches/issues/2), default OFF) ([0947f15](https://github.com/RyuuseiAkira/locket-patches/commit/0947f15e5adee77402e924c0654959568d71ecf5))
+* **history:** add Double-Tap to Quick-React with video tap coordination ([#6](https://github.com/RyuuseiAkira/locket-patches/issues/6), default OFF) ([a8b8a54](https://github.com/RyuuseiAkira/locket-patches/commit/a8b8a54c370c9900ba2929f4dce273af2a2904f4))
+* **history:** add History search, filters & Bookmarks Vault patch ([#7](https://github.com/RyuuseiAkira/locket-patches/issues/7), [#8](https://github.com/RyuuseiAkira/locket-patches/issues/8)) ([055f8a9](https://github.com/RyuuseiAkira/locket-patches/commit/055f8a936467195fdc5d3a79e3cda804ccaf09f8))
+* **patches:** add clean DM copy, native rich group/rollcall notifications, and streak/invite QoL guards ([ccfcce0](https://github.com/RyuuseiAkira/locket-patches/commit/ccfcce0242bf749d772003d5bba3a9fd6590b2ee))
+* **share:** add Share to Locket (ACTION_SEND) patch with standalone drafts bridge ([#3](https://github.com/RyuuseiAkira/locket-patches/issues/3)) ([c78750b](https://github.com/RyuuseiAkira/locket-patches/commit/c78750b93334c71548794d6c52240f52c926a79b))
+
+### 🐛 Bug Fixes
+
+* **bookmarks:** guard nullable icon placeholder, catch gallery RuntimeException, and confine cache deletions ([af9846a](https://github.com/RyuuseiAkira/locket-patches/commit/af9846a011acdc80caafe3dbefd468e7c5b10850))
+* **camera:** zero all t2 orig regs, fail-closed NaN confirm guard, and prevent preset rename overwrite ([97c1d20](https://github.com/RyuuseiAkira/locket-patches/commit/97c1d206d25b94d5b187ff15427d87cd0debead2))
+* **hermes:** use exception-aware liveness in getStreakConfig and post-put PutByVal in BannerGroup ([c86b2d7](https://github.com/RyuuseiAkira/locket-patches/commit/c86b2d7fce731e898619a3d0e214eb1796594fc2))
+* **history:** reload globalThis on onTouchEnd cold path and clear reactToMoment on own moments ([cf0b06d](https://github.com/RyuuseiAkira/locket-patches/commit/cf0b06d123f7f070d167f7a167f0f459e8fac090))
+* **patches:** regenerate patches-list.json with kotlin-reflect types and dedupe appendJsonString ([98d8ba6](https://github.com/RyuuseiAkira/locket-patches/commit/98d8ba60a0117797f40e4b05d253606064cefa38))
+* **qol:** resolve final-review share lifecycle, async UI, persist race, and emoji validation ([4810778](https://github.com/RyuuseiAkira/locket-patches/commit/4810778c81e6da435fd715d6437e03172200a47f))
+* **share:** ignore Recents relaunch and recreated-Activity ACTION_SEND replays ([e9aa875](https://github.com/RyuuseiAkira/locket-patches/commit/e9aa875d6ff900012272ef482dc5ed9f90eee38e))
+
+## [2.0.0-dev.1](https://github.com/RyuuseiAkira/locket-patches/compare/v1.6.0...v2.0.0-dev.1) (2026-12-09)
+
+### ⚠ BREAKING CHANGES
+
+* **patches:** consolidate Social, Share, Captions, UI, and History patches (68 -> 58)
+* **patches:** consolidate Camera, Gold, and Video patches (80 -> 68)
+
+### ✨ New Features
+
+* **patches:** consolidate Camera, Gold, and Video patches (80 -> 68) ([69f493d](https://github.com/RyuuseiAkira/locket-patches/commit/69f493d2ee9415f2457f691aed6467f23e9e3c61))
+* **patches:** consolidate Social, Share, Captions, UI, and History patches (68 -> 58) ([2484c22](https://github.com/RyuuseiAkira/locket-patches/commit/2484c22e713282a2f56cdf21ff4b3507d1b5383f))
+
 ## [1.6.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.5.0...v1.6.0) (2026-12-08)
 
 ### ⚠ BREAKING CHANGES

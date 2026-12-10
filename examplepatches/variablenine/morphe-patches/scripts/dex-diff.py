@@ -8,6 +8,21 @@ The official patches rewrite certain calls in every class of an app, ours includ
 (for example the YouTube theme patch wraps every text colour that is set). That is
 expected and harmless as long as it is understood, so this prints each change for a
 person or an agent to judge. It only fails when one of our classes is missing.
+
+    dex-diff.py --calls <dexdump> <patched apk> <class> <method> [label]
+
+Checks that the code of a class of the patched app still calls a method, both written
+as dexdump writes them: 'Lokhttp3/OkHttpClient$Builder;' and
+'Lapp/variablenine/archive/net/ClientHook;.onClientBuild'.
+
+    dex-diff.py --keeper <dexdump> <patched apk> [label]
+
+Checks the other place where the Profile archive changes the app's own code: the object
+that keeps the account's settings has to hand itself to the extension when it is made,
+together with the name of its method that says whether mature content is shown. That
+class has another name in every version of Reddit, so it is found by who calls the
+extension. Says as well whether another patch has changed the method that is asked,
+which is expected of a patch that switches mature content off.
 """
 import difflib
 import os
@@ -44,11 +59,8 @@ def classes(dexdump, path):
     return result
 
 
-def main():
-    dexdump, ours_path, apk = sys.argv[1:4]
-    label = sys.argv[4] if len(sys.argv) > 4 else "app"
-    ours = classes(dexdump, ours_path)
-    found = {}
+def dex_files(apk):
+    """Yields the path of a copy of each dex file of an app."""
     with zipfile.ZipFile(apk) as archive:
         for name in archive.namelist():
             if not re.match(r"classes\d*\.dex$", name):
@@ -56,11 +68,120 @@ def main():
             with tempfile.NamedTemporaryFile(suffix=".dex", delete=False) as tmp:
                 tmp.write(archive.read(name))
             try:
-                for descriptor, body in classes(dexdump, tmp.name).items():
-                    if descriptor in ours:
-                        found[descriptor] = body
+                yield tmp.name
             finally:
                 os.unlink(tmp.name)
+
+
+def calls():
+    dexdump, apk, owner, method = sys.argv[2:6]
+    label = sys.argv[6] if len(sys.argv) > 6 else "app"
+    found = False
+    for path in dex_files(apk):
+        body = classes(dexdump, path).get(owner)
+        if body is None:
+            continue
+        found = True
+        if any("invoke" in line and method in line for line in body):
+            print(f"{label}: {owner} calls {method}")
+            return 0
+    if not found:
+        print(f"PROBLEM: {label}: {owner} is not in the patched app")
+    else:
+        print(f"PROBLEM: {label}: {owner} does not call {method} in the patched app")
+    return 1
+
+
+REPORT = "Lapp/variablenine/archive/core/Viewer;.keeper:(Ljava/lang/Object;Ljava/lang/String;)V"
+STORED_AS = '"nsfw_over18_enabled"'
+PREFERENCE = "Lcom/reddit/domain/model/AccountPreferences;.getOver18:()Z"
+
+
+def methods(dexdump, path):
+    """Yields (class, method name, method type, instructions) for every method with code."""
+    out = subprocess.run([dexdump, "-d", path], capture_output=True, text=True, errors="replace").stdout
+    owner = name = kind = None
+    code = []
+    for line in out.split("\n"):
+        start = re.match(r"\s+Class descriptor\s+: '(L[^']+;)'", line)
+        if start:
+            if name is not None:
+                yield owner, name, kind, code
+            owner, name, kind, code = start.group(1), None, None, []
+            continue
+        header = re.match(r"^\s+name\s+: '([^']+)'$", line)
+        if header:
+            if name is not None:
+                yield owner, name, kind, code
+            name, kind, code = header.group(1), None, []
+            continue
+        if name is None:
+            continue
+        signature = re.match(r"^\s+type\s+: '([^']+)'$", line)
+        if signature and kind is None:
+            kind = signature.group(1)
+            continue
+        instruction = re.match(r"^[0-9a-f]{6}:[^|]*\|[0-9a-f]{4}: (.*)$", line)
+        if instruction:
+            code.append(instruction.group(1))
+    if name is not None:
+        yield owner, name, kind, code
+
+
+def keeper():
+    dexdump, apk = sys.argv[2:4]
+    label = sys.argv[4] if len(sys.argv) > 4 else "app"
+    callers, asked = [], {}
+    for path in dex_files(apk):
+        for owner, name, kind, code in methods(dexdump, path):
+            if owner.startswith("Lapp/variablenine/"):
+                continue
+            if kind == "()Z" and any(STORED_AS in line for line in code) and any(PREFERENCE in line for line in code):
+                asked.setdefault(owner, []).append((name, code))
+            for i, line in enumerate(code):
+                if line.startswith("invoke-static") and REPORT in line:
+                    told = re.match(r'const-string(?:/jumbo)? v\d+, "([^"]*)"', code[i - 1]) if i else None
+                    leaves = code[i + 1].startswith("return-void") if i + 1 < len(code) else False
+                    callers.append((owner, name, told.group(1) if told else None, leaves))
+    if not callers:
+        print(f"PROBLEM: {label}: nothing in the patched app reports to the Profile archive's Viewer. "
+              f"It cannot ask whether mature content is shown, and shows none.")
+        return 1
+    ok = True
+    for owner, name, told, leaves in callers:
+        readable = owner[1:-1].replace("/", ".")
+        if name != "<init>" or told is None or not leaves:
+            print(f"PROBLEM: {label}: the report to the Profile archive in {readable}.{name} is not as the patch wrote it")
+            ok = False
+            continue
+        getters = [code for getter, code in asked.get(owner, []) if getter == told]
+        if len(asked.get(owner, [])) != 1 or not getters:
+            print(f"PROBLEM: {label}: {readable} reports {told}() as its setting for mature content, and that is "
+                  f"not the one method there that reads the setting")
+            ok = False
+            continue
+        print(f"{label}: {readable} reports to the Profile archive when it is made; mature content is asked of {told}()")
+        others = sorted({re.search(r"(L[^;]+;)\.", line).group(1)[1:-1].replace("/", ".")
+                         for line in getters[0]
+                         if line.startswith("invoke-static") and re.search(r" Lapp/(?!variablenine/)", line)})
+        for other in others:
+            print(f"{label}:   another patch has its say in {told}(): {other}")
+    return 0 if ok else 1
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--calls":
+        return calls()
+    if len(sys.argv) > 1 and sys.argv[1] == "--keeper":
+        return keeper()
+    dexdump, ours_path, apk = sys.argv[1:4]
+    label = sys.argv[4] if len(sys.argv) > 4 else "app"
+    ours = classes(dexdump, ours_path)
+    found = {}
+    for path in dex_files(apk):
+        for descriptor, body in classes(dexdump, path).items():
+            if descriptor in ours:
+                found[descriptor] = body
     missing = sorted(set(ours) - set(found))
     changed = sorted(d for d in ours if d in found and found[d] != ours[d])
     print(f"{label}: {len(found)} of {len(ours)} of our classes are in the patched app, "

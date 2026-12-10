@@ -1,13 +1,13 @@
 # Weather & location overlay spoofer
 
-**Patch name:** `Weather & location overlay spoofer` · **Default:** `ON` (defaults **OFF** in Settings) · **In-App Settings:** `Live` (under **CAPTIONS**, launcher under **TOOLS**)
+**Patch name:** `Fix & spoof Weather & Location overlays` *(sub-feature: Weather & location overlay spoofer)* · **Default:** `ON` (defaults **OFF** in Settings) · **In-App Settings:** `Live` (under **CAPTIONS**, launcher under **TOOLS**)
 
 Spoof custom temperature (`-30` to `+50 °C`), WeatherKit condition icons, day/night state, and custom city names inside Locket's live Weather and Location overlays with zero restart.
 
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`LocketOverlayFallback` spoofer branch + `LocketOverlaySpooferDialog`, sharing `fixWeatherLocationOverlaysPatch`'s `ReactNativeFirebaseFunctionsModule` hooks) + Hermes HBC v96 (`OverlaySheet` `fn#55354` in-app Captions picker shortcut)
 - **Dependencies:** `fixWeatherLocationOverlaysPatch`
 

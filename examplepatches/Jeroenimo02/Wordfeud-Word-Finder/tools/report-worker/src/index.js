@@ -79,9 +79,13 @@ async function stats(env) {
   const body = rows.map(([d, s]) => `<tr><td>${d}</td><td class=n>${s.total}</td><td>${fmt(s.versions, (k) => k)}</td>` +
     `<td>${fmt(s.rulesets, (k) => LANGUAGES[k] || k)}</td></tr>`).join("");
   const html = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Wordfeud Word Finder usage</title><style>body{font:15px system-ui,sans-serif;margin:16px;color:#222}
-table{border-collapse:collapse}td,th{padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
-.n{text-align:right;font-weight:600}</style><h1>Daily active installs</h1>
+<meta name=color-scheme content=dark><title>Wordfeud Word Finder usage</title><style>
+:root{color-scheme:dark;--bg:#121418;--fg:#E6E8EB;--muted:#9AA3AE;--line:#2A2F36;--head:#1B1F25;--accent:#7FB3E8}
+body{font:15px system-ui,sans-serif;margin:16px;background:var(--bg);color:var(--fg)}
+h1{font-size:22px}p{color:var(--muted)}
+table{border-collapse:collapse}th{background:var(--head);color:var(--fg)}
+td,th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.n{text-align:right;font-weight:600;color:var(--accent)}</style><h1>Daily active installs</h1>
 <p>Installs that opened Wordfeud on that day (UTC), one anonymous ping each.</p>
 <table><tr><th>Day</th><th>Installs</th><th>Patch version</th><th>Languages played</th></tr>${body ||
     "<tr><td colspan=4>No pings yet.</td></tr>"}</table>`;

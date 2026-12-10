@@ -25,7 +25,7 @@ body:
     attributes:
       label: Which Tumblr file did you patch?
       description: Where it came from, such as APKMirror's bundle, and its version code if you know it. Most bugs on a build that should work come from a different build of the same version.
-      placeholder: APKMirror bundle, 47.4.1.100 (1470401100)
+      placeholder: APKMirror bundle, 47.5.0.107 (1470500107)
   - type: dropdown
     id: manager
     attributes:

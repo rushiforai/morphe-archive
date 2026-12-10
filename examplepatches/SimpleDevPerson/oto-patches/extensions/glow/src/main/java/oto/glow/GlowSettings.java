@@ -45,6 +45,8 @@ public final class GlowSettings {
 
         LinearLayout group = new LinearLayout(context);
         group.setOrientation(LinearLayout.VERTICAL);
+        // Restore the switches from patch preferences instead of Oto's shared view IDs.
+        group.setSaveFromParentEnabled(false);
         GradientDrawable surface = new GradientDrawable();
         surface.setCornerRadius(24 * context.getResources().getDisplayMetrics().density);
         TypedArray attributes = context.obtainStyledAttributes(new int[]{CARD_SURFACE});

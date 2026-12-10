@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.settings;
 
 import android.app.Activity;
@@ -104,13 +112,11 @@ public final class SettingsBackup extends Fragment {
     private static Map<String, String> buildPortablePrefTypes() {
         Map<String, String> map = new HashMap<>();
         String[] boolKeys = {
-            ZaxorPrefs.REACTION,
             ZaxorPrefs.HIDE_TYPING,
             ZaxorPrefs.HIDE_VOICE_RECORDING,
             ZaxorPrefs.HIDE_READ_RECEIPTS,
             ZaxorPrefs.SHOW_MARK_AS_READ_BUTTON,
             ZaxorPrefs.HIDE_DELIVERY_RECEIPTS,
-            ZaxorPrefs.BYPASS_CONVERSATION_PROTECTION,
             ZaxorPrefs.RICH_TEXT,
             ZaxorPrefs.RICH_TEXT_TOOLBAR_OPEN,
             ZaxorPrefs.HIDE_MEDIA_BOX,
@@ -121,7 +127,6 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.HIDE_MESSAGE_ADS,
             ZaxorPrefs.HIDE_FEED_ADS,
             ZaxorPrefs.HIDE_ZALO_VIDEO_ADS,
-            ZaxorPrefs.KEEP_RECALLED_MESSAGES,
             ZaxorPrefs.HIDE_ONLINE_STATUS,
             ZaxorPrefs.HIDE_CONTACTS,
             ZaxorPrefs.HIDE_DISCOVERY,
@@ -159,11 +164,14 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.SEARCH_RECENT_CONTACTS_GRID,
             ZaxorPrefs.READ_ONLY_CHATS,
             ZaxorPrefs.INBOX_FILTER_CHIPS,
+            ZaxorPrefs.INBOX_FILTER_SHOW_COUNTS,
+            ZaxorPrefs.INBOX_FILTER_GLASS,
+            ZaxorPrefs.CHAT_TAGS_ENABLED,
+            ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE,
             ZaxorPrefs.HIDE_ME_QR_WALLET,
             ZaxorPrefs.HIDE_ME_ZCLOUD,
             ZaxorPrefs.HIDE_ME_BUSINESS_TOOLS,
             ZaxorPrefs.HIDE_ZALO_UPDATE_PROMPTS,
-            ZaxorPrefs.BYPASS_GLOBAL_FLAG_SECURE,
             ZaxorPrefs.CONFIRM_BEFORE_CALL,
             ZaxorPrefs.CLEAN_TRACKING_URLS,
             ZaxorPrefs.NOTIFICATION_HISTORY,
@@ -205,7 +213,6 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.DISABLE_TIMELINE_PRECACHE_RELOAD,
             ZaxorPrefs.ENHANCE_VIDEO_CALLS,
             ZaxorPrefs.UNLOCK_MY_CLOUD_PINNING,
-            ZaxorPrefs.KEEP_DISAPPEARING_MESSAGES,
             ZaxorPrefs.ENABLE_E2EE_EVERYWHERE,
             ZaxorPrefs.SHARE_HIDDEN_STICKER_PACKS,
             ZaxorPrefs.BLOCK_ZALO_TRACKING_ENDPOINTS,
@@ -223,6 +230,10 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.INSTANT_DELETE_FOR_ME,
             ZaxorPrefs.THANOS_DELETE_EFFECT,
             ZaxorPrefs.CHAT_SCREEN_GLASS,
+            ZaxorPrefs.LIQUID_GLASS_DOCK_STRETCH,
+            ZaxorPrefs.CHAT_BUBBLE_GLASS,
+            ZaxorPrefs.LIQUID_GLASS_STATUS_BAR,
+            ZaxorPrefs.VIETNAMESE_LUNAR_CALENDAR,
             ZaxorPrefs.LIQUID_GLASS_SOFT_BLUR,
             ZaxorPrefs.LIQUID_GLASS_UNREAD_GLOW,
             ZaxorPrefs.HIDE_REACTION_BAR,
@@ -255,7 +266,14 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.WAVE_V_CALL_NETWORK_HUD,
             ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN,
             ZaxorPrefs.WAVE_V_HIGH_CONTRAST_TIMESTAMPS,
-            ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD
+            ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD,
+            ZaxorPrefs.PHISHING_LINK_GUARD,
+            ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW,
+            ZaxorPrefs.CHAT_ENTITY_EXTRACTOR,
+            ZaxorPrefs.IMAGE_OCR_ENABLED,
+            ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON,
+            ZaxorPrefs.OLED_DIMMER_ENABLED,
+            ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT
         };
         for (String key : boolKeys) map.put(key, "b");
 
@@ -289,7 +307,9 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.CUSTOM_TTL_SECONDS,
             ZaxorPrefs.VOICE_PLAYBACK_SPEED_PCT,
             ZaxorPrefs.AUTO_REPLY_COOLDOWN_MIN,
-            ZaxorPrefs.MESSAGE_SHIELD_BLUR_DP
+            ZaxorPrefs.MESSAGE_SHIELD_BLUR_DP,
+            ZaxorPrefs.OLED_DIMMER_INTENSITY,
+            ZaxorPrefs.OLED_DIMMER_WARMTH
         };
         for (String key : intKeys) map.put(key, "i");
 
@@ -300,6 +320,8 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.CALL_RECORDING_AUDIO_CODEC,
             ZaxorPrefs.SETTINGS_LABEL,
             ZaxorPrefs.DEFAULT_INBOX_FILTER,
+            ZaxorPrefs.INBOX_FILTER_VISIBLE_MODES,
+            ZaxorPrefs.CHAT_TAGS_DEFINITIONS_JSON,
             ZaxorPrefs.DEFAULT_PHOTO_QUALITY,
             ZaxorPrefs.INLINE_TRANSLATOR_LANG,
             ZaxorPrefs.AUTO_REPLY_MESSAGE,
@@ -435,11 +457,15 @@ public final class SettingsBackup extends Fragment {
                 String s = (String) raw;
                 if (ZaxorPrefs.DEFAULT_INBOX_FILTER.equals(key)) {
                     String upper = s.trim().toUpperCase(Locale.ROOT);
-                    if ("UNREAD".equals(upper) || "DIRECT".equals(upper) || "GROUPS".equals(upper)
+                    if ("PRIORITY".equals(upper) || "OTHER".equals(upper)
+                            || "UNREAD".equals(upper) || "DIRECT".equals(upper) || "GROUPS".equals(upper)
                             || "STRANGERS".equals(upper) || "OA".equals(upper)) {
                         return upper;
                     }
                     return "ALL";
+                }
+                if (ZaxorPrefs.INBOX_FILTER_VISIBLE_MODES.equals(key)) {
+                    return app.zaxor.extension.zalo.messages.InboxFilter.sanitizeVisibleModes(s);
                 }
                 if (ZaxorPrefs.DEFAULT_PHOTO_QUALITY.equals(key)) {
                     String lower = s.trim().toLowerCase(Locale.ROOT);
@@ -453,6 +479,9 @@ public final class SettingsBackup extends Fragment {
                 }
                 if (ZaxorPrefs.LANGUAGE_OVERRIDE.equals(key)) {
                     return ZaxorPrefs.normalizeLanguageOverride(s);
+                }
+                if (ZaxorPrefs.CHAT_TAGS_DEFINITIONS_JSON.equals(key)) {
+                    return app.zaxor.extension.zalo.messages.ChatTags.sanitizeDefinitionsJson(s);
                 }
                 String safeStr = stripUnsafeChars(s);
                 return safeStr.length() <= 512 ? safeStr : safeStr.substring(0, 512);
@@ -563,6 +592,12 @@ public final class SettingsBackup extends Fragment {
         }
         if (ZaxorPrefs.MESSAGE_SHIELD_BLUR_DP.equals(key)) {
             return (value == 8 || value == 14 || value == 22) ? value : 14;
+        }
+        if (ZaxorPrefs.OLED_DIMMER_INTENSITY.equals(key)) {
+            return Math.max(0, Math.min(75, value));
+        }
+        if (ZaxorPrefs.OLED_DIMMER_WARMTH.equals(key)) {
+            return Math.max(0, Math.min(60, value));
         }
         return value;
     }
@@ -796,8 +831,11 @@ public final class SettingsBackup extends Fragment {
                             app.zaxor.extension.zalo.ui.MessageShield.refreshAll();
                             app.zaxor.extension.zalo.ui.RecentsPrivacy.refreshAll();
                             app.zaxor.extension.zalo.ui.HighRefreshRate.refreshAll();
+                            app.zaxor.extension.zalo.ui.OledNightDimmer.refreshAll();
                             app.zaxor.extension.zalo.ui.ChatFocusReader.refreshAll();
                             app.zaxor.extension.zalo.appearance.ChatWallpaper.refreshAll();
+                            app.zaxor.extension.zalo.messages.ChatTags.invalidateCache();
+                            app.zaxor.extension.zalo.navigation.LiquidGlassNav.applyConfig(activity);
                             app.zaxor.extension.zalo.messages.InboxFilter.resetSessionDefault();
                             app.zaxor.extension.zalo.chat.StickerSendGuard.reset();
                             app.zaxor.extension.zalo.messages.NotificationCooldown.reset();

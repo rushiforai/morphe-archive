@@ -172,8 +172,24 @@ public class ToolsTest {
     }
 
     @Test
-    public void theQualityToolShowsPlayerSettings() {
-        assertEquals("Player settings", Tools.state(Tools.QUALITY));
+    public void theQualityIsReadWhereAudioOnlyCanReadIt() {
+        fixture.onScreen(player, view, media, 0);
+        Object quality = new Object();
+        try (MockedStatic<AudioOnly> audio = mockStatic(AudioOnly.class, CALLS_REAL_METHODS)) {
+            audio.when(() -> AudioOnly.quality(media)).thenReturn(quality);
+            audio.when(() -> AudioOnly.name(quality)).thenReturn("1080p60");
+            audio.when(() -> AudioOnly.autoQuality(media)).thenReturn(true);
+            assertEquals("Auto · 1080p60", Tools.state(Tools.QUALITY));
+            audio.when(() -> AudioOnly.autoQuality(media)).thenReturn(false);
+            assertEquals("1080p60", Tools.state(Tools.QUALITY));
+            audio.when(() -> AudioOnly.name(quality)).thenReturn("a name far too long to be a quality");
+            assertEquals("Player settings", Tools.state(Tools.QUALITY));
+            audio.when(() -> AudioOnly.name(quality)).thenReturn("");
+            assertEquals("Player settings", Tools.state(Tools.QUALITY));
+            audio.when(() -> AudioOnly.quality(media)).thenThrow(new IllegalStateException("released"));
+            assertNull(Tools.state(Tools.QUALITY));
+            assertTrue("quality is Clear Stage's own", Guard.failed(Features.INTERFACE_CLEAR_STAGE));
+        }
     }
 
     @Test

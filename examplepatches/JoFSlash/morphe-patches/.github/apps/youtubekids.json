@@ -7,11 +7,13 @@
     "style": "generated",
     "order": [
       "Ads",
+      "Parents",
       "Privacy",
       "App"
     ],
     "intro": {
       "Ads": "The ads YouTube Kids plays before and during videos.",
+      "Parents": "Words to filter, categories, suggested videos and the Cast button. Blocking a video or a channel is in the app already: More options > Block.",
       "Privacy": "Statistics, tracking pings and permissions. Apart from the voice search button, they change nothing you see.",
       "App": "What the app needs to play videos without Google Play services, prompts it shows by itself, and the Sign in tab."
     }

@@ -49,12 +49,20 @@ public final class BackupStreamFinder {
         }
     }
 
-    /** Preference order: source quality types first, then 360p autoplay as the last resort, as in vaft. */
-    static final List<String> PLAYER_TYPES = Collections.unmodifiableList(
-            Arrays.asList("site", "popout", "mobile_web", "embed", "autoplay"));
+    /**
+     * The other players whose copies of the stream are asked for, the most wanted first (see AccessTokenClient.Type).
+     * Purple AdBlock's measurements: at pre-rolls, and joining a running break, the web types all had the ad, while
+     * site@android (full quality, with the viewer's login) and picture-by-picture@android and autoplay (360p) had none.
+     * At a pre-roll every logged-in ask can have the ad as well, so three Android types are asked logged out, last.
+     */
+    static final List<String> PLAYER_TYPES = Collections.unmodifiableList(Arrays.asList(
+            "site@android", "site@ios", "site", "popout", "mobile_web", "embed", "picture-by-picture@android",
+            "picture-by-picture@ios", "autoplay", "site@android~anon", "picture-by-picture@android~anon",
+            "autoplay~anon"));
 
     private static final long FAILED_TYPE_RETRY_MS = 15_000;
-    private static final long EMPTY_SEARCH_COOLDOWN_MS = 10_000;
+    /** With nothing ad-free found, the next search waits this long (more often floods Twitch with asks). */
+    static final long EMPTY_SEARCH_COOLDOWN_MS = 4_000;
     /** How long a search may run in the background; the player does not wait for all of it. */
     static final long SEARCH_BUDGET_MS = 8_000;
     /**
@@ -74,8 +82,12 @@ public final class BackupStreamFinder {
      * bridged by serving its last playlist; after that it has no new segments left to give.
      */
     static final int MAX_REFRESH_FAILURES = 2;
-    /** Requests that outlive their budget keep a thread until their own timeout; this caps how many. */
-    private static final int MAX_THREADS = 8;
+    /**
+     * Requests that outlive their budget keep a thread until their own timeout; this caps how many. One per player
+     * type, and room for the requests an ended search left still running (they don't stop when it does), so the next
+     * search's types don't queue behind them.
+     */
+    private static final int MAX_THREADS = 18;
 
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(MAX_THREADS, runnable -> {
         Thread thread = new Thread(runnable, "TwitchMorphed-backup");
@@ -95,6 +107,13 @@ public final class BackupStreamFinder {
         return thread;
     });
 
+    /** An ask ahead not made: a break (or its search) started before its turn came. */
+    private static final class HeldOff extends IOException {
+        HeldOff() {
+            super("a break started before its turn");
+        }
+    }
+
     /** Outcome of trying one player type, computed off the session lock and applied afterwards. */
     private static final class Attempt {
         /** Master playlist to keep for next time, or null to forget the cached one. */
@@ -103,6 +122,14 @@ public final class BackupStreamFinder {
         String error;
         Result result;
     }
+
+    /** The other players' master playlists asked for ahead of a break (a few at a time, apart from searches). */
+    private static final String AHEAD_THREAD = "TwitchMorphed-ahead";
+    private static final ExecutorService AHEAD = Executors.newFixedThreadPool(3, runnable -> {
+        Thread thread = new Thread(runnable, AHEAD_THREAD);
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private final Http http;
     private final AccessTokenClient tokens;
@@ -234,7 +261,7 @@ public final class BackupStreamFinder {
                     : "serving " + provisional.playerType + " " + provisional.resolution + " meanwhile"));
             return provisional;
         } catch (ExecutionException e) {
-            // The search itself crashed: the ad is cut out instead, and the user is told.
+            // The search itself crashed: the ad plays covered instead, and the user is told.
             logger.log("Backup search failed: " + e.getCause());
             problems.report(Problem.PROCESSING_FAILED, "backup search: " + e.getCause());
             return null;
@@ -350,6 +377,103 @@ public final class BackupStreamFinder {
         return true;
     }
 
+    /**
+     * Every other player's master playlist for the stream, asked for while no break is on (a token asked inside a
+     * break gets a pre-roll of its own: Purple AdBlock's measurements), kept in session.backupMasters for its breaks.
+     */
+    void askAhead(StreamSession session) {
+        List<String> asked = new ArrayList<>();
+        for (String playerType : PLAYER_TYPES) {
+            if (session.backupMasters.containsKey(playerType) || session.pendingMasters.containsKey(playerType)) continue;
+            Long failedAt = session.failedPlayerTypes.get(playerType); // (as a search leaves it a while)
+            if (failedAt != null && clock.getAsLong() - failedAt < FAILED_TYPE_RETRY_MS) continue;
+            java.util.concurrent.FutureTask<String> task = ask(session, playerType, true);
+            if (session.pendingMasters.putIfAbsent(playerType, task) != null) continue;
+            // (one that came in just now is kept before it stops being on its way: looked for once this one is)
+            if (session.backupMasters.containsKey(playerType)) {
+                session.pendingMasters.remove(playerType, task);
+                continue;
+            }
+            asked.add(playerType);
+            AHEAD.execute(task);
+        }
+        if (!asked.isEmpty()) logger.log("Asking Twitch's other players for " + session.channel + " ahead of its ad breaks");
+    }
+
+    /**
+     * How long an attempt waits for the same player's master playlist already on its way (asked ahead, or by an
+     * earlier search still finishing) before asking itself: a slow ask never holds up a search for its whole time.
+     */
+    static final long PENDING_WAIT_MS = 2_000;
+
+    /**
+     * An ask for a player's master playlist that others can wait on while it's on its way (see
+     * session.pendingMasters): what it gets is kept before it stops being on its way, so no one asks again between.
+     */
+    private java.util.concurrent.FutureTask<String> ask(StreamSession session, String playerType, boolean ahead) {
+        return new java.util.concurrent.FutureTask<String>(() -> {
+            // An ask ahead whose turn came only once a break (or its search) started is held off: asked inside a
+            // break, a token gets a pre-roll of its own. A search that takes it over asks it (on its own thread).
+            if (ahead && AHEAD_THREAD.equals(Thread.currentThread().getName())
+                    && (session.inAdBreak || session.searching.get())) {
+                throw new HeldOff();
+            }
+            return fetchMaster(session, playerType);
+        }) {
+            @Override
+            protected void done() {
+                try {
+                    if (!isCancelled()) session.backupMasters.putIfAbsent(playerType, get());
+                } catch (ExecutionException e) {
+                    if (ahead && !(e.getCause() instanceof HeldOff)) {
+                        logger.log("Backup " + playerType + " not had ahead: " + e.getCause().getMessage());
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    session.pendingMasters.remove(playerType, this);
+                }
+            }
+        };
+    }
+
+    /**
+     * A player's master playlist for a search that has none: the one already on its way (waited for a while), the
+     * one just come in, or asked for here (and marked on its way, so asking ahead doesn't ask for it again).
+     */
+    private String sharedMaster(StreamSession session, String playerType) throws IOException, InterruptedException {
+        java.util.concurrent.FutureTask<String> task = ask(session, playerType, false);
+        Future<String> pending = session.pendingMasters.putIfAbsent(playerType, task);
+        if (pending == null) {
+            // (one that came in just now is kept before it stops being on its way: looked for once this one is)
+            String arrived = session.backupMasters.get(playerType);
+            if (arrived != null) {
+                session.pendingMasters.remove(playerType, task);
+                return arrived;
+            }
+            pending = task;
+        }
+        // An ask not started yet (asking ahead waits its turn) is made here and now, not waited on and then made
+        // twice; one already running elsewhere goes on there (run does nothing then).
+        if (pending instanceof java.util.concurrent.FutureTask) ((java.util.concurrent.FutureTask<?>) pending).run();
+        try {
+            return pending.get(PENDING_WAIT_MS, TimeUnit.MILLISECONDS);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            // The search ended while this was asked for: nothing more is asked for it.
+            if (cause instanceof java.io.InterruptedIOException || Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("the search ended");
+            }
+            if (pending != task) return fetchMaster(session, playerType); // (another's failed: asked again here)
+            if (cause instanceof IOException) throw (IOException) cause;
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new IOException(String.valueOf(cause));
+        } catch (java.util.concurrent.CancellationException | java.util.concurrent.TimeoutException e) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException("the search ended");
+            return fetchMaster(session, playerType); // (slow elsewhere: asked again here)
+        }
+    }
+
     private Attempt attempt(StreamSession session, String cachedMaster, MasterPlaylist.Variant target, String playerType) {
         Attempt attempt = new Attempt();
         String master = cachedMaster;
@@ -359,7 +483,13 @@ public final class BackupStreamFinder {
             boolean fresh = master == null;
             if (fresh) {
                 try {
-                    master = fetchMaster(session, playerType);
+                    // (a cached master that expired is asked for afresh: the shared one would be that same one)
+                    master = round == 0 ? sharedMaster(session, playerType) : fetchMaster(session, playerType);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt(); // (the search is over: its time ran out, or the break ended)
+                    attempt.failed = true;
+                    attempt.error = playerType + ": the search ended while it was being asked for";
+                    return attempt;
                 } catch (IOException e) {
                     attempt.failed = true;
                     attempt.error = playerType + ": " + e.getMessage();

@@ -13,8 +13,8 @@ object Constants {
     val COMPATIBILITY_MUSLIMPRO = Compatibility(
         name = "Muslim Pro",
         packageName = "com.bitsmedia.android.muslimpro",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x2E7D32,
-        targets = listOf(AppTarget(version = "17.12", versionCode = 1712000501)),
+        targets = listOf(AppTarget(version = "17.12.3", versionCode = 1712030101)),
     )
 }

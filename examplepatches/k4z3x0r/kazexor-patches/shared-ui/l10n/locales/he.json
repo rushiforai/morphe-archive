@@ -190,5 +190,17 @@
   "support_safe_recovery": "מצב שחזור בטוח",
   "support_safe_recovery_desc": "השהה תיקונים אופציונליים ושחזר ברירות מחדל בטוחות",
   "support_troubleshooting": "מדריך פתרון בעיות",
-  "support_troubleshooting_desc": "רשימת בדיקה להפעלה, שכפול, ערכות נושא וללא רוט"
+  "support_troubleshooting_desc": "רשימת בדיקה להפעלה, שכפול, ערכות נושא וללא רוט",
+  "banner_style_title": "מצגת באנר תיקון",
+  "banner_style_glass": "אורורה גלאס",
+  "banner_style_compact": "כדור קומפקטי",
+  "banner_style_minimal": "קו מינימלי",
+  "banner_glow_title": "תיקון באנר Aurora Glow",
+  "banner_glow_desc": "זוהר סביבה מונפש רך מאחורי באנר הגיבור של הגדרות תיקון",
+  "lang_quick_switch": "שפות ראשיות (הקשה אחת)",
+  "lang_browse_all": "עיין בכל השפות",
+  "lang_browse_all_desc": "%1$d שפות שונות • %2$d גרסאות אזוריות • 100% לא מקוון",
+  "lang_collapse_all": "הסתר את רשימת השפות המלאה",
+  "lang_recommended": "מומלץ",
+  "lang_offline_badge": "100% לא מקוון"
 }

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketI18n.java
 // Java / Android API 26+ / Bilingual Vietnamese & English localization engine for Zaxor Locket UI
 
@@ -234,12 +242,6 @@ public final class LocketI18n {
             return feature.title;
         }
         switch (feature) {
-            case UNLOCK_GOLD:
-                return "Mở khóa Locket Gold";
-            case GOLD_RING:
-                return "Viền vàng ảnh đại diện";
-            case GOLD_BADGE:
-                return "Huy hiệu trái tim Gold";
             case BACKGROUND_BLUR:
                 return "Làm mờ nền kính mờ";
             case DISABLE_HAPTICS:
@@ -248,8 +250,6 @@ public final class LocketI18n {
                 return "Chụp camera siêu nhanh";
             case REMOVE_WATERMARKS:
                 return "Xóa logo watermark khi chia sẻ";
-            case VIDEO_UPLOAD:
-                return "Đăng video từ thư viện";
             case DEFAULT_BACK_CAMERA:
                 return "Mặc định mở camera sau";
             case HIGH_QUALITY_MEDIA:
@@ -284,8 +284,6 @@ public final class LocketI18n {
                 return "Chế độ ẩn danh tin nhắn";
             case UNSEND_DELETE:
                 return "Thu hồi & xóa mọi lúc";
-            case ANTI_UNSEND:
-                return "Chống thu hồi tin nhắn";
             case COPY_TEXT:
                 return "Nhấn giữ sao chép chú thích";
             case FULL_RES_AVATAR_SAVE:
@@ -296,8 +294,6 @@ public final class LocketI18n {
                 return "Tùy chỉnh biểu cảm nhanh";
             case ACCOUNT_EXPORT_LINK:
                 return "Xuất dữ liệu & sao chép link hồ sơ";
-            case SCREENSHOT_PRIVACY:
-                return "Riêng tư chụp & quay màn hình";
             case REMOVE_ADS:
                 return "Chặn toàn bộ quảng cáo";
             case HIDE_UPSELLS:
@@ -322,8 +318,6 @@ public final class LocketI18n {
                 return "Thêm 8 mẫu chú thích sẵn";
             case SHOW_USERNAMES:
                 return "Hiện @username trong danh sách bạn bè";
-            case BYPASS_SSL_PINNING:
-                return "Bỏ qua SSL Pinning";
             case UPLOAD_SIZE_DEBUG:
                 return "Hiện dung lượng tệp khi tải lên";
             case CAMERA_ROLL_HOME_PREVIEW:
@@ -356,8 +350,6 @@ public final class LocketI18n {
                 return "Mở khóa Video Recap Tháng 24/7";
             case VIETNAMESE_CAPTION_PRESETS:
                 return "Kho Caption Tiếng Việt Gen Z (Trend VN)";
-            case BYPASS_RECAPTCHA_GATES:
-                return "Gỡ sạch chốt reCAPTCHA lỗi trên bản vá";
             case DEFAULT_START_TAB:
                 return "Tab mở mặc định khi vào ứng dụng";
             case SELFIE_SCREEN_FLASH:
@@ -424,8 +416,6 @@ public final class LocketI18n {
                 return "Chụp từ xa tai nghe Bluetooth & Lắc máy thông minh";
             case USERNAME_LOOKUP_BYPASS:
                 return "Vượt lỗi Play Integrity khi tìm @username";
-            case KEEP_DELETED_MOMENTS:
-                return "Giữ lại Locket đã bị xóa (Anti-Delete)";
             case SHOW_EMAIL_LOGIN:
                 return "Luôn hiện đăng nhập bằng Email";
             case CUSTOM_APP_FONT:
@@ -530,12 +520,6 @@ public final class LocketI18n {
             return feature.subtitle;
         }
         switch (feature) {
-            case UNLOCK_GOLD:
-                return "Mở tính năng Locket Gold phía máy khách, giữ icon ứng dụng, khung widget & giao diện tùy chỉnh";
-            case GOLD_RING:
-                return "Hiển thị viền vàng #FFB800 quanh ảnh đại diện cục bộ (vẫn giữ màu viền riêng nếu có)";
-            case GOLD_BADGE:
-                return "Hiển thị huy hiệu trái tim Gold trên Locket & hồ sơ của riêng bạn";
             case BACKGROUND_BLUR:
                 return "Bật hiệu ứng kính mờ trên thanh điều hướng, thanh trả lời và các bảng kéo";
             case DISABLE_HAPTICS:
@@ -544,8 +528,6 @@ public final class LocketI18n {
                 return "Chụp nhanh khung xem trước trên Android 14+ (đổi HDR/thiếu sáng lấy tốc độ)";
             case REMOVE_WATERMARKS:
                 return "Gỡ chữ & logo Locket khi chia sẻ ảnh — có tác dụng ngay lập tức";
-            case VIDEO_UPLOAD:
-                return "Cho phép chọn video từ thư viện để đăng — tùy chỉnh dung lượng tối đa bên dưới";
             case DEFAULT_BACK_CAMERA:
                 return "Mở sẵn camera sau mỗi khi vào ứng dụng thay vì camera selfie";
             case HIGH_QUALITY_MEDIA:
@@ -580,8 +562,6 @@ public final class LocketI18n {
                 return "Ẩn trạng thái đã đọc trong chat 1-1 & nhóm (vẫn xóa chấm đỏ) và thêm nút tự đánh dấu";
             case UNSEND_DELETE:
                 return "Mở thu hồi tin nhắn nhóm, gỡ giới hạn 24 giờ ở chat 1-1 và xóa mọi khoảnh khắc";
-            case ANTI_UNSEND:
-                return "Giữ lại tin nhắn chat 1-1 & nhóm khi đối phương thu hồi (lưu bền qua lần khởi động lại)";
             case COPY_TEXT:
                 return "Nhấn giữ chú thích bất kỳ để sao chép tức thì, hỗ trợ cả khoảnh khắc trong chat nhóm";
             case FULL_RES_AVATAR_SAVE:
@@ -592,8 +572,6 @@ public final class LocketI18n {
                 return "Thay thanh cảm xúc nhanh mặc định bằng bộ emoji tự chọn của riêng bạn";
             case ACCOUNT_EXPORT_LINK:
                 return "Mở mục Xuất dữ liệu tài khoản trong Quyền riêng tư và nút sao chép nhanh link hồ sơ";
-            case SCREENSHOT_PRIVACY:
-                return "Chặn cảnh báo chụp màn hình Android 14+, gỡ FLAG_SECURE & chặn Sentry chụp màn hình";
             case REMOVE_ADS:
                 return "Tắt quảng cáo trong Lịch sử, chặn báo cáo quảng cáo và vô hiệu hóa SDK Nimbus";
             case HIDE_UPSELLS:
@@ -618,8 +596,6 @@ public final class LocketI18n {
                 return "Thêm mục ✨ Ideas với 8 thẻ chú thích màu chuyển sắc (Fit check, Coffee run, Weekend...)";
             case SHOW_USERNAMES:
                 return "Luôn hiển thị @username dưới tên người dùng trong tìm kiếm và gợi ý kết bạn";
-            case BYPASS_SSL_PINNING:
-                return "Tin cậy chứng chỉ CA người dùng và tắt kiểm tra chứng chỉ OkHttp để soi gói tin HTTPS";
             case UPLOAD_SIZE_DEBUG:
                 return "Hiện thông báo Toast & log dung lượng tệp ảnh/video ngay trước khi tải lên máy chủ";
             case CAMERA_ROLL_HOME_PREVIEW:
@@ -652,8 +628,6 @@ public final class LocketI18n {
                 return "Mở khóa tạo & xem video tổng kết Monthly Rewind bất kỳ ngày nào trong tháng thay vì chỉ cuối tháng";
             case VIETNAMESE_CAPTION_PRESETS:
                 return "Thêm 12 thẻ chú thích tiếng Việt chuyển sắc siêu trend (🇻🇳 Trend VN: Slay, Cà phê chill, Leo rank...) & hỗ trợ mẫu tự nhập";
-            case BYPASS_RECAPTCHA_GATES:
-                return "Tắt 5 chốt reCAPTCHA Android bị lỗi chữ ký trên bản vá (kết bạn, vào nhóm, đổi username, xuất dữ liệu & đăng ký)";
             case DEFAULT_START_TAB:
                 return "Chọn tab mở sẵn khi mở Locket từ màn hình chính (Camera, Lịch sử hoặc Chat) mà không ảnh hưởng Widget/thông báo";
             case SELFIE_SCREEN_FLASH:
@@ -720,8 +694,6 @@ public final class LocketI18n {
                 return "Bấm nút tai nghe Bluetooth/gậy tự sướng để chụp từ xa không chạm máy và lắc nhẹ cổ tay để chụp, đổi filter hoặc bật đèn sáng";
             case USERNAME_LOOKUP_BYPASS:
                 return "Khi bản vá không có App Check/Play Integrity, tự động tra cứu @username qua locket.cam & fetchUserV2 để tìm bạn bè không bị lỗi 401";
-            case KEEP_DELETED_MOMENTS:
-                return "Ngăn bộ đệm Lịch sử xóa mất khoảnh khắc khi bạn bè xóa bài — ảnh đã tải vẫn xem lại bình thường";
             case SHOW_EMAIL_LOGIN:
                 return "Ghim cấu hình đăng nhập ưu tiên Email để Remote Config không thể ép màn hình chỉ còn đăng nhập SĐT";
             case CUSTOM_APP_FONT:
@@ -834,8 +806,6 @@ public final class LocketI18n {
                 return "Độ phân giải quay video";
             case HQ_MAX_RECORDING_SEC:
                 return "Thời lượng quay tối đa";
-            case VIDEO_MAX_SIZE_MIB:
-                return "Dung lượng video thư viện tối đa";
             case CAPTIONS_MAX_LINES:
                 return "Số dòng chú thích tối đa";
             case CAPTIONS_MAX_MULTILINE_CHARS:
@@ -866,12 +836,6 @@ public final class LocketI18n {
                 return "Luôn hiện giờ mọi tin nhắn";
             case WIDGET_REFRESH_MINUTES:
                 return "Chu kỳ làm mới nền Widget";
-            case ANTI_UNSEND_MODE:
-                return "Chế độ lưu tin nhắn 1-1";
-            case ANTI_UNSEND_RETENTION_HOURS:
-                return "Tự xóa tin nhắn đã lưu sau";
-            case ANTI_UNSEND_SHOW_BADGE:
-                return "Gắn nhãn [unsent] lên tin thu hồi";
             case VOLUME_KEY_ACTION:
                 return "Chức năng phím âm lượng";
             case CAMERA_SELF_TIMER_SEC:
@@ -1180,8 +1144,6 @@ public final class LocketI18n {
                 return "Độ phân giải khung vuông khi quay video (720–2160p)";
             case HQ_MAX_RECORDING_SEC:
                 return "Thời gian quay video tối đa mỗi lần (3–60 giây)";
-            case VIDEO_MAX_SIZE_MIB:
-                return "Giới hạn dung lượng video chọn từ thư viện trước khi nén (16–2047 MiB)";
             case CAPTIONS_MAX_LINES:
                 return "Số dòng dọc tối đa trong khung nhập chú thích (4–30)";
             case CAPTIONS_MAX_MULTILINE_CHARS:
@@ -1212,12 +1174,6 @@ public final class LocketI18n {
                 return "Hiện giờ trên mọi bong bóng chat thay vì gộp tin nhắn gần nhau";
             case WIDGET_REFRESH_MINUTES:
                 return "0 = Chỉ thủ công (thông báo đẩy vẫn chạy); <15 phút dùng AlarmManager";
-            case ANTI_UNSEND_MODE:
-                return "Kho đầy đủ bắt cả thu hồi ngoại tuyến & lưu qua khởi động lại; Lưu trực tiếp chỉ lưu lúc online; Chỉ RAM xóa khi tắt app";
-            case ANTI_UNSEND_RETENTION_HOURS:
-                return "Tự dọn tin nhắn thu hồi đã lưu (0 = Giữ mãi mãi, hoặc 1–8760 giờ)";
-            case ANTI_UNSEND_SHOW_BADGE:
-                return "Thêm tiền tố [unsent] vào trước tin nhắn đối phương đã thu hồi";
             case VOLUME_KEY_ACTION:
                 return "Chọn hành động khi bấm nút Tăng / Giảm âm lượng ở màn hình camera";
             case CAMERA_SELF_TIMER_SEC:
@@ -1544,12 +1500,6 @@ public final class LocketI18n {
                 if ("30".equals(v)) return "30 giây";
                 if ("60".equals(v)) return "60 giây";
                 return preset.label;
-            case VIDEO_MAX_SIZE_MIB:
-                if ("100".equals(v)) return "100 MiB (Gốc)";
-                if ("256".equals(v)) return "256 MiB";
-                if ("512".equals(v)) return "512 MiB (Mặc định)";
-                if ("1024".equals(v)) return "1024 MiB (1 GiB)";
-                return preset.label;
             case CAPTIONS_MAX_LINES:
                 if ("4".equals(v)) return "4 dòng (Gốc)";
                 if ("8".equals(v)) return "8 dòng";
@@ -1595,19 +1545,6 @@ public final class LocketI18n {
                 if ("15".equals(v)) return "15 phút (Mặc định)";
                 if ("30".equals(v)) return "30 phút";
                 if ("60".equals(v)) return "60 phút";
-                return preset.label;
-            case ANTI_UNSEND_MODE:
-                if ("vault".equals(v)) return "Kho đầy đủ (ngoại tuyến + lưu máy)";
-                if ("live_unsent".equals(v)) return "Lưu thu hồi trực tiếp (giữ qua khởi động lại)";
-                if ("memory".equals(v)) return "Chỉ trong phiên chạy (RAM)";
-                return preset.label;
-            case ANTI_UNSEND_RETENTION_HOURS:
-                if ("0".equals(v)) return "Không bao giờ (giữ vĩnh viễn)";
-                if ("1".equals(v)) return "1 giờ";
-                if ("24".equals(v)) return "24 giờ";
-                if ("72".equals(v)) return "3 ngày";
-                if ("168".equals(v)) return "7 ngày (Mặc định)";
-                if ("720".equals(v)) return "30 ngày";
                 return preset.label;
             case VOLUME_KEY_ACTION:
                 if ("zoom_stops".equals(v)) return "Zoom theo mức (tùy chỉnh)";

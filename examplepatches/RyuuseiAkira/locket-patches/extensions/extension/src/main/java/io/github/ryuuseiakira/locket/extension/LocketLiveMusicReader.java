@@ -41,11 +41,15 @@ import java.net.URI;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 /**
  * Detects currently playing music without root using two cooperative layers:
@@ -590,12 +594,23 @@ public final class LocketLiveMusicReader {
         return fetched;
     }
 
+    private static final int ITUNES_RESULT_LIMIT = 8;
+    private static final Pattern BRACKET_NOISE = Pattern.compile("\\s*[(\\[\\{][^)\\]\\}]*[)\\]\\}]");
+    private static final Pattern FEAT_SPLIT = Pattern.compile("(?i)\\s+(?:feat\\.?|ft\\.?|featuring)\\b.*$");
+    private static final Pattern CHANNEL_SUFFIX = Pattern.compile(
+            "(?i)\\b(?:official|vevo|music|channel|entertainment|records|studio|media|tv|vietnam|vn|topic)\\b");
+    private static final String[] DERIVATIVE_TAGS = {
+            "karaoke", "instrumental", "tribute", "ringtone", "8 bit", "8bit", "music box", "lullaby",
+            "cover", "piano version", "guitar version", "remix", "sped up", "speed up", "slowed",
+            "nightcore", "acoustic", "mashup", "lofi", "lo fi", "live"
+    };
+
     private static ItunesMetadata fetchItunesMetadata(String title, String artist) {
         HttpURLConnection conn = null;
         try {
             String term = (title + " " + artist).trim();
-            String urlStr = "https://itunes.apple.com/search?media=music&entity=song&limit=1&term="
-                    + URLEncoder.encode(term, "UTF-8");
+            String urlStr = "https://itunes.apple.com/search?media=music&entity=song&limit="
+                    + ITUNES_RESULT_LIMIT + "&term=" + URLEncoder.encode(term, "UTF-8");
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setRequestMethod("GET");
             conn.setInstanceFollowRedirects(false);
@@ -630,16 +645,28 @@ public final class LocketLiveMusicReader {
             if (results == null || results.length() == 0) {
                 return null;
             }
-            JSONObject first = results.optJSONObject(0);
-            if (first == null) {
+            int count = Math.min(results.length(), ITUNES_RESULT_LIMIT);
+            String[] candTitles = new String[count];
+            String[] candArtists = new String[count];
+            for (int i = 0; i < count; i++) {
+                JSONObject item = results.optJSONObject(i);
+                candTitles[i] = item != null ? item.optString("trackName", "").trim() : "";
+                candArtists[i] = item != null ? item.optString("artistName", "").trim() : "";
+            }
+            int bestIdx = selectBestItunesIndex(title, artist, candTitles, candArtists);
+            if (bestIdx < 0) {
                 return null;
             }
-            String art = first.optString("artworkUrl100", "").trim();
+            JSONObject best = results.optJSONObject(bestIdx);
+            if (best == null) {
+                return null;
+            }
+            String art = best.optString("artworkUrl100", "").trim();
             if (!art.isEmpty()) {
                 art = art.replace("100x100bb", "600x600bb");
             }
-            String preview = first.optString("previewUrl", "").trim();
-            String viewUrl = first.optString("trackViewUrl", "").trim();
+            String preview = best.optString("previewUrl", "").trim();
+            String viewUrl = best.optString("trackViewUrl", "").trim();
             return new ItunesMetadata(
                     isTrustedHttpsUrl(art) ? art : null,
                     isTrustedHttpsUrl(preview) ? preview : null,
@@ -653,6 +680,175 @@ public final class LocketLiveMusicReader {
                 conn.disconnect();
             }
         }
+    }
+
+    static int selectBestItunesIndex(
+            String wantedTitle,
+            String wantedArtist,
+            String[] candTitles,
+            String[] candArtists
+    ) {
+        if (wantedTitle == null || wantedTitle.trim().isEmpty()
+                || candTitles == null || candArtists == null
+                || candTitles.length == 0 || candTitles.length != candArtists.length) {
+            return -1;
+        }
+        String effTitle = wantedTitle.trim();
+        String effArtist = wantedArtist == null ? "" : wantedArtist.trim();
+        for (String sep : new String[]{" - ", " \u2013 ", " \u2014 "}) {
+            int dashIdx = effTitle.indexOf(sep);
+            if (dashIdx > 1 && dashIdx + sep.length() < effTitle.length()) {
+                String left = effTitle.substring(0, dashIdx).trim();
+                String right = effTitle.substring(dashIdx + sep.length()).trim();
+                boolean genericArtist = isGenericArtistLabel(effArtist);
+                if (genericArtist || countTokenOverlap(stripArtistNoise(left), stripArtistNoise(effArtist)) > 0) {
+                    if (genericArtist) {
+                        effArtist = left;
+                    }
+                    effTitle = right;
+                }
+                break;
+            }
+        }
+
+        String wantCore = stripTitleNoise(effTitle);
+        if (wantCore.isEmpty()) {
+            return -1;
+        }
+        String wantArtistCore = stripArtistNoise(effArtist);
+        String wantAllFold = foldTokens(effTitle + " " + effArtist);
+        Set<String> wantTokens = toTokenSet(wantCore);
+
+        int bestIdx = -1;
+        int bestScore = Integer.MIN_VALUE;
+        for (int i = 0; i < candTitles.length; i++) {
+            String cTitle = candTitles[i] == null ? "" : candTitles[i];
+            String cArtist = candArtists[i] == null ? "" : candArtists[i];
+            String candCore = stripTitleNoise(cTitle);
+            if (candCore.isEmpty()) {
+                continue;
+            }
+            String candAllFold = foldTokens(cTitle + " " + cArtist);
+            boolean derivativeMismatch = false;
+            for (String tag : DERIVATIVE_TAGS) {
+                if (containsWholeTag(candAllFold, tag) != containsWholeTag(wantAllFold, tag)) {
+                    derivativeMismatch = true;
+                    break;
+                }
+            }
+            if (derivativeMismatch) {
+                continue;
+            }
+
+            int score = 0;
+            if (wantCore.equals(candCore)) {
+                score += 100;
+            } else {
+                Set<String> candTokens = toTokenSet(candCore);
+                int overlap = countSetOverlap(wantTokens, candTokens);
+                if (overlap * 4 < wantTokens.size() * 3 || overlap * 4 < candTokens.size() * 3) {
+                    continue;
+                }
+                score += 60;
+            }
+
+            if (!wantArtistCore.isEmpty()) {
+                String candArtistCore = stripArtistNoise(cArtist);
+                if (wantArtistCore.equals(candArtistCore)) {
+                    score += 30;
+                } else if (countTokenOverlap(wantArtistCore, candArtistCore) > 0) {
+                    score += 15;
+                } else {
+                    continue;
+                }
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestIdx = i;
+            }
+        }
+        return bestIdx;
+    }
+
+    private static boolean isGenericArtistLabel(String artist) {
+        String fold = foldTokens(artist);
+        return fold.isEmpty() || "youtube".equals(fold) || "youtube music".equals(fold)
+                || "soundcloud".equals(fold) || "spotify".equals(fold) || "unknown".equals(fold);
+    }
+
+    private static String stripTitleNoise(String raw) {
+        String cleaned = raw == null ? "" : raw;
+        cleaned = BRACKET_NOISE.matcher(cleaned).replaceAll(" ");
+        cleaned = FEAT_SPLIT.matcher(cleaned).replaceAll(" ");
+        String folded = foldTokens(cleaned);
+        return folded.isEmpty() ? foldTokens(raw) : folded;
+    }
+
+    private static String stripArtistNoise(String raw) {
+        String cleaned = raw == null ? "" : CHANNEL_SUFFIX.matcher(raw).replaceAll(" ");
+        String folded = foldTokens(cleaned);
+        return folded.isEmpty() ? foldTokens(raw) : folded;
+    }
+
+    private static String foldTokens(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        String nfd = Normalizer.normalize(raw, Normalizer.Form.NFD);
+        StringBuilder sb = new StringBuilder(nfd.length());
+        for (int i = 0; i < nfd.length(); i++) {
+            char c = nfd.charAt(i);
+            if (Character.getType(c) == Character.NON_SPACING_MARK) {
+                continue;
+            }
+            if (c == '\u0111' || c == '\u0110') {
+                c = 'd';
+            } else {
+                c = Character.toLowerCase(c);
+            }
+            if (Character.isLetterOrDigit(c)) {
+                sb.append(c);
+            } else if (sb.length() > 0 && sb.charAt(sb.length() - 1) != ' ') {
+                sb.append(' ');
+            }
+        }
+        int end = sb.length();
+        while (end > 0 && sb.charAt(end - 1) == ' ') {
+            end--;
+        }
+        return sb.substring(0, end);
+    }
+
+    private static boolean containsWholeTag(String folded, String tag) {
+        return !folded.isEmpty() && (" " + folded + " ").contains(" " + tag + " ");
+    }
+
+    private static Set<String> toTokenSet(String folded) {
+        Set<String> set = new HashSet<>();
+        if (folded.isEmpty()) {
+            return set;
+        }
+        for (String tok : folded.split(" ")) {
+            if (!tok.isEmpty()) {
+                set.add(tok);
+            }
+        }
+        return set;
+    }
+
+    private static int countTokenOverlap(String a, String b) {
+        return countSetOverlap(toTokenSet(a), toTokenSet(b));
+    }
+
+    private static int countSetOverlap(Set<String> a, Set<String> b) {
+        int count = 0;
+        for (String tok : a) {
+            if (b.contains(tok)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static Handler resolveMainHandler() {
@@ -696,32 +892,19 @@ public final class LocketLiveMusicReader {
     }
 
     /** Dark Locket-styled bottom sheet prompting for Notification Access, Custom Track, or Stock. */
-    private static final class ChoiceSheetDialog extends Dialog {
+    private static final class ChoiceSheetDialog extends LocketBaseSheetDialog {
 
-        private final Activity hostActivity;
-        private final LocketTheme theme;
         private final Runnable onStock;
         private final Runnable onCustom;
         private final Runnable onCancel;
         private boolean settled;
 
         ChoiceSheetDialog(Activity activity, Runnable onStock, Runnable onCustom, Runnable onCancel) {
-            super(activity, android.R.style.Theme_Translucent_NoTitleBar);
-            this.hostActivity = activity;
-            this.theme = new LocketTheme(activity);
+            super(activity, null);
             this.onStock = onStock;
             this.onCustom = onCustom;
             this.onCancel = onCancel;
-            requestWindowFeature(Window.FEATURE_NO_TITLE);
-            setCancelable(true);
-            setCanceledOnTouchOutside(true);
             setContentView(buildView());
-        }
-
-        @Override
-        protected void onStart() {
-            super.onStart();
-            LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
         }
 
         @Override
@@ -730,28 +913,19 @@ public final class LocketLiveMusicReader {
                 settleCancel();
                 return;
             }
-            try {
-                super.show();
-                LocketLifecycle.registerDialog(this);
-            } catch (RuntimeException t) {
-                LocketLifecycle.unregisterDialog(this);
-                clearActiveRef();
-                settleCancel();
-                LocketPatchesLogger.warn("LiveMusic", "ChoiceSheetDialog.show failed: " + t.getMessage());
-            }
+            super.show();
         }
 
         @Override
-        public void dismiss() {
-            LocketLifecycle.unregisterDialog(this);
+        protected void onShowFailed(RuntimeException error) {
             clearActiveRef();
             settleCancel();
-            if (isShowing()) {
-                try {
-                    super.dismiss();
-                } catch (RuntimeException ignored) {
-                }
-            }
+        }
+
+        @Override
+        protected void onSheetDismissed() {
+            clearActiveRef();
+            settleCancel();
         }
 
         private void clearActiveRef() {

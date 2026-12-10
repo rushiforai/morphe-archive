@@ -1,18 +1,19 @@
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketPhotoShutterSoundFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+
 /**
- * VisionCamera consults its region flags (JP/KR) and the capture request before
- * playing the shutter click. Returning false from that decision removes the
- * click on every capture.
+ * The native camera config carries a shutter-sound mode (`on`, `off` or
+ * `regional`). The Extra helper forces it to `off` in the resolved camera
+ * settings, silencing the click on every capture including regions where
+ * Android forces it (for example Japan and Korea).
  */
 @Suppress("unused")
 val locketSilentShutterPatch = bytecodePatch(
@@ -23,17 +24,13 @@ val locketSilentShutterPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    dependsOn(locketCameraSettingsPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
-        LocketPhotoShutterSoundFingerprint.matchSingle().method.apply {
-            removeInstructions(0, instructions.count())
-            addInstructions(
-                0,
-                """
-                    const/4 v0, 0x0
-                    return v0
-                """.trimIndent()
-            )
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markSilentShutterPatchApplied()V")
         }
     }
 }

@@ -11,11 +11,9 @@ import dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFe
 import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettingsFeature;
 import dev.jason.gboardpatches.extension.toolbarroundchips.GboardSmoothSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsSettingsFeature;
-import dev.jason.gboardpatches.extension.accesspointsmenu.GboardAccessPointsMenuSettingsFeature;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeSettingsFeature;
 import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature;
-import dev.jason.gboardpatches.extension.emojisize.GboardEmojiSizeSettingsFeature;
 import dev.jason.gboardpatches.extension.roundedkeyboard.GboardRoundedKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
@@ -44,8 +42,6 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                 Arrays.asList(
                         new GboardCloseProactiveSuggestionsSettingsFeature(context),
                         new GboardSymbolFooterOrderSettingsFeature(context),
-                        new GboardEmojiSizeSettingsFeature(context),
-                        new GboardAccessPointsMenuSettingsFeature(context),
                         new GboardSplitKeyboardSettingsFeature(context),
                         new GboardRoundedKeyboardSettingsFeature(context),
                         new GboardAccessPointCountSettingsFeature(context),

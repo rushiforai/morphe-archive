@@ -1583,6 +1583,21 @@ test("channel defaults keep only settings that are still valid", () => {
   expect(store.channelDefaults("C1")).toBeUndefined();
 });
 
+test("remembers which channels HuddleFM is turned off in", () => {
+  const store = new Store(":memory:");
+  expect(store.channelBlock("C1")).toBeUndefined();
+  const before = Date.now();
+  store.setChannelBlock("C1", "U1");
+  store.setChannelBlock("C1", "U2");
+  const blocked = store.channelBlock("C1")!;
+  expect(blocked.blockedBy).toBe("U2");
+  expect(blocked.blockedAt).toBeGreaterThanOrEqual(before);
+  expect(store.channelBlock("C2")).toBeUndefined();
+  store.setChannelBlock("C1", undefined);
+  expect(store.channelBlock("C1")).toBeUndefined();
+  store.close();
+});
+
 test("remembers which channels auto join their huddles", () => {
   const store = new Store(":memory:");
   expect(store.channelAutoJoin("C1")).toBeUndefined();

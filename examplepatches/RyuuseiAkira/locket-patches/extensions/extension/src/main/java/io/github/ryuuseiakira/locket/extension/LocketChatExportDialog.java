@@ -51,7 +51,7 @@ import java.util.concurrent.Executors;
  * Select All / Clear controls, and one-tap FileProvider share or SAF file save.
  */
 @SuppressWarnings("unused")
-public final class LocketChatExportDialog extends Dialog {
+public final class LocketChatExportDialog extends LocketBaseSheetDialog {
 
     private enum ThreadFilter {
         ALL("All"),
@@ -76,16 +76,8 @@ public final class LocketChatExportDialog extends Dialog {
         return t;
     });
 
-    private final Activity hostActivity;
     private final Context appContext;
-    private final LocketTheme theme;
-    private final LocketSheetComponents ui;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-
-    private View backdropView;
-    private View sheetContainer;
-    private float dragStartRawY;
-    private boolean isDraggingSheet;
 
     private TextView headerSummaryView;
     private LinearLayout filterChipsRow;
@@ -111,12 +103,8 @@ public final class LocketChatExportDialog extends Dialog {
     }
 
     public LocketChatExportDialog(Activity hostActivity, LocketTheme theme) {
-        super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
-        this.hostActivity = hostActivity;
+        super(hostActivity, theme);
         this.appContext = hostActivity.getApplicationContext();
-        this.theme = theme != null ? theme : new LocketTheme(hostActivity);
-        this.ui = new LocketSheetComponents(this.theme);
-        setCanceledOnTouchOutside(true);
 
         String configuredFormat = LocketPatchesSettings.getOptionString(LocketPatchOption.CHAT_EXPORT_FORMAT);
         if (LocketChatExporter.FORMAT_JSON.equalsIgnoreCase(configuredFormat)) {
@@ -127,34 +115,28 @@ public final class LocketChatExportDialog extends Dialog {
     }
 
     @Override
-    public void show() {
-        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
-            return;
-        }
-        try {
-            super.show();
-            LocketLifecycle.registerDialog(this);
-        } catch (RuntimeException t) {
-            LocketLifecycle.unregisterDialog(this);
-            LocketPatchesLogger.warn("Dialog", "LocketChatExportDialog show failed: " + t.getClass().getSimpleName());
-        }
+    protected int getTopInsetGapPx() {
+        return theme.dp(28);
     }
 
     @Override
-    public void dismiss() {
-        LocketLifecycle.unregisterDialog(this);
-        try {
-            if (isShowing()) {
-                super.dismiss();
-            }
-        } catch (RuntimeException ignored) {
-        }
+    protected float getEntranceOffsetPx() {
+        return theme.dp(56);
+    }
+
+    @Override
+    protected long getEntranceDurationMs() {
+        return 200L;
+    }
+
+    @Override
+    protected void onSheetStarted() {
+        reloadThreadsAsync(true);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         FrameLayout backdrop = new FrameLayout(hostActivity);
         backdrop.setLayoutParams(new ViewGroup.LayoutParams(
@@ -225,16 +207,6 @@ public final class LocketChatExportDialog extends Dialog {
         renderFilterChips();
         refreshFormatChipsUi();
         refreshActionButtonsUi();
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                backdropView, sheetContainer, theme.dp(28), 0, true);
-        LocketSheetComponents.animateSheetEntrance(sheetContainer, theme.dp(56), 200L);
-        reloadThreadsAsync(true);
     }
 
     private View buildHeader() {
@@ -919,43 +891,6 @@ public final class LocketChatExportDialog extends Dialog {
         hostActivity.runOnUiThread(() -> {
             if (isOriginalHostAlive() && isShowing()) {
                 action.run();
-            }
-        });
-    }
-
-    private void attachSwipeToDismiss(View handle) {
-        final int dismissThreshold = theme.dp(96);
-        handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
-                return false;
-            }
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    isDraggingSheet = true;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    float dy = Math.max(0f, event.getRawY() - dragStartRawY);
-                    sheetContainer.setTranslationY(dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (!isDraggingSheet) {
-                        return false;
-                    }
-                    isDraggingSheet = false;
-                    float dragged = sheetContainer.getTranslationY();
-                    if (dragged >= dismissThreshold) {
-                        LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
-                    } else {
-                        LocketSheetComponents.animateSheetSnapBack(sheetContainer);
-                    }
-                    return true;
-                default:
-                    return false;
             }
         });
     }

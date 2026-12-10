@@ -296,6 +296,36 @@ object Registry {
         onMismatch = Mismatch.SKIP,
     )
 
+    val audioOnly = Feature(
+        id = "playback.audio_only",
+        group = Group.PLAYBACK,
+        title = Text("Play only the sound on mobile data or face down", "モバイル通信や伏せたときは音だけにする"),
+        does = Text(
+            "At the moments you tick (on mobile data, or with the phone lying face down), plays only the stream's audio and fetches " +
+                "no video, which saves data and battery. Once they end, the quality you watched comes back.",
+            "チェックした場面（モバイル通信のとき、端末を伏せて置いたとき）では、配信の音だけを流し、映像を取りません。" +
+                "通信と電池を節約できます。その場面が終わると、見ていた画質に戻します。",
+        ),
+        doesNot = Text(
+            "With the screen off or Twitch in the background, Twitch already plays only the audio, so nothing changes there. " +
+                "The quality Twitch remembers stays, and a quality you pick in the player meanwhile is kept. Where there's no " +
+                "audio-only version (clips, for one), the video stays. Face down also needs the proximity sensor covered, so holding the phone above your face doesn't count.",
+            "画面を消したときや Twitch を裏にしたときは、Twitch がもともと音だけを流すので、何も変えません。" +
+                "Twitch が覚えている画質は変えず、その間にプレイヤーで選んだ画質もそのままにします。音だけの版が無いもの（クリップなど）は映像のままです。" +
+                "伏せたときは近接センサーが覆われていることも見るので、顔の上に持って見ているときは当てはまりません。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        // It changes what the player fetches, so it waits to be asked for.
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        checks = listOf(
+            Check("playback.audio_only.mobile", Text("On mobile data", "モバイル通信のとき"), true),
+            Check("playback.audio_only.face_down", Text("When the phone lies face down", "端末を伏せたとき"), true),
+        ),
+    )
+
     val adServer = Feature(
         id = "ads.ad_server",
         group = Group.ADS,
@@ -606,6 +636,32 @@ object Registry {
         control = Control.SWITCH,
         defaultOn = true,
         restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val feedAutoplay = Feature(
+        id = "playback.feed_autoplay",
+        group = Group.PLAYBACK,
+        title = Text("Don't autoplay previews and clips", "プレビューとクリップを自動で再生しない"),
+        does = Text(
+            "Previews in Home, its feed and a category's pages don't start playing by themselves, and the clips feed doesn't " +
+                "move on to the next clip by itself.",
+            "ホーム・フィード・カテゴリのページのプレビューが勝手に再生されず、クリップのフィードも次のクリップへ勝手に進みません。",
+        ),
+        doesNot = Text(
+            "It works as Twitch's Video Autoplaying set to Never does, but Twitch's own settings stay as you set them. A preview or " +
+                "clip still plays when you tap it, and in the full-screen feed the stream you swipe to plays. In the clips feed, the " +
+                "clip's menu gets Twitch's switch to move on to the next clip; once you turn it on there, clips move on again.",
+            "Twitch の「ビデオ自動再生」を「不可」にしたときと同じ動きですが、Twitch の設定は変えず、選んだ値もそのままです。押せば、これまでどおり" +
+                "再生し、全画面のフィードではスワイプで選んだ配信を再生します。クリップのフィードでは、クリップのメニューに Twitch の" +
+                "「次のクリップへ自動で進む」のスイッチが出ます。そこでオンにすると、また次へ進みます。",
+        ),
+        searchTerms = Text("Video Autoplaying, autoplay", "ビデオ自動再生、自動再生"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = true,
+        // The feeds read the setting when they are made.
+        restart = Restart.APP,
         onMismatch = Mismatch.SKIP,
     )
 
@@ -1754,6 +1810,54 @@ object Registry {
         ),
     )
 
+    val keepPlace = Feature(
+        id = "playback.keep_place",
+        group = Group.PLAYBACK,
+        title = Text("Keep the video's place", "動画の位置を保つ"),
+        does = Text(
+            "When a video's stream breaks off (the network dropped while the screen was off, say), Twitch loads it again from where " +
+                "it last started or was sought to: minutes back, at the start, or at the end of a video still being recorded. " +
+                "This puts the video back where you were, with a short note.",
+            "動画の通信が途切れたとき（画面を消している間に回線が切れたときなど）、Twitch は見ていた位置ではなく、最後に開いた・" +
+                "シークした位置から読み込み直し、数分前や最初、録画中の動画では最後へ飛びます。この機能は、見ていた位置に戻して短く知らせます。",
+        ),
+        doesNot = Text(
+            "Your own seeks are never undone, nor are a quality change, a video Twitch opens at another place on purpose (a link with a " +
+                "time, Continue Watching) or another video. Live streams and clips are left as they are. The place is kept while the app " +
+                "runs; it is not your Twitch watch history.",
+            "自分でシークした位置、画質の変更、Twitch が意図して別の位置から開いた動画（時刻つきのリンク、「視聴を続ける」）、別の動画は戻しません。" +
+                "ライブ配信とクリップには何もしません。位置はアプリが動いている間だけ覚え、Twitch の視聴履歴とは別です。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = true,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val backClosesPlayer = Feature(
+        id = "playback.back_closes_player",
+        group = Group.PLAYBACK,
+        title = Text("Close the player with Back", "戻るでプレイヤーを閉じる"),
+        does = Text(
+            "Back closes the player instead of shrinking it to the mini player, as the mini player's close button does. " +
+                "The minimize button and swiping the player down still give the mini player.",
+            "戻るを押すと、ミニプレイヤーにせずにプレイヤーを閉じます（ミニプレイヤーの × と同じ閉じ方です）。" +
+                "最小化のボタンや、プレイヤーを下へ払う操作では、これまでどおりミニプレイヤーになります。",
+        ),
+        doesNot = Text(
+            "Works in Twitch's Android player (the one videos and clips use, and live streams while \"Open live streams in the Android player\" is on). " +
+                "The mini player's size is Twitch's own: pinch it with two fingers, and Twitch keeps the size.",
+            "Twitch の Android 版のプレイヤー（動画とクリップ、「ライブを Android 版のプレイヤーで開く」がオンのときのライブ配信）で効きます。" +
+                "ミニプレイヤーの大きさは Twitch 自身の機能で、2 本の指でつまんで変えると Twitch が覚えます。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
     val muteLock = Feature(
         id = "playback.mute_lock",
         group = Group.PLAYBACK,
@@ -1803,6 +1907,38 @@ object Registry {
                 "4",
             ),
         ),
+    )
+
+    val weakNetwork = Feature(
+        id = "playback.weak_network",
+        group = Group.PLAYBACK,
+        title = Text("Ride out a weak connection", "弱い回線でも止まりにくくする"),
+        does = Text(
+            "When the signal drops (on a train or in a lift), the player plays what it has already loaded, then waits where it " +
+                "is and goes on by itself when the signal is back, instead of going back and standing still until you tap. When " +
+                "the stream stops to load for 4 seconds, it plays only the sound for a while, which needs far less data, with a " +
+                "short note; then the picture comes back by itself, and a live stream catches up with the broadcaster the way " +
+                "Twitch does. If it stops again soon after, the sound plays longer the next time.",
+            "電波が途切れたとき（電車やエレベーターなど）、読み込み済みの分を再生したあと、その場で待って、電波が戻れば自動で続きから再生します" +
+                "（Twitch のままだと、前の位置に戻って止まり、触るまで動きません）。読み込みで 4 秒止まったときは、しばらく音だけにして" +
+                "（通信はずっと少なくて済みます）短く知らせ、そのあと映像に自動で戻ります。ライブは Twitch と同じやり方で配信者に追いつきます。" +
+                "戻ってすぐにまた止まったときは、次は音だけの時間を長くします。",
+        ),
+        doesNot = Text(
+            "It doesn't load more than Twitch does or save anything to the phone, so the picture still stops in a gap once " +
+                "what was loaded runs out (some seconds). A quality you pick while only the sound plays is kept. While \"Play only " +
+                "the sound on mobile data or face down\" holds, that feature decides. The picture doesn't come back while the stream is paused or " +
+                "the screen is off. Ads and previews are left as Twitch has them. Clips have no audio-only version, so they keep their picture.",
+            "Twitch より多く読み込むことも、端末に保存することもしないので、途切れが長いと、読み込み済みの分（数秒）が尽きたところで止まります。" +
+                "音だけの間にプレイヤーで選んだ画質はそのままにします。「モバイル通信や伏せたときは音だけにする」が働いている間は、そちらに任せます。" +
+                "一時停止の間や画面が消えている間は、映像に戻しません。広告やプレビューは Twitch のままです。クリップには音だけの版が無いので、映像のままです。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        // It changes how the player behaves on a weak connection, so it waits to be asked for.
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
     )
 
     val fillScreen = Feature(
@@ -2045,6 +2181,113 @@ object Registry {
         defaultOn = false,
         restart = Restart.NONE,
         onMismatch = Mismatch.SKIP,
+    )
+
+    val evenSound = Feature(
+        id = "playback.even_sound",
+        group = Group.PLAYBACK,
+        title = Text("Even out the sound", "音の大きさをそろえる"),
+        does = Text(
+            "Evens out the sound of the stream or video you watch: loud moments, such as an alert or an ad that gets through, " +
+                "are brought down and quiet streams are brought up, so you reach for the volume less. Android's own sound " +
+                "processing does it on the player's sound alone.",
+            "見ている配信や動画の音の大きさをそろえます。アラートや抜けてきた広告のような急に大きい音を抑え、小さい配信は持ち上げるので、" +
+                "音量を何度も変えずに済みます。Android 自身の音の処理を、プレイヤーの音にだけ掛けます。",
+        ),
+        doesNot = Text(
+            "Other apps, the clips feed, the previews in Home and the window of \"Keep beside\" sound as before; music " +
+                "loses a little of its punch. A phone that can't do this processing plays as before.",
+            "ほかのアプリ、クリップのフィード、ホームのプレビュー、「横に残す」の小窓の音は変えません。音楽は少し迫力が減ります。" +
+                "この処理ができない端末では、これまでどおりに鳴ります。",
+        ),
+        searchTerms = Text("loudness, normalize, volume", "音をならす、音量、ラウドネス"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val skipMuted = Feature(
+        id = "playback.skip_muted",
+        group = Group.PLAYBACK,
+        title = Text("Skip muted parts of videos", "動画のミュート区間を飛ばす"),
+        does = Text(
+            "When a video plays into a part Twitch muted for copyrighted music, it jumps to where the sound comes back, " +
+                "with a short note.",
+            "著作権の音楽のために Twitch が音を消した区間に動画が差しかかると、音が戻るところまで飛ばして、短く知らせます。",
+        ),
+        doesNot = Text(
+            "A muted part you seek into yourself, even at its start, plays on, and one that runs to the end of the video is " +
+                "left, as is one near the end while the sleep timer waits for the video's end. While \"Keep the video's place\" " +
+                "puts a video back where it was, nothing is skipped. Live streams and clips are left alone; where Twitch moves an " +
+                "account to its newer player, it does nothing there.",
+            "自分でシークして入ったミュート区間は、区間の頭でも、そのまま再生します。動画の最後まで続く区間と、スリープタイマーが" +
+                "動画の終わりを待っている間の終わり近くの区間は飛ばしません。「動画の位置を保つ」が見ていた位置に戻している間は飛ばしません。" +
+                "ライブ配信とクリップには何もしません。Twitch がアカウントを新しいプレイヤーに移したときは、そのプレイヤーでは働きません。",
+        ),
+        destinations = listOf(
+            Destination("gql.twitch.tv", Text("The video's muted parts, asked for without your account", "動画のミュートされた区間（アカウントなしで聞きます）")),
+        ),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val channelMemory = Feature(
+        id = "playback.channel_memory",
+        group = Group.PLAYBACK,
+        title = Text("Remember settings per channel", "チャンネルごとに設定を覚える"),
+        does = Text(
+            "Each channel keeps its own volume and video speed. A row in the player's settings sets this channel's volume " +
+                "(25% to 100%), which comes back whenever you open it, also while muted; the speed a channel's video is left " +
+                "at is where its next video starts.",
+            "チャンネルごとに音量と動画の速度を覚えます。プレイヤーの設定の行でこのチャンネルの音量（25〜100%）を決めると、" +
+                "開くたびに（消音中も）その音量に戻ります。動画の速度は、そのチャンネルの動画で最後に選んだ速度から次の動画が始まります。",
+        ),
+        doesNot = Text(
+            "Doesn't change your phone's volume or Twitch's mute: the level is Twitch's own player volume under it. Live " +
+                "streams keep 1x. The window of \"Keep beside\" keeps its own volume. Danmaku and chat sizes stay the same " +
+                "for every channel. The levels stay in this app; the 300 channels changed last are kept.",
+            "端末の音量や Twitch の消音は変えません。その下の、Twitch のプレイヤー自身の音量を変えます。ライブは等速のままです。" +
+                "「横に残す」の小窓の音量は変えません。弾幕やチャットの大きさは、どのチャンネルでも同じです。" +
+                "覚えた値はこのアプリの中だけに置き、最近変えた 300 チャンネルまで覚えます。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
+    val hideLength = Feature(
+        id = "playback.hide_length",
+        group = Group.PLAYBACK,
+        title = Text("Hide video lengths", "動画の長さを隠す"),
+        does = Text(
+            "Keeps a video's length from giving its end away (a final that lasts an hour and a half was a sweep): the video " +
+                "player hides, as you tick, the total length and the seek bar with its muted marks. The time played so far " +
+                "and the jump buttons stay.",
+            "動画の長さで結末が分かってしまうのを防ぎます（1 時間半で終わる決勝はストレート勝ち、など）。動画のプレイヤーで、" +
+                "チェックしたもの（全体の長さ、シークバーとミュートの印）を隠します。今の再生位置と、早送り・巻き戻しのボタンは残ります。",
+        ),
+        doesNot = Text(
+            "With the seek bar hidden you move by the jump buttons and double taps. A screen reader doesn't read what is " +
+                "hidden either. Lengths on video thumbnails, titles and the notification's progress stay; live streams and " +
+                "clips are left alone.",
+            "シークバーを隠している間は、早送り・巻き戻しのボタンやダブルタップで移動します。隠したものは読み上げもしません。" +
+                "動画の一覧のサムネイルの長さ、題名、通知の進み具合はそのままです。ライブ配信とクリップには何もしません。",
+        ),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        checks = listOf(
+            Check("playback.hide_length.total", Text("Total length", "全体の長さ"), true),
+            Check("playback.hide_length.seek_bar", Text("Seek bar and its muted marks", "シークバーとミュートの印"), true),
+        ),
     )
 
     val homeTabs = Feature(
@@ -2360,6 +2603,36 @@ object Registry {
             Check("interface.watch.soon", Text("Starts soon, by their usual time (quiet)", "もうすぐ始まりそう（いつもの時刻から、音なし）"), false),
             Check("interface.watch.morning", Text("Last night's digest (in the morning, charging, Wi-Fi)", "昨夜のまとめ（朝、充電中・Wi-Fi）"), false),
         ),
+    )
+
+    val streamRhythm = Feature(
+        id = "playback.stream_rhythm",
+        group = Group.PLAYBACK,
+        title = Text("Show how long the stream usually runs", "いつもの配信の長さを出す"),
+        does = Text(
+            "Adds how long the channel's streams usually run (the middle of its last 30) after the time live that Twitch's " +
+                "player shows with its controls, as in 1:01:46 · usually 3h, or says that this one runs longer than usual: " +
+                "whether starting it before bed is worth it.",
+            "Twitch のプレイヤーの操作に出る配信の経過時間のあとに、そのチャンネルのいつもの配信の長さ（過去 30 回の真ん中）を足します" +
+                "（1:01:46 ・ いつもは 3 時間 のように）。いつもより長いときは「いつもより長め」と出します。寝る前に見始めて大丈夫かが分かります。",
+        ),
+        doesNot = Text(
+            "Videos and clips stay as they are. The usual length needs three past streams kept as videos; a channel that keeps " +
+                "fewer adds nothing. Uses no Twitch account. Off, the time shows as Twitch has it. Where it doesn't fit, it is " +
+                "shortened, and where even that doesn't fit, it isn't shown.",
+            "動画とクリップは変えません。いつもの長さには、動画として残った過去の配信が 3 回以上要ります。少ないチャンネルでは何も足しません。" +
+                "Twitch のアカウントは使いません。オフにすると、経過時間は Twitch のとおりに戻ります。入りきらないときは短い形で出し、" +
+                "それでも入らなければ出しません。",
+        ),
+        destinations = listOf(
+            Destination("gql.twitch.tv", Text("When a live stream opens: when it started, and the start and length of the channel's past " +
+                "streams, without your account", "ライブ配信を開いたとき：その配信の開始時刻と、チャンネルの過去の配信の開始時刻と長さ（アカウントなし）")),
+        ),
+        control = Control.SWITCH,
+        defaultOn = false,
+        // Read as each stream opens.
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
     )
 
     val pipLinks = Feature(
@@ -2988,7 +3261,7 @@ object Registry {
     )
 
     val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen,
-        adId, recentSearches, cleanLinks, backgroundAudio, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, muteLock, keepLatency, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, pipLinks, rnAnswers)
+        adId, recentSearches, cleanLinks, backgroundAudio, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
 }
 
 /** Rows that turn several switches on at once, shown first on their group's page. */
@@ -3025,16 +3298,19 @@ object Presets {
         ),
     )
 
-    // Each feature here saves data or battery, or keeps Twitch from fetching what the viewer never sees.
+    // Each feature here saves data or battery, or keeps Twitch from fetching what the viewer never sees. Left out: audio
+    // only on mobile data (a viewer choosing this still expects video there; 480p keeps it at about a third of Source),
+    // normal latency (a steadier buffer, no measured saving).
     val saveData = Preset(
         id = "playback.save_data",
         group = Group.PLAYBACK,
         title = Text("Save data and battery", "通信と電池の節約"),
         does = Text(
-            "One tap starts videos at 480p on mobile data, keeps the next video from playing by itself, and stops what Twitch fetches in the " +
+            "One tap starts videos at 480p on mobile data, plays only the sound while the phone lies face down, keeps " +
+                "previews, clips and the next video from playing by themselves, and stops what Twitch fetches in the " +
                 "background: new code for its screens, its experiments every 15 minutes, and what it shows on Google's screens.",
-            "1 回押すと、モバイル通信のときは 480p で再生を始め、次の動画の自動の再生を止め、" +
-                "Twitch が裏で取りに行くもの（画面の中身の差し替え、15 分ごとの実験の設定、Google の画面に出すもの）を止めます。",
+            "1 回押すと、モバイル通信のときは 480p で再生を始め、端末を伏せている間は音だけにし、プレビュー・クリップ・次の動画の" +
+                "自動の再生を止め、Twitch が裏で取りに行くもの（画面の中身の差し替え、15 分ごとの実験の設定、Google の画面に出すもの）を止めます。",
         ),
         doesNot = Text(
             "It is not a switch: each of those keeps its own switch, to turn back off one by one, and Undo puts back only what " +
@@ -3045,9 +3321,10 @@ object Presets {
                 "パッチで入れていない機能と、この版の Twitch で使えない機能は変えません。",
         ),
         features = listOf(
-            Registry.defaultQuality, Registry.nextVideo,
+            Registry.defaultQuality, Registry.audioOnly, Registry.feedAutoplay, Registry.nextVideo,
             Registry.shippedScreens, Registry.experimentRefresh, Registry.engage,
         ),
+        checks = listOf("playback.audio_only.face_down"),
         choices = mapOf("playback.default_quality.mobile" to "480p"),
     )
 
@@ -3085,8 +3362,8 @@ object Presets {
     val starts: List<Start> = listOf(
         Start(quietWatching, Text("Turns on hiding offers, chat banners, Bits, pop-ups and vibrations",
             "オンにする：勧め・チャットの上の帯・ビッツ・ポップアップ・勝手な振動を隠す")),
-        Start(saveData, Text("Turns on 480p on mobile data and stops background fetches",
-            "オンにする：モバイル通信は 480p、裏の通信と自動再生を止める")),
+        Start(saveData, Text("Turns on 480p on mobile data, sound only face down",
+            "オンにする：モバイル通信は 480p、伏せたら音だけ")),
         Start(enjoyChat, Text("Turns on messages from before you came, more emotes and badges",
             "オンにする：入る前の発言、外部のエモートとバッジ")),
     )

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketBridgeDispatcher.java
 // Java / Android API 26+ / Tagged JS->Native bridge over VolumeButtonModule + live Volume Zoom & Timer emitter
 
@@ -185,17 +193,6 @@ public final class LocketBridgeDispatcher {
             } else if (LocketPatchesSettings.isApplied(LocketPatchFeature.VOLUME_ZOOM_AND_TIMER)
                     && LocketPatchesSettings.isActive(LocketPatchFeature.VOLUME_ZOOM_AND_TIMER)) {
                 startTimerCountdown(sec);
-            }
-            return true;
-        }
-        if (raw.startsWith(TAG_UNSEND)) {
-            if (!LocketPatchesSettings.isApplied(LocketPatchFeature.ANTI_UNSEND)
-                    || !LocketPatchesSettings.isActive(LocketPatchFeature.ANTI_UNSEND)) {
-                return true;
-            }
-            String payload = raw.substring(TAG_UNSEND.length());
-            if (!payload.isEmpty()) {
-                LocketUnsentStore.handleBridgePayload(payload);
             }
             return true;
         }

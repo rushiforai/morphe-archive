@@ -190,5 +190,17 @@
   "support_safe_recovery": "Aratau Whakaora Haumaru",
   "support_safe_recovery_desc": "Tatari i ngā papaki kōwhiri ka whakahoki i ngā taunoa haumaru ā te huakitanga e whai ake",
   "support_troubleshooting": "Aratohu Whakatau Raruraru",
-  "support_troubleshooting_desc": "Rārangi arowhai mō te tīmata, tāuta tārua, kaupapa, me ngā arowhai kore root"
+  "support_troubleshooting_desc": "Rārangi arowhai mō te tīmata, tāuta tārua, kaupapa, me ngā arowhai kore root",
+  "banner_style_title": "Whakaaturanga Panui Patch",
+  "banner_style_glass": "Karaihe Aurora",
+  "banner_style_compact": "Pire Kiato",
+  "banner_style_minimal": "Raina Iti",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Te mura o te ambient pakiwaituhi i muri i te haki toa o te Tautuhinga Patch",
+  "lang_quick_switch": "Reo Tuatahi (1-Papa)",
+  "lang_browse_all": "Tirotiro Reo Katoa",
+  "lang_browse_all_desc": "%1$d reo motuhake • %2$d momo rohe • 100% tuimotu",
+  "lang_collapse_all": "Huna Rarangi Reo Katoa",
+  "lang_recommended": "E taunaki ana",
+  "lang_offline_badge": "100% Tuimotu"
 }

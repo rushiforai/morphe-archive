@@ -574,6 +574,9 @@ final class YouTubeScrollToolbarHelper {
             return;
         }
         if (node instanceof ViewGroup) {
+            if (isReelOrShortsNode(node)) {
+                return;
+            }
             if (isAppBarLayoutClass(node)) {
                 ViewGroup bar = (ViewGroup) node;
                 if (!out.contains(bar)) {
@@ -590,6 +593,29 @@ final class YouTubeScrollToolbarHelper {
                 collectAppBarLayoutsRecursive(vg.getChildAt(i), depth + 1, out);
             }
         }
+    }
+
+    private static boolean isReelOrShortsNode(View v) {
+        String cls = v.getClass().getName().toLowerCase(Locale.US);
+        if (cls.contains("reel") || cls.contains("shorts")) {
+            return true;
+        }
+        int id = v.getId();
+        if (id != View.NO_ID && id != 0) {
+            try {
+                Resources res = v.getResources();
+                if (res != null) {
+                    String name = res.getResourceEntryName(id);
+                    if (name != null) {
+                        String lower = name.toLowerCase(Locale.US);
+                        return lower.contains("reel") || lower.contains("shorts");
+                    }
+                }
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+        return false;
     }
 
     private static ViewGroup findNavBarRecursive(View node, int depth) {

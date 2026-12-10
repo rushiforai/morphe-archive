@@ -32,7 +32,11 @@ public final class Overview {
     public double at = Double.NaN;
     /** Seconds until the decks take over (before the mix), NaN unknown. */
     public double left = Double.NaN;
-    public double previewAt;
+    /**
+     * Where Preview seeks (previewAt): 10 s before the mix is heard, once the mix is built; and
+     * where it jumps when it isn't built in time (previewLateAt, the old jump), 0: none.
+     */
+    public double previewAt, previewLateAt;
     public boolean live, editable;
     /** Why there is no loop mix for this pair, when the search found none. */
     public String loopNone;
@@ -235,6 +239,35 @@ public final class Overview {
         return loop != null ? loop.out.loopStart : plan.mixOutTrackTime;
     }
 
+    /** Preview seeks this long before the mix is heard (editor.md §6; crossfade.js PREVIEW_LEAD). */
+    public static final double PREVIEW_LEAD = 10;
+
+    /** Where the mix is first heard: a loop's start, a blend's tempo ramp, else the mix-out. */
+    static double heardAt(Planner.Plan plan, Planner.LoopPlan loop) {
+        if (loop != null) return loop.out.loopStart;
+        return plan.mixOutTrackTime - ("blend".equals(plan.style) ? plan.rampSongSec : 0);
+    }
+
+    /** Preview's seek once the mix is built and armed: PREVIEW_LEAD before it is heard. */
+    static double previewAt(Planner.Plan plan, Planner.LoopPlan loop) {
+        return heardAt(plan, loop) - PREVIEW_LEAD;
+    }
+
+    /**
+     * Preview's jump when the mix isn't built in time (the old jump, editor.md §6): the hand lead,
+     * the tick's build lead [tailLead] + 3 s and the ramp before the mix-out (a loop: 8 s for the
+     * build lead), so the tick still builds it after the jump.
+     */
+    static double previewLateAt(Planner.Plan plan, Planner.LoopPlan loop, double tailLead) {
+        if (loop != null) return loop.out.loopStart - Mix.HAND_LEAD - 8;
+        return plan.mixOutTrackTime - Mix.HAND_LEAD - (tailLead + 3 + plan.rampSongSec);
+    }
+
+    /** Preview waits for a mix of ours to be built: a loop mix or a blend, not Morphe's fade. */
+    public boolean previewWaits() {
+        return loop != null || plan != null && !plan.fallback;
+    }
+
     /**
      * The play button's mode (editor.md §14 rule 6): "preview", "stop", "resume", or "" (not shown),
      * with [paused] whether YT's player is paused and no mix of ours heard. Near the mix is from
@@ -243,7 +276,9 @@ public final class Overview {
     public String playMode(boolean paused) {
         if (why != null || toId == null) return "";
         double left = Double.isNaN(at) ? Double.NaN : -at;
-        double lead = plan == null && loop == null ? 0 : start() - previewAt;
+        // from the farther of Preview's two points: after its late jump too, ■ and not ▶ again
+        double from = previewLateAt > 0 ? Math.min(previewAt, previewLateAt) : previewAt;
+        double lead = plan == null && loop == null ? 0 : start() - from;
         boolean mixing = !Double.isNaN(left) && left <= 0 && -left <= D, near = left > 0 && left <= lead + 1;
         if (mixing || near) return paused ? "resume" : "stop";
         // a stand-in fade is editable and plays if the analysis doesn't land in time: it has its Preview

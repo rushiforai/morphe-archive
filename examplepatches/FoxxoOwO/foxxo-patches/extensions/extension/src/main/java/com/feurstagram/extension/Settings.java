@@ -436,6 +436,8 @@ public final class Settings {
         addRow(context, surfaces, "Hide Instants", "block_instants", Config.isInstantsBlocked());
         addRow(context, surfaces, "Hide suggested accounts", "block_suggested", Config.isSuggestedBlocked());
         addRow(context, surfaces, "Hide ads", "block_ads", Config.isAdsBlocked());
+        addRow(context, surfaces, "Hide search suggestions", "block_inbox_search_recs",
+                Config.isInboxSearchRecsBlocked());
         sealGroup(context, surfaces);
 
         // Hiding a nav icon also takes its surface out of the landing-page picker,
@@ -835,6 +837,7 @@ public final class Settings {
         if (key.equals("block_notes")) return "Hide the Notes tray at the top of the inbox.";
         if (key.equals("block_instants")) return "Hide the Instants entry points.";
         if (key.equals("block_suggested")) return "Hide suggested accounts and units.";
+        if (key.equals("block_inbox_search_recs")) return "Inbox search shows your chats only, no global accounts.";
         if (key.equals("block_friends_lane")) return "Hide the Friends tab and its avatars in the Reels header.";
         if (key.equals("block_notifications")) return "Hide the notifications (heart) button in the feed header.";
         if (key.startsWith("nav_show_")) return "Show this icon in the navigation bar.";

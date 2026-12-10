@@ -203,6 +203,10 @@ Full size profile pictures	Tam boyutlu profil fotoğrafları
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Bir profilde açtığın profil fotoğrafı küçük daire yerine tam boyutta açılır, yakınlaştırıp kaydedebilirsin.
 Close	Kapat
 Couldn't load the picture. Try again in a moment.	Fotoğraf yüklenemedi. Biraz sonra tekrar dene.
+Copy username	Kullanıcı adını kopyala
+Copy bio	Biyografiyi kopyala
+Username copied	Kullanıcı adı kopyalandı
+Bio copied	Biyografi kopyalandı
 Turn features on or off	Özellikleri aç veya kapat
 # Fotoğrafları ve videoları kaydetme
 %1$d saved in lower quality than on Threads.	%1$d öğe Threads'tekinden daha düşük kalitede kaydedildi.
@@ -284,8 +288,13 @@ The name under the app's icon.	Uygulama simgesinin altındaki ad.
 the new app name	yeni uygulama adı
 Hide screenshots from Threads	Ekran görüntülerini Threads'ten gizle
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	Ekran görüntüsü aldığında Threads'e haber verilmez, bu yüzden onu kaydedemez ya da ona tepki veremez.
+Remove location from photos	Fotoğraflardan konumu kaldır
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	Paylaştığın fotoğraflar, içlerinde kayıtlı GPS konumu ve kamera bilgileri olmadan yüklenir. Fotoğrafın kendisi değişmez.
 Spoof SIM region	SIM bölgesini taklit et
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads, SIM'ini ve ağını aşağıda seçilen bölgeye aitmiş gibi görür. Meta yine de bağlantına ve hesabına bakabilir. Değişikliği görmek için Threads'i yeniden başlat.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	Son aramaları kaydetme
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Aradığın hesaplar ve kelimeler, Arama'da ve mesajlarda son aramalar listene eklenmez. Zaten orada olan aramalar sen temizleyene kadar kalır.
 SIM region	SIM bölgesi
 Full size photos	Tam boyutlu fotoğraflar
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Fotoğraflar ekranına göre seçilen bir boyutta değil, Threads'te bulunan en büyük boyutta yüklenir. Daha net görünür ve daha fazla veri kullanır.
@@ -317,6 +326,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Metin kopyalama ve tam gönderi saatleri
 Show the date and time	Tarihi ve saati göster
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Gönderiler ve yanıtlar, ne kadar önce paylaşıldıkları yerine paylaşıldıkları tarihi ve saati telefonunuzun 12 veya 24 saatlik biçiminde gösterir.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	Ne kadar önce olduğunu da göster
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	Yukarıdaki anahtar açıkken son bir haftanın gönderileri, tarih ve saatin yanında ne kadar önce paylaşıldıklarını da gösterir. Daha eski gönderiler yalnızca tarihi ve saati gösterir.
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
@@ -381,6 +393,9 @@ Hide the share button	Paylaş düğmesini gizle
 Takes the share button off posts and replies. Restart Threads to see the change.	Gönderilerdeki ve yanıtlardaki paylaş düğmesini kaldırır. Değişikliği görmek için Threads'i yeniden başlat.
 Hide the save button	Kaydet düğmesini gizle
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Yanlışlıkla dokunmaman için gönderilerdeki ve yanıtlardaki kaydet düğmesini kaldırır. Değişikliği görmek için Threads'i yeniden başlat.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	Basılı tutarak yeniden paylaş
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	Yeniden paylaş düğmesini basılı tutmak, alıntı başlatmak yerine hemen yeniden paylaşır. Dokunmak eskisi gibi çalışır.
 # The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
 Use the HushThreads logo	HushThreads logosunu kullan
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Akışının üstünde Threads logosu yerine HushThreads logosunu gösterir. Akış yenilenirken dönmez. Değişikliği görmek için Threads'i yeniden başlat.
@@ -392,13 +407,16 @@ Custom font	Özel yazı tipi
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Threads'teki yazıları aşağıda seçtiğin yazı tipi dosyasıyla gösterir. Simgeler kendi yazı tiplerini korur. Değişikliği görmek için Threads'i yeniden başlat.
 Font file	Yazı tipi dosyası
 No font picked yet. Pick a .ttf or .otf file.	Henüz yazı tipi seçilmedi. Bir .ttf veya .otf dosyası seç.
-A font file is picked. Tap to pick another.	Bir yazı tipi dosyası seçili. Başkasını seçmek için dokun.
-%1$s is picked. Tap to pick another.	%1$s seçili. Başkasını seçmek için dokun.
+A font file is picked. Tap to pick another, or hold to remove it.	Bir yazı tipi dosyası seçili. Başkasını seçmek için dokun, kaldırmak için basılı tut.
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$s seçili. Başkasını seçmek için dokun, kaldırmak için basılı tut.
 Copying the font file	Yazı tipi dosyası kopyalanıyor
 Font file saved. Restart Threads to see it.	Yazı tipi dosyası kaydedildi. Görmek için Threads'i yeniden başlat.
 Font file saved. Turn on Custom font to use it.	Yazı tipi dosyası kaydedildi. Kullanmak için Özel yazı tipi'ni aç.
 That file is too large to be a font. Nothing was changed.	Bu dosya bir yazı tipi olamayacak kadar büyük. Hiçbir şey değiştirilmedi.
 That isn't a font file Android can use. Nothing was changed.	Bu, Android'in kullanabileceği bir yazı tipi dosyası değil. Hiçbir şey değiştirilmedi.
+Font file removed. Restart Threads to see the change.	Yazı tipi dosyası kaldırıldı. Threads'i yeniden başlat.
+Font file removed.	Yazı tipi dosyası kaldırıldı.
+Couldn't remove the font file. Try again.	Yazı tipi dosyası kaldırılamadı. Tekrar dene.
 Hide interest prompts	İlgi sorularını gizle
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Bir gönderiyle ilgilenip ilgilenmediğinizi veya arama sonuçlarının alakalı olup olmadığını soran kartları kaldırır. Sizin yerinize hiçbir şey yanıtlanmaz.
 Hide the Activity badge	Etkinlik rozetini gizle
@@ -436,3 +454,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Beklerken yeni hesap açma ve hesabını para karşılığında geri getirmeyi teklif eden herkesi görmezden gel.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Tekrar girdiğinde, yeniden risk almak istemiyorsan kırmızı ! ile işaretli anahtarları kapat.
 Open Threads' help page	Threads yardım sayfasını aç
+Play videos once	Videoları bir kez oynat
+Videos stop at the end instead of starting over.	Videolar baştan başlamak yerine sonunda durur.
+Notification setup fix	Bildirim kurulumu düzeltmesi
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads'in bildirimlere kaydolurken kullandığı eski yol Android 12 ve sonrasında çökmeye yol açabiliyordu. Bu düzeltme bunu önler.
+the notification setup fix	bildirim kurulumu düzeltmesi

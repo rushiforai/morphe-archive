@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.http.profile.HiddenNotes;
 import app.morphe.extension.syncforreddit.http.undelete.RestoredNotes;
 import app.morphe.extension.syncforreddit.translate.Originals;
 
@@ -33,6 +34,13 @@ public final class Notes {
      * is worth knowing.
      */
     private static final int TRANSLATED = 0xFF1B5E86;
+
+    /**
+     * An amber, chosen the same way again. It sits between the two in weight: a row the author
+     * kept off their own profile is worth marking, and is not the same thing as text somebody
+     * removed.
+     */
+    private static final int HIDDEN = 0xFFB06A1F;
 
     private Notes() {}
 
@@ -65,13 +73,19 @@ public final class Notes {
             }
 
             String id = content.U();
-            List<String> said = new ArrayList<>(2);
-            List<Integer> coloured = new ArrayList<>(2);
+            List<String> said = new ArrayList<>(3);
+            List<Integer> coloured = new ArrayList<>(3);
 
             String restored = RestoredNotes.noteFor(id);
             if (restored != null) {
                 said.add(restored);
                 coloured.add(RESTORED);
+            }
+
+            String hidden = HiddenNotes.noteFor(id);
+            if (hidden != null) {
+                said.add(hidden);
+                coloured.add(HIDDEN);
             }
 
             String translated = Originals.noteFor(content);

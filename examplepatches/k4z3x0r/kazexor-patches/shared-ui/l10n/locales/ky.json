@@ -190,5 +190,17 @@
   "support_safe_recovery": "Коопсуз калыбына келтирүү режими",
   "support_safe_recovery_desc": "Кошумча патчтарды тындырып, кийинки ачууда коопсуз демейки жөндөөлөрдү калыбына келтирүү",
   "support_troubleshooting": "Көйгөйлөрдү чечүү колдонмосу",
-  "support_troubleshooting_desc": "Ишке киргизүү, клон орнотуу, темалар жана root-суз текшерүү тизмеси"
+  "support_troubleshooting_desc": "Ишке киргизүү, клон орнотуу, темалар жана root-суз текшерүү тизмеси",
+  "banner_style_title": "Патч баннеринин презентациясы",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Минималдуу линия",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Patch Settings баатыр баннеринин артында жумшак анимацияланган чөйрө жаркырап турат",
+  "lang_quick_switch": "Негизги тилдер (1-таптоо)",
+  "lang_browse_all": "Бардык тилдерди карап чыгуу",
+  "lang_browse_all_desc": "%1$d айырмаланган тилдери • %2$d аймактык варианттары • 100% оффлайн",
+  "lang_collapse_all": "Толук тил тизмесин жашыруу",
+  "lang_recommended": "Сунушталган",
+  "lang_offline_badge": "100% оффлайн"
 }

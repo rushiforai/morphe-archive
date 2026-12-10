@@ -6,7 +6,6 @@ package io.github.ryuuseiakira.locket.patches.locket.privacy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
@@ -19,6 +18,7 @@ import io.github.ryuuseiakira.locket.patches.shared.ensureUsesPermission
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
+import io.github.ryuuseiakira.locket.patches.shared.withManifestRoot
 
 internal const val USE_BIOMETRIC_PERMISSION = "android.permission.USE_BIOMETRIC"
 internal val VALID_APP_LOCK_SCOPES = setOf("both", "app", "chat")
@@ -91,10 +91,8 @@ val appChatLockPatch = patch(
         applyPatchDefaultInMainApplication(PatchOptionId.APP_LOCK_SCOPE, resolvedScope)
         applyPatchDefaultInMainApplication(PatchOptionId.APP_LOCK_TIMEOUT_SEC, resolvedTimeout.toString())
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val root = manifest.elements("manifest").firstOrNull()
-                ?: throw PatchException("AndroidManifest.xml does not contain a <manifest> root element.")
-            root.ensureUsesPermission(USE_BIOMETRIC_PERMISSION)
+        withManifestRoot {
+            ensureUsesPermission(USE_BIOMETRIC_PERMISSION)
         }
 
         queueBundleMutations(

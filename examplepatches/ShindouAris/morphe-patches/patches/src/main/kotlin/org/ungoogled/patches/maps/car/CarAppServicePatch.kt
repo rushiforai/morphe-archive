@@ -301,6 +301,7 @@ val carAppServicePatch = bytecodePatch(
 
     execute {
         markPatched("phoneSpeedLimitPatched")
+        bridgeCarDisplayPreference()
         bridgeOverspeedBorder()
         addCarSettings()
         useBundledCarAppLibrary()

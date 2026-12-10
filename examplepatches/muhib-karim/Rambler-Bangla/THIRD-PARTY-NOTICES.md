@@ -19,7 +19,7 @@ compiler, and extension framework:
 - **Author:** Jason Wu (`@jasonwu1994`)
 - **Upstream Snapshot:** v4.6.0 (`ac288df`) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
 - **License:** **GNU General Public License v3.0** (with Morphe Section 7c notice)
-- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.10.0`),
+- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.12.0`),
   forced `enable_agentic_dictation` unconditionally true in `GboardRamblerStockPolicy`,
   added Rambler battery fix (`isRamblerSelectedForProcess()`), `2500 ms` rotation deactivation grace,
   SwiftKey strip Shift session synchronization, and SBG coalescing, upgraded `Patches` settings
@@ -45,7 +45,7 @@ settings hub, and dynamic bytecode resolver:
 - **Author:** `@abotmaker`
 - **Upstream Snapshot:** v1.3.8 (`e1e7406`) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
 - **License:** **GNU General Public License v3.0**
-- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.10.0`),
+- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.12.0`),
   extended `RamblerFlagRuntime`, `RamblerTextPipeline`, `RamblerEnhancementsActivity`, and
   `RamblerSharedPatches` with Bengali phonetic/orthography, `RBLM v5` Context LM (`116` BanglaBERT
   zero-FP confusables), `RBLR v2` Loanword Repair (`16,412` pairs), Pure-Java leak-free `RBCS v2`

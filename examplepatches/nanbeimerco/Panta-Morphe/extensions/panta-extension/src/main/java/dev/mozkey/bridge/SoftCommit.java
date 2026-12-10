@@ -306,7 +306,19 @@ public final class SoftCommit extends InputConnectionWrapper {
                 }
                 written = "";
             }
+            // Backspace in （|） with only the closing bracket open (the engine dropped it):
+            // the opening one before it goes too.
+            boolean pairGone = false;
+            if (t.isEmpty() && written.length() == 1 && start > 0 && selStart == start && selEnd == start) {
+                CharSequence before = super.getTextBeforeCursor(1, 0);
+                pairGone = before != null && before.length() == 1
+                    && isBracketPair("" + before.charAt(0) + written.charAt(0));
+            }
             replace(t, newCursorPosition, !t.isEmpty());
+            if (pairGone) {
+                d("empty bracket pair deleted");
+                super.deleteSurroundingText(1, 0);
+            }
             if (t.isEmpty()) {
                 start = -1;
                 written = "";
@@ -338,7 +350,17 @@ public final class SoftCommit extends InputConnectionWrapper {
                 ok = super.commitText(text, newCursorPosition);
             } else {
                 int sentenceStart = start;
-                replace(text == null ? "" : text.toString(), newCursorPosition, false);
+                // Enter or Space with the cursor inside the sentence (or at its start, as inside
+                // （|）): the line break or the space goes there, not at its end.
+                String committed = text == null ? "" : text.toString();
+                int enterAt = (enter || space) && selStart == selEnd && selStart >= start
+                    && selStart < start + written.length() && committed.equals(written) ? selStart : -1;
+                replace(committed, newCursorPosition, false);
+                if (enterAt >= 0) {
+                    d((enter ? "enter" : "space") + " inside the sentence at " + enterAt);
+                    super.setSelection(enterAt, enterAt);
+                    selStart = selEnd = enterAt;
+                }
                 start = -1;
                 written = "";
                 ok = true;
@@ -366,9 +388,46 @@ public final class SoftCommit extends InputConnectionWrapper {
         }
     }
 
+    /** The cursor sits in an empty bracket pair, outside any open sentence: （|）. */
+    private boolean inEmptyPair() {
+        if (native_ || start >= 0) return false;
+        CharSequence sel = super.getSelectedText(0);
+        if (sel != null && sel.length() > 0) return false;
+        CharSequence b = super.getTextBeforeCursor(1, 0);
+        CharSequence a = super.getTextAfterCursor(1, 0);
+        return b != null && a != null && b.length() == 1 && a.length() == 1
+            && isBracketPair("" + b.charAt(0) + a.charAt(0));
+    }
+
+    private boolean pairKeyDown;
+
+    @Override
+    public boolean deleteSurroundingText(int before, int after) {
+        synchronized (LOCK) {
+            if (before == 1 && after == 0 && inEmptyPair()) {
+                d("empty bracket pair deleted");
+                return super.deleteSurroundingText(1, 1);
+            }
+            return super.deleteSurroundingText(before, after);
+        }
+    }
+
     @Override
     public boolean sendKeyEvent(android.view.KeyEvent e) {
         synchronized (LOCK) {
+            if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_DEL && e.hasNoModifiers()) {
+                if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && inEmptyPair()) {
+                    d("empty bracket pair deleted");
+                    pairKeyDown = true;
+                    super.deleteSurroundingText(1, 1);
+                    refreshMeltypeContext();
+                    return true;
+                }
+                if (e.getAction() == android.view.KeyEvent.ACTION_UP && pairKeyDown) {
+                    pairKeyDown = false;
+                    return true;
+                }
+            }
             if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_SPACE && e.hasNoModifiers()) {
                 String plain = plainSpace(" ");
                 if (plain != null) {
@@ -732,6 +791,13 @@ public final class SoftCommit extends InputConnectionWrapper {
             if (same == 0) expected.removeIf(e -> e[5] == 1);
             if (start + same != cursor) {
                 expected.addLast(new int[] {start + same, start, start + t.length(), now(), edit, 1, cursor, 1});
+            }
+            // The cursor put inside (a pick in segment mode keeps it where the user had it):
+            // some editors report the end of the new text, where commitText left it, and keep
+            // their cursor there. Taken for a tap, typing went in at the engine's cursor while
+            // the end was shown. Expect it, and put the cursor back (keepCursorAt).
+            if (inner && start + t.length() != cursor && same != t.length()) {
+                expected.addLast(new int[] {start + t.length(), start, start + t.length(), now(), edit, 1, cursor, 1});
             }
         }
         // The cursor ends where it already was (a rewrite of the same length, ても for てm):

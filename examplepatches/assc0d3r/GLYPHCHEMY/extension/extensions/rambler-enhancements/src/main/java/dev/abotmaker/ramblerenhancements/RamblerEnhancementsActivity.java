@@ -32,10 +32,6 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLayoutPair;
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings;
-
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -126,7 +122,6 @@ public final class RamblerEnhancementsActivity extends Activity {
     };
 
     public static final String EXTRA_SECTION = "section";
-    public static final String SECTION_BANGLA = "bangla";
     public static final String SECTION_WAVEFORM = "waveform";
     public static final String SECTION_CUSTOM_INSTRUCTIONS = "custom_instructions";
     public static final String SECTION_BEHAVIOR = "behavior";
@@ -630,8 +625,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (SECTION_CONTACTS.equals(section)) {
             return SECTION_DICTIONARY;
         }
-        if (SECTION_BANGLA.equals(section)
-                || SECTION_WAVEFORM.equals(section)
+        if (SECTION_WAVEFORM.equals(section)
                 || SECTION_CUSTOM_INSTRUCTIONS.equals(section)
                 || SECTION_BEHAVIOR.equals(section)
                 || SECTION_PRODUCTIVITY.equals(section)
@@ -647,9 +641,6 @@ public final class RamblerEnhancementsActivity extends Activity {
 
     static String titleForSection(String section) {
         String normalized = normalizeSection(section);
-        if (SECTION_BANGLA.equals(normalized)) {
-            return "Rambler Bangla (phonetic & script)";
-        }
         if (SECTION_WAVEFORM.equals(normalized)) {
             return "Waveform animation (Hex)";
         }
@@ -694,11 +685,7 @@ public final class RamblerEnhancementsActivity extends Activity {
 
         if (activeSection == null) {
             buildHubScreen();
-        } else if (SECTION_BANGLA.equals(activeSection)
-                && (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC)) {
-            buildBanglaSection();
-        } else if (SECTION_WAVEFORM.equals(activeSection) && RamblerDynamicConfig.FEATURE_WAVEFORM) {
+        }         else if (SECTION_WAVEFORM.equals(activeSection) && RamblerDynamicConfig.FEATURE_WAVEFORM) {
             buildWaveformSection();
         } else if (SECTION_CUSTOM_INSTRUCTIONS.equals(activeSection)
                 && RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
@@ -738,20 +725,6 @@ public final class RamblerEnhancementsActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             statsParams.bottomMargin = dp(10);
             contentContainer.addView(statsCard, statsParams);
-        }
-
-        if (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC) {
-            boolean enabled = GboardRamblerScriptFixSettings.isEnabled(this);
-            int converted = GboardRamblerScriptFixSettings.getConvertedCount(this);
-            String badge = enabled ? "ON" : "OFF";
-            String summary = (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT ? "Lite policy" : "")
-                    + (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                    && RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC ? " · " : "")
-                    + (RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC ? "Phonetic & loanwords" : "")
-                    + (converted > 0 ? (" · " + converted + " converted") : "");
-            addRow("Rambler Bangla (phonetic & script)", summary, badge, true,
-                    () -> openSection(SECTION_BANGLA));
         }
 
         if (RamblerDynamicConfig.FEATURE_WAVEFORM) {
@@ -963,64 +936,6 @@ public final class RamblerEnhancementsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         infoParams.topMargin = dp(10);
         contentContainer.addView(infoView, infoParams);
-    }
-
-    private void buildBanglaSection() {
-        addSectionHeader("Bengali script & voice engine");
-        boolean enabled = GboardRamblerScriptFixSettings.isEnabled(this);
-        addToggleRow(
-                "Bangla script correction (3-keyboard modes)",
-                "বাংলা = 100% Bangla Unicode (with loanwords) · abc → বাংলা = Mixed Bangla + English inside the same sentence · English (US) = English / phonetic Latin only. Preserves #hashtags, @handles, URLs, and emails.",
-                enabled,
-                checked -> {
-                    GboardRamblerScriptFixSettings.setEnabled(this, checked);
-                    refreshUi();
-                });
-
-        boolean pairOn = GboardRamblerLayoutPair.isToggleOn(this);
-        addToggleRow(
-                "Also mix Bangla on English (US) keyboard",
-                "Off by default so English (US) stays 100% English / phonetic Latin even when you speak Bangla. Turn ON only if you want English (US) to also convert Bangla into Bengali script.",
-                pairOn,
-                checked -> {
-                    GboardRamblerLayoutPair.setToggleOn(this, checked);
-                    refreshUi();
-                });
-
-        addSectionHeader("Diagnostics & status");
-        boolean diagArmed = GboardRamblerScriptFixSettings.isDiagArmed(this);
-        addToggleRow(
-                "Rambler Bangla diagnostics",
-                "Opt-in troubleshooting log (off by default). Turn on, reproduce an issue, then turn off to save RamblerBangla-diag-<timestamp>.txt to Downloads.",
-                diagArmed,
-                checked -> {
-                    GboardRamblerScriptFixSettings.setDiagArmed(this, checked);
-                    GboardRamblerScriptFix.onDiagToggled(checked);
-                    refreshUi();
-                });
-
-        int converted = GboardRamblerScriptFixSettings.getConvertedCount(this);
-        String activeLayers = "Active mode: " + GboardRamblerScriptFix.activeModeSummary() + "\n"
-                + (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
-                ? "Lite prompt policy: ACTIVE\n" : "Lite prompt policy: not patched\n")
-                + (RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
-                ? "3-Mode Phonetic + Mixed + Loanword engine: ACTIVE\n" : "Phonetic engine: not patched\n")
-                + "Converted voice commits: " + converted;
-        addRow("Active Bangla layers", activeLayers, enabled ? "Active" : "Paused", false, null);
-
-        if (RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS) {
-            addSectionHeader("Rambler voice extras (live override)");
-            for (RamblerHiddenFlagOverrideRuntime.Entry entry : RamblerHiddenFlagOverrideRuntime.voiceEntries()) {
-                boolean on = RamblerHiddenFlagOverrideRuntime.isEnabled(
-                        this, entry.flagName, entry.defaultEnabled);
-                final String flagName = entry.flagName;
-                addToggleRow(entry.title, entry.summary, on, checked -> {
-                    RamblerHiddenFlagOverrideRuntime.setEnabled(this, flagName, checked);
-                    RamblerFlagRuntime.refreshLiveFlags();
-                    refreshUi();
-                });
-            }
-        }
     }
 
     private void buildWaveformSection() {

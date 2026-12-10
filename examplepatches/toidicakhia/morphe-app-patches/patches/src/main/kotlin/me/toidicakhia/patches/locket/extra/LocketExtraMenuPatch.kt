@@ -1,46 +1,102 @@
 package me.toidicakhia.patches.locket.extra
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
+/** Locket's own profile-sheet row composable (`kcf.c` in 2.2.0). */
+private const val SETTINGS_ROW_METHOD =
+    "Lkcf;->c(Lobf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
+        "Ljava/lang/String;JZZLj26;II)V"
+
 /**
- * Opens the Locket Extra dialog from the inserted "Locket Extra" row in
- * Locket's settings (profile menu). [locketExtraEntryPatch] adds the row and
- * makes its handler open Locket's existing `com.locket.locket` deep-link
- * scheme, so this patch only has to intercept the resulting intent in
- * MainActivity.
+ * Adds the Locket Extra entry to the Support section of Locket's profile menu
+ * and enables the native Extra dialog.
  *
- * The menu itself is a native dialog drawn over the React Native host. No new
- * Activity is declared and no permission or network access is added.
+ * <p>Locket 2.2.0 renders the profile/settings sheet with Jetpack Compose.
+ * The Support section lambda (`mx5.invoke`) already emits its five stock rows
+ * through `kcf.c`; a copy of the last row call is appended after it, with the
+ * gear icon and a "Locket Extra" title, using the `LocketExtraEntry` click
+ * handler. The Extra row therefore sits after "Report a problem", matching
+ * the main-branch placement in the Support section.
+ *
+ * <p>The row call is emitted directly instead of through a helper so the
+ * Compose group start/end bookkeeping stays identical to the stock rows.
+ * `i3` is stock `0x3e0` with bit 6 cleared (`0x3a0`), so the explicit title is
+ * used instead of the enum's stock string.
+ *
+ * <p>The `com.locket.locket://x/extras` deep link is still intercepted in
+ * `onNewIntent` as a fallback entry point.
  */
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
-    description = "Adds a Locket Extra row after Locket's beta-features row. The row opens a " +
-        "native menu with the Gold runtime switches, camera capture mode, JPEG quality, a " +
-        "pause control and a restart action."
+    description = "Adds a Locket Extra row to the Support section of the profile menu with " +
+        "the Gold runtime switches, camera capture mode, JPEG quality, a pause control and " +
+        "a restart action."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
-    dependsOn(locketExtraEntryPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        // MainActivity.onResume starts with super.onResume(), so install after it.
+        // MainActivity.onResume starts with super.onResume(), so install after
+        // it. The entry point keeps the activity reference for the menu row
+        // and warms up the username lookup.
         LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
             1,
             "invoke-static {p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V"
         )
 
         // Insert before super so the handler can clear the deep-link data and
-        // stop React Native's Linking module from also handling the synthetic
-        // com.locket.locket:// URL.
+        // stop Locket's own deep-link handling from also consuming the
+        // synthetic com.locket.locket:// URL.
         LocketMainActivityOnNewIntentFingerprint.matchSingle().method.addInstruction(
             0,
             "invoke-static {p0, p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
+        )
+
+        val supportMethod = LocketProfileSupportSectionFingerprint.matchSingle().method
+        val rowCall = supportMethod.instructions.toList().indexOfLast { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                (instruction as? ReferenceInstruction)
+                    ?.reference
+                    ?.toString() == SETTINGS_ROW_METHOD
+        }
+        if (rowCall < 0) {
+            throw PatchException("Could not find the Support row composable in mx5.invoke.")
+        }
+
+        // The stock call is `kcf.c(SUPPORT, menu_error, 20.41f, 20.41f, click,
+        // null, null, 0, false, false, composer, 0xd86, 0x3e0)`. Keep the
+        // composer in v0, switch the icon to the gear, pass the Extra title in
+        // str2 (v14), and clear the `str2` default bit in i3.
+        supportMethod.addInstructions(
+            rowCall + 1,
+            """
+                sget-object v8, Lobf;->H0:Lobf;
+                const v9, 0x7f070185
+                const v10, 0x41a347ae
+                const v11, 0x41a347ae
+                invoke-static {}, $EXTRA_MENU_ENTRY->menuAction()Lkotlin/jvm/functions/Function1;
+                move-result-object v12
+                const/4 v13, 0x0
+                const-string v14, "Locket Extra"
+                const-wide/16 v15, 0x0
+                const/4 v17, 0x0
+                const/4 v18, 0x0
+                move-object/from16 v19, v0
+                const/16 v20, 0xd86
+                const/16 v21, 0x3a0
+                invoke-static/range {v8 .. v21}, Lkcf;->c(Lobf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLj26;II)V
+            """
         )
     }
 }

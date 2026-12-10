@@ -5,6 +5,7 @@
 
 package app.fakh.patches.goodreads.shared
 
+import app.fakh.patches.shared.Feature
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -18,4 +19,7 @@ object Constants {
         appIconColor = 0x382110,
         targets = listOf(AppTarget(version = "2.78.0 Build 4", versionCode = 1292078004)),
     )
+
+    val MATERIAL_YOU = Feature("fakh_material_you", "Material You", "Appearance")
+    val EXPRESSIVE = Feature("fakh_material_3_expressive", "Material 3 Expressive", "Appearance")
 }

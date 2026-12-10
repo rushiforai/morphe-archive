@@ -19,7 +19,7 @@
 
 This fork adds a **Duck email** button to Gboard’s draggable toolbar menu. Tap it to generate a new private `@duck.com` address and insert it into the focused text field.
 
-1. Patch Gboard `18.5.4.993608717-release-arm64-v8a` with this source. Include **DuckDuckGo Email Protection**.
+1. Patch Gboard `18.8.3.1022711984-release-arm64-v8a` with this source. Include **DuckDuckGo Email Protection**.
 2. Open **Gboard settings > Patches > Keyboard Tools & Shortcuts > DuckDuckGo Email Protection**.
 3. Choose **Enter Duck address and send code** and enter your existing `name@duck.com` address. Check its forwarding inbox.
 4. Enter the emailed code or four-word passphrase. You can reopen **Enter emailed code** after checking your inbox.
@@ -39,7 +39,7 @@ The optional **Wispr Flow** patch adds a draggable dictation button to the toolb
 The button opens Gboard's native Advanced Voice Typing header. Tap **×** to discard a
 recording or **✓** to transcribe and insert it. Recording can continue while the keyboard
 is hidden. Tap a text field to bring back the controls. Bridge 0.3.2 hides Wispr's floating
-controls in keyboard mode. This experimental integration targets Gboard 18.5.4, Wispr Flow
+controls in keyboard mode. This experimental integration targets Gboard 18.8.3, Wispr Flow
 2.8.5, 2.8.7, or 2.8.8, and Android 14 or later.
 See the [bridge setup and build instructions](integrations/wispr-flow-bridge/README.md).
 
@@ -264,15 +264,15 @@ Features already present in Gboard that are exposed by enabling hidden settings,
 </details>
 
 <details>
-  <summary><code>Use Bluetooth Microphone</code></summary>
+  <summary><code>Emoji Kitchen Browse</code></summary>
 
-  Enables the <code>Voice typing &gt; Use Bluetooth microphone</code> setting and its related rollout gate.
+  Restores the Emoji Kitchen expand browse button and share confirmation preview popup on patched builds by supplying the public Emoji Kitchen MDD data descriptor and enabling the companion browse transition, mix animation, and search language flags.
 </details>
 
 <details>
-  <summary><code>Change emoji size</code></summary>
+  <summary><code>Use Bluetooth Microphone</code></summary>
 
-  Enables Gboard's emoji size setting.
+  Enables the <code>Voice typing &gt; Use Bluetooth microphone</code> setting and its related rollout gate.
 </details>
 
 <details>
@@ -294,12 +294,6 @@ Features already present in Gboard that are exposed by enabling hidden settings,
 </details>
 
 <details>
-  <summary><code>Quick Insert</code></summary>
-
-Enables the Quick Insert panel and toolbar access point.
-</details>
-
-<details>
   <summary><code>Close Proactive Suggestions</code></summary>
 
 Shows a dismiss button in the proactive suggestions bar.
@@ -309,12 +303,6 @@ Shows a dismiss button in the proactive suggestions bar.
   <summary><code>Clipboard Custom Character Limit</code></summary>
 
   Lets you set the maximum number of characters stored for each text clipboard item, with Gboard's stock 20,000-character limit as the default.
-</details>
-
-<details>
-  <summary><code>Access Points menu style</code></summary>
-
-  Lets you switch between the new and legacy Access Points menu styles.
 </details>
 
 <details>

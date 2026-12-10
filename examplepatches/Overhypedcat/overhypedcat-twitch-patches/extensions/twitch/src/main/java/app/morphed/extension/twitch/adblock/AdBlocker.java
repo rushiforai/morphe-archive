@@ -45,6 +45,27 @@ public final class AdBlocker {
     /** A watched stream polls every ~2 seconds; quiet this long means no stream is open. */
     private static final long WATCHING_MS = 6_000;
     private static final int MAX_PREVIEW_VARIANTS = 500;
+    /** The other players' copies are asked for this long after a stream loads, if it plays: flicking asks nothing. */
+    static final long ASK_AHEAD_MS = 4_000;
+
+    /** Runs work later, off the thread that asks. */
+    public interface Later {
+        void after(long ms, Runnable work);
+
+        Later THREAD = new Later() {
+            private final java.util.concurrent.ScheduledExecutorService timer =
+                    java.util.concurrent.Executors.newSingleThreadScheduledExecutor(runnable -> {
+                        Thread thread = new Thread(runnable, "TwitchMorphed-later");
+                        thread.setDaemon(true);
+                        return thread;
+                    });
+
+            @Override
+            public void after(long ms, Runnable work) {
+                timer.schedule(work, ms, java.util.concurrent.TimeUnit.MILLISECONDS);
+            }
+        };
+    }
     private static final Pattern TOKEN_PARAMETER = Pattern.compile("[?&]token=([^&]+)");
     private static final Pattern PLAYER_TYPE = Pattern.compile("\"player_type\"\\s*:\\s*\"([^\"]+)\"");
 
@@ -68,15 +89,48 @@ public final class AdBlocker {
          */
         void onBlocking(String quality);
 
+        /**
+         * Called on every playlist poll whose ad segments are cut out with no ad-free stream to show: the player
+         * waits on what it has. adLeftMs: how much of the ads is left past the playlist's newest segment, or
+         * {@link Long#MIN_VALUE} when the playlist doesn't say.
+         */
+        default void onWaiting(long adLeftMs) {
+            onBlocking(null);
+        }
+
+        /**
+         * As {@link #onWaiting(long)}, while another poll's search for an ad-free copy still runs: a wait already
+         * shown goes on, a new one isn't started yet (the copy may come with that search).
+         */
+        default void onWaiting(long adLeftMs, boolean searching) {
+            onWaiting(adLeftMs);
+        }
+
+        /**
+         * Called on every playlist poll whose ad goes to the player as Twitch sent it: no ad-free copy was found, so it
+         * plays (covered black, its sound off). adLeftMs as for {@link #onWaiting(long)}.
+         */
+        default void onAdPlaying(long adLeftMs) {
+            onWaiting(adLeftMs);
+        }
+
+        /** In a break, a poll without ad segments: the stream plays again (the break itself ends after two). */
+        default void onHoldOver() {
+        }
+
         /** The ad segments are gone and the original stream plays again. */
         void onBreakOver();
     }
+
+    /** A playlist this many segments behind the newest handled is a numbering reset, not a slow poll. */
+    static final long STALE_MAX_LAG = 30;
 
     private final BackupStreamFinder backups;
     private final Logger logger;
     private final LongSupplier clock;
     private final BreakListener breaks;
     private final Problem.Reporter problems;
+    private final Later later;
     private final Map<String, StreamSession> sessionsByVariant = new ConcurrentHashMap<>();
     /**
      * Qualities of previews, oldest first. Only the oldest are dropped when it is full: forgetting a
@@ -92,11 +146,17 @@ public final class AdBlocker {
 
     public AdBlocker(BackupStreamFinder backups, Logger logger, LongSupplier clock,
                      BreakListener breaks, Problem.Reporter problems) {
+        this(backups, logger, clock, breaks, problems, Later.THREAD);
+    }
+
+    AdBlocker(BackupStreamFinder backups, Logger logger, LongSupplier clock,
+              BreakListener breaks, Problem.Reporter problems, Later later) {
         this.backups = backups;
         this.logger = logger;
         this.clock = clock;
         this.breaks = breaks;
         this.problems = problems;
+        this.later = later;
     }
 
     /**
@@ -287,10 +347,19 @@ public final class AdBlocker {
             logger.log("Ignoring preview of " + channel);
             return;
         }
+        StreamSession playing = playing(channel, now);
         StreamSession session = new StreamSession(channel, url, master, now);
+        // The player started again on the stream it plays: the other players' lists go on with it, so its next break
+        // doesn't have to ask for them inside the break (where each would bring a pre-roll of its own).
+        if (playing != null) {
+            for (Map.Entry<String, String> known : playing.backupMasters.entrySet()) {
+                session.backupMasters.putIfAbsent(known.getKey(), known.getValue());
+            }
+        }
         for (MasterPlaylist.Variant variant : master.variants) {
             sessionsByVariant.put(UrlKey.of(variant.url), session);
         }
+        askAheadLater(session);
         StringBuilder qualities = new StringBuilder();
         for (MasterPlaylist.Variant variant : master.variants) {
             if (qualities.length() > 0) qualities.append(", ");
@@ -308,6 +377,7 @@ public final class AdBlocker {
         // during one cuts the ad out instead of starting another.
         BackupStreamFinder.Result backup = null;
         String searchNote = "";
+        boolean othersSearch = false; // (another poll's search runs: its copy may yet come)
         if (playlist.hasAdSegments()) {
             MasterPlaylist.Variant variant = session.master.byUrl(session.variantUrlFor(url));
             if (variant == null) {
@@ -317,6 +387,7 @@ public final class AdBlocker {
                 // use without waiting, so the stream stays on one source instead of cutting the ad.
                 backup = session.backupResults.get(UrlKey.of(variant.url));
                 searchNote = " (another poll is searching)";
+                othersSearch = backup == null;
             } else {
                 long searchStart = clock.getAsLong();
                 try {
@@ -332,7 +403,7 @@ public final class AdBlocker {
         synchronized (session) {
             long waited = clock.getAsLong() - waitStart;
             if (waited > 100 && logger.detailed()) logger.log("Waited " + waited + "ms for " + session.channel + " (another playlist was being handled)");
-            String output = handleMediaPlaylist(session, url, body, playlist, backup, searchNote);
+            String output = handleMediaPlaylist(session, url, body, playlist, backup, searchNote, othersSearch);
             if (logger.detailed() && output != null) logger.log("Served " + session.channel + ": " + servedSummary(MediaPlaylist.parse(output, url)));
             return output;
         }
@@ -340,13 +411,24 @@ public final class AdBlocker {
 
     /** Called with the session locked. */
     private String handleMediaPlaylist(StreamSession session, String url, String body, MediaPlaylist playlist,
-                                       BackupStreamFinder.Result backup, String searchNote) {
+                                       BackupStreamFinder.Result backup, String searchNote, boolean othersSearch) {
         // A playlist of another player (not the stream on screen) is blocked without a label.
         BreakListener breaks = session.quiet ? BreakListener.NONE : this.breaks;
         session.lastSeen = clock.getAsLong();
         session.lastVariantUrl = session.variantUrlFor(url);
         PlaylistStitcher stitcher = session.stitcherFor(url);
         StreamSession.QualityState quality = session.qualityFor(url);
+        // A newer playlist of this quality was handled while this one searched, and its live edge was past the
+        // ad: this one's ads are over already (served cut out, but they start or hold no wait).
+        MediaPlaylist.Segment newest = playlist.segments.isEmpty() ? null : playlist.segments.get(playlist.segments.size() - 1);
+        // (far behind: not a slow poll but numbering started over, taken as the newest)
+        long lag = newest == null ? 0 : quality.newestSequence - newest.sequence;
+        boolean reset = lag > STALE_MAX_LAG;
+        boolean stale = newest != null && lag > 0 && !reset && !quality.newestWasAd;
+        if (newest != null && (lag <= 0 || reset)) {
+            quality.newestSequence = newest.sequence;
+            quality.newestWasAd = newest.isAd();
+        }
         quality.lastPoll = session.lastSeen;
         if (logger.detailed()) logger.log(pollSummary(session, url, playlist, quality));
 
@@ -358,12 +440,19 @@ public final class AdBlocker {
             if (session.inAdBreak) {
                 logger.log("Ad markers gone on " + session.channel);
                 session.inAdBreak = false;
+                askAheadLater(session); // (asking ahead was held off while it was on)
             }
         } else if (!session.inAdBreak) {
             session.inAdBreak = true;
             logger.log("Ad markers on " + session.channel + (playlist.hasAdSegments() ? " (stitched ad)" : " (markers only)"));
         }
 
+        if (playlist.hasAdSegments() && stale && backup == null) {
+            // (its ads as the newer poll gave them: kept once an ad of this break played, else cut out)
+            boolean played = session.breakAdPlayed();
+            logger.log("A poll that searched outlived a newer one: its ads " + (played ? "kept" : "cut out") + ", no wait started");
+            return stitcher.process(playlist, body, PlaylistStitcher.NATIVE, played);
+        }
         if (playlist.hasAdSegments()) {
             quality.swappingAds = true;
             quality.cleanPolls = 0;
@@ -373,15 +462,49 @@ public final class AdBlocker {
                 MediaPlaylist backupPlaylist = MediaPlaylist.parse(backup.playlist, backup.url);
                 return stitcher.process(backupPlaylist, backup.playlist, "backup:" + backup.playerType);
             }
-            logger.log("No ad-free stream" + searchNote + ", cutting the ad out");
-            breaks.onBlocking(null);
-            return stitcher.process(playlist, body, PlaylistStitcher.NATIVE);
+            long left = AdMarkers.adLeftMs(playlist, body);
+            String ends = left == Long.MIN_VALUE ? "its end not given" : "ends " + Math.round(left / 1000.0)
+                    + " s past the newest segment";
+            // No ad-free stream yet, but one is still being looked for: the ad is held back and the player waits on
+            // what it has, for that search only. Once a search came back with nothing, the ad plays, covered black
+            // with its sound off, while the searches go on (as Mor: a stream left standing on a cut-out ad is
+            // reloaded by Twitch's player on the web, into a fresh pre-roll). Never on an empty playlist (at a
+            // pre-roll the player would have nothing at all), and not once an ad of this break has played on any
+            // quality (its segments are the player's already). A player on its own (no copy is looked for for it)
+            // still has its ad cut out.
+            boolean waiting = othersSearch || session.searchRunning();
+            // (an ad held back that is over at the live edge by now stays cut: given now, the player waiting on the
+            // last live segment would play it after all, and uncovered)
+            boolean heldPastIt = !newest.isAd() && !session.breakAdPlayed();
+            if (heldPastIt || !session.breakAdPlayed() && (waiting || session.standalone) && stitcher.canHoldBack(playlist)) {
+                logger.log("No ad-free stream" + searchNote + (waiting ? " yet, holding the ad back while one is looked for ("
+                        : ", cutting the ad out (") + ends + ")");
+                if (newest.isAd()) {
+                    breaks.onWaiting(left, waiting);
+                } else {
+                    // The ad's over at the live edge (its segments still in the window, cut out): the stream moves
+                    // again, uncovered; the break itself still ends with the ad segments gone.
+                    breaks.onHoldOver();
+                }
+                return stitcher.process(playlist, body, PlaylistStitcher.NATIVE);
+            }
+            // Nothing ad-free to play in its place: the ad goes to the player as Twitch sent it (the searches go on;
+            // a copy found later takes over, its segments following on after the ad already given).
+            quality.adPlayed = true;
+            logger.log("No ad-free stream" + searchNote + ", the ad plays covered (" + ends + ")");
+            if (newest.isAd()) {
+                breaks.onAdPlaying(left);
+            } else {
+                breaks.onHoldOver(); // (the live edge is past the ad: the cover goes once the picture is too)
+            }
+            return stitcher.process(playlist, body, PlaylistStitcher.NATIVE, true);
         }
 
         // Ad markers can stay in the playlist a while after the ad itself, so the break follows the
         // ad segments. It ends after two clean polls in a row, so a single clean window (for example
         // between two ads) does not end it and start it again moments later.
         if (quality.swappingAds) {
+            breaks.onHoldOver(); // (the ad's cut is over: the stream moves again, under no cover)
             // Still in this quality's break: stitched on until it's over, so the player's numbering carries on.
             String output = stitcher.process(playlist, body, PlaylistStitcher.NATIVE);
             // Another quality still in the break (polled moments ago) keeps it open: the label and
@@ -452,6 +575,49 @@ public final class AdBlocker {
         if (resolution == null) return null;
         int x = resolution.indexOf('x');
         return x < 0 ? resolution : resolution.substring(x + 1) + "p";
+    }
+
+    /** The stream of this channel the player plays now (polled lately), or null. */
+    private StreamSession playing(String channel, long now) {
+        StreamSession found = null;
+        for (StreamSession known : sessionsByVariant.values()) {
+            if (known.standalone || !known.channel.equals(channel) || known.lastVariantUrl == null
+                    || now - known.lastSeen >= WATCHING_MS) continue;
+            if (found == null || known.lastSeen > found.lastSeen) found = known;
+        }
+        return found;
+    }
+
+    /** How many times asking ahead is put off while the stream isn't played yet, or a search is on. */
+    static final int ASK_AHEAD_TRIES = 5;
+
+    /**
+     * The other players asked for ahead of this stream's breaks, a while after it starts playing (or after a break):
+     * only while it's still played and no break is on (asked inside one, a token gets a pre-roll of its own).
+     */
+    private void askAheadLater(StreamSession session) {
+        askAheadLater(session, ASK_AHEAD_TRIES);
+    }
+
+    private void askAheadLater(StreamSession session, int triesLeft) {
+        later.after(ASK_AHEAD_MS, () -> {
+            try {
+                if (session.inAdBreak || !sessionsByVariant.containsValue(session)) return; // (the break's end asks)
+                if (stillPlayed(session) && !session.searching.get()) {
+                    backups.askAhead(session);
+                } else if (triesLeft > 1) {
+                    askAheadLater(session, triesLeft - 1); // (not played yet, or paused a moment, or searching)
+                }
+            } catch (Throwable t) {
+                problems.report(Problem.PROCESSING_FAILED, "asking ahead: " + t);
+            }
+        });
+    }
+
+    /** Still the player's: kept, polled since it loaded, and lately. */
+    private boolean stillPlayed(StreamSession session) {
+        return sessionsByVariant.containsValue(session) && session.lastSeen != session.loadedAt
+                && clock.getAsLong() - session.lastSeen < WATCHING_MS;
     }
 
     private void forgetIdleSessions(long now) {

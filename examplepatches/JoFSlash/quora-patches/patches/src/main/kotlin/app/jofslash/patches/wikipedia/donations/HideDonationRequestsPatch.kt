@@ -1,8 +1,8 @@
 package app.jofslash.patches.wikipedia.donations
 
 import app.jofslash.patches.wikipedia.shared.Constants.COMPATIBILITY_WIKIPEDIA
-import app.jofslash.patches.wikipedia.shared.methodOf
-import app.jofslash.patches.wikipedia.shared.returnBoolean
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnBoolean
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException

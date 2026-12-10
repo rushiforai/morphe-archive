@@ -98,6 +98,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private float mDragGhostOffsetX = 0f;
     private float mDragGhostOffsetY = 0f;
     private final java.util.List<View> mRenderedTiles = new java.util.ArrayList<>();
+    private final java.util.List<Runnable> mPendingFaviconRetries = new java.util.ArrayList<>();
 
     // Inline One UI Folder Overlay (Layer 3, same Window as Start Page for unbroken touch stream)
     private FrameLayout mFolderOverlay = null;
@@ -472,6 +473,12 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         });
     }
 
+    public static void invalidateFaviconHost(String host) {
+        if (host != null && !host.isEmpty()) {
+            sFaviconBitmapCache.remove(host.trim().toLowerCase(Locale.US));
+        }
+    }
+
     public static void invalidateWallpaperBitmapCache() {
         sCachedWpBitmapKey = null;
         sCachedWpBitmap = null;
@@ -510,13 +517,18 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
         int sample = 1;
-        int maxDim = 1440;
+        int maxDim = 2560;
+        try {
+            android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+            int screenLong = Math.max(dm.widthPixels, dm.heightPixels);
+            if (screenLong > 0) maxDim = Math.max(1440, Math.min(3200, screenLong));
+        } catch (Throwable ignored) {}
         while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
             sample *= 2;
         }
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inSampleSize = sample;
-        opts.inPreferredConfig = Bitmap.Config.RGB_565;
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
         Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
         if (bmp != null) {
             sCachedWpBitmapKey = key;
@@ -538,6 +550,14 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         super.onVisibilityChanged(changedView, visibility);
         if (visibility == View.VISIBLE && isAttachedToWindow()) {
             post(this::syncSystemBarsForVisibleStartPage);
+            post(this::retryMissingFavicons);
+        }
+    }
+
+    private void retryMissingFavicons() {
+        if (mPendingFaviconRetries.isEmpty()) return;
+        for (Runnable r : new java.util.ArrayList<>(mPendingFaviconRetries)) {
+            try { r.run(); } catch (Throwable ignored) {}
         }
     }
 
@@ -679,6 +699,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mDragGlassOpacity = glassOpacity;
         mGridContainer.removeAllViews();
         mRenderedTiles.clear();
+        mPendingFaviconRetries.clear();
         int count = mShortcuts != null ? mShortcuts.length() : 0;
         if (count == 0) {
             mGridContainer.setVisibility(View.GONE);
@@ -787,13 +808,15 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 fallbackTv.setVisibility(View.GONE);
             } else {
                 final Context appCtx = ctx.getApplicationContext();
-                sBgExecutor.execute(() -> {
+                final Runnable fetchTask = () -> sBgExecutor.execute(() -> {
                     byte[] iconBytes = SBrowserXStartPageServer.loadOrFetchFaviconPublic(appCtx, host);
                     if (iconBytes != null && iconBytes.length > 32) {
                         Bitmap bmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
                         if (bmp != null) {
-                            if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
-                            sFaviconBitmapCache.put(host, bmp);
+                            if (bmp.getWidth() > 16 || bmp.getHeight() > 16) {
+                                if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
+                                sFaviconBitmapCache.put(host, bmp);
+                            }
                             sMainHandler.post(() -> {
                                 iconIv.setImageBitmap(bmp);
                                 iconIv.setVisibility(View.VISIBLE);
@@ -802,6 +825,12 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                         }
                     }
                 });
+                mPendingFaviconRetries.add(() -> {
+                    if (iconIv.getVisibility() != View.VISIBLE) {
+                        fetchTask.run();
+                    }
+                });
+                fetchTask.run();
             }
         }
 
@@ -1296,6 +1325,9 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mOpenFolderIdx = -1;
         mOpenFolderCells.clear();
         mRebuildOpenFolderGrid = null;
+        if (mActiveBlurDialogs == 0) {
+            setBackdropBlur(false);
+        }
         if (overlay == null) return;
         if (animate && card != null) {
             overlay.animate().alpha(0f).setDuration(140).start();
@@ -1420,12 +1452,14 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private void setBackdropBlur(boolean enabled) {
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             try {
-                if (enabled) {
-                    setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
-                            24f, 24f, android.graphics.Shader.TileMode.CLAMP));
-                } else {
-                    setRenderEffect(null);
-                }
+                android.graphics.RenderEffect fx = enabled
+                        ? android.graphics.RenderEffect.createBlurEffect(
+                                24f, 24f, android.graphics.Shader.TileMode.CLAMP)
+                        : null;
+                if (mWallpaperView != null) mWallpaperView.setRenderEffect(fx);
+                if (mDimView != null) mDimView.setRenderEffect(fx);
+                if (mScrollView != null) mScrollView.setRenderEffect(fx);
+                if (mTopActions != null) mTopActions.setRenderEffect(fx);
             } catch (Throwable ignored) {}
         }
     }
@@ -1478,7 +1512,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             setBackdropBlur(true);
             dlg.setOnDismissListener(d -> {
                 mActiveBlurDialogs = Math.max(0, mActiveBlurDialogs - 1);
-                if (mActiveBlurDialogs == 0) {
+                if (mActiveBlurDialogs == 0 && mFolderOverlay == null) {
                     setBackdropBlur(false);
                 }
             });
@@ -1570,6 +1604,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private static final int IC_PALETTE = 10;
     private static final int IC_CIRCLE_PLUS = 11;
     private static final int IC_RESET = 12;
+    private static final int IC_WALLPAPER = 13;
 
     private android.graphics.drawable.Drawable createOneUiIconDrawable(final int iconType, final int color) {
         return new android.graphics.drawable.Drawable() {
@@ -1583,7 +1618,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 float cx = b.left + w * 0.5f;
                 float cy = b.top + h * 0.5f;
                 float s = Math.min(w, h);
-                float stroke = Math.max(2f, s * 0.095f);
+                float stroke = Math.max(1.8f, s * 0.072f);
 
                 p.reset();
                 p.setAntiAlias(true);
@@ -1595,48 +1630,51 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
                 switch (iconType) {
                     case IC_PLUS: {
-                        float r = s * 0.30f;
+                        float r = s * 0.29f;
                         c.drawLine(cx - r, cy, cx + r, cy, p);
                         c.drawLine(cx, cy - r, cx, cy + r, p);
                         break;
                     }
                     case IC_FOLDER: {
                         android.graphics.Path path = new android.graphics.Path();
-                        float l = b.left + s * 0.12f;
-                        float r = b.left + s * 0.88f;
-                        float t = b.top + s * 0.20f;
-                        float bt = b.top + s * 0.80f;
-                        float tabX = b.left + s * 0.44f;
-                        float tabY = b.top + s * 0.32f;
-                        float rad = s * 0.10f;
-                        path.moveTo(l + rad, t);
-                        path.lineTo(tabX - rad * 0.5f, t);
-                        path.lineTo(tabX + rad * 0.5f, tabY);
-                        path.lineTo(r - rad, tabY);
-                        path.quadTo(r, tabY, r, tabY + rad);
+                        float l = b.left + s * 0.13f;
+                        float r = b.left + s * 0.87f;
+                        float t = b.top + s * 0.21f;
+                        float bt = b.top + s * 0.79f;
+                        float tabEnd = b.left + s * 0.42f;
+                        float bodyTop = b.top + s * 0.32f;
+                        float rad = s * 0.11f;
+                        path.moveTo(l, t + rad);
+                        path.quadTo(l, t, l + rad, t);
+                        path.lineTo(tabEnd - s * 0.04f, t);
+                        path.cubicTo(tabEnd + s * 0.02f, t, tabEnd + s * 0.04f, bodyTop, tabEnd + s * 0.10f, bodyTop);
+                        path.lineTo(r - rad, bodyTop);
+                        path.quadTo(r, bodyTop, r, bodyTop + rad);
                         path.lineTo(r, bt - rad);
                         path.quadTo(r, bt, r - rad, bt);
                         path.lineTo(l + rad, bt);
                         path.quadTo(l, bt, l, bt - rad);
-                        path.lineTo(l, t + rad);
-                        path.quadTo(l, t, l + rad, t);
                         path.close();
                         c.drawPath(path, p);
                         break;
                     }
                     case IC_SETTINGS: {
-                        c.drawCircle(cx, cy, s * 0.14f, p);
-                        float rIn = s * 0.28f;
-                        float rOut = s * 0.39f;
-                        c.drawCircle(cx, cy, rIn, p);
-                        for (int i = 0; i < 6; i++) {
-                            double ang = Math.toRadians(i * 60.0 - 90.0);
-                            float x1 = cx + (float) (Math.cos(ang) * rIn);
-                            float y1 = cy + (float) (Math.sin(ang) * rIn);
-                            float x2 = cx + (float) (Math.cos(ang) * rOut);
-                            float y2 = cy + (float) (Math.sin(ang) * rOut);
-                            c.drawLine(x1, y1, x2, y2, p);
+                        // Official One UI 6-lobed continuous scalloped gear outline + inner ring
+                        c.drawCircle(cx, cy, s * 0.135f, p);
+                        android.graphics.Path gear = new android.graphics.Path();
+                        int steps = 72;
+                        float rMid = s * 0.315f;
+                        float rAmp = s * 0.068f;
+                        for (int i = 0; i <= steps; i++) {
+                            double ang = (2.0 * Math.PI * i) / steps;
+                            float rad = rMid + (float) (rAmp * Math.cos(6.0 * ang));
+                            float gx = cx + (float) (Math.cos(ang) * rad);
+                            float gy = cy + (float) (Math.sin(ang) * rad);
+                            if (i == 0) gear.moveTo(gx, gy);
+                            else gear.lineTo(gx, gy);
                         }
+                        gear.close();
+                        c.drawPath(gear, p);
                         break;
                     }
                     case IC_EDIT: {
@@ -1714,6 +1752,26 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                         float ay = cy - s * 0.30f;
                         c.drawLine(ax, ay, ax - s * 0.14f, ay + s * 0.02f, p);
                         c.drawLine(ax, ay, ax + s * 0.03f, ay - s * 0.14f, p);
+                        break;
+                    }
+                    case IC_WALLPAPER: {
+                        // One UI rounded squircle photo/wallpaper frame with mountain ridge + sun
+                        float l = b.left + s * 0.14f;
+                        float t = b.top + s * 0.16f;
+                        float r = b.left + s * 0.86f;
+                        float bt = b.top + s * 0.84f;
+                        float rad = s * 0.18f;
+                        c.drawRoundRect(new android.graphics.RectF(l, t, r, bt), rad, rad, p);
+                        // Sun circle in upper right
+                        c.drawCircle(b.left + s * 0.67f, b.top + s * 0.36f, s * 0.065f, p);
+                        // Smooth mountain ridge
+                        android.graphics.Path mtn = new android.graphics.Path();
+                        mtn.moveTo(l + s * 0.04f, bt - s * 0.10f);
+                        mtn.lineTo(b.left + s * 0.38f, b.top + s * 0.48f);
+                        mtn.lineTo(b.left + s * 0.54f, b.top + s * 0.64f);
+                        mtn.lineTo(b.left + s * 0.66f, b.top + s * 0.54f);
+                        mtn.lineTo(r - s * 0.04f, bt - s * 0.10f);
+                        c.drawPath(mtn, p);
                         break;
                     }
                 }
@@ -1905,7 +1963,14 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                     JSONArray oldArr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
                     JSONArray newArr = new JSONArray();
                     for (int i = 0; i < oldArr.length(); i++) {
-                        if (i != editIdx) newArr.put(oldArr.get(i));
+                        if (i != editIdx) {
+                            newArr.put(oldArr.get(i));
+                        } else {
+                            JSONObject delObj = oldArr.optJSONObject(i);
+                            if (delObj != null) {
+                                SBrowserXStartPageServer.invalidateFaviconForHost(ctx, extractHost(delObj.optString("url", "")));
+                            }
+                        }
                     }
                     SBrowserXPrefs.setStartPageShortcutsJson(ctx, newArr.toString());
                     refreshAllAttachedViews();
@@ -2011,6 +2076,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 obj.put("url", u);
                 if (editIdx >= 0 && editIdx < arr.length()) arr.put(editIdx, obj);
                 else arr.put(obj);
+                SBrowserXStartPageServer.invalidateFaviconForHost(ctx, extractHost(u));
                 SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
                 refreshAllAttachedViews();
             } catch (Throwable ignored) {}
@@ -2033,16 +2099,18 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         if (ctx == null) return;
         if (includeSettings) {
             showOneUiActionSheet(ctx, null,
-                    new int[] { IC_PLUS, IC_FOLDER, IC_SETTINGS },
+                    new int[] { IC_PLUS, IC_FOLDER, IC_WALLPAPER, IC_SETTINGS },
                     new String[] {
                             SBrowserXStrings.get("sp_add_site"),
                             SBrowserXStrings.get("sp_create_folder"),
+                            SBrowserXStrings.get("sp_change_online_wp"),
                             SBrowserXStrings.get(SBrowserXStrings.SP_TITLE)
                     },
                     null,
                     which -> {
                         if (which == 0) showShortcutDialog(-1);
                         else if (which == 1) showCreateOrRenameFolderDialog(-1, -1);
+                        else if (which == 2) changeOnlineWallpaperFromMenu(ctx);
                         else openStartPageSettings();
                     });
         } else {
@@ -2060,6 +2128,14 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         }
     }
 
+    private void changeOnlineWallpaperFromMenu(Context ctx) {
+        if (ctx == null) return;
+        SBrowserXWallpaperPickerDialog.show(ctx, () -> {
+            invalidateWallpaperBitmapCache();
+            refreshAllAttachedViews();
+        });
+    }
+
     private void loadFaviconInto(Context ctx, String host, final ImageView iv, final View fallback) {
         if (host == null || host.isEmpty()) return;
         Bitmap cached = sFaviconBitmapCache.get(host);
@@ -2075,8 +2151,10 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             if (iconBytes != null && iconBytes.length > 32) {
                 Bitmap bmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
                 if (bmp != null) {
-                    if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
-                    sFaviconBitmapCache.put(host, bmp);
+                    if (bmp.getWidth() > 16 || bmp.getHeight() > 16) {
+                        if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
+                        sFaviconBitmapCache.put(host, bmp);
+                    }
                     sMainHandler.post(() -> {
                         iv.setImageBitmap(bmp);
                         iv.setVisibility(View.VISIBLE);
@@ -2234,6 +2312,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
         final String folderTitle = folder.optString("title", "Folder");
 
+        setBackdropBlur(true);
         // Full-screen dimmed backdrop inside SBrowserXNativeStartPageView (Layer 3)
         final FrameLayout overlay = new FrameLayout(ctx);
         overlay.setBackgroundColor(0x88000000);
@@ -3493,7 +3572,14 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                     if (oldItems != null) {
                         JSONArray newItems = new JSONArray();
                         for (int i = 0; i < oldItems.length(); i++) {
-                            if (i != itemIdx) newItems.put(oldItems.get(i));
+                            if (i != itemIdx) {
+                                newItems.put(oldItems.get(i));
+                            } else {
+                                JSONObject delObj = oldItems.optJSONObject(i);
+                                if (delObj != null) {
+                                    SBrowserXStartPageServer.invalidateFaviconForHost(ctx, extractHost(delObj.optString("url", "")));
+                                }
+                            }
                         }
                         fObj.put("items", newItems);
                         arr.put(folderIdx, fObj);
@@ -3609,6 +3695,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                         obj.put("url", u);
                         if (itemIdx >= 0 && itemIdx < items.length()) items.put(itemIdx, obj);
                         else items.put(obj);
+                        SBrowserXStartPageServer.invalidateFaviconForHost(ctx, extractHost(u));
                         fObj.put("items", items);
                         arr.put(folderIdx, fObj);
                         SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());

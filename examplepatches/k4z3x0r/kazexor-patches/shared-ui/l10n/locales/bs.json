@@ -190,5 +190,17 @@
   "support_safe_recovery": "Sigurni režim oporavka",
   "support_safe_recovery_desc": "Pauziraj opcionalne zakrpe i vrati sigurne postavke pri sljedećem otvaranju",
   "support_troubleshooting": "Vodič za rješavanje problema",
-  "support_troubleshooting_desc": "Kontrolna lista za pokretanje, instalaciju klona, teme i provjere bez root-a"
+  "support_troubleshooting_desc": "Kontrolna lista za pokretanje, instalaciju klona, teme i provjere bez root-a",
+  "banner_style_title": "Patch Banner Presentation",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Compact Pill",
+  "banner_style_minimal": "Minimal Line",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Meki animirani ambijentalni sjaj iza banera heroja postavki zakrpe",
+  "lang_quick_switch": "Primarni jezici (1 dodir)",
+  "lang_browse_all": "Browse All Languages",
+  "lang_browse_all_desc": "%1$d različiti jezici • %2$d regionalne varijante • 100% offline",
+  "lang_collapse_all": "Hide Full Language List",
+  "lang_recommended": "Preporučeno",
+  "lang_offline_badge": "100% Offline"
 }

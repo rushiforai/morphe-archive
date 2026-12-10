@@ -142,7 +142,7 @@ internal fun BytecodePatchContext.emitHotkeyRefresh(builder: AccessPointBuilder)
     val owning = methodsMatching { it.signatureMatchesToolbarStartInput() }
         .filter { moduleMethod ->
             val cls = classDefByOrNull(moduleMethod.definingClass) ?: return@filter false
-            cls.fields.any { it.type == canvas.controllerType }
+            cls.getStaticFields().plus(cls.getInstanceFields()).any { it.getType() == canvas.controllerType }
         }
     check(owning.size == 1) {
         "The toolbar module start-input anchor moved: expected exactly one start-input method " +
@@ -154,13 +154,13 @@ internal fun BytecodePatchContext.emitHotkeyRefresh(builder: AccessPointBuilder)
     val moduleType = startDef.definingClass
     val moduleClass = classDefByOrNull(moduleType)
         ?: error("$moduleType is not in the APK; the toolbar module cannot be hooked")
-    val controllerFields = moduleClass.fields.filter { it.type == canvas.controllerType }.toList()
-    val controllerField = controllerFields.sole {
-        "$moduleType should carry exactly one ${canvas.controllerType} field, found " +
-            controllerFields.map { "${it.definingClass}->${it.name}:${it.type}" }
-    }.let {
-        "${it.definingClass}->${it.name}:${it.type}"
+    val controllerFields = moduleClass.getStaticFields().plus(moduleClass.getInstanceFields()).filter { it.getType() == canvas.controllerType }.toList()
+    check(controllerFields.size == 1) {
+        "$moduleType should carry exactly one ${canvas.controllerType} field, found ${controllerFields.size}: " +
+            controllerFields.joinToString(", ") { "${it.getDefiningClass()}->${it.getName()}:${it.getType()}" }
     }
+    val controllerField = controllerFields.single()
+    val controllerFieldDesc = "${controllerField.getDefiningClass()}->${controllerField.getName()}:${controllerField.getType()}"
 
     val startDescriptor = startDef.toDescriptor()
     val start = mutableClassDefBy(moduleType).methods.single {
@@ -189,7 +189,7 @@ internal fun BytecodePatchContext.emitHotkeyRefresh(builder: AccessPointBuilder)
     check(returnIndex >= 0) { "$startDescriptor has no return — shape moved" }
     assertTailReturnUntargeted(start.implementation!!.instructions.toList(), returnIndex, startDescriptor)
 
-    val refreshSite = hotkeyRefreshSite(controllerField)
+    val refreshSite = hotkeyRefreshSite(controllerFieldDesc)
     val emission = ((1..HOTKEY_SLOTS).joinToString("\n\n") { slot ->
         hotkeyBlock(slot, builder, refreshSite, canvas.registerCall)
     } + "\n\nnop\n").trimIndent()

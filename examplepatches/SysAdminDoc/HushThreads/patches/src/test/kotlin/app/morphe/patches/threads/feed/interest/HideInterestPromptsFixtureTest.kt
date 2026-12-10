@@ -144,19 +144,19 @@ class HideInterestPromptsFixtureTest {
 
     private companion object {
         /**
-         * The card's default button labels on 457, Interested and Not interested, read by hand from each
-         * build's assets/strings/de.frsc ("Interessiert", "Interessiert mich nicht"). Half the builds
-         * number them two higher.
+         * The card's default button labels on 458, Interested and Not interested, read by hand from each
+         * build's assets/strings/de.frsc ("Interessiert", "Interessiert mich nicht"). The ARMv7 and x86
+         * builds number them two higher.
          */
-        private val LOW = 0x7f130b9c to 0x7f130ddd
-        private val HIGH = 0x7f130b9e to 0x7f130ddf
+        private val LOW = 0x7f130b79 to 0x7f130dc8
+        private val HIGH = 0x7f130b7b to 0x7f130dca
         val LABELS = mapOf(
-            "512708483" to LOW, "512708487" to LOW, "512708498" to LOW, "512708508" to LOW, "512708510" to LOW,
-            "512708484" to HIGH, "512708486" to HIGH, "512708497" to HIGH, "512708507" to HIGH, "512708509" to HIGH,
+            "512814858" to LOW, "512814862" to LOW, "512814873" to LOW, "512814875" to LOW, "512814883" to LOW,
+            "512814857" to HIGH, "512814859" to HIGH, "512814863" to HIGH, "512814882" to HIGH, "512814884" to HIGH,
         )
 
-        /** The function on 512708508, read off by hand. */
-        val BY_HAND = mapOf("512708508" to "LX/6Rm;->A01")
+        /** The function on 512814873, read off by hand. */
+        val BY_HAND = mapOf("512814873" to "LX/04k3;->A00")
 
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Fixture>()

@@ -65,7 +65,7 @@ final class RamblerStatsCardView {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
-        card.setBackground(RamblerWaveformDialogs.tileBackground(context, false));
+        card.setBackground(RamblerUiKit.groupedCardBackground(context, RamblerUiKit.CardPosition.SINGLE, false));
         if (compact && onCardClick != null) {
             card.setClickable(true);
             card.setFocusable(true);

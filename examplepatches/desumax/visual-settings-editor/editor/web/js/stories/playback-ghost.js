@@ -3,7 +3,7 @@
 import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV, def, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, buzz, later, at, fingerTo, tapF, miniSeek, miniTime,
+import { SCN_HOLD, scen, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { pageRows, toast7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, chips7, search7, player7 } from "./kit-more.js";
@@ -216,11 +216,12 @@ function holdg7(box, c) {
   const o = { on: true, swipe: true, lock: true, launcher: true, haptic: true, slots: 4, max: 4, min: .25, step: .25, dist: 18, badgeAlways: false, unlockOnChange: true, plan: "swipe", drag: 1, ...c };
   const hold = +V("morphe_speed_tap_and_hold") || 2;
   box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, x0 = W * .42, y0 = H * .5;
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, x0 = W * .42, y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)
   const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
   const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;z-index:3;transition:opacity .3s">${ico7("lock", 14)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
-  at(150, () => fingerTo(f, x0, y0));
-  at(400, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
+  const L0 = o.plan === "launcher" ? 250 : 0; // (the launcher stories hold the player 0.9 s first: the engine's opening rule)
+  at(150 + L0, () => fingerTo(f, x0, y0));
+  at(400 + L0, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
   let speed = hold;
   if (!o.on) { at(700, () => fingerTo(f, x0 + 60, y0, 900)); at(2000, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   // a sideways drag: one step per sensitivity distance, clamped to the range; the pill follows, haptics buzz
@@ -252,13 +253,52 @@ function holdg7(box, c) {
   if (o.plan === "swipe") { drag(650, 70 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   if (o.plan === "left") { drag(650, -60 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   if (o.plan === "launcher") {
-    at(650, () => fingerTo(f, x0, y0 - 18, 300));
-    if (!o.launcher) { at(1600, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
-    const ACTS = [["lock", "Lock screen"], ["loop", "Loop video"], ["image", "Save frame"], ["clock", "Save to Watch later"], ["link", "Copy link at current time"]].slice(0, o.slots);
-    at(950, () => { pill(""); const R = 22; dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3">${ACTS.map(([ic], i) => { const a = Math.PI * (1 + (i + .5) / ACTS.length); return `<span class="hla7" style="position:absolute;left:${x0 + R * Math.cos(a) - 6}px;top:${y0 - 18 + R * Math.sin(a) - 6}px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;animation:ghostin .2s">${ico7(ic, 7)}</span>`; }).join("")}</div>`); });
-    at(1300, () => { const a = dev.querySelectorAll(".hla7")[1]; const [x, y] = midOf(dev, a); fingerTo(f, x, y, 300); a.style.background = "#f1f1f1"; a.querySelector("svg").style.fill = "#0f0f0f"; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8%">Loop video</div>`); });
-    at(1900, () => { f.classList.remove("hold", "show"); dev.querySelector(".hl7")?.remove(); });
-    at(2500, () => dev.querySelector(".toastin")?.remove());
+    const L = L0; at(0, KEEP);
+    at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));
+    if (!o.launcher) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+    // the launcher's places hold what Action 1 to 5 are set to (RadialLayout: the first place on the left)
+    const acts = (o.acts || hgActs()).slice(0, o.slots), pick = Math.min(o.pick ?? 1, acts.length - 1), ACTS = acts.map(a => HG_ACT[a] || HG_ACT.LOOP);
+    // the fan as RadialLayout lays it out: the places spread over 70, 115, 145 or 170 degrees (2 to 5 places) above the
+    // press, 104 dp out where there is room (a low player: 0.34 of its height, items smaller with it, at least 0.75),
+    // items 44 dp across, 54 dp for the one the finger points at; the centre moves down from an edge so all fit
+    const SPREAD = [0, 0, 70, 115, 145, 170][acts.length] * Math.PI / 180, R = Math.min(104 * HG_PX, .34 * H), k = Math.max(.75, R / (104 * HG_PX));
+    const ir = 22 * HG_PX * k * 1.6, cx = x0, cy = Math.max(y0 - 18, R + ir + 6 * HG_PX); // (items drawn 1.6x: the phone is drawn small)
+    const ang = i => acts.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + SPREAD * (i / (acts.length - 1) - .5);
+    at(950 + L, () => { pill(""); dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3">${ACTS.map(([ic], i) => `<span class="hla7" style="position:absolute;left:${(cx + R * Math.cos(ang(i)) - ir).toFixed(1)}px;top:${(cy + R * Math.sin(ang(i)) - ir).toFixed(1)}px;width:${(2 * ir).toFixed(1)}px;height:${(2 * ir).toFixed(1)}px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;transition:scale .2s,background .2s;animation:ghostin .2s">${ico7(ic, Math.round(ir * 1.1))}</span>`).join("")}</div>`); });
+    // pointing at a place: it grows (27 / 22) and lights up, its caption beside it, outward from the centre (drawCaption)
+    at(1300 + L, () => { const a = dev.querySelectorAll(".hla7")[pick]; const [x, y] = midOf(dev, a); fingerTo(f, x, y, 300); a.style.scale = String(27 / 22); a.style.background = "#f1f1f1"; a.querySelector("svg").style.fill = "#0f0f0f"; });
+    // its caption once the finger is on it: beside the place, clear of every place and of the hand (Max, Dec 9: "the top
+    // pill that spawns during animation overlaps on top of a) finger icon/animation and b) action menu"). Morphe looks
+    // outward first, then turns an eighth of a turn at a time (drawCaption); the phone here is small, so of all the
+    // spots in the player the one that covers nothing, nearest the place, outward first
+    at(1650 + L, () => {
+      dev.insertAdjacentHTML("beforeend", `<div class="toastin hgl7" style="top:0;left:0;transform:none;white-space:nowrap;text-wrap:nowrap;max-width:none;visibility:hidden">${hgLabel(acts[pick])}</div>`);
+      const c = dev.querySelector(".hgl7"), m = 3, o = ang(pick);
+      // one line: a caption wider than a small player is drawn smaller (Morphe scales it with the launcher: layout.scale)
+      for (let fs = parseFloat(getComputedStyle(c).fontSize), n = 0; c.offsetWidth > W - 2 * m - 30 && n < 6; n++) { fs *= .9; c.style.fontSize = fs.toFixed(2) + "px"; }
+      const w = c.offsetWidth, h = c.offsetHeight;
+      // the hand: the drawn part of its icon (the svg's box less its empty margins) and the held ring round the tip
+      const D = dev.getBoundingClientRect(), kk = D.width / (dev.offsetWidth || 1), sv = (f.querySelector("svg") || f).getBoundingClientRect();
+      const sl = (sv.left - D.left) / kk, st = (sv.top - D.top) / kk, sw = sv.width / kk, sh = sv.height / kk;
+      const hand = { l: sl + .2 * sw, t: st + .05 * sh, r: sl + .85 * sw, b: st + .95 * sh };
+      const places = acts.map((_, i) => { const r = i === pick ? ir * 27 / 22 : ir, px = cx + R * Math.cos(ang(i)), py = cy + R * Math.sin(ang(i)); return { l: px - r, t: py - r, r: px + r, b: py + r }; });
+      const ov = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+      const [px, py] = [cx + R * Math.cos(o), cy + R * Math.sin(o)];
+      let best = null;
+      for (let t = m; t <= H - m - h; t += 1) for (let l = m; l <= W - m - w; l += 1) {
+        const q = { l, t, r: l + w, b: t + h }, cover = places.reduce((n, b) => n + ov(q, b), 0) + 2 * ov(q, hand);
+        const qx = l + w / 2 - px, qy = t + h / 2 - py, dist = Math.hypot(qx, qy) - 4 * (qx * Math.cos(o) + qy * Math.sin(o)) / (Math.hypot(qx, qy) || 1);
+        if (!best || cover < best.cover - .5 || (Math.abs(cover - best.cover) <= .5 && dist < best.dist)) best = { l, t, cover, dist };
+      }
+      if (!best) best = { l: m, t: m };
+      c.style.left = best.l + "px"; c.style.top = best.t + "px"; c.style.visibility = ""; c.dataset.stay = ""; });
+    // lifting: the launcher and its caption go, and the action runs
+    // (the launcher folds away as its spring runs out: HoldLauncherView shown -> 0, the places drawn fainter and closer)
+    at(1900 + L, () => { f.classList.remove("hold", "show"); const fan = dev.querySelector(".hl7"), cap = dev.querySelector(".hgl7");
+      [fan, cap].forEach(e => { if (!e) return; e.style.transition = "opacity .22s ease-out, scale .22s ease-out"; e.style.transformOrigin = `${cx}px ${cy}px`; e.style.opacity = 0; });
+      if (fan) fan.style.scale = ".85"; });
+    at(2150 + L, () => { dev.querySelector(".hl7")?.remove(); dev.querySelector(".hgl7")?.remove(); });
+    hgRun(dev, acts[pick], L);
     return "";
   }
   // lock plans: drag right a little, then down to lock
@@ -269,6 +309,28 @@ function holdg7(box, c) {
   if (o.plan === "badge") at(3300, () => { dev.querySelector(".ctl7").style.opacity = 0; const b = dev.querySelector(".hb7"); if (b && !o.badgeAlways) b.style.opacity = 0; });
   if (o.plan === "change") at(3300, () => { { const v = dev.querySelector(".vid7"); v.style.overflow = "hidden"; v.insertAdjacentHTML("afterbegin", `<i style="position:absolute;inset:0;background:${ART[5]};transform:translateX(100%);transition:transform .32s var(--ease)"></i>`); const nx = v.firstElementChild; void nx.offsetWidth; nx.style.transform = "none"; } /* the next video slides in (a cut read as a glitch: animation check, picture-swap) */ dev.querySelector(".mtm7").textContent = "0:00 / 8:15"; dev.querySelector(".mp").style.width = "0"; if (o.unlockOnChange) badge(""); });
   return "";
+}
+// What each action of the launcher does once the finger lifts on it (LauncherAction.run): Lock screen hides the
+// controls and, once the launcher is gone (UNLOCK_AFTER_LAUNCHER_MS 400), shows "Tap to unlock" low on the player;
+// Loop video says "Loop video is on" ("Stop looping" and "off" while a loop is on); Save frame flashes and says where
+// the picture went (VideoFrameSaver, Pictures/YouTube); Save to Watch later and Copy link at current time say so in a
+// snackbar (SaveToWatchLaterPatch, CopyVideoLinkButton with the time).
+const HG_ACT = { SCREEN_LOCK: ["lock", "Lock screen"], LOOP: ["loop", "Loop video"], SCREENSHOT: ["image", "Save frame"], WATCH_LATER: ["clock", "Save to Watch later"], TIMESTAMP_URL: ["link", "Copy link at current time"] };
+const HG_SLOTS = ["SCREEN_LOCK", "LOOP", "SCREENSHOT", "WATCH_LATER", "TIMESTAMP_URL"]; // Action 1 to 5 by default (Settings.java)
+const hgActs = () => HG_SLOTS.map((d, i) => V(`morphe_hold_gesture_launcher_slot_${i + 1}`) || d);
+const hgLabel = a => a === "LOOP" && V("morphe_loop_video") ? "Stop looping" : (HG_ACT[a] || HG_ACT.LOOP)[1];
+// (the snackbars once the hand has lifted away, never over it)
+function hgRun(dev, a, L = 0) {
+  const snack = t => dev.insertAdjacentHTML("beforeend", `<div class="toastin snk7" data-stay style="top:auto;bottom:6%;left:5%;right:5%;width:auto;max-width:none;transform:none;text-align:left;text-wrap:wrap;border-radius:3px;background:#f1f1f1;color:#0f0f0f;animation:ghostin .2s">${t}</div>`);
+  if (a === "SCREEN_LOCK") {
+    at(1950 + L, () => { dev.querySelector(".ctl7").style.opacity = 0; });
+    at(2300 + L, () => dev.insertAdjacentHTML("beforeend", `<div class="toastin new7" data-stay style="top:auto;bottom:7%;animation:ghostin .2s">${ico7("lock", 9)} Tap to unlock</div>`));
+  } else if (a === "SCREENSHOT") {
+    at(2000 + L, () => { dev.insertAdjacentHTML("beforeend", `<i class="fl7" style="position:absolute;inset:0;background:#fff;opacity:.7;z-index:4;transition:opacity .28s linear"></i>`); const fl = dev.querySelector(".fl7"); void fl.offsetWidth; fl.style.opacity = 0; });
+    at(2400 + L, () => snack("Frame saved to Pictures/YouTube"));
+  } else if (a === "LOOP") at(2200 + L, () => snack(V("morphe_loop_video") ? "Loop video is off" : "Loop video is on"));
+  else if (a === "WATCH_LATER") at(2300 + L, () => snack("Video successfully saved in watch later playlist"));
+  else at(2200 + L, () => snack("Link with timestamp copied to clipboard"));
 }
 const HG_SENS = { LOW: 26, NORMAL: 18, HIGH: 12 }, HG_STEP = { STEP_005: .05, STEP_010: .1, STEP_025: .25, STEP_050: .5 };
 const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V("morphe_hold_gesture_lock"), launcher: !!V("morphe_hold_gesture_launcher"), haptic: !!V("morphe_hold_gesture_haptic_feedback"),
@@ -282,17 +344,27 @@ scen("seekbar", "hold_gesture_speed_max", (box, v) => (situation("Holding, then 
 scen("seekbar", "hold_gesture_speed_min", (box, v) => (situation("Holding, then dragging far left"), holdg7(box, { ...hgNow(), min: +v || .25, step: .5, plan: "left", drag: 1.6 })));
 scen("seekbar", "hold_gesture_speed_sensitivity", (box, v) => (situation("The same drag right"), holdg7(box, { ...hgNow(), dist: HG_SENS[v] || 18, plan: "swipe" })));
 scen("seekbar", "hold_gesture_speed_step", (box, v) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), step: HG_STEP[v] || .25, plan: "swipe", drag: .7 })));
+SCN_HOLD.morphe_hold_gesture_launcher = SCN_HOLD.morphe_hold_gesture_launcher_slot_count = 4000; // (what the action did shows after the lift)
 SCN_HOLD.morphe_hold_gesture_lock = 3200; SCN_HOLD.morphe_hold_gesture_lock_badge_always = 3900; SCN_HOLD.morphe_hold_gesture_unlock_on_video_change = 3900;
 scen("seekbar", "hold_gesture_lock", (box, on) => (situation("Holding, then dragging down"), holdg7(box, { ...hgNow(), lock: !!on, plan: "lock" })));
 scen("seekbar", "hold_gesture_lock_badge_always", (box, on) => (situation("A locked speed, then the controls hide"), holdg7(box, { ...hgNow(), lock: true, badgeAlways: !!on, plan: "badge" })));
 scen("seekbar", "hold_gesture_unlock_on_video_change", (box, on) => (situation("A locked speed, then the next video"), holdg7(box, { ...hgNow(), lock: true, unlockOnChange: !!on, plan: "change" })));
 scen("seekbar", "hold_gesture_launcher", (box, on) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), launcher: !!on, plan: "launcher" })));
 scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), slots: +v || 4, plan: "launcher" })));
+// Action 1 to 5 (list pickers: what each place of the launcher runs): the same hold and drag up, the finger lifts on
+// that place, and what it ran shows. The launcher has at least as many places as the one shown (a place past
+// Number of actions is not offered: LauncherSlotAvailability).
+for (let n = 1; n <= 5; n++) {
+  SCN_HOLD[`morphe_hold_gesture_launcher_slot_${n}`] = 4000;
+  scen("seekbar", `hold_gesture_launcher_slot_${n}`, (box, v) => { const acts = hgActs(); acts[n - 1] = v || HG_SLOTS[n - 1];
+    situation("Holding, dragging up, then lifting on the place"); return holdg7(box, { ...hgNow(), acts, slots: Math.max(n, hgNow().slots), pick: n - 1, plan: "launcher" }); });
+}
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { ghTap };
 expose({ ghTop7: () => ghTop7, ghWatch7: () => ghWatch7, ghGo: () => ghGo, ghTap: () => ghTap,
   GH_ON_MSG: () => GH_ON_MSG, GH_HIST: () => GH_HIST, ghCard: () => ghCard, ghHist7: () => ghHist7,
   ghSettings7: () => ghSettings7, GH_HROW: () => GH_HROW, replay7: () => replay7, HG_PX: () => HG_PX,
-  hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP, hgNow: () => hgNow },
-  { replay7: v => (replay7 = v), holdg7: v => (holdg7 = v) });
+  hgFmt: () => hgFmt, holdg7: () => holdg7, HG_ACT: () => HG_ACT, HG_SLOTS: () => HG_SLOTS, hgActs: () => hgActs,
+  hgLabel: () => hgLabel, hgRun: () => hgRun, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP, hgNow: () => hgNow },
+  { replay7: v => (replay7 = v), holdg7: v => (holdg7 = v), hgRun: v => (hgRun = v) });

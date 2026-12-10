@@ -190,5 +190,17 @@
   "support_safe_recovery": "Modo de recuperación segura",
   "support_safe_recovery_desc": "Pausar parches opcionais e restaurar valores seguros na próxima apertura",
   "support_troubleshooting": "Guía de resolución de problemas",
-  "support_troubleshooting_desc": "Lista de verificación para inicio, clonación, temas e comprobacións sen root"
+  "support_troubleshooting_desc": "Lista de verificación para inicio, clonación, temas e comprobacións sen root",
+  "banner_style_title": "Presentación de banner de parche",
+  "banner_style_glass": "Vidro Aurora",
+  "banner_style_compact": "Píldora compacta",
+  "banner_style_minimal": "Liña mínima",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Suave brillo ambiental animado detrás do banner do heroe de configuración do parche",
+  "lang_quick_switch": "Idiomas principais (1 toque)",
+  "lang_browse_all": "Explorar todos os idiomas",
+  "lang_browse_all_desc": "Idiomas distintos %1$d • Variantes rexionais %2$d • 100 % sen conexión",
+  "lang_collapse_all": "Ocultar a lista completa de idiomas",
+  "lang_recommended": "Recomendado",
+  "lang_offline_badge": "100% fóra de liña"
 }

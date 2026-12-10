@@ -72,7 +72,7 @@ class GboardJapaneseQwertyGlideHookTest {
 
     private fun stockHandler(dispatchRegisters: String = "v0, v1"): MutableMethod =
         ImmutableMethod(
-            "Lpml;", "n", listOf(ImmutableMethodParameter("Lohe;", emptySet(), null)), "V",
+            "Lppd;", "o", listOf(ImmutableMethodParameter("Lojj;", emptySet(), null)), "V",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, emptySet(), emptySet(),
             MutableMethodImplementation(2),
         ).toMutable().apply {

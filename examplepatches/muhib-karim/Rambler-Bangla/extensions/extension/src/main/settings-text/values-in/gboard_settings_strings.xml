@@ -173,6 +173,12 @@
     <string name="gboard_patches_top_row_panel_auto_close_summary">Tutup panel mengambang secara otomatis setelah mengetuk slot kustom.</string>
     <string name="gboard_patches_top_row_swipe_gesture_title">Geser horizontal baris atas</string>
     <string name="gboard_patches_top_row_swipe_gesture_summary">Geser baris atas secara horizontal untuk beralih halaman. Nonaktifkan jika Anda menggunakan ketik geser.</string>
+    <string name="gboard_patches_top_row_swipe_group_title">Grup geser baris atas</string>
+    <string name="gboard_patches_top_row_swipe_group_summary">Pilih grup tindakan yang muncul saat menggeser baris atas.</string>
+    <string name="gboard_patches_top_row_swipe_group_all">Semua grup (10 pertama)</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_title">Tambahkan sebagai tindakan baru</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_summary">Tambahkan ke "%1$s" tanpa mengganti item yang ada.</string>
+    <string name="gboard_patches_top_row_js_guide_examples_added_format">Menambahkan "%1$s" ke %2$s</string>
     <string name="gboard_patches_top_row_layout_zhuyin_title">Zhuyin</string>
     <string name="gboard_patches_top_row_layout_zhuyin_summary">Aktifkan geser horizontal pada baris atas Zhuyin.</string>
     <string name="gboard_patches_top_row_layout_english_qwerty_title">QWERTY Inggris</string>

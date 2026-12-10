@@ -71,6 +71,11 @@ public final class LocketTelemetry {
         return 0.0d;
     }
 
+    /** Null result used when a blocked SDK init method must return an object. */
+    public static Object nullResult() {
+        return null;
+    }
+
     private static void resolve(Object promise, Object value) {
         if (promise == null) {
             return;

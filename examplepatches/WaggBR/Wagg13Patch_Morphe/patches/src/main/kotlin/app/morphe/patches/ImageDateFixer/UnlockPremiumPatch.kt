@@ -14,9 +14,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * Unlocks premium in Image & Video Date Fixer (eu.duong.imagedatefixer).
  *
  * Ported to 3.10.1 (versionCode 31000010) from the 3.7.1 patch by rushiranpise
- * (https://github.com/rushiranpise/morphe-patches).
+ * (https://github.com/rushiranpise/morphe-patches). Compatibility extended to
+ * 3.11.0 (versionCode 31100000): same `nb.c0` class, same d/e/f/g layout and
+ * identical gate bytecode, so no logic change was needed.
  *
- * In 3.10.1 the premium helper class is obfuscated as `nb.c0` (was `gc.c0`).
+ * In 3.10.1/3.11.0 the premium helper class is obfuscated as `nb.c0` (was `gc.c0`).
  * All methods are `public static (Context)Z`:
  * - d() -> prefs "ispremium_lifetime_v5"
  * - e() -> prefs "ispremium_sub"
@@ -33,7 +35,10 @@ private val IMAGE_DATE_FIXER_COMPATIBILITY = Compatibility(
     packageName = "eu.duong.imagedatefixer",
     appIconColor = 0x1565C0,
     apkFileType = ApkFileType.APKM,
-    targets = listOf(AppTarget(version = "3.10.1", versionCode = 31000010)),
+    targets = listOf(
+        AppTarget(version = "3.11.0", versionCode = 31100000),
+        AppTarget(version = "3.10.1", versionCode = 31000010),
+    ),
 )
 
 private const val RETURN_TRUE = """

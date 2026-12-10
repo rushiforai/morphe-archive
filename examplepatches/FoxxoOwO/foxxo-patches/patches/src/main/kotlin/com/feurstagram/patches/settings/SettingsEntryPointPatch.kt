@@ -17,8 +17,8 @@ private fun fieldType(instruction: Any?): String? =
 private fun hasTabBarIdLiteral(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
     val instructions = method.implementation?.instructions ?: return false
     for (ins in instructions) {
-        if (ins is com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction && ins.narrowLiteral == 0x7f0b3fd3) return true
-        if (ins is com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction && ins.wideLiteral == 0x7f0b3fd3L) return true
+        if (ins is com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction && ins.narrowLiteral == 0x7f0b40e9) return true
+        if (ins is com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction && ins.wideLiteral == 0x7f0b40e9L) return true
     }
     return false
 }

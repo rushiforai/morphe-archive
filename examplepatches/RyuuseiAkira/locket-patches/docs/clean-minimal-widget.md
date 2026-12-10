@@ -7,7 +7,7 @@ Turns Locket's home-screen widget into a clean minimalist photo frame by selecti
 ## Target
 
 - **App:** Locket Widget (`com.locket.Locket`)
-- **Confirmed versions:** `1.247.3`, `1.247.1`
+- **Confirmed versions:** `1.247.3`, `1.247.2`, `1.247.1`
 - **Runtime:** Dalvik (`AppWidgetManager.updateAppWidget` widget renderer site) -> `LocketCleanWidget.apply(Context, RemoteViews)`
 
 ## Options
@@ -18,8 +18,10 @@ Turns Locket's home-screen widget into a clean minimalist photo frame by selecti
 | **Hide sender avatar badge** | `hideSenderAvatar` | `false` | Hides the sender's circular profile photo in the bottom-left corner of the widget |
 | **Hide unread & streak badges** | `hideBadges` | `true` | Hides the top-right unread count pill and top-left streak flame badge on the widget |
 | **Hide decorative widget frame** | `hideFrame` | `false` | Strips decorative seasonal/Gold borders around the home-screen widget photo |
+| **Enable Widget Privacy Blur** | `privacyBlur` | `false` | Blurs the live home-screen widget photo and hides captions/avatar (also toggleable via Quick Settings `Locket Blur` tile) |
+| **Widget Privacy Blur strength (%)** | `privacyBlurStrength` | `75` | Frost intensity applied to the home-screen widget photo when Privacy Blur is active (`20–100%`) |
 
-All four options can be toggled live inside **Locket Patches → WIDGETS & SYSTEM**, triggering an immediate widget refresh via `LocketWidgetController.rescheduleNow`.
+All options can be toggled live inside **Akira Patches → WIDGETS & SYSTEM** (or via the **Quick Settings `Locket Blur` tile** for privacy blur), triggering an immediate widget refresh via `LocketWidgetController.rescheduleNow`.
 
 ## How it works
 

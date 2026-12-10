@@ -213,11 +213,11 @@ class HeaderLogoFixtureTest {
         /** Compose's message in nativeCanvas when the canvas isn't its Android one. */
         const val ANDROID_CANVAS_CAST = "null cannot be cast to non-null type androidx.compose.ui.graphics.AndroidCanvas"
 
-        /** What 512708508 reads, by hand: the two lambdas, then the path to the canvas and size. */
+        /** What 512814873 reads, by hand: the two lambdas, then the path to the canvas and size. */
         val BY_HAND = mapOf(
-            "512708508" to listOf(
-                "LX/1lP;", "LX/3hC;", "LX/0DL;", "LX/0DL;->BR3()LX/6hE;", "LX/0DV;", "LX/0DV;->A02:LX/0DP;",
-                "LX/0DP;->A02:LX/6hD;", "LX/6hD;->A01:LX/6hC;", "LX/6hD;->A00:J", "LX/0FL;->A00(LX/6hC;)Landroid/graphics/Canvas;",
+            "512814873" to listOf(
+                "LX/02At;", "LX/04jF;", "LX/00OD;", "LX/00OD;->BG0()LX/00OR;", "LX/00OQ;", "LX/00OQ;->A02:LX/00OI;",
+                "LX/00OI;->A02:LX/00OP;", "LX/00OP;->A01:LX/00OO;", "LX/00OP;->A00:J", "LX/00OZ;->A00(LX/00OO;)Landroid/graphics/Canvas;",
             ),
         )
 

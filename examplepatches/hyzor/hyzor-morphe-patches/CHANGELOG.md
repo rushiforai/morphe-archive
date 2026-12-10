@@ -1,3 +1,24 @@
+## [1.22.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.0...v1.22.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** check the Stockfish download against Android's certificates ([7523322](https://github.com/hyzor/hyzor-morphe-patches/commit/752332221635df8d67978cd8bac46b329412fc2a))
+* **chesscom:** only certificate and host-name failures drop the Stockfish check ([17932c9](https://github.com/hyzor/hyzor-morphe-patches/commit/17932c931496f2e8598de65e6d678be7e3f03852))
+* **chesscom:** retry the checked path when the Android-certificate attempt fails on the network ([dd5a7e0](https://github.com/hyzor/hyzor-morphe-patches/commit/dd5a7e0fb1ff98fd8cae28f4d8941b5e8b8f65cb))
+
+## [1.22.1-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.1-dev.1...v1.22.1-dev.2) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** only certificate and host-name failures drop the Stockfish check ([17932c9](https://github.com/hyzor/hyzor-morphe-patches/commit/17932c931496f2e8598de65e6d678be7e3f03852))
+
+## [1.22.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.0...v1.22.1-dev.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** check the Stockfish download against Android's certificates ([7523322](https://github.com/hyzor/hyzor-morphe-patches/commit/752332221635df8d67978cd8bac46b329412fc2a))
+* **chesscom:** retry the checked path when the Android-certificate attempt fails on the network ([dd5a7e0](https://github.com/hyzor/hyzor-morphe-patches/commit/dd5a7e0fb1ff98fd8cae28f4d8941b5e8b8f65cb))
+
 ## [1.22.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-08)
 
 ### ✨ New Features

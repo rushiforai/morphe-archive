@@ -64,6 +64,7 @@ public final class LocketAvatarDialog extends Dialog {
     private volatile byte[] downloadedBytes;
     private volatile String contentType = "image/jpeg";
     private volatile boolean cancelled;
+    private boolean fetchStarted;
     private Bitmap loadedBitmap;
 
     private View backdropView;
@@ -125,7 +126,6 @@ public final class LocketAvatarDialog extends Dialog {
         setCancelable(true);
         setCanceledOnTouchOutside(true);
         setContentView(buildContent());
-        startFetch();
     }
 
     @Override
@@ -153,7 +153,12 @@ public final class LocketAvatarDialog extends Dialog {
         try {
             super.show();
             LocketLifecycle.registerDialog(this);
+            if (!fetchStarted) {
+                fetchStarted = true;
+                startFetch();
+            }
         } catch (RuntimeException ex) {
+            cancelled = true;
             LocketLifecycle.unregisterDialog(this);
             LocketPatchesLogger.warn("Avatar", "Failed to show LocketAvatarDialog: " + ex.getMessage());
             if (activeDialog.get() == this) {

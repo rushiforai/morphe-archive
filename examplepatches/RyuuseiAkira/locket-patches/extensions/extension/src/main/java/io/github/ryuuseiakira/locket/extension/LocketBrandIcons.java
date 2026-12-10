@@ -3,6 +3,8 @@
 
 package io.github.ryuuseiakira.locket.extension;
 
+import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Matrix;
@@ -13,15 +15,19 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.widget.ImageView;
 
 /**
  * Self-contained vector {@link Drawable}s for brand glyphs absent from Locket's stock APK
- * resources ({@code GitHub} and {@code Discord}), built strictly with public Android API 26
- * {@link Path} primitives so D8 + AnimalSniffer verification succeeds without {@code @hide} SDK calls.
+ * resources ({@code GitHub} and {@code Discord}), plus vector drawable aliases for bookmarks,
+ * built strictly with public Android API 26 primitives so D8 + AnimalSniffer verification
+ * succeeds without {@code @hide} SDK calls.
  */
-final class LocketBrandIcons {
+public final class LocketBrandIcons {
 
     private static final float VIEWPORT_SIZE = 24f;
+    private static volatile Boolean cachedHasBookmarkUnfilled;
+    private static volatile Boolean cachedHasBookmarkFilled;
 
     /** Official GitHub Octocat 24x24 silhouette (M/C/c/Z commands, space-delimited). */
     static final String GITHUB_PATH_DATA =
@@ -105,6 +111,49 @@ final class LocketBrandIcons {
 
     static Drawable buildDiscordDrawable(int tintColor) {
         return new VectorPathDrawable(parseViewportPath(DISCORD_PATH_DATA), tintColor);
+    }
+
+    /**
+     * Aliases Hermes bookmark icon identifiers ({@code "bookmark-outline"} / {@code "bookmark-filled"})
+     * onto Locket's bundled Material bookmark vector drawables with heart fallback if stripped.
+     */
+    public static String resolveVectorResourceName(ImageView view, String resourceName) {
+        if (!"bookmark-outline".equals(resourceName) && !"bookmark-filled".equals(resourceName)) {
+            return resourceName;
+        }
+        boolean hasUnfilled = hasDrawableResource(view, true);
+        boolean hasFilled = hasDrawableResource(view, false);
+        return resolveVectorResourceName(resourceName, hasUnfilled, hasFilled);
+    }
+
+    static String resolveVectorResourceName(String resourceName, boolean hasUnfilled, boolean hasFilled) {
+        if ("bookmark-outline".equals(resourceName)) {
+            return hasUnfilled ? "media3_icon_bookmark_unfilled" : "ic_heart";
+        }
+        if ("bookmark-filled".equals(resourceName)) {
+            return hasFilled ? "media3_icon_bookmark_filled" : "ic_gold_heart";
+        }
+        return resourceName;
+    }
+
+    private static boolean hasDrawableResource(ImageView view, boolean unfilled) {
+        Boolean cached = unfilled ? cachedHasBookmarkUnfilled : cachedHasBookmarkFilled;
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        Context ctx = view != null ? view.getContext() : null;
+        Resources res = ctx != null ? ctx.getResources() : null;
+        if (res == null) {
+            return false;
+        }
+        String name = unfilled ? "media3_icon_bookmark_unfilled" : "media3_icon_bookmark_filled";
+        boolean found = res.getIdentifier(name, "drawable", ctx.getPackageName()) != 0;
+        if (unfilled) {
+            cachedHasBookmarkUnfilled = Boolean.valueOf(found);
+        } else {
+            cachedHasBookmarkFilled = Boolean.valueOf(found);
+        }
+        return found;
     }
 
     /** Parses a space-delimited 24x24 SVG path string (M/m, L/l, C/c, A/a, Z/z) into a {@link Path}. */

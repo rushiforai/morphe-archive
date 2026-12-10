@@ -3,7 +3,7 @@ group = "app.saketh"
 patches {
     about {
         name = "Solo Patches"
-        description = "WebNovel appearance, navigation, ad and privacy controls"
+        description = "WebNovel appearance, navigation, Library backup, ad and privacy controls"
         source = "https://gitlab.com/solo-patches/solo-patches"
         author = "sakethkanchi"
         contact = "https://gitlab.com/solo-patches/solo-patches/-/issues"

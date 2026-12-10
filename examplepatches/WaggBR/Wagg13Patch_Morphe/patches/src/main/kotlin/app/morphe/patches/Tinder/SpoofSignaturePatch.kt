@@ -5,9 +5,10 @@ import app.morphe.patches.tinder.TinderCompatibility
 
 private const val HOOK_CLASS = "Lapp/morphe/extension/tinder/patches/SpoofSignaturePatch;"
 
+// Sem `name`: dependência interna. O loader só lista patches com nome, então este some da
+// seleção; todo patch visível do Tinder faz dependsOn nele (AGENTS.md, "Patch selection").
 @Suppress("unused")
 val spoofSignaturePatch = bytecodePatch(
-    name = "Spoof signature",
     description = "Fixes push notifications on the patched app by spoofing the original signature.",
     default = true,
 ) {

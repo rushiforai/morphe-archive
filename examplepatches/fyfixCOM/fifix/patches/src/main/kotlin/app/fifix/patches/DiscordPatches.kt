@@ -69,8 +69,8 @@ private val pluginCategories = mapOf(
     "patPat" to SERVERS_PROFILES, "socialActions" to SERVERS_PROFILES, "callJoinCount" to VOICE_MEDIA, "aloneAlert" to VOICE_MEDIA, "voiceSessionTotal" to VOICE_MEDIA, "lateCallNotice" to VOICE_MEDIA,
     "noVoiceCancel" to VOICE_MEDIA, "fakeDeafen" to VOICE_MEDIA, "listenAlong" to VOICE_MEDIA,
     "unlockSpotifyFree" to VOICE_MEDIA, "openSpotifyInApp" to VOICE_MEDIA, "spotifyShare" to VOICE_MEDIA,
-    "voiceChannelStatus" to VOICE_MEDIA, "landscapeFull" to VOICE_MEDIA, "fullImages" to VOICE_MEDIA,
-    "autoSpoilerUploads" to VOICE_MEDIA, "saveMediaAssets" to VOICE_MEDIA, "saveExpressions" to VOICE_MEDIA,
+    "voiceChannelStatus" to VOICE_MEDIA, "landscapeFull" to VOICE_MEDIA, "fullImages" to VOICE_MEDIA, "shareMediaAsFile" to VOICE_MEDIA,
+    "autoSpoilerUploads" to VOICE_MEDIA, "originalQuality" to VOICE_MEDIA, "saveMediaAssets" to VOICE_MEDIA, "saveExpressions" to VOICE_MEDIA,
     "cloneExpressions" to VOICE_MEDIA, "reverseImageSearch" to VOICE_MEDIA,
     "hideUpsells" to APPEARANCE, "appIcons" to APPEARANCE, "nitroThemes" to APPEARANCE,
     "iconPacks" to APPEARANCE, "hideCosmetics" to APPEARANCE, "reduceAnimations" to APPEARANCE,
@@ -111,7 +111,7 @@ private val knownRuntimeFeatures = linkedSetOf(
     "typingIndicatorUnlock",
     "localNicknames", "betterFolders", "wordMute", "lastSeen",
     "noMosaic", "silentRead", "channelNotes", "readingAnchor",
-    "swipeGuards", "hideReactions", "unreadDigest", "linkSafety"
+    "swipeGuards", "hideReactions", "unreadDigest", "linkSafety", "shareMediaAsFile", "originalQuality"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -2156,6 +2156,14 @@ val lastSeen = bundledPlugin("lastSeen", "Local last seen tracker",
 @Suppress("unused")
 val noMosaic = bundledPlugin("noMosaic", "Disable media mosaic grid",
     "Client-only: Shows multiple photos and videos one per row instead of cropping them into a mosaic grid.")
+
+@Suppress("unused")
+val shareMediaAsFile = bundledPlugin("shareMediaAsFile", "Share media as file",
+    "Client-only: Share in the full-screen viewer sends the picture or video itself, not its link. Turns on Discord's own file sharing, which Discord is still testing. Only on this phone.")
+
+@Suppress("unused")
+val originalQuality = bundledPlugin("originalQuality", "Send original quality",
+    "Photos and videos you send upload as they are, not as Discord's smaller, compressed copy. HEIC photos still become JPEG. Videos over your limit still shrink to fit; pair with Compress big files for oversized photos.")
 
 @Suppress("unused")
 val silentRead = bundledPlugin("silentRead", "Ghost read (no read receipts)",

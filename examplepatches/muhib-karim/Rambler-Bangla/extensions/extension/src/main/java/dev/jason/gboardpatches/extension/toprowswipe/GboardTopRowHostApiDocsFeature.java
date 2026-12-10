@@ -142,6 +142,20 @@ public final class GboardTopRowHostApiDocsFeature
                 s.hostApiDescOpenUrl,
                 s.hostApiNoteOpenUrl,
                 "const q = encodeURIComponent(input.trim());\nif (q) openUrl(\"https://www.google.com/search?q=\" + q);\nreturn null;"));
+        list.add(new ApiDocEntry(
+                CATEGORY_IO,
+                "showSingleChoice(title, options, defaultIndex?)",
+                "string | null",
+                "Show a single-choice radio pop-up over the keyboard and return the chosen option (or null if cancelled).",
+                "Supports multi-step sequential chaining; optional defaultIndex pre-highlights a choice.",
+                "const tone = showSingleChoice(\"Choose tone\", [\"Formal\", \"Friendly\", \"Concise\"], 0);\nif (!tone) return null;\nreturn \"Rewrite in a \" + tone + \" tone: \" + input;"));
+        list.add(new ApiDocEntry(
+                CATEGORY_IO,
+                "showMultiChoice(title, options, defaultSelected?)",
+                "string[] | null",
+                "Show a multi-choice checkbox pop-up over the keyboard and return an array of checked options (or null if cancelled).",
+                "Optional defaultSelected accepts an array of indices or option labels; returns [] if confirmed with none checked.",
+                "const extras = showMultiChoice(\"Include extras\", [\"Key definitions\", \"Examples\", \"5 Q&As\"]);\nif (!extras) return null;\nreturn extras.length ? \"Include: \" + extras.join(\", \") : \"\";"));
 
         // HTTP
         list.add(new ApiDocEntry(

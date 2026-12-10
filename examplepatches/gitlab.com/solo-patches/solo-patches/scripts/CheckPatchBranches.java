@@ -12,26 +12,29 @@ import java.util.zip.ZipFile;
 /** Checks serialized branch destinations in patched app, extension and sign-in consumers. */
 public final class CheckPatchBranches {
     private static final Set<String> TARGETS = Set.of(
-            "Lcom/qidian/Int/reader/utils/w;", "Lcom/qidian/QDReader/utils/i;",
+            "Lcom/qidian/Int/reader/utils/v;", "Lcom/qidian/QDReader/utils/i;",
             "Lcom/qidian/Int/reader/MainActivity;",
-            "Lfr/g;",
+            "Lcom/qidian/Int/reader/category/CategoryTabFragment;",
+            "Lnt/g;",
             "Lcom/google/android/gms/auth/api/signin/internal/SignInHubActivity;",
             "Lapp/saketh/extension/navigation/NavigationHooks;",
             "Lcom/qidian/Int/reader/wengine/NewWReaderActivity;",
             "Lcom/qidian/Int/reader/fragment/ReadsFragment;",
-            "Lcom/qidian/Int/reader/bookshelf/b0;",
-            "Lcom/qidian/QDReader/utils/q;", "Lvr/a;",
+            "Lcom/qidian/Int/reader/bookshelf/f0;",
+            "Lcom/qidian/QDReader/utils/q;", "Ldu/a;",
             "Landroidx/appcompat/widget/AppCompatTextHelper;",
             "Lskin/support/app/SkinCompatDelegate;", "Lskin/support/content/res/SkinCompatResources;",
             "Lskin/support/content/res/SkinCompatVectorResources;",
             "Lcom/qidian/Int/reader/view/MainPageTabItemView;",
-            "Lcom/qidian/QDReader/components/setting/QDReaderUserSetting;", "Lf30/a$a;",
+            "Lcom/qidian/QDReader/components/setting/QDReaderUserSetting;",
+            "Lcom/yuewen/webnovel/wengine/theme/a$a;",
             "Lcom/yuewen/webnovel/wengine/view/WQDHeaderView;",
             "Lcom/yuewen/webnovel/wengine/view/WTextView;",
             "Lcom/qidian/QDReader/readerengine/view/menu/MenuThemeView;",
             "Lcom/qidian/Int/reader/read/menu/WReaderMenuBottomRowView;",
             "Lapp/saketh/extension/controls/PatchControlsActivity;",
-            "Lcom/qidian/Int/reader/fragment/r0$e;");
+            "Lapp/saketh/extension/controls/PatchSettings;",
+            "Lcom/qidian/Int/reader/fragment/t0$e;");
 
     public static void main(String[] args) throws Exception {
         Set<String> found = new HashSet<>();

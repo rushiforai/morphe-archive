@@ -115,6 +115,21 @@ public final class LocketUnsentStore {
         }
     }
 
+    static void setStorageDirOnly(File dir) {
+        synchronized (LOCK) {
+            storeDir = dir;
+        }
+    }
+
+    static void resetForTesting() {
+        synchronized (LOCK) {
+            PERSIST_GEN.incrementAndGet();
+            CONVERSATIONS.clear();
+            storeDir = null;
+            loaded = false;
+        }
+    }
+
     public static int parseModeCode(String raw) {
         if ("memory".equals(raw)) {
             return MODE_MEMORY;
@@ -719,8 +734,9 @@ public final class LocketUnsentStore {
         final File target;
         final String sanitizedJson;
         final boolean empty;
+        final long gen;
         synchronized (LOCK) {
-            PERSIST_GEN.incrementAndGet();
+            gen = PERSIST_GEN.incrementAndGet();
             CONVERSATIONS.clear();
             CONVERSATIONS.putAll(parsed);
             loaded = true;
@@ -728,16 +744,26 @@ public final class LocketUnsentStore {
             empty = CONVERSATIONS.isEmpty();
             sanitizedJson = empty ? null : serializeLocked(MODE_VAULT);
         }
-        if (target != null) {
-            synchronized (IO_LOCK) {
-                if (empty) {
-                    if (target.exists() && !target.delete()) {
-                        LocketPatchesLogger.warn("AntiUnsend", "Failed to remove empty vault file on import");
-                    }
-                } else {
-                    writeAtomicUtf8Locked(target, sanitizedJson);
-                }
+        writeSnapshotIfGenMatches(target, empty, sanitizedJson, gen);
+    }
+
+    static long bumpPersistGenForTest() {
+        return PERSIST_GEN.incrementAndGet();
+    }
+
+    static boolean writeSnapshotIfGenMatches(File target, boolean empty, String snapshot, long gen) {
+        if (target == null) {
+            return false;
+        }
+        synchronized (IO_LOCK) {
+            if (gen != PERSIST_GEN.get()) {
+                return false;
             }
+            if (empty) {
+                LocketStoreIo.deleteFileQuietly(target, "AntiUnsend");
+                return true;
+            }
+            return LocketStoreIo.writeAtomicUtf8(target, FILE_NAME + ".tmp", snapshot, "AntiUnsend");
         }
     }
 
@@ -749,85 +775,21 @@ public final class LocketUnsentStore {
         final long gen = PERSIST_GEN.incrementAndGet();
         final boolean empty = CONVERSATIONS.isEmpty();
         final String snapshot = empty ? null : serializeLocked(MODE_VAULT);
-        IO_EXECUTOR.execute(() -> {
-            synchronized (IO_LOCK) {
-                if (gen != PERSIST_GEN.get()) {
-                    return;
-                }
-                if (empty) {
-                    if (target.exists() && !target.delete()) {
-                        LocketPatchesLogger.warn("AntiUnsend", "Failed to remove empty vault file");
-                    }
-                    return;
-                }
-                writeAtomicUtf8Locked(target, snapshot);
-            }
-        });
+        IO_EXECUTOR.execute(() -> writeSnapshotIfGenMatches(target, empty, snapshot, gen));
     }
 
     private static void persistSyncLocked() {
-        PERSIST_GEN.incrementAndGet();
+        final long gen = PERSIST_GEN.incrementAndGet();
         File target = storeFile();
         if (target == null) {
             return;
         }
-        synchronized (IO_LOCK) {
-            if (CONVERSATIONS.isEmpty()) {
-                if (target.exists() && !target.delete()) {
-                    LocketPatchesLogger.warn("AntiUnsend", "Failed to remove empty vault file");
-                }
-                return;
-            }
-            writeAtomicUtf8Locked(target, serializeLocked(MODE_VAULT));
-        }
-    }
-
-    private static void writeAtomicUtf8Locked(File target, String content) {
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            return;
-        }
-        File tmp = new File(parent, FILE_NAME + ".tmp");
-        try (FileOutputStream fos = new FileOutputStream(tmp)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-            fos.getFD().sync();
-        } catch (IOException e) {
-            LocketPatchesLogger.warn("AntiUnsend", "Failed writing vault temp file: " + e.getMessage());
-            return;
-        }
-        if (!tmp.renameTo(target)) {
-            if (target.exists() && !target.delete()) {
-                LocketPatchesLogger.warn("AntiUnsend", "Failed replacing vault file");
-                return;
-            }
-            if (!tmp.renameTo(target)) {
-                LocketPatchesLogger.warn("AntiUnsend", "Failed renaming vault temp file");
-            }
-        }
+        boolean empty = CONVERSATIONS.isEmpty();
+        String snapshot = empty ? null : serializeLocked(MODE_VAULT);
+        writeSnapshotIfGenMatches(target, empty, snapshot, gen);
     }
 
     private static String readFileUtf8(File file) {
-        if (file == null || file.length() > MAX_STORE_FILE_BYTES) {
-            LocketPatchesLogger.warn("AntiUnsend", "Vault file exceeded 8 MiB safety cap");
-            return null;
-        }
-        try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[4096];
-            int total = 0;
-            int n;
-            while ((n = fis.read(buf)) >= 0) {
-                total += n;
-                if (total > MAX_STORE_FILE_BYTES) {
-                    LocketPatchesLogger.warn("AntiUnsend", "Vault file stream exceeded 8 MiB safety cap");
-                    return null;
-                }
-                baos.write(buf, 0, n);
-            }
-            return new String(baos.toByteArray(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            LocketPatchesLogger.warn("AntiUnsend", "Failed reading vault file: " + e.getMessage());
-            return null;
-        }
+        return LocketStoreIo.readUtf8Bounded(file, MAX_STORE_FILE_BYTES, "AntiUnsend");
     }
 }

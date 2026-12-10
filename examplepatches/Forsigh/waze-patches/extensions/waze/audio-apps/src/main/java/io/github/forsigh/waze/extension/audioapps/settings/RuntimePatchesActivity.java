@@ -28,6 +28,8 @@ public final class RuntimePatchesActivity extends Activity {
 
     public static final String EXTRA_TITLES = "runtime_titles";
     public static final String EXTRA_BUILT = "runtime_built";
+    /** One line per title saying what the patch does; null entries fall back to the build status. */
+    public static final String EXTRA_WHAT = "runtime_what";
 
     private Brand.Palette palette;
     private boolean night;
@@ -52,6 +54,7 @@ public final class RuntimePatchesActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        KeepWazeForeground.apply(this);
         palette = Brand.palette(this, getIntent());
         night = palette.night;
 
@@ -64,6 +67,7 @@ public final class RuntimePatchesActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(night ? 0 : ui);
 
         String[] titles = getIntent().getStringArrayExtra(EXTRA_TITLES);
+        String[] whats = getIntent().getStringArrayExtra(EXTRA_WHAT);
         boolean[] built = getIntent().getBooleanArrayExtra(EXTRA_BUILT);
         if (titles == null) {
             titles = new String[0];
@@ -89,7 +93,7 @@ public final class RuntimePatchesActivity extends Activity {
             list.addView(section("Built into this APK"));
             for (int i = 0; i < titles.length; i++) {
                 if (built[i]) {
-                    list.addView(row(titles[i], true));
+                    list.addView(row(titles[i], what(whats, i), true));
                 }
             }
         }
@@ -97,7 +101,7 @@ public final class RuntimePatchesActivity extends Activity {
             list.addView(section("Not in this build"));
             for (int i = 0; i < titles.length; i++) {
                 if (!built[i]) {
-                    list.addView(row(titles[i], false));
+                    list.addView(row(titles[i], what(whats, i), false));
                 }
             }
         }
@@ -195,7 +199,11 @@ public final class RuntimePatchesActivity extends Activity {
         return view;
     }
 
-    private View row(String title, boolean built) {
+    private static String what(String[] whats, int i) {
+        return whats == null || i >= whats.length ? null : whats[i];
+    }
+
+    private View row(String title, String what, boolean built) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(20), dp(12), dp(20), dp(12));
@@ -211,7 +219,8 @@ public final class RuntimePatchesActivity extends Activity {
         row.addView(name);
 
         TextView sub = new TextView(this);
-        sub.setText(built ? "Built in. No switch." : "Not in this build.");
+        sub.setText(built ? (what != null ? what : "Built in. No switch.")
+                : (what != null ? what + " Not in this build." : "Not in this build."));
         sub.setTextSize(13);
         sub.setTextColor(mutedColor());
         sub.setPadding(0, dp(3), 0, 0);

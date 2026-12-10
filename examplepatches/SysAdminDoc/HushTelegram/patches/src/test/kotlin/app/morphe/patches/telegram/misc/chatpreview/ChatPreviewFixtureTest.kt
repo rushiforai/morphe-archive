@@ -67,7 +67,7 @@ class ChatPreviewFixtureTest {
             // Plus Messenger's base hands the move to the layout, whose menu field and expand it names its own way.
             // 13.4's R8 keeps the base in ActionBar and moves the menu row to the root package.
             val plus = name.startsWith("plus-")
-            val item = if (plus) "Lf9;" else if (name.contains("-74079")) "Ly7;" else "Lx7;"
+            val item = if (plus) "Lf9;" else if (name.contains("-74219")) "La8;" else "Lz7;"
             assertEquals("Lorg/telegram/ui/ActionBar/e;", site.base)
             assertEquals(item, site.item)
             assertEquals("$ACTION_BAR_LAYOUT->${if (plus) "d0" else "K"}:$PREVIEW_MENU", site.menuField)

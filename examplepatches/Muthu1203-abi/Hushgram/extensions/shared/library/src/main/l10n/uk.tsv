@@ -2998,7 +2998,6 @@ These settings are locked. Tap to unlock them with your PIN.	Ці налашту
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	Розблокувати налаштування HushGram
 # Muthu build: Liquid Glass, Translate chat messages, Continue through liked Reels, developer options, chat glass
-Blurs the content visible through the Liquid Glass pill, including Reels. Turn this off to keep it clear.	Розмиває вміст, видимий крізь панель Liquid Glass, зокрема Reels. Вимкніть, щоб він залишався чітким.
 Choose Instagram's id_name_mapping JSON. Restart Instagram after upload to show names in MetaConfig.	Виберіть JSON id_name_mapping від Instagram. Після завантаження перезапустіть Instagram, щоб побачити назви в MetaConfig.
 Choose the Ghost mode button tint. Restart Instagram to see a change.	Виберіть колір кнопки режиму привида. Перезапустіть Instagram, щоб побачити зміну.
 Continue through liked Reels	Гортати вподобані Reels далі
@@ -3010,7 +3009,6 @@ Hold a message with text and tap Translate. Google Translate's pop-up opens over
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	Імпортовано записів: %1$d. Перезапустіть Instagram, щоб побачити назви в MetaConfig.
 Instagram	Instagram
 Invisible Share touch area	Невидима область дотику «Поділитися»
-Liquid Glass navigation bar	Панель навігації Liquid Glass
 No app can translate this	Немає застосунку для перекладу
 Open MetaConfig directly when long pressing Home.	Відкривати MetaConfig одразу при довгому натисканні на «Головну».
 Open a reel from Your activity > Likes and swiping up goes on through the reels you liked, instead of the Reels feed. Open the reel again after a change.	Відкрийте reel із розділу «Ваші дії» > «Вподобання», і свайп угору йтиме вподобаними reels, а не стрічкою Reels. Після зміни відкрийте reel знову.
@@ -3022,8 +3020,27 @@ There's no file picker. Try again.	Немає засобу вибору файл
 Translate chat messages	Переклад повідомлень у чаті
 Unlocks Instagram's developer options by long pressing the Home tab.	Відкриває параметри розробника Instagram довгим натисканням на вкладку «Головна».
 Upload developer names mapping	Завантажити зіставлення імен розробника
-Uses the Liquid Glass bar with scroll shrinking and draggable tab selection. Open the sliders button on your profile to customize its style, glass, shape and selection.	Використовує панель Liquid Glass, яка стискається під час прокручування й дає змогу вибирати вкладку перетягуванням. Відкрийте кнопку повзунків у своєму профілі, щоб налаштувати стиль, скло, форму та виділення.
 White text over dark chat themes	Білий текст на темних темах чату
 A double tap near the top of a reel opens its share sheet instead of liking it, in clear mode too. A double tap anywhere else works as before.	Подвійний дотик біля верхнього краю reel відкриває меню «Поділитися» замість вподобання, зокрема в чистому режимі. Подвійний дотик деінде працює як раніше.
-Double tap the top to share	Подвійний дотик угорі — поділитися
+Double tap the top to share	Подвійний дотик угорі, щоб поділитися
 Share area	Область «Поділитися»
+A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Легке клацання щоразу, коли виділення переходить на іншу вкладку, навіть якщо звуки натискання на телефоні вимкнено. У беззвучному режимі та режимі вібрації звук не відтворюється.
+A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Легке клацання щоразу, коли виділення ковзає повз вкладку, повторюючи рух панелі під час натискання або змахування між екранами.
+Haptics on the tab bar	Вібровідгук на панелі вкладок
+Hide the tab bar as you scroll	Приховувати панель вкладок під час прокручування
+Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Поставте палець на панель вкладок і проведіть убік. Підсвічування слідуватиме за пальцем, а коли відпустите, відкриється вкладка під ним. Натискання та довгі натискання на вкладку працюють як раніше. Працює як із «Скляною панеллю вкладок», так і без неї. Перезапустіть Instagram після зміни.
+Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, or changing tab brings it back. It works with or without Glass tab bar. Restart Instagram after changing it.	Прокручування списку вниз прибирає панель вкладок. Прокручування вгору, повернення на початок або зміна вкладки повертає її. Працює зі скляною панеллю вкладок і без неї. Перезапустіть Instagram після зміни.
+Slide across the tabs	Проводьте по вкладках
+Tap sound on the tab bar	Звук натискання на панелі вкладок
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	Сповіщення над панеллю вкладок
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Короткі повідомлення самого HushGram, наприклад «Збережено», з'являються просто над панеллю вкладок і мають її вигляд. Коли «Скляна панель вкладок» увімкнена, вони скляні, а коли вимкнена, беруть кольори панелі. На екранах без панелі вкладок і для повідомлень самого Instagram усе лишається на звичному місці.
+Developer option names	Назви параметрів розробника
+The mapping file for this Instagram version is missing. Download it to show setting names in MetaConfig?	Файл зіставлення для цієї версії Instagram відсутній. Завантажити його, щоб показати назви налаштувань у MetaConfig?
+Couldn't download the mapping for this Instagram version. Try again later.	Не вдалося завантажити зіставлення для цієї версії Instagram. Спробуйте пізніше.
+Mapping downloaded. Restart Instagram to show the names in MetaConfig.	Зіставлення завантажено. Перезапустіть Instagram, щоб побачити назви в MetaConfig.
+Restart	Перезапустити
+Later	Пізніше
+Red dot for new hidden messages	Червона крапка для нових прихованих повідомлень
+A red dot on the Messages button when a hidden chat gets a message. Showing your hidden chats clears it.	Червона крапка на кнопці повідомлень, коли в прихований чат надходить повідомлення. Вона зникає, коли ви показуєте приховані чати.

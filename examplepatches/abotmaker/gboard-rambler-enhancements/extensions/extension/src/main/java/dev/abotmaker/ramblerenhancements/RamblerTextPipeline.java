@@ -903,6 +903,34 @@ public final class RamblerTextPipeline {
         }
     }
 
+    public static boolean restoreHistoryEntry(
+            Context context, HistoryEntry entry, int preferredIndex) {
+        if (context == null || entry == null || entry.text == null || entry.text.trim().isEmpty()) {
+            return false;
+        }
+        synchronized (HISTORY_LOCK) {
+            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            if (prefs == null) {
+                return false;
+            }
+            List<HistoryEntry> list = new ArrayList<HistoryEntry>(
+                    parseHistoryJson(prefs.getString(PREF_KEY_HISTORY_JSON, null)));
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (entry.id.equals(list.get(i).id)) {
+                    list.remove(i);
+                }
+            }
+            int insertAt = Math.max(0, Math.min(preferredIndex, list.size()));
+            list.add(insertAt, entry);
+            while (list.size() > MAX_HISTORY_ENTRIES) {
+                list.remove(list.size() - 1);
+            }
+            return prefs.edit()
+                    .putString(PREF_KEY_HISTORY_JSON, serializeHistoryJson(list))
+                    .commit();
+        }
+    }
+
     public static boolean clearHistory(Context context) {
         if (context == null) {
             return false;

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Séchere Wiederhierstellungsmodus",
   "support_safe_recovery_desc": "Optional Patches pauséieren a sécher Standardwäerter beim nächste Start erëm hierstellen",
   "support_troubleshooting": "Guide fir d'Feelerbehebung",
-  "support_troubleshooting_desc": "Checklëscht fir Start, Klon-Installatioun, Theemen a Kontrollen ouni Root"
+  "support_troubleshooting_desc": "Checklëscht fir Start, Klon-Installatioun, Theemen a Kontrollen ouni Root",
+  "banner_style_title": "Patch Banner Presentatioun",
+  "banner_style_glass": "Aurora Glas",
+  "banner_style_compact": "Kompakt Pille",
+  "banner_style_minimal": "Minimal Linn",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Soft animéierten Ambient Glow hannert dem Patch Settings Heldenbanner",
+  "lang_quick_switch": "Primärsproochen (1-Tap)",
+  "lang_browse_all": "Browst All Sproochen",
+  "lang_browse_all_desc": "%1$d verschidde Sproochen • %2$d regional Varianten • 100% offline",
+  "lang_collapse_all": "Verstoppen Voll Sprooch Lëscht",
+  "lang_recommended": "Recommandéiert",
+  "lang_offline_badge": "100% Offline"
 }

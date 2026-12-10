@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/JoFSlash/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-09)
+
+### New features
+
+* YouTube Kids parent tools ([#139](https://github.com/JoFSlash/morphe-patches/issues/139)) ([38ea8d0](https://github.com/JoFSlash/morphe-patches/commit/38ea8d0870764b6b463883e48a466ecb2b298f75))
+
 ## [1.14.0](https://github.com/JoFSlash/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-09)
 
 ### New features

@@ -26,7 +26,7 @@ object Constants {
         signatures = setOf("93219fc273e2200f4adee5f7191dc656ba2a2d7b2ff5d24cd55c4b6155001e40"),
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFF5A1F,
-        targets = listOf(AppTarget(version = "7.12.3", versionCode = 870), AppTarget(version = "7.12.6", versionCode = 872), AppTarget(version = "7.13.0", versionCode = 875), AppTarget(version = "7.13.3", versionCode = 877)),
+        targets = listOf(AppTarget(version = "7.12.3", versionCode = 870), AppTarget(version = "7.12.6", versionCode = 872), AppTarget(version = "7.13.0", versionCode = 875), AppTarget(version = "7.13.3", versionCode = 877), AppTarget(version = "7.14.0", versionCode = 881)),
     )
 
     val COMPATIBILITY_BARDI = Compatibility(

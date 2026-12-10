@@ -16,6 +16,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -158,7 +159,14 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
     }
 
     /**
-     * @return The rewritten body, or null when nothing needed restoring.
+     * @return The rewritten body, or null when nothing needed restoring in time.
+     *
+     * <p><b>The archive is given a moment and no more.</b> Most threads with something taken
+     * down answer within it, and those are drawn restored from the start. A thread whose answer
+     * has not arrived by then is handed to Sync as Reddit sent it, so the comments are on the
+     * screen in the time Reddit takes, and what the archive holds is written into them where
+     * they sit once it comes: see {@link RestoreInPlace}. Holding the comments until the archive
+     * answered is what kept a large old thread blank for fifteen seconds and more.
      */
     @Nullable
     private static String restore(String body, @Nullable String submissionId)
@@ -178,7 +186,8 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
         boolean submissionRemoved = submission != null
                 && (isRemoved(submission, "selftext") || isRemoved(submission, "title")
                     || isDeletedAuthor(submission));
-        Set<String> removedComments = new HashSet<>();
+
+        Map<String, JSONObject> removedComments = new LinkedHashMap<>();
         if (comments != null) {
             collectRemoved(comments, removedComments);
         }
@@ -187,55 +196,55 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
             return null;
         }
 
+        if (submission != null && isDeletedAuthor(submission)) {
+            RestoredNotes.remember(submission.optString("id", ""), "account deleted");
+        }
+
+        RestoreInPlace.Asking asking = RestoreInPlace.ask(
+                submissionRemoved ? submissionId : null, removedComments.keySet());
+        RestoreInPlace.Archived found = asking.within();
+        if (found == null) {
+            RestoreInPlace.later(asking, submissionId,
+                    submissionRemoved ? submission : null, removedComments);
+            return null;
+        }
+
         boolean changed = false;
-
-        if (submissionRemoved) {
-            JSONObject archived = ArcticShift.getSubmission(submissionId);
-            if (archived != null) {
-                // A title is taken down with the rest of a post, and a post with nothing else to
-                // it is only its title.
-                String placeholder = isRemoved(submission, "title")
-                        ? submission.optString("title", "")
-                        : submission.optString("selftext", "");
-
-                boolean textRestored = isRemoved(submission, "title")
-                        && merge(submission, archived, "title");
-                textRestored |= isRemoved(submission, "selftext")
-                        && merge(submission, archived, "selftext");
-                boolean nameRestored = restoreAuthor(submission, archived);
-
-                if (textRestored) {
-                    RestoredNotes.remember(submission.optString("id", ""),
-                            RemovalReason.describe(archived, placeholder));
-                } else if (nameRestored) {
-                    RestoredNotes.remember(submission.optString("id", ""), "account deleted");
-                }
-                changed |= textRestored || nameRestored;
-            }
-
-            // The name is gone from the archive as well, which is what a deleted account leaves
-            // everywhere. Saying so is still worth more than a post by nobody.
-            if (submission != null && isDeletedAuthor(submission)) {
-                RestoredNotes.remember(submission.optString("id", ""), "account deleted");
-            }
+        if (submissionRemoved && found.submission != null) {
+            changed |= restoreSubmission(submission, found.submission) != 0;
         }
-
-        if (!removedComments.isEmpty()) {
-            int wanted = removedComments.size();
-            Map<String, JSONObject> archived = ArcticShift.getCommentTree(submissionId);
-
-            if (!archived.isEmpty()) {
-                removedComments.retainAll(archived.keySet());
-                int found = removedComments.size();
-                if (found < wanted) {
-                    Logger.printInfo(() -> "Thread " + submissionId + ": the archive has "
-                            + found + " of the " + wanted + " taken down");
-                }
-                changed |= restoreComments(comments, archived);
-            }
-        }
-
+        changed |= restoreComments(submissionId, removedComments, found.comments);
         return changed ? listings.toString() : null;
+    }
+
+    /**
+     * Puts back what the archive holds of a post, and notes what happened to it.
+     *
+     * @return {@link #TEXT} and {@link #NAME} for what was put back, or nothing.
+     */
+    static int restoreSubmission(JSONObject submission, JSONObject archived)
+            throws JSONException {
+        String placeholder = isRemoved(submission, "title")
+                ? submission.optString("title", "")
+                : submission.optString("selftext", "");
+        int restored = 0;
+        if (isRemoved(submission, "title") && merge(submission, archived, "title")) {
+            restored |= TEXT;
+        }
+        if (isRemoved(submission, "selftext") && merge(submission, archived, "selftext")) {
+            restored |= TEXT;
+        }
+        if (restoreAuthor(submission, archived)) {
+            restored |= NAME;
+        }
+
+        if ((restored & TEXT) != 0) {
+            RestoredNotes.remember(submission.optString("id", ""),
+                    RemovalReason.describe(archived, placeholder));
+        } else if ((restored & NAME) != 0) {
+            RestoredNotes.remember(submission.optString("id", ""), "account deleted");
+        }
+        return restored;
     }
 
     /**
@@ -334,21 +343,27 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
             return null;
         }
 
-        Set<String> removedComments = new HashSet<>();
+        Map<String, JSONObject> removedComments = new LinkedHashMap<>();
         collectRemoved(things, removedComments);
         if (removedComments.isEmpty()) {
             return null;
         }
 
-        Map<String, JSONObject> archived = ArcticShift.getCommentTree(submissionId);
-        if (archived.isEmpty()) {
+        // A "view more" is never held for the archive: the reader is already looking at the
+        // thread and scrolling, so what the archive holds is written in where it sits once it
+        // answers. Only what has been learnt already, from an earlier look, goes in at once.
+        Map<String, JSONObject> remembered =
+                ArcticShift.rememberedComments(removedComments.keySet());
+        if (remembered == null) {
+            RestoreInPlace.later(RestoreInPlace.ask(null, removedComments.keySet()),
+                    submissionId, null, removedComments);
             return null;
         }
 
-        removedComments.retainAll(archived.keySet());
-        int found = removedComments.size();
-        Logger.printInfo(() -> "Restoring " + found + " of the comments behind a view more");
-        return restoreComments(things, archived) ? root.toString() : null;
+        Logger.printInfo(() -> "Restoring " + remembered.size()
+                + " of the comments behind a view more from what is remembered");
+        return restoreComments(submissionId, removedComments, remembered)
+                ? root.toString() : null;
     }
 
     @Nullable
@@ -368,12 +383,12 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
         return data == null ? null : data.optJSONArray("children");
     }
 
-    private static boolean isRemoved(JSONObject node, String field) {
+    static boolean isRemoved(JSONObject node, String field) {
         String value = node.optString(field, "").trim();
         return !value.isEmpty() && TAKEN_DOWN.matcher(value).matches();
     }
 
-    private static void collectRemoved(JSONArray children, Set<String> into) {
+    private static void collectRemoved(JSONArray children, Map<String, JSONObject> into) {
         for (int i = 0; i < children.length(); i++) {
             JSONObject child = children.optJSONObject(i);
             if (child == null) continue;
@@ -385,7 +400,7 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
             // still there, so the text is not the only thing worth asking about.
             if (isRemoved(data, "body") || isDeletedAuthor(data)) {
                 String id = data.optString("id", null);
-                if (id != null) into.add(id);
+                if (id != null) into.put(id, data);
             }
 
             JSONArray replies = repliesOf(data);
@@ -393,52 +408,76 @@ public class UndeleteRedditPatch extends PatchedditInterceptor {
         }
     }
 
-    private static boolean restoreComments(JSONArray children, Map<String, JSONObject> archived)
+    /** What {@link #restoreOne} put back: the words, the name above them, or both. */
+    static final int TEXT = 1;
+    static final int NAME = 2;
+
+    /**
+     * Puts back each taken down comment the archive holds.
+     *
+     * @param removed Each comment that came back taken down, as Reddit sent it, by id.
+     */
+    private static boolean restoreComments(String thread, Map<String, JSONObject> removed,
+                                           Map<String, JSONObject> archived)
             throws JSONException {
+        int wanted = removed.size();
+        int found = 0;
         boolean changed = false;
-        for (int i = 0; i < children.length(); i++) {
-            JSONObject child = children.optJSONObject(i);
-            if (child == null) continue;
-
-            JSONObject data = child.optJSONObject("data");
-            if (data == null) continue;
-
-            JSONObject source = archived.get(data.optString("id", ""));
+        for (Map.Entry<String, JSONObject> each : removed.entrySet()) {
+            JSONObject source = archived.get(each.getKey());
             if (source != null) {
-                // Read before the text is put back, since that is what replaces it.
-                String placeholder = data.optString("body", "");
-                boolean textRestored = isRemoved(data, "body") && merge(data, source, "body");
-                // Restored on its own as well, since a comment can keep its text and lose only
-                // the name above it.
-                boolean nameRestored = restoreAuthor(data, source);
-
-                // What happened to the text is the better description of the two. A comment its
-                // author deleted loses its name along with it, so saying only that the name came
-                // back would describe a deleted account, which is a different thing and usually
-                // not what happened.
-                if (textRestored) {
-                    RestoredNotes.remember(data.optString("id", ""),
-                            RemovalReason.describe(source, placeholder));
-                } else if (nameRestored || isDeletedAuthor(data)) {
-                    // Whether or not the name could be put back: a deleted account takes it off
-                    // everything it wrote, and saying so beats a comment by nobody.
-                    RestoredNotes.remember(data.optString("id", ""), "account deleted");
-                }
-
-                changed |= textRestored || nameRestored;
-            } else if (isDeletedAuthor(data)) {
-                RestoredNotes.remember(data.optString("id", ""), "account deleted");
+                found++;
             }
-
-            JSONArray replies = repliesOf(data);
-            if (replies != null) changed |= restoreComments(replies, archived);
+            changed |= restoreOne(each.getValue(), source) != 0;
+        }
+        if (found < wanted) {
+            int had = found;
+            Logger.printInfo(() -> "Thread " + thread + ": the archive has " + had
+                    + " of the " + wanted + " taken down");
         }
         return changed;
     }
 
     /**
-     * "replies" is an empty string when a comment has none, so only an object counts.
+     * Puts back what the archive holds of one comment, and notes what happened to it.
+     *
+     * @param source The archived comment, or null where the archive does not have it.
+     * @return {@link #TEXT} and {@link #NAME} for what was put back, or nothing.
      */
+    static int restoreOne(JSONObject data, @Nullable JSONObject source) throws JSONException {
+        String id = data.optString("id", "");
+        if (source == null) {
+            if (isDeletedAuthor(data)) {
+                RestoredNotes.remember(id, "account deleted");
+            }
+            return 0;
+        }
+
+        // Read before the text is put back, since that is what replaces it.
+        String placeholder = data.optString("body", "");
+        int restored = 0;
+        if (isRemoved(data, "body") && merge(data, source, "body")) {
+            restored |= TEXT;
+        }
+        // Restored on its own as well, since a comment can keep its text and lose only the name
+        // above it.
+        if (restoreAuthor(data, source)) {
+            restored |= NAME;
+        }
+
+        // What happened to the text is the better description of the two. A comment its author
+        // deleted loses its name along with it, so saying only that the name came back would
+        // describe a deleted account, which is a different thing and usually not what happened.
+        if ((restored & TEXT) != 0) {
+            RestoredNotes.remember(id, RemovalReason.describe(source, placeholder));
+        } else if ((restored & NAME) != 0 || isDeletedAuthor(data)) {
+            // Whether or not the name could be put back: a deleted account takes it off
+            // everything it wrote, and saying so beats a comment by nobody.
+            RestoredNotes.remember(id, "account deleted");
+        }
+        return restored;
+    }
+
     @Nullable
     private static JSONArray repliesOf(JSONObject comment) {
         JSONObject replies = comment.optJSONObject("replies");

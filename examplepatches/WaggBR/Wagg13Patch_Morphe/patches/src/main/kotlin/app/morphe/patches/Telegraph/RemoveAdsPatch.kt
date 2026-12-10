@@ -14,7 +14,8 @@ import app.morphe.patches.telegraph.ads.SponsoredPeersReadParamsFingerprint
 //  - Proxy/canal patrocinado (checkPromoInfoInternal + TL_help_getPromoData)
 //
 // Nota: os SDKs de anúncio de TERCEIROS (AppLovin/Pangle/AdMob) e a inicialização
-// deles ficam no RemoveThirdPartyAdSdkPatch, não aqui.
+// deles ficam no RemoveThirdPartyAdSdkPatch, não aqui. A remoção das permissões
+// de anúncio do manifest fica no RemoveAdSdkProvidersPatch (resourcePatch).
 @Suppress("unused")
 val removeAdsPatch = bytecodePatch(
     name = "Remove Telegraph ads",

@@ -24,15 +24,18 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Hide ads"
 
-/** Fetches the ads Threads shows among an opened post's replies. Its name survives Redex. */
-internal const val PERMALINK_AD_FETCHER = "Lcom/instagram/barcelona/sponsored/permalink/ThreadsPermalinkAdFetcher;"
+/**
+ * Fetches the ads Threads shows among an opened post's replies. Its name survives Redex. Through
+ * 457 the fetcher was `ThreadsPermalinkAdFetcher`; 458 moved the fetch into this remote data source.
+ */
+internal const val PERMALINK_ADS_SOURCE = "Lcom/instagram/barcelona/sponsored/permalink/data/remote/RestPermalinkAdsRemoteDataSource;"
 
 /** The endpoint the fetcher asks for an opened post's ads. */
 internal const val PERMALINK_ADS_PATH = "text_feed/threads_permalink_ads/"
 
 /** The fetcher's one suspend method: it asks the endpoint and answers the ads it read, or a failure. */
 internal object PermalinkAdFetchFingerprint : Fingerprint(
-    definingClass = PERMALINK_AD_FETCHER,
+    definingClass = PERMALINK_ADS_SOURCE,
     returnType = "Ljava/lang/Object;",
     filters = listOf(string(PERMALINK_ADS_PATH)),
 )
@@ -50,7 +53,8 @@ internal data class PermalinkAdResult(val index: Int, val list: Int, val result:
  * answer, the one it gets when the server has no ad for a post.
  *
  * Read from 452 (2026-10-22): the result's constructor takes the list and a count, and its only
- * reader, the post's ad use case, copies the list and emits it.
+ * reader, the post's ad use case, copies the list and emits it. 458 (2026-12-08) moved the fetch to
+ * a new class and kept the method's shape; the post's ads state holder reads the result there.
  */
 internal val permalinkAdsPatch = bytecodePatch {
     dependsOn(threadsExtensionPatch)

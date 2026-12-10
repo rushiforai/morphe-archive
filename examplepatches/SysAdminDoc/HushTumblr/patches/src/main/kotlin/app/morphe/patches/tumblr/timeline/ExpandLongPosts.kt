@@ -55,22 +55,22 @@ internal const val HUSH_EXPANDING_TIMELINE = "$EXTENSION_PACKAGE/timeline/HushEx
 // composer's `d`, POST_COMPOSER) and the screen it hands a tap to (the timeline screen,
 // TIMELINE_FRAGMENT, implements it), the row's view holder, a timeline item and the base class
 // that hands back its post, and the timeline screen's list adapter, a Graywater adapter.
-internal const val READ_MORE_BINDER = "Lm9h;"
-internal const val READ_MORE_SCREEN = "Lwle;"
+internal const val READ_MORE_BINDER = "Lach;"
+internal const val READ_MORE_SCREEN = "Lxne;"
 internal const val READ_MORE_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/ReadMoreViewHolder;"
-internal const val TIMELINE_ITEM = "Lgcg;"
-internal const val TIMELINE_CARD = "Lnek;"
-internal const val TIMELINE_ADAPTER = "Lm9a;"
-internal const val GRAYWATER_ADAPTER = "Lq1a;"
+internal const val TIMELINE_ITEM = "Ljeg;"
+internal const val TIMELINE_CARD = "Lihk;"
+internal const val TIMELINE_ADAPTER = "Lpaa;"
+internal const val GRAYWATER_ADAPTER = "Lt2a;"
 internal const val RECYCLER_ADAPTER = "Landroidx/recyclerview/widget/RecyclerView\$h;"
 
-// Tumblr's own cut of a long post in some feeds, tag pages among them (`hm2.j`, `em2.o`): a timeline
+// Tumblr's own cut of a long post in some feeds, tag pages among them (`pm2.j`, `mm2.o`): a timeline
 // item's post ([COMPOSED_POST], from the post base class) drops the cut once its `p2(true)` marks it
 // opened, which its `k2()` then reads, the way Tumblr's inline View post does (`fyn.l`), except when
-// the server sent it with force_truncate (`af1.G1`). A capped card item is cut to its own height
+// the server sent it with force_truncate (`gf1.G1`). A capped card item is cut to its own height
 // either way.
-internal const val POST_BASE = "Laf1;"
-internal const val CAPPED_ITEM = "Lcth;"
+internal const val POST_BASE = "Lgf1;"
+internal const val CAPPED_ITEM = "Lqvh;"
 private const val LIFT_CUT = "p2"
 private const val CUT_LIFTED = "k2"
 private const val FORCED_CUT = "G1"

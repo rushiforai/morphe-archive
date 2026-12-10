@@ -517,7 +517,7 @@ class GboardPackageRenameTransformTest {
         val launcherActivity = elements(manifest, "activity").single { activity ->
             androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
         }
-        assertEquals("false", androidAttribute(launcherActivity, "enabled"))
+        assertEquals(null, androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
@@ -635,7 +635,7 @@ class GboardPackageRenameTransformTest {
         val launcherActivity = elements(manifest, "activity").single { activity ->
             androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
         }
-        assertEquals("false", androidAttribute(launcherActivity, "enabled"))
+        assertEquals(null, androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))

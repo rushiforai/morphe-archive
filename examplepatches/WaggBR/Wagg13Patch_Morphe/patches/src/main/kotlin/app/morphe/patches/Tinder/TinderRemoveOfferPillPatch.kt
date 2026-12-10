@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 /**
  * `OfferNotificationPillViewModel.show(Phase)` (17.41.0: `offernotificationpill/internal/f->z`).
@@ -27,6 +28,7 @@ val tinderRemoveOfferPillPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         // Nunca mostra o pill: o estado fica invisível e nenhum timer é criado.

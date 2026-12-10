@@ -20,6 +20,7 @@ const access = {
   endSession: false,
   saveDefaults: false,
   autoJoin: false,
+  block: false,
 };
 
 function options(
@@ -330,6 +331,62 @@ test("channel managers turn auto join on and off from the Channel tab", () => {
     }),
   );
   expect(block(viewer, "channel_auto_join")).toBeUndefined();
+});
+
+test("whoever may turns HuddleFM off from the Channel tab, after a warning", () => {
+  const view = settingsView(
+    options({ access: { ...access, block: true }, tab: "channel" }),
+  );
+  const off = block(view, "channel_block")!;
+  expect(off.text.text).toContain("*On.*");
+  expect(off.accessory).toMatchObject({
+    action_id: "block_channel",
+    value: "session",
+    style: "danger",
+  });
+  expect(off.accessory.confirm.text.text).toContain("ends now");
+  expect(block(view, "channel_auto_join")).toBeUndefined();
+  expect(
+    block(settingsView(options({ tab: "channel" })), "channel_block"),
+  ).toBeUndefined();
+});
+
+test("the Channels tab is only on Settings opened from a DM", () => {
+  expect(visibleSettingsTabs(options())).not.toContain("channels");
+  const picker = settingsView(
+    options({
+      tab: "channels",
+      channels: { manage: false, block: false, saves: [] },
+    }),
+  );
+  expect(block(picker, "settings_channel")!.accessory).toMatchObject({
+    type: "conversations_select",
+    action_id: "pick_settings_channel",
+  });
+  expect(block(picker, "channel_block")).toBeUndefined();
+
+  const blocked = settingsView(
+    options({
+      tab: "channels",
+      channels: {
+        channelId: "C1",
+        manage: true,
+        block: true,
+        blocked: { blockedBy: "U1", blockedAt: Date.UTC(2026, 9, 1) },
+        autoJoin: { enabledBy: "U2", enabledAt: Date.UTC(2026, 9, 1) },
+        saves: [],
+      },
+    }),
+  );
+  expect(JSON.parse(blocked.private_metadata).channelId).toBe("C1");
+  expect(block(blocked, "settings_channel.C1")!.accessory).toMatchObject({
+    initial_conversation: "C1",
+  });
+  expect(block(blocked, "channel_block")!.accessory).toMatchObject({
+    action_id: "unblock_channel",
+  });
+  expect(block(blocked, "channel_auto_join")!.text.text).toContain("Paused");
+  expect(parseSettingsMetadata(blocked.private_metadata).channelId).toBe("C1");
 });
 
 test("volume is typed as a percent, keeping a volume between steps", () => {

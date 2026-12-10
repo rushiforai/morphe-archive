@@ -47,6 +47,8 @@ public enum Patch {
     MESSAGE_INPUT_LINES("message-input-lines", "chat.MessageInputLines"),
     MUTE_ALL_NOTIFICATIONS("mute-all-notifications", "chat.MuteMentionAll"),
     NATIVE_SIGNATURE_FIX("native-signature-fix"),
+    NOTIFICATION_KEYWORD_FILTER("notification-keyword-filter", "chat.NotificationKeywordFilter",
+        "chat.NotificationKeywords"),
     OPEN_LINKS_IN_EXTERNAL_BROWSER("open-links-in-external-browser", "chat.ExternalLinks"),
     PASSCODE_RELOCK_GRACE("passcode-relock-grace", "passcode."),
     REPLACE_GOOGLE_SERVICES_VIA_MICROG("replace-google-services-via-microg", "backup."),

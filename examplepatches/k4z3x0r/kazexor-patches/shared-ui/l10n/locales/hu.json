@@ -190,5 +190,17 @@
   "support_safe_recovery": "Biztonságos helyreállítási mód",
   "support_safe_recovery_desc": "Opcionális javítások szüneteltetése és biztonságos alaphelyzet",
   "support_troubleshooting": "Hibaelhárítási útmutató",
-  "support_troubleshooting_desc": "Ellenőrzőlista indításhoz, klónozáshoz, témákhoz és root nélkül"
+  "support_troubleshooting_desc": "Ellenőrzőlista indításhoz, klónozáshoz, témákhoz és root nélkül",
+  "banner_style_title": "Patch Banner Presentation",
+  "banner_style_glass": "Aurora Glass",
+  "banner_style_compact": "Kompakt tabletta",
+  "banner_style_minimal": "Minimális vonal",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Lágy animált környezeti fény a Patch Settings hős szalaghirdetése mögött",
+  "lang_quick_switch": "Primary Languages (1-Tap)",
+  "lang_browse_all": "Tallózás az összes nyelven",
+  "lang_browse_all_desc": "%1$d különböző nyelvek • %2$d regionális változatok • 100%-ban offline",
+  "lang_collapse_all": "Teljes nyelvlista elrejtése",
+  "lang_recommended": "Ajánlott",
+  "lang_offline_badge": "100% offline"
 }

@@ -23,6 +23,7 @@ import android.os.Messenger;
 import android.os.RemoteException;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -40,7 +41,7 @@ import java.util.Map;
 
 /**
  * Lets a companion app (the slot alert app) run Doctolib's own search and availability requests
- * through the Doctolib app ("Availability service" patch).
+ * through the Doctolib app ("Allow Doctolib assistant" patch).
  *
  * The companion binds to this service with a {@link Messenger} and sends
  * {@link #MSG_REQUEST} messages: {@code id}, {@code method}, {@code path}, for POST {@code body},
@@ -67,6 +68,11 @@ public final class AvailabilityService extends Service {
             {"de", "https://www.doctolib.de"},
     };
     private static final long PAGE_TIMEOUT_MS = 30_000;
+    /**
+     * Pauses before loading the page again when it failed (the network is often not back yet
+     * when the phone wakes up from deep sleep). They fit in the companion's 45 s request timeout.
+     */
+    private static final long[] RELOAD_DELAYS_MS = {2_000, 4_000, 8_000, 15_000};
     private static final long REQUEST_TIMEOUT_MS = 30_000;
 
     /** GET or POST paths the companion may ask for (all read-only). */
@@ -225,6 +231,10 @@ public final class AvailabilityService extends Service {
         final ArrayDeque<Pending> queue = new ArrayDeque<>();
         WebView webView;
         boolean pageReady;
+        /** The last load of the page failed (no network): requests from it would all fail. */
+        boolean loadFailed;
+        /** Loads of the page so far, the first included. */
+        int loads;
 
         Site(String origin) {
             this.origin = origin;
@@ -234,6 +244,7 @@ public final class AvailabilityService extends Service {
         void ensurePage() {
             if (webView != null) return;
             pageReady = false;
+            loads = 0;
             webView = new WebView(AvailabilityService.this);
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);
@@ -245,9 +256,21 @@ public final class AvailabilityService extends Service {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     if (view != webView || pageReady) return;
+                    // An error page finishes too, but it is not on the site: fetch() fails from it.
+                    if (loadFailed) {
+                        reload();
+                        return;
+                    }
                     pageReady = true;
                     Log.i(TAG, "Page ready: " + url);
                     drain();
+                }
+
+                @Override
+                public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                    if (view != webView || !request.isForMainFrame()) return;
+                    Log.w(TAG, "Page failed to load: " + error.getDescription());
+                    loadFailed = true;
                 }
 
                 @Override
@@ -264,17 +287,45 @@ public final class AvailabilityService extends Service {
                     return null;
                 }
             });
+            load();
+        }
+
+        private void load() {
+            loads++;
+            loadFailed = false;
             // Any page of the site works as the origin of the requests; the app's cookies are shared
             // with its own WebViews. robots.txt is 2 kB, where the site's HTML pages weigh 2 MB.
             webView.loadUrl(origin + "/robots.txt");
             WebView loading = webView;
+            int load = loads;
             main.postDelayed(() -> {
-                if (webView == loading && !pageReady) {
+                if (webView == loading && !pageReady && loads == load && !loadFailed) {
                     Log.w(TAG, "Page did not finish loading, trying anyway");
                     pageReady = true;
                     drain();
                 }
             }, PAGE_TIMEOUT_MS);
+        }
+
+        /** Loads the page again after a pause, or gives up and fails the waiting requests. */
+        private void reload() {
+            if (loads > RELOAD_DELAYS_MS.length) {
+                Log.w(TAG, "Page did not load after " + loads + " tries, giving up");
+                for (Pending pending : queue) pending.fail(0, "Doctolib did not answer: no network");
+                queue.clear();
+                // The next request starts over with a new page. Not destroyed from its own callback.
+                WebView failed = webView;
+                webView = null;
+                pageReady = false;
+                main.post(failed::destroy);
+                return;
+            }
+            long delay = RELOAD_DELAYS_MS[loads - 1];
+            Log.i(TAG, "Loading the page again in " + delay + " ms");
+            WebView failed = webView;
+            main.postDelayed(() -> {
+                if (webView == failed && !pageReady) load();
+            }, delay);
         }
 
         void destroy() {

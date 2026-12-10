@@ -136,7 +136,7 @@ class HidePostButtonsFixtureTest {
         }
     }
 
-    /** Whether [method] carries [button]'s own mark, read off 512708508 by hand. */
+    /** Whether [method] carries [button]'s own mark, read off 512814873 by hand. */
     private fun marked(build: File, button: PostButton, method: Method): Boolean {
         val body = method.body()
         val created = body.filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.getReference<TypeReference>()?.type }
@@ -187,14 +187,14 @@ class HidePostButtonsFixtureTest {
 
     private companion object {
         const val REPLY_COROUTINE = "Lcom/instagram/barcelona/feed/post/ufi/ui/PostDenseUfiKt\$ReplyButton\$1\$1;"
-        const val BOOKMARK_OUTLINE = 0x7f08139d
-        const val BOOKMARK_FILLED = 0x7f08139c
+        const val BOOKMARK_OUTLINE = 0x7f0813a8
+        const val BOOKMARK_FILLED = 0x7f0813a7
 
-        /** The five functions on 512708508, read off by hand. */
+        /** The five functions on 512814873, read off by hand. */
         val BY_HAND = mapOf(
-            "512708508" to mapOf(
-                PostButton.LIKE to "LX/6sL;->A01", PostButton.REPLY to "LX/6sL;->A05", PostButton.REPOST to "LX/6sL;->A04",
-                PostButton.SHARE to "LX/6sL;->A03", PostButton.SAVE to "LX/6sL;->A07",
+            "512814873" to mapOf(
+                PostButton.LIKE to "LX/07kP;->A00", PostButton.REPLY to "LX/07kP;->A05", PostButton.REPOST to "LX/07kP;->A04",
+                PostButton.SHARE to "LX/07kP;->A03", PostButton.SAVE to "LX/07kP;->A07",
             ),
         )
 

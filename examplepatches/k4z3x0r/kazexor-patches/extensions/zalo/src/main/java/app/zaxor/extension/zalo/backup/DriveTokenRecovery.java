@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.backup;
 
 import android.accounts.Account;
@@ -56,7 +64,7 @@ public final class DriveTokenRecovery {
     private static final int STATE_OK = 0;
     private static final int STATE_NEEDS_USER = 2;
     private static final long[] RETRY_DELAYS_MS = {2_000L, 6_000L};
-    private static final String CHANNEL_ID = "zaxor_drive_auth";
+    private static final String CHANNEL_ID = "zaxor_drive_auth_v2";
     private static final int NOTIFICATION_ID = 0x4e5a_4401;
     private static final String PREFS = "zaxor_drive_auth";
     private static final String KEY_LAST_NOTIFIED = "last_notified";
@@ -68,7 +76,12 @@ public final class DriveTokenRecovery {
      */
     private static final String GET_TOKEN_SERVICE = String.join(".", "com.google.android.gms.auth", "GetToken");
     private static final long WAKE_TIMEOUT_MS = 5_000L;
-    private static final long NOTIFY_INTERVAL_MS = 6 * 60 * 60 * 1000L;
+    /** Short 60s throttle so restarting Zalo or tapping Backup again prompts cleanly instead of locking out for 6h (#27). */
+    private static final long NOTIFY_INTERVAL_MS = 60_000L;
+    private static final long FOREGROUND_CONSENT_FALLBACK_DELAY_MS = 650L;
+    private static final android.os.Handler MAIN = new android.os.Handler(Looper.getMainLooper());
+    private static final java.util.concurrent.atomic.AtomicReference<Intent> LAST_CONSENT_INTENT =
+        new java.util.concurrent.atomic.AtomicReference<>(null);
 
     private static final String MICROG_PACKAGE = "app.revanced.android.gms";
     private static final String GMS_PACKAGE = "com.google.android.gms";
@@ -132,14 +145,86 @@ public final class DriveTokenRecovery {
             }
             getTokenMethod = method;
         }
+        ZaloEnv.ensureActivityTracking(context);
+        if (account != null && account.name != null && !account.name.isEmpty()) {
+            ZaloMicroGSupport.rememberPendingAuthAccount(account.name);
+        }
         wakeMicroGIfStopped(context);
         try {
             return (String) method.invoke(null, args);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             logTokenFailure(context, account, cause);
+            if (isUserRecoverable(cause)) {
+                Intent consent = ZaloMicroGSupport.sanitizeConsentIntent(context, extractConsentIntent(cause));
+                if (consent != null) {
+                    LAST_CONSENT_INTENT.set(new Intent(consent));
+                    scheduleForegroundConsentFallback(context, consent, System.currentTimeMillis());
+                }
+            }
             throw cause;
         }
+    }
+
+    /** Clears notification rate-limiting when the user actively restarts Drive setup (#27). */
+    public static void resetConsentNotifyThrottle(Context context) {
+        if (context == null) return;
+        try {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove(KEY_LAST_NOTIFIED)
+                .remove(KEY_LAST_STOPPED_NOTIFIED)
+                .apply();
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Extracts the OAuth consent {@link Intent} from a {@code UserRecoverableAuthException} via
+     * {@code getIntent()} or an obfuscated {@link Intent} instance field (never throws).
+     */
+    static Intent extractConsentIntent(Throwable failure) {
+        if (failure == null) return null;
+        try {
+            Method getIntent = failure.getClass().getMethod("getIntent");
+            Object result = getIntent.invoke(failure);
+            if (result instanceof Intent) {
+                return (Intent) result;
+            }
+        } catch (Throwable ignored) { }
+        for (Class<?> cls = failure.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Field f : cls.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType() != Intent.class) continue;
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(failure);
+                    if (v instanceof Intent) {
+                        return (Intent) v;
+                    }
+                } catch (Throwable ignored) { }
+            }
+        }
+        return null;
+    }
+
+    /** Pure predicate: true iff Zalo's own Activity did NOT pause (open consent) since {@code requestedAtMs}. */
+    static boolean shouldTriggerForegroundConsentFallback(long requestedAtMs, long lastPausedAtMs) {
+        return lastPausedAtMs < requestedAtMs;
+    }
+
+    /**
+     * Guards foreground OAuth flows (Issue #27): if Zalo's own UI handler ({@code c1p.run}) fails
+     * to launch microG's consent Activity within 650ms (e.g. {@code ContextThemeWrapper} cast failure,
+     * ZCloud migration path, or swallowed state=2), launches consent directly on the live Activity.
+     */
+    private static void scheduleForegroundConsentFallback(Context context, Intent consent, long requestedAtMs) {
+        final Intent copy = new Intent(consent);
+        MAIN.postDelayed(() -> {
+            if (!shouldTriggerForegroundConsentFallback(requestedAtMs, ZaloEnv.lastActivityPausedAtMs())) {
+                return;
+            }
+            if (!ZaloMicroGSupport.tryLaunchConsentActivity(context, copy)) {
+                notifyConsentNeeded(copy);
+            }
+        }, FOREGROUND_CONSENT_FALLBACK_DELAY_MS);
     }
 
     /**
@@ -150,7 +235,7 @@ public final class DriveTokenRecovery {
      * An explicit bindService from this app clears the stopped state, after which GoogleAuthUtil binds normally.
      * Never throws.
      */
-    private static void wakeMicroGIfStopped(Context context) {
+    static void wakeMicroGIfStopped(Context context) {
         try {
             if (context == null || isMainThread() || !isStopped(context, MICROG_PACKAGE)) return;
             Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
@@ -290,9 +375,22 @@ public final class DriveTokenRecovery {
             }
             if (failed) logRefreshOutcome(state, retries);
             if (state == STATE_OK) {
+                LAST_CONSENT_INTENT.set(null);
+                ZaloMicroGSupport.clearPendingAuthAccount();
                 cancelConsentNotification();
             } else if (state == STATE_NEEDS_USER) {
-                notifyConsentNeeded(intentField(result));
+                Intent consent = intentField(result);
+                if (consent == null) {
+                    consent = LAST_CONSENT_INTENT.get();
+                }
+                if (consent != null) {
+                    Context appCtx = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+                    if (ZaloEnv.resumedActivity(appCtx) != null) {
+                        scheduleForegroundConsentFallback(appCtx, consent, System.currentTimeMillis());
+                    } else {
+                        notifyConsentNeeded(consent);
+                    }
+                }
             } else if (failed) {
                 notifyMicroGStoppedIfNeeded();
             }
@@ -476,7 +574,7 @@ public final class DriveTokenRecovery {
         return Looper.myLooper() == Looper.getMainLooper();
     }
 
-    private static void notifyConsentNeeded(Intent consent) {
+    static void notifyConsentNeeded(Intent consent) {
         Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
         if (context == null || consent == null) return;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -530,9 +628,11 @@ public final class DriveTokenRecovery {
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
                 vietnamese ? "Sao lưu Google Drive" : "Google Drive backup",
-                NotificationManager.IMPORTANCE_DEFAULT));
+                NotificationManager.IMPORTANCE_HIGH));
         }
-        Intent launch = new Intent(target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent safeTarget = ZaloMicroGSupport.sanitizeConsentIntent(context, target);
+        if (safeTarget == null) return false;
+        Intent launch = new Intent(safeTarget).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pending = PendingIntent.getActivity(context, id, launch,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(context, CHANNEL_ID)

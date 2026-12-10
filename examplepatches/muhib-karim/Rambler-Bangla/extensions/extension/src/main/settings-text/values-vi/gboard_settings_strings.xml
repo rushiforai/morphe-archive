@@ -173,6 +173,12 @@
     <string name="gboard_patches_top_row_panel_auto_close_summary">Tự động đóng bảng nổi sau khi chạm vào một ô tùy chỉnh.</string>
     <string name="gboard_patches_top_row_swipe_gesture_title">Vuốt ngang hàng phím đầu</string>
     <string name="gboard_patches_top_row_swipe_gesture_summary">Vuốt ngang hàng phím đầu để chuyển trang. Tắt tùy chọn này nếu bạn dùng nhập bằng thao tác lướt.</string>
+    <string name="gboard_patches_top_row_swipe_group_title">Nhóm vuốt hàng đầu</string>
+    <string name="gboard_patches_top_row_swipe_group_summary">Chọn nhóm hành động hiển thị khi vuốt ngang hàng phím đầu.</string>
+    <string name="gboard_patches_top_row_swipe_group_all">Tất cả nhóm (10 mục đầu)</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_title">Thêm làm hành động mới</string>
+    <string name="gboard_patches_top_row_js_guide_examples_add_new_summary">Thêm vào "%1$s" mà không thay thế các mục hiện có.</string>
+    <string name="gboard_patches_top_row_js_guide_examples_added_format">Đã thêm "%1$s" vào %2$s</string>
     <string name="gboard_patches_top_row_layout_zhuyin_title">Zhuyin</string>
     <string name="gboard_patches_top_row_layout_zhuyin_summary">Bật vuốt ngang trên hàng phím đầu Zhuyin.</string>
     <string name="gboard_patches_top_row_layout_english_qwerty_title">QWERTY tiếng Anh</string>

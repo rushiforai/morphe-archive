@@ -79,6 +79,9 @@ public class HiddenChatsTest {
         MessagesLock.resetForTests();
         Settings.HIDDEN_CHATS.resetToDefault();
         Settings.LOCK_MESSAGES.resetToDefault();
+        Settings.DOUBLE_TAP_HIDDEN_CHATS.resetToDefault();
+        Settings.HIDDEN_CHATS_DOT.resetToDefault();
+        Settings.HIDDEN_CHATS_NEW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -570,6 +573,22 @@ public class HiddenChatsTest {
     }
 
     @Test
+    public void theInboxComingBackIsDrawnAgainEvenWithNothingChanged() {
+        HiddenChats.add(ALICE, "Alice");
+        Object inbox = new Object();
+        assertEquals(Arrays.asList(BOB, "7"), ids(HiddenChats.inbox(inbox, list(ALICE, BOB, "7"))));
+        redrawn.clear();
+
+        HiddenChats.changed();
+        assertTrue("nothing changed, so nothing is drawn", redrawn.isEmpty());
+
+        HiddenChats.drawAgain();
+        assertEquals("a holder that dropped the last redraw gets its rows again", 1, redrawn.size());
+        assertSame(inbox, redrawn.get(0)[0]);
+        assertEquals(Arrays.asList(BOB, "7"), ids(rows(0)));
+    }
+
+    @Test
     public void untickingAChatDrawsTheInboxAgainAtOnce() {
         HiddenChats.add(ALICE, "Alice");
         HiddenChats.add(BOB, "Bob");
@@ -819,6 +838,31 @@ public class HiddenChatsTest {
     @SuppressWarnings("unchecked")
     private List<Object> rows(int n) {
         return (List<Object>) redrawn.get(n)[1];
+    }
+
+    @Test
+    public void aHiddenChatPassingAnotherMarksTheRedDotAndShowingThemClearsIt() {
+        Settings.DOUBLE_TAP_HIDDEN_CHATS.save(true);
+        HiddenChats.add(ALICE, "Alice");
+        HiddenChats.inbox(null, list(BOB, "7", ALICE));
+        HiddenChats.inbox(null, list("7", BOB, ALICE));
+        assertFalse("other chats moving about mark nothing", HiddenChatsDot.showing());
+
+        HiddenChats.inbox(null, list("7", ALICE, BOB));
+        assertTrue("Alice passed Bob: something new came in", HiddenChatsDot.showing());
+
+        HiddenChats.reveal();
+        assertFalse("shown, so seen", HiddenChatsDot.showing());
+        assertFalse(Settings.HIDDEN_CHATS_NEW.get());
+        HiddenChats.inbox(null, list(ALICE, "7", BOB));
+        HiddenChats.conceal();
+        assertFalse("moving up while shown, a message you sent, marks nothing", HiddenChatsDot.showing());
+
+        assertTrue(ChatLocks.track(null, null, null, null, ALICE, null, MessagesLockTest.ME));
+        assertTrue("a dropped push marks it too", HiddenChatsDot.showing());
+
+        Settings.HIDDEN_CHATS_DOT.save(false);
+        assertFalse("the switch off hides the dot", HiddenChatsDot.showing());
     }
 
     private static ArrayList<Object> list(String... ids) {

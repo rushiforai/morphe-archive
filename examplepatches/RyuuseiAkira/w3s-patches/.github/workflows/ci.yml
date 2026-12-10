@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - dev
+    paths-ignore:
+      - 'CHANGELOG.md'
+      - 'PATCHES.md'
+      - 'patches-list.json'
+      - 'patches-bundle.json'
+  pull_request:
+    branches:
+      - dev
+      - main
+    paths-ignore:
+      - 'CHANGELOG.md'
+      - 'PATCHES.md'
+      - 'patches-list.json'
+      - 'patches-bundle.json'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  verify:
+    name: Build, Test & Verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 'lts/*'
+
+      # Pre-warm Gradle plugins from GitHub Packages with retry so transient registry
+      # 5xx/429 blips do not fail CI before tests run.
+      - name: Pre-warm Gradle plugins
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew help --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle plugin resolution failed (attempt $attempt/3), retrying in 10s..."
+            sleep 10
+          done
+
+      - name: Run unit tests, Android API check & buildAndroid
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:check :patches:buildAndroid :patches:patchListGeneratorClasses --no-daemon

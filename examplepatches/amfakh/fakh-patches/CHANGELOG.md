@@ -1,3 +1,26 @@
+## [2.28.0](https://github.com/amfakh/fakh-patches/compare/v2.27.0...v2.28.0) (2026-12-10)
+
+### New Features
+
+* **GitHub:** add Delete branches ([41db32b](https://github.com/amfakh/fakh-patches/commit/41db32bc4074836436d4e865348ac734b3e69384))
+* **GitHub:** restore saved themes when importing settings ([527ab2a](https://github.com/amfakh/fakh-patches/commit/527ab2a68eb631e5fb30af7e3b7c2eb144a0e603))
+* **Genius:** add Material You ([95aa5a2](https://github.com/amfakh/fakh-patches/commit/95aa5a276b15d8d6772822221a15459b693d2c42))
+* **Goodreads:** add Material You ([d71499a](https://github.com/amfakh/fakh-patches/commit/d71499a4d3efa42940b16987ee6e63bbaa99a9f1))
+* **Goodreads:** add Material 3 Expressive with restyled profile, book page, avatars and web underlines ([2bf2936](https://github.com/amfakh/fakh-patches/commit/2bf2936e771c2ec59df755498651fa9c91bbd1ff))
+* **Muslim Pro:** add support for `17.12.3` with Disable Ummah swipe and Monthly Timetable unlock ([3c8e07a](https://github.com/amfakh/fakh-patches/commit/3c8e07a587b90ade6d1dabc72a9b04c011940547))
+* **Muslim Pro:** `Disable analytics` blocks Purchasely events and the Alipay+ SDK ([d642798](https://github.com/amfakh/fakh-patches/commit/d642798a5ad91611f23cb7a5492a2abf6cfad399))
+* **Todaii: Learn Japanese N5-N1:** `Disable analytics` blocks Beacon ([a69e2d2](https://github.com/amfakh/fakh-patches/commit/a69e2d21f3f04a4032f79e3ce7f5f34aa7136720))
+
+### Updated App Support
+
+* **DoDo Music:** add support for `2.0.27` ([cdea1f1](https://github.com/amfakh/fakh-patches/commit/cdea1f1d302a71b0eda04ba2df13ea9ca42bf76c))
+* **Jira:** add support for `2026.23.7`, next to `2026.23.6` ([ae2980d](https://github.com/amfakh/fakh-patches/commit/ae2980d21fa160ed51a02b9ed6bf81aca8d2a4d0))
+* **LinkedIn:** add support for `4.1.1282.1` ([321bf7a](https://github.com/amfakh/fakh-patches/commit/321bf7a01ac67713069bc3428e93415f9eceb349))
+* **Todaii: Learn Japanese N5-N1:** add support for `5.6.2`, next to `5.6.1` ([a69e2d2](https://github.com/amfakh/fakh-patches/commit/a69e2d21f3f04a4032f79e3ce7f5f34aa7136720))
+* **Tuya Smart:** add support for `7.14.0`, next to `7.13.3` ([7f57502](https://github.com/amfakh/fakh-patches/commit/7f57502489f62f8eb3217641c2b5bbf6bf75d74d))
+* **Warung Life Simulator:** add support for `1.4.1`, drop `1.3` ([53828a8](https://github.com/amfakh/fakh-patches/commit/53828a8aa682c9c3d17887e38e0728fbd4af918a), [a9e4f91](https://github.com/amfakh/fakh-patches/commit/a9e4f91f4fe7910cd54ab32222f1e3e5639a1e5b))
+* **Windy:** add support for `51.5.0`, next to `51.4.4` ([40264f9](https://github.com/amfakh/fakh-patches/commit/40264f92618a6e1b95e3a3639319f68d4f048be0))
+
 ## [2.27.0](https://github.com/amfakh/fakh-patches/compare/v2.26.0...v2.27.0) (2026-12-08)
 
 ### Highlights

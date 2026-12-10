@@ -13,12 +13,10 @@ internal object GboardTargetAdmission {
 
     val admittedContributionIdsByFeature: Map<String, Set<String>> = mapOf(
         "access_point_count" to setOf("access_point_count.flag"),
-        "access_points_menu_style" to setOf("access_points_menu_style.bytecode", "access_points_menu_style.flag"),
         "add_gboard_signature_bypass" to setOf("add_gboard_signature_bypass.bytecode"),
         "advanced_voice_typing" to setOf("advanced_voice_typing.bytecode", "advanced_voice_typing.flag"),
         "ai_writing_tools" to setOf("ai_writing_tools.flag", "ai_writing_tools.preference_observer"),
         "backup_restore" to setOf("backup_restore.resources"),
-        "change_emoji_size" to setOf("change_emoji_size.flag"),
         "clipboard_custom_character_limit" to setOf("clipboard_custom_character_limit.flag"),
         "clipboard_enhancements" to setOf("clipboard_enhancements.bytecode"),
         "close_proactive_suggestions" to setOf("close_proactive_suggestions.flag"),
@@ -28,6 +26,7 @@ internal object GboardTargetAdmission {
         "editing_access_points" to setOf("editing_access_points.runtime"),
         "emojis_stickers_gifs_tab_order" to setOf("emojis_stickers_gifs_tab_order.bytecode"),
         "enable_accessibility_layout" to setOf("enable_accessibility_layout.flag"),
+        "emoji_kitchen_browse" to setOf("emoji_kitchen_browse.flag"),
         "enable_cursor_trackpad_mode" to setOf("enable_cursor_trackpad_mode.flag", "enable_cursor_trackpad_mode.preferences"),
         "enable_inline_autofill_suggestions" to setOf("enable_inline_autofill_suggestions.flag"),
         "enable_ocr_scan_text" to setOf("enable_ocr_scan_text.bytecode", "enable_ocr_scan_text.flag"),
@@ -47,7 +46,6 @@ internal object GboardTargetAdmission {
         "latin_globe_key_ignore_interval" to setOf("latin_globe_key_ignore_interval.bytecode"),
         "long_press_editing_shortcuts" to setOf("long_press_editing_shortcuts.gesture", "long_press_editing_shortcuts.input_event", "long_press_editing_shortcuts.pointer", "long_press_editing_shortcuts.soft_key"),
         "package_rename" to setOf("package_rename.resources"),
-        "quick_insert" to setOf("quick_insert.flag"),
         "rounded_keyboard_panel" to setOf("rounded_keyboard_panel.admission", "rounded_keyboard_panel.style"),
         "samsung_spacebar_gestures" to setOf("samsung_spacebar_gestures.bytecode", "samsung_spacebar_gestures.soft_key"),
         "settings_homepage_override" to setOf("settings_homepage_override.bytecode"),

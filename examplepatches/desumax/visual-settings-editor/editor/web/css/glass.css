@@ -218,7 +218,7 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
    under it meanwhile (.lensing), so no word is ever drawn twice, and at rest there is no copy and no bend. */
 .lenscopy { -webkit-text-fill-color: currentColor !important; position: absolute !important; margin: 0 !important; z-index: 3; pointer-events: none; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lenscopy *, .lenscopy *::before, .lenscopy *::after { -webkit-text-fill-color: currentColor !important; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.lenscopy::before, .lenscopy::after { visibility: hidden !important; }
+.lenscopy::before, .lenscopy::after { visibility: hidden; }
 /* The liquid glass press (liquid.js, from HushFeed's "Liquid glass when held"): the glass (.lqbub) in the control,
    its fill (first b), the red and blue rim split (.lqab) and the lit rim (.lqrim, GlassEdgeLight: 2 px lit from the
    top left, drawn by CSS at the glass's real size so its corners never stretch). The part it stands in for is drawn

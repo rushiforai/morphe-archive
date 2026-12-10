@@ -85,12 +85,32 @@ final class SiteNativeData {
     }
     private static String header(String text){return Entities.escape(text.replace('\r',' ').replace('\n',' '));}
     static byte[] wire(String input){
-        Charset charset=Charset.forName("windows-31j");CharsetEncoder encoder=charset.newEncoder();
-        byte[] encoded=input.getBytes(charset);
-        if(encoder.canEncode(input)&&new String(encoded,charset).equals(input))return encoded;
-        StringBuilder out=new StringBuilder();for(int pos=0;pos<input.length();){int cp=input.codePointAt(pos);String letter=new String(Character.toChars(cp));
-            if(encoder.canEncode(letter)&&new String(letter.getBytes(charset),charset).equals(letter))out.append(letter);else out.append("&#x").append(Integer.toHexString(cp)).append(';');pos+=Character.charCount(cp);}
-        return out.toString().getBytes(charset);
+        return windows31jText(input).getBytes(WINDOWS_31J);
     }
+
+    private static final Charset WINDOWS_31J = Charset.forName("windows-31j");
+
+    static String windows31jText(String input) {
+        CharsetEncoder encoder = WINDOWS_31J.newEncoder();
+        if (encoder.canEncode(input) && roundTrips(input)) return input;
+        StringBuilder output = new StringBuilder(input.length());
+        for (int offset = 0; offset < input.length();) {
+            int codePoint = input.codePointAt(offset);
+            int end = offset + Character.charCount(codePoint);
+            String letter = input.substring(offset, end);
+            if (encoder.canEncode(letter) && roundTrips(letter)) {
+                output.append(letter);
+            } else {
+                output.append("&#x").append(Integer.toHexString(codePoint)).append(';');
+            }
+            offset = end;
+        }
+        return output.toString();
+    }
+
+    private static boolean roundTrips(String value) {
+        return new String(value.getBytes(WINDOWS_31J), WINDOWS_31J).equals(value);
+    }
+
     private SiteNativeData(){}
 }

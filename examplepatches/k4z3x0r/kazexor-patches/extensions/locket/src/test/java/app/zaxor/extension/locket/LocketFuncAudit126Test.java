@@ -279,7 +279,7 @@ public class LocketFuncAudit126Test {
                 "",
                 true,
                 0,
-                Collections.singletonMap(LocketPatchFeature.UNLOCK_GOLD, Boolean.TRUE),
+                Collections.singletonMap(LocketPatchFeature.BACKGROUND_BLUR, Boolean.TRUE),
                 Collections.emptyMap(),
                 Collections.emptyMap(),
                 null,
@@ -304,7 +304,7 @@ public class LocketFuncAudit126Test {
                 "standard",
                 true,
                 0,
-                Collections.singletonMap(LocketPatchFeature.UNLOCK_GOLD, Boolean.TRUE),
+                Collections.singletonMap(LocketPatchFeature.BACKGROUND_BLUR, Boolean.TRUE),
                 Collections.emptyMap(),
                 Collections.emptyMap(),
                 null

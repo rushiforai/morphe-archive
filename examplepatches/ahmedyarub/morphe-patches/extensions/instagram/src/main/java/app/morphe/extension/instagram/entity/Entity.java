@@ -125,4 +125,21 @@ public class Entity {
         return this.getMethod(this.obj, methodName, params);
     }
 
+    /**
+     * A Pando model's value for a json key. 458 inlined the getters of Media and User into their
+     * callers, which read the decoded value off the model directly; what is left is the models'
+     * by-hash accessor, called with the key's hashCode as the app's generated code does.
+     */
+    public static Object byKey(Object model, String jsonKey) throws Exception {
+        return byHash(model, jsonKey.hashCode());
+    }
+
+    /** {@link #byKey} for a key the patch found only by its hash. */
+    public static Object byHash(Object model, int keyHash) throws Exception {
+        if (model == null) return null;
+        // The accessor is an interface method, so it is public on every model implementing it.
+        Method accessor = model.getClass().getMethod("pandoAccessor", int.class);
+        return accessor.invoke(model, keyHash);
+    }
+
 }

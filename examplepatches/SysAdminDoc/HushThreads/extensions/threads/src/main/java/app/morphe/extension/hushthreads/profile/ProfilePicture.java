@@ -25,7 +25,8 @@ import app.morphe.extension.shared.settings.Setting;
  * profile, in one Compose function that takes the profile's user id and the callback that puts the
  * circle away. The patch asks {@link #open} first thing in that function. With the switch on, the
  * picture's largest size is looked up the way Threads' own circle looks it up, a full screen
- * {@link PictureViewer} opens with it, and Threads draws nothing. Closing the viewer runs Threads'
+ * {@link PictureViewer} opens with it, and Threads draws nothing. The viewer also offers the
+ * profile's username and bio to copy, read from the same user. Closing the viewer runs Threads'
  * callback, so the profile is left exactly as Threads leaves it after its own circle.
  *
  * <p>Off, paused, before the settings are ready, a user Threads hasn't loaded, a picture whose
@@ -44,11 +45,14 @@ public final class ProfilePicture {
         final String hd;
         final String regular;
         final String username;
+        /** The bio on the profile, or null for none. */
+        final String bio;
 
-        Profile(String hd, String regular, String username) {
+        Profile(String hd, String regular, String username, String bio) {
             this.hd = hd;
             this.regular = regular;
             this.username = username;
+            this.bio = bio;
         }
     }
 
@@ -74,7 +78,8 @@ public final class ProfilePicture {
             Object user = ProfileModel.cachedUser(ProfileModel.userCache(ProfileModel.session(composer)), userId);
             if (user == null) return null;
             return new Profile(ProfileModel.hdUrl(ProfileModel.hdPicture(user)),
-                ProfileModel.pictureUrl(ProfileModel.picture(user)), ProfileModel.username(user));
+                ProfileModel.pictureUrl(ProfileModel.picture(user)), ProfileModel.username(user),
+                ProfileModel.biography(user));
         }
 
         @Override
@@ -146,7 +151,8 @@ public final class ProfilePicture {
         if (url == null) return "no picture address";
         Activity activity = from.front();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return "no screen in front";
-        PictureViewer viewer = new PictureViewer(activity, url, profile.username, from, () -> closed(from, dismiss));
+        PictureViewer viewer = new PictureViewer(activity, url, profile.username, profile.bio, from,
+            () -> closed(from, dismiss));
         current = viewer;
         // Threads is composing now; the dialog goes up straight after, outside its frame.
         Utils.runOnMainThread(() -> {

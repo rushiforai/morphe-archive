@@ -51,25 +51,25 @@
 
 ### <img src=".github/icons/xp-hero.svg" width="32" align="absmiddle" alt=""/> XP Hero
 
-> **Package:** `io.supercent.weaponrpg` · **Targets:** `26.2.0` · `27.0.0` · `27.2.0` · **Type:** `XAPK (ARM64)` · **15 patches** · [Download XAPK](https://apkcube.com/xp-hero/io.supercent.weaponrpg)
+> **Package:** `io.supercent.weaponrpg` · **Targets:** `26.2.0` · `27.0.0` · `27.2.0` · `29.0.0` · **Type:** `XAPK (ARM64)` · **15 patches** · [Download XAPK](https://apkcube.com/xp-hero/io.supercent.weaponrpg)
 
 | Patch | Description | Targets | Default |
 | :--- | :--- | :--- | :---: |
-| **Choose S-Ticket Trait** | Pick a specific S-Ticket trait when rolling traits (`Options`). | `27.0.0`, `27.2.0` | `OFF` |
-| **Free Hero Evolve** | Makes hero evolution free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Hero Level Up** | Makes hero level-ups free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Hero Upgrade (0 Shards)** | Makes hero upgrades cost 0 shards. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Party Skill Enhancements** | Makes party skill enhancements free. | `27.0.0`, `27.2.0` | `OFF` |
-| **Free Rune Upgrades** | Makes rune upgrades free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free S-Ticket Rolls** | Makes S-Ticket rolls free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Shops** | Makes in-game shop purchases free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Tickets & Return** | Free daily ticket refills (PvP / Boss Raid / Tomb / Tower) and instant Return. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Trait Presets** | Unlocks and applies trait presets for free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Free Trait Rerolls** | Makes trait rerolls free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Hero Upgrade (1 Shard - Fallback)** | Fallback mode setting hero upgrades to 1 shard. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
-| **Highest-Rarity Tomb Runes** | Forces highest-rarity rune drops in Heroes' Tomb. | `27.0.0`, `27.2.0` | `OFF` |
-| **Massive EXP Multiplier** | Multiplies EXP gained (`Options`). | `27.0.0`, `27.2.0` | `OFF` |
-| **Unlock All Heroes (FREE)** | Unlocks all heroes for free. | `26.2.0`, `27.0.0`, `27.2.0` | `OFF` |
+| **Choose S-Ticket Trait** | Pick a specific S-Ticket trait when rolling traits (`Options`). | `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Hero Evolve** | Makes hero evolution free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Hero Level Up** | Makes hero level-ups free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Hero Upgrade (0 Shards)** | Makes hero upgrades cost 0 shards. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Party Skill Enhancements** | Makes party skill enhancements free. | `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Rune Upgrades** | Makes rune upgrades free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free S-Ticket Rolls** | Makes S-Ticket rolls free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Shops** | Makes in-game shop purchases free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Tickets & Return** | Free daily ticket refills (PvP / Boss Raid / Tomb / Tower) and instant Return. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Trait Presets** | Unlocks and applies trait presets for free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Free Trait Rerolls** | Makes trait rerolls free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Hero Upgrade (1 Shard - Fallback)** | Fallback mode setting hero upgrades to 1 shard. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Highest-Rarity Tomb Runes** | Forces highest-rarity rune drops in Heroes' Tomb. | `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Massive EXP Multiplier** | Multiplies EXP gained (`Options`). | `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
+| **Unlock All Heroes (FREE)** | Unlocks all heroes for free. | `26.2.0`, `27.0.0`, `27.2.0`, `29.0.0` | `OFF` |
 
 <br/>
 

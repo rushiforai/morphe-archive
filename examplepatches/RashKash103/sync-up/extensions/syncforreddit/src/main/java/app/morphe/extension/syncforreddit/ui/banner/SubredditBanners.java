@@ -106,6 +106,10 @@ public final class SubredditBanners {
 
     /** Called for every request that goes past, to borrow what Reddit insists on. */
     public static void noticeCredentials(String header, String agent) {
+        // Shared, so that anything else of ours reaching Reddit outside the chain can use the
+        // same one without hooking the traffic a second time.
+        app.morphe.extension.syncforreddit.api.RedditCredentials.notice(header, agent);
+
         // Taken however it is written: asking only for one spelling of it left nothing noted
         // at all, and then nothing to ask Reddit with.
         if (header != null && !header.isEmpty() && !header.equals(authorization)) {
@@ -192,6 +196,10 @@ public final class SubredditBanners {
                 Logger.printDebug(() -> "banner: the reply about r/" + named + " says nothing");
                 return;
             }
+            // The same reply says what sort the subreddit wants its comments read in, which
+            // is wanted elsewhere and is not worth asking for twice.
+            app.morphe.extension.syncforreddit.ui.sort.SubredditSorts.notice(named, about);
+
             String found = pick(about);
             String before = banners.put(named, found == null ? NONE : found);
             Logger.printDebug(() -> "banner: r/" + named + " has "

@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import dev.jason.gboardpatches.patches.gboard.shared.getMutableFields
 
 /**
  * Standalone Morphe bytecode patch that introduces continuous haptic feedback
@@ -63,8 +64,8 @@ val backspaceRepeatHapticsPatch = bytecodePatch(
         val keyType = keyGetter.returnType
         val keyClass = mutableClassDefByOrNull(keyType)
             ?: error("Gboard ActionDef key type $keyType not found.")
-        val keycodeField = keyClass.fields.firstOrNull { it.name == "c" && it.type == "I" }?.name
-            ?: keyClass.fields.firstOrNull { it.type == "I" }?.name
+        val keycodeField = keyClass.getMutableFields().firstOrNull { it.getName() == "c" && it.getType() == "I" }?.getName()
+            ?: keyClass.getMutableFields().firstOrNull { it.getType() == "I" }?.getName()
             ?: error("Gboard key type $keyType has no int keycode field.")
 
         val helperMethodName = "morpheBackspaceRepeatHaptic"

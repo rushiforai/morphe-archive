@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchFeature.java
 // Java / Android API 26+ / Single-source-of-truth declarative registry for Locket Patches features
 
@@ -13,45 +21,6 @@ import java.util.Map;
  */
 public enum LocketPatchFeature {
 
-    UNLOCK_GOLD(
-            "unlock_gold",
-            "unlock_gold",
-            "lp_unlock_gold",
-            "android_gold_subscription_override",
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_gold_heart",
-            true,
-            "Unlock Gold",
-            "Client-side Gold features & custom icon/widget frame persistence"
-    ),
-    GOLD_RING(
-            "gold_ring",
-            "gold_ring_badge",
-            "lp_gold_ring",
-            "withBorderInGold",
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "Gold avatar ring",
-            "Draws Locket's gold #FFB800 ring around avatars locally (preserves custom ring colors)"
-    ),
-    GOLD_BADGE(
-            "gold_badge",
-            "gold_ring_badge",
-            "lp_gold_badge",
-            "gold_badge_enabled",
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_heart",
-            true,
-            "Gold heart badge",
-            "Shows the Gold heart badge on your own Lockets & profile only (friends stay stock)"
-    ),
     BACKGROUND_BLUR(
             "background_blur",
             "background_blur",
@@ -103,19 +72,6 @@ public enum LocketPatchFeature {
             false,
             "Remove share watermarks",
             "Strips Locket overlays when sharing images — takes effect immediately"
-    ),
-    VIDEO_UPLOAD(
-            "video_upload",
-            "video_upload",
-            null,
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.PATCH_TIME,
-            "ic_videocam",
-            false,
-            "Upload videos from camera roll",
-            "Gallery video picker — adjust max file size below"
     ),
     DEFAULT_BACK_CAMERA(
             "default_back_camera",
@@ -338,19 +294,6 @@ public enum LocketPatchFeature {
             "Unsend & delete",
             "Unlocks Group Chat unsend, removes the 24h DM unsend limit, and enables deleting any moment"
     ),
-    ANTI_UNSEND(
-            "anti_unsend",
-            "anti_unsend",
-            "lp_anti_unsend",
-            "deletedMessageUids",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_eye_slash",
-            true,
-            "Anti-unsend (keep retracted messages)",
-            "Keeps DM and Group Chat messages when the other person unsends them (with restart persistence & auto-delete)"
-    ),
     COPY_TEXT(
             "copy_text",
             "copy_text",
@@ -415,19 +358,6 @@ public enum LocketPatchFeature {
             false,
             "Account export & copy link",
             "Unlocks Account Data Export in Privacy settings and 1-tap Copy Profile Link"
-    ),
-    SCREENSHOT_PRIVACY(
-            "screenshot_privacy",
-            "screenshot_privacy",
-            "lp_screenshot_privacy",
-            "captureScreenshot",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_no_photography",
-            false,
-            "Screenshot & recording privacy",
-            "Blocks Android 14+ screenshot callbacks, FLAG_SECURE & Sentry UI bitmap capture"
     ),
     REMOVE_ADS(
             "remove_ads",
@@ -584,19 +514,6 @@ public enum LocketPatchFeature {
             false,
             "Show usernames in friend lists",
             "Always displays @username under display names in search results and friend suggestions"
-    ),
-    BYPASS_SSL_PINNING(
-            "bypass_ssl_pinning",
-            "bypass_ssl_pinning",
-            null,
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.PATCH_TIME,
-            "ic_admin_panel_settings",
-            false,
-            "Bypass SSL pinning",
-            "Trusts user CA certificates and disables OkHttp certificate pinning for proxy debugging"
     ),
     UPLOAD_SIZE_DEBUG(
             "upload_size_debug",
@@ -805,19 +722,6 @@ public enum LocketPatchFeature {
             true,
             "Vietnamese Viral Caption Pack",
             "Adds 12 Vietnamese Gen Z gradient caption cards (Trend VN) and custom caption support to the caption picker"
-    ),
-    BYPASS_RECAPTCHA_GATES(
-            "bypass_recaptcha_gates",
-            "bypass_recaptcha_gates",
-            "lp_bypass_recaptcha_gates",
-            "android_friending_recaptcha_enabled",
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.RESTART,
-            "ic_shield_verified",
-            false,
-            "Bypass remaining reCAPTCHA gates",
-            "Disables broken Android reCAPTCHA checks on friending, group joins, usernames, data export, and signup on patched APKs"
     ),
     DEFAULT_START_TAB(
             "default_start_tab",
@@ -1247,19 +1151,6 @@ public enum LocketPatchFeature {
             true,
             "Bypass Play Integrity for username search",
             "Resolves @username search via locket.cam & fetchUserV2 when App Check is unavailable on patched non-root APKs"
-    ),
-    KEEP_DELETED_MOMENTS(
-            "keep_deleted_moments",
-            "keep_deleted_moments",
-            "lp_keep_deleted_moments",
-            "deletedMoments",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_eye_slash",
-            true,
-            "Keep deleted Lockets (Anti-Delete)",
-            "Stops History from purging cached Moments after the sender deletes them"
     ),
     SHOW_EMAIL_LOGIN(
             "show_email_login",

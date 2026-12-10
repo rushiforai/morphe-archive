@@ -190,5 +190,17 @@
   "support_safe_recovery": "وضع الاسترداد الآمن",
   "support_safe_recovery_desc": "إيقاف التصحيحات الاختيارية مؤقتاً واستعادة الإعدادات الآمنة",
   "support_troubleshooting": "دليل استكشاف الأخطاء",
-  "support_troubleshooting_desc": "قائمة فحص التشغيل والنسخ والسمات والعمل دون روت"
+  "support_troubleshooting_desc": "قائمة فحص التشغيل والنسخ والسمات والعمل دون روت",
+  "banner_style_title": "عرض راية التصحيح",
+  "banner_style_glass": "أورورا للزجاج",
+  "banner_style_compact": "حبة مدمجة",
+  "banner_style_minimal": "خط الحد الأدنى",
+  "banner_glow_title": "التصحيح راية أورورا الوهج",
+  "banner_glow_desc": "توهج محيطي متحرك ناعم خلف شعار بطل إعدادات التصحيح",
+  "lang_quick_switch": "اللغات الأساسية (نقرة واحدة)",
+  "lang_browse_all": "تصفح جميع اللغات",
+  "lang_browse_all_desc": "لغات %1$d المميزة • المتغيرات الإقليمية لـ %2$d • 100% غير متصل بالإنترنت",
+  "lang_collapse_all": "إخفاء قائمة اللغات الكاملة",
+  "lang_recommended": "موصى به",
+  "lang_offline_badge": "100% غير متصل"
 }

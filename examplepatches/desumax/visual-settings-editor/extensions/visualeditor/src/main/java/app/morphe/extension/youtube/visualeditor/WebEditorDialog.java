@@ -81,7 +81,7 @@ final class WebEditorDialog extends Dialog {
     private final SettingsBridge bridge = new SettingsBridge();
     private final WebView web;
     /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
-    private String meta = "{}";
+    private JSONObject meta = new JSONObject();
     /**
      * The settings this visit's rows edit (from meta, action rows left out). Only these values go
      * to the page and only these may be saved: Morphe keeps many settings loaded that have no row
@@ -274,7 +274,7 @@ final class WebEditorDialog extends Dialog {
             for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
                 if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
             }
-            meta = m.toString();
+            meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);
         }
@@ -392,19 +392,25 @@ final class WebEditorDialog extends Dialog {
             win.setAttributes(lp);
         }
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
-        root.postDelayed(() -> {
-            if (destroyed) return;
-            Window w = getWindow();
-            if (w != null) {
-                w.setBackgroundDrawable(new ColorDrawable(backdrop));
-                w.setStatusBarColor(backdrop);
-                w.setNavigationBarColor(backdrop);
-            }
-            hideList();
-        }, ENTER_MS + 30);
+        // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
+        root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
     }
 
-    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion). */
+    private boolean enterSettled;
+
+    private void settleAfterEnter() {
+        if (destroyed || enterSettled) return;
+        enterSettled = true;
+        Window w = getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(backdrop));
+            w.setStatusBarColor(backdrop);
+            w.setNavigationBarColor(backdrop);
+        }
+        hideList();
+    }
+
+    /** Length of the page's own entering motion: the same number as --enter-ms in web/css/base.css (app-post.js MOVE_MS reads it; Java cannot). */
     private static final long ENTER_MS = 450;
 
     // ------------------------------------------------------------------ files
@@ -480,7 +486,7 @@ final class WebEditorDialog extends Dialog {
                 JSONObject out = new JSONObject();
                 out.put("values", values);
                 out.put("version", appVersion(activity));
-                out.put("meta", new JSONObject(meta));
+                out.put("meta", meta);
                 out.put("confirmTitle", confirmTitle());
                 out.put("ytDark", ytDark);
                 // the colour behind everything, which the page wears from its first paint (app-pre.js)
@@ -551,6 +557,12 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String available() {
             return LiveSettings.available().toString();
+        }
+
+        /** The page's entering motion has ended (app-post.js morpheEnter). */
+        @JavascriptInterface
+        public void entered() {
+            Utils.runOnMainThread(WebEditorDialog.this::settleAfterEnter);
         }
 
         @JavascriptInterface

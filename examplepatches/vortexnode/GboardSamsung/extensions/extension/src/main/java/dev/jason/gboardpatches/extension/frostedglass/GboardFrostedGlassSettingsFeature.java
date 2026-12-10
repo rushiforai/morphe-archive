@@ -20,9 +20,9 @@ public final class GboardFrostedGlassSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
     private static final String FAQ_NOT_WORKING_URL =
-            "https://github.com/jasonwu1994/Gboard-patches/issues/68";
+            "https://github.com/vortexnode/GboardSamsung/issues";
     private static final String FAQ_FLICKERING_URL =
-            "https://github.com/jasonwu1994/Gboard-patches/issues/58";
+            "https://github.com/vortexnode/GboardSamsung/issues";
     private final String entryTitle;
     private final String entrySummary;
     private final String headerBadge;

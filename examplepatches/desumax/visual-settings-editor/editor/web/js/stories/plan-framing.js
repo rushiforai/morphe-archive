@@ -122,7 +122,6 @@ const PLAN_FRAMING = {
   "morphe_hide_subscribed_channels_bar_names":{"end":"top","max":80,"stops":[[16,80]]},
   "morphe_hide_subscribers_community_guidelines":{"end":"top","max":75,"stops":[[16,75]]},
   "morphe_hide_sync_button":{"end":"bot","max":39,"stops":[[16,39]]},
-  "morphe_hide_toolbar_companion_button":{"end":"top","max":122,"stops":[[16,53],[67,75],[81,87],[122,122]]},
   "morphe_hide_toolbar_microphone_button":{"end":"top","max":122,"stops":[[16,115],[119,122]]},
   "morphe_hide_unavailable_videos_hidden_banner":{"end":"top","max":61,"stops":[[16,61]]},
   "morphe_hide_videos_by_duration_home":{"end":"","max":0,"stops":[]},

@@ -220,21 +220,21 @@ public final class GboardAccessPointContributionsRuntime {
             return;
         }
         ClassLoader loader = controller.getClass().getClassLoader();
-        Class<?> controllerType = Class.forName("mwv", false, loader);
-        Class<?> orderType = Class.forName("mwg", false, loader);
-        Class<?> catalogType = Class.forName("wpa", false, loader);
+        Class<?> controllerType = Class.forName("myf", false, loader);
+        Class<?> orderType = Class.forName("mxq", false, loader);
+        Class<?> catalogType = Class.forName("xaf", false, loader);
         if (!controllerType.isInstance(controller)) {
             throw new IllegalArgumentException("Not the exact1853 AP controller");
         }
         Field orderHelperField = controllerType.getDeclaredField("g");
-        if (orderHelperField.getType() != orderType) throw new NoSuchFieldException("mwv.g:mwg");
+        if (orderHelperField.getType() != orderType) throw new NoSuchFieldException("myf.g:mxq");
         orderHelperField.setAccessible(true);
         Object orderHelper = orderHelperField.get(controller);
         if (orderHelper == null) {
             return;
         }
-        Field masterCatalogField = orderType.getDeclaredField("c");
-        if (masterCatalogField.getType() != catalogType) throw new NoSuchFieldException("mwg.c:wpa");
+        Field masterCatalogField = orderType.getDeclaredField("b");
+        if (masterCatalogField.getType() != catalogType) throw new NoSuchFieldException("mxq.b:xaf");
         masterCatalogField.setAccessible(true);
         Object stockCatalog = masterCatalogField.get(orderHelper);
         if (!(stockCatalog instanceof Set<?>) || !catalogType.isInstance(stockCatalog)) {

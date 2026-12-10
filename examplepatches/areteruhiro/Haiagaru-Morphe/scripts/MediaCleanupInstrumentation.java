@@ -24,7 +24,7 @@ public final class MediaCleanupInstrumentation extends Instrumentation {
   if(!version.contains("191")){
    Class<?> post=loader.loadClass(version.contains("226")?"o.setBorderWidth":"jp.syoboi.a2chMate.postdata.PostData");
    Constructor<?> ctor=post.getDeclaredConstructor(String.class,String.class,String.class,String.class,String.class,String.class,long.class,long.class,String.class,String.class,String.class);ctor.setAccessible(true);
-   Object original=ctor.newInstance("https://egg.5ch.io/android/","name�","mail","title�","前� ⚓\ufe0f\n後�","extra",123L,456L,"a","b","c");
+   Object original=ctor.newInstance("https://egg.5ch.io/android/","name�","mail","mail","title�","前� ⚓\ufe0f\n後�",123L,456L,"a","b","c");
    Object copy=stat("ExternalEmojiPost","prepare",new Class<?>[]{Object.class},original);ok(copy!=original,"outgoing native 5ch post is a separate copy");int changed=0;
    for(Field f:post.getDeclaredFields()){if(Modifier.isStatic(f.getModifiers())||!f.getType().isPrimitive()&&f.getType()!=String.class)continue;f.setAccessible(true);Object a=f.get(original),b=f.get(copy);if(Objects.equals(a,b))continue;ok("前� ⚓\ufe0f\n後�".equals(a)&&"前 ⚓\n後".equals(b),"only native outgoing body changes");changed++;}ok(changed==1,"native constructor retains all non-body values and editor source");
   }

@@ -227,6 +227,9 @@ public final class AdvancedPlayerController {
     }
 
     public static String getActiveVideoId() { return activeVideoId; }
+
+    /** The activity currently hosting the player, for PatchLab dialogs (Downloads, etc.). */
+    public static Activity getActiveActivity() { return activityRef.get(); }
     public static long getCurrentPosMs() { return currentPosMs; }
     public static long getDurationMs() { return durationMs; }
 

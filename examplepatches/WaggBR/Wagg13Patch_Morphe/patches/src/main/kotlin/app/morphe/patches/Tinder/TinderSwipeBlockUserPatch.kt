@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 private object StyleableButtonIconSetterFingerprint : Fingerprint(
     definingClass = "Lvtc;",
@@ -41,10 +42,11 @@ private const val BLOCK_USER_DESCRIPTION = 0x7f141a2d
 @Suppress("unused")
 val tinderSwipeBlockUserPatch = bytecodePatch(
     name = "Tinder Block User Button",
-    description = "Replaces the swipe screen's First Impression button with Tinder's block-user flow.",
+    description = "Puts a quick Block button on the swipe screen so you can block a profile right there.",
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         // Style refreshes call this again; substitute the resource only for the swipe button.

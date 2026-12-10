@@ -129,16 +129,16 @@ public final class GlassTabBar {
     /** Home's pager on an account whose tabs swipe sideways. It sits beside the content, not in it. */
     static final String SWIPE_PAGER = "swipeable_tab_view_pager";
     /** The root of the Reels viewer, in the Reels tab and wherever a reel opens over another tab. */
-    public static final String REELS_ROOT = "root_clips_layout";
+    static final String REELS_ROOT = "root_clips_layout";
     /** The strip Instagram lays over a reel's seek bar to widen it for touches, and the seek bar. */
     public static final String TOUCH_STRIP = "clips_expanded_touch_view";
-    public static final String SCRUBBER = "scrubber";
+    static final String SCRUBBER = "scrubber";
     /** A reel's author, caption and the buttons beside them, which share a layer over the video with the seek bar. */
-    public static final String REEL_INFO = "clips_media_info_component";
+    static final String REEL_INFO = "clips_media_info_component";
     /** What holds a reel's video. Only views beside it are raised, so the video never moves. */
-    public static final String REEL_MEDIA = "clips_media_component";
+    static final String REEL_MEDIA = "clips_media_component";
     /** Where Instagram puts what shows under a reel: a paused reel's controls, a comment field and the like (#260). */
-    public static final String REEL_FOOTERS = "clips_footer_mask_container";
+    static final String REEL_FOOTERS = "clips_footer_mask_container";
     /** The Search tab, a child of the bar, which the liquid look puts in a circle of its own (#65). */
     static final String SEARCH_TAB = "search_tab";
     /** A tab's icon, which a tint that leaves the glass the other shade from the bar recolors (#875). */
@@ -493,7 +493,7 @@ public final class GlassTabBar {
      * short of [stop] holds the video.
      */
     @Nullable
-    public static View reelBand(View anchor, int media, View stop) {
+    static View reelBand(View anchor, int media, View stop) {
         if (media == 0) return null;
         View below = null, at = anchor;
         for (int depth = 0; depth < 16 && at != stop; depth++) {
@@ -626,7 +626,7 @@ public final class GlassTabBar {
      * Puts each shown view under [view] whose id is [info] or [scrubber] in [anchors], and each whose id
      * is [footers] in [footerViews], without looking inside those.
      */
-    public static void reelAnchors(View view, int info, int scrubber, int footers, java.util.List<View> anchors,
+    static void reelAnchors(View view, int info, int scrubber, int footers, java.util.List<View> anchors,
             java.util.List<View> footerViews, int depth) {
         if (depth > 60 || view.getVisibility() != View.VISIBLE) return;
         int own = view.getId();

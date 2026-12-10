@@ -112,7 +112,7 @@ function runTutorial(startAt) {
     tb.querySelectorAll("span").forEach((s, i) => { s.textContent = names[i] || ""; s.style.display = names[i] ? "" : "none"; s.classList.toggle("on", i === on); });
     if (f) pickGlide(tb, f, "span.on", 0); // the same tabs: the fill glides to the new one, like the editor's tabs (over the other tabs' own fill)
   };
-  const setGrouped = g => { const gs = $("tGsw"); toggleGlide(gs, gs.getAttribute("aria-checked") === "true", g, v => gs.setAttribute("aria-checked", String(v))); demo.classList.toggle("grouped", g); $("tPg").innerHTML = g ? pickGroups : pickScreens; $("tPg").classList.toggle("many", !g); };
+  const demoGrouped = g => { const gs = $("tGsw"); toggleGlide(gs, gs.getAttribute("aria-checked") === "true", g, v => gs.setAttribute("aria-checked", String(v))); demo.classList.toggle("grouped", g); $("tPg").innerHTML = g ? pickGroups : pickScreens; $("tPg").classList.toggle("many", !g); };
   const setMode = orig => { toggleGlide($("tOrig").parentElement, $("tOrig").classList.contains("on"), orig, o => { $("tOrig").classList.toggle("on", o); $("tMorphe").classList.toggle("on", !o); }); stage.classList.toggle("stock", orig); };
   const pageSub = id => TUT_PAGES[id].sub;
   // the caption area keeps the height of the tallest page, so the demo below never jumps
@@ -137,7 +137,7 @@ function runTutorial(startAt) {
     demo.classList.remove("searching", "found"); $("tSres").classList.remove("hit"); demoMorphReset(demo);
     setMode(false);
     setTabs(playerTabs, 0); setPill(GROUPS[0]); setView("");
-    setGrouped(grouped); setRowDesign(design);
+    demoGrouped(grouped); setRowDesign(design);
     t.querySelectorAll("#tPick span, .tseg3 b, .tprow, .tch span, #tCancel").forEach(s => s.classList.remove("hit"));
     // the card only exists once something was tapped (page 2 makes it appear)
     row.classList.toggle("pre", id === "groups" || id === "tap");
@@ -214,8 +214,8 @@ function runTutorial(startAt) {
       at2(90, () => move($("tPill"), 600));
       at2(840, () => { tap(); $("tPick").classList.add("show"); });
       at2(1650, () => move($("tGsw"), 600));
-      at2(2475, () => { tap(); setGrouped(!grouped); });
-      at2(3825, () => { tap(); setGrouped(grouped); });
+      at2(2475, () => { tap(); demoGrouped(!grouped); });
+      at2(3825, () => { tap(); demoGrouped(grouped); });
       const others = LIST_DESIGNS.map(([d]) => d).filter(d => d !== design);
       [...others, design].forEach((d, i) => {
         at2(4950 + i * 1950, () => move(t.querySelector(`.tseg3 [data-d="${d}"]`), 420));

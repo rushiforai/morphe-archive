@@ -161,6 +161,13 @@ object AlzaHookManager {
                 invoke-static {p1, p4}, $EXTENSION_CLASS->onProductDetailParamsWithMeta(Ljava/lang/Object;Ljava/lang/Object;)V
             """
         )
+
+        ProductDetailDataInitFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p2, p3}, $EXTENSION_CLASS->onProductDetailLoaded(ILjava/lang/String;)V
+            """
+        )
     }
 
     fun BytecodePatchContext.ensurePriceSectionHooked() {

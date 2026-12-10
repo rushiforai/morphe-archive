@@ -30,9 +30,21 @@ function setQuery(v) { return (query = v); } // set from another file
 // A search started on the screen menu and closed without opening a result goes back to the menu
 // (it opened the screen of the last card used); search closes the menu while it is open.
 let searchFromMenu = false;
-function setSearch(on) {
+// Back from a setting opened from the results returns to those results, where the list stood (Dec 9, Max: "pressing
+// an item result, then going back should return the user to the search results"; Back went to the menu). The menu
+// opening in between (list-menu.js setPicker) or another search forgets them. { q, top, menu }
+let fromResults = null;
+const resultsBack = () => !!fromResults && !searching && !pickerOpen;
+function forgetResults() { fromResults = null; }
+function backToResults() {
+  if (!resultsBack()) { fromResults = null; return false; }
+  const { q, top, menu } = fromResults; fromResults = null;
+  query = q; setSearch(true, true); searchFromMenu = menu; $("scroller").scrollTop = top;
+  return true;
+}
+function setSearch(on, back = false) {
   if (on === searching) return;
-  if (on) searchFromMenu = pickerOpen;
+  if (on) { searchFromMenu = pickerOpen; fromResults = null; }
   searching = on;
   // the bar grows out of the search button to both sides, and shrinks back into it
   { const bar = $("searchBar"), b = bar.getBoundingClientRect(), r = $("btnSearch").getBoundingClientRect();
@@ -40,7 +52,7 @@ function setSearch(on) {
   $("app").classList.toggle("searching", on);
   $("btnSearch").setAttribute("aria-expanded", String(on));
   $("q").tabIndex = on ? 0 : -1; $("qClose").tabIndex = on ? 0 : -1;
-  if (on) { stopDemo(); stopScenario(); setPicker(false); $("q").value = query; setTimeout(() => { $("q").focus(); $("q").select(); }, 60) /* a remembered search is selected, so one key replaces or clears it */; $("scroller").scrollTop = 0; renderList(); }
+  if (on) { stopDemo(); stopScenario(); setPicker(false); $("q").value = query; if (!back) setTimeout(() => { $("q").focus(); $("q").select(); }, 60) /* a remembered search is selected, so one key replaces or clears it (back to the results: no keyboard) */; $("scroller").scrollTop = 0; renderList(); }
   else { $("q").blur(); renderStage(); renderList(); if (searchFromMenu) { searchFromMenu = false; setPicker(true); } }
 }
 const SEARCH_LITTLE = new Set(["a", "an", "the", "to", "in", "on", "of", "for", "and", "or", "into", "at", "by", "with"]);
@@ -55,7 +67,11 @@ const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinc
   ["transparency", "opacity", "transparent", "see"], ["size", "scale"], ["restart", "reboot"], ["autoplay", "auto"], ["short", "shorts", "reel"],
   ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
 const searchStem = w => { w = w.replace(/(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
-const searchStems = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
+const searchStems0 = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
+// (the same text gives the same stems, and a search reads about 880 settings' text at every keystroke: remembered by
+// the text itself, so a change in what a setting says, in its title or place, is simply another text)
+const stemMemo = new Map();
+const searchStems = t => { t = String(t); let r = stemMemo.get(t); if (!r) { if (stemMemo.size > 4000) stemMemo.clear(); stemMemo.set(t, r = searchStems0(t)); } return r; };
 // the typed words, each as the stems that may stand for it: [stem, how far from what was typed (0 typed, 2 a word
 // of its group)]
 function searchTerms(q) {
@@ -109,9 +125,9 @@ function renderSearch() {
   const terms = searchTerms(q);
   const hits = [];
   for (const p of all) {
-    const sec = SECTIONS.find(s => s.id === resSection(p.key));
+    const rs = resSection(p.key), sec = SECTIONS.find(s => s.id === rs);
     const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
@@ -136,7 +152,7 @@ function renderSearch() {
   // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
   // Morphe and Switches designs ("compact banners" found "Hide compact banners" in Clean)
   paint($("list"), hits.length
-    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p, sec }) => {
+    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p }) => {
         const par = PARENT_OF[p.key];
         const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
         const off = offDevice(p.key);
@@ -151,7 +167,9 @@ $("q").addEventListener("keydown", e => { if (e.key === "Escape") { query = ""; 
 // a setting this device leaves out has no row to open: its result stays, and its reason pulses
 function openResult(k) {
   if (offDevice(k)) { const r = $("list").querySelector(`[data-res="${k}"] .need`); if (r) r.animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 700 }); return; }
+  const back = { q: query, top: $("scroller").scrollTop, menu: searchFromMenu };
   searchFromMenu = false; chooseCard(); setSearch(false); setReturnTo(null); goToSetting(k);
+  fromResults = back;
 }
 hook("openResult", f => { openResult = f; }); // set from another file
 // the tab a result belongs to; a setting left out on this device keeps the tab it would be in
@@ -224,17 +242,21 @@ function stageDiffers() { const st = $("stage"), sc = SCENES[section]; if (!sc) 
 function commitAnswer() { ext.drawBehind = null; applyAppColors(); renderBar(); if (stageDiffers()) renderStage(); renderList(); renderInspector(); store.save(); }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { searching, setQuery, setSearch, renderSearch, openResult, renderInspector, renderAll, commit, commitAnswer };
+export { searching, setQuery, resultsBack, forgetResults, backToResults, setSearch, renderSearch, openResult,
+  renderInspector, renderAll, commit, commitAnswer };
 expose({ searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
-  setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME,
-  searchStem: () => searchStem, searchStems: () => searchStems, searchTerms: () => searchTerms,
+  fromResults: () => fromResults, resultsBack: () => resultsBack, forgetResults: () => forgetResults,
+  backToResults: () => backToResults, setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE,
+  SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchStems0: () => searchStems0,
+  stemMemo: () => stemMemo, searchStems: () => searchStems, searchTerms: () => searchTerms,
   searchEdits: () => searchEdits, searchMeet: () => searchMeet, searchBest: () => searchBest,
   renderSearch: () => renderSearch, openResult: () => openResult, resSection: () => resSection,
   renderInspector: () => renderInspector, selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit,
   stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer },
   { searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
-  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
-  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
-  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
-  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
-  commitAnswer: v => (commitAnswer = v) });
+  searchFromMenu: v => (searchFromMenu = v), fromResults: v => (fromResults = v),
+  forgetResults: v => (forgetResults = v), backToResults: v => (backToResults = v), setSearch: v => (setSearch = v),
+  searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v),
+  renderSearch: v => (renderSearch = v), openResult: v => (openResult = v), renderInspector: v => (renderInspector = v),
+  selectPre: v => (selectPre = v), renderAll: v => (renderAll = v), commit: v => (commit = v),
+  stageDiffers: v => (stageDiffers = v), commitAnswer: v => (commitAnswer = v) });

@@ -10,7 +10,7 @@
 # so every build installs over the previous one.
 param(
     [string]$Apk = "com.google.android.apps.youtube.music@9.30.53.xapk",
-    [string]$MorpheBundle = "patches-2.4.0.mpp",
+    [string]$MorpheBundle = "patches-2.5.0.mpp",
     [switch]$Install
 )
 $ErrorActionPreference = "Stop"
@@ -29,6 +29,6 @@ docker run --rm -v "${work}:/w" -v "${work}\morphe-data:/opt/tools/morphe-data" 
 if ($LASTEXITCODE -ne 0) { throw "Patching failed (see work\out\result.json)" }
 
 if ($Install) {
-    & "D:\LDPlayer\LDPlayer14\adb.exe" install -r "$work\out\ytm-patched.apk"
+    & "D:\Programs\LDPlayer\LDPlayer14\adb.exe" install -r "$work\out\ytm-patched.apk"
     if ($LASTEXITCODE -ne 0) { throw "adb install failed" }
 }

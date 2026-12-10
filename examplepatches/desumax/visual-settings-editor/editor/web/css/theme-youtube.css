@@ -47,11 +47,11 @@
 .theme-yt .sw[aria-checked="true"] { background: rgba(76,199,100,.45); }
 .theme-yt .sw[aria-checked="true"]::after { left: 16px; top: -2px; width: 24px; height: 24px; background: var(--ring-on) none; }
 /* menu toggle for the experimental design */
-.themerow { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,.1); cursor: pointer; border-radius: 0 0 8px 8px; }
+.themerow { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 6px 4px 2px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,.1); cursor: default; border-radius: 0 0 8px 8px; }
 .themerow .tt { flex: 1; font-size: calc(14px * var(--tx, 1)); font-weight: 500; }
 .themerow .tt small { display: block; font-size: calc(11.5px * var(--tx, 1)); color: var(--m-on-var); font-weight: 400; margin-top: 1px; }
 /* picker: always at least two columns on phones */
-.picker .grid { grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)) !important; }
+.picker .grid { grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)); }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* tablet portrait: wide previews on top, settings in two columns below */
 @container ed (min-width: 600px) {
@@ -68,7 +68,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* round 6 */
-.c.flash::after { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--ring-r, 4px) + 2px); background: rgba(76,199,100,.5); pointer-events: none; animation: cflash 480ms var(--ease) forwards; z-index: 21; }
+/* a proxy part that is not a part of its own (the top bar row for "Toolbar buttons order") glows the same way:
+   it got the flash class but had no glow, so the top bar never lit up while the bottom bar did */
+.stage [data-proxy]:not(.c) { position: relative; }
+.c.flash::after, .stage [data-proxy]:not(.c).flash::after { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--ring-r, 4px) + 2px); background: rgba(76,199,100,.5); pointer-events: none; animation: cflash var(--flash-ms) var(--ease) forwards; z-index: 21; }
 .c.flash.twice::after { animation-iteration-count: 2; animation-fill-mode: none; opacity: 0; }
 .c.off.flash::after, .c.ghost.flash::after { background: rgba(255,0,51,.5); }
 @keyframes cflash { from { opacity: 1; } to { opacity: 0; } }

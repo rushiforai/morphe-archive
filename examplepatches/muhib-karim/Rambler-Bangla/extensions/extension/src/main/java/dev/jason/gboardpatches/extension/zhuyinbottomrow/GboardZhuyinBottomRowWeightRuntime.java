@@ -368,7 +368,8 @@ public final class GboardZhuyinBottomRowWeightRuntime {
     }
 
     static Object resolveKeyMetadataForInterop(Object keyMetadata) {
-        return keyMetadata;
+        return dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime
+                .resolveOriginalKeyMetadataForPatchInterop(keyMetadata);
     }
 
     private static String slotName(View view) {

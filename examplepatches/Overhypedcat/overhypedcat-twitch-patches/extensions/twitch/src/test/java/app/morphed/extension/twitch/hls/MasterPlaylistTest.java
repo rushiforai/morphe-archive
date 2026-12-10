@@ -58,4 +58,28 @@ public class MasterPlaylistTest {
 
         assertEquals("https://b/audio.m3u8", master.closestTo(target).url);
     }
+
+    private static String variant(String resolution, String codecs, String url) {
+        return "#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=" + resolution + ",CODECS=\"" + codecs
+                + "\",FRAME-RATE=60.000\n" + url + "\n";
+    }
+
+    @Test
+    public void amongEqualQualitiesTheOneInThePlayersCodecIsPicked() {
+        MasterPlaylist backup = MasterPlaylist.parse("#EXTM3U\n"
+                + variant("1920x1080", "avc1.64002A,mp4a.40.2", "https://x/avc.m3u8")
+                + variant("1920x1080", "hvc1.2.4.L123.B0,mp4a.40.2", "https://x/hevc.m3u8")
+                + variant("1280x720", "avc1.4D401F,mp4a.40.2", "https://x/avc720.m3u8")
+                + variant("1280x720", "hev1.1.6.L93.B0,mp4a.40.2", "https://x/hevc720.m3u8"));
+        MasterPlaylist player = MasterPlaylist.parse("#EXTM3U\n"
+                + variant("1920x1080", "hvc1.2.4.L123.B0,mp4a.40.2", "https://p/1080.m3u8")
+                + variant("1280x720", "avc1.4D401F,mp4a.40.2", "https://p/720.m3u8")
+                + variant("1600x900", "hev1.1.6.L93.B0,mp4a.40.2", "https://p/900.m3u8"));
+        assertEquals("https://x/hevc.m3u8", backup.closestTo(player.variants.get(0)).url);
+        assertEquals("https://x/avc720.m3u8", backup.closestTo(player.variants.get(1)).url);
+        // (no 900p: the nearest size, 720p, in the player's codec)
+        assertEquals("https://x/hevc720.m3u8", backup.closestTo(player.variants.get(2)).url);
+        assertEquals("avc1", MasterPlaylist.videoCodec("mp4a.40.2,avc3.64002A"));
+        assertEquals(null, MasterPlaylist.videoCodec("mp4a.40.2"));
+    }
 }

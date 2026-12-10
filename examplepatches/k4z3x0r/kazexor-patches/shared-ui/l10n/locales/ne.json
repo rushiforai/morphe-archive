@@ -190,5 +190,17 @@
   "support_safe_recovery": "सुरक्षित रिकभरी मोड",
   "support_safe_recovery_desc": "ऐच्छिक प्याचहरू रोक्नुहोस् र अर्को पटक खोल्दा सुरक्षित पूर्वनिर्धारित पुनर्स्थापित गर्नुहोस्",
   "support_troubleshooting": "समस्या समाधान निर्देशिका",
-  "support_troubleshooting_desc": "सुरुआत, क्लोन स्थापना, थिम र रुट-रहित जाँचसूची"
+  "support_troubleshooting_desc": "सुरुआत, क्लोन स्थापना, थिम र रुट-रहित जाँचसूची",
+  "banner_style_title": "प्याच ब्यानर प्रस्तुति",
+  "banner_style_glass": "अरोरा ग्लास",
+  "banner_style_compact": "कम्प्याक्ट गोली",
+  "banner_style_minimal": "न्यूनतम रेखा",
+  "banner_glow_title": "प्याच ब्यानर अरोरा ग्लो",
+  "banner_glow_desc": "प्याच सेटिङ्स नायक ब्यानर पछाडि सफ्ट एनिमेटेड परिवेश चमक",
+  "lang_quick_switch": "प्राथमिक भाषाहरू (१-ट्याप)",
+  "lang_browse_all": "सबै भाषाहरू ब्राउज गर्नुहोस्",
+  "lang_browse_all_desc": "%1$d फरक भाषाहरू • %2$d क्षेत्रीय भेरियन्टहरू • 100% अफलाइन",
+  "lang_collapse_all": "पूर्ण भाषा सूची लुकाउनुहोस्",
+  "lang_recommended": "सिफारिस गर्नुभयो",
+  "lang_offline_badge": "100% अफलाइन"
 }

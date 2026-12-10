@@ -65,7 +65,7 @@ val generatedSettingsTextJavaDir = layout.buildDirectory.dir(
 )
 
 android {
-    namespace = "com.akshaykadam.pixelboard.extension"
+    namespace = "com.smartworldarafath.gboardpro.extension"
 
     buildFeatures {
         buildConfig = true
@@ -193,16 +193,16 @@ val generateSettingsText = tasks.register("generateSettingsText") {
         val stringEntries = entries.filter { it.type == "string" }
         val pluralEntries = entries.filter { it.type == "plurals" }
         val javaOutput = generatedSettingsTextJavaDir.get().asFile.resolve(
-            "com/akshaykadam/pixelboard/extension/settings/GboardSettingsTextCatalog.java"
+            "com/smartworldarafath/gboardpro/extension/settings/GboardSettingsTextCatalog.java"
         )
         javaOutput.parentFile.mkdirs()
         javaOutput.writeText(buildString {
-            appendLine("package com.akshaykadam.pixelboard.extension.settings;")
+            appendLine("package com.smartworldarafath.gboardpro.extension.settings;")
             appendLine()
             appendLine("import java.util.HashMap;")
             appendLine("import java.util.Map;")
             appendLine()
-            appendLine("import com.akshaykadam.pixelboard.extension.R;")
+            appendLine("import com.smartworldarafath.gboardpro.extension.R;")
             appendLine()
             appendLine("final class GboardSettingsTextCatalog {")
             appendLine("    private static final Map<String, Map<Integer, String>> CATALOGS = createCatalogs();")

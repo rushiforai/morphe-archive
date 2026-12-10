@@ -19,7 +19,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /** Dialog presenting available patch bundle updates and changelog. */
 final class ZaloUpdateDialog {
@@ -32,14 +31,7 @@ final class ZaloUpdateDialog {
         }
         try {
             final boolean vi = ZaloTweaksUI.isVietnamese(activity);
-            final boolean dark = ZaloTweaksUI.isDarkMode(activity);
-            final int bgColor = dark ? 0xFF1F1F1F : 0xFFFFFFFF;
-            final int titleColor = dark ? 0xFFF3F4F6 : 0xFF111827;
-            final int bodyColor = dark ? 0xFFD1D5DB : 0xFF374151;
-            final int mutedColor = dark ? 0xFF9CA3AF : 0xFF6B7280;
-            final int btnMutedBg = dark ? 0xFF2D2D2D : 0xFFE5E7EB;
-            final int btnMutedFg = dark ? 0xFFE5E7EB : 0xFF1F2937;
-            final int accentBlue = 0xFF0068FF;
+            final ZaloTweaksUI.ThemePalette p = ZaloTweaksUI.ThemePalette.of(activity);
 
             final Dialog dialog = new Dialog(activity);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -54,46 +46,77 @@ final class ZaloUpdateDialog {
                 ZaloTweaksUI.dp(activity, 16f)
             );
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(bgColor);
-            bg.setCornerRadius(ZaloTweaksUI.dp(activity, 14f));
+            bg.setColor(p.cardBg);
+            bg.setCornerRadius(ZaloTweaksUI.dp(activity, 16f));
+            if (p.dark) {
+                bg.setStroke(1, p.border);
+            }
             box.setBackground(bg);
 
             TextView title = new TextView(activity);
-            title.setText(vi ? "Có bản vá mới" : "New patch version");
+            title.setText(vi ? "Có bản cập nhật mới" : "Update available");
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
             title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(titleColor);
+            title.setTextColor(p.title);
             box.addView(title);
 
-            TextView versions = new TextView(activity);
-            versions.setText("v" + ZaloUpdateChecker.normalizeVersion(installed)
-                + " \u2192 v" + release.version);
-            versions.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            versions.setTypeface(Typeface.DEFAULT_BOLD);
-            versions.setTextColor(accentBlue);
-            versions.setPadding(0, ZaloTweaksUI.dp(activity, 4f), 0, ZaloTweaksUI.dp(activity, 12f));
-            box.addView(versions);
+            // Version transition pill
+            LinearLayout badgeRow = new LinearLayout(activity);
+            badgeRow.setOrientation(LinearLayout.HORIZONTAL);
+            badgeRow.setPadding(0, ZaloTweaksUI.dp(activity, 8f), 0, ZaloTweaksUI.dp(activity, 14f));
 
-            ScrollView scroll = new ScrollView(activity);
-            LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+            TextView versionPill = new TextView(activity);
+            versionPill.setText("v" + ZaloUpdateChecker.normalizeVersion(installed)
+                + "  \u2192  v" + release.version);
+            versionPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            versionPill.setTypeface(Typeface.DEFAULT_BOLD);
+            versionPill.setTextColor(p.pillFg);
+            versionPill.setPadding(
+                ZaloTweaksUI.dp(activity, 10f),
+                ZaloTweaksUI.dp(activity, 4f),
+                ZaloTweaksUI.dp(activity, 10f),
+                ZaloTweaksUI.dp(activity, 4f)
+            );
+            GradientDrawable pillBg = new GradientDrawable();
+            pillBg.setColor(p.pillBg);
+            pillBg.setCornerRadius(ZaloTweaksUI.dp(activity, 12f));
+            versionPill.setBackground(pillBg);
+            badgeRow.addView(versionPill);
+            box.addView(badgeRow);
+
+            // Changelog surface
+            LinearLayout notesCard = new LinearLayout(activity);
+            notesCard.setOrientation(LinearLayout.VERTICAL);
+            notesCard.setPadding(
+                ZaloTweaksUI.dp(activity, 12f),
+                ZaloTweaksUI.dp(activity, 10f),
+                ZaloTweaksUI.dp(activity, 12f),
+                ZaloTweaksUI.dp(activity, 10f)
+            );
+            GradientDrawable notesBg = new GradientDrawable();
+            notesBg.setColor(p.subtleBg);
+            notesBg.setCornerRadius(ZaloTweaksUI.dp(activity, 10f));
+            notesCard.setBackground(notesBg);
+
+            final ScrollView scroll = new ScrollView(activity);
+            final int maxScrollH = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.34f);
+            scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            int maxScrollH = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.38f);
-            scroll.setLayoutParams(scrollLp);
+            ));
 
             TextView notesView = new TextView(activity);
             String notes = formatNotes(release.notes);
             notesView.setText(notes.isEmpty()
-                ? (vi ? "Không có ghi chú phát hành." : "No release notes provided.")
+                ? (vi ? "Cải thiện độ ổn định và tương thích." : "Stability and compatibility improvements.")
                 : notes);
             notesView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            notesView.setTextColor(notes.isEmpty() ? mutedColor : bodyColor);
-            notesView.setLineSpacing(0f, 1.25f);
+            notesView.setTextColor(notes.isEmpty() ? p.muted : p.body);
+            notesView.setLineSpacing(0f, 1.3f);
             scroll.addView(notesView);
+            notesCard.addView(scroll);
 
-            box.addView(scroll);
-            scroll.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            box.addView(notesCard);
             scroll.post(new Runnable() {
                 @Override
                 public void run() {
@@ -104,12 +127,46 @@ final class ZaloUpdateDialog {
                 }
             });
 
-            LinearLayout actions = new LinearLayout(activity);
-            actions.setOrientation(LinearLayout.HORIZONTAL);
-            actions.setGravity(Gravity.END);
-            actions.setPadding(0, ZaloTweaksUI.dp(activity, 16f), 0, 0);
+            // Primary CTA
+            Button viewBtn = ZaloTweaksUI.makeRoundedButton(
+                activity,
+                vi ? "Xem bản phát hành" : "View release",
+                p.accent,
+                Color.WHITE,
+                22f
+            );
+            viewBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            viewBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openUrl(v.getContext(), release.releaseUrl, vi);
+                    dialog.dismiss();
+                }
+            });
+            LinearLayout.LayoutParams viewLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ZaloTweaksUI.dp(activity, 42f)
+            );
+            viewLp.topMargin = ZaloTweaksUI.dp(activity, 16f);
+            box.addView(viewBtn, viewLp);
 
-            Button skipBtn = ZaloTweaksUI.makeRoundedButton(activity, vi ? "Bỏ qua" : "Skip", btnMutedBg, btnMutedFg, 19f);
+            // Secondary row (two balanced buttons, never cramped)
+            LinearLayout secondaryRow = new LinearLayout(activity);
+            secondaryRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams secRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            secRowLp.topMargin = ZaloTweaksUI.dp(activity, 8f);
+
+            Button skipBtn = ZaloTweaksUI.makeRoundedButton(
+                activity,
+                vi ? "Bỏ qua bản này" : "Skip version",
+                p.btnMutedBg,
+                p.btnMutedFg,
+                20f
+            );
+            skipBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             skipBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -118,13 +175,21 @@ final class ZaloUpdateDialog {
                 }
             });
             LinearLayout.LayoutParams skipLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ZaloTweaksUI.dp(activity, 38f)
+                0,
+                ZaloTweaksUI.dp(activity, 38f),
+                1.0f
             );
             skipLp.rightMargin = ZaloTweaksUI.dp(activity, 8f);
-            actions.addView(skipBtn, skipLp);
+            secondaryRow.addView(skipBtn, skipLp);
 
-            Button laterBtn = ZaloTweaksUI.makeRoundedButton(activity, vi ? "Để sau" : "Later", btnMutedBg, btnMutedFg, 19f);
+            Button laterBtn = ZaloTweaksUI.makeRoundedButton(
+                activity,
+                vi ? "Để sau" : "Later",
+                p.btnMutedBg,
+                p.btnMutedFg,
+                20f
+            );
+            laterBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             laterBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -132,32 +197,13 @@ final class ZaloUpdateDialog {
                 }
             });
             LinearLayout.LayoutParams laterLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ZaloTweaksUI.dp(activity, 38f)
+                0,
+                ZaloTweaksUI.dp(activity, 38f),
+                1.0f
             );
-            laterLp.rightMargin = ZaloTweaksUI.dp(activity, 8f);
-            actions.addView(laterBtn, laterLp);
+            secondaryRow.addView(laterBtn, laterLp);
 
-            Button viewBtn = ZaloTweaksUI.makeRoundedButton(
-                activity,
-                vi ? "Xem bản phát hành" : "View release",
-                accentBlue,
-                Color.WHITE,
-                19f
-            );
-            viewBtn.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    openUrl(v.getContext(), release.releaseUrl, vi);
-                    dialog.dismiss();
-                }
-            });
-            actions.addView(viewBtn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ZaloTweaksUI.dp(activity, 38f)
-            ));
-
-            box.addView(actions);
+            box.addView(secondaryRow, secRowLp);
             dialog.setContentView(box);
             dialog.show();
 
@@ -166,6 +212,7 @@ final class ZaloUpdateDialog {
                 int maxW = Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.90f);
                 win.setLayout(maxW, WindowManager.LayoutParams.WRAP_CONTENT);
                 win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                win.setGravity(Gravity.CENTER);
             }
         } catch (Throwable t) {
             ZaloBugLog.e("ZaloUpdateDialog", "show failed", t);
@@ -179,11 +226,10 @@ final class ZaloUpdateDialog {
             ctx.startActivity(intent);
         } catch (Throwable t) {
             ZaloBugLog.e("ZaloUpdateDialog", "openUrl failed", t);
-            Toast.makeText(
+            ZaloTweaksUI.showShortToast(
                 ctx,
-                vi ? "Không mở được trình duyệt" : "Could not open browser",
-                Toast.LENGTH_SHORT
-            ).show();
+                vi ? "Không mở được trình duyệt" : "Could not open browser"
+            );
         }
     }
 
@@ -195,10 +241,28 @@ final class ZaloUpdateDialog {
         if (trimmed.isEmpty()) {
             return "";
         }
-        // Keep changelog compact and clean in plain TextView.
-        return trimmed
+        String[] lines = trimmed
+            .replace("\r\n", "\n")
             .replaceAll("\\[([^\\]]+)\\]\\([^)]+\\)", "$1")
-            .replace("## ", "")
-            .replace("### ", "");
+            .replace("**", "")
+            .replace("`", "")
+            .split("\n");
+        StringBuilder out = new StringBuilder();
+        for (String line : lines) {
+            String s = line.trim();
+            if (s.isEmpty()) {
+                continue;
+            }
+            if (s.startsWith("### ") || s.startsWith("## ") || s.startsWith("# ")) {
+                s = s.replaceFirst("^#+\\s*", "");
+            } else if (s.startsWith("- ") || s.startsWith("* ")) {
+                s = "\u2022 " + s.substring(2).trim();
+            }
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            out.append(s);
+        }
+        return out.toString();
     }
 }

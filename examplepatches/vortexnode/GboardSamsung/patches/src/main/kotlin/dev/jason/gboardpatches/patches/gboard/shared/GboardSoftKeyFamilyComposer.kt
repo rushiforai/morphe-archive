@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -101,7 +102,15 @@ internal fun gboardSoftKeyFamilyFeaturePatch(
     dependsOn(gboardSoftKeyFamilyComposerPatch)
 
     execute {
-        GboardSoftKeyFamilyFeatureSelections.add(this, feature)
+        val current = GboardSoftKeyFamilyFeatureSelections.addAndGet(this, feature)
+        val ownerClass = GboardVersionBindings.softKeyBind.ownerClass(this)
+        val target = ownerClass.resolveSoftKeyTargetForPreflight()
+        val previouslyApplied = GboardSoftKeyFamilyAppliedStore.get(this)
+        if (previouslyApplied.isNotEmpty() && ownerClass.hasAnySoftKeyFamilyState(target)) {
+            target.stripExpectedSoftKeyFamilySlots(previouslyApplied)
+        }
+        gboardSoftKeyFamilyTransformation.apply(ownerClass, current)
+        GboardSoftKeyFamilyAppliedStore.set(this, current)
     }
 }
 
@@ -120,22 +129,47 @@ internal class GboardSoftKeyFamilySelectionStore<K : Any> {
 
 private object GboardSoftKeyFamilyFeatureSelections {
     private val store = GboardSoftKeyFamilySelectionStore<BytecodePatchContext>()
+    private val snapshotByContext = WeakHashMap<BytecodePatchContext, MutableSet<GboardSoftKeyFamilyFeature>>()
 
-    fun add(context: BytecodePatchContext, feature: GboardSoftKeyFamilyFeature) =
+    @Synchronized
+    fun add(context: BytecodePatchContext, feature: GboardSoftKeyFamilyFeature) {
         store.add(context, feature)
+        snapshotByContext.getOrPut(context) { linkedSetOf() }.add(feature)
+    }
+
+    @Synchronized
+    fun addAndGet(
+        context: BytecodePatchContext,
+        feature: GboardSoftKeyFamilyFeature,
+    ): Set<GboardSoftKeyFamilyFeature> {
+        add(context, feature)
+        return snapshotByContext[context]?.toSet().orEmpty()
+    }
 
     fun take(context: BytecodePatchContext): Collection<GboardSoftKeyFamilyFeature> =
         store.take(context)
 }
 
+private object GboardSoftKeyFamilyAppliedStore {
+    private val appliedByContext = WeakHashMap<BytecodePatchContext, Set<GboardSoftKeyFamilyFeature>>()
+
+    @Synchronized
+    fun get(context: BytecodePatchContext): Set<GboardSoftKeyFamilyFeature> =
+        appliedByContext[context].orEmpty()
+
+    @Synchronized
+    fun set(context: BytecodePatchContext, features: Set<GboardSoftKeyFamilyFeature>) {
+        appliedByContext[context] = features.toSet()
+    }
+}
+
 private data class GboardSoftKeyFamilyTransformationPlan(
-    val ownerClass: MutableClass,
-    val committedMethods: Set<MutableMethod>?,
+    val liveTarget: MutableMethod?,
+    val selected: Set<GboardSoftKeyFamilyFeature>,
 ) {
     fun commit() {
-        val methods = committedMethods ?: return
-        ownerClass.methods.clear()
-        ownerClass.methods.addAll(methods)
+        val target = liveTarget ?: return
+        target.applySelectedSoftKeyFamily(selected)
     }
 
     companion object {
@@ -150,7 +184,7 @@ private data class GboardSoftKeyFamilyTransformationPlan(
 
             if (ownerClass.hasAnySoftKeyFamilyState(target)) {
                 ownerClass.verifyExactSoftKeyFamilyState(selected)
-                return GboardSoftKeyFamilyTransformationPlan(ownerClass, null)
+                return GboardSoftKeyFamilyTransformationPlan(null, selected)
             }
 
             target.requireSupportedSoftKeyStock()
@@ -159,12 +193,7 @@ private data class GboardSoftKeyFamilyTransformationPlan(
             candidateTarget.applySelectedSoftKeyFamily(selected)
             candidate.verifyExactSoftKeyFamilyState(selected)
 
-            val originalTarget = target
-            val committed = ownerClass.methods.toMutableSet().apply {
-                remove(originalTarget)
-                add(MutableMethod(candidateTarget))
-            }
-            return GboardSoftKeyFamilyTransformationPlan(ownerClass, committed)
+            return GboardSoftKeyFamilyTransformationPlan(target, selected)
         }
     }
 }
@@ -197,7 +226,7 @@ private fun MutableMethod.requireSoftKeyTargetShape() {
 }
 
 private fun MutableMethod.requireSupportedSoftKeyStock() {
-    check(GboardVersionBindings.targetVersion in setOf("18.0.3", "18.5.4")) {
+    check(GboardVersionBindings.targetVersion == "18.8.3") {
         "Unsupported Gboard SoftKey stock contract for ${GboardVersionBindings.targetVersion}"
     }
     requireExact1803SoftKeyStockShape()
@@ -209,11 +238,9 @@ private fun MutableMethod.requireExact1803SoftKeyStockShape() {
     check(accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)) {
         "18.0.3 SoftKey bind access drift in $definingClass->$name"
     }
-    if (GboardVersionBindings.targetVersion == "18.5.4") {
-        check(implementation!!.registerCount == 8 && returnInstructionIndices().size == 2 &&
-            implementation!!.tryBlocks.isNotEmpty()) {
-            "18.5.4 SoftKey bind register/return/exception boundary drift"
-        }
+    check(implementation!!.registerCount == 8 && returnInstructionIndices().size == 1 &&
+        implementation!!.tryBlocks.isNotEmpty()) {
+        "SoftKey bind register/return/exception boundary drift"
     }
     val traceMarkers = instructions.count { instruction ->
         (instruction as? ReferenceInstruction)?.reference?.toString()
@@ -278,7 +305,7 @@ internal fun MutableMethod.applySelectedSoftKeyFamily(
     if (after.isNotEmpty()) {
         val returns = returnInstructionIndices()
         check(returns.isNotEmpty()) { "SoftKey after chain requires at least one normal return" }
-        returns.asReversed().forEach { returnIndex -> addInstructions(returnIndex, after) }
+        returns.asReversed().forEach { returnIndex -> addInstructionsBeforeReturnOnAllPaths(returnIndex, after) }
     }
 }
 
@@ -346,8 +373,15 @@ private fun MutableMethod.stripExpectedSoftKeyFamilySlots(
     if (afterInstructionCount > 0) {
         returnInstructionIndices().asReversed().forEach { returnIndex ->
             check(returnIndex >= afterInstructionCount) { "Incomplete SoftKey after chain" }
+            val returnInstruction = implementation!!.instructions[returnIndex]
+            val reg = (returnInstruction as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
             repeat(afterInstructionCount) {
                 implementation!!.removeInstruction(returnIndex - afterInstructionCount)
+            }
+            val nopIndex = returnIndex - afterInstructionCount - 1
+            if (nopIndex >= 0 && implementation!!.instructions[nopIndex].opcode == Opcode.NOP) {
+                replaceInstruction(nopIndex, "return v$reg")
+                implementation!!.removeInstruction(nopIndex + 1)
             }
         }
     }

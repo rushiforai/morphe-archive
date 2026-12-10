@@ -47,7 +47,10 @@ class DuetRemindersPatchTest {
 
     private val bundle = File(System.getProperty("duet.bundle"))
 
-    private val patches: Set<Patch> by lazy { loadPatchesFromJar(setOf(bundle)) }
+    // The bundle holds other patches as well. They have tests of their own.
+    private val patches: Set<Patch> by lazy {
+        loadPatchesFromJar(setOf(bundle)).filter { it.name == "Duet reminders" }.toSet()
+    }
 
     private fun patchFor(packageName: String): Patch =
         patches.single { patch -> patch.compatibility!!.any { it.packageName == packageName } }
@@ -130,7 +133,7 @@ class DuetRemindersPatchTest {
     private fun tempDir() = createTempDirectory("duet-test").toFile()
 
     @Test
-    fun `the bundle offers one patch for YouTube and one for Reddit`() {
+    fun `the bundle offers Duet reminders once for YouTube and once for Reddit`() {
         assertEquals(2, patches.size)
         patches.forEach { patch ->
             assertEquals("Duet reminders", patch.name)

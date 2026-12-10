@@ -2,8 +2,10 @@ package app.saketh.extension.theme;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.SparseArray;
@@ -16,7 +18,9 @@ import app.saketh.extension.controls.PatchSettings;
 
 public final class ThemeHooks {
     private static volatile boolean dark;
+    private static volatile Boolean appDark;
     private static final SparseArray<int[]> TOKENS = new SparseArray<>();
+    private static final SparseArray<int[]> COMMUNITY_COLORS = new SparseArray<>();
     private static final int[] UNCHANGED = new int[0];
     private static int activeNavigationColor, inactiveNavigationColor;
     private static final int READER = 1, OPAQUE = 2, AMOLED = 4;
@@ -24,12 +28,24 @@ public final class ThemeHooks {
 
     private ThemeHooks() {}
 
-    public static boolean recordDark(boolean value) { dark = value; return value; }
-    public static void setDark(boolean value) { dark = value; }
+    public static boolean recordDark(boolean value) { setDark(value); return value; }
+    public static void setDark(boolean value) { appDark = dark = value; }
     public static boolean isDark() { return dark; }
     public static int recordReaderMode(int value) { dark = value == 1; return value; }
 
+    public static boolean isAppDark(Context context) {
+        Boolean appearance = appDark;
+        if (appearance != null) return appearance;
+        return context != null && (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     public static int color(Context context, int id, int original) {
+        int community = communityColorId(context, id, PatchSettings.communityTheme());
+        return community == id ? wallpaperColor(context, id, original) : context.getColor(community);
+    }
+
+    private static int wallpaperColor(Context context, int id, int original) {
         int[] token = paletteToken(context, id);
         if (amoled(token)) return original & 0xff000000;
         int target = paletteId(token, id, false);
@@ -41,8 +57,75 @@ public final class ThemeHooks {
     public static int resourceId(int original) {
         Context context = PatchSettings.context;
         if (context == null) return original;
+        int community = communityColorId(context, original, PatchSettings.communityTheme());
+        if (community != original) return community;
         int[] token = paletteToken(context, original);
         return amoled(token) ? android.R.color.black : paletteId(token, original, true);
+    }
+
+    private static int communityColorId(Context context, int id, CommunityTheme theme) {
+        if (theme == null || id >>> 24 != 0x7f) return id;
+        int[] palette;
+        synchronized (COMMUNITY_COLORS) {
+            palette = COMMUNITY_COLORS.get(id);
+            if (palette == null) {
+                palette = resolveCommunityColors(context.getResources(), id);
+                COMMUNITY_COLORS.put(id, palette);
+            }
+        }
+        if (palette.length == 0) return id;
+        int target = palette[theme.ordinal() * 2 + (isAppDark(context) ? 1 : 0)];
+        return target == 0 ? id : target;
+    }
+
+    private static int[] resolveCommunityColors(Resources resources, int id) {
+        try {
+            if (!"color".equals(resources.getResourceTypeName(id))) return UNCHANGED;
+            String name = resources.getResourceEntryName(id);
+            String role = CommunityTheme.nativeColorRole(name);
+            if (role == null) return UNCHANGED;
+            // WebNovel draws fixed white controls over its dark backdrop in both modes.
+            boolean backdrop = "backdrop".equals(role);
+            if (backdrop) role = "base";
+            boolean night = name.endsWith("_night");
+            CommunityTheme[] themes = CommunityTheme.values();
+            int[] palette = new int[themes.length * 2];
+            String app = resources.getResourcePackageName(id);
+            for (CommunityTheme theme : themes) {
+                String key = "saketh_" + theme.id + "_" + role;
+                int index = theme.ordinal() * 2;
+                palette[index + 1] = resources.getIdentifier(key + "_night", "color", app);
+                palette[index] = backdrop || night ? palette[index + 1] : resources.getIdentifier(key, "color", app);
+            }
+            return palette;
+        } catch (Resources.NotFoundException missing) {
+            return UNCHANGED;
+        }
+    }
+
+    // AndroidX lookups do not go through the skin resolver.
+    public static int communityColorResource(Context context, int id) {
+        return communityColorId(context, id, PatchSettings.communityTheme());
+    }
+
+    public static int communityColorResource(int id) {
+        Context context = PatchSettings.context;
+        return context == null ? id : communityColorResource(context, id);
+    }
+
+    public static void mainPageSurface(View content, int original) {
+        CommunityTheme theme = PatchSettings.communityTheme();
+        content.setBackgroundColor(theme == null ? original : theme.palette(true).background);
+    }
+
+    public static void navigationSurface(View bar, int original) {
+        CommunityTheme theme = PatchSettings.communityTheme();
+        bar.setBackgroundColor(theme == null ? original : theme.palette(isAppDark(bar.getContext())).navigationSurface);
+    }
+
+    public static int bottomTabHeightDp(int stockDp) {
+        return PatchSettings.iconPack() != null && PatchSettings.context.getResources().getConfiguration().fontScale <= 1f
+                ? 56 : stockDp;
     }
 
     private static boolean materialYou() { return Build.VERSION.SDK_INT >= 31 && PatchSettings.materialYou(); }
@@ -94,6 +177,8 @@ public final class ThemeHooks {
     }
 
     public static int readerBackground(int original) {
+        CommunityTheme theme = PatchSettings.communityTheme();
+        if (theme != null) return theme.palette(isAppDark(PatchSettings.context)).background;
         if (amoledActive()) return 0xff000000;
         return Build.VERSION.SDK_INT >= 34
                 ? readerTone(original, android.R.color.system_surface_light, android.R.color.system_surface_dark)
@@ -101,41 +186,74 @@ public final class ThemeHooks {
     }
 
     public static int readerText(int original) {
+        CommunityTheme theme = PatchSettings.communityTheme();
+        if (theme != null) return theme.palette(isAppDark(PatchSettings.context)).text;
         return Build.VERSION.SDK_INT >= 34
                 ? readerTone(original, android.R.color.system_on_surface_light, android.R.color.system_on_surface_dark)
                 : readerTone(original, android.R.color.system_neutral1_900, android.R.color.system_neutral1_100);
     }
 
     public static int readerMuted(int original) {
+        CommunityTheme theme = PatchSettings.communityTheme();
+        if (theme != null) return theme.palette(isAppDark(PatchSettings.context)).muted;
         return Build.VERSION.SDK_INT >= 34
                 ? readerTone(original, android.R.color.system_on_surface_variant_light, android.R.color.system_on_surface_variant_dark)
                 : readerTone(original, android.R.color.system_neutral2_700, android.R.color.system_neutral2_200);
     }
 
     public static boolean readerPageBackground(FrameLayout view) {
-        if (!ownsReaderBackground() || view == null) return false;
+        if (view == null) return false;
+        CommunityTheme.Palette previous = ThemeArtwork.pagePalette(view.getBackground());
+        CommunityTheme theme = PatchSettings.communityTheme();
+        if (theme == null && !ownsReaderBackground()) {
+            if (previous != null) view.setBackground(null);
+            return false;
+        }
         view.removeAllViews();
-        view.setBackgroundColor(readerBackground(0));
+        if (theme == null) view.setBackgroundColor(readerBackground(0));
+        else {
+            boolean night = isAppDark(view.getContext());
+            if (theme.palette(night) != previous) view.setBackground(ThemeArtwork.page(theme, night));
+        }
         return true;
+    }
+
+    public static void layoutReaderBackground(View page, int left, int top, int right, int bottom) {
+        if (PatchSettings.communityTheme() == null) page.layout(left, top, right, bottom);
+        else page.layout(0, 0, right - left, bottom - top);
     }
 
     public static boolean readerChromeBackground(ViewGroup view, ImageView image) {
         if (!ownsReaderBackground() || view == null || image == null) return false;
         image.setImageDrawable(null);
         image.setVisibility(View.GONE);
-        view.setBackgroundColor(readerBackground(0));
+        CommunityTheme theme = PatchSettings.communityTheme();
+        if (theme == null) {
+            view.setBackgroundColor(readerBackground(0));
+        } else {
+            boolean night = isAppDark(view.getContext());
+            if (ThemeArtwork.pagePalette(view.getBackground()) != theme.palette(night)) {
+                view.setBackground(ThemeArtwork.chrome(theme, night, view));
+            }
+        }
         return true;
     }
 
     // The night page and chrome paint their stock color or artwork directly, bypassing the renderer palette.
-    private static boolean ownsReaderBackground() { return PatchSettings.readerMaterialYou() || amoledActive(); }
+    private static boolean ownsReaderBackground() {
+        return PatchSettings.communityTheme() != null || PatchSettings.readerMaterialYou() || amoledActive();
+    }
 
     public static void readerLabel(TextView view) {
-        if (PatchSettings.readerMaterialYou()) view.setTextColor(readerMuted(view.getCurrentTextColor()));
+        if (PatchSettings.communityTheme() != null || PatchSettings.readerMaterialYou()) {
+            view.setTextColor(readerMuted(view.getCurrentTextColor()));
+        }
     }
 
     public static void readerIcon(ImageView view) {
-        if (PatchSettings.readerMaterialYou()) view.setImageTintList(ColorStateList.valueOf(readerMuted(0)));
+        if (PatchSettings.communityTheme() != null || PatchSettings.readerMaterialYou()) {
+            view.setImageTintList(ColorStateList.valueOf(readerMuted(0)));
+        }
     }
 
     public static int readerSelectionId(int original) {
@@ -157,14 +275,84 @@ public final class ThemeHooks {
         if (Build.VERSION.SDK_INT < 31 || !PatchSettings.materialYou()) return;
         Drawable icon = view.getDrawable();
         if (icon == null) return;
-        Context context = view.getContext();
+        // Stock vectors encode path alpha; mutate only this instance, never downloaded theme artwork.
+        icon.mutate().setTint(navigationColor(view.getContext(), active));
+    }
+
+    /** Themes stock bottom tabs. The rail and downloaded skins keep their own appearance. */
+    public static void indicatorNavigation(View tab, ImageView icon, TextView label, int stockIcon) {
+        boolean active = tab.isSelected();
+        boolean material = active && materialYou();
+        CommunityTheme theme = PatchSettings.communityTheme();
+        CommunityTheme pack = PatchSettings.iconPack();
+        if ((theme != null || pack != null) && tab.getId() != View.NO_ID) {
+            Resources resources = tab.getResources();
+            ThemeArtwork.Tab glyph = communityTab(resources, tab.getId());
+            if (glyph != null) {
+                ColorStateList stock = icon.getImageTintList();
+                CommunityTheme.Palette palette = theme == null ? null : theme.palette(isAppDark(tab.getContext()));
+                int tint = palette != null ? (active ? palette.accent : palette.muted)
+                        : material ? navigationColor(icon.getContext(), true)
+                        : stock == null ? label.getCurrentTextColor() : stock.getDefaultColor();
+                if (palette != null) {
+                    label.setTextColor(tint);
+                    if (active) tintIndicator(icon, palette.indicator);
+                } else if (material) {
+                    tintIndicator(icon, 0x33000000 | (tint & 0x00ffffff));
+                }
+                if (pack != null && isStockNavigationIcon(resources, stockIcon)) {
+                    icon.setImageTintList(null);
+                    int size = Math.round(24 * resources.getDisplayMetrics().density);
+                    icon.setImageDrawable(ThemeArtwork.icon(pack, glyph, tint, size));
+                } else if (theme != null || material) {
+                    icon.setImageTintList(ColorStateList.valueOf(tint));
+                }
+                return;
+            }
+        }
+        if (!material) return;
+        int accent = navigationColor(icon.getContext(), true);
+        icon.setImageTintList(ColorStateList.valueOf(accent));
+        tintIndicator(icon, 0x33000000 | (accent & 0x00ffffff));
+    }
+
+    private static ThemeArtwork.Tab communityTab(Resources resources, int id) {
+        try {
+            switch (resources.getResourceEntryName(id)) {
+                case "tabFeature": return ThemeArtwork.Tab.FEATURED;
+                case "tabExplore": return ThemeArtwork.Tab.EXPLORE;
+                case "tabLibrary": return ThemeArtwork.Tab.LIBRARY;
+                case "tabWrite": return ThemeArtwork.Tab.WRITING;
+                case "tabProfile": return ThemeArtwork.Tab.PROFILE;
+                default: return null;
+            }
+        } catch (Resources.NotFoundException missing) {
+            return null;
+        }
+    }
+
+    private static boolean isStockNavigationIcon(Resources resources, int id) {
+        if (id == 0) return false;
+        try {
+            return resources.getResourceEntryName(id).startsWith("aep_nav_");
+        } catch (Resources.NotFoundException missing) {
+            return false;
+        }
+    }
+
+    private static void tintIndicator(ImageView icon, int color) {
+        if (icon.getBackground() instanceof GradientDrawable) {
+            ((GradientDrawable) icon.getBackground()).setColor(color);
+        }
+    }
+
+    private static int navigationColor(Context context, boolean active) {
         if (activeNavigationColor == 0) {
             activeNavigationColor = context.getResources().getIdentifier("primary_content", "color", context.getPackageName());
             inactiveNavigationColor = context.getResources().getIdentifier("neutral_content", "color", context.getPackageName());
         }
         int id = active ? activeNavigationColor : inactiveNavigationColor;
-        // Stock vectors encode path alpha; mutate only this instance, never downloaded theme artwork.
-        icon.mutate().setTint(color(context, id, context.getColor(id)) | 0xff000000);
+        return wallpaperColor(context, id, context.getColor(id)) | 0xff000000;
     }
 
     private static int[] resolve(Resources resources, int id) {

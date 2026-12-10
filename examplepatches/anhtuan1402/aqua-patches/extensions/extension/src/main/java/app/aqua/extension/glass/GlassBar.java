@@ -1,0 +1,1486 @@
+package app.aqua.extension.glass;
+
+import android.annotation.TargetApi;
+import android.app.Activity;
+import android.app.Application;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.graphics.RectF;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Choreographer;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Floating iOS 26 Liquid Glass tab bar for Facebook and Messenger, ported from
+ * Prophet1218/Facebook-patches (Lucent / Iris engine):
+ * <ul>
+ *   <li>Real-time GPU AGSL refraction &amp; color-adapting Fresnel edge light via {@link LensEffect}
+ *       on Android 13+ (graceful frosted translucent fallback on older versions).</li>
+ *   <li>120fps spring-physics selection capsule with press-to-magnify liquid droplet, {@link HoleDrawable}
+ *       cutout, {@link GhostIcons} magnified tab icons, haptic ticks, and outline-to-filled icon morph.</li>
+ *   <li>Live Aqua Settings toggle support (suspends &amp; restores the app's native bar cleanly).</li>
+ *   <li>Optional scroll-driven auto-hide on Facebook feeds and automatic hiding when Facebook's
+ *       slide-out ☰ Menu drawer is open.</li>
+ * </ul>
+ */
+public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
+    private static final String TAG = "AquaGlassBar";
+    private static final ExecutorService ICON_IO = Executors.newSingleThreadExecutor();
+    private static final Map<Activity, GlassBar> INSTANCES =
+        Collections.synchronizedMap(new WeakHashMap<>());
+    private static Method scrollOffsetMethod;
+
+    public interface EnabledCheck {
+        boolean isEnabled(Activity activity);
+    }
+
+    /**
+     * Attaches the Liquid Glass bar watcher to {@code activity} (safe to call from {@code onCreate}
+     * and/or {@code onResume}; idempotent per activity instance).
+     */
+    public static void attach(
+        Activity activity,
+        String screen,
+        TabSource.Finder finder,
+        EnabledCheck enabledCheck,
+        boolean autoHideOnScroll,
+        boolean hideWhenDrawerOpen,
+        boolean startImmediately
+    ) {
+        try {
+            if (activity == null || !screen.equals(activity.getClass().getName())) return;
+            GlassBar existing = INSTANCES.get(activity);
+            if (existing != null) {
+                if (startImmediately) {
+                    existing.startOnce();
+                    existing.revealFromScroll();
+                }
+                return;
+            }
+            GlassBar g = new GlassBar(activity, finder, enabledCheck, autoHideOnScroll, hideWhenDrawerOpen);
+            INSTANCES.put(activity, g);
+
+            if (Build.VERSION.SDK_INT >= 29) {
+                Api29Lifecycle.register(activity, g);
+            }
+            if (startImmediately) {
+                g.startOnce();
+            } else if (Build.VERSION.SDK_INT < 29) {
+                Window w = activity.getWindow();
+                if (w != null && w.getDecorView() != null) {
+                    w.getDecorView().post(g::startOnce);
+                }
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "GlassBar attach failed", t);
+        }
+    }
+
+    /** Called live when the user toggles Liquid Glass in Aqua Settings. */
+    public static void refreshAll() {
+        List<GlassBar> snapshot;
+        synchronized (INSTANCES) {
+            snapshot = new ArrayList<>(INSTANCES.values());
+        }
+        for (GlassBar g : snapshot) {
+            if (g == null) continue;
+            try {
+                if (g.decor != null) {
+                    g.decor.post(() -> g.safe(g::onToggleChanged));
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private final Activity act;
+    private final float d;
+    private final TabSource.Finder finder;
+    private final EnabledCheck enabledCheck;
+    private final boolean autoHideOnScroll;
+    private final boolean hideWhenDrawerOpen;
+
+    private boolean started = false;
+    private FrameLayout decor;
+    private View content;
+
+    private TabSource src;
+    private View hiddenView;
+    private float barAlpha = 1f;
+    private boolean installed = false;
+    private boolean failed = false;
+    private int lookFrames = 0;
+    private int lostFrames = 0;
+    private int giveUpFrames = 0;
+
+    // Glass dock hierarchy
+    private FrameLayout dock;
+    private FrameLayout glassBar;
+    private View capsule;
+    private LinearLayout items;
+    private final List<View> itemViews = new ArrayList<>();
+    private final List<ImageView> icons = new ArrayList<>();
+    private final List<ImageView> iconsOn = new ArrayList<>();
+    private final List<Bitmap> offBmp = new ArrayList<>();
+    private final List<Bitmap> onBmp = new ArrayList<>();
+    private final List<ImageView> badges = new ArrayList<>();
+    private final List<ImageView> halos = new ArrayList<>();
+    private final List<Boolean> tinted = new ArrayList<>();
+    private HoleDrawable barBg;
+    private GradientDrawable capFrost;
+    private GlassSkin capGlass;
+    private LensEffect lens;
+    private boolean night = true;
+    private int selected = 0;
+    private GhostIcons ghostIcons;
+    private final int[] cutTmp = new int[2];
+    private long nextRefresh = 0L;
+
+    // Auto-hide on scroll state (Facebook)
+    private boolean scrollHidden = false;
+    private boolean drawerOpen = false;
+    private boolean covered = false;
+    private int coverStreak = 0;
+    private long lastCoverCheckMs = 0L;
+    private long lastDrawerCheckMs = 0L;
+    private long lastScrollScanMs = 0L;
+    private WeakReference<View> activeScrollableRef;
+    private WeakReference<View> lastAnchorChildRef;
+    private boolean hasScrollBaseline = false;
+    private int lastAnchorTop = 0;
+    private int lastScrollOffset = 0;
+    private int scrollAccum = 0;
+
+    private GlassBar(
+        Activity a,
+        TabSource.Finder finder,
+        EnabledCheck enabledCheck,
+        boolean autoHideOnScroll,
+        boolean hideWhenDrawerOpen
+    ) {
+        this.act = a;
+        this.finder = finder;
+        this.enabledCheck = enabledCheck;
+        this.autoHideOnScroll = autoHideOnScroll;
+        this.hideWhenDrawerOpen = hideWhenDrawerOpen;
+        this.d = a.getResources().getDisplayMetrics().density;
+    }
+
+    private int dp(float v) { return Math.round(v * d); }
+
+    private void safe(Runnable r) {
+        if (failed) return;
+        try {
+            r.run();
+        } catch (Throwable t) {
+            Log.e(TAG, "Glass bar failed, restoring native bar", t);
+            restorePermanently();
+        }
+    }
+
+    void startOnce() {
+        if (started) return;
+        started = true;
+        safe(this::start);
+    }
+
+    private void start() {
+        Window w = act.getWindow();
+        if (w == null) return;
+        View rawDecor = w.getDecorView();
+        if (!(rawDecor instanceof FrameLayout)) return;
+        decor = (FrameLayout) rawDecor;
+        content = decor.findViewById(android.R.id.content);
+        if (content == null) return;
+        decor.getViewTreeObserver().addOnPreDrawListener(this);
+    }
+
+    private void onToggleChanged() {
+        if (!isEnabledNow()) {
+            suspend();
+        } else {
+            scrollHidden = false;
+            resetScrollTracking();
+            if (!installed) {
+                lookFrames = 0;
+                giveUpFrames = 0;
+                tryInstall();
+            } else if (dock != null) {
+                dock.invalidate();
+                updateLens();
+            }
+        }
+    }
+
+    private boolean isEnabledNow() {
+        return enabledCheck == null || enabledCheck.isEnabled(act);
+    }
+
+    private void revealFromScroll() {
+        scrollHidden = false;
+        resetScrollTracking();
+    }
+
+    @Override
+    public boolean onPreDraw() {
+        safe(() -> {
+            if (!isEnabledNow()) {
+                if (installed) suspend();
+                return;
+            }
+            if (!installed) tryInstall();
+            else frame();
+        });
+        return true;
+    }
+
+    // ------------------------------------------------------------------ finding the app's bar
+
+    private final int[] loc = new int[2];
+    private final int[] loc2 = new int[2];
+
+    private boolean atBottom(View r) {
+        r.getLocationInWindow(loc);
+        return (loc[1] + r.getHeight() / 2) * 2 > decor.getHeight();
+    }
+
+    private void tryInstall() {
+        if (src == null || !src.attached()) {
+            if (lookFrames++ % 15 != 0) return;
+            src = finder.find(decor);
+            if (src == null) {
+                if (++giveUpFrames > 400) failed = true;
+                return;
+            }
+        }
+        View a = src.anchor();
+        if (a.getWidth() == 0 || a.getHeight() == 0 || !a.isShown()) return;
+        if (!atBottom(a) || src.count() < 3) return;
+        hiddenView = src.hidden();
+        barAlpha = hiddenView.getAlpha() > 0f ? hiddenView.getAlpha() : 1f;
+        buildGlass();
+        fold();
+        installed = true;
+    }
+
+    private void fold() {
+        if (hiddenView != null && hiddenView.getAlpha() != 0f) hiddenView.setAlpha(0f);
+        if (src != null) {
+            src.keepOutOfWay(d);
+            if (src.underNavBar()) openNavBar();
+        }
+    }
+
+    private void unfold(TabSource s, View h) {
+        if (h != null) h.setAlpha(barAlpha);
+        if (s != null) s.putBack();
+        closeNavBar();
+    }
+
+    // ------------------------------------------------------------------ edge-to-edge under nav bar
+
+    private boolean outOfWay = false;
+    private boolean navColorSaved = false;
+    private int navColor;
+    private boolean navContrast;
+    private View navStrip;
+    private float navStripAlpha = 1f;
+    private View column;
+    private int columnMargin = -1, columnPadding = -1, columnHeight = Integer.MIN_VALUE;
+    private int pagePadding = -1;
+
+    @SuppressWarnings("deprecation")
+    private void openNavBar() {
+        int nav = navBottom();
+        if (nav <= 0) return;
+        Window w = act.getWindow();
+        if (w == null) return;
+        if (!navColorSaved) {
+            navColorSaved = true;
+            navColor = w.getNavigationBarColor();
+            if (Build.VERSION.SDK_INT >= 29) navContrast = w.isNavigationBarContrastEnforced();
+        }
+        if (w.getNavigationBarColor() != Color.TRANSPARENT) w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29 && w.isNavigationBarContrastEnforced()) {
+            w.setNavigationBarContrastEnforced(false);
+        }
+        if (!(content instanceof ViewGroup)) return;
+        ViewGroup page = (ViewGroup) content;
+        int slack = dp(2);
+        if (navStrip == null || navStrip.getParent() != page) {
+            navStrip = null;
+            for (int i = 0; i < page.getChildCount(); i++) {
+                View c = page.getChildAt(i);
+                if (c.getHeight() > 0 && Math.abs(c.getHeight() - nav) <= slack
+                    && c.getWidth() >= decor.getWidth() * 0.9f
+                    && Math.abs(c.getBottom() - page.getHeight()) <= slack) {
+                    navStrip = c;
+                    navStripAlpha = c.getAlpha() > 0f ? c.getAlpha() : 1f;
+                    break;
+                }
+            }
+        }
+        if (navStrip != null && navStrip.getAlpha() != 0f) navStrip.setAlpha(0f);
+
+        View col = null;
+        for (View v = src.anchor(); v != null && v.getParent() instanceof View; v = (View) v.getParent()) {
+            if (v.getParent() == page) {
+                col = v;
+                break;
+            }
+        }
+        if (col == null) return;
+        if (col != column) {
+            closeColumn();
+            column = col;
+            columnMargin = -1;
+            columnPadding = -1;
+            columnHeight = Integer.MIN_VALUE;
+        }
+        ViewGroup.LayoutParams lp = col.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+            if (m.bottomMargin > 0 && Math.abs(m.bottomMargin - nav) <= slack) {
+                if (columnMargin < 0) columnMargin = m.bottomMargin;
+                m.bottomMargin = 0;
+                col.setLayoutParams(m);
+                return;
+            }
+        }
+        if (col.getPaddingBottom() > 0 && Math.abs(col.getPaddingBottom() - nav) <= slack) {
+            if (columnPadding < 0) columnPadding = col.getPaddingBottom();
+            col.setPadding(col.getPaddingLeft(), col.getPaddingTop(), col.getPaddingRight(), 0);
+            return;
+        }
+        if (page.getPaddingBottom() > 0 && Math.abs(page.getPaddingBottom() - nav) <= slack) {
+            if (pagePadding < 0) pagePadding = page.getPaddingBottom();
+            page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), 0);
+            return;
+        }
+        if (col.isLayoutRequested()) return;
+        int gap = page.getHeight() - page.getPaddingBottom() - col.getBottom();
+        if (lp != null && gap > 0 && Math.abs(gap - nav) <= slack) {
+            if (columnHeight == Integer.MIN_VALUE) columnHeight = lp.height;
+            lp.height = col.getHeight() + gap;
+            col.setLayoutParams(lp);
+        }
+    }
+
+    private void closeColumn() {
+        if (pagePadding >= 0 && content != null) {
+            content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), pagePadding);
+            pagePadding = -1;
+        }
+        View col = column;
+        if (col == null) return;
+        try {
+            if (columnMargin >= 0 && col.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) col.getLayoutParams();
+                lp.bottomMargin = columnMargin;
+                col.setLayoutParams(lp);
+            }
+            if (columnPadding >= 0) {
+                col.setPadding(col.getPaddingLeft(), col.getPaddingTop(), col.getPaddingRight(), columnPadding);
+            }
+            if (columnHeight != Integer.MIN_VALUE && col.getLayoutParams() != null) {
+                col.getLayoutParams().height = columnHeight;
+                col.setLayoutParams(col.getLayoutParams());
+            }
+        } catch (Throwable ignored) {
+        }
+        column = null;
+        columnMargin = -1;
+        columnPadding = -1;
+        columnHeight = Integer.MIN_VALUE;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void closeNavBar() {
+        try {
+            if (navColorSaved) {
+                Window w = act.getWindow();
+                if (w != null) {
+                    w.setNavigationBarColor(navColor);
+                    if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(navContrast);
+                }
+                navColorSaved = false;
+            }
+            if (navStrip != null) navStrip.setAlpha(navStripAlpha);
+        } catch (Throwable ignored) {
+        }
+        navStrip = null;
+        closeColumn();
+    }
+
+    // ------------------------------------------------------------------ icon extraction & caching
+
+    private static boolean badgeRed(int p) {
+        int r = Color.red(p), g = Color.green(p), b = Color.blue(p);
+        return r > 170 && r - g > 90 && r - b > 50;
+    }
+
+    private static boolean picture(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        double sum = 0, sq = 0;
+        int n = 0;
+        for (int y = 0; y < h; y += 2) {
+            for (int x = 0; x < w; x += 2) {
+                int p = bm.getPixel(x, y);
+                if (Color.alpha(p) < 220 || badgeRed(p)) continue;
+                double lum = 0.299 * Color.red(p) + 0.587 * Color.green(p) + 0.114 * Color.blue(p);
+                sum += lum;
+                sq += lum * lum;
+                n++;
+            }
+        }
+        if (n < 20) return false;
+        double mean = sum / n;
+        return Math.sqrt(Math.max(0, sq / n - mean * mean)) > 32;
+    }
+
+    private static Bitmap[] split(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int[] px = new int[w * h];
+        bm.getPixels(px, 0, w, 0, 0, w, h);
+        int[] badge = null;
+        for (int i = 0; i < px.length; i++) {
+            if (Color.alpha(px[i]) > 24 && badgeRed(px[i])) {
+                if (badge == null) badge = new int[px.length];
+                badge[i] = px[i];
+                px[i] = 0;
+            }
+        }
+        if (badge == null) return new Bitmap[]{bm, null};
+        int l = w, t = h, r = -1, b = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (badge[y * w + x] != 0) {
+                    if (x < l) l = x;
+                    if (x > r) r = x;
+                    if (y < t) t = y;
+                    if (y > b) b = y;
+                }
+            }
+        }
+        for (int y = t; y <= b; y++) {
+            for (int x = l; x <= r; x++) {
+                int i = y * w + x;
+                if (px[i] != 0) {
+                    badge[i] = px[i];
+                    px[i] = 0;
+                }
+            }
+        }
+        Bitmap icon = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        Bitmap bad = Bitmap.createBitmap(badge, w, h, Bitmap.Config.ARGB_8888);
+        return new Bitmap[]{icon, bad};
+    }
+
+    private boolean darkFromIcons(List<Bitmap> shots) {
+        double sum = 0;
+        int n = 0;
+        for (int k = 0; k < shots.size(); k++) {
+            if (k == selected) continue;
+            Bitmap bm = shots.get(k);
+            if (picture(bm)) continue;
+            for (int y = 0; y < bm.getHeight(); y += 2) {
+                for (int x = 0; x < bm.getWidth(); x += 2) {
+                    int p = bm.getPixel(x, y);
+                    if (Color.alpha(p) < 200 || badgeRed(p)) continue;
+                    sum += 0.299 * Color.red(p) + 0.587 * Color.green(p) + 0.114 * Color.blue(p);
+                    n++;
+                }
+            }
+        }
+        if (n == 0) {
+            int ui = act.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return ui == Configuration.UI_MODE_NIGHT_YES;
+        }
+        return sum / n > 128;
+    }
+
+    private void refreshIcons() {
+        if (icons.size() != src.count()) return;
+        int sel = src.selected();
+        for (int i = 0; i < src.count(); i++) {
+            Bitmap bm = src.snapshot(i);
+            if (bm != null) setIcon(i, bm, i == sel);
+        }
+        visuals();
+    }
+
+    private void setIcon(int i, Bitmap bm, boolean on) {
+        boolean pic = picture(bm);
+        Bitmap[] parts = pic ? new Bitmap[]{bm, null} : split(bm);
+        Bitmap had = on ? onBmp.get(i) : offBmp.get(i);
+        if (on) onBmp.set(i, parts[0]);
+        else offBmp.set(i, parts[0]);
+        if (had == null || !had.sameAs(parts[0])) saveForm(i, parts[0], on);
+        showForms(i, parts, pic);
+    }
+
+    private void showForms(int i, Bitmap[] parts, boolean pic) {
+        Bitmap off = offBmp.get(i) != null ? offBmp.get(i) : parts[0];
+        Bitmap onb = onBmp.get(i) != null ? onBmp.get(i) : parts[0];
+        ImageView iv = icons.get(i);
+        ImageView ivOn = iconsOn.get(i);
+        ImageView halo = halos.get(i);
+        ImageView badge = badges.get(i);
+        iv.setImageDrawable(new BitmapDrawable(act.getResources(), off));
+        ivOn.setImageDrawable(new BitmapDrawable(act.getResources(), onb));
+        halo.setImageDrawable(new BitmapDrawable(act.getResources(), onb));
+        if (parts[1] != null) {
+            badge.setImageDrawable(new BitmapDrawable(act.getResources(), parts[1]));
+            badge.setVisibility(View.VISIBLE);
+        } else {
+            badge.setImageDrawable(null);
+            badge.setVisibility(View.GONE);
+        }
+        tinted.set(i, !pic);
+        int size = dp(pic ? 28 : 26);
+        for (View v : new View[]{iv, ivOn, halo, badge}) {
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp.width != size || lp.height != size) {
+                lp.width = size;
+                lp.height = size;
+                v.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private File formFile(int i, boolean on) {
+        String name = act.getPackageName() + "_" + src.name(i)
+            + "_" + (night ? "d" : "l") + "_" + (on ? "on" : "off") + ".png";
+        File dir = new File(act.getCacheDir(), "aquaglass_icons");
+        if (!dir.isDirectory()) dir.mkdirs();
+        return new File(dir, name);
+    }
+
+    private void saveForm(int i, Bitmap bm, boolean on) {
+        try {
+            File target = formFile(i, on);
+            Bitmap copy = bm.copy(Bitmap.Config.ARGB_8888, false);
+            if (copy == null) return;
+            ICON_IO.execute(() -> {
+                try (FileOutputStream out = new FileOutputStream(target)) {
+                    copy.compress(Bitmap.CompressFormat.PNG, 100, out);
+                } catch (Throwable ignored) {
+                } finally {
+                    copy.recycle();
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void loadMissingForm(int i) {
+        try {
+            boolean on = onBmp.get(i) == null;
+            if (!on && offBmp.get(i) != null) return;
+            File f = formFile(i, on);
+            if (!f.isFile()) return;
+            Bitmap bm = BitmapFactory.decodeFile(f.getPath());
+            if (bm == null) return;
+            bm = bm.copy(Bitmap.Config.ARGB_8888, false);
+            if (on) onBmp.set(i, bm);
+            else offBmp.set(i, bm);
+            Bitmap other = on ? offBmp.get(i) : onBmp.get(i);
+            Drawable badgeNow = badges.get(i).getDrawable();
+            Bitmap badgeBm = badgeNow instanceof BitmapDrawable ? ((BitmapDrawable) badgeNow).getBitmap() : null;
+            showForms(i, new Bitmap[]{other, badgeBm}, !tinted.get(i));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------ building the glass bar
+
+    private void buildGlass() {
+        selected = src.selected();
+        if (selected < 0) selected = 0;
+        List<Bitmap> shots = new ArrayList<>();
+        for (int i = 0; i < src.count(); i++) {
+            Bitmap bm = src.snapshot(i);
+            shots.add(bm != null ? bm : Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+        }
+        night = darkFromIcons(shots);
+
+        boolean lensOn = Build.VERSION.SDK_INT >= 33;
+        if (lensOn) {
+            try {
+                lens = new LensEffect(content);
+                lens.setParams(dp(30), dp(30), 0.06f);
+                lens.setRim(Color.argb(150, 255, 255, 255), 2.2f * d);
+                lens.setGlobal(false, 1f);
+            } catch (Throwable t) {
+                lens = null;
+                lensOn = false;
+            }
+        }
+
+        dock = new FrameLayout(act);
+        dock.setClipChildren(false);
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.BOTTOM
+        );
+        dlp.leftMargin = dp(16);
+        dlp.rightMargin = dp(16);
+        dlp.bottomMargin = navBottom() + dp(12);
+        decor.addView(dock, dlp);
+
+        glassBar = new FrameLayout(act);
+        glassBar.setClipChildren(false);
+        barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lensOn));
+        glassBar.setBackground(barBg);
+        dock.addView(glassBar, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        capsule = new View(act);
+        capFrost = new GradientDrawable();
+        capFrost.setCornerRadius(dp(100));
+        capFrost.setColor(night ? Color.argb(46, 255, 255, 255) : Color.argb(22, 0, 0, 0));
+        capGlass = new GlassSkin(d);
+        capGlass.setTint(0.12f, null);
+        capGlass.setRim(true);
+        capGlass.setContentColor(night ? Color.WHITE : Color.argb(200, 255, 255, 255));
+        capGlass.setAlpha(0);
+        capsule.setBackground(new LayerDrawable(new Drawable[]{capFrost, capGlass}));
+        glassBar.addView(capsule, new FrameLayout.LayoutParams(0, dp(46), Gravity.CENTER_VERTICAL));
+        capsule.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (!capLayout) safe(this::layoutCapsule);
+        });
+
+        items = new LinearLayout(act);
+        items.setOrientation(LinearLayout.HORIZONTAL);
+        glassBar.addView(items, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        for (int i = 0; i < src.count(); i++) {
+            FrameLayout item = new FrameLayout(act);
+            item.setClipChildren(false);
+            ImageView halo = new ImageView(act);
+            halo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            halo.setAlpha(0f);
+            if (Build.VERSION.SDK_INT >= 31) {
+                Api31Blur.applyBlur(halo, 5 * d);
+            }
+            item.addView(halo, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            ImageView iv = new ImageView(act);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            item.addView(iv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            ImageView ivOn = new ImageView(act);
+            ivOn.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ivOn.setAlpha(0f);
+            item.addView(ivOn, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            ImageView badge = new ImageView(act);
+            badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            badge.setVisibility(View.GONE);
+            item.addView(badge, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            items.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            itemViews.add(item);
+            icons.add(iv);
+            iconsOn.add(ivOn);
+            offBmp.add(null);
+            onBmp.add(null);
+            halos.add(halo);
+            badges.add(badge);
+            tinted.add(true);
+            setIcon(i, shots.get(i), i == selected);
+            loadMissingForm(i);
+        }
+
+        ghostIcons = new GhostIcons(act);
+        List<View> ghosts = new ArrayList<>();
+        for (int i = 0; i < icons.size(); i++) {
+            ghosts.add(icons.get(i));
+            ghosts.add(iconsOn.get(i));
+            ghosts.add(badges.get(i));
+        }
+        ghostIcons.icons = ghosts;
+        glassBar.addView(ghostIcons, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        items.setOnTouchListener((v, ev) -> {
+            final boolean[] res = {true};
+            safe(() -> res[0] = onTouch(ev));
+            return res[0];
+        });
+        nextRefresh = SystemClock.uptimeMillis() + 2000;
+        dock.post(() -> safe(() -> placeCapsule(false)));
+    }
+
+    @SuppressWarnings("deprecation")
+    private int navBottom() {
+        WindowInsets in = decor.getRootWindowInsets();
+        if (in == null) return 0;
+        if (Build.VERSION.SDK_INT >= 30) return in.getInsets(WindowInsets.Type.navigationBars()).bottom;
+        return in.getSystemWindowInsetBottom();
+    }
+
+    private boolean imeOpen() {
+        WindowInsets in = decor.getRootWindowInsets();
+        return in != null && Build.VERSION.SDK_INT >= 30 && in.isVisible(WindowInsets.Type.ime());
+    }
+
+    // ------------------------------------------------------------------ per-frame sync
+
+    private void frame() {
+        if (src == null || !src.attached()) {
+            if (!rebind()) {
+                hideDock();
+                return;
+            }
+        }
+        View row = src.anchor();
+        if (!atBottom(row) && row.getTranslationY() == 0f && row.isShown()) {
+            if (hiddenView.getAlpha() == 0f) unfold(src, hiddenView);
+            hideDock();
+            return;
+        }
+
+        long now = SystemClock.uptimeMillis();
+        if (hideWhenDrawerOpen && now - lastDrawerCheckMs >= 140L) {
+            lastDrawerCheckMs = now;
+            drawerOpen = hasVisibleDrawerCloseButton(content, 0);
+        }
+
+        row.getLocationInWindow(loc);
+        boolean onScreen = loc[1] + row.getHeight() * 0.5f < decor.getHeight() - dp(2);
+        boolean appBarActive = row.isShown() && onScreen && !imeOpen() && !drawerOpen;
+
+        if (appBarActive) {
+            fold();
+            outOfWay = true;
+            if (autoHideOnScroll && pressP < 0.01f && !dragging) {
+                updateAutoHideOnScroll(now);
+            }
+        } else {
+            if (hiddenView != null && hiddenView.getAlpha() != 0f) hiddenView.setAlpha(0f);
+            if (outOfWay && !drawerOpen) {
+                outOfWay = false;
+                src.putBack();
+                closeNavBar();
+            }
+            scrollHidden = false;
+            resetScrollTracking();
+        }
+
+        if (appBarActive) {
+            if (now - lastCoverCheckMs >= 120L) {
+                lastCoverCheckMs = now;
+                coverStreak = isCoveredByOverlay(row) ? coverStreak + 1 : 0;
+                covered = coverStreak >= 2;
+            }
+        } else {
+            covered = false;
+            coverStreak = 0;
+        }
+
+        boolean shouldShowDock = appBarActive && !scrollHidden && !covered;
+        float target = shouldShowDock ? 1f : 0f;
+        if (dock.getTag() == null || (Float) dock.getTag() != target) {
+            dock.setTag(target);
+            dock.animate().cancel();
+            if (shouldShowDock) {
+                dock.setVisibility(View.VISIBLE);
+                dock.animate().alpha(1f).translationY(0f).setDuration(240).start();
+            } else {
+                dock.animate().alpha(0f).translationY(dp(96)).setDuration(180)
+                    .withEndAction(() -> {
+                        if (dock != null && dock.getTag() != null && (Float) dock.getTag() == 0f) {
+                            dock.setVisibility(View.GONE);
+                        }
+                    }).start();
+            }
+        }
+
+        FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) dock.getLayoutParams();
+        int bm = navBottom() + dp(12);
+        if (dlp.bottomMargin != bm) {
+            dlp.bottomMargin = bm;
+            dock.setLayoutParams(dlp);
+        }
+
+        if (pressTarget == 0f && !dragging) {
+            int s = src.selected();
+            if (s >= 0 && s != selected) {
+                selected = s;
+                scrollHidden = false;
+                resetScrollTracking();
+                placeCapsule(true);
+                nextRefresh = Math.min(nextRefresh, now + 600);
+            }
+        }
+        if (now >= nextRefresh && pressP < 0.01f && shouldShowDock) {
+            nextRefresh = now + 2500;
+            refreshIcons();
+        }
+        if (dock.getWidth() > 0) {
+            ViewGroup.LayoutParams il = items.getLayoutParams();
+            if (il.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                il.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                items.setLayoutParams(il);
+            }
+            layoutCapsule();
+        }
+        updateLens();
+    }
+
+    /**
+     * True when something clickable (a bottom sheet, a popup panel, ...) is drawn above the app's
+     * own tab bar, i.e. the app itself would have let it cover its bar. The glass dock lives on
+     * top of everything, so without this it would swallow taps meant for the bottom of such sheets
+     * (e.g. "View profile" at the bottom of a group-member sheet).
+     */
+    private boolean isCoveredByOverlay(View anchor) {
+        if (decor == null || anchor == null) return false;
+        int[] a = new int[2];
+        anchor.getLocationOnScreen(a);
+        int ax = a[0] + anchor.getWidth() / 2;
+        int ay = a[1] + anchor.getHeight() / 2;
+        int[] o = new int[2];
+        decor.getLocationOnScreen(o);
+        int dx = o[0] + decor.getWidth() / 2;
+        int dy = o[1] + decor.getHeight() - navBottom() - dp(12) - dp(28);
+
+        View child = anchor;
+        while (child.getParent() instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) child.getParent();
+            int idx = g.indexOfChild(child);
+            for (int i = g.getChildCount() - 1; i > idx; i--) {
+                View s = g.getChildAt(i);
+                if (s == dock || s == null) continue;
+                if (interceptsAt(s, ax, ay, 0) && interceptsAt(s, dx, dy, 0)) return true;
+            }
+            if (g == decor) break;
+            child = g;
+        }
+        return false;
+    }
+
+    private boolean interceptsAt(View v, int x, int y, int depth) {
+        if (v == null || depth > 12 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return false;
+        if (v.getWidth() <= 0 || v.getHeight() <= 0) return false;
+        int[] p = new int[2];
+        v.getLocationOnScreen(p);
+        if (x < p[0] || x >= p[0] + v.getWidth() || y < p[1] || y >= p[1] + v.getHeight()) return false;
+        if (v.isClickable() || v.isLongClickable()) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                if (interceptsAt(g.getChildAt(i), x, y, depth + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    private void hideDock() {
+        if (dock != null && dock.getVisibility() != View.GONE) {
+            dock.animate().cancel();
+            dock.setVisibility(View.GONE);
+            dock.setTag(0f);
+        }
+        updateLens();
+    }
+
+    private boolean rebind() {
+        if (lostFrames++ % 15 != 0) return false;
+        TabSource ns = finder.find(decor);
+        if (ns == null) return false;
+        View a = ns.anchor();
+        if (a.getWidth() == 0 || a.getHeight() == 0 || ns.count() < 3) return false;
+        View nh = ns.hidden();
+        if (hiddenView != null && nh != hiddenView) unfold(src, hiddenView);
+        if (ns.count() != itemViews.size()) {
+            removeGlass();
+            installed = false;
+            src = ns;
+            return false;
+        }
+        lostFrames = 0;
+        src = ns;
+        hiddenView = nh;
+        barAlpha = nh.getAlpha() > 0f ? nh.getAlpha() : 1f;
+        fold();
+        nextRefresh = 0L;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ auto-hide on scroll (Facebook)
+
+    private void resetScrollTracking() {
+        hasScrollBaseline = false;
+        lastAnchorChildRef = null;
+        lastAnchorTop = 0;
+        lastScrollOffset = 0;
+        scrollAccum = 0;
+    }
+
+    private void updateAutoHideOnScroll(long now) {
+        if (content == null) return;
+        int screenW = decor.getWidth();
+        int screenH = decor.getHeight();
+        if (screenW <= 0 || screenH <= 0) return;
+
+        View scrollable = activeScrollableRef != null ? activeScrollableRef.get() : null;
+        boolean needRescan = scrollable == null
+            || !scrollable.isAttachedToWindow()
+            || !scrollable.isShown()
+            || (now - lastScrollScanMs >= 450L);
+
+        if (!needRescan) {
+            scrollable.getLocationOnScreen(loc2);
+            if (loc2[0] < -screenW / 3 || loc2[0] > (screenW * 2) / 3) {
+                needRescan = true;
+            }
+        }
+        if (needRescan) {
+            lastScrollScanMs = now;
+            View found = findActiveVerticalScrollable(content, screenW, screenH, loc2, 0);
+            if (found != scrollable) {
+                activeScrollableRef = found != null ? new WeakReference<>(found) : null;
+                resetScrollTracking();
+                scrollable = found;
+            }
+        }
+        if (scrollable == null) {
+            scrollHidden = false;
+            return;
+        }
+        if (!scrollable.canScrollVertically(-1)) {
+            scrollAccum = 0;
+            syncScrollBaseline(scrollable);
+            scrollHidden = false;
+            return;
+        }
+
+        int dy = measureScrollDelta(scrollable, dp(220));
+        if (dy == 0) return;
+
+        if ((dy > 0 && scrollAccum < 0) || (dy < 0 && scrollAccum > 0)) {
+            scrollAccum = dy;
+        } else {
+            scrollAccum += dy;
+        }
+
+        if (scrollAccum >= dp(18) && !scrollHidden) {
+            scrollAccum = 0;
+            scrollHidden = true;
+        } else if (scrollAccum <= -dp(10) && scrollHidden) {
+            scrollAccum = 0;
+            scrollHidden = false;
+        }
+    }
+
+    private void syncScrollBaseline(View scrollable) {
+        lastScrollOffset = readScrollOffset(scrollable);
+        View anchor = firstVisibleChild(scrollable);
+        lastAnchorChildRef = anchor != null ? new WeakReference<>(anchor) : null;
+        lastAnchorTop = anchor != null ? anchor.getTop() : 0;
+        hasScrollBaseline = true;
+    }
+
+    private int measureScrollDelta(View scrollable, int maxSaneStepPx) {
+        int curOffset = readScrollOffset(scrollable);
+        View anchor = firstVisibleChild(scrollable);
+        int curAnchorTop = anchor != null ? anchor.getTop() : 0;
+
+        if (!hasScrollBaseline) {
+            lastScrollOffset = curOffset;
+            lastAnchorChildRef = anchor != null ? new WeakReference<>(anchor) : null;
+            lastAnchorTop = curAnchorTop;
+            hasScrollBaseline = true;
+            return 0;
+        }
+
+        int dy;
+        View prevAnchor = lastAnchorChildRef != null ? lastAnchorChildRef.get() : null;
+        if (anchor != null && anchor == prevAnchor) {
+            dy = lastAnchorTop - curAnchorTop;
+        } else {
+            dy = curOffset - lastScrollOffset;
+            if (Math.abs(dy) > maxSaneStepPx) dy = 0;
+        }
+
+        lastScrollOffset = curOffset;
+        lastAnchorChildRef = anchor != null ? new WeakReference<>(anchor) : null;
+        lastAnchorTop = curAnchorTop;
+        return dy;
+    }
+
+    private static View firstVisibleChild(View scrollable) {
+        if (!(scrollable instanceof ViewGroup)) return null;
+        ViewGroup vg = (ViewGroup) scrollable;
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            View c = vg.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE && c.getHeight() > 0) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private static View findActiveVerticalScrollable(
+        View node,
+        int screenW,
+        int screenH,
+        int[] locBuf,
+        int depth
+    ) {
+        if (node == null || depth > 32 || !node.isShown()) return null;
+        int w = node.getWidth();
+        int h = node.getHeight();
+        if (w < screenW / 2 || h < screenH / 3) return null;
+
+        node.getLocationOnScreen(locBuf);
+        if (locBuf[0] < -w / 3 || locBuf[0] > (screenW * 2) / 3) return null;
+
+        boolean isCandidate = TabSource.isVerticalList(node);
+        if (isCandidate && (node.canScrollVertically(1) || node.canScrollVertically(-1))) {
+            return node;
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                View hit = findActiveVerticalScrollable(vg.getChildAt(i), screenW, screenH, locBuf, depth + 1);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private static int readScrollOffset(View view) {
+        try {
+            if (scrollOffsetMethod == null) {
+                scrollOffsetMethod = View.class.getDeclaredMethod("computeVerticalScrollOffset");
+                scrollOffsetMethod.setAccessible(true);
+            }
+            Object result = scrollOffsetMethod.invoke(view);
+            return result instanceof Integer ? (Integer) result : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static boolean hasVisibleDrawerCloseButton(View view, int depth) {
+        if (view == null || depth > 14 || view.getVisibility() != View.VISIBLE) return false;
+        CharSequence cd = view.getContentDescription();
+        if (cd != null && view.getWidth() > 0 && view.getHeight() > 0) {
+            String s = cd.toString().trim().toLowerCase(Locale.ROOT);
+            if (s.startsWith("đóng menu") || s.startsWith("close menu")) {
+                return true;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (hasVisibleDrawerCloseButton(vg.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ LensEffect sync
+
+    private final RectF tmp = new RectF();
+
+    private void rectOf(View v, RectF out) {
+        v.getLocationInWindow(loc);
+        content.getLocationInWindow(loc2);
+        float l = loc[0] - loc2[0], t = loc[1] - loc2[1];
+        out.set(l, t, l + v.getWidth() * v.getScaleX(), t + v.getHeight() * v.getScaleY());
+    }
+
+    private void updateLens() {
+        LensEffect l = lens;
+        if (l == null || dock == null) return;
+        boolean on = dock.getVisibility() == View.VISIBLE && dock.getAlpha() > 0.02f;
+        if (on && pressP > 0.01f && capsule.getWidth() > 0) {
+            float st = Math.max(0f, Math.min(1f, pressP * 1.4f));
+            l.setSlot0Lens(st);
+            rectOf(capsule, tmp);
+            l.setSlot(0, tmp.left, tmp.top, tmp.right, tmp.bottom, tmp.height() / 2f, 2 * d * (1f - st), st * dock.getAlpha(), 0f);
+        } else {
+            l.clearSlot(0);
+        }
+        if (on && glassBar.getWidth() > 0) {
+            rectOf(glassBar, tmp);
+            l.setSlot(2, tmp.left, tmp.top, tmp.right, tmp.bottom, tmp.height() / 2f, 2 * d, dock.getAlpha(), 0f);
+        } else {
+            l.clearSlot(2);
+        }
+        l.apply();
+    }
+
+    // ------------------------------------------------------------------ spring-physics capsule
+
+    private float capX, capV, capTarget, pressP, pressV, pressTarget, stretch;
+    private boolean capRunning, capLayout, dragging, longPressed;
+    private long capLast;
+    private float downX;
+    private int lastTick = -1;
+    private final RectF capRect = new RectF();
+
+    private int count() { return itemViews.size(); }
+    private float tabW() { return dock == null ? 0f : dock.getWidth() / (float) Math.max(1, count()); }
+    private float tabCenter(int i) { return tabW() * i + tabW() / 2f; }
+
+    private final Choreographer.FrameCallback capFrame = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long now) {
+            if (failed || dock == null) {
+                capRunning = false;
+                capLast = 0;
+                return;
+            }
+            safe(() -> stepFrame(now));
+        }
+    };
+
+    private void stepFrame(long now) {
+        float dt = capLast == 0 ? 1f / 120f : Math.max(0.001f, Math.min(1f / 30f, (now - capLast) / 1e9f));
+        capLast = now;
+        step(dt);
+        visuals();
+        if (Math.abs(capX - capTarget) < 0.3f && Math.abs(capV) < 4 * d
+            && Math.abs(pressP - pressTarget) < 0.002f && Math.abs(pressV) < 0.02f && stretch < 0.002f) {
+            capX = capTarget;
+            capV = 0;
+            pressP = pressTarget;
+            pressV = 0;
+            stretch = 0;
+            capRunning = false;
+            capLast = 0;
+            visuals();
+        } else {
+            Choreographer.getInstance().postFrameCallback(capFrame);
+        }
+    }
+
+    private void startCapsule() {
+        if (capRunning) return;
+        capRunning = true;
+        capLast = 0;
+        Choreographer.getInstance().postFrameCallback(capFrame);
+    }
+
+    private void step(float dt) {
+        float kx = dragging ? 1100f : 420f, zx = dragging ? 0.92f : 0.74f;
+        boolean growing = pressTarget > pressP;
+        float kp = growing ? 750f : 440f, zp = growing ? 0.55f : 0.82f;
+        float h = dt / 4f;
+        for (int i = 0; i < 4; i++) {
+            float ax = -kx * (capX - capTarget) - 2f * zx * (float) Math.sqrt(kx) * capV;
+            capV += ax * h;
+            capX += capV * h;
+            float ap = -kp * (pressP - pressTarget) - 2f * zp * (float) Math.sqrt(kp) * pressV;
+            pressV += ap * h;
+            pressP += pressV * h;
+        }
+        float want = Math.max(0f, Math.min(1f, Math.abs(capV) / (1400 * d)));
+        stretch += (want - stretch) * (1f - (float) Math.exp(-dt * 18f));
+        if (stretch < 0.001f && want == 0f) stretch = 0f;
+    }
+
+    private void placeCapsule(boolean animate) {
+        if (dock == null || dock.getWidth() == 0) return;
+        ViewGroup.LayoutParams lp = capsule.getLayoutParams();
+        int iw = (int) (tabW() - 8 * d);
+        if (lp.width != iw) {
+            lp.width = iw;
+            capsule.setLayoutParams(lp);
+        }
+        capTarget = tabCenter(selected);
+        if (!animate || capX == 0f) {
+            capX = capTarget;
+            capV = 0;
+            if (!capRunning) {
+                visuals();
+                return;
+            }
+        }
+        startCapsule();
+    }
+
+    private void layoutCapsule() {
+        if (dock == null || capsule == null || glassBar == null) return;
+        float p = Math.max(0f, pressP);
+        float iw = tabW() - 8 * d, ih = 46 * d, barW = dock.getWidth();
+        if (iw <= 0) return;
+        float wf = 1f + 0.2f * p + 0.16f * stretch;
+        float hf = Math.min(1.4f, 1f + 0.34f * p - 0.1f * stretch);
+        float l = capX - iw * wf / 2f, r = capX + iw * wf / 2f;
+        float out = 2.5f * d - 7f * d * Math.min(1f, p);
+        if (l < out) l = out;
+        if (r > barW - out) r = barW - out;
+        if (r - l < iw * 0.8f) r = l + iw * 0.8f;
+        float cy = glassBar.getHeight() / 2f, hh = ih * hf / 2f;
+        capRect.set(l, cy - hh, r, cy + hh);
+        capLayout = true;
+        capsule.layout(Math.round(l), Math.round(cy - hh), Math.round(r), Math.round(cy + hh));
+        capLayout = false;
+    }
+
+    private void visuals() {
+        if (dock == null || capsule == null || itemViews.isEmpty()) return;
+        float p = Math.max(0f, pressP);
+        layoutCapsule();
+        capFrost.setAlpha((int) (255 * Math.max(0f, Math.min(1f, 1f - p))));
+        capGlass.setAlpha((int) (255 * Math.max(0f, Math.min(1f, p))));
+        float tw = tabW();
+        if (dragging && tw > 0) {
+            int idx = Math.max(0, Math.min(count() - 1, (int) (capX / tw)));
+            if (idx != lastTick) {
+                lastTick = idx;
+                dock.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            }
+        }
+        int text = night ? Color.WHITE : 0xFF1D1F24;
+        int glow = night ? Color.WHITE : Color.argb(255, 40, 44, 52);
+        int dim = (text & 0x00FFFFFF) | (150 << 24);
+        for (int i = 0; i < count(); i++) {
+            float tc = tw * i + tw / 2f;
+            float near = Math.max(0f, Math.min(1f, 1f - Math.abs(tc - capX) / Math.max(1f, tw)));
+            float s = 1f + 0.16f * Math.min(1.2f, p) * near;
+            View item = itemViews.get(i);
+            item.setScaleX(s);
+            item.setScaleY(s);
+            ImageView iv = icons.get(i);
+            ImageView ivOn = iconsOn.get(i);
+            ImageView halo = halos.get(i);
+            float fill = near * near * (3f - 2f * near);
+            boolean two = onBmp.get(i) != null && offBmp.get(i) != null;
+            iv.setAlpha(two ? 1f - fill : 1f);
+            ivOn.setAlpha(two ? fill : 0f);
+            if (tinted.get(i)) {
+                int c = blend(dim, glow, near);
+                iv.setColorFilter(c, PorterDuff.Mode.SRC_IN);
+                ivOn.setColorFilter(c, PorterDuff.Mode.SRC_IN);
+                halo.setColorFilter(glow, PorterDuff.Mode.SRC_IN);
+                halo.setAlpha(near * (night ? 0.95f : 0.45f));
+            } else {
+                iv.clearColorFilter();
+                ivOn.clearColorFilter();
+                halo.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+                halo.setAlpha(near * 0.8f);
+            }
+            halo.setScaleX(1.12f);
+            halo.setScaleY(1.12f);
+        }
+
+        boolean g = ghostIcons != null && p > 0.01f && capsule.getWidth() > 0;
+        if (g) {
+            capsule.getLocationInWindow(cutTmp);
+            ghostIcons.capWin.set(cutTmp[0], cutTmp[1], cutTmp[0] + capsule.getWidth(), cutTmp[1] + capsule.getHeight());
+        } else if (ghostIcons != null) {
+            ghostIcons.capWin.setEmpty();
+        }
+        if (ghostIcons != null) {
+            ghostIcons.on = g;
+            ghostIcons.magnify = 1f + 0.1f * Math.min(1.2f, p);
+            for (ImageView iv : icons) GhostIcons.cutUnder(iv, ghostIcons.capWin, g, cutTmp);
+            for (ImageView iv : iconsOn) GhostIcons.cutUnder(iv, ghostIcons.capWin, g, cutTmp);
+            for (ImageView bv : badges) GhostIcons.cutUnder(bv, ghostIcons.capWin, g, cutTmp);
+            ghostIcons.invalidate();
+        }
+        if (p > 0.01f) barBg.setHole(capRect, capRect.height() / 2f, Math.min(1f, p));
+        else barBg.setHole(null, 0f, 1f);
+        decor.invalidate();
+    }
+
+    private static int blend(int a, int b, float t) {
+        float u = 1f - t;
+        return Color.argb(
+            (int) (Color.alpha(a) * u + Color.alpha(b) * t),
+            (int) (Color.red(a) * u + Color.red(b) * t),
+            (int) (Color.green(a) * u + Color.green(b) * t),
+            (int) (Color.blue(a) * u + Color.blue(b) * t)
+        );
+    }
+
+    private final Runnable longPress = () -> safe(this::doLongPress);
+
+    private void doLongPress() {
+        if (dragging || dock == null) return;
+        int i = Math.max(0, Math.min(count() - 1, (int) (downX / tabW())));
+        longPressed = true;
+        pressTarget = 0f;
+        startCapsule();
+        dock.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        try {
+            src.click(i, true);
+        } catch (Throwable ignored) { }
+    }
+
+    private boolean onTouch(MotionEvent ev) {
+        float tw = tabW();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                if (items.getParent() != null) items.getParent().requestDisallowInterceptTouchEvent(true);
+                downX = ev.getX();
+                dragging = false;
+                longPressed = false;
+                lastTick = (int) (ev.getX() / tw);
+                pressTarget = 1f;
+                startCapsule();
+                items.postDelayed(longPress, 480);
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (longPressed) break;
+                if (!dragging && Math.abs(ev.getX() - downX) > ViewConfiguration.get(act).getScaledTouchSlop()) {
+                    dragging = true;
+                    items.removeCallbacks(longPress);
+                }
+                if (dragging) {
+                    capTarget = Math.max(tabCenter(0), Math.min(tabCenter(count() - 1), ev.getX()));
+                    startCapsule();
+                }
+                break;
+            case MotionEvent.ACTION_UP: {
+                items.removeCallbacks(longPress);
+                if (longPressed) {
+                    longPressed = false;
+                    placeCapsule(true);
+                    break;
+                }
+                float x = dragging ? capTarget : ev.getX();
+                int i = Math.max(0, Math.min(count() - 1, (int) (x / tw)));
+                dragging = false;
+                pressTarget = 0f;
+                if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                selected = i;
+                placeCapsule(true);
+                try {
+                    src.click(i, false);
+                } catch (Throwable t) {
+                    Log.e(TAG, "tab click failed", t);
+                }
+                nextRefresh = Math.min(nextRefresh, SystemClock.uptimeMillis() + 600);
+                startCapsule();
+                break;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                items.removeCallbacks(longPress);
+                dragging = false;
+                longPressed = false;
+                pressTarget = 0f;
+                placeCapsule(true);
+                break;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ suspend / restore
+
+    private void suspend() {
+        installed = false;
+        outOfWay = false;
+        scrollHidden = false;
+        resetScrollTracking();
+        try {
+            unfold(src, hiddenView);
+        } catch (Throwable ignored) { }
+        removeGlass();
+        src = null;
+        hiddenView = null;
+    }
+
+    private void restorePermanently() {
+        failed = true;
+        suspend();
+        try {
+            if (decor != null) decor.getViewTreeObserver().removeOnPreDrawListener(this);
+        } catch (Throwable ignored) { }
+    }
+
+    private void removeGlass() {
+        try { Choreographer.getInstance().removeFrameCallback(capFrame); } catch (Throwable ignored) { }
+        capRunning = false;
+        capLast = 0;
+        try { if (items != null) items.removeCallbacks(longPress); } catch (Throwable ignored) { }
+        try {
+            if (dock != null) {
+                dock.animate().cancel();
+                decor.removeView(dock);
+            }
+        } catch (Throwable ignored) { }
+        try { if (lens != null) lens.clear(); } catch (Throwable ignored) { }
+        dock = null;
+        glassBar = null;
+        capsule = null;
+        items = null;
+        lens = null;
+        ghostIcons = null;
+        capX = 0f;
+        pressP = 0f;
+        pressTarget = 0f;
+        itemViews.clear();
+        icons.clear();
+        iconsOn.clear();
+        offBmp.clear();
+        onBmp.clear();
+        halos.clear();
+        badges.clear();
+        tinted.clear();
+    }
+
+    @TargetApi(29)
+    private static final class Api29Lifecycle {
+        static void register(Activity activity, GlassBar bar) {
+            activity.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityPostResumed(Activity a) { bar.startOnce(); }
+                @Override public void onActivityCreated(Activity a, Bundle b) { }
+                @Override public void onActivityStarted(Activity a) { }
+                @Override public void onActivityResumed(Activity a) { }
+                @Override public void onActivityPaused(Activity a) { }
+                @Override public void onActivityStopped(Activity a) { }
+                @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+                @Override public void onActivityDestroyed(Activity a) { }
+            });
+        }
+    }
+
+    @TargetApi(31)
+    private static final class Api31Blur {
+        static void applyBlur(View view, float radiusPx) {
+            view.setRenderEffect(RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.DECAL));
+        }
+    }
+}

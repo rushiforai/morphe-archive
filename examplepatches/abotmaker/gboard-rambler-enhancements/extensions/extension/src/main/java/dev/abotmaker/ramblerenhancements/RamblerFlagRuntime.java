@@ -92,6 +92,7 @@ public final class RamblerFlagRuntime {
     public static final String MAX_SESSION_DURATION_FLAG =
             "jetson_max_session_duration_seconds";
     public static final String TIMEOUT_WARNING_FLAG = "jetson_timeout_warning_seconds";
+    public static final String JETSON_IN_TOOLBAR_FLAG = "enable_jetson_in_toolbar";
 
     private static final Object FLAG_CACHE_LOCK = new Object();
     private static final WeakHashMap<Object, String> LIVE_TOGGLE_FLAGS =
@@ -121,6 +122,7 @@ public final class RamblerFlagRuntime {
     private static volatile Boolean appContextOverrideForTesting;
     private static volatile Boolean autoParallelRetryOverrideForTesting;
     private static volatile Integer maxSessionSecondsOverrideForTesting;
+    private static volatile Boolean minimizeKeyboardButtonOverrideForTesting;
 
     private RamblerFlagRuntime() {
     }
@@ -251,6 +253,10 @@ public final class RamblerFlagRuntime {
         maxSessionSecondsOverrideForTesting = seconds;
     }
 
+    static void setMinimizeKeyboardButtonOverrideForTesting(Boolean enabled) {
+        minimizeKeyboardButtonOverrideForTesting = enabled;
+    }
+
     static void clearForTesting() {
         useDictionaryWordsOverrideForTesting = null;
         appendOnlyOverrideForTesting = null;
@@ -264,6 +270,7 @@ public final class RamblerFlagRuntime {
         appContextOverrideForTesting = null;
         autoParallelRetryOverrideForTesting = null;
         maxSessionSecondsOverrideForTesting = null;
+        minimizeKeyboardButtonOverrideForTesting = null;
         activePackageName = null;
         applicationContext = null;
         cachedHandles = null;
@@ -465,6 +472,48 @@ public final class RamblerFlagRuntime {
             return RamblerEnhancementsSettings.normalizeMaxSessionSeconds(override.intValue());
         }
         return RamblerEnhancementsSettings.readMaxSessionSeconds(resolveContext());
+    }
+
+    public static boolean isMinimizeKeyboardButtonEnabled() {
+        if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+            return false;
+        }
+        Boolean override = minimizeKeyboardButtonOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readMinimizeKeyboardButtonEnabled(resolveContext());
+    }
+
+    /**
+     * Post-read interceptor for Gboard's {@code enable_rambler_al_toolbar} call sites. Runs after
+     * {@code omh.g()} so it stays conflict-free with GboardWu's {@code oki.g()} hook while
+     * letting users opt into Gboard's native downward minimize-keyboard arrow on the Rambler bar.
+     */
+    public static boolean overrideRamblerAlToolbar(boolean stockValue) {
+        try {
+            if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+                return stockValue;
+            }
+            return isMinimizeKeyboardButtonEnabled() ? false : stockValue;
+        } catch (Throwable throwable) {
+            return stockValue;
+        }
+    }
+
+    /**
+     * Post-read interceptor for Gboard's {@code enable_rambler_toolbar_at_cursor_position} call
+     * site so the minimized Rambler bar docks cleanly at the bottom of the screen when enabled.
+     */
+    public static boolean overrideRamblerToolbarAtCursor(boolean stockValue) {
+        try {
+            if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+                return stockValue;
+            }
+            return isMinimizeKeyboardButtonEnabled() ? false : stockValue;
+        } catch (Throwable throwable) {
+            return stockValue;
+        }
     }
 
     /**
@@ -672,6 +721,13 @@ public final class RamblerFlagRuntime {
                     }
                 }
                 return rawValue;
+
+            case JETSON_IN_TOOLBAR_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                return isMinimizeKeyboardButtonEnabled() ? enableBoolean(rawValue) : rawValue;
 
             default:
                 return rawValue;

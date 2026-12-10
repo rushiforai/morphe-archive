@@ -16,7 +16,7 @@ class PcmFileInput private constructor(
     private val unsigned8: Boolean, private var remaining: Long, private val law: Int
 ) {
     init {
-        require(rate in 8000..192000 && channels in 1..8) { "Unsupported PCM layout" }
+        require(rate >= 8000 && rate <= 192000 && channels >= 1 && channels <= 8) { "Unsupported PCM layout" }
         require(bits == 8 || bits == 16 || bits == 24 || bits == 32 || floating && bits == 64) { "Unsupported PCM bit depth" }
         require(!floating || bits == 32 || bits == 64) { "Unsupported floating PCM" }
         require(law == LAW_NONE || bits == 8 && !floating) { "Invalid G.711 layout" }
@@ -177,7 +177,7 @@ class PcmFileInput private constructor(
                 metadata += size + 8
                 require(metadata <= 16 * 1024 * 1024) { "Audio metadata exceeds safety limit" }
                 if (wave && eq(name, "fmt ")) {
-                    require(size in 16..1024) { "Invalid WAV format chunk" }
+                    require(size >= 16L && size <= 1024L) { "Invalid WAV format chunk" }
                     val bytes = read(input, size.toInt())
                     val fmt = ByteBuffer.wrap(bytes).order(order)
                     var codec = fmt.short.toInt() and 65535
@@ -189,7 +189,7 @@ class PcmFileInput private constructor(
                     if (codec == 65534) {
                         require(size >= 40 && (fmt.getShort(16).toInt() and 65535) >= 22) { "Invalid extensible WAV" }
                         val validBits = fmt.getShort(18).toInt() and 65535
-                        require(validBits in 1..bits) { "Invalid WAV valid bit count" }
+                        require(validBits >= 1 && validBits <= bits) { "Invalid WAV valid bit count" }
                         codec = fmt.getInt(24)
                         val guid = byteArrayOf(0, 0, 16, 0, -128, 0, 0, -86, 0, 56, -101, 113)
                         for (i in guid.indices) if (bytes[28 + i] != guid[i]) return null // vendor subtype: Android decoder
@@ -201,14 +201,14 @@ class PcmFileInput private constructor(
                     if (law != LAW_NONE) require(bits == 8) { "Invalid G.711 WAV bit depth" }
                     require(bits > 0 && bits % 8 == 0 && alignment == channels * (bits / 8)) { "Invalid WAV block alignment" }
                 } else if (aiff && eq(name, "COMM")) {
-                    require(size in 18..1024) { "Invalid AIFF format chunk" }
+                    require(size >= 18L && size <= 1024L) { "Invalid AIFF format chunk" }
                     val bytes = read(input, size.toInt())
                     val fmt = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
                     channels = fmt.short.toInt() and 65535
                     declaredFrames = fmt.int.toLong() and 0xffffffffL
                     bits = fmt.short.toInt() and 65535
                     val exponent = fmt.short.toInt() and 65535
-                    require(exponent in 1..32766) { "Invalid AIFF sample rate" }
+                    require(exponent >= 1 && exponent <= 32766) { "Invalid AIFF sample rate" }
                     val high = fmt.int.toLong() and 0xffffffffL
                     val low = fmt.int.toLong() and 0xffffffffL
                     val exactRate = Math.scalb(high.toDouble() * 4294967296.0 + low, exponent - 16383 - 63)

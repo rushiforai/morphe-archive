@@ -3,7 +3,7 @@ group = "app.morphe.patches"
 patches {
     about {
         name = "REP-Julian Patches"
-        description = "Morphe patches for Last Extract, Punch Hero, XP Hero, and Undead Slayer."
+        description = "Morphe patches by REP-Julian."
         source = "https://github.com/REP-Julian/Morphe-Patches"
         author = "REP-Julian"
         contact = "https://github.com/REP-Julian"

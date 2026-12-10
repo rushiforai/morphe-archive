@@ -8,12 +8,11 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.accessibilitylayout.GboardAccessibilityLayoutSettingsFeature;
 import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettingsFeature;
-import dev.jason.gboardpatches.extension.accesspointsmenu.GboardAccessPointsMenuSettingsFeature;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeSettingsFeature;
 import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature;
 import dev.jason.gboardpatches.extension.expressive.GboardExpressiveKeyboardFeature;
-import dev.jason.gboardpatches.extension.emojisize.GboardEmojiSizeSettingsFeature;
+import dev.jason.gboardpatches.extension.emojikitchenbrowse.GboardEmojiKitchenBrowseSettingsFeature;
 import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFeature;
@@ -54,9 +53,8 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardEnglishUppercaseToggleSettingsFeature(context),
                         new GboardZhuyinBottomRowWeightSettingsFeature(context),
                         new GboardSymbolFooterOrderSettingsFeature(context),
-                        new GboardEmojiSizeSettingsFeature(context),
-                        new GboardAccessPointsMenuSettingsFeature(context),
-                        new GboardSplitKeyboardSettingsFeature(context),
+                                                                        new GboardEmojiKitchenBrowseSettingsFeature(context),
+                                                                        new GboardSplitKeyboardSettingsFeature(context),
                         new GboardAccessibilityLayoutSettingsFeature(context),
                         new GboardRoundedKeyboardSettingsFeature(context),
                         new GboardToolbarRoundChipsSettingsFeature(context),

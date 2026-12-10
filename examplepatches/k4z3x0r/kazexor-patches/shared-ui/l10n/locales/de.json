@@ -190,5 +190,17 @@
   "support_safe_recovery": "Sicherer Wiederherstellungsmodus",
   "support_safe_recovery_desc": "Optionale Patches pausieren und sichere Standards wiederherstellen",
   "support_troubleshooting": "Fehlerbehebung",
-  "support_troubleshooting_desc": "Checkliste für Start, Klon-Installation, Designs und ohne Root"
+  "support_troubleshooting_desc": "Checkliste für Start, Klon-Installation, Designs und ohne Root",
+  "banner_style_title": "Patch-Banner-Präsentation",
+  "banner_style_glass": "Aurora-Glas",
+  "banner_style_compact": "Kompakte Pille",
+  "banner_style_minimal": "Minimale Linie",
+  "banner_glow_title": "Patch-Banner Aurora Glow",
+  "banner_glow_desc": "Sanftes animiertes Umgebungslicht hinter dem Heldenbanner „Patch-Einstellungen“.",
+  "lang_quick_switch": "Primärsprachen (1-Tap)",
+  "lang_browse_all": "Durchsuchen Sie alle Sprachen",
+  "lang_browse_all_desc": "%1$d verschiedene Sprachen • %2$d regionale Varianten • 100 % offline",
+  "lang_collapse_all": "Vollständige Sprachenliste ausblenden",
+  "lang_recommended": "Empfohlen",
+  "lang_offline_badge": "100 % offline"
 }

@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 package app.zaxor.extension.zalo.buglog;
 
 import android.content.Context;
@@ -14,8 +22,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UnsupportedEncodingException;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -37,6 +50,8 @@ public final class FeedbackReporter {
 
     private static final String TAG = "FeedbackReporter";
     static final String DEFAULT_ENDPOINT = "https://zaxor-feedback.k4z3x0r.workers.dev/v1/report";
+    static final String FALLBACK_ISSUES_URL = "https://github.com/k4z3x0r/kazexor-patches/issues/new";
+    static final int MAX_FALLBACK_URL_CHARS = 1800;
     static final int POW_BITS = 14;
     static final int MIN_MESSAGE_LEN = 10;
     static final int MAX_MESSAGE_LEN = 1000;
@@ -135,8 +150,9 @@ public final class FeedbackReporter {
                 outcome = sendSync(app, finalType, finalMsg, finalContact, includeLog);
                 if (outcome.ok) recordSent(app);
             } catch (Throwable failure) {
-                ZaxorLog.w(Patch.BUG_LOG, TAG, "feedback upload failed: " + failure.getMessage());
-                outcome = new Outcome(false, "", false, "", "network_error");
+                String code = classifyTransportFailure(failure);
+                ZaxorLog.w(Patch.BUG_LOG, TAG, "feedback upload failed (" + code + "): " + failure.getMessage());
+                outcome = new Outcome(false, "", false, "", code);
             }
             Outcome delivered = outcome;
             main.post(() -> callback.onDone(delivered));
@@ -210,6 +226,95 @@ public final class FeedbackReporter {
             return new Outcome(false, "", false, "", err);
         } finally {
             conn.disconnect();
+        }
+    }
+
+    /** Classifies transport failures so DNS/unreachable Worker outages trigger the GitHub fallback cleanly. */
+    static String classifyTransportFailure(Throwable failure) {
+        Throwable cur = failure;
+        for (int depth = 0; cur != null && depth < 8; depth++) {
+            if (cur instanceof UnknownHostException || cur instanceof ConnectException) {
+                return "gateway_unavailable";
+            }
+            if (cur instanceof SocketTimeoutException) {
+                return "network_timeout";
+            }
+            cur = cur.getCause();
+        }
+        return "network_error";
+    }
+
+    /** Returns true when the failure indicates the remote 1-tap feedback gateway is unreachable or offline. */
+    static boolean shouldOfferManualFallback(String errorCode) {
+        return "gateway_unavailable".equals(errorCode)
+            || "gateway_not_deployed".equals(errorCode)
+            || "paused".equals(errorCode)
+            || "service_busy".equals(errorCode)
+            || "network_timeout".equals(errorCode)
+            || "network_error".equals(errorCode);
+    }
+
+    /** Builds a pre-filled, redacted GitHub Issues URL so users can submit reports even if the Worker is offline. */
+    public static String buildFallbackIssueUrl(Context context, String type, String message, String contact) {
+        return buildFallbackIssueUrl(
+            type,
+            message,
+            contact,
+            context != null ? appVersion(context) : "unknown",
+            ZaxorBuildInfo.version(),
+            Build.MANUFACTURER + " " + Build.MODEL,
+            Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+        );
+    }
+
+    static String buildFallbackIssueUrl(
+            String type,
+            String message,
+            String contact,
+            String appVersion,
+            String patchVersion,
+            String device,
+            String androidVersion
+    ) {
+        String safeType = "feedback".equals(type) ? "Feedback" : "Bug";
+        String cleanMsg = message == null ? "" : message.trim();
+        if (cleanMsg.length() > 600) {
+            cleanMsg = cleanMsg.substring(0, 600) + "...";
+        }
+        String firstLine = cleanMsg.replace('\r', ' ').replace('\n', ' ').trim();
+        if (firstLine.length() > 64) {
+            firstLine = firstLine.substring(0, 64) + "...";
+        }
+        String title = "[" + safeType + "][Zalo X0R] " + (firstLine.isEmpty() ? "Report" : firstLine);
+        StringBuilder body = new StringBuilder();
+        body.append("### Summary\n").append(cleanMsg).append("\n\n");
+        body.append("### Environment (Non-Sensitive)\n");
+        body.append("- **App:** Zalo (`com.zing.zalo`) ").append(appVersion != null ? appVersion : "unknown").append('\n');
+        body.append("- **Bundle:** KazeXor Patches ").append(patchVersion != null ? patchVersion : "unknown").append('\n');
+        body.append("- **Device:** ").append(device != null ? device : "unknown").append('\n');
+        body.append("- **Android:** ").append(androidVersion != null ? androidVersion : "unknown").append('\n');
+        if (contact != null && !contact.trim().isEmpty()) {
+            String c = contact.trim();
+            if (c.length() > MAX_CONTACT_LEN) c = c.substring(0, MAX_CONTACT_LEN);
+            body.append("- **Contact handle:** ").append(c).append('\n');
+        }
+        body.append("\n_(Submitted via GitHub fallback because the 1-tap Worker gateway was unreachable. Please attach a redacted log file if relevant and omit personal data.)_\n");
+        String url = FALLBACK_ISSUES_URL + "?title=" + urlEncode(title) + "&body=" + urlEncode(body.toString());
+        if (url.length() > MAX_FALLBACK_URL_CHARS) {
+            int cut = MAX_FALLBACK_URL_CHARS;
+            while (cut > 0 && cut < url.length() && (url.charAt(cut - 1) == '%' || (cut >= 2 && url.charAt(cut - 2) == '%'))) {
+                cut--;
+            }
+            url = url.substring(0, cut);
+        }
+        return url;
+    }
+
+    private static String urlEncode(String s) {
+        try {
+            return URLEncoder.encode(s == null ? "" : s, "UTF-8");
+        } catch (UnsupportedEncodingException impossible) {
+            return "";
         }
     }
 

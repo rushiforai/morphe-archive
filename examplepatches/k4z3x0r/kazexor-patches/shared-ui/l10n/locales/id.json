@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mode Pemulihan Aman",
   "support_safe_recovery_desc": "Jeda patch opsional dan pulihkan pengaturan aman",
   "support_troubleshooting": "Panduan Pemecahan Masalah",
-  "support_troubleshooting_desc": "Daftar periksa startup, klon, tema, dan non-root"
+  "support_troubleshooting_desc": "Daftar periksa startup, klon, tema, dan non-root",
+  "banner_style_title": "Presentasi Spanduk Patch",
+  "banner_style_glass": "Kaca Aurora",
+  "banner_style_compact": "Pil Kompak",
+  "banner_style_minimal": "Garis Minimal",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Cahaya ambien animasi lembut di belakang spanduk pahlawan Pengaturan Patch",
+  "lang_quick_switch": "Bahasa Utama (1-Ketuk)",
+  "lang_browse_all": "Telusuri Semua Bahasa",
+  "lang_browse_all_desc": "%1$d bahasa berbeda • Varian regional %2$d • 100% offline",
+  "lang_collapse_all": "Sembunyikan Daftar Bahasa Lengkap",
+  "lang_recommended": "Direkomendasikan",
+  "lang_offline_badge": "100% Offline"
 }

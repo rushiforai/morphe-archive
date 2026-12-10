@@ -70,7 +70,7 @@ val microphoneTogglePatch = patch(
         title = "Show viewfinder mic button",
         description = "Shows the quick microphone mute/unmute button inside the camera viewfinder drawer (also toggleable live under Master -> Viewfinder icons in Akira Patches Settings).",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.MICROPHONE_AUDIO)

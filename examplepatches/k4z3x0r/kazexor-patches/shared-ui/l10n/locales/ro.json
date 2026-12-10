@@ -190,5 +190,17 @@
   "support_safe_recovery": "Mod recuperare sigură",
   "support_safe_recovery_desc": "Oprește patch-urile opționale și revine la valori sigure",
   "support_troubleshooting": "Ghid de depanare",
-  "support_troubleshooting_desc": "Verificări pentru pornire, clonă, teme și fără root"
+  "support_troubleshooting_desc": "Verificări pentru pornire, clonă, teme și fără root",
+  "banner_style_title": "Patch Banner Prezentare",
+  "banner_style_glass": "Sticla Aurora",
+  "banner_style_compact": "Pastilă compactă",
+  "banner_style_minimal": "Linie minimă",
+  "banner_glow_title": "Patch Banner Aurora Glow",
+  "banner_glow_desc": "Strălucire ambientală animată ușoară în spatele bannerului eroului Patch Settings",
+  "lang_quick_switch": "Limbi principale (1 atingere)",
+  "lang_browse_all": "Răsfoiți toate limbile",
+  "lang_browse_all_desc": "Limbi distincte %1$d • Variante regionale %2$d • 100% offline",
+  "lang_collapse_all": "Ascundeți lista completă de limbi",
+  "lang_recommended": "Recomandat",
+  "lang_offline_badge": "100% offline"
 }

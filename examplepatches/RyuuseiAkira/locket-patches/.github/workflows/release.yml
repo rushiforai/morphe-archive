@@ -12,8 +12,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      # Pre-warm Gradle plugins from GitHub Packages with retry so transient registry
+      # 5xx/429 blips do not fail pre-release verification.
+      - name: Pre-warm Gradle plugins
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          delays=(15 30 45 60)
+          for attempt in 1 2 3 4 5; do
+            ./gradlew help --no-daemon \
+              -Dorg.gradle.internal.http.connectionTimeout=60000 \
+              -Dorg.gradle.internal.http.socketTimeout=60000 && exit 0
+            if [ "$attempt" -eq 5 ]; then exit 1; fi
+            delay="${delays[$((attempt - 1))]}"
+            echo "Gradle plugin resolution failed (attempt $attempt/5), retrying in ${delay}s..."
+            sleep "$delay"
+          done
+
+      - name: Run pre-release tests, Android API check, and extension lint
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test :patches:checkAndroidApi :extensions:extension:lintRelease :extensions:extension:testDebugUnitTest --no-daemon
+
   release:
     name: Release
+    needs: verify
     permissions:
       contents: write
       packages: write
@@ -40,7 +82,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       # Pre-warm Gradle plugins from GitHub Packages with retry so transient registry
       # 5xx/429 blips do not fail semantic-release's unretried verifyConditions check.
@@ -49,18 +91,16 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for attempt in 1 2 3; do
-            ./gradlew help --no-daemon && exit 0
-            if [ "$attempt" -eq 3 ]; then exit 1; fi
-            echo "Gradle plugin resolution failed (attempt $attempt/3), retrying in 10s..."
-            sleep 10
+          delays=(15 30 45 60)
+          for attempt in 1 2 3 4 5; do
+            ./gradlew help --no-daemon \
+              -Dorg.gradle.internal.http.connectionTimeout=60000 \
+              -Dorg.gradle.internal.http.socketTimeout=60000 && exit 0
+            if [ "$attempt" -eq 5 ]; then exit 1; fi
+            delay="${delays[$((attempt - 1))]}"
+            echo "Gradle plugin resolution failed (attempt $attempt/5), retrying in ${delay}s..."
+            sleep "$delay"
           done
-
-      - name: Run pre-release tests, Android API check, and extension lint
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:test :patches:checkAndroidApi :extensions:extension:lintRelease :extensions:extension:testDebugUnitTest --no-daemon
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
@@ -85,4 +125,4 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:test :patches:checkAndroidApi :extensions:extension:lintRelease :extensions:extension:testDebugUnitTest :patches:buildAndroid clean --no-daemon
+        run: ./gradlew :patches:buildAndroid clean --no-daemon

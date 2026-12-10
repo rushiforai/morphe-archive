@@ -3,7 +3,8 @@
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART, V } from "../core.js";
-import { SCN_HOLD, scen, device, devScale, scStretch, situation, later, at, KEEP, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, SCN_KNOWS, scen, device, devScale, scStretch, situation, later, at, KEEP, fingerTo,
+  tapF } from "./kit.js";
 import { ytVersion, entriesFor } from "./version.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { pageRows, bar7, toast7, midOf } from "../demos/more.js";
@@ -71,6 +72,27 @@ scen("look", "fix_status_bar_layout", (box, on) => {
   at(1420, () => { f.classList.remove("show"); wp.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   return "";
 });
+// Hide status bar (HideStatusBarPatch: WindowInsetsController.hide(statusBars) with BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE):
+// the status bar's clock and icons go away and the app stays where it is, under the empty band (nothing moves up: Max's
+// phone, round 5); a swipe down from the top edge brings the status bar back over the app for a moment, then it hides
+// again by itself. It was drawn as a part folding away, and the page moved up into its room.
+scen("look", "hide_status_bar", (box, on) => {
+  box.innerHTML = device("port", sbar7()
+    + `<div class="pg7" style="position:absolute;left:0;right:0;top:8px;bottom:0;background:#0f0f0f;padding:3px 6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd">${top7()}${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), sb = dev.querySelector(".sb7"), W = dev.clientWidth, H = dev.clientHeight;
+  const info = [...sb.children], o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+  if (!on) return "";
+  // the clock and icons go; the black band and the page stay
+  at(400, () => info.forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], o(260))));
+  // a swipe down from the top edge shows the status bar for a moment (a transient bar, over the app)
+  at(1100, () => fingerTo(f, W * .5, 3));
+  at(1350, () => fingerTo(f, W * .5, H * .3, 190 * scStretch));
+  at(1380, () => info.forEach(e => e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], o(220))));
+  at(1700, () => f.classList.remove("show"));
+  at(2700, () => info.forEach(e => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], o(260))));
+  return "";
+});
+SCN_HOLD.morphe_hide_status_bar = 3100;
 // Keep player below display cutout (HideStatusBarPatch, morphe_hide_status_bar_avoid_cutout; round 16:
 // "make animation"): a video plays in portrait on a phone with a camera punch hole, and the status bar is hidden
 // (Hide status bar, which this one needs). The status bar slides away; Off, the video moves up into its room and the
@@ -321,6 +343,18 @@ function splashStory(box, style, glowMs, other) {
   if (SPLASH_RIVE.has(style)) { // the logo comes into focus out of its glow, as long as the duration says
     const ms = Math.max(200, Number(glowMs) || 1200), logo = morphe ? morpheMark(34, mono) : ytLogo(34, mono, bg);
     const glow = morphe ? "radial-gradient(circle,rgba(30,90,168,.9),rgba(0,175,174,.55) 45%,transparent 70%)" : "radial-gradient(circle,rgba(255,0,51,.85),rgba(255,120,60,.5) 45%,transparent 70%)";
+    // Morphe Glow 2 (ThemePatch RIVE_GLOW_MORPHE_2: its own square Rive file, "made for the square view, and have no
+    // backdrop", a 78 frame "Morphe" timeline): no glow behind the logo; a light runs round it as it comes in. It was drawn
+    // the same as Morphe Glow 1, whose glow backdrop it does not have
+    if (style === "RIVE_GLOW_MORPHE_2") {
+      at(T0, () => {
+        spl.innerHTML = `<div style="position:relative;display:grid;place-items:center"><i class="rg7" style="position:absolute;width:52px;height:52px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 62%,rgba(0,175,174,.9) 82%,rgba(120,190,255,1) 92%,transparent 100%);-webkit-mask:radial-gradient(circle,transparent 58%,#000 61%);mask:radial-gradient(circle,transparent 58%,#000 61%)"></i><div class="lg7" style="position:relative">${logo}</div></div>`;
+        spl.querySelector(".rg7").animate([{ opacity: 0, transform: "rotate(-90deg)" }, { opacity: 1, transform: "rotate(90deg)", offset: .5 }, { opacity: 0, transform: "rotate(300deg)" }], { duration: ms, easing: "ease-in-out", fill: "both" });
+        spl.querySelector(".lg7").animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.06)", offset: .55 }, { opacity: 1, transform: "scale(1)" }], { duration: ms, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
+        show(end);
+      });
+      return;
+    }
     at(T0, () => {
       spl.innerHTML = `<div style="position:relative;display:grid;place-items:center"><i class="gl7" style="position:absolute;width:80px;height:80px;border-radius:50%;background:${glow}"></i><div class="lg7" style="position:relative">${logo}</div></div>`;
       spl.querySelector(".gl7").animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1.1)", offset: .45 }, { opacity: 0, transform: "scale(1.5)" }], { duration: ms, easing: "ease-out", fill: "both" });
@@ -371,6 +405,9 @@ scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   }
   return "";
 });
+// (the glow styles new in Morphe 2.6 are drawn by splashStory: picking one said "Preview unsupported yet" and left the last
+// comparison up, so pressing Glow on the second line looked like the first line's Disabled was picked)
+SCN_KNOWS.morphe_splash_screen_style = new Set(SPLASH_RIVE);
 scen("look", "splash_screen_style", (box, v, other) => { splashStory(box, String(v), V("morphe_splash_screen_duration"), other); return ""; });
 scen("look", "splash_screen_duration", (box, v) => { const st = String(V("morphe_splash_screen_style")); splashStory(box, SPLASH_RIVE.has(st) ? st : "RIVE_GLOW_MORPHE", v); return ""; });
 scen("look", "custom_filter", (box, on) => {

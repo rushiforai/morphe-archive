@@ -7,7 +7,7 @@ import app.ra1nify.f4t.shared.installAntiResaleAlert
 @Suppress("unused")
 val virtualTabletAntiResalePatch = bytecodePatch(
     name = "Alert",
-    default = false,
+    default = true,
 ) {
     compatibleWith(VIRTUAL_TABLET)
 

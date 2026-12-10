@@ -1,6 +1,15 @@
-// Portions derived from zeldrisho/morphe-patches (GPL-3.0):
+/*
+ * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
+// Portions derived from https://github.com/zeldrisho/morphe-patches (GPL-3.0):
 // patches/src/main/kotlin/com/zeldrisho/patches/zalo/{backup,microg}/
-// Modified by K4Z3X0R on <2026-10-20>: merged into a single patch, ...
+// Modified by https://github.com/k4z3x0r/kazexor-patches
+// Changes: unified Drive backup and microG-RE hooks into one patch, added Android 13-15 foreground OAuth consent recovery (#27), and integrated Aurora X0R settings.
 
 package app.zaxor.patches.zalo
 
@@ -299,6 +308,31 @@ val driveBackupMicroGPatch = patch(
         check(counts == mapOf("binding" to 1, "type" to TYPES_LATEST, "picker" to 2, "refresh" to 1, "result" to 1)) {
             "Unexpected Zalo Drive microG targets: $counts"
         }
+        // Intercept SyncGoogleAccountBaseView.onActivityResult so returning RESULT_OK from microG's
+        // OAuth consent screen without KEY_ACCOUNT_NAME (or with null data Intent) recovers the
+        // pending account email and completes Drive sync instead of throwing NPE or aborting (#27).
+        val syncOnResult = mutableClassDefBy(SYNC_VIEW).methods.single { m ->
+            m.name == "onActivityResult" &&
+                m.parameterTypes == listOf("I", "I", "Landroid/content/Intent;") &&
+                m.returnType == "V"
+        }
+        val syncOnResultImpl = checkNotNull(syncOnResult.implementation) {
+            "Missing SyncGoogleAccountBaseView.onActivityResult body"
+        }
+        check(syncOnResultImpl.registerCount >= 5) {
+            "SyncGoogleAccountBaseView.onActivityResult lacks local register v0 (regs=${syncOnResultImpl.registerCount})"
+        }
+        syncOnResult.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p3 }, $MICROG_SUPPORT->interceptSyncActivityResult(Ljava/lang/Object;IILandroid/content/Intent;)Z
+                move-result v0
+                if-eqz v0, :zaxor_stock_sync_result
+                return-void
+            """.trimIndent(),
+            app.morphe.patcher.util.smali.ExternalLabel("zaxor_stock_sync_result", syncOnResultImpl.instructions.first()),
+        )
+        modified += syncOnResult
         val resolvedRefresh = checkNotNull(refreshMethodName) { "Missing SyncGoogleAccountBaseView refresh method" }
         val microGSupport = mutableClassDefBy(MICROG_SUPPORT)
         val refreshStub = microGSupport.methods.single { it.name == "refreshMethodName" && it.parameterTypes.isEmpty() }

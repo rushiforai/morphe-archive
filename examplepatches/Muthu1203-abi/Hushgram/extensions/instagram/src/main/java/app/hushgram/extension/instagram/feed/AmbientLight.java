@@ -53,7 +53,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import app.hushgram.extension.instagram.media.PlayerSurfaces;
-import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.StoryBands;
 import app.hushgram.extension.instagram.reels.ReelBlurBars;
@@ -252,8 +251,8 @@ public final class AmbientLight {
     /** The tab bar last found, so each layout needn't search the window for it. */
     @Nullable private static WeakReference<View> barRef;
     /** Whether a tab bar wears the glass, and whether its pill floats. Swapped in tests. */
-    static volatile Predicate<View> wearsGlass = LiquidGlassNavBarPatch::wearsGlass;
-    static volatile Predicate<View> floatingGlass = LiquidGlassNavBarPatch::wearsFloatingGlass;
+    static volatile Predicate<View> wearsGlass = GlassTabBar::wearsGlass;
+    static volatile Predicate<View> floatingGlass = GlassTabBar::wearsFloatingGlass;
     /** Whether each view class asked about is Instagram's media frame. */
     private static final Map<Class<?>, Boolean> frames = new WeakHashMap<>();
     /** Whether each view class asked about is Instagram's carousel pager. */
@@ -1475,8 +1474,8 @@ public final class AmbientLight {
         ticks = 0;
         blurInBuildForTests = null;
         barRef = null;
-        wearsGlass = LiquidGlassNavBarPatch::wearsGlass;
-        floatingGlass = LiquidGlassNavBarPatch::wearsFloatingGlass;
+        wearsGlass = GlassTabBar::wearsGlass;
+        floatingGlass = GlassTabBar::wearsFloatingGlass;
     }
 
     /** One picture's glow: where it is on its stage, its last copy and the face it fades between. */

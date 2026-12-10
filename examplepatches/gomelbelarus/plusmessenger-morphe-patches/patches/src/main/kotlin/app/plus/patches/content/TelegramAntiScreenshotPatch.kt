@@ -26,7 +26,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * Объединяет две функции:
  * 1. Разрешение скриншотов и записи экрана — убирает флаг FLAG_SECURE (0x2000)
  *    из оконных параметров. Адаптировано из проверенных MT Manager-реглаев
- *    для stock-смали Plus Messenger 13.4.4.0 (счеты совпадений 4 / 1 / 5):
+ *    для stock-смали Plus Messenger 13.4.6.0 (счеты совпадений 4 / 1 / 5):
  *    - Часть 1 (4): const 0x2000 → 0x0 перед Window.addFlags/setFlags, где
  *      между константой и вызовом могут лежать if-* к :cond_, invoke-* и
  *      move-result-object (старая логика смотрела только на следующую
@@ -41,7 +41,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *      TL_messages_prolongWebView.flags) замена НЕ делается.
  * 2. Anti-screenshot notification — прекращает отправку уведомлений об
  *    снимке автору сообщения: ветка TL_messages_sendScreenshotNotification
- *    в Lyzb.l0 обходится через общий хвост.
+ *    в Lw1c.l0 обходится через общий хвост.
  *
  * Адаптировано из инструкции MT Manager для Morphe Manager.
  * Автор: Айфона нет (4PDA).
@@ -74,7 +74,7 @@ val telegramAntiScreenshotPatch = bytecodePatch(
         }
 
         // ─── Часть 2: iput в LayoutParams.flags, const -0x7ffe...ef8 → -0x7ffefef8 ──
-        // В stock-смали 13.4.4.0 (n62.smali) значение -0x7ffedef8 (signed
+        // В stock-смали 13.4.6.0 (u62.smali) значение -0x7ffedef8 (signed
         // 0x80012108) содержит бит 0x2000. Замена на -0x7ffefef8 (0x80010108)
         // убирает FLAG_SECURE, не затрагивая остальные биты.
         LayoutParamsFlagsFingerprint.matchAllOrNull().orEmpty().forEach { match ->
@@ -121,7 +121,7 @@ val telegramAntiScreenshotPatch = bytecodePatch(
         }
 
         // ─── Anti-screenshot notification ─────────────────────────────────
-        // В Lyzb.l0 — диспетчере действий сообщений — при TL_messageActionScreenshotTaken
+        // В Lw1c.l0 — диспетчере действий сообщений — при TL_messageActionScreenshotTaken
         // в ветке «пользователь иной, не я» строится запрос
         // TL_messages_sendScreenshotNotification (уведомление автору о снимке).
         // Патч переключает поток сразу в общий хвост (сборка локального

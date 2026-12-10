@@ -333,7 +333,7 @@ function lazyCoreRuntime(code) {
 
     const stage2Items = items.filter(it => !eagerSet.has(it.idx));
     let stage2Code = stage2Items.map(it => it.src).join('\n') +
-        '\nreturn{listImport:listImport,splitRealImport:splitRealImport,lengthConstants:lengthConstants,multiAccountConstants:multiAccountConstants,activateModule:activateModule,setSetting:setSetting,formatSize:formatSize,getSize:getSize,patchHits:patchHits,pendingReload:pendingReload,runPatchSelfTest:runPatchSelfTest,reopenDiscord:reopenDiscord};';
+        '\nreturn{listImport:listImport,splitRealImport:splitRealImport,lengthConstants:lengthConstants,multiAccountConstants:multiAccountConstants,activateModule:activateModule,setSetting:setSetting,formatSize:formatSize,getSize:getSize,patchHits:patchHits,pendingReload:pendingReload,reopenDiscord:reopenDiscord};';
     let nrStr = null;
     const nrAst = acorn.parse('(function(){' + stage2Code + '})', {ecmaVersion: 'latest'});
     const nrBody = nrAst.body[0].expression.body.body;
@@ -372,7 +372,7 @@ function lazyCoreRuntime(code) {
         .replace(/activateModule\(/g, '$core().activateModule(');
 
     let eagerFooter = ddSrc + items[hdIdx].src + items[dvIdx].src + items[exIdx].src + items[exIdx + 1].src;
-    eagerFooter += 'global.__bettercordPatches=Object.freeze({revision:revision,settings:settings,features:features,status:status,setSetting:function(k,v){return $core().setSetting(k,v)},formatSize:function(b){return $core().formatSize(b)},getSize:function(u){return $core().getSize(u)},get patchHits(){return $core().patchHits},get pendingReload(){return $core().pendingReload},runPatchSelfTest:function(){return $core().runPatchSelfTest()},reopenDiscord:function(){return $core().reopenDiscord()}});';
+    eagerFooter += 'global.__bettercordPatches=Object.freeze({revision:revision,settings:settings,features:features,status:status,setSetting:function(k,v){return $core().setSetting(k,v)},formatSize:function(b){return $core().formatSize(b)},getSize:function(u){return $core().getSize(u)},get patchHits(){return $core().patchHits},get pendingReload(){return $core().pendingReload},reopenDiscord:function(){return $core().reopenDiscord()}});';
 
     const out = '(function(global){' + eagerHeader + eagerFooter + '})(globalThis);';
     checkEagerScope(acorn, out, stage2Items);
@@ -712,10 +712,35 @@ def ensure_compat_relocator():
     return relocator
 
 
+def _extension_cache_key(name: str, sources: list[Path], stubs: Path) -> str:
+    h = hashlib.sha256()
+    h.update(name.encode("utf-8"))
+    stub_sources = sorted((ROOT / "extensions/voice/stubs").rglob("*.kt"))
+    for src in [*sources, *stub_sources, ROOT / "scripts/compat_relocate.kt"]:
+        if src.is_file():
+            h.update(src.name.encode("utf-8"))
+            h.update(src.read_bytes())
+    h.update(DEPENDENCIES["kotlin24.zip"][1].encode("utf-8"))
+    h.update(DEPENDENCIES["r8.jar"][1].encode("utf-8"))
+    return h.hexdigest()
+
+
 def build_extension(name: str, stubs: Path, extra_cp=()):
     raw_classes = BUILD / f"{name}-raw.jar"
     classes = BUILD / f"{name}-classes.jar"
     sources = sorted((ROOT / f"extensions/{name}/src/main/kotlin").rglob("*.kt"))
+    dex_dir = BUILD / f"{name}-dex"
+    cache_file = BUILD / ".mpe-cache.json"
+    use_cache = "--no-cache" not in sys.argv and os.environ.get("CI", "").lower() != "true"
+    cache_key = _extension_cache_key(name, sources, stubs)
+    if use_cache and (dex_dir / "classes.dex").is_file() and cache_file.is_file():
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8"))
+            if cache.get(name) == cache_key:
+                print(f"  [cached] extensions/{name}.mpe", flush=True)
+                return dex_dir
+        except Exception:
+            pass
     cp_args = cp(TOOLS / 'android.jar', TOOLS / 'morphe.jar', *extra_cp, stubs)
     kotlinc("-no-stdlib", "-no-reflect", "-language-version", "2.1", "-api-version", "2.1", "-Xsuppress-version-warnings",
         "-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions",
@@ -767,6 +792,13 @@ public final class DefaultConstructorMarker {{
         d8_args += ["--classpath", extra]
     d8_args += ["--classpath", stubs, "--output", dex_dir, classes]
     run(*d8_args)
+    if use_cache:
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.is_file() else {}
+        except Exception:
+            cache = {}
+        cache[name] = cache_key
+        cache_file.write_text(json.dumps(cache, indent=2), encoding="utf-8")
     return dex_dir
 
 

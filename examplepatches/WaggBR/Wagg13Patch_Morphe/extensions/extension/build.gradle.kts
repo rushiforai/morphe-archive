@@ -8,5 +8,4 @@ android {
 
 dependencies {
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
-    compileOnly(libs.morphe.patches.library)
 }

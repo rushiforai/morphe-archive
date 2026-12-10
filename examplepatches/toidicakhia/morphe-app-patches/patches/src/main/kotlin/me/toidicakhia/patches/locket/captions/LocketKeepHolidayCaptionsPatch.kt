@@ -1,27 +1,23 @@
 package me.toidicakhia.patches.locket.captions
 
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
-import me.toidicakhia.patches.locket.HERMES_BUNDLE_PATH
-import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.rehashHermes
-import me.toidicakhia.patches.locket.requireHermes96
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
+import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import me.toidicakhia.patches.util.hexToByteArray
+
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * In `isItemEnabled`, every remote caption is checked against startDate,
- * endDate, startAt/endAt and the daily hour window. This is the first date
- * check; replacing it with `return true` keeps remote holiday items visible
- * all year. Local captions take the earlier `source == "local"` branch and
- * are unaffected.
+ * Keeps holiday and other dated Remote Config captions available outside
+ * their date window. The date-window fields are stripped from the native
+ * overlay catalog while this patch is applied (see
+ * `LocketRuntime.addOverlayItemsConfigConstant`), so the catalog's own date
+ * filter no longer excludes them. Applies after restart.
  */
-private const val REMOTE_DATE_CHECK_OFFSET = 0x0098C429 + 0x74
-private val REMOTE_DATE_CHECK_PREFIX = "37020008f7dd".hexToByteArray()
-private val RETURN_TRUE = "78005c00".hexToByteArray()
-
 @Suppress("unused")
-val locketKeepHolidayCaptionsPatch = resourcePatch(
+val locketKeepHolidayCaptionsPatch = bytecodePatch(
     name = "Keep holiday captions",
     description = "Keeps holiday and other dated Remote Config captions available outside " +
         "their date window. Applies after restart.",
@@ -29,27 +25,14 @@ val locketKeepHolidayCaptionsPatch = resourcePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAPTIONS)
+    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketConfigConstantsPatch)
+    extendWith("extensions/extension.mpe")
 
-    finalize {
-        val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
-        bytecode.requireHermes96(HERMES_BUNDLE_PATH)
-
-        if (!bytecode.copyOfRange(
-                REMOTE_DATE_CHECK_OFFSET,
-                REMOTE_DATE_CHECK_OFFSET + REMOTE_DATE_CHECK_PREFIX.size
-            ).contentEquals(REMOTE_DATE_CHECK_PREFIX)
-        ) {
-            throw PatchException("Unexpected remote-caption date check in $HERMES_BUNDLE_PATH.")
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markKeepHolidayCaptionsPatchApplied()V")
         }
-
-        RETURN_TRUE.copyInto(bytecode, REMOTE_DATE_CHECK_OFFSET)
-        bytecode.fill(
-            0x00,
-            REMOTE_DATE_CHECK_OFFSET + RETURN_TRUE.size,
-            REMOTE_DATE_CHECK_OFFSET + REMOTE_DATE_CHECK_PREFIX.size
-        )
-        bytecode.rehashHermes()
-        bundle.writeBytes(bytecode)
     }
 }

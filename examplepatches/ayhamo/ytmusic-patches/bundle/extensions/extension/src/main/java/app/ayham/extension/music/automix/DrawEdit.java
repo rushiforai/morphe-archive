@@ -51,7 +51,8 @@ public final class DrawEdit {
             case "echoSend":
             case "reverbSend":
             case "delaySend": return v;
-            case "bassDb":
+            // (Spotify's EQ low knob, editor.md §3 "The bass band": the band out at the bottom, flat in the middle, +6 dB at the top)
+            case "bassDb": return MixOverride.yOfBassDb(v);
             case "midDb":
             case "highDb": return 1 + v / -MixOverride.CUT_DB;
             case "lowpassHz": return Math.log(v / 20) / LOG1K;
@@ -68,7 +69,7 @@ public final class DrawEdit {
             case "echoSend":
             case "reverbSend":
             case "delaySend": return round3(n);
-            case "bassDb":
+            case "bassDb": return round3(MixOverride.bassDbOfY(n));
             case "midDb":
             case "highDb": return round3(-MixOverride.CUT_DB * n + MixOverride.CUT_DB);
             case "lowpassHz": return Math.round(20 * Math.pow(1000, n));

@@ -65,17 +65,20 @@ public final class QuickJsScriptEvaluator {
         GboardTopRowSwipeSettings.JavaScriptRuntimeLimits limits = javaScriptRuntimeLimits != null
                 ? javaScriptRuntimeLimits
                 : GboardTopRowSwipeSettings.defaultJavaScriptRuntimeLimits();
+        long effectiveTimeoutMs = GboardQuickJsFeature.effectiveExecutionTimeoutMs(
+                timeoutMs, scriptBody, globalJavaScript);
         SettingsTestHostEnvironment hostEnvironment = new SettingsTestHostEnvironment(
-                context, sampleText, selectionStart, selectionEnd, limits.storageLimitBytes);
+                context, sampleText, selectionStart, selectionEnd, limits.storageLimitBytes,
+                effectiveTimeoutMs);
         return new Result(GboardQuickJsFeature.evaluateScript(
                 new GboardQuickJsFeature.QuickJsNgScriptRuntime(
-                        timeoutMs,
+                        effectiveTimeoutMs,
                         limits,
                         hostEnvironment,
                         hostEnvironment::persistIfDirty),
                 scriptBody,
                 input,
-                timeoutMs,
+                effectiveTimeoutMs,
                 globalJavaScript));
     }
 
@@ -86,10 +89,13 @@ public final class QuickJsScriptEvaluator {
         private int cursorStart;
         private int cursorEnd;
         private final GboardTopRowSwipeStorage.Session storage;
+        private final long interactiveTimeoutMs;
 
         SettingsTestHostEnvironment(Context context, String sampleText,
-                int selectionStart, int selectionEnd, int storageLimitBytes) {
+                int selectionStart, int selectionEnd, int storageLimitBytes,
+                long interactiveTimeoutMs) {
             this.context = context;
+            this.interactiveTimeoutMs = interactiveTimeoutMs;
             String safeText = sampleText != null ? sampleText : "";
             this.buffer = new StringBuilder(safeText);
             int s = Math.max(0, Math.min(safeText.length(), selectionStart));
@@ -278,6 +284,20 @@ public final class QuickJsScriptEvaluator {
                 context.startActivity(intent);
                 return Boolean.TRUE;
             }).booleanValue();
+        }
+
+        @Override
+        public String showSingleChoice(String title, String[] options, int defaultIndex) {
+            return GboardScriptChoiceDialog.showSingleChoiceSync(
+                    context, title, options, defaultIndex,
+                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS));
+        }
+
+        @Override
+        public String[] showMultiChoice(String title, String[] options, int[] defaultSelectedIndices) {
+            return GboardScriptChoiceDialog.showMultiChoiceSync(
+                    context, title, options, defaultSelectedIndices,
+                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS));
         }
 
         void persistIfDirty() {

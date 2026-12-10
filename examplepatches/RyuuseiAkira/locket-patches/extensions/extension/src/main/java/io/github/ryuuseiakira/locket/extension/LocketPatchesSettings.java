@@ -77,6 +77,7 @@ public final class LocketPatchesSettings {
         LocketUnsentStore.init(appContext);
         LocketDeletedMomentsStore.init(appContext);
         LocketDraftStore.init(appContext);
+        LocketRecipientStore.init(appContext);
         LocketVipStore.setStorageDirOnly(appContext);
         LocketLifecycle.ensureRegistered(appContext);
         LocketLiveMusicReader.ensurePassiveReceiverRegistered(appContext);
@@ -89,15 +90,24 @@ public final class LocketPatchesSettings {
     public static void recordLaunchIntent(Activity activity, Bundle savedInstanceState) {
         if (activity != null) {
             LocketLifecycle.registerHostMainActivity(activity);
+            LocketShareReceiver.onMainActivityCreated();
             LocketShortcutsManager.handleLaunchIntent(activity, activity.getIntent());
         }
-        if (launchIntentRecorded || activity == null) {
-            return;
+        if (!launchIntentRecorded && activity != null) {
+            launchIntentRecorded = true;
+            Intent intent = activity.getIntent();
+            plainColdLauncherStart = isPlainColdLauncherIntent(intent, savedInstanceState);
+            LocketPatchesLogger.debug("Init", "MainActivity cold launch plainLauncher=" + plainColdLauncherStart);
         }
-        launchIntentRecorded = true;
-        Intent intent = activity.getIntent();
-        plainColdLauncherStart = isPlainColdLauncherIntent(intent, savedInstanceState);
-        LocketPatchesLogger.debug("Init", "MainActivity cold launch plainLauncher=" + plainColdLauncherStart);
+        if (activity != null) {
+            Intent launchIntent = activity.getIntent();
+            if (savedInstanceState == null) {
+                LocketShareReceiver.handleShareIntent(activity, launchIntent);
+            } else if (launchIntent != null && Intent.ACTION_SEND.equals(launchIntent.getAction())) {
+                // Activity recreation replays AMS baseIntent; clear stale ACTION_SEND so onResume never re-imports it.
+                LocketShareReceiver.clearShareIntent(launchIntent);
+            }
+        }
     }
 
     /** Pure classifier for plain launcher cold starts (used by Default Start Tab & unit tests). */
@@ -243,6 +253,19 @@ public final class LocketPatchesSettings {
         }
     }
 
+    static void setAppliedForTest(LocketPatchFeature feature, boolean applied) {
+        if (feature == null) {
+            return;
+        }
+        synchronized (APPLIED) {
+            if (applied) {
+                APPLIED.add(feature);
+            } else {
+                APPLIED.remove(feature);
+            }
+        }
+    }
+
     public static boolean isPaused() {
         SharedPreferences prefs = preferences();
         return prefs != null && prefs.getBoolean(KEY_PAUSED, false);
@@ -291,6 +314,8 @@ public final class LocketPatchesSettings {
         LocketBridgeDispatcher.pushTimerConfigFromSettings();
         pushAllLiveConfigFlags();
         LocketCaptionPresets.pushLiveOverlayItemsToJs();
+        LocketRecipientStore.pushLiveUpdate(effectiveCtx);
+        pushLivePillConfig();
         if (!paused && isVipAutoSaveActive()) {
             LocketBulkSaveManager.maybeAutoSyncForVip();
         }
@@ -326,6 +351,36 @@ public final class LocketPatchesSettings {
                     !isPaused()
             );
         }
+        if (isApplied(LocketPatchFeature.CONFIRM_BEFORE_SEND)
+                && LocketPatchOption.CONFIRM_SEND_SCOPE.valueKey != null) {
+            boolean everyoneOnly = "everyone_only".equals(getOptionString(LocketPatchOption.CONFIRM_SEND_SCOPE));
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    LocketPatchOption.CONFIRM_SEND_SCOPE.valueKey,
+                    everyoneOnly
+            );
+        }
+        if (isApplied(LocketPatchFeature.DOUBLE_TAP_QUICK_REACT)) {
+            LocketPatchesRuntime.pushLiveReactionEmoji(
+                    getOptionString(LocketPatchOption.DOUBLE_TAP_REACT_EMOJI)
+            );
+        }
+    }
+
+    /** Builds the live quick-action pill visibility JSON for History & viewfinder controls. */
+    public static String buildPillConfigJson() {
+        boolean active = !isPaused() && isEnabled(LocketPatchFeature.BOOKMARKS_VAULT);
+        boolean pill = active && getOptionBoolean(LocketPatchOption.SHOW_MOMENT_ACTION_PILL);
+        boolean bm = active && getOptionBoolean(LocketPatchOption.PILL_SHOW_BOOKMARK_ICON);
+        boolean s = active && getOptionBoolean(LocketPatchOption.PILL_SHOW_SEARCH_ICON);
+        boolean v = active && getOptionBoolean(LocketPatchOption.PILL_SHOW_VIP_ICON);
+        return "{\"pill\":" + pill
+                + ",\"bm\":" + bm
+                + ",\"s\":" + s
+                + ",\"v\":" + v + "}";
+    }
+
+    static void pushLivePillConfig() {
+        LocketJsChannel.emitJson("pill", buildPillConfigJson());
     }
 
     /** Returns {@code true} when VIP friends incoming auto-save is active under Bulk Save Moments. */
@@ -426,6 +481,12 @@ public final class LocketPatchesSettings {
                 || isApplied(LocketPatchFeature.MOMENT_DRAFTS);
     }
 
+    /** True when the History/Viewfinder quick-action pill feature is applied. */
+    public static boolean hasAnyQuickActionPillFeatureApplied() {
+        return isApplied(LocketPatchFeature.BOOKMARKS_VAULT)
+                || isApplied(LocketPatchFeature.HISTORY_SEARCH_FILTER);
+    }
+
     public static boolean isEnabled(LocketPatchFeature feature) {
         if (feature == null) {
             return false;
@@ -510,6 +571,19 @@ public final class LocketPatchesSettings {
             }
         } else if (feature == LocketPatchFeature.COVER_SCREEN_LAYOUT && !enabled) {
             LocketGridDrawable.dismissCoverHeaderIfRevealed();
+        } else if (feature == LocketPatchFeature.REMEMBER_RECIPIENTS) {
+            LocketRecipientStore.pushLiveUpdate(appContext);
+        } else if (feature == LocketPatchFeature.CONFIRM_BEFORE_SEND
+                && LocketPatchOption.CONFIRM_SEND_SCOPE.valueKey != null) {
+            boolean everyoneOnly = "everyone_only".equals(getOptionString(LocketPatchOption.CONFIRM_SEND_SCOPE));
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    LocketPatchOption.CONFIRM_SEND_SCOPE.valueKey,
+                    everyoneOnly
+            );
+        } else if (feature == LocketPatchFeature.DOUBLE_TAP_QUICK_REACT) {
+            LocketPatchesRuntime.pushLiveReactionEmoji(
+                    getOptionString(LocketPatchOption.DOUBLE_TAP_REACT_EMOJI)
+            );
         }
         if (feature.mode == LocketPatchFeature.ToggleMode.LIVE && feature.runtimeConfigKey != null) {
             LocketPatchesRuntime.pushLiveConfigFlag(feature.runtimeConfigKey, isActive(feature));
@@ -646,7 +720,7 @@ public final class LocketPatchesSettings {
         }
         if (option.type == LocketPatchOption.Type.EMOJI_TEXT) {
             try {
-                return LocketEmojiParser.toDisplayString(raw);
+                return LocketEmojiParser.toDisplayString(raw, option.minValue, option.maxValue);
             } catch (IllegalArgumentException ignored) {
                 return fallback;
             }
@@ -776,7 +850,7 @@ public final class LocketPatchesSettings {
         }
         String normalized;
         if (option.type == LocketPatchOption.Type.EMOJI_TEXT) {
-            normalized = LocketEmojiParser.toDisplayString(value);
+            normalized = LocketEmojiParser.toDisplayString(value, option.minValue, option.maxValue);
         } else if (option.type == LocketPatchOption.Type.PRESET_CHOICE) {
             normalized = resolvePresetValue(option, value);
         } else if (option.type == LocketPatchOption.Type.ZOOM_STOPS_TEXT) {
@@ -792,6 +866,8 @@ public final class LocketPatchesSettings {
         LocketPatchesLogger.info("Settings", "Option " + option.id + " = " + normalized);
         if (option == LocketPatchOption.ANTI_UNSEND_MODE) {
             LocketUnsentStore.pruneNow();
+        } else if (option == LocketPatchOption.COVER_SCREEN_MODE) {
+            LocketGridDrawable.dismissCoverHeaderIfRevealed();
         }
         notifyLiveOptionChanged(option);
     }
@@ -815,6 +891,11 @@ public final class LocketPatchesSettings {
             LocketGridDrawable.refreshAll();
         } else if (option == LocketPatchOption.WIDGET_REFRESH_MINUTES) {
             LocketWidgetController.rescheduleNow(appContext);
+        } else if (option == LocketPatchOption.WIDGET_PRIVACY_BLUR
+                || option == LocketPatchOption.WIDGET_BLUR_STRENGTH) {
+            if (appContext != null) {
+                LocketCleanWidget.requestWidgetRefresh(appContext);
+            }
         } else if (option.feature == LocketPatchFeature.CLEAN_MINIMAL_WIDGET) {
             LocketWidgetController.rescheduleNow(appContext);
             LocketCleanWidget.requestWidgetRefresh(appContext);
@@ -855,17 +936,22 @@ public final class LocketPatchesSettings {
             if (appContext != null) {
                 LocketNotificationPrivacy.ensureScreenOffReceiverIfNeeded(appContext);
             }
-        } else if (option == LocketPatchOption.WIDGET_PRIVACY_BLUR
-                || option == LocketPatchOption.WIDGET_BLUR_STRENGTH) {
-            if (appContext != null) {
-                LocketCleanWidget.requestWidgetRefresh(appContext);
-            }
         } else if (option == LocketPatchOption.COVER_SCREEN_SWIPE_DOWN_HEADER) {
             if (!getOptionBoolean(option)) {
                 LocketGridDrawable.dismissCoverHeaderIfRevealed();
             }
-        } else if (option == LocketPatchOption.COVER_SCREEN_MODE) {
-            LocketGridDrawable.dismissCoverHeaderIfRevealed();
+        } else if (option == LocketPatchOption.CUSTOM_CAPTION_PRESETS) {
+            LocketCaptionPresets.pushLiveOverlayItemsToJs();
+        } else if (option == LocketPatchOption.RECIPIENTS_MODE) {
+            LocketRecipientStore.pushLiveUpdate(appContext);
+        } else if (option == LocketPatchOption.CONFIRM_SEND_SCOPE && option.valueKey != null) {
+            boolean everyoneOnly = "everyone_only".equals(getOptionString(option));
+            LocketPatchesRuntime.pushLiveConfigFlag(option.valueKey, everyoneOnly);
+        } else if (option == LocketPatchOption.DOUBLE_TAP_REACT_EMOJI) {
+            LocketPatchesRuntime.pushLiveReactionEmoji(getOptionString(option));
+        } else if (option.feature == LocketPatchFeature.BOOKMARKS_VAULT) {
+            pushLivePillConfig();
+            LocketGridDrawable.refreshAll();
         }
     }
 
@@ -902,7 +988,7 @@ public final class LocketPatchesSettings {
         String defDisplay = defRaw;
         if (option.type == LocketPatchOption.Type.EMOJI_TEXT) {
             try {
-                defDisplay = LocketEmojiParser.toDisplayString(defRaw);
+                defDisplay = LocketEmojiParser.toDisplayString(defRaw, option.minValue, option.maxValue);
             } catch (IllegalArgumentException ignored) {
                 defDisplay = defRaw;
             }
@@ -949,7 +1035,8 @@ public final class LocketPatchesSettings {
         StringBuilder sb = new StringBuilder(64);
         for (int i = 0; i < options.size(); i++) {
             LocketPatchOption opt = options.get(i);
-            if (LocketPatchOption.isViewfinderIconQuickToggle(opt)) {
+            if (LocketPatchOption.isViewfinderIconQuickToggle(opt)
+                    || LocketPatchOption.isQuickActionPillOption(opt)) {
                 continue;
             }
             if (sb.length() > 0) {
@@ -1183,6 +1270,24 @@ public final class LocketPatchesSettings {
                 return getOptionBoolean(option) ? "Mic btn ON" : "Mic btn OFF";
             case UNLOCK_BIRTHDAY_CONFIG:
                 return getOptionBoolean(option) ? "Birthday ON" : "Birthday OFF";
+            case RECIPIENTS_MODE:
+                return LocketRecipientStore.MODE_ACTIVE_PRESET.equals(getOptionString(option))
+                        ? "Active preset"
+                        : "Remember last";
+            case CONFIRM_SEND_SCOPE:
+                return "always".equals(getOptionString(option))
+                        ? "Always confirm"
+                        : "Everyone only";
+            case DOUBLE_TAP_REACT_EMOJI:
+                return "React: " + getOptionString(option);
+            case SHOW_MOMENT_ACTION_PILL:
+                return getOptionBoolean(option) ? "Pill ON" : "Pill OFF";
+            case PILL_SHOW_BOOKMARK_ICON:
+                return getOptionBoolean(option) ? "Bookmark icon ON" : "Bookmark icon OFF";
+            case PILL_SHOW_SEARCH_ICON:
+                return getOptionBoolean(option) ? "Search icon ON" : "Search icon OFF";
+            case PILL_SHOW_VIP_ICON:
+                return getOptionBoolean(option) ? "VIP icon ON" : "VIP icon OFF";
             default:
                 return stripDefaultAnnotations(formatOptionValue(option));
         }
@@ -1204,6 +1309,20 @@ public final class LocketPatchesSettings {
         return isActive(LocketPatchFeature.fromId(featureId));
     }
 
+    static void markApplied(LocketPatchFeature feature) {
+        if (feature != null) {
+            synchronized (APPLIED) {
+                APPLIED.add(feature);
+            }
+        }
+    }
+
+    static void resetAppliedForTest() {
+        synchronized (APPLIED) {
+            APPLIED.clear();
+        }
+    }
+
     public static int getAppliedPatchCount() {
         Set<String> groups = new HashSet<>();
         synchronized (APPLIED) {
@@ -1211,7 +1330,7 @@ public final class LocketPatchesSettings {
                 groups.add(f.patchGroup);
             }
         }
-        return 1 + groups.size(); // Settings menu + distinct applied patches
+        return groups.size();
     }
 
     public static String getLocketVersion(Context context) {
@@ -1303,6 +1422,11 @@ public final class LocketPatchesSettings {
     /** Package-private accessor used by {@link LocketBackupManager} for atomic backup restore. */
     static SharedPreferences getSharedPreferencesForBackup() {
         return preferences();
+    }
+
+    /** Package-private test hook for injecting an in-memory {@link SharedPreferences} on pure JVM. */
+    static void setPrefsForTest(SharedPreferences prefs) {
+        cachedPrefs = prefs;
     }
 
     /**

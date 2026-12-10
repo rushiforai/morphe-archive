@@ -38,6 +38,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -2101,23 +2102,29 @@ public class DexDiff {
 
     private static final String STATUS = "Lapp/morphe/extension/hushthreads/settings/SettingsStatus;->";
     private static final String FEED = "Lcom/instagram/barcelona/feed/data/cache/BarcelonaFeedCache;";
-    private static final String MEDIA = "Lcom/instagram/feed/media/Media;";
+    /**
+     * The type names the live tree models of a post and of a user answer. 458 renamed both model
+     * classes, so the contracts find them by these and by their constructor, as the patches do.
+     */
+    private static final String POST_TYPE_NAME = "XDTMediaDict", USER_TYPE_NAME = "XDTUserDict";
+    /** What every live tree model's constructor takes first, ahead of the object holding its data. */
+    private static final List<String> TREE_MODEL_PARAMETERS = List.of("Lcom/facebook/pando/NodeViewScope;",
+            "Lcom/facebook/pando/TreeJNI;", "Lcom/instagram/common/session/UserSession;");
     private static final String ADS = "Lapp/morphe/extension/hushthreads/ads/FeedAds;->";
     /** Filter comments: its own class, the opened post's reply parser, and the schema interfaces it reads. */
     private static final String COMMENTS = "Lapp/morphe/extension/hushthreads/comments/CommentFilter;->";
-    /**
-     * The kept classes that parse an opened post's replies: the screen coordinator from 457 on, the
-     * permalink repository up to 456. The parse takes the answer and its own class first.
-     */
-    private static final List<String> REPLIES_PARSER_HOSTS = List.of("Lcom/instagram/barcelona/permalink/data/PermalinkScreenCoordinator;",
-            "Lcom/instagram/barcelona/permalink/data/BarcelonaPermalinkRepository;");
+    /** The kept class whose parse of an opened post's answer reads its replies. 458 moved it to a repository package. */
+    private static final String PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/repository/PermalinkScreenCoordinator;";
     private static final String REPLIES_RESPONSE = "Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;";
     private static final String THREAD = "Lcom/instagram/api/schemas/ThreadIntf;";
     private static final String THREAD_ITEM = "Lcom/instagram/api/schemas/ThreadItemIntf;";
-    private static final String MEDIA_EXT = "Lcom/instagram/feed/media/MediaExtKt;";
+    /** A post's own text with its entities, the schema interface its data keeps it as. */
+    private static final String TEXT_WITH_ENTITIES = "Lcom/instagram/api/schemas/TextWithEntitiesIntf;";
+    /** The link preview a post carries, a kept schema interface whose getUrl() keeps its name. */
+    private static final String LINK_PREVIEW = "Lcom/instagram/api/schemas/LinkPreviewAttachmentIntf;";
     private static final String FILTER_PAGE = ADS + "filter(Ljava/util/List;)Ljava/util/List;";
     private static final String PERMALINK_ADS = ADS + "permalinkAds(Ljava/util/List;)Ljava/util/List;";
-    private static final String PERMALINK_AD_FETCHER = "Lcom/instagram/barcelona/sponsored/permalink/ThreadsPermalinkAdFetcher;";
+    private static final String PERMALINK_ADS_SOURCE = "Lcom/instagram/barcelona/sponsored/permalink/data/remote/RestPermalinkAdsRemoteDataSource;";
     private static final String CLEAN_LINK = "Lapp/morphe/extension/hushthreads/misc/LinkCleaner;->sanitizeShared(Ljava/lang/String;)Ljava/lang/String;";
     private static final String POST_LINK = "Lapp/morphe/extension/hushthreads/misc/LinkCleaner;->postLink(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;";
     private static final String REMEMBER_POST = "Lapp/morphe/extension/hushthreads/misc/LinkCleaner;->rememberPost(Ljava/lang/Object;Ljava/lang/Object;)V";
@@ -2125,12 +2132,12 @@ public class DexDiff {
     private static final String OPEN_LINK = "Lapp/morphe/extension/hushthreads/misc/ExternalBrowser;->open(Landroid/content/Context;Ljava/lang/String;)Z";
     /** What only Threads' browser launcher logs, the string Open links in browser finds it by. */
     private static final String LAUNCHER_MESSAGE = "ThreadsBrowserLauncher: cookie injection failed; system WebView unavailable";
-    private static final String PERMALINK_REPOSITORY = "Lcom/instagram/barcelona/share/permalink/data/PermalinkRepository;";
-    private static final String USER = "Lcom/instagram/user/model/User;";
+    /** The repository whose fetch reads a post's link. 458 renamed it from PermalinkRepository. */
+    private static final String PERMALINK_REPOSITORY = "Lcom/instagram/barcelona/share/permalink/data/PermalinkUrlRepository;";
     /** Each class's interfaces, filled in with the superclasses when featureMethods is asked for them. */
     private static final Map<String, List<String>> INTERFACES = new HashMap<>();
-    /** Each class's instance fields that hold a post, filled in beside INTERFACES. */
-    private static final Map<String, List<String>> POST_FIELDS = new HashMap<>();
+    /** The clean build's classes by type, duplicates kept, filled in beside INTERFACES. */
+    private static final Map<String, List<ClassDef>> CLEAN_CLASSES = new HashMap<>();
     private static final String ENDPOINT = "Lapp/morphe/extension/hushthreads/misc/Analytics;->endpoint(Ljava/lang/String;)Ljava/lang/String;";
     private static final String SIGNERS = "Lapp/morphe/extension/hushthreads/misc/ThreadsSignature;->originalSigners(Landroid/content/pm/PackageInfo;)Ljava/util/List;";
     private static final String OPEN_REFUSED_TILE = "Lapp/morphe/extension/hushthreads/coexist/ShareTiles;->openRefused(ZLandroid/content/Context;Landroid/content/Intent;)Z";
@@ -2238,13 +2245,127 @@ public class DexDiff {
             if (parents != null) {
                 parents.put(cd.getType(), cd.getSuperclass());
                 INTERFACES.put(cd.getType(), new ArrayList<>(cd.getInterfaces()));
-                List<String> posts = new ArrayList<>();
-                for (Field f : cd.getInstanceFields()) if (f.getType().equals(MEDIA)) posts.add(f.getName());
-                POST_FIELDS.put(cd.getType(), posts);
+                CLEAN_CLASSES.computeIfAbsent(cd.getType(), k -> new ArrayList<>()).add(cd);
             }
             for (Method m : cd.getMethods()) methods.computeIfAbsent(sig(cd, m), k -> new ArrayList<>()).add(m);
         }
         return methods;
+    }
+
+    /**
+     * A live tree model: the class [type], and its field [data] holding the object every field the
+     * server sent is kept on. 458 drops the model's getters, so the patches read that object's
+     * fields themselves, two reads, as the model's own field-by-hash readers do.
+     */
+    private record TreeModel(String type, FieldReference data) {
+        String holder() {
+            return data.getType();
+        }
+
+        /** The two reads that leave [field], one of the data's, in a register: the data off the model, then the field off the data. */
+        List<String> reads(FieldReference field) {
+            return List.of(data.toString(), field.toString());
+        }
+    }
+
+    private static TreeModel postModel, userModel;
+
+    /** The post's live tree model in the clean build, see featureTreeModel. */
+    private static TreeModel featurePost() {
+        if (postModel == null) postModel = featureTreeModel(POST_TYPE_NAME);
+        return postModel;
+    }
+
+    /** The user's live tree model in the clean build, see featureTreeModel. */
+    private static TreeModel featureUser() {
+        if (userModel == null) userModel = featureTreeModel(USER_TYPE_NAME);
+        return userModel;
+    }
+
+    /**
+     * The live tree model answering [typeName] in the clean build, found as the patches find it: the
+     * one class whose getTypeName() answers it and whose constructor takes the scope, the tree and the
+     * session, then the model's data, and the one instance field holding that data, whose class
+     * answers the same name. The model, its data's class and that field have to be public, since the
+     * extension and hooks in other packages read them.
+     */
+    private static TreeModel featureTreeModel(String typeName) {
+        List<ClassDef> models = new ArrayList<>();
+        for (List<ClassDef> found : CLEAN_CLASSES.values()) for (ClassDef cd : found) {
+            if (featureAnswersTypeName(cd, typeName) && !featureTreeConstructors(cd).isEmpty()) models.add(cd);
+        }
+        ClassDef model = featureOne(models, "the live tree model named " + typeName + ",");
+        Set<String> holders = new TreeSet<>();
+        for (Method constructor : featureTreeConstructors(model)) holders.add(constructor.getParameterTypes().get(TREE_MODEL_PARAMETERS.size()).toString());
+        String holder = featureOne(new ArrayList<>(holders), model.getType() + "'s data class, which its constructors take after the session,");
+        List<Field> fields = new ArrayList<>();
+        for (Field f : model.getInstanceFields()) if (f.getType().equals(holder)) fields.add(f);
+        Field data = featureOne(fields, model.getType() + "'s field holding its " + holder + ",");
+        ClassDef holderClass = featureSaveClass(CLEAN_CLASSES, holder);
+        requireFeature(featureAnswersTypeName(holderClass, typeName), holder + ", " + model.getType() + "'s data, doesn't answer " + typeName);
+        requireFeature(AccessFlags.PUBLIC.isSet(model.getAccessFlags()) && AccessFlags.PUBLIC.isSet(holderClass.getAccessFlags())
+                && AccessFlags.PUBLIC.isSet(data.getAccessFlags()), model.getType() + ", its " + holder + " or the field holding it isn't public");
+        return new TreeModel(model.getType(), data);
+    }
+
+    /** Whether [cd]'s getTypeName() answers [typeName] and nothing else. */
+    private static boolean featureAnswersTypeName(ClassDef cd, String typeName) {
+        for (Method m : cd.getMethods()) {
+            if (!m.getName().equals("getTypeName") || !m.getParameterTypes().isEmpty() || !m.getReturnType().equals("Ljava/lang/String;")) continue;
+            List<Instruction> body = instructions(m);
+            if (body.size() == 2 && body.get(1).getOpcode() == Opcode.RETURN_OBJECT && featureIsString(body.get(0), typeName)) return true;
+        }
+        return false;
+    }
+
+    /** [cd]'s live tree model constructors: the scope, the tree and the session, then the model's data. */
+    private static List<Method> featureTreeConstructors(ClassDef cd) {
+        List<Method> found = new ArrayList<>();
+        for (Method m : cd.getDirectMethods()) {
+            if (!m.getName().equals("<init>") || m.getParameterTypes().size() <= TREE_MODEL_PARAMETERS.size()) continue;
+            if (featureParams(m).subList(0, TREE_MODEL_PARAMETERS.size()).equals(TREE_MODEL_PARAMETERS)) found.add(m);
+        }
+        return found;
+    }
+
+    /**
+     * The field of [model]'s data holding the server's field [name], answering [type] unless that's
+     * null, found as the patches find it. The model hands a field to whoever asks by the Java hash of
+     * its name, through methods taking that hash (and the model, when static) and switching on it;
+     * the case for [name] reads the data off the model and the field off the data first thing. Every
+     * such case has to read the same field, a public instance field of the data's own class.
+     */
+    private static FieldReference featureModelField(TreeModel model, String name, String type) {
+        int key = name.hashCode();
+        Map<String, FieldReference> fields = new TreeMap<>();
+        for (Method m : featureSaveClass(CLEAN_CLASSES, model.type()).getMethods()) {
+            List<String> wanted = AccessFlags.STATIC.isSet(m.getAccessFlags()) ? List.of(model.type(), "I") : List.of("I");
+            if (!m.getReturnType().equals("Ljava/lang/Object;") || m.getImplementation() == null || !featureParams(m).equals(wanted)) continue;
+            Layout layout = new Layout(m.getImplementation());
+            List<Instruction> code = layout.instructions;
+            for (int n = 0; n < code.size(); n++) {
+                if (code.get(n).getOpcode() != Opcode.PACKED_SWITCH && code.get(n).getOpcode() != Opcode.SPARSE_SWITCH) continue;
+                Instruction payload = layout.byAddress.get(layout.addresses.get(n) + ((OffsetInstruction) code.get(n)).getCodeOffset());
+                if (!(payload instanceof SwitchPayload)) continue;
+                for (SwitchElement e : ((SwitchPayload) payload).getSwitchElements()) {
+                    int at = e.getKey() == key ? layout.addresses.indexOf(layout.addresses.get(n) + e.getOffset()) : -1;
+                    if (at < 0 || at + 1 >= code.size()) continue;
+                    Instruction data = code.get(at), read = code.get(at + 1);
+                    if (data.getOpcode() != Opcode.IGET_OBJECT || read.getOpcode() != Opcode.IGET_OBJECT || !reference(data).equals(model.data().toString())
+                            || ((TwoRegisterInstruction) read).getRegisterB() != registerA(data)) continue;
+                    FieldReference field = (FieldReference) ((ReferenceInstruction) read).getReference();
+                    if (field.getDefiningClass().equals(model.holder())) fields.put(field.toString(), field);
+                }
+            }
+        }
+        FieldReference field = featureOne(new ArrayList<>(fields.values()), "the field " + model.type() + " answers " + name + " with");
+        requireFeature(type == null || field.getType().equals(type), model.type() + " answers " + name + " with " + field.getType() + ", not " + type);
+        boolean open = false;
+        for (Field f : featureSaveClass(CLEAN_CLASSES, model.holder()).getInstanceFields()) {
+            open |= f.getName().equals(field.getName()) && f.getType().equals(field.getType()) && AccessFlags.PUBLIC.isSet(f.getAccessFlags());
+        }
+        requireFeature(open, field + ", which " + model.type() + " answers " + name + " with, isn't a public field of its own");
+        return field;
     }
 
     private static void requireFeature(boolean condition, String detail) {
@@ -2491,23 +2612,46 @@ public class DexDiff {
         requireFeature(found.equals(expected), callee + " host calls differ: expected " + expected + ", found " + found);
     }
 
+    /**
+     * The merge's parameters, each a type or the start of one, as the patch's fingerprint names them.
+     * 455 added the Set after the page, which renamed its lambda $2$2, and 458 a second Function0
+     * after the first.
+     */
+    private static final List<String> MERGE_PARAMETERS = List.of("L", "Ljava/lang/Integer;", "Ljava/lang/String;", "Ljava/lang/String;",
+            "Ljava/util/List;", "Ljava/util/Set;", "L", FUNCTION0, FUNCTION0, "Lkotlin/jvm/functions/Function3;", "Z");
+
     private static Method featureMerge(Map<String, List<Method>> clean) {
-        // 455 added a Set after the page, so the merge takes ten parameters and its lambda is $2$2.
         return featureTarget(clean, m -> m.getDefiningClass().equals(FEED)
-                && m.getReturnType().equals("Ljava/lang/Object;") && m.getParameterTypes().size() == 10
-                && m.getParameterTypes().get(4).equals("Ljava/util/List;")
-                && m.getParameterTypes().get(5).equals("Ljava/util/Set;")
-                && m.getParameterTypes().get(7).equals(FUNCTION0)
+                && m.getReturnType().equals("Ljava/lang/Object;") && m.getParameterTypes().size() == MERGE_PARAMETERS.size()
+                && java.util.stream.IntStream.range(0, MERGE_PARAMETERS.size())
+                        .allMatch(n -> m.getParameterTypes().get(n).toString().startsWith(MERGE_PARAMETERS.get(n)))
                 && instructions(m).stream().anyMatch(i -> reference(i).startsWith(FEED.substring(0, FEED.length() - 1)
                         + "$addAndSaveItemsFromFeedFetchSuccess$2$2;-><init>(")), "feed merge");
     }
 
+    /**
+     * The feed item's own getter for its post, read off the merge as the patches read it: a
+     * no-argument invoke-virtual answering the post's model, on a receiver the merge last wrote by a
+     * cast to the getter's own class.
+     */
     private static MethodReference featureStockMedia(Map<String, List<Method>> clean) {
-        return featureOne(instructions(featureMerge(clean)).stream().filter(i -> isPlainInvoke(i.getOpcode())
-                && ((ReferenceInstruction) i).getReference() instanceof MethodReference)
-                .map(i -> (MethodReference) ((ReferenceInstruction) i).getReference())
-                .filter(m -> m.getParameterTypes().isEmpty() && m.getReturnType().equals(MEDIA)
-                        && !m.getDefiningClass().equals(MEDIA)).distinct().toList(), "stock feed-item Media getter");
+        String post = featurePost().type();
+        List<Instruction> body = instructions(featureMerge(clean));
+        Map<String, MethodReference> getters = new TreeMap<>();
+        for (int k = 0; k < body.size(); k++) {
+            Instruction i = body.get(k);
+            if ((i.getOpcode() != Opcode.INVOKE_VIRTUAL && i.getOpcode() != Opcode.INVOKE_VIRTUAL_RANGE)
+                    || !(((ReferenceInstruction) i).getReference() instanceof MethodReference m)
+                    || !m.getParameterTypes().isEmpty() || !m.getReturnType().equals(post) || m.getDefiningClass().equals(post)) continue;
+            int receiver = invokeRegisters(i)[0];
+            Instruction last = null;
+            for (int n = k - 1; n >= 0 && last == null; n--) {
+                Instruction w = body.get(n);
+                if (w.getOpcode().setsRegister() && (registerA(w) == receiver || w.getOpcode().setsWideRegister() && registerA(w) == receiver - 1)) last = w;
+            }
+            if (last != null && last.getOpcode() == Opcode.CHECK_CAST && reference(last).equals(m.getDefiningClass())) getters.put(featureSig(m), m);
+        }
+        return featureOne(new ArrayList<>(getters.values()), "stock feed-item post getter");
     }
 
     private static MethodReference featureFeedPage(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
@@ -2528,11 +2672,11 @@ public class DexDiff {
                 && g.get(6).getOpcode() == Opcode.CONST_4 && g.get(7).getOpcode() == Opcode.RETURN_OBJECT,
                 "itemMedia is still a stub or has a different typed-accessor shape");
         MethodReference mediaGetter = (MethodReference) ((ReferenceInstruction) g.get(3)).getReference();
-        String owner = mediaGetter.getDefiningClass();
-        requireFeature(mediaGetter.getParameterTypes().isEmpty() && mediaGetter.getReturnType().equals(MEDIA)
-                && !owner.equals(MEDIA) && reference(g.get(0)).equals(owner) && reference(g.get(2)).equals(owner)
+        String owner = mediaGetter.getDefiningClass(), post = featurePost().type();
+        requireFeature(mediaGetter.getParameterTypes().isEmpty() && mediaGetter.getReturnType().equals(post)
+                && !owner.equals(post) && reference(g.get(0)).equals(owner) && reference(g.get(2)).equals(owner)
                 && callSites(instructions(merge), featureSig(mediaGetter)).size() > 0,
-                "itemMedia does not call the feed item's stock Media getter");
+                "itemMedia does not call the feed item's stock post getter");
         Method declared = featureMethod(clean, featureSig(mediaGetter));
         requireFeature(!AccessFlags.STATIC.isSet(declared.getAccessFlags()), "itemMedia's getter is not an instance method");
         featureBody(declared, featureMethod(patched, featureSig(declared)), 0, Map.of(), "");
@@ -2557,16 +2701,17 @@ public class DexDiff {
 
     private static void featureFeed(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         featureFeedPage(clean, patched);
+        String post = featurePost().type();
         Method ad = featureMethod(patched, ADS + "isAd(Ljava/lang/Object;)Z");
         List<Instruction> a = instructions(ad);
-        requireFeature(a.size() == 4 && a.get(0).getOpcode() == Opcode.CHECK_CAST && reference(a.get(0)).equals(MEDIA)
+        requireFeature(a.size() == 4 && a.get(0).getOpcode() == Opcode.CHECK_CAST && reference(a.get(0)).equals(post)
                 && a.get(1).getOpcode() == Opcode.INVOKE_VIRTUAL && a.get(2).getOpcode() == Opcode.MOVE_RESULT
-                && a.get(3).getOpcode() == Opcode.RETURN, "isAd is still a stub or lacks the Media check");
+                && a.get(3).getOpcode() == Opcode.RETURN, "isAd is still a stub or lacks the post check");
         MethodReference adCall = (MethodReference) ((ReferenceInstruction) a.get(1)).getReference();
         Method adMethod = featureMethod(clean, featureSig(adCall));
-        requireFeature(adCall.getDefiningClass().equals(MEDIA) && adCall.getParameterTypes().isEmpty()
+        requireFeature(adCall.getDefiningClass().equals(post) && adCall.getParameterTypes().isEmpty()
                 && adCall.getReturnType().equals("Z") && !AccessFlags.STATIC.isSet(adMethod.getAccessFlags()),
-                "isAd calls a different Media method");
+                "isAd calls a different post method");
         Method injected = featureTarget(clean, m -> AccessFlags.STATIC.isSet(m.getAccessFlags())
                 && m.getReturnType().equals("Z") && m.getParameterTypes().size() == 1
                 && instructions(m).stream().anyMatch(i -> i instanceof WideLiteralInstruction
@@ -2601,7 +2746,7 @@ public class DexDiff {
      * new-instance would skip the hook, so featureBody wants every way in to land on the hook.
      */
     private static void featurePermalinkAds(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
-        Method fetch = featureTarget(clean, m -> m.getDefiningClass().equals(PERMALINK_AD_FETCHER)
+        Method fetch = featureTarget(clean, m -> m.getDefiningClass().equals(PERMALINK_ADS_SOURCE)
                 && holds(m, "text_feed/threads_permalink_ads/"), "opened post ad fetcher");
         List<Instruction> body = instructions(fetch);
         List<Integer> sites = new ArrayList<>();
@@ -3635,40 +3780,57 @@ public class DexDiff {
     }
 
     private static final String RELATED_THREADS = "Lapp/morphe/extension/hushthreads/comments/SuggestedThreads;->relatedThreads(Ljava/util/List;)Ljava/util/List;";
-    /** What the reply parser builds each suggested thread's row from. Threads keeps this name. */
-    private static final String RELATED_THREAD = "Lcom/instagram/api/schemas/RelatedThreadIntf;";
+
+    /** What the query fetching an opened post's suggested threads logs when it fails. */
+    private static final String RELATED_THREADS_QUERY_FAILED = "Permalink chaining query failed";
 
     /**
      * Hide suggested users on an opened post: the reply parser hands relatedThreads() the list it
      * just read off the answer, once, right after that read's move-result-object, and walks what
      * comes back in the same register. Since 455 the suggested threads also come from a query of
-     * their own, and the one collector whose emit builds the parser's row (on 455 the class holding
-     * the permalink repository) hands relatedThreads() the answer's List right after its iget-object, keeping
-     * what comes back in the same register. Checked where this build's extension carries the call;
-     * an older one has none, and a build without that collector has the parser's call alone.
+     * their own: its emit, the one logging its failure, builds an answer and hands it on, and the one
+     * collector whose emit first casts to that answer hands relatedThreads() the answer's List right
+     * after its iget-object, keeping what comes back in the same register. Checked where this build's
+     * extension carries the call; an older one has none, and a build without that query has the
+     * parser's call alone.
      */
     private static void featureRelatedThreads(Map<String, List<Method>> clean, Map<String, List<Method>> patched,
             File cleanApk) throws Exception {
         if (!patched.containsKey(RELATED_THREADS)) return;
         Method parser = featureRepliesParser(clean);
-        List<String> rows = new ArrayList<>();
-        for (Instruction i : instructions(parser)) {
-            if (!isStaticInvoke(i.getOpcode()) || !(((ReferenceInstruction) i).getReference() instanceof MethodReference call)) continue;
-            if (call.getParameterTypes().size() == 1 && call.getParameterTypes().get(0).toString().equals(RELATED_THREAD)
-                    && call.getReturnType().startsWith("L")) rows.add(call.getReturnType());
-        }
-        String row = featureOne(rows, "row the opened post's parse makes of a related thread");
-        List<String> collectors = new ArrayList<>();
+        List<Method> emits = new ArrayList<>();
         MultiDexContainer<? extends DexFile> dex = DexFileFactory.loadDexContainer(cleanApk, Opcodes.getDefault());
         for (String entry : dex.getDexEntryNames()) for (ClassDef cd : dex.getEntry(entry).getDexFile().getClasses()) {
-            // 455's collector held the permalink repository; 456 moved it to a class of its own.
             if (cd.getType().startsWith(OWN)) continue;
             for (Method m : cd.getMethods()) {
-                if (!m.getName().equals("emit") || !m.getReturnType().equals("Ljava/lang/Object;") || m.getParameterTypes().size() != 2) continue;
-                if (instructions(m).stream().anyMatch(i -> i.getOpcode() == Opcode.NEW_INSTANCE && reference(i).equals(row))) {
-                    collectors.add(featureSig(m));
+                if (m.getName().equals("emit") && m.getReturnType().equals("Ljava/lang/Object;") && m.getParameterTypes().size() == 2) emits.add(m);
+            }
+        }
+        List<Method> queries = emits.stream().filter(m -> holds(m, RELATED_THREADS_QUERY_FAILED)).toList();
+        requireFeature(queries.size() <= 1, "fetched suggested threads have " + queries.size() + " queries");
+        Set<String> answers = new TreeSet<>();
+        for (Method query : queries) {
+            List<Instruction> body = instructions(query);
+            for (int n = 0; n < body.size(); n++) {
+                Instruction i = body.get(n);
+                if (i.getOpcode() != Opcode.INVOKE_INTERFACE && i.getOpcode() != Opcode.INVOKE_INTERFACE_RANGE) continue;
+                if (!(((ReferenceInstruction) i).getReference() instanceof MethodReference call) || !call.getName().equals("emit")
+                        || call.getParameterTypes().size() != 2 || !call.getReturnType().equals("Ljava/lang/Object;")) continue;
+                int[] passed = invokeRegisters(i);
+                if (passed.length < 2) continue;
+                for (int back = n - 1; back >= 0; back--) {
+                    Instruction w = body.get(back);
+                    if (!w.getOpcode().setsRegister() || !(w instanceof OneRegisterInstruction) || registerA(w) != passed[1]) continue;
+                    if (w.getOpcode() == Opcode.NEW_INSTANCE) answers.add(reference(w));
+                    break;
                 }
             }
+        }
+        requireFeature(queries.isEmpty() || answers.size() == 1, "fetched suggested threads' query hands on " + answers);
+        List<String> collectors = new ArrayList<>();
+        for (Method m : emits) {
+            String cast = instructions(m).stream().filter(i -> i.getOpcode() == Opcode.CHECK_CAST).map(DexDiff::reference).findFirst().orElse("");
+            if (answers.contains(cast)) collectors.add(featureSig(m));
         }
         requireFeature(collectors.size() <= 1, "fetched suggested threads have " + collectors.size() + " collectors: " + collectors);
         Map<String, Integer> hosts = new TreeMap<>(Map.of(featureSig(parser), 1));
@@ -3839,7 +4001,7 @@ public class DexDiff {
      * and the row's. The screen's call hands the row a list its lambda was built with, one constructor
      * parameter fills that field, and the screen builds the lambda once, from a list it reads out of a
      * field and checks for null right after. The view model makes the row once, past one check whose
-     * other side nothing reads what the check compared on.
+     * other side never reads everything the check compared on.
      */
     private static ProfileSites featureProfileSites(Map<String, List<Method>> clean) {
         Map<String, List<Method>> byClass = new TreeMap<>();
@@ -3986,7 +4148,10 @@ public class DexDiff {
                 featureSig(built) + " doesn't build its carousel only past a null check of the list it reads at " + read);
         requireFeature(register <= 255, featureSig(built) + " keeps the carousel's list in v" + register + ", past move-result's reach");
 
-        // The view model makes the row once, past one check, and nothing past the check's other side reads what it compared.
+        // The view model makes the row once, past one check, and nothing past the check's other side
+        // reads everything it compared. 458 compares the suggestions' state with a constant it reads
+        // again further down; with the state itself gone there, the constant alone can't tell which
+        // way the check went.
         requireFeature(byClass.containsKey(PROFILE_VIEW_MODEL), "Threads carries no profile view model " + PROFILE_VIEW_MODEL);
         List<Method> makers = byClass.get(PROFILE_VIEW_MODEL).stream()
                 .filter(m -> instructions(m).stream().anyMatch(i -> featureAllocates(i, rowType))).toList();
@@ -3997,8 +4162,9 @@ public class DexDiff {
         for (int at = 0; at < makerBody.size(); at++) if (featureAllocates(makerBody.get(at), rowType)) made.add(at);
         int[] rowEntry = featureSoleEntry(makerFlow, featureOne(made, "the suggested accounts row made in " + featureSig(maker)), "the suggested accounts row");
         List<String> compared = new ArrayList<>();
-        for (int r : namedRegisters(makerBody.get(rowEntry[0]))) if (!makerFlow.readsFrom(rowEntry[2], r).isEmpty()) compared.add("v" + r);
-        requireFeature(compared.isEmpty(), featureSig(maker) + " reads " + String.join(", ", compared) + " again past its check at " + rowEntry[0]
+        List<Integer> checked = namedRegisters(makerBody.get(rowEntry[0]));
+        for (int r : checked) if (!makerFlow.readsFrom(rowEntry[2], r).isEmpty()) compared.add("v" + r);
+        requireFeature(compared.size() < checked.size(), featureSig(maker) + " reads " + String.join(", ", compared) + " again past its check at " + rowEntry[0]
                 + ", so leaving the row's path there wouldn't match Threads' own");
         return new ProfileSites(built, read, register, list, maker, rowEntry[1], rowEntry[2]);
     }
@@ -4152,9 +4318,11 @@ public class DexDiff {
         }
         // The network-only fetch also names itas-android on 451. Its caller owns the resume state.
         // Old synthetic fixtures have one labelled fetch and no coroutine prologue.
+        FeaturePostReads postReads = featurePostReads();
+        String media = postReads.post().type();
         List<Method> labelledFetches = clean.values().stream().flatMap(List::stream).filter(m ->
                 m.getDefiningClass().equals(PERMALINK_REPOSITORY) && m.getReturnType().equals("Ljava/lang/Object;")
-                && m.getParameterTypes().size() == 4 && m.getParameterTypes().get(1).toString().equals(MEDIA)
+                && m.getParameterTypes().size() == 4 && m.getParameterTypes().get(1).toString().equals(media)
                 && holds(m, "itas-android")).toList();
         List<Method> resumedFetches = labelledFetches.stream()
                 .filter(m -> holds(m, "call to 'resume' before 'invoke' with coroutine")).toList();
@@ -4164,7 +4332,7 @@ public class DexDiff {
         requireFeature(!reads.isEmpty(), "post link fetch never reads the permalink");
         List<Integer> posts = new ArrayList<>();
         for (int k = reads.get(reads.size() - 1); k < body.size(); k++) {
-            if (body.get(k).getOpcode() == Opcode.IPUT_OBJECT && ((FieldReference) ((ReferenceInstruction) body.get(k)).getReference()).getType().equals(MEDIA)) posts.add(k);
+            if (body.get(k).getOpcode() == Opcode.IPUT_OBJECT && ((FieldReference) ((ReferenceInstruction) body.get(k)).getReference()).getType().equals(media)) posts.add(k);
         }
         requireFeature(posts.size() == 1, "post link fetch stores " + posts.size() + " posts with the link");
         int post = ((TwoRegisterInstruction) body.get(posts.get(0))).getRegisterA();
@@ -4173,30 +4341,34 @@ public class DexDiff {
         for (int read : reads) {
             int value = ((OneRegisterInstruction) body.get(read + 1)).getRegisterA();
             blocks.put(read + 2, (now, at) -> featureLowLink(now, at, value, fetchFlow, read + 2, "post link hook",
-                    (from, low) -> featureFetchLink(clean, now, from, low, post, fetchFlow, read + 2)));
+                    (from, low) -> featureFetchLink(postReads, now, from, low, post, fetchFlow, read + 2)));
         }
         featureBody(fetch, featureMethod(patched, featureSig(fetch)), 0, Map.of(), POST_LINK, null, blocks);
 
         // Copy link and the other rows read the link themselves, in an object that holds its post
         // in one post field. Each read is followed by the post out of that field, then the same hook.
+        Map<String, List<String>> postFields = new HashMap<>();
+        for (List<ClassDef> found : CLEAN_CLASSES.values()) for (ClassDef cd : found) {
+            for (Field f : cd.getInstanceFields()) if (f.getType().equals(media)) postFields.computeIfAbsent(cd.getType(), k -> new ArrayList<>()).add(f.getName());
+        }
         Map<String, Integer> calls = new HashMap<>(Map.of(featureSig(fetch), reads.size()));
         for (List<Method> definitions : clean.values()) for (Method m : definitions) {
             String type = m.getDefiningClass();
-            List<String> postFields = POST_FIELDS.getOrDefault(type, List.of());
-            if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null || postFields.size() != 1
+            List<String> heldPosts = postFields.getOrDefault(type, List.of());
+            if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null || heldPosts.size() != 1
                     || type.equals(PERMALINK_REPOSITORY) || type.startsWith("Lapp/morphe/extension/")) continue;
             List<Instruction> holder = instructions(m);
             List<Integer> holderReads = linkReads(holder, owners, getters);
             if (holderReads.isEmpty()) continue;
             int self = m.getImplementation().getRegisterCount() - m.getParameterTypes().size() - 1
                     - (int) m.getParameterTypes().stream().filter(p -> p.toString().equals("J") || p.toString().equals("D")).count();
-            String held = type + "->" + postFields.get(0) + ":" + MEDIA;
+            String held = type + "->" + heldPosts.get(0) + ":" + media;
             FeatureFlow holderFlow = new FeatureFlow(m);
             Map<Integer, FeatureBlock> holderBlocks = new HashMap<>();
             for (int read : holderReads) {
                 int value = ((OneRegisterInstruction) holder.get(read + 1)).getRegisterA();
                 holderBlocks.put(read + 2, (now, at) -> featureLowLink(now, at, value, holderFlow, read + 2, "holder link hook",
-                        (from, low) -> featureHolderLink(clean, now, from, low, self, held, holderFlow, read + 2)));
+                        (from, low) -> featureHolderLink(postReads, now, from, low, self, held, holderFlow, read + 2)));
             }
             featureBody(m, featureMethod(patched, featureSig(m)), 0, Map.of(), POST_LINK, null, holderBlocks);
             calls.put(featureSig(m), holderReads.size());
@@ -4261,7 +4433,7 @@ public class DexDiff {
             for (int read : stockReads) {
                 int value = registerA(stock.get(read + 1));
                 resumed.put(read + 2, (now, at) -> featureLowLink(now, at, value, resumedFlow, read + 2, "resumed link hook",
-                        (from, low) -> featureResumeLink(clean, now, from, low, recall, resumedFlow, read + 2)));
+                        (from, low) -> featureResumeLink(postReads, now, from, low, recall, resumedFlow, read + 2)));
             }
             featureBody(m, featureMethod(patched, featureSig(m)), 0, Map.of(), POST_LINK, null, resumed);
             recalls.put(featureSig(m), stockReads.size());
@@ -4281,7 +4453,8 @@ public class DexDiff {
      * its own [owner] that such a body reads in the run up to a read has to be cast on the spot.
      */
     private static boolean featureHandsLinkStraightBack(List<Instruction> body, List<Integer> reads, String owner) {
-        if (body.stream().anyMatch(i -> i.getOpcode() == Opcode.CHECK_CAST && reference(i).equals(MEDIA))) return false;
+        String post = featurePost().type();
+        if (body.stream().anyMatch(i -> i.getOpcode() == Opcode.CHECK_CAST && reference(i).equals(post))) return false;
         for (int read : reads) {
             if (read + 2 >= body.size() || body.get(read + 2).getOpcode() != Opcode.RETURN_OBJECT
                     || registerA(body.get(read + 2)) != registerA(body.get(read + 1))) return false;
@@ -4311,14 +4484,14 @@ public class DexDiff {
                 || !(((ReferenceInstruction) i).getReference() instanceof MethodReference)) return false;
         MethodReference call = (MethodReference) ((ReferenceInstruction) i).getReference();
         return call.getDefiningClass().equals(PERMALINK_REPOSITORY) && call.getReturnType().equals("Ljava/lang/Object;")
-                && call.getParameterTypes().size() == 4 && call.getParameterTypes().get(1).toString().equals(MEDIA)
+                && call.getParameterTypes().size() == 4 && call.getParameterTypes().get(1).toString().equals(featurePost().type())
                 && !featureSig(call).equals(featureSig(own));
     }
 
     /** A post field read through the coroutine's entry this, including proven low-register copies. */
     private static boolean ownPostCast(FeatureFlow flow, int k, int self, String owner) {
         List<Instruction> body = flow.layout.instructions;
-        if (body.get(k).getOpcode() != Opcode.CHECK_CAST || !reference(body.get(k)).equals(MEDIA)
+        if (body.get(k).getOpcode() != Opcode.CHECK_CAST || !reference(body.get(k)).equals(featurePost().type())
                 || body.get(k - 1).getOpcode() != Opcode.IGET_OBJECT) return false;
         TwoRegisterInstruction load = (TwoRegisterInstruction) body.get(k - 1);
         if (load.getRegisterA() != registerA(body.get(k))
@@ -4379,32 +4552,32 @@ public class DexDiff {
      * The fetch's hook on the link in [link]: the post the fetch stores, in [post], and copied into
      * a free local first when it sits above v15, since the hook's getters name 4-bit registers.
      */
-    private static int featureFetchLink(Map<String, List<Method>> clean, List<Instruction> body, int at, int link, int post,
+    private static int featureFetchLink(FeaturePostReads reads, List<Instruction> body, int at, int link, int post,
             FeatureFlow stock, int site) {
-        if (post <= 15) return featurePostLink(clean, body, at, link, post, stock, site);
+        if (post <= 15) return featurePostLink(reads, body, at, link, post, stock, site);
         requireFeature(at < body.size() && body.get(at).getOpcode() == Opcode.MOVE_OBJECT_FROM16
                 && ((TwoRegisterInstruction) body.get(at)).getRegisterB() == post, "post link hook doesn't copy the post in v" + post + " down at " + at);
         int held = registerA(body.get(at));
         requireFeature(held < 16 && held != link, "post link hook copies the post into v" + held + " at " + at);
         featureScratch(stock, site, "post link hook at instruction " + at, held);
-        return 1 + featurePostLink(clean, body, at + 1, link, held, stock, site);
+        return 1 + featurePostLink(reads, body, at + 1, link, held, stock, site);
     }
 
     /**
      * A resumed share's hook in front of [stock]'s instruction [site]: the post kept against [key]
      * back out of the extension into a free local, cast to a post, then the fetch's hook with it.
      */
-    private static int featureResumeLink(Map<String, List<Method>> clean, List<Instruction> body, int at, int link, int key,
+    private static int featureResumeLink(FeaturePostReads reads, List<Instruction> body, int at, int link, int key,
             FeatureFlow stock, int site) {
         requireFeature(at + 3 <= body.size() && isStaticInvoke(body.get(at).getOpcode()) && reference(body.get(at)).equals(REMEMBERED_POST)
                 && Arrays.equals(invokeRegisters(body.get(at)), new int[]{key}) && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT,
                 "missing or miswired " + REMEMBERED_POST + " at instruction " + at);
         int post = registerA(body.get(at + 1));
         requireFeature(post != key && post != link && body.get(at + 2).getOpcode() == Opcode.CHECK_CAST
-                && registerA(body.get(at + 2)) == post && reference(body.get(at + 2)).equals(MEDIA),
+                && registerA(body.get(at + 2)) == post && reference(body.get(at + 2)).equals(reads.post().type()),
                 "resumed link hook doesn't cast the post it got back at " + (at + 2));
         featureScratch(stock, site, "resumed link hook at instruction " + at, post);
-        return 3 + featurePostLink(clean, body, at + 3, link, post, stock, site);
+        return 3 + featurePostLink(reads, body, at + 3, link, post, stock, site);
     }
 
     /**
@@ -4441,7 +4614,7 @@ public class DexDiff {
      * A holder's hook in front of [stock]'s instruction [site]: this into a free local, the post out
      * of the holder's post field, then the fetch's hook with that post.
      */
-    private static int featureHolderLink(Map<String, List<Method>> clean, List<Instruction> body, int at, int link, int self, String post,
+    private static int featureHolderLink(FeaturePostReads reads, List<Instruction> body, int at, int link, int self, String post,
             FeatureFlow stock, int site) {
         requireFeature(at + 2 <= body.size() && body.get(at).getOpcode() == Opcode.MOVE_OBJECT_FROM16
                 && body.get(at + 1).getOpcode() == Opcode.IGET_OBJECT, "holder link hook doesn't load its post at " + at);
@@ -4451,19 +4624,34 @@ public class DexDiff {
         requireFeature(load.getRegisterA() == media && load.getRegisterB() == media && reference(body.get(at + 1)).equals(post),
                 "holder link hook reads another field than " + post);
         featureScratch(stock, site, "holder link hook at instruction " + at, media);
-        return 2 + featurePostLink(clean, body, at + 2, link, media, stock, site);
+        return 2 + featurePostLink(reads, body, at + 2, link, media, stock, site);
+    }
+
+    /**
+     * What the post link hook reads, found as Sanitize sharing links finds it: the post's and the
+     * user's live tree models, and the fields of their data the post answers "code" and "user" with
+     * and the user "username".
+     */
+    private record FeaturePostReads(TreeModel post, FieldReference code, FieldReference author, TreeModel user, FieldReference username) {}
+
+    private static FeaturePostReads featurePostReads() {
+        TreeModel post = featurePost(), user = featureUser();
+        return new FeaturePostReads(post, featureModelField(post, "code", "Ljava/lang/String;"), featureModelField(post, "user", user.type()),
+                user, featureModelField(user, "username", "Ljava/lang/String;"));
     }
 
     /**
      * The hook after one link read, in front of [stock]'s instruction [site]: null code and name,
      * the post's code and its author's username when there is a post and an author, then the
-     * extension with the link, the name and the code, its answer replacing the link. The code and
-     * the name go in registers nothing reads from the site on.
+     * extension with the link, the name and the code, its answer replacing the link. Since 458 each
+     * value is two reads into its own register, the model's data then the field on it, and only the
+     * post and the author are checked for null. The code and the name go in registers nothing reads
+     * from the site on.
      */
-    private static int featurePostLink(Map<String, List<Method>> clean, List<Instruction> body, int at, int link, int post,
+    private static int featurePostLink(FeaturePostReads reads, List<Instruction> body, int at, int link, int post,
             FeatureFlow stock, int site) {
-        Opcode[] shape = {Opcode.CONST_4, Opcode.CONST_4, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
-                Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+        Opcode[] shape = {Opcode.CONST_4, Opcode.CONST_4, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT,
+                Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT,
                 Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT};
         requireFeature(at + shape.length <= body.size(), "post link hook cut short at " + at);
         for (int n = 0; n < shape.length; n++) requireFeature(body.get(at + n).getOpcode() == shape[n], "post link hook differs at " + (at + n));
@@ -4472,17 +4660,27 @@ public class DexDiff {
                 "post link hook doesn't start from null");
         requireFeature(new HashSet<>(List.of(code, name, link, post)).size() == 4, "post link hook shares a register");
         requireFeature(registerA(body.get(at + 2)) == post && lands(body, at + 2) == at + 10, "post link hook's post check skips the wrong way");
-        requireFeature(Arrays.equals(invokeRegisters(body.get(at + 3)), new int[]{post}) && registerA(body.get(at + 4)) == code
-                && readsField(clean, body.get(at + 3), MEDIA, "Ljava/lang/String;", "code"), "post link hook reads another post field than code");
-        requireFeature(Arrays.equals(invokeRegisters(body.get(at + 5)), new int[]{post}) && registerA(body.get(at + 6)) == name
-                && readsField(clean, body.get(at + 5), MEDIA, USER, "user"), "post link hook reads another post field than user");
+        requireFeature(featureReadsInto(body, at + 3, post, code, reads.post().reads(reads.code())),
+                "post link hook doesn't read " + reads.post().reads(reads.code()) + " off the post into v" + code);
+        requireFeature(featureReadsInto(body, at + 5, post, name, reads.post().reads(reads.author())),
+                "post link hook doesn't read " + reads.post().reads(reads.author()) + " off the post into v" + name);
         requireFeature(registerA(body.get(at + 7)) == name && lands(body, at + 7) == at + 10, "post link hook's author check skips the wrong way");
-        requireFeature(Arrays.equals(invokeRegisters(body.get(at + 8)), new int[]{name}) && registerA(body.get(at + 9)) == name
-                && readsField(clean, body.get(at + 8), USER, "Ljava/lang/String;", "username"), "post link hook reads another user field than username");
+        requireFeature(featureReadsInto(body, at + 8, name, name, reads.user().reads(reads.username())),
+                "post link hook doesn't read " + reads.user().reads(reads.username()) + " off the author into v" + name);
         requireFeature(reference(body.get(at + 10)).equals(POST_LINK) && Arrays.equals(invokeRegisters(body.get(at + 10)), new int[]{link, name, code})
                 && registerA(body.get(at + 11)) == link, "missing or miswired " + POST_LINK + " at instruction " + (at + 10));
         featureScratch(stock, site, "post link hook at instruction " + at, code, name);
         return shape.length;
+    }
+
+    /** Whether [body] from [at] reads each of [reads] into [into] with iget-object, the first off [from] and each next off the one before. */
+    private static boolean featureReadsInto(List<Instruction> body, int at, int from, int into, List<String> reads) {
+        for (int n = 0; n < reads.size(); n++) {
+            Instruction read = body.get(at + n);
+            if (read.getOpcode() != Opcode.IGET_OBJECT || registerA(read) != into || !reference(read).equals(reads.get(n))
+                    || ((TwoRegisterInstruction) read).getRegisterB() != (n == 0 ? from : into)) return false;
+        }
+        return true;
     }
 
     private static int registerA(Instruction i) {
@@ -4494,15 +4692,6 @@ public class DexDiff {
         int offset = ((OffsetInstruction) body.get(index)).getCodeOffset(), units = 0, k = index;
         while (units < offset && k < body.size()) units += body.get(k++).getCodeUnits();
         return offset > 0 && units == offset ? k : -1;
-    }
-
-    /** Whether [call] is a getter on [owner] answering [returns] that reads the Pando field named [field] by its hash. */
-    private static boolean readsField(Map<String, List<Method>> clean, Instruction call, String owner, String returns, String field) {
-        MethodReference m = (MethodReference) ((ReferenceInstruction) call).getReference();
-        if (!m.getDefiningClass().equals(owner) || !m.getParameterTypes().isEmpty() || !m.getReturnType().equals(returns)) return false;
-        List<Method> found = clean.getOrDefault(featureSig(m), List.of());
-        return found.size() == 1 && instructions(found.get(0)).stream().anyMatch(i -> i instanceof WideLiteralInstruction
-                && i.getOpcode().name.startsWith("const") && ((WideLiteralInstruction) i).getWideLiteral() == field.hashCode());
     }
 
     private static void featureAnalytics(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
@@ -4808,15 +4997,18 @@ public class DexDiff {
      * Open links in browser: Threads' browser launcher asks the extension first. Its first seven
      * instructions copy this into a local, read the context and the link from the launcher's fields,
      * call the extension, and return when the link went out. A kept link falls through to the stock
-     * launcher, unchanged.
+     * launcher, unchanged. 458 moves the launcher's work into a static method that takes the
+     * launcher first, and the hook goes in the one instance method of its class that runs it; the
+     * fields are still read off the work.
      */
     private static void featureBrowser(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         // 456 on, the launcher takes a boolean, so this sits below the parameters' words.
-        Method stock = featureTarget(clean, m -> !AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().equals("V")
-                && holds(m, LAUNCHER_MESSAGE), "browser launcher");
+        Method work = featureTarget(clean, m -> m.getReturnType().equals("V") && holds(m, LAUNCHER_MESSAGE)
+                && (!AccessFlags.STATIC.isSet(m.getAccessFlags()) || browserTakesItself(m)), "browser launcher");
+        Method stock = browserEntry(clean, work);
         int locals = featureThis(stock);
-        String linkField = featureLauncherLink(stock);
-        String contextField = featureOne(instructions(stock).stream().filter(i -> i instanceof ReferenceInstruction r
+        String linkField = featureLauncherLink(work);
+        String contextField = featureOne(instructions(work).stream().filter(i -> i instanceof ReferenceInstruction r
                 && r.getReference() instanceof FieldReference f && f.getType().equals("Landroid/content/Context;")).map(DexDiff::reference).distinct().toList(),
                 "browser launcher's context field");
         Method actual = featureMethod(patched, featureSig(stock));
@@ -4836,8 +5028,9 @@ public class DexDiff {
         Layout layout = new Layout(actual.getImplementation());
         requireFeature(browserDestination(layout, 5) == 7, "a link that stays doesn't fall through to the launcher");
         featureBody(stock, actual, 7, Map.of(), OPEN_LINK);
+        if (work != stock) featureBody(work, featureMethod(patched, featureSig(work)), 0, Map.of(), "");
         Map<String, Integer> expected = new HashMap<>(Map.of(featureSig(stock), 1));
-        BrowserSites direct = featureBrowserSites(clean, stock);
+        BrowserSites direct = featureBrowserSites(clean, work);
         for (BrowserSite site : direct.hooks()) {
             Method changed = featureMethod(patched, featureSig(site.stock()));
             int size = featureBrowserGuard(site, changed, instructions(changed));
@@ -4847,6 +5040,21 @@ public class DexDiff {
         }
         for (Method kept : direct.kept()) featureBody(kept, featureMethod(patched, featureSig(kept)), 0, Map.of(), "");
         featureHostCalls(patched, OPEN_LINK, expected);
+    }
+
+    /** 458's launcher work: a static method that takes its own class first. */
+    private static boolean browserTakesItself(Method m) {
+        return AccessFlags.STATIC.isSet(m.getAccessFlags()) && !m.getParameterTypes().isEmpty()
+                && m.getParameterTypes().get(0).toString().equals(m.getDefiningClass());
+    }
+
+    /** Where the launcher's callers go in: the launcher, or for 458's static work, the one instance method of its class that runs it. */
+    private static Method browserEntry(Map<String, List<Method>> clean, Method work) {
+        if (!browserTakesItself(work)) return work;
+        String sig = featureSig(work);
+        return featureOne(clean.values().stream().flatMap(List::stream).filter(m -> m.getDefiningClass().equals(work.getDefiningClass())
+                && !AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().equals("V")
+                && !callSites(instructions(m), sig).isEmpty()).toList(), "browser launcher's own method that runs its work");
     }
 
     /**
@@ -4906,7 +5114,7 @@ public class DexDiff {
         List<Instruction> requested = instructions(request);
         Method constructor = featureOne(everything.stream().filter(m -> m.getDefiningClass().equals(launcherClass) && m.getName().equals("<init>")).toList(),
                 "browser launcher's constructor");
-        featureOne(callSites(requested, featureSig(launcher)), "ad web launcher request");
+        featureOne(callSites(requested, featureSig(browserEntry(clean, launcher))), "ad web launcher request");
         int requestAt = featureOne(callSites(requested, featureSig(constructor)), "ad web launcher construction");
         List<Instruction> building = instructions(constructor);
         String linkField = featureLauncherLink(launcher);
@@ -4947,8 +5155,9 @@ public class DexDiff {
     /**
      * The media viewer's swipe up on an ad, a coroutine reading its context and state from its own
      * fields. It opens the web link of a call to action past the check that its destination is the
-     * web, then loads true with a const/4 right before its state setter. An ad with no web link jumps
-     * past the const to the setter, which then runs with the flag the viewer computed earlier.
+     * web, then loads true with a const/4 right before its state setter (458 loads the state between
+     * the two). An ad with no web link jumps past the const, so the setter runs with the flag the
+     * viewer computed earlier.
      */
     private static BrowserSite featureBrowserMedia(Method media, String target, String webField) {
         List<Instruction> body = instructions(media);
@@ -4974,20 +5183,32 @@ public class DexDiff {
         requireFeature(context >= 0 && body.get(context).getOpcode() == Opcode.IGET_OBJECT
                 && ((FieldReference) ((ReferenceInstruction) body.get(context)).getReference()).getType().equals("Landroid/content/Context;")
                 && flow.parameterOnEveryPath(context, ((TwoRegisterInstruction) body.get(context)).getRegisterB(), self), "media browser uses the wrong Context");
-        int setter = featureOne(java.util.stream.IntStream.range(1, body.size() - 2).boxed().filter(n -> body.get(n - 1).getOpcode() == Opcode.CONST_4
-                && body.get(n) instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference set
+        // 458 loads the state into the setter's register between the const and the setter.
+        int setter = featureOne(java.util.stream.IntStream.range(2, body.size() - 2).boxed().filter(n -> body.get(n) instanceof ReferenceInstruction r
+                && r.getReference() instanceof MethodReference set
                 && set.getParameterTypes().equals(List.of(BROWSER_STATE, "Z"))
-                && body.get(n + 1).getOpcode() == Opcode.SGET_OBJECT && body.get(n + 2).getOpcode() == Opcode.RETURN_OBJECT).toList(), "media opened state completion");
-        int done = setter - 1;
+                && body.get(n + 1).getOpcode() == Opcode.SGET_OBJECT && body.get(n + 2).getOpcode() == Opcode.RETURN_OBJECT
+                && (body.get(n - 1).getOpcode() == Opcode.CONST_4 || browserStateLoad(body, n) && body.get(n - 2).getOpcode() == Opcode.CONST_4)).toList(),
+                "media opened state completion");
+        int done = body.get(setter - 1).getOpcode() == Opcode.CONST_4 ? setter - 1 : setter - 2;
         int[] set = invokeRegisters(body.get(setter));
-        requireFeature(((WideLiteralInstruction) body.get(done)).getWideLiteral() == 1 && registerA(body.get(done)) == set[1], "media opened state completion doesn't set true");
-        int state = browserOrigin(flow, at, set[0]);
-        requireFeature(state >= 0 && state == browserOrigin(flow, done, set[0])
+        int held = done == setter - 1 ? set[0] : ((TwoRegisterInstruction) body.get(setter - 1)).getRegisterB();
+        requireFeature(((WideLiteralInstruction) body.get(done)).getWideLiteral() == 1 && registerA(body.get(done)) == set[1] && held != set[1],
+                "media opened state completion doesn't set true");
+        int state = browserOrigin(flow, at, held);
+        requireFeature(state >= 0 && state == browserOrigin(flow, done, held)
                 && body.get(state).getOpcode() == Opcode.IGET_OBJECT
                 && ((FieldReference) ((ReferenceInstruction) body.get(state)).getReference()).getType().equals(BROWSER_STATE)
                 && flow.parameterOnEveryPath(state, ((TwoRegisterInstruction) body.get(state)).getRegisterB(), self), "media completion state is not initialized before the handoff");
-        requireFeature(failed == setter, "media no-open tail changed");
+        requireFeature(failed == done + 1, "media no-open tail changed");
         return new BrowserSite(media, at, done, args[0], args[5], null);
+    }
+
+    /** Whether the instruction before the setter at [setter] moves an object into the setter's state register. */
+    private static boolean browserStateLoad(List<Instruction> body, int setter) {
+        Opcode opcode = body.get(setter - 1).getOpcode();
+        return (opcode == Opcode.MOVE_OBJECT || opcode == Opcode.MOVE_OBJECT_FROM16 || opcode == Opcode.MOVE_OBJECT_16)
+                && registerA(body.get(setter - 1)) == invokeRegisters(body.get(setter))[0];
     }
 
     /** Checks the hook in front of [site]'s stock instruction and answers how many instructions it takes. */
@@ -5124,10 +5345,10 @@ public class DexDiff {
 
     /**
      * Block background-return feed refresh: each of Threads' four return checks asks the extension
-     * once, where its answer is made. The hot-start decision asks first thing and answers null when
-     * the feed is held. The reset to main feed, the warm-start check and For you's swap hand their
-     * own answer to the extension right before it's returned, stored or joined, so every path to
-     * that answer goes through the hook.
+     * once, where its answer is made. The hot-start helper asks right before it stores its decision
+     * and stores null instead when the feed is held. The reset to main feed, the warm-start check and
+     * For you's swap hand their own answer to the extension right before it's returned, stored or
+     * joined, so every path to that answer goes through the hook.
      */
     private static void featureReturnRefresh(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         for (Map.Entry<String, ReturnSite> e : featureReturnSites(clean).entrySet()) {
@@ -5135,25 +5356,30 @@ public class DexDiff {
             featureBody(site.stock, featureMethod(patched, featureSig(site.stock)), 0, Map.of(site.at, site.register), e.getKey());
             featureHostCalls(patched, e.getKey(), Map.of(featureSig(site.stock), 1));
         }
-        Method stock = featureHotStartDecision(clean);
-        Method actual = featureMethod(patched, featureSig(stock));
-        List<Instruction> body = instructions(actual);
-        int locals = stock.getImplementation().getRegisterCount() - stock.getParameterTypes().stream().mapToInt(DexDiff::slots).sum();
-        requireFeature(AccessFlags.STATIC.isSet(stock.getAccessFlags()) && body.size() > 5 && isStaticInvoke(body.get(0).getOpcode())
-                && reference(body.get(0)).equals(HOLD_HOT_START) && invokeRegisters(body.get(0)).length == 0
-                && body.get(1).getOpcode() == Opcode.MOVE_RESULT && body.get(2).getOpcode() == Opcode.IF_EQZ
-                && featureLiteral(body.get(3), 0) && body.get(4).getOpcode() == Opcode.RETURN_OBJECT,
-                "hot-start decision hook is missing");
-        int held = ((OneRegisterInstruction) body.get(1)).getRegisterA();
-        requireFeature(held < locals && ((OneRegisterInstruction) body.get(2)).getRegisterA() == held
-                && ((OneRegisterInstruction) body.get(3)).getRegisterA() == held
-                && ((OneRegisterInstruction) body.get(4)).getRegisterA() == held, "hot-start decision hook uses the wrong register");
-        Layout layout = new Layout(actual.getImplementation());
-        requireFeature(layout.addresses.get(2) + ((OffsetInstruction) body.get(2)).getCodeOffset() == layout.addresses.get(5),
-                "a return the extension doesn't hold doesn't fall through to the hot-start decision");
-        featureBody(stock, actual, 5, Map.of(), HOLD_HOT_START);
-        featureHostCalls(patched, HOLD_HOT_START, Map.of(featureSig(stock), 1));
+        HotStartStore site = featureHotStartStore(clean);
+        Method actual = featureMethod(patched, featureSig(site.method()));
+        FeatureInsert hook = (body, at) -> {
+            requireFeature(at + 4 < body.size() && isStaticInvoke(body.get(at).getOpcode())
+                    && reference(body.get(at)).equals(HOLD_HOT_START) && invokeRegisters(body.get(at)).length == 0
+                    && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && body.get(at + 2).getOpcode() == Opcode.IF_EQZ
+                    && (featureLiteral(body.get(at + 3), 0) || body.get(at + 3).getOpcode() == Opcode.CONST_16
+                            && ((WideLiteralInstruction) body.get(at + 3)).getWideLiteral() == 0),
+                    "hot-start decision hook is missing at instruction " + at);
+            int held = ((OneRegisterInstruction) body.get(at + 1)).getRegisterA();
+            requireFeature(held != site.register() && held != site.holder()
+                    && ((OneRegisterInstruction) body.get(at + 2)).getRegisterA() == held
+                    && ((OneRegisterInstruction) body.get(at + 3)).getRegisterA() == site.register(),
+                    "hot-start decision hook uses the wrong register");
+            requireFeature(((OffsetInstruction) body.get(at + 2)).getCodeOffset() == body.get(at + 2).getCodeUnits() + body.get(at + 3).getCodeUnits(),
+                    "a return the extension doesn't hold doesn't go on to the hot-start decision's store");
+            return 4;
+        };
+        featureBody(site.method(), actual, 0, Map.of(), HOLD_HOT_START, null, Map.of(site.store(), hook));
+        featureHostCalls(patched, HOLD_HOT_START, Map.of(featureSig(site.method()), 1));
     }
+
+    /** The hot-start helper's store of its decision: the [store] in [method] writing [register] into the wrapper part in [holder]. */
+    private record HotStartStore(Method method, int store, int register, int holder) {}
 
     /** The three return checks that hand the extension their own answer, by the call each one makes. */
     private static Map<String, ReturnSite> featureReturnSites(Map<String, List<Method>> clean) {
@@ -5246,24 +5472,31 @@ public class DexDiff {
     }
 
     /**
-     * The hot-start decision. It has no string of its own: BarcelonaActivity's handler of it is the
-     * one method there holding badge_decision, and onStart makes it with one static call answering
-     * the handler's parameter type, from a helper, the last surface and two times.
+     * The hot-start decision's store. The decision has no string of its own: BarcelonaActivity's
+     * handler of it is the one method there holding badge_decision, and its one parameter is the
+     * decision. Since 458 onStart reads it back from a wrapper one call answers; that call's method
+     * makes the decision and stores it into the wrapper with its one write of the decision's type.
      */
-    private static Method featureHotStartDecision(Map<String, List<Method>> clean) {
+    private static HotStartStore featureHotStartStore(Map<String, List<Method>> clean) {
         Method handler = featureTarget(clean, m -> m.getDefiningClass().equals(BARCELONA_ACTIVITY) && m.getReturnType().equals("V")
                 && m.getParameterTypes().size() == 1 && holds(m, BADGE_DECISION), "hot-start handler");
         String decision = handler.getParameterTypes().get(0).toString();
         Method onStart = featureTarget(clean, m -> m.getDefiningClass().equals(BARCELONA_ACTIVITY) && m.getName().equals("onStart")
                 && m.getParameterTypes().isEmpty(), "BarcelonaActivity.onStart");
-        String call = featureOne(instructions(onStart).stream().filter(i -> isStaticInvoke(i.getOpcode()))
-                .map(i -> (MethodReference) ((ReferenceInstruction) i).getReference())
-                .filter(r -> r.getReturnType().equals(decision) && r.getParameterTypes().size() == 4
-                        && r.getParameterTypes().get(0).toString().startsWith("L")
-                        && r.getParameterTypes().get(1).toString().equals("Ljava/lang/String;")
-                        && r.getParameterTypes().get(2).toString().equals("J") && r.getParameterTypes().get(3).toString().equals("J"))
-                .map(DexDiff::featureSig).distinct().toList(), "onStart's hot-start decision");
-        return featureMethod(clean, call);
+        List<String> calls = instructions(onStart).stream()
+                .filter(i -> i instanceof ReferenceInstruction && ((ReferenceInstruction) i).getReference() instanceof MethodReference)
+                .map(i -> featureSig((MethodReference) ((ReferenceInstruction) i).getReference())).distinct().toList();
+        List<HotStartStore> stores = new ArrayList<>();
+        for (String call : calls) for (Method m : clean.getOrDefault(call, List.of())) {
+            List<Instruction> body = instructions(m);
+            for (int k = 0; k < body.size(); k++) {
+                if (body.get(k).getOpcode() != Opcode.IPUT_OBJECT
+                        || !((FieldReference) ((ReferenceInstruction) body.get(k)).getReference()).getType().equals(decision)) continue;
+                TwoRegisterInstruction store = (TwoRegisterInstruction) body.get(k);
+                stores.add(new HotStartStore(m, k, store.getRegisterA(), store.getRegisterB()));
+            }
+        }
+        return featureOne(stores, "hot-start helper's store of its decision");
     }
 
     private static boolean featureLiteral(Instruction i, long value) {
@@ -5280,8 +5513,14 @@ public class DexDiff {
     /** A direct or forwarded call's actual play and mask registers, with PostVideo's default; play is -1 behind a pinned flag. */
     private record VideoCall(int play, int mask, PlayDefault fallback) {}
 
-    /** PostVideo or a checked shortened overload and the parameters it passes through; play is -1 where it pins the flag to false. */
-    private record VideoTarget(Method method, int play, PlayDefault fallback) {}
+    /**
+     * PostVideo or a checked shortened overload and the parameters it passes through; play is -1
+     * where it pins the flag to false. One that pins the mask too is hooked [inside], on its own
+     * call at [insideCall], and its callers stay as they were.
+     */
+    private record VideoTarget(Method method, int play, PlayDefault fallback, int insideCall, VideoCall inside) {
+        VideoTarget(Method method, int play, PlayDefault fallback) { this(method, play, fallback, -1, null); }
+    }
 
     /**
      * PostVideo's play flag: the [parameter] it plays by, which PostVideo reads from [register] at
@@ -5303,8 +5542,9 @@ public class DexDiff {
      * flag's register, and nothing may read either after the call. Behind 454's forwarder, which
      * pins the flag to false, a mask with the default's bit asks about the default's 1 and hands
      * PostVideo the mask with or without that bit by the answer, and a mask without it stays as it
-     * is. PostVideo, its playback effect and the full-screen viewer keep their stock bodies, so the
-     * viewer plays as it always has.
+     * is. A forwarder that pins the mask too gets that hook in front of its own call, and its callers
+     * keep their stock bodies. PostVideo, its playback effect and the full-screen viewer keep theirs,
+     * so the viewer plays as it always has.
      */
     private static void featureVideoAutoplay(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         VideoSites sites = featureVideoSites(clean);
@@ -5509,6 +5749,13 @@ public class DexDiff {
                     if (!isStaticInvoke(body.get(k).getOpcode())) continue;
                     VideoTarget target = targets.get(reference(body.get(k)));
                     if (target == null) continue;
+                    if (target.inside() != null) {
+                        // Asked inside the forwarder, once for every caller, so the caller keeps its stock body.
+                        calls.computeIfAbsent(m, unused -> new TreeMap<>());
+                        calls.computeIfAbsent(target.method(), unused -> new TreeMap<>()).put(target.insideCall(), target.inside());
+                        found++;
+                        continue;
+                    }
                     int[] arguments = invokeRegisters(body.get(k));
                     int play = target.play() < 0 ? -1 : arguments[featureVideoOffset(target.method(), target.play())];
                     int mask = target.fallback() == null ? -1 : arguments[featureVideoOffset(target.method(), target.fallback().mask())];
@@ -5523,13 +5770,15 @@ public class DexDiff {
             if (holdsNote(m, MEDIA_VIEWER_NOTE) && instructions(m).stream().anyMatch(i -> isStaticInvoke(i.getOpcode()) && targets.containsKey(reference(i)))) viewers.add(m);
         }
         requireFeature(!viewers.isEmpty(), "no call to PostVideo holds \"" + MEDIA_VIEWER_NOTE + "\"");
-        List<Method> forwarders = targets.values().stream().map(VideoTarget::method).filter(m -> m != postVideo).toList();
+        List<Method> forwarders = targets.values().stream().filter(t -> t.inside() == null).map(VideoTarget::method).filter(m -> m != postVideo).toList();
         return new VideoSites(postVideo, effect, flag, forwarders, calls, viewers);
     }
 
     /**
      * 451's embeds call a shortened overload that only fills omitted arguments and forwards. 454's
-     * has no play flag of its own: it pins PostVideo's to false, and its target's play is -1.
+     * has no play flag of its own: it pins PostVideo's to false, and its target's play is -1. 458's
+     * trend preview goes through one that pins the mask as well, to a constant with the default's
+     * bit, so that forwarder's own call is the one hooked.
      */
     private static Map<String, VideoTarget> featureVideoTargets(Map<String, List<Method>> clean, Method postVideo, PlayFlag flag) {
         String post = featureSig(postVideo);
@@ -5555,6 +5804,17 @@ public class DexDiff {
             // 454's overload pins the flag to false, which leaves playing to the default whenever the caller's mask has its bit.
             requireFeature(pinned == null || (fallback != null && fallback.value() == 1 && pinned == 0),
                     featureSig(m) + " pins PostVideo's play flag to " + pinned);
+            if (pinned != null) {
+                int maskRegister = invokeRegisters(body.get(call))[featureVideoOffset(postVideo, fallback.mask())];
+                int[] masked = new FeatureFlow(m).origin(call, maskRegister);
+                if (masked != null && masked[0] >= 0 && featureConstant(body.get(masked[0]))) {
+                    long mask = ((WideLiteralInstruction) body.get(masked[0])).getWideLiteral();
+                    requireFeature((mask & fallback.bit()) != 0, featureSig(m) + " pins PostVideo's mask to " + mask + ", which never plays");
+                    requireFeature(targets.put(featureSig(m), new VideoTarget(m, -1, null, call, new VideoCall(-1, maskRegister, fallback))) == null,
+                            "duplicate PostVideo forwarder " + featureSig(m));
+                    continue;
+                }
+            }
             int play = pinned != null ? -1 : featureVideoForwarded(m, call, postVideo, flag.parameter(), "Z");
             PlayDefault passed = fallback == null ? null : new PlayDefault(featureVideoForwarded(m, call, postVideo, fallback.mask(), "I"), fallback.bit(), fallback.value());
             requireFeature(targets.put(featureSig(m), new VideoTarget(m, play, passed)) == null, "duplicate PostVideo forwarder " + featureSig(m));
@@ -6273,8 +6533,9 @@ public class DexDiff {
 
     /**
      * The HushThreads row in Threads' settings. The settings list asks ThreadsSettingsRow.add once,
-     * right before the goto that ends its More settings case, on the composer that case starts its
-     * group on, with the list otherwise stock and every branch to that goto landing on the call.
+     * right before the goto that ends its More settings case (or the case's own call of a shortened
+     * row, where it makes one), on the composer that case starts its group on, with the list
+     * otherwise stock and every branch to that instruction landing on the call.
      * showRow calls Threads' Accounts Center row with that composer, the modifier the case's run
      * passes Threads' own row, the title, subtitle, click and icon, and three zeros, and nothing else.
      * The click is a kotlin Function0, which Threads' row takes. Both of Threads' rows stay stock,
@@ -6318,7 +6579,8 @@ public class DexDiff {
 
     /**
      * Copy text on long press. Every override check the clean post row lambdas make gets the patch's
-     * five instructions in front of it, and nothing else in those lambdas changes: a null override
+     * five instructions in front of it (six where it copies the override down to a low local), and
+     * nothing else in those lambdas changes: a null override
      * goes straight to Threads' own check, and any other is read for its own action, handed to
      * longPress as (override, action) in a local nothing reads from the check on, and taken back
      * into the override's register cast to its type. Each lambda calls longPress once per check and
@@ -6362,27 +6624,40 @@ public class DexDiff {
         }
     }
 
-    /** The hook the patch puts in front of [site]'s override check, at [at] of the patched lambda [body], laid out as [now]. Answers its length. */
+    /**
+     * The hook the patch puts in front of [site]'s override check, at [at] of the patched lambda
+     * [body], laid out as [now]. An override above v15 is first copied into a low local, since the
+     * hook's read and call name 4-bit registers. Answers its length.
+     */
     private static int featureCopyTextHook(List<Instruction> body, Layout now, int at, CopyTextSite site, FeatureFlow old, int locals) {
-        int guard = site.guard(), held = site.register();
+        int guard = site.guard(), held = site.register(), copy = held > 15 ? 1 : 0;
         String where = " in front of the override check at " + guard + " in " + featureSig(site.stock());
-        requireFeature(at + 5 <= body.size() && body.get(at).getOpcode() == Opcode.IF_EQZ && registerA(body.get(at)) == held,
+        requireFeature(at + 5 + copy <= body.size() && body.get(at).getOpcode() == Opcode.IF_EQZ && registerA(body.get(at)) == held,
                 "no hook" + where + " that tests the override in v" + held + " for null first");
         int skip = now.addresses.indexOf(now.addresses.get(at) + ((OffsetInstruction) body.get(at)).getCodeOffset());
-        requireFeature(skip == at + 5, "the hook" + where + " sends a null override to instruction " + skip + ", not straight to Threads' own check");
-        Instruction get = body.get(at + 1), call = body.get(at + 2), result = body.get(at + 3), cast = body.get(at + 4);
-        requireFeature(get.getOpcode() == Opcode.IGET_OBJECT && ((TwoRegisterInstruction) get).getRegisterB() == held
+        requireFeature(skip == at + 5 + copy, "the hook" + where + " sends a null override to instruction " + skip + ", not straight to Threads' own check");
+        int low = held;
+        if (copy == 1) {
+            Instruction move = body.get(at + 1);
+            requireFeature(move.getOpcode() == Opcode.MOVE_OBJECT_FROM16 && ((TwoRegisterInstruction) move).getRegisterB() == held,
+                    "the hook" + where + " doesn't copy the override in v" + held + " into a register its call can name");
+            low = registerA(move);
+            requireFeature(low != held && low < locals && low <= 15 && old.readsFrom(guard, low).isEmpty(),
+                    "the hook" + where + " copies the override into v" + low + ", which isn't a low local nothing reads from the check on");
+        }
+        Instruction get = body.get(at + 1 + copy), call = body.get(at + 2 + copy), result = body.get(at + 3 + copy), cast = body.get(at + 4 + copy);
+        requireFeature(get.getOpcode() == Opcode.IGET_OBJECT && ((TwoRegisterInstruction) get).getRegisterB() == low
                 && reference(get).equals(site.action().toString()), "the hook" + where + " doesn't read the override's own action, " + site.action());
         int free = registerA(get);
-        requireFeature(free != held && free < locals && free <= 15 && old.readsFrom(guard, free).isEmpty(),
+        requireFeature(free != held && free != low && free < locals && free <= 15 && old.readsFrom(guard, free).isEmpty(),
                 "the hook" + where + " clobbers v" + free + ", which isn't a local nothing reads from the check on");
-        requireFeature(isStaticInvoke(call.getOpcode()) && reference(call).equals(COPY_LONG_PRESS) && Arrays.equals(invokeRegisters(call), new int[]{held, free}),
-                "the hook" + where + " doesn't pass " + COPY_LONG_PRESS + " the override and then its action, v" + held + " and v" + free);
+        requireFeature(isStaticInvoke(call.getOpcode()) && reference(call).equals(COPY_LONG_PRESS) && Arrays.equals(invokeRegisters(call), new int[]{low, free}),
+                "the hook" + where + " doesn't pass " + COPY_LONG_PRESS + " the override and then its action, v" + low + " and v" + free);
         requireFeature(result.getOpcode() == Opcode.MOVE_RESULT_OBJECT && registerA(result) == held,
                 "the hook" + where + " doesn't take longPress's answer back into the override's register, v" + held);
         requireFeature(cast.getOpcode() == Opcode.CHECK_CAST && registerA(cast) == held && reference(cast).equals(site.action().getDefiningClass()),
                 "the hook" + where + " doesn't cast longPress's answer back to the override's type, " + site.action().getDefiningClass());
-        return 5;
+        return 5 + copy;
     }
 
     /**
@@ -6391,9 +6666,10 @@ public class DexDiff {
      * read of that register's Function0 field, of a type the lambda keeps a field of, tested at most
      * one other test later. 451 reads the override just before the check and its action where the
      * check jumps. 452 reads the override earlier, falls into the action and tests a boolean of the
-     * override's first. There has to be at least one, they all read the same action, each check is
-     * reached only by falling into it, what it tests can only be the lambda's own override, of the
-     * action's type, and the override sits where a call can name it.
+     * override's first. 458 copies the action before its test, and an override held above v15 goes
+     * through the hook's copy in a low local. There has to be at least one, they all read the same
+     * action, each check is reached only by falling into it, and what it tests can only be the
+     * lambda's own override, of the action's type.
      */
     private static List<CopyTextSite> featureCopyTextSites(Map<String, List<Method>> clean) {
         List<CopyTextSite> sites = new ArrayList<>();
@@ -6414,7 +6690,6 @@ public class DexDiff {
                 requireFeature(read >= 0 && body.get(read).getOpcode() == Opcode.IGET_OBJECT
                         && ((FieldReference) ((ReferenceInstruction) body.get(read)).getReference()).getDefiningClass().equals(m.getDefiningClass()),
                         "the override check at " + guard + " in " + featureSig(m) + " doesn't read only the lambda's own override");
-                requireFeature(register <= 15, featureSig(m) + " holds its override in v" + register + ", which the hook's call can't name");
                 requireFeature(featureReadsOwnAs(m, body, read, action.getDefiningClass()), "the override check at " + guard + " in " + featureSig(m)
                         + " reads " + action + " from another type than the override it read at " + read);
                 sites.add(new CopyTextSite(m, read, guard, register, action));
@@ -6431,7 +6706,8 @@ public class DexDiff {
      * The override's own long press when [guard] in [flow]'s lambda is the row's null check of an
      * override of its own: an if-nez or if-eqz on a register, and on its not-null side, within four
      * instructions, a read of that register's Function0 field, of a type the lambda keeps a field
-     * of, tested at most one other test later and read again past that test. Null for anything else.
+     * of, tested within three instructions, past nothing but other tests and copies of it (458
+     * copies it before its test), and read again past that test. Null for anything else.
      */
     private static FieldReference featureCopyTextAction(FeatureFlow flow, int guard) {
         List<Instruction> body = flow.layout.instructions;
@@ -6453,12 +6729,16 @@ public class DexDiff {
             if (((TwoRegisterInstruction) i).getRegisterB() != register || !action.getType().equals(FUNCTION0)) continue;
             if (!featureOwnsFieldOf(flow.method, action.getDefiningClass())) return null;
             int tested = -1;
-            for (int n = at + 1; n < Math.min(at + 3, body.size()) && tested < 0; n++) {
+            for (int n = at + 1; n < Math.min(at + 4, body.size()) && tested < 0; n++) {
                 if (body.get(n) instanceof OneRegisterInstruction one && one.getRegisterA() == got) tested = n;
             }
             if (tested < 0) return null;
+            // 458 copies the long press into another register first, ahead of a test of the override's flag.
             for (int n = at + 1; n < tested; n++) {
-                if (body.get(n).getOpcode() != Opcode.IF_NEZ && body.get(n).getOpcode() != Opcode.IF_EQZ) return null;
+                Opcode between = body.get(n).getOpcode();
+                boolean copies = (between == Opcode.MOVE_OBJECT || between == Opcode.MOVE_OBJECT_FROM16 || between == Opcode.MOVE_OBJECT_16)
+                        && ((TwoRegisterInstruction) body.get(n)).getRegisterB() == got;
+                if (between != Opcode.IF_NEZ && between != Opcode.IF_EQZ && !copies) return null;
             }
             Opcode test = body.get(tested).getOpcode();
             if (test != Opcode.IF_NEZ && test != Opcode.IF_EQZ) return null;
@@ -6598,7 +6878,8 @@ public class DexDiff {
      * that switches and calls the settings row. It switches on the ordinal of an entry enum whose
      * static initializer names MORE, and that case starts its group on the composer once and runs
      * straight to a goto, reached by no branch, onto a run that calls the settings row with that
-     * composer copied in and a modifier read from a static field.
+     * composer copied in and a modifier read from a static field. 458's ARMv7 build has the case read
+     * the modifier and call a shortened overload of the row itself, and the hook goes before that call.
      */
     private static SettingsRowSites featureSettingsRowSites(Map<String, List<Method>> clean) {
         Method row = featureTarget(clean, m -> holdsNote(m, SETTINGS_ROW_NOTE), "Threads' settings row");
@@ -6648,29 +6929,49 @@ public class DexDiff {
             for (int target : next) requireFeature(target <= caseAt || target > gotoAt,
                     "Threads' settings list branches into its " + MORE_ENTRY + " case, from instruction " + n);
         }
-        int tailAt = flow.layout.addresses.indexOf(flow.layout.addresses.get(gotoAt) + ((OffsetInstruction) body.get(gotoAt)).getCodeOffset());
-        requireFeature(tailAt >= 0, "Threads' " + MORE_ENTRY + " case's goto lands between instructions");
-        int callAt = tailAt;
-        while (callAt < body.size() && !(body.get(callAt) instanceof OffsetInstruction) && body.get(callAt).getOpcode().canContinue()
-                && !reference(body.get(callAt)).equals(rowSig)) callAt++;
-        requireFeature(callAt < body.size() && isStaticInvoke(body.get(callAt).getOpcode()) && reference(body.get(callAt)).equals(rowSig),
-                "Threads' " + MORE_ENTRY + " case reaches something other than the settings row first");
+        // 458's ARMv7 build draws the case's row with a shortened overload of the row, called from the
+        // case itself, which copies its five parameters into the row's call beside literals. The hook
+        // goes in front of that call there.
+        List<Integer> shortened = new ArrayList<>();
+        for (int k = caseAt; k < gotoAt; k++) {
+            if (isStaticInvoke(body.get(k).getOpcode()) && reference(body.get(k)).startsWith(row.getDefiningClass() + "->")
+                    && !reference(body.get(k)).equals(rowSig)) shortened.add(k);
+        }
+        requireFeature(shortened.size() <= 1, "Threads' " + MORE_ENTRY + " case calls " + shortened.size() + " other methods of the settings row's class");
+        int shortAt = shortened.isEmpty() ? -1 : shortened.get(0);
+        int hookAt = shortAt < 0 ? gotoAt : shortAt;
+        List<Integer> path = new ArrayList<>();
+        int[] arguments;
+        if (shortAt < 0) {
+            int tailAt = flow.layout.addresses.indexOf(flow.layout.addresses.get(gotoAt) + ((OffsetInstruction) body.get(gotoAt)).getCodeOffset());
+            requireFeature(tailAt >= 0, "Threads' " + MORE_ENTRY + " case's goto lands between instructions");
+            int callAt = tailAt;
+            while (callAt < body.size() && !(body.get(callAt) instanceof OffsetInstruction) && body.get(callAt).getOpcode().canContinue()
+                    && !reference(body.get(callAt)).equals(rowSig)) callAt++;
+            requireFeature(callAt < body.size() && isStaticInvoke(body.get(callAt).getOpcode()) && reference(body.get(callAt)).equals(rowSig),
+                    "Threads' " + MORE_ENTRY + " case reaches something other than the settings row first");
+            for (int k = caseAt; k < gotoAt; k++) path.add(k);
+            for (int k = tailAt; k < callAt; k++) path.add(k);
+            arguments = invokeRegisters(body.get(callAt));
+        } else {
+            featureShortenedRow(clean, row, reference(body.get(shortAt)));
+            for (int k = caseAt; k < shortAt; k++) path.add(k);
+            // Only the composer and the modifier are read below, and the overload takes both first.
+            arguments = invokeRegisters(body.get(shortAt));
+        }
 
         // The composer: the one call the case makes on the composer's type, starting its group, and
-        // nothing writes it again before the goto, where the hook reads it.
+        // nothing writes it again before the hook reads it.
         String composerType = params.get(0);
         int startAt = featureOne(java.util.stream.IntStream.range(caseAt, gotoAt).boxed()
                 .filter(k -> body.get(k).getOpcode() == Opcode.INVOKE_INTERFACE && reference(body.get(k)).startsWith(composerType + "->")).toList(),
                 "the " + MORE_ENTRY + " case's call on its composer");
+        requireFeature(startAt < hookAt, "Threads' " + MORE_ENTRY + " case draws its row before it starts its group");
         int composer = invokeRegisters(body.get(startAt))[0];
-        requireFeature(featureLastWrite(body, gotoAt, composer) < startAt, "Threads' " + MORE_ENTRY + " case overwrites its composer, v" + composer);
+        requireFeature(featureLastWrite(body, hookAt, composer) < startAt, "Threads' " + MORE_ENTRY + " case overwrites its composer, v" + composer);
 
         // The row's composer is copied from that register, and its modifier comes, through copies,
-        // from a static field the shared run reads.
-        List<Integer> path = new ArrayList<>();
-        for (int k = caseAt; k < gotoAt; k++) path.add(k);
-        for (int k = tailAt; k < callAt; k++) path.add(k);
-        int[] arguments = invokeRegisters(body.get(callAt));
+        // from a static field the shared run reads (or the case itself, where it calls the overload).
         if (arguments[0] == composer) {
             // Up to 455 the shared run copies the composer into the call's first register; 456 keeps it there the whole way.
             requireFeature(featureLastWrite(body, path, path.size(), composer) < startAt - caseAt,
@@ -6690,9 +6991,47 @@ public class DexDiff {
             if (!ROW_ARGUMENT_MOVES.contains(modifier.getOpcode())) break;
             register = ((TwoRegisterInstruction) modifier).getRegisterB();
         }
-        requireFeature(modifier.getOpcode() == Opcode.SGET_OBJECT && at >= gotoAt - caseAt,
+        requireFeature(modifier.getOpcode() == Opcode.SGET_OBJECT && (shortAt >= 0 || at >= gotoAt - caseAt),
                 "Threads' settings row isn't passed a modifier from a static field the shared run reads");
-        return new SettingsRowSites(list, gotoAt, composer, row, accounts, reference(modifier));
+        return new SettingsRowSites(list, hookAt, composer, row, accounts, reference(modifier));
+    }
+
+    /**
+     * Refuses [signature] unless it is a shortened overload of the settings row [row]: a static void
+     * method of the row's class taking the composer, the modifier, the click, the label and the icon,
+     * whose body copies them into one range call of the row as its arguments 0, 1, 3, 4 and 5, with
+     * literals for the Integer, the changed and defaults words and the badge, then returns.
+     */
+    private static void featureShortenedRow(Map<String, List<Method>> clean, Method row, String signature) {
+        Method overload = featureMethod(clean, signature);
+        List<String> params = row.getParameterTypes().stream().map(CharSequence::toString).toList();
+        requireFeature(AccessFlags.STATIC.isSet(overload.getAccessFlags()) && overload.getReturnType().equals("V")
+                && overload.getParameterTypes().stream().map(CharSequence::toString).toList().equals(List.of(params.get(0), params.get(1), FUNCTION0, "I", "I")),
+                "Threads' " + MORE_ENTRY + " case calls " + signature + ", which isn't a shortened settings row");
+        List<Instruction> body = instructions(overload).stream().filter(i -> i.getOpcode() != Opcode.NOP).toList();
+        int callAt = body.size() - 2;
+        requireFeature(callAt >= 0 && body.get(callAt + 1).getOpcode() == Opcode.RETURN_VOID
+                && body.get(callAt).getOpcode() == Opcode.INVOKE_STATIC_RANGE && reference(body.get(callAt)).equals(featureSig(row))
+                && body.subList(0, callAt).stream().allMatch(i -> !(i instanceof OffsetInstruction) && i.getOpcode().canContinue()
+                        && !(i instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference)),
+                signature + " doesn't just call the settings row");
+        int[] passed = invokeRegisters(body.get(callAt));
+        int first = overload.getImplementation().getRegisterCount() - 5;
+        int[] fromParameter = {0, 1, -1, 2, 3, 4, -1, -1, -1};
+        for (int argument = 0; argument < passed.length; argument++) {
+            int register = passed[argument], before = callAt, at;
+            while ((at = featureLastWrite(body, before, register)) >= 0 && ROW_ARGUMENT_MOVES.contains(body.get(at).getOpcode())) {
+                register = ((TwoRegisterInstruction) body.get(at)).getRegisterB();
+                before = at;
+            }
+            if (fromParameter[argument] >= 0) {
+                requireFeature(at < 0 && register == first + fromParameter[argument],
+                        signature + " doesn't hand the settings row its parameter " + fromParameter[argument] + " as argument " + argument);
+            } else {
+                requireFeature(at >= 0 && body.get(at) instanceof NarrowLiteralInstruction && body.get(at).getOpcode().name.startsWith("const"),
+                        signature + " passes the settings row's argument " + argument + " from no literal");
+            }
+        }
     }
 
     /** The narrow and object copies the settings row's arguments are followed back through. */
@@ -6801,7 +7140,7 @@ public class DexDiff {
         for (String callee : List.of(HOLD_HOT_START, RESET_TO_FEED, WARM_START, CACHED_POSTS)) featureHostCalls(patched, callee, Map.of());
         Set<String> hooked = new HashSet<>();
         for (ReturnSite site : featureReturnSites(clean).values()) hooked.add(featureSig(site.stock));
-        hooked.add(featureSig(featureHotStartDecision(clean)));
+        hooked.add(featureSig(featureHotStartStore(clean).method()));
         featurePreserveTargets(clean, patched, m -> hooked.contains(featureSig(m)));
     }
 
@@ -7186,7 +7525,7 @@ public class DexDiff {
 
         ClassDef menuClass = featureSaveClass(classes, menu.getDefiningClass());
         SaveMediaSites sites = new SaveMediaSites(menu, rowAt, self, composerType, row, base, role, roleArgument, clickModifier, enabled,
-                style, icon, iconArguments, featureSaveField(menuClass, MEDIA, "post"), featureSaveField(menuClass, ANDROID_ACTIVITY, "activity"),
+                style, icon, iconArguments, featureSaveField(menuClass, featurePost().type(), "post"), featureSaveField(menuClass, ANDROID_ACTIVITY, "activity"),
                 featureSaveField(menuClass, controller, "controller"), dismiss);
         for (MethodReference m : List.of(row, role, clickModifier, style, icon, dismiss)) featureSavePublic(classes, m);
         for (FieldReference f : List.of(base, sites.media(), sites.activity(), sites.controller())) featureSavePublic(classes, f);
@@ -7390,33 +7729,32 @@ public class DexDiff {
         return false;
     }
 
-    /** What each InstagramMedia bridge calls, found as the Save patch finds it: by Pando hash, or by kept name on Media and ImageUrl. */
+    /**
+     * What each InstagramMedia bridge reads or calls, found as the Save patch finds it: the post's
+     * and the user's fields by name through their tree models' data, a version's and a picture's
+     * through the interfaces their Pando classes name, and an address and size by kept name on
+     * ImageUrl.
+     */
     private static List<SaveBridge> featureSaveBridges(Map<String, List<ClassDef>> classes) {
-        java.util.function.BiFunction<String, String, String> media = (field, returns) -> featureSig(featurePandoGetter(classes, MEDIA, field, returns));
-        // The Save patch reads a post's id with the two reads Media's hashCode() hashes; a bundle
-        // from before 457 called the getId() those builds kept, and either answers the same id.
-        List<Method> ids = new ArrayList<>();
-        for (Method m : featureSaveClass(classes, MEDIA).getMethods()) if (m.getName().equals("getId") && m.getParameterTypes().isEmpty()
-                && m.getReturnType().equals("Ljava/lang/String;")) ids.add(m);
-        List<String> idReads = featureMediaIdReads(classes);
-        requireFeature(ids.size() == 1 || !idReads.isEmpty(), MEDIA + " has no getId(), and its hashCode() no longer hashes a String it reads off a field of its own");
+        TreeModel post = featurePost(), user = featureUser();
+        java.util.function.BiFunction<String, String, List<String>> media = (field, type) -> post.reads(featureModelField(post, field, type));
         java.util.function.BiFunction<String, String, String> kept = (name, returns) -> {
             requireFeature(featureDeclares(featureSaveInterface(classes, IMAGE_URL), name, returns), IMAGE_URL + " has no " + name + "()" + returns);
             return IMAGE_URL + "->" + name + "()" + returns;
         };
         List<SaveBridge> bridges = new ArrayList<>(featureLinkedPostBridges(classes));
         bridges.addAll(List.of(
-                new SaveBridge("videoVersions", MEDIA, Opcode.INVOKE_VIRTUAL, media.apply("video_versions", "Ljava/util/List;")),
-                new SaveBridge("dashManifest", MEDIA, Opcode.INVOKE_VIRTUAL, media.apply("video_dash_manifest", "Ljava/lang/String;")),
-                new SaveBridge("mediaId", MEDIA, Opcode.INVOKE_VIRTUAL, ids.size() == 1 ? featureSig(ids.get(0)) : null, idReads),
-                new SaveBridge("owner", MEDIA, Opcode.INVOKE_VIRTUAL, media.apply("user", USER)),
-                new SaveBridge("takenAt", MEDIA, Opcode.INVOKE_VIRTUAL, media.apply("taken_at", "Ljava/lang/Long;")),
-                new SaveBridge("carouselMedia", MEDIA, Opcode.INVOKE_VIRTUAL, media.apply("carousel_media", "Ljava/util/List;")),
-                new SaveBridge("username", USER, Opcode.INVOKE_VIRTUAL, featureSig(featurePandoGetter(classes, USER, "username", "Ljava/lang/String;"))),
+                new SaveBridge("videoVersions", post.type(), null, null, media.apply("video_versions", "Ljava/util/List;")),
+                new SaveBridge("dashManifest", post.type(), null, null, media.apply("video_dash_manifest", "Ljava/lang/String;")),
+                new SaveBridge("mediaId", post.type(), null, null, featureMediaIdReads(classes)),
+                new SaveBridge("owner", post.type(), null, null, media.apply("user", user.type())),
+                new SaveBridge("takenAt", post.type(), null, null, media.apply("taken_at", "Ljava/lang/Long;")),
+                new SaveBridge("carouselMedia", post.type(), null, null, media.apply("carousel_media", "Ljava/util/List;")),
+                new SaveBridge("username", user.type(), null, null, user.reads(featureModelField(user, "username", "Ljava/lang/String;"))),
                 new SaveBridge("versionUrl", VIDEO_VERSION, Opcode.INVOKE_INTERFACE, featureSaveThrough(classes, VIDEO_VERSION, PANDO_VIDEO_VERSION, "url", "Ljava/lang/String;")),
                 new SaveBridge("versionWidth", VIDEO_VERSION, Opcode.INVOKE_INTERFACE, featureSaveThrough(classes, VIDEO_VERSION, PANDO_VIDEO_VERSION, "width", "Ljava/lang/Integer;")),
                 new SaveBridge("versionHeight", VIDEO_VERSION, Opcode.INVOKE_INTERFACE, featureSaveThrough(classes, VIDEO_VERSION, PANDO_VIDEO_VERSION, "height", "Ljava/lang/Integer;")),
-                new SaveBridge("imageVersions", MEDIA, Opcode.INVOKE_VIRTUAL, media.apply("image_versions2", IMAGE_INFO)),
+                new SaveBridge("imageVersions", post.type(), null, null, media.apply("image_versions2", IMAGE_INFO)),
                 new SaveBridge("imageCandidates", IMAGE_INFO, Opcode.INVOKE_INTERFACE, featureSaveThrough(classes, IMAGE_INFO, PANDO_IMAGE_INFO, "candidates", "Ljava/util/List;")),
                 new SaveBridge("candidateUrl", IMAGE_URL, Opcode.INVOKE_INTERFACE, kept.apply("getUrl", "Ljava/lang/String;")),
                 new SaveBridge("candidateWidth", IMAGE_URL, Opcode.INVOKE_INTERFACE, kept.apply("getWidth", "I")),
@@ -7425,41 +7763,42 @@ public class DexDiff {
     }
 
     /**
-     * The reads that answer a Media's id, as the Save patch finds them: its own hashCode() reads a
-     * field of Media's own, then that field's String, and hashes the String. 456 kept a getId()
-     * making them; 457 copies them into every caller and drops it. Both fields and their classes
-     * have to be public, since the bridge reads them from another package. Empty when hashCode()
-     * doesn't read them that way.
+     * The reads that answer a post's id, as the Save patch finds them: its model's own hashCode()
+     * reads the model's data, then a String field of the data, and hashes the String. 456 kept a
+     * getId() making them; 457 copies them into every caller and drops it. Both fields and their
+     * classes have to be public, since the bridge reads them from another package.
      */
     private static List<String> featureMediaIdReads(Map<String, List<ClassDef>> classes) {
+        TreeModel post = featurePost();
         List<Method> hashes = new ArrayList<>();
-        for (Method m : featureSaveClass(classes, MEDIA).getMethods()) if (m.getName().equals("hashCode")
+        for (Method m : featureSaveClass(classes, post.type()).getMethods()) if (m.getName().equals("hashCode")
                 && m.getParameterTypes().isEmpty() && m.getReturnType().equals("I")) hashes.add(m);
-        if (hashes.size() != 1) return List.of();
-        List<Instruction> body = instructions(hashes.get(0));
-        if (body.size() < 3 || body.get(0).getOpcode() != Opcode.IGET_OBJECT || body.get(1).getOpcode() != Opcode.IGET_OBJECT
-                || body.get(2).getOpcode() != Opcode.INVOKE_VIRTUAL || !reference(body.get(2)).equals("Ljava/lang/String;->hashCode()I")) return List.of();
-        TwoRegisterInstruction first = (TwoRegisterInstruction) body.get(0), second = (TwoRegisterInstruction) body.get(1);
-        FieldReference data = (FieldReference) ((ReferenceInstruction) first).getReference();
-        FieldReference id = (FieldReference) ((ReferenceInstruction) second).getReference();
-        if (first.getRegisterA() != second.getRegisterB() || !Arrays.equals(invokeRegisters(body.get(2)), new int[]{second.getRegisterA()})
-                || !data.getDefiningClass().equals(MEDIA) || !id.getDefiningClass().equals(data.getType()) || !id.getType().equals("Ljava/lang/String;")) return List.of();
+        List<Instruction> body = hashes.size() == 1 ? instructions(hashes.get(0)) : List.of();
+        boolean hashed = body.size() >= 3 && body.get(0).getOpcode() == Opcode.IGET_OBJECT && body.get(1).getOpcode() == Opcode.IGET_OBJECT
+                && body.get(2).getOpcode() == Opcode.INVOKE_VIRTUAL && reference(body.get(2)).equals("Ljava/lang/String;->hashCode()I")
+                && ((TwoRegisterInstruction) body.get(0)).getRegisterA() == ((TwoRegisterInstruction) body.get(1)).getRegisterB()
+                && Arrays.equals(invokeRegisters(body.get(2)), new int[]{registerA(body.get(1))});
+        FieldReference data = hashed ? (FieldReference) ((ReferenceInstruction) body.get(0)).getReference() : null;
+        FieldReference id = hashed ? (FieldReference) ((ReferenceInstruction) body.get(1)).getReference() : null;
+        requireFeature(hashed && data.toString().equals(post.data().toString()) && id.getDefiningClass().equals(data.getType())
+                && id.getType().equals("Ljava/lang/String;"), post.type() + "'s hashCode() no longer hashes a String it reads off its data");
         for (FieldReference field : List.of(data, id)) {
             ClassDef holder = featureSaveClass(classes, field.getDefiningClass());
             boolean open = AccessFlags.PUBLIC.isSet(holder.getAccessFlags()) && java.util.stream.StreamSupport.stream(holder.getFields().spliterator(), false)
                     .anyMatch(f -> f.getName().equals(field.getName()) && f.getType().equals(field.getType())
                             && AccessFlags.PUBLIC.isSet(f.getAccessFlags()) && !AccessFlags.STATIC.isSet(f.getAccessFlags()));
-            requireFeature(open, MEDIA + "'s id, " + reference(body.get(0)) + " then " + reference(body.get(1)) + ", isn't public");
+            requireFeature(open, post.type() + "'s id, " + data + " then " + id + ", isn't public");
         }
-        return List.of(reference(body.get(0)), reference(body.get(1)));
+        return List.of(data.toString(), id.toString());
     }
 
     private static final List<String> LINKED_POST_KEYS = List.of("linked_inline_media", "share_info", "quoted_attachment_post", "reposted_post", "quoted_post");
 
     /**
      * What reads a post with no media of its own through to the post it shows, found as the Save
-     * patch finds it: the text post info by Pando hash, and the rest by the one method writing all
-     * their keys, the fields it reads for them and the interface getters answering those fields.
+     * patch finds it: the text post info as the field of the post's data the post answers
+     * "text_post_app_info" with, and the rest by the one method writing all their keys, the fields
+     * it reads for them and the interface getters answering those fields.
      */
     private static List<SaveBridge> featureLinkedPostBridges(Map<String, List<ClassDef>> classes) {
         List<Method> writers = new ArrayList<>();
@@ -7469,16 +7808,18 @@ public class DexDiff {
         }
         requireFeature(writers.size() == 1, "expected one method writing " + LINKED_POST_KEYS + ", found " + writers.size());
         Method writer = writers.get(0);
-        String info = featurePandoGetter(classes, MEDIA, "text_post_app_info", null).getReturnType();
+        TreeModel model = featurePost();
+        FieldReference infoField = featureModelField(model, "text_post_app_info", null);
+        String info = featureSaveInterface(classes, infoField.getType()).getType();
         Method share = featureLinkedGetter(classes, writer, "share_info", info);
         java.util.function.BiFunction<String, String, SaveBridge> post = (name, key) -> {
             String owner = key.equals("linked_inline_media") ? info : share.getReturnType();
             Method getter = featureLinkedGetter(classes, writer, key, owner);
-            requireFeature(getter.getReturnType().equals(MEDIA), "the getter for " + key + " answers " + getter.getReturnType() + ", not " + MEDIA);
-            return new SaveBridge(name, owner, Opcode.INVOKE_INTERFACE, owner + "->" + getter.getName() + "()" + MEDIA);
+            requireFeature(getter.getReturnType().equals(model.type()), "the getter for " + key + " answers " + getter.getReturnType() + ", not " + model.type());
+            return new SaveBridge(name, owner, Opcode.INVOKE_INTERFACE, owner + "->" + getter.getName() + "()" + model.type());
         };
         return List.of(
-                new SaveBridge("textPostInfo", MEDIA, Opcode.INVOKE_VIRTUAL, featureSig(featurePandoGetter(classes, MEDIA, "text_post_app_info", null))),
+                new SaveBridge("textPostInfo", model.type(), null, null, model.reads(infoField)),
                 post.apply("linkedInlineMedia", "linked_inline_media"),
                 new SaveBridge("shareInfo", info, Opcode.INVOKE_INTERFACE, info + "->" + share.getName() + "()" + share.getReturnType()),
                 post.apply("quotedAttachmentPost", "quoted_attachment_post"),
@@ -7541,8 +7882,9 @@ public class DexDiff {
 
     /**
      * One bridge as the Save patch writes it, in front of the stub's own return: the argument cast
-     * to the model, the getter called on it, and its answer returned, an int's as an int. Answers
-     * the stub's signature.
+     * to the model, the getter called on it, and its answer returned, an int's as an int. A post's
+     * or user's field is read instead, since 458, as the model's data and then the field off it,
+     * both into the argument's register. Answers the stub's signature.
      */
     private static String featureSaveBridge(Map<String, List<Method>> patched, SaveBridge bridge) {
         String signature = featureOne(featureSaveBridgeStubs(patched, bridge.name()), INSTAGRAM_MEDIA + "->" + bridge.name() + "(Object)");
@@ -7718,10 +8060,11 @@ public class DexDiff {
             case "hideSuggestedUsers": featureOmittedSuggested(clean, patched, cleanApk, patchedApk); break;
             case "hideAds":
                 featureFalseStub(patched, ADS + "isAd(Ljava/lang/Object;)Z", true);
-                featurePreserveTargets(clean, patched, m -> m.getDefiningClass().equals(MEDIA)
+                String post = featurePost().type();
+                featurePreserveTargets(clean, patched, m -> m.getDefiningClass().equals(post)
                         || m.getReturnType().equals("Z") && instructions(m).stream().anyMatch(i -> i instanceof WideLiteralInstruction
                                 && (int) ((WideLiteralInstruction) i).getWideLiteral() == 0x8669a9b0)
-                        || m.getDefiningClass().equals(PERMALINK_AD_FETCHER));
+                        || m.getDefiningClass().equals(PERMALINK_ADS_SOURCE));
                 featureHostCalls(patched, PERMALINK_ADS, Map.of());
                 break;
             case "sanitizeSharingLinks":
@@ -7736,7 +8079,7 @@ public class DexDiff {
                 featureHostCalls(patched, OPEN_LINK, Map.of());
                 Method browserLauncher = featureTarget(clean, m -> holds(m, LAUNCHER_MESSAGE), "omitted browser launcher");
                 BrowserSites browsers = featureBrowserSites(clean, browserLauncher);
-                Set<String> browserMethods = new HashSet<>(List.of(featureSig(browserLauncher)));
+                Set<String> browserMethods = new HashSet<>(List.of(featureSig(browserLauncher), featureSig(browserEntry(clean, browserLauncher))));
                 for (BrowserSite site : browsers.hooks()) browserMethods.add(featureSig(site.stock()));
                 for (Method kept : browsers.kept()) browserMethods.add(featureSig(kept));
                 featurePreserveTargets(clean, patched, m -> browserMethods.contains(featureSig(m)));
@@ -7785,20 +8128,25 @@ public class DexDiff {
     }
 
     /**
-     * The opened post's reply parser: the one method of a class that parses replies taking the
-     * answer and its own class first, six parameters in all, and answering an object.
+     * The opened post's reply parser: the one method of the permalink screen's coordinator taking
+     * the answer, the coordinator, two other objects and two flags, in any order (458's Redex puts
+     * the coordinator after them), and answering an object.
      */
     private static Method featureRepliesParser(Map<String, List<Method>> clean) {
-        return featureTarget(clean, m -> REPLIES_PARSER_HOSTS.contains(m.getDefiningClass())
-                && m.getReturnType().startsWith("L") && m.getParameterTypes().size() == 6
-                && m.getParameterTypes().get(0).toString().equals(REPLIES_RESPONSE)
-                && m.getParameterTypes().get(1).toString().equals(m.getDefiningClass()), "opened post's reply parser");
+        return featureTarget(clean, m -> {
+            if (!m.getDefiningClass().equals(PERMALINK_SCREEN) || !m.getReturnType().startsWith("L")) return false;
+            List<String> types = m.getParameterTypes().stream().map(Object::toString).toList();
+            return types.size() == 6 && Collections.frequency(types, REPLIES_RESPONSE) == 1
+                    && Collections.frequency(types, PERMALINK_SCREEN) == 1 && Collections.frequency(types, "Z") == 2
+                    && types.stream().filter(t -> t.startsWith("L")).count() == 4;
+        }, "opened post's reply parser");
     }
 
     /**
      * Filter comments hands the reply list the opened post's parser reads to its own filter, once,
-     * and the four reads it writes into the extension answer Threads' own getters: the reply's
-     * posts, a post's media, a media's text and its caption.
+     * and the reads it writes into the extension answer Threads' own: the reply's posts, a post
+     * inside a reply, the post's text, its caption and, where the extension carries it, the address
+     * of its link preview. 458 drops the post's getters, so the last three read the post's data.
      */
     private static void featureComments(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         requireFeature(featureConstant(patched, "filterComments", "Z") == 1, "filter comments switch isn't on");
@@ -7808,27 +8156,118 @@ public class DexDiff {
         if (patched.containsKey(COMMENTS + "threadItems(Ljava/lang/Object;)Ljava/util/List;")) {
             featureStubCalls(patched, COMMENTS + "threadItems(Ljava/lang/Object;)Ljava/util/List;", THREAD);
             featureStubCalls(patched, COMMENTS + "itemMedia(Ljava/lang/Object;)Ljava/lang/Object;", THREAD_ITEM);
-            featureStubCalls(patched, COMMENTS + "mediaText(Ljava/lang/Object;)Ljava/lang/String;", MEDIA);
-            featureCaptionStub(clean, patched);
+            featureTextStub(patched);
+            featureCaptionStub(patched);
+            if (patched.containsKey(COMMENTS + "mediaLink(Ljava/lang/Object;)Ljava/lang/String;")) featureLinkStub(patched);
         }
     }
 
     /**
-     * The caption read the patch writes in. 456 had a helper in MediaExtKt doing it; 457 copies that
-     * helper into every caller, so the stub reads the post's one no-argument getter naming Pando's
-     * "caption" field and then a String getter of the interface it answers.
+     * The post's text read the patch writes in: the one public field of the post's data holding a
+     * [TEXT_WITH_ENTITIES], then that interface's one no-argument String getter.
      */
-    private static void featureCaptionStub(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
-        String signature = COMMENTS + "mediaCaption(Ljava/lang/Object;)Ljava/lang/String;";
+    private static void featureTextStub(Map<String, List<Method>> patched) {
+        String signature = COMMENTS + "mediaText(Ljava/lang/Object;)Ljava/lang/String;";
+        TreeModel post = featurePost();
+        List<Field> fields = new ArrayList<>();
+        for (Field f : featureSaveClass(CLEAN_CLASSES, post.holder()).getInstanceFields()) {
+            if (f.getType().equals(TEXT_WITH_ENTITIES) && AccessFlags.PUBLIC.isSet(f.getAccessFlags())) fields.add(f);
+        }
+        Field text = featureOne(fields, "the post's text field in " + post.holder() + ",");
+        List<Method> bodies = new ArrayList<>();
+        for (Method m : featureSaveClass(CLEAN_CLASSES, TEXT_WITH_ENTITIES).getMethods()) {
+            if (m.getParameterTypes().isEmpty() && m.getReturnType().equals("Ljava/lang/String;")) bodies.add(m);
+        }
+        Method body = featureOne(bodies, "the text's no-argument String getter in " + TEXT_WITH_ENTITIES + ",");
         List<Instruction> stub = instructions(featureMethod(patched, signature));
-        if (stub.stream().map(DexDiff::reference).anyMatch(r -> r.startsWith(MEDIA_EXT + "->"))) return;
-        Method getter = featureTarget(clean, m -> m.getDefiningClass().equals(MEDIA) && m.getParameterTypes().isEmpty()
-                && !AccessFlags.STATIC.isSet(m.getAccessFlags()) && holds(m, "caption"), "post's caption getter");
-        String caption = getter.getReturnType();
-        requireFeature(stub.stream().anyMatch(i -> i.getOpcode() == Opcode.INVOKE_VIRTUAL && reference(i).equals(featureSig(getter)))
-                && stub.stream().anyMatch(i -> i.getOpcode() == Opcode.INVOKE_INTERFACE && reference(i).startsWith(caption + "->")
-                        && reference(i).endsWith("()Ljava/lang/String;")),
-                signature + " doesn't call " + MEDIA_EXT + " or read " + featureSig(getter) + " and its text");
+        int at = featureCommentsRead(stub, signature, post, text);
+        featureCommentsCall(stub, at, signature, Opcode.INVOKE_INTERFACE, featureSig(body));
+    }
+
+    /**
+     * The caption read the patch writes in. 456 had a helper in MediaExtKt doing it, 457 copied it
+     * into every caller, and 458 drops the post's getters: the stub reads the field of the post's
+     * data the post answers "caption" with, an interface, then the String getter its Pando models
+     * all answer by reading "text".
+     */
+    private static void featureCaptionStub(Map<String, List<Method>> patched) {
+        String signature = COMMENTS + "mediaCaption(Ljava/lang/Object;)Ljava/lang/String;";
+        TreeModel post = featurePost();
+        FieldReference field = featureModelField(post, "caption", null);
+        ClassDef caption = featureSaveClass(CLEAN_CLASSES, field.getType());
+        requireFeature(AccessFlags.INTERFACE.isSet(caption.getAccessFlags()), "the post holds its caption as " + field.getType() + ", not a caption interface");
+        Set<String> getters = new HashSet<>();
+        for (Method m : caption.getMethods()) if (m.getParameterTypes().isEmpty() && m.getReturnType().equals("Ljava/lang/String;")) getters.add(m.getName());
+        Set<String> texts = new TreeSet<>();
+        for (List<ClassDef> found : CLEAN_CLASSES.values()) for (ClassDef cd : found) {
+            if (!cd.getInterfaces().contains(caption.getType())) continue;
+            for (Method m : cd.getMethods()) if (getters.contains(m.getName()) && featureReadsPandoString(m, "text")) texts.add(m.getName());
+        }
+        requireFeature(texts.size() == 1, "expected one \"text\" getter on " + caption.getType() + "'s Pando models, found " + texts);
+        List<Instruction> stub = instructions(featureMethod(patched, signature));
+        int at = featureCommentsRead(stub, signature, post, field);
+        featureCommentsCall(stub, at, signature, Opcode.INVOKE_INTERFACE, caption.getType() + "->" + texts.iterator().next() + "()Ljava/lang/String;");
+    }
+
+    /**
+     * The link preview read the patch writes in: the field of the post's data the post answers
+     * "text_post_app_info" with, its one no-argument link preview getter, then the preview's kept
+     * getUrl().
+     */
+    private static void featureLinkStub(Map<String, List<Method>> patched) {
+        String signature = COMMENTS + "mediaLink(Ljava/lang/Object;)Ljava/lang/String;";
+        TreeModel post = featurePost();
+        FieldReference info = featureModelField(post, "text_post_app_info", null);
+        ClassDef infoClass = featureSaveClass(CLEAN_CLASSES, info.getType());
+        List<Method> previews = new ArrayList<>();
+        for (Method m : infoClass.getMethods()) if (m.getParameterTypes().isEmpty() && m.getReturnType().equals(LINK_PREVIEW)
+                && !AccessFlags.STATIC.isSet(m.getAccessFlags())) previews.add(m);
+        Method preview = featureOne(previews, "the info's no-argument link preview getter in " + info.getType() + ",");
+        Opcode invoke = AccessFlags.INTERFACE.isSet(infoClass.getAccessFlags()) ? Opcode.INVOKE_INTERFACE : Opcode.INVOKE_VIRTUAL;
+        List<Instruction> stub = instructions(featureMethod(patched, signature));
+        int at = featureCommentsRead(stub, signature, post, info);
+        featureCommentsCall(stub, at, signature, invoke, featureSig(preview));
+        requireFeature(at + 3 < stub.size() && stub.get(at + 2).getOpcode() == Opcode.IF_EQZ
+                && registerA(stub.get(at + 2)) == registerA(stub.get(at + 1)), signature + " doesn't check the link preview it read");
+        featureCommentsCall(stub, at + 3, signature, Opcode.INVOKE_INTERFACE, LINK_PREVIEW + "->getUrl()Ljava/lang/String;");
+    }
+
+    /**
+     * Where [stub] has read [field] off a post, as the patch writes it: the argument cast to the
+     * post's model, the model's data off it, then [field] off the data into the same register, which
+     * a null check guards. Answers the index after that check.
+     */
+    private static int featureCommentsRead(List<Instruction> stub, String signature, TreeModel post, FieldReference field) {
+        for (int n = 0; n + 3 < stub.size(); n++) {
+            Instruction cast = stub.get(n), data = stub.get(n + 1), read = stub.get(n + 2), check = stub.get(n + 3);
+            if (cast.getOpcode() != Opcode.CHECK_CAST || !reference(cast).equals(post.type())) continue;
+            if (data.getOpcode() != Opcode.IGET_OBJECT || !reference(data).equals(post.data().toString())
+                    || ((TwoRegisterInstruction) data).getRegisterB() != registerA(cast)) continue;
+            if (read.getOpcode() != Opcode.IGET_OBJECT || !reference(read).equals(field.toString())
+                    || ((TwoRegisterInstruction) read).getRegisterB() != registerA(data)) continue;
+            if (check.getOpcode() == Opcode.IF_EQZ && registerA(check) == registerA(read)) return n + 4;
+        }
+        throw new IllegalArgumentException(signature + " doesn't read " + post.data() + " then " + field + " off its post");
+    }
+
+    /** Whether [stub] calls [called] with [opcode] at [at], on the register the read before it left, and keeps the answer. */
+    private static void featureCommentsCall(List<Instruction> stub, int at, String signature, Opcode opcode, String called) {
+        int held = at >= 2 ? registerA(stub.get(at - 1)) : -1;
+        requireFeature(at + 1 < stub.size() && stub.get(at).getOpcode() == opcode && reference(stub.get(at)).equals(called)
+                && Arrays.equals(invokeRegisters(stub.get(at)), new int[]{held}) && stub.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT,
+                signature + " doesn't call " + called + " on what it read");
+    }
+
+    /** Whether [m] answers Pando's String field [field] and nothing else: the hash of its name, then the read. */
+    private static boolean featureReadsPandoString(Method m, String field) {
+        List<Instruction> body = instructions(m);
+        if (body.size() != 4 || body.get(0).getOpcode() != Opcode.CONST
+                || ((NarrowLiteralInstruction) body.get(0)).getNarrowLiteral() != field.hashCode()) return false;
+        if (!(body.get(1) instanceof ReferenceInstruction) || !(((ReferenceInstruction) body.get(1)).getReference() instanceof MethodReference)) return false;
+        MethodReference read = (MethodReference) ((ReferenceInstruction) body.get(1)).getReference();
+        return read.getName().equals("getStringValueByHashCode") && featureParams(read).equals(List.of("I"))
+                && read.getReturnType().equals("Ljava/lang/String;")
+                && body.get(2).getOpcode() == Opcode.MOVE_RESULT_OBJECT && body.get(3).getOpcode() == Opcode.RETURN_OBJECT;
     }
 
     /** Whether the extension's stub [signature] still calls something on [definingClass], as the patch wrote it. */

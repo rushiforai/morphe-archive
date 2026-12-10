@@ -112,3 +112,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## leverageinventions/GboardTweaks
+
+Swipe Selection, Favemoji, and Custom Settings runtime helpers were ported from **GboardTweaks** v1.0.47, an add-on layer on top of dev.jason.gboardpatches (GboardWu). The ported Java sources are `extension/extensions/extension/src/main/java/dev/jason/gboardpatches/extension/{swipeselection,favemoji,customsettings}/*.java`.
+
+- Repository: https://github.com/leverageinventions/GboardTweaks
+- Version: v1.0.47 (commit 97af2272)
+- License: GNU General Public License v3.0

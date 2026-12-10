@@ -4,7 +4,7 @@
 const fs = require("node:fs"), path = require("node:path");
 const features = "{picker:true,voice:true,noDelete:true,freeNitro:true,hiddenChannels:true,platformIndicators:true,quests:true,customThemes:true}";
 const [oldFile, newFile] = process.argv.slice(2);
-const load = file => fs.readFileSync(file, "utf8").replace("/*__FEATURES__*/", features);
+const load = file => fs.readFileSync(file, "utf8").replace("/*__FEATURES__*/{}", features);
 const out = path.resolve(__dirname, "../../work/bench/runtime_eval.js");
 fs.mkdirSync(path.dirname(out), {recursive: true});
 fs.writeFileSync(out, `var OLD = ${JSON.stringify(load(oldFile))};\nvar NEW = ${JSON.stringify(load(newFile))};

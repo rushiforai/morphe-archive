@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.lock
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.util.drawableNamed
 import org.w3c.dom.Element
@@ -17,6 +18,13 @@ internal val pinLockSettingsPatch = resourcePatch(
     description = "Adds the PIN rows to the Security settings.",
 ) {
     execute {
+        GatheredSettings.gather(
+            "Lock",
+            "A PIN or a fingerprint before the app opens",
+            ours = listOf("sync_up_pin", "sync_up_lock_"),
+            icon = "outline_lock_24",
+        )
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

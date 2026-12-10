@@ -42,7 +42,7 @@ import java.io.File
  * after each of the font repository's three loads, the typeface goes to the extension with what it
  * was loaded by, and the answer takes its place. Every read of Typeface.DEFAULT, SANS_SERIF and
  * DEFAULT_BOLD in Threads' code reads the extension's stand-in instead. The three loads and the
- * Compose resolver's two reads are read by hand on 512708508, apart from how the patch finds them.
+ * Compose resolver's three reads are read by hand on 512814873, apart from how the patch finds them.
  */
 class CustomFontFixtureTest {
     @Test
@@ -301,20 +301,22 @@ class CustomFontFixtureTest {
     }
 
     private companion object {
-        /** 512708508's repository, by hand from its dump: createFromAsset, Typeface.create and ResourcesCompat.getFont. */
+        /** 512814873's repository, by hand from its dump: createFromAsset, Typeface.create and ResourcesCompat.getFont. */
         val BY_HAND = mapOf(
-            "512708508" to listOf(
-                "LX/9qj;->A03(LX/9qg;)Landroid/graphics/Typeface;",
+            "512814873" to listOf(
+                "LX/0AIm;->A03(LX/0AHn;)Landroid/graphics/Typeface;",
                 "164: v5 from v1", "66: v5 from v2", "75: v5 from v1",
             ),
         )
 
         /**
-         * 512708508's Compose font resolver, by hand from its dump: text with no font family, or the
-         * default one at a weight, starts from Typeface.DEFAULT.
+         * 512814873's Compose font resolver, by hand from its dump: upright text with no family name
+         * is Typeface.DEFAULT at normal weight and DEFAULT_BOLD at bold, and starts from
+         * Typeface.DEFAULT at any other weight or style.
          */
         val BY_HAND_DEFAULTS = mapOf(
-            "512708508" to ("LX/0NG;->AeX(LX/0VP;LX/3nS;I)Landroid/graphics/Typeface;" to listOf("11: v0 DEFAULT", "14: v3 DEFAULT")),
+            "512814873" to ("LX/04tO;->A00(LX/00fX;Ljava/lang/String;I)Landroid/graphics/Typeface;" to
+                listOf("10: v0 DEFAULT", "20: v0 DEFAULT_BOLD", "23: v3 DEFAULT")),
         )
 
         /** The extension's field each of Android's default fonts is read from instead. */

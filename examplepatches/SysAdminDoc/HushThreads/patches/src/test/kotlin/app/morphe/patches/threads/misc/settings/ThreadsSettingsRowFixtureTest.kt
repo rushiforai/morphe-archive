@@ -92,19 +92,20 @@ class ThreadsSettingsRowFixtureTest {
             assertEquals("$where: one instruction added", stock.code().size + 1, patched.code().size)
             assertEquals("$where: no new registers", fixture.list.implementation!!.registerCount,
                 context.list(fixture).implementation!!.registerCount)
-            val hook = patched[more.goto] as RegisterRangeInstruction
-            assertEquals("$where: the hook", Opcode.INVOKE_STATIC_RANGE, patched[more.goto].opcode)
-            assertEquals(ADD_SETTINGS_ROW, patched[more.goto].method().toString())
+            val hook = patched[more.hook] as RegisterRangeInstruction
+            assertEquals("$where: the hook", Opcode.INVOKE_STATIC_RANGE, patched[more.hook].opcode)
+            assertEquals(ADD_SETTINGS_ROW, patched[more.hook].method().toString())
             assertEquals("$where: the composer the case starts its group on", composer, hook.startRegister)
             assertEquals(1, hook.registerCount)
-            assertEquals("$where: the case's goto follows the hook", stock[more.goto].opcode, patched[more.goto + 1].opcode)
+            assertEquals("$where: the case's goto, or its own row call, follows the hook",
+                stock[more.hook].opcode, patched[more.hook + 1].opcode)
             assertEquals("$where: the rest is the stock list", stock.code().map { it.opcode },
-                patched.filterIndexed { index, _ -> index != more.goto }.code().map { it.opcode })
+                patched.filterIndexed { index, _ -> index != more.hook }.code().map { it.opcode })
             assertEquals("$where: one call in the list", 1, patched.count { it.method()?.toString() == ADD_SETTINGS_ROW })
             // The switch still sends More settings to the same instruction, now followed by the hook.
             assertEquals("$where: the case still starts where it did", more.case, moreCase(fixture, patched).case)
 
-            // The stub calls Threads' Accounts Center row with the modifier of the run the case goes to,
+            // The stub calls Threads' Accounts Center row with the modifier Threads' row is passed,
             // the extension's text, click and icon, and zero for the changed and defaults words and the badge.
             val stub = context.mutableClassDefBy(SETTINGS_ROW).methods.single { it.name == "showRow" }.body()
             val call = stub.single { it.opcode == Opcode.INVOKE_STATIC_RANGE } as RegisterRangeInstruction
@@ -114,9 +115,9 @@ class ThreadsSettingsRowFixtureTest {
                 val literal = stub.last { (it as? OneRegisterInstruction)?.registerA == call.startRegister + argument }
                 assertEquals("$where: argument $argument", 0, (literal as NarrowLiteralInstruction).narrowLiteral)
             }
-            val tail = stock.subList(more.tail, more.call)
-            val threadsCall = stock[more.call] as RegisterRangeInstruction
-            val modifier = tail.last { (it as? OneRegisterInstruction)?.registerA == threadsCall.startRegister + 1 }
+            // The run the case goes to loads it, or the case itself where it calls a shortened row.
+            val loads = stock.subList(more.tail ?: more.case, more.call)
+            val modifier = loads.last { (it as? OneRegisterInstruction)?.registerA == stock[more.call].arguments()[1] }
             assertEquals("$where: the modifier", modifier.getReference<FieldReference>().toString(),
                 stub.single { it.opcode == Opcode.SGET_OBJECT }.getReference<FieldReference>().toString())
             assertEquals("$where: the composer is cast to Threads' composer", fixture.composerType,
@@ -144,13 +145,19 @@ class ThreadsSettingsRowFixtureTest {
                 stock[it].opcode == Opcode.INVOKE_INTERFACE && stock[it].method()?.definingClass == fixture.composerType
             }
             val composer = (stock[start] as FiveRegisterInstruction).registerC
-            val threadsCall = stock[more.call] as RegisterRangeInstruction
-            val changedAt = (more.tail until more.call).last {
-                (stock[it] as? OneRegisterInstruction)?.registerA == threadsCall.startRegister + 6
+            // The literal for the row's changed word: in the run the case goes to, or in the shortened
+            // row the case calls, as that overload's own body loads it.
+            val literals = if (more.tail != null) fixture.list else fixture.classes.flatMap { it.methods }
+                .single { it.signature() == stock[more.call].method().toString() }
+            val literalBody = literals.body()
+            val rowCallAt = if (more.tail != null) more.call else literalBody.indexOfFirst { it.method()?.toString() == fixture.row }
+            val changedRegister = (literalBody[rowCallAt] as RegisterRangeInstruction).startRegister + 6
+            val changedAt = ((more.tail ?: 0) until rowCallAt).last {
+                (literalBody[it] as? OneRegisterInstruction)?.registerA == changedRegister
             }
             val cases = listOf<Pair<String, (BytecodePatchContext) -> Unit>>(
                 "overwrites its composer" to { context ->
-                    context.list(fixture).addInstructions(more.goto, "const/16 v$composer, 0x0")
+                    context.list(fixture).addInstructions(more.hook, "const/16 v$composer, 0x0")
                 },
                 "branches into its MORE case" to { context ->
                     // A branch from the top of the method to the instruction after the case's first.
@@ -164,7 +171,8 @@ class ThreadsSettingsRowFixtureTest {
                     enum.replaceInstruction(at, "const-string v$register, \"LESS\"")
                 },
                 "isn't passed two literals" to { context ->
-                    context.list(fixture).replaceInstruction(changedAt, "add-int/lit8 v${threadsCall.startRegister + 6}, v$composer, 0x1")
+                    val method = context.mutableClassDefBy(literals.definingClass).methods.single { it.signature() == literals.signature() }
+                    method.replaceInstruction(changedAt, "add-int/lit8 v$changedRegister, v$changedRegister, 0x1")
                 },
             )
             for ((expected, mutate) in cases) {
@@ -234,27 +242,44 @@ class ThreadsSettingsRowFixtureTest {
         assertEquals("and the long press's", 0, context.inBuildAnswer(THREADS_LOGO))
     }
 
-    /** Where the switch sends More settings, the goto that ends that case, the run it goes to and the row call there. */
-    private data class MoreCase(val case: Int, val goto: Int, val tail: Int, val call: Int)
+    /**
+     * Where the switch sends More settings, the goto that ends that case, the run it goes to and the
+     * row call there, where the hook goes in at the goto. A case that calls a shortened overload of
+     * the row itself (458's ARMv7 build) has no such run, and the hook goes in front of that call.
+     */
+    private data class MoreCase(val case: Int, val goto: Int, val tail: Int?, val call: Int) {
+        val hook get() = if (tail == null) call else goto
+    }
 
     /** Read apart from the patch: the enum's own MORE ordinal, then the switch's case for it. */
     private fun moreCase(fixture: Fixture, body: List<Instruction>): MoreCase {
         val enum = fixture.classes.single { it.type == fixture.entries }.methods.single { it.name == "<clinit>" }.body()
         val named = enum.indexOfFirst { it.getReference<StringReference>()?.string == "MORE" }
-        val init = (named until enum.size).first { enum[it].method()?.name == "<init>" }
+        assertTrue("${fixture.entries} names no MORE entry", named >= 0)
+        val init = (named until enum.size).firstOrNull { enum[it].method()?.name == "<init>" }
+            ?: throw AssertionError("${fixture.entries} never builds its MORE entry")
         val ordinalRegister = (enum[init] as FiveRegisterInstruction).registerE
-        val ordinal = (enum.subList(0, init).last { (it as? OneRegisterInstruction)?.registerA == ordinalRegister } as NarrowLiteralInstruction).narrowLiteral
+        val ordinalWrite = enum.subList(0, init).lastOrNull { (it as? OneRegisterInstruction)?.registerA == ordinalRegister }
+        val ordinal = (ordinalWrite as? NarrowLiteralInstruction)?.narrowLiteral
+            ?: throw AssertionError("${fixture.entries} gives MORE its ordinal from ${ordinalWrite?.opcode}, not a literal")
 
         var address = 0
         val at = IntArray(body.size) { i -> address.also { address += body[i].codeUnits } }
         fun index(target: Int) = at.indexOfFirst { it == target }
         val switch = body.indices.single { body[it].opcode == Opcode.PACKED_SWITCH }
         val payload = body[index(at[switch] + (body[switch] as OffsetInstruction).codeOffset)] as SwitchPayload
-        val case = index(at[switch] + payload.switchElements.single { it.key == ordinal }.offset)
-        val goto = (case until body.size).first { body[it] is OffsetInstruction }
-        assertTrue(body[goto].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+        val element = payload.switchElements.singleOrNull { it.key == ordinal }
+            ?: throw AssertionError("the settings list has no case for MORE's ordinal $ordinal: ${payload.switchElements.map { it.key }}")
+        val case = index(at[switch] + element.offset)
+        val goto = (case until body.size).firstOrNull { body[it] is OffsetInstruction }
+            ?: throw AssertionError("the MORE case at $case never branches")
+        assertTrue("the MORE case ends in ${body[goto].opcode}", body[goto].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+        val rowClass = fixture.row.substringBefore("->")
+        val shortened = (case until goto).filter { body[it].method()?.let { m -> m.definingClass == rowClass && m.toString() != fixture.row } == true }
+        if (shortened.isNotEmpty()) return MoreCase(case, goto, null, shortened.single())
         val tail = index(at[goto] + (body[goto] as OffsetInstruction).codeOffset)
-        val call = (tail until body.size).first { body[it].method()?.toString() == fixture.row }
+        val call = (tail until body.size).firstOrNull { body[it].method()?.toString() == fixture.row }
+            ?: throw AssertionError("the run the MORE case goes to, at $tail, never calls ${fixture.row}")
         return MoreCase(case, goto, tail, call)
     }
 
@@ -308,6 +333,15 @@ class ThreadsSettingsRowFixtureTest {
         }
 
     private fun Instruction.method(): MethodReference? = getReference<MethodReference>()
+
+    /** The registers a call passes its arguments in, one per word. */
+    private fun Instruction.arguments(): List<Int> = when (this) {
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        else -> emptyList()
+    }
+
+    private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 

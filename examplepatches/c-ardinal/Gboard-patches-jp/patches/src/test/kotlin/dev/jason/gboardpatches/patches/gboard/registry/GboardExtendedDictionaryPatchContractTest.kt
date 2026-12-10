@@ -55,8 +55,8 @@ class GboardExtendedDictionaryPatchContractTest {
         assertEquals(1_000_000, MOZC_SHORTCUT_PATCHED_CAP)
         assertEquals(
             listOf(
-                "Liis;->b(Ljava/util/List;Lmjs;)Lwns;",
-                "Liis;->c(Ljava/util/List;)V",
+                "Lilg;->b(Ljava/util/List;Lmmb;)Lwyx;",
+                "Lilg;->c(Ljava/util/List;)V",
             ),
             EXTENDED_DICTIONARY_MOZC_CAP_TARGETS.map { target -> target.reference },
         )
@@ -156,9 +156,9 @@ class GboardExtendedDictionaryPatchContractTest {
     }
 
     @Test
-    fun `section title hook targets qpu b and calls the declared runtime`() {
+    fun `section title hook targets qto b and calls the declared runtime`() {
         assertEquals(
-            "Lqpu;->b(Landroid/content/Context;Lpex;Lsfc;)Ljava/lang/CharSequence;",
+            "Lqto;->b(Landroid/content/Context;Lphq;Lskw;)Ljava/lang/CharSequence;",
             EXTENDED_DICTIONARY_SECTION_TITLE_TARGET.reference,
         )
         assertEquals(
@@ -219,9 +219,9 @@ class GboardExtendedDictionaryPatchContractTest {
     }
 
     private fun sectionTitleMethod(vararg tail: Instruction) = ImmutableMethod(
-        "Lqpu;",
+        "Lqto;",
         "b",
-        listOf("Landroid/content/Context;", "Lpex;", "Lsfc;").map { type ->
+        listOf("Landroid/content/Context;", "Lphq;", "Lskw;").map { type ->
             ImmutableMethodParameter(type, null, null)
         },
         "Ljava/lang/CharSequence;",
@@ -234,9 +234,9 @@ class GboardExtendedDictionaryPatchContractTest {
                 ImmutableInstruction35c(
                     Opcode.INVOKE_STATIC, 3, 1, 2, 3, 0, 0,
                     ImmutableMethodReference(
-                        "Lpgr;",
-                        "d",
-                        listOf("Landroid/content/Context;", "Lpex;", "Lsfc;"),
+                        "Lppj;",
+                        "g",
+                        listOf("Landroid/content/Context;", "Lphq;", "Lskw;"),
                         "Ljava/lang/CharSequence;",
                     ),
                 ),
@@ -247,7 +247,7 @@ class GboardExtendedDictionaryPatchContractTest {
     ).toMutable()
 
     private fun mozcCapMethod(vararg instructions: Instruction) = ImmutableMethod(
-        "Liis;",
+        "Lilg;",
         "c",
         listOf(ImmutableMethodParameter("Ljava/util/List;", null, null)),
         "V",
@@ -295,25 +295,25 @@ class GboardExtendedDictionaryPatchContractTest {
     fun `guard resolves exactly the personal dictionary api used by the runtime gateway`() {
         assertEquals(
             listOf(
-                "Lqqc;-><init>(Landroid/content/Context;)V",
-                "Lqpz;->h()V",
-                "Lsfc;->g(Ljava/lang/String;)Lsfc;",
-                "Lpeu;->a()Lwns;",
-                "Lpev;->i()Lsfc;",
+                "Lqtw;-><init>(Landroid/content/Context;)V",
+                "Lqtt;->f()V",
+                "Lskw;->g(Ljava/lang/String;)Lskw;",
+                "Lphn;->a()Lwyx;",
+                "Lpho;->i()Lskw;",
             ),
             EXTENDED_DICTIONARY_RUNTIME_TARGETS.map { target -> target.reference },
         )
         assertEquals(
             listOf(
-                "Lqpz;->a:Ljava/lang/String;",
-                "Lqpz;->b:Lqpw;",
-                "Lsfc;->g:Ljava/lang/String;",
-                "Lsfc;->j:Ljava/lang/String;",
+                "Lqtt;->a:Ljava/lang/String;",
+                "Lqtt;->b:Lqtq;",
+                "Lskw;->g:Ljava/lang/String;",
+                "Lskw;->j:Ljava/lang/String;",
             ),
             EXTENDED_DICTIONARY_RUNTIME_FIELDS.map { target -> target.reference },
         )
         val gateway = Files.readString(repositoryRoot.resolve(GATEWAY_PATH), StandardCharsets.UTF_8)
-        listOf("\"qqc\"", "\"qpz\"", "\"sfc\"", "\"peu\"", "\"pev\"").forEach { name ->
+        listOf("\"qtw\"", "\"qtt\"", "\"skw\"", "\"phn\"", "\"pho\"").forEach { name ->
             assertTrue("Gateway must resolve $name", gateway.contains(name))
         }
     }

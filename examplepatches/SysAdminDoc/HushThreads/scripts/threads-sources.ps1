@@ -8,16 +8,17 @@
     com.instagram.barcelona, the branches and commits each was last read at, its licence, and what
     HushThreads may take from it. A source that also patches Instagram (com.instagram.android)
     names both packages; an Instagram-only source belongs to HushGram's ledger and is recorded here
-    as out of scope. Prose can't stop someone calling a source portable when its code was itself a
-    port of an unlicensed module. Here the rules are checked:
+    as out of scope, unless HushThreads ships its code. Prose can't stop someone calling a source
+    portable when its code was itself a port of an unlicensed module. Here the rules are checked:
 
     - A source with no licence, one whose licence can't be combined with GPL-3.0, or one whose
       Threads code came from such a source (contaminatedBy) is behavior-only. Its code is never
       read for porting; what it does can be rediscovered from Threads' own code.
     - An adopted source, one whose code HushThreads ships, needs a pinned commit, a compatible
       licence with its URL and hash, its repository in NOTICE, a ported rule in provenance.json
-      naming that repository and commit, and evidence from two Threads fixtures, every build the
-      catalog declares among them. A provenance rule can't name a source the ledger doesn't allow.
+      naming that repository and commit, and a release receipt that patched two Threads fixtures
+      (APKs) with every patch applied, every build the catalog declares among them. A provenance
+      rule can't name a source the ledger doesn't allow.
     - Every index people find patch sources through records whether HushThreads is listed there,
       when that was checked, or the dated submission.
 
@@ -64,7 +65,8 @@ function Get-SourceDispositions {
 }
 
 function Get-SourceKinds {
-    return @('morphe-patches', 'revanced-patches', 'xposed-module', 'apk-distribution', 'source-archive', 'readme-only')
+    # reseam-patches: a bundle built for Reseam Manager, Reseam's own patcher app.
+    return @('morphe-patches', 'revanced-patches', 'reseam-patches', 'xposed-module', 'apk-distribution', 'source-archive', 'readme-only')
 }
 
 function Get-SourceIndexIds {
@@ -89,11 +91,21 @@ function Read-SourceLedger {
     }
 }
 
+function Get-SourceOtherForges {
+    <#
+        Forges besides GitHub and GitLab that the indexes list Threads bundles on, each a Gitea or
+        Forgejo where a repository is owner/name. The audit reads entries through GitHub and GitLab
+        only, so a repository on one of these is recorded as an entry's mirror or as out of scope.
+        Reseam moved its patches to its own forge and keeps a copy on GitHub.
+    #>
+    return @('codeberg.org', 'git.reseam.app')
+}
+
 function ConvertTo-SourceKey {
     <#
     .SYNOPSIS
         One spelling for a repository: host/owner/name in lower case, or $null when it isn't a
-        GitHub or GitLab repository address.
+        repository address on GitHub, GitLab or one of Get-SourceOtherForges.
     .DESCRIPTION
         The indexes spell the same repository several ways: ShuhaibNC and shuhaibnc, an API URL,
         a .git suffix, owner/name with no host. Two spellings of one repository must never count
@@ -120,7 +132,7 @@ function ConvertTo-SourceKey {
     }
     $path = ($path.Trim('/') -replace '\.git$', '') -replace '/-/.*$', ''
     $segments = @($path -split '/' | Where-Object { $_ })
-    if ($sourceHost -eq 'github.com') {
+    if ($sourceHost -eq 'github.com' -or (Get-SourceOtherForges) -contains $sourceHost) {
         if ($segments.Count -lt 2) { return $null }
         $segments = $segments[0..1]
     } elseif ($sourceHost -eq 'gitlab.com') {
@@ -279,7 +291,7 @@ function Test-SourceLedger {
     function Add-Key([string]$Repository, [string]$Where) {
         $key = ConvertTo-SourceKey $Repository
         if (-not $key) {
-            $problems.Add("$Where names '$Repository', which is not a GitHub or GitLab repository address.")
+            $problems.Add("$Where names '$Repository', which is not a repository address on GitHub, GitLab or $((Get-SourceOtherForges) -join ' or ').")
             return $null
         }
         if ($keys.ContainsKey($key)) {
@@ -320,8 +332,9 @@ function Test-SourceLedger {
         if ($kinds -notcontains $kind) { $problems.Add("$label kind '$kind' is not one of $($kinds -join ', ').") }
 
         $entryPackages = @(Get-SourceProperty $entry 'packages' | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
-        if (@($entryPackages | Where-Object { $packages -contains $_ }).Count -eq 0) {
-            $problems.Add("$label names no Threads package. A source for Instagram alone belongs in outOfScope.")
+        if (@($entryPackages | Where-Object { $packages -contains $_ }).Count -eq 0 -and
+            [string](Get-SourceProperty $entry 'disposition') -ne 'adopted') {
+            $problems.Add("$label names no Threads package. A source for Instagram alone belongs in outOfScope, unless HushThreads ships its code.")
         }
         foreach ($package in $entryPackages) {
             if ($packages -notcontains $package -and $related -notcontains $package) {
@@ -488,10 +501,12 @@ function Test-SourceLedger {
         if (-not (Test-SourceHttpsUrl $receipt @('github.com')) -or "$receipt" -notmatch '/releases/download/v[^/]+/release-receipt-[^/]+\.json$') {
             $problems.Add("$label names no release receipt as fixture evidence (a github.com release-receipt-<version>.json).")
         }
+        # A fixture is one Threads APK the receipt patched. The audit reads the receipt and counts
+        # two of them; here the named builds have to cover every build the catalog declares.
         $unproved = @($declaredBuilds | Where-Object { $builds -notcontains $_ })
-        if ($builds.Count -lt 2 -or $unproved.Count -gt 0) {
-            $missing = if ($unproved.Count -gt 0) { $unproved -join ', ' } else { 'a second fixture' }
-            $problems.Add("$label lacks two-fixture evidence: it names $(@($builds).Count) build(s) and is missing $missing.")
+        if ($builds.Count -eq 0 -or $unproved.Count -gt 0) {
+            $missing = if ($unproved.Count -gt 0) { $unproved -join ', ' } else { 'every declared build' }
+            $problems.Add("$label lacks fixture evidence: it names $(@($builds).Count) build(s) and is missing $missing.")
         }
     }
     foreach ($rule in $rules) {

@@ -23,10 +23,10 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
  * Attachment: `ConversationsProvider` (`authUserId` sync), `conversationsStateReducer` (`syncMessages`,
- * `modifyConversations`, `deleteMessage/start`, and `deletedMessageUids` splice closures), Group Chat
- * SQLite `pageMessages` + row mapper, History `deletedMoments` reducer mutators (`setDeletedMoments` /
- * `addDeletedMoments`), `deleteMoment` self-delete passthrough, and `HistoryCell` inside
- * `assets/index.android.bundle` (HBC v96).
+ * `modifyConversations`, `deleteMessage/start`, and `deletedMessageUids` splice closures), `Conversation`
+ * `t24` (clean DM copy badge stripping), Group Chat SQLite `pageMessages` + row mapper, History
+ * `deletedMoments` reducer mutators (`setDeletedMoments` / `addDeletedMoments`), `deleteMoment`
+ * self-delete passthrough, and `HistoryCell` inside `assets/index.android.bundle` (HBC v96).
  * Mechanism: Keeps remotely unsent DM & Group Chat messages (with selectable 1-on-1 DM persistence
  * across restarts via `LocketUnsentStore`, configurable auto-delete retention interval, and optional
  * `[unsent]` badge) AND keeps cached History Locket moments visible after friends delete them with a
@@ -52,7 +52,7 @@ val antiUnsendPatch = patch(
         title = "Keep retracted chat messages",
         description = "Preserve 1-on-1 DM and Group Chat messages when the other person unsends them.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val keepDeletedLockets by booleanOption(
         key = "keepDeletedLockets",
@@ -60,7 +60,7 @@ val antiUnsendPatch = patch(
         title = "Keep deleted Lockets",
         description = "Keep cached History moments visible after friends delete them, while your own manual deletes still work normally.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val showDeletedLocketBadge by booleanOption(
         key = "showDeletedLocketBadge",
@@ -68,7 +68,7 @@ val antiUnsendPatch = patch(
         title = "Show Deleted badge on kept Lockets",
         description = "Displays a top-left 'Deleted' badge pill on preserved History moments that the sender deleted.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     val dmPersistenceMode by stringOption(
         key = "dmPersistenceMode",
@@ -105,7 +105,7 @@ val antiUnsendPatch = patch(
         title = "Mark kept messages as [unsent]",
         description = "Prepends an [unsent] prefix to text messages the other person retracted.",
         required = false,
-    ) { value -> value == null || value == true || value == false }
+    )
 
     execute {
         val chatEnabled = keepUnsentMessages ?: true
@@ -141,6 +141,10 @@ val antiUnsendPatch = patch(
                 defaultRetentionHours = resolvedHours,
                 retentionValueKey = "ttl",
                 vaultDataKey = "deletedMoment",
+            ),
+            HermesMutation.CleanDmCopy(
+                antiUnsendConfigKey = "deletedMessageUids",
+                badgeTextKey = "deletedAt",
             ),
             HermesMutation.KeepDeletedLockets(
                 configKey = "deletedMoments",

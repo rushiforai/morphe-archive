@@ -22,6 +22,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.UserManager;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -63,6 +64,9 @@ public final class CustomSettingsHelper {
     private static final String RESTART_GUARD_CLASS =
             "dev.jason.gboardpatches.extension.settings.GboardRestartCrashRecoveryGuard";
 
+    private static final String FLAG_UNDO_MAX_CHUNK = "undo_max_chunk";
+    private static final String FLAG_EMOJI_PICKER_COLUMNS = "emoji_picker_columns";
+
     private static final Long ZERO_LONG = 0L;
     private static final Integer ZERO_INT = 0;
 
@@ -80,11 +84,6 @@ public final class CustomSettingsHelper {
     private static volatile boolean cachedFavemojiActive = false;
     private static volatile boolean cachedHideUndoSuggestions = false;
     private static volatile String cachedGeminiApiKey = "";
-
-    private static volatile Object undoMaxChunkFlag = null;
-    private static volatile boolean undoMaxChunkIsInt = false;
-    private static volatile Object emojiPickerColumnsFlag = null;
-    private static volatile boolean emojiPickerColumnsIsInt = false;
 
     private CustomSettingsHelper() {
     }
@@ -115,8 +114,23 @@ public final class CustomSettingsHelper {
         }
     }
 
-    private static synchronized void reloadCache(Context context) {
+    private static boolean isUserUnlocked(Context context) {
         if (context == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return true;
+        }
+        try {
+            UserManager userManager = (UserManager) context.getSystemService(Context.USER_SERVICE);
+            return userManager == null || userManager.isUserUnlocked();
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static synchronized void reloadCache(Context context) {
+        if (context == null || !isUserUnlocked(context)) {
             return;
         }
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -189,70 +203,64 @@ public final class CustomSettingsHelper {
         return cachedGeminiApiKey != null ? cachedGeminiApiKey : "";
     }
 
-    public static void registerUndoMaxChunkFlagLong(Object flag) {
-        if (flag != null) {
-            undoMaxChunkFlag = flag;
-            undoMaxChunkIsInt = false;
+    public static Object applyFlagOverride(String flagName, Object stockResult) {
+        try {
+            if (flagName == null || !(stockResult instanceof Number)) {
+                return stockResult;
+            }
+            if (FLAG_UNDO_MAX_CHUNK.equals(flagName)) {
+                if (!cacheLoaded) {
+                    ensureInitializedFromActivityThread();
+                }
+                if (cachedHideUndoSuggestions) {
+                    return (stockResult instanceof Integer) ? ZERO_INT : ZERO_LONG;
+                }
+                return stockResult;
+            }
+            if (FLAG_EMOJI_PICKER_COLUMNS.equals(flagName)) {
+                if (!cacheLoaded) {
+                    ensureInitializedFromActivityThread();
+                }
+                if (cachedEmojiPickerColumns > 0) {
+                    return (stockResult instanceof Integer)
+                            ? Integer.valueOf(cachedEmojiPickerColumns)
+                            : Long.valueOf(cachedEmojiPickerColumns);
+                }
+                return stockResult;
+            }
+            return stockResult;
+        } catch (Throwable ignored) {
+            return stockResult;
         }
-    }
-
-    public static void registerUndoMaxChunkFlagInt(Object flag) {
-        if (flag != null) {
-            undoMaxChunkFlag = flag;
-            undoMaxChunkIsInt = true;
-        }
-    }
-
-    public static void registerEmojiPickerColumnsFlagLong(Object flag) {
-        if (flag != null) {
-            emojiPickerColumnsFlag = flag;
-            emojiPickerColumnsIsInt = false;
-        }
-    }
-
-    public static void registerEmojiPickerColumnsFlagInt(Object flag) {
-        if (flag != null) {
-            emojiPickerColumnsFlag = flag;
-            emojiPickerColumnsIsInt = true;
-        }
-    }
-
-    public static Object getFlagOverride(Object flag) {
-        if (flag == null) {
-            return null;
-        }
-        boolean isTrackedFlag = (flag == undoMaxChunkFlag || flag == emojiPickerColumnsFlag);
-        if (!isTrackedFlag) {
-            return null;
-        }
-        if (!cacheLoaded) {
-            ensureInitializedFromActivityThread();
-        }
-        if (flag == undoMaxChunkFlag && cachedHideUndoSuggestions) {
-            return undoMaxChunkIsInt ? (Object) ZERO_INT : (Object) ZERO_LONG;
-        }
-        if (flag == emojiPickerColumnsFlag && cachedEmojiPickerColumns > 0) {
-            return emojiPickerColumnsIsInt
-                    ? (Object) Integer.valueOf(cachedEmojiPickerColumns)
-                    : (Object) Long.valueOf(cachedEmojiPickerColumns);
-        }
-        return null;
     }
 
     private static void ensureInitializedFromActivityThread() {
         if (cacheLoaded) {
             return;
         }
+        Context reflected = reflectApplicationContext("android.app.ActivityThread", "currentApplication");
+        if (reflected == null) {
+            reflected = reflectApplicationContext("android.app.AppGlobals", "getInitialApplication");
+        }
+        if (reflected != null) {
+            ensureInitialized(reflected);
+        }
+    }
+
+    private static Context reflectApplicationContext(String className, String methodName) {
         try {
-            Class<?> atClass = Class.forName("android.app.ActivityThread");
-            Method currentAppMethod = atClass.getMethod("currentApplication");
-            Object appObj = currentAppMethod.invoke(null);
+            Method method = Class.forName(className).getDeclaredMethod(methodName);
+            method.setAccessible(true);
+            Object appObj = method.invoke(null);
             if (appObj instanceof Context) {
-                ensureInitialized((Context) appObj);
+                Context context = (Context) appObj;
+                Context resolved = context.getApplicationContext();
+                return resolved != null ? resolved : context;
             }
         } catch (Throwable ignored) {
             // Fallback: will initialize on onStartInputView.
         }
+        return null;
     }
 
     private static synchronized String saveAll(

@@ -100,6 +100,11 @@ object Constants {
     val PIN_RECENT_BRANCHES = Feature(
         "fakh_recent_branches", "Pin recent branches", "Repositories", restart = false, group = "Branches",
     )
+    val DELETE_BRANCHES = Feature(
+        "fakh_delete_branches", "Delete branches", "Repositories", restart = false,
+        description = "Edit button in the branch picker.",
+        group = "Branches",
+    )
     val SHOW_COMMIT_TAGS = Feature(
         "fakh_commit_tags", "Show tags on commits", "Repositories", restart = false,
         description = "Next to matching commits.",

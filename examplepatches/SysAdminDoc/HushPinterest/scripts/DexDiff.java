@@ -2663,12 +2663,20 @@ public class DexDiff {
         }
 
         void guard(Method m, String hook, int before, List<Integer> arguments, int preparations, boolean dismiss, boolean unit) {
+            guard(m, hook, before, arguments, preparations, dismiss, unit, 0);
+        }
+
+        /**
+         * [extra] counts the instructions the enabled branch runs before its return, which the caller
+         * has already matched one by one (the pinch hook's hand-back of the pin pager's swipe).
+         */
+        void guard(Method m, String hook, int before, List<Integer> arguments, int preparations, boolean dismiss, boolean unit, int extra) {
             List<Integer> sites = calls(m, hook, 1);
             if (m == null || sites.size() != 1) return;
             List<Instruction> body = instructions(m);
             Layout layout = new Layout(m.getImplementation());
             int at = sites.get(0);
-            int returnAt = at + (dismiss || unit ? 4 : 3);
+            int returnAt = at + (dismiss || unit ? 4 : 3) + extra;
             int resume = returnAt + 1;
             if (at != before + preparations || !arguments(body.get(at)).equals(arguments)
                     || resume > body.size() || at + 2 >= body.size()) {
@@ -4360,7 +4368,59 @@ public class DexDiff {
                     }
                 }
             }
+            carouselSlides(BASE + "actions/CarouselSlides;->shown(Landroid/view/View;Ljava/lang/Object;I)V");
             capability(c.callee, m != null && layout != null);
+        }
+
+        static final String CLOSEUP_CAROUSEL_VIEW = "Lcom/pinterest/ads/onetap/view/CloseupCarouselView;",
+                CAROUSEL_INDEX_VIEW = "Lcom/pinterest/feature/pincarouselads/view/CarouselIndexView;";
+
+        /**
+         * A carousel pin's closeup tells Download pins which slide it moves to: at the head of the
+         * closeup carousel module's slide change (the one closeup module holding both the carousel's
+         * pager and its dots), the module's pin read through the closeup module's own getter into a
+         * local, then the hook with the module, that pin and the slide asked for. A build without that
+         * one method has no call, and downloads save the carousel's cover.
+         */
+        void carouselSlides(String hook) {
+            List<Method> changes = new ArrayList<>();
+            for (ClassDef owner : clean.classes.values()) {
+                Set<String> types = new HashSet<>();
+                for (Field field : owner.getFields()) types.add(field.getType());
+                if (!types.contains(CLOSEUP_CAROUSEL_VIEW) || !types.contains(CAROUSEL_INDEX_VIEW)) continue;
+                boolean closeup = false;
+                for (String type = owner.getSuperclass(); type != null && !closeup; ) {
+                    closeup = type.equals(CLOSEUP_MODULE);
+                    ClassDef parent = clean.classes.get(type);
+                    type = parent == null ? null : parent.getSuperclass();
+                }
+                if (!closeup) continue;
+                for (Method method : owner.getMethods()) {
+                    if (!descriptor(method).equals("(I)V") || AccessFlags.STATIC.isSet(method.getAccessFlags())) continue;
+                    List<Instruction> body = instructions(method);
+                    if (body.stream().map(Instruction::getOpcode).toList().equals(List.of(Opcode.IGET, Opcode.IF_NE,
+                            Opcode.RETURN_VOID, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID))
+                            && reference(body.get(3)) instanceof MethodReference to && to.getDefiningClass().equals(owner.getType())
+                            && descriptor(to).equals("(I)V")) changes.add(method);
+                }
+            }
+            Method m = actual(uniqueIfAny(changes, "closeup carousel slide change"));
+            List<Integer> sites = calls(m, hook, 1);
+            if (m == null || sites.size() != 1) return;
+            String pinType = "";
+            ClassDef menu = clean.classes.get(PIN_MENU);
+            if (menu != null) for (Field field : menu.getFields()) if (field.getName().equals("pin")) pinType = field.getType();
+            List<Instruction> body = instructions(m);
+            int self = parameter(m, -1);
+            if (sites.get(0) != 2 || body.get(0).getOpcode() != Opcode.INVOKE_VIRTUAL
+                    || !(CLOSEUP_MODULE + "->getPin()" + pinType).equals(String.valueOf(reference(body.get(0))))
+                    || !arguments(body.get(0)).equals(List.of(self)) || body.get(1).getOpcode() != Opcode.MOVE_RESULT_OBJECT
+                    || firstRegister(body.get(1)) >= self
+                    || !arguments(body.get(2)).equals(List.of(self, firstRegister(body.get(1)), parameter(m, 0)))) {
+                fail("closeup carousel hook doesn't pass the module, its own pin and the slide asked for before the slide change's check");
+                return;
+            }
+            remove(m, 0, 3);
         }
 
         /**
@@ -8011,7 +8071,8 @@ public class DexDiff {
          * HashMap call is get, or remove. Each of those hands what it returns to the first hook and
          * casts the answer back, right in front of its only return; the code that shows one asks the
          * second hook first, about the model, and returns null on a yes. The two name stubs read the
-         * model's fields through the enums' findByValue.
+         * model's fields through the enums' findByValue. Hide Save button hint rides the same hooks, so
+         * its flag is expected only when the experience enum names ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP.
          */
         void tips(Contract c) {
             String kept = c.strings.get(0), decline = c.strings.get(1);
@@ -8093,7 +8154,11 @@ public class DexDiff {
                                 "Ljava/lang/Enum;->name()Ljava/lang/String;", null, null, null, null));
                 if (stub == null) ok = false;
             }
-            capability(c.callee, ok);
+            boolean hint = false;
+            ClassDef experiences = clean.classes.get(named.get(0).get(1));
+            if (experiences != null) for (Field f : experiences.getFields())
+                if (f.getName().equals("ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP")) hint = true;
+            for (String cap : c.callee.split(",")) capability(cap, ok && (hint || !cap.equals("saveButtonHint")));
         }
 
         /**
@@ -8992,7 +9057,7 @@ public class DexDiff {
             }
             if (m != null && !placed) fail(hook + " isn't handed the pin after a check for a pinch at the start of " + m);
             if (m != null && placed && !handsBack) fail("a pinch " + hook + " handles doesn't hand " + m + " back its swipe before it returns");
-            guard(m, hook, 0, List.of(value), 6, false, false);
+            guard(m, hook, 0, List.of(value), 6, false, false, handsBack ? 3 : 0);
             capability(c.callee, placed);
         }
 

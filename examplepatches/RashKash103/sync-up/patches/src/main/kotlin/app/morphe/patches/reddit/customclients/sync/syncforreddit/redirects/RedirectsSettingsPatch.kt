@@ -3,6 +3,8 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.redirects
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.GatheredSettings
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.settings.settingsSearchPatch
 import app.morphe.patches.util.drawableNamed
 import org.w3c.dom.Element
 
@@ -40,7 +42,36 @@ private val screenIds = mapOf(
 internal val redirectsSettingsPatch = resourcePatch(
     description = "Adds the redirect screens to Sync's settings.",
 ) {
+    dependsOn(settingsSearchPatch)
+
     execute {
+        GatheredSettings.page(
+            "Redirects",
+            "Reach a service that refuses this region another way",
+            "outline_swap_horiz_24",
+            reference = "SYNC_UP_REDIRECTS",
+            files = listOf(
+                "res/xml/cat_sync_up_redirects.xml",
+                "res/xml/cat_sync_up_redirects_imgur.xml",
+                "res/xml/cat_sync_up_redirects_ddg.xml",
+                "res/xml/cat_sync_up_redirects_rimgo.xml",
+                "res/xml/cat_sync_up_redirects_proxy.xml",
+            ),
+        )
+
+        // One per screen, because a result opens the screen its row is actually on: the
+        // instances are three levels in, and a result landing on the front of the redirects
+        // instead would leave the reader to find the row again themselves.
+        listOf(
+            Triple("cat_sync_up_redirects", "Redirects", "SYNC_UP_REDIRECTS"),
+            Triple("cat_sync_up_redirects_imgur", "Imgur", "SYNC_UP_REDIRECTS_IMGUR"),
+            Triple("cat_sync_up_redirects_ddg", "DuckDuckGo proxy", "SYNC_UP_REDIRECTS_DDG"),
+            Triple("cat_sync_up_redirects_rimgo", "Rimgo", "SYNC_UP_REDIRECTS_RIMGO"),
+            Triple("cat_sync_up_redirects_proxy", "Proxy", "SYNC_UP_REDIRECTS_PROXY"),
+        ).forEach { (xml, title, reference) ->
+            GatheredSettings.searchOn(xml, title, "outline_swap_horiz_24", reference)
+        }
+
         document("res/values/arrays.xml").use { document ->
             val resources = document.getElementsByTagName("resources").item(0) as Element
 

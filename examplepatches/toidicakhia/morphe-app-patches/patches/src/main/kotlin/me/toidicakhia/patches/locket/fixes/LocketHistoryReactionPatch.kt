@@ -1,132 +1,80 @@
 package me.toidicakhia.patches.locket.fixes
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import me.toidicakhia.patches.util.hexToByteArray
-import me.toidicakhia.patches.util.indexOfSequence
 
-/** Unused MaterialCommunityIcons glyph name, stored as an identifier. */
-private const val UNUSED_STRING = "propeller-3"
-private const val FROM_MEMORY_KEY = "from_memory"
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
- * Hermes bytecode of the anonymous send generator inside
- * `ReactionSelectorWithEmojiPicker`, the reaction bar used by the History
- * screen. The function builds the Firebase `reactToMoment` payload:
+ * Moments opened from History are past moments ("memory recap"), so a
+ * reaction sent from History must carry `from_memory: true`; without the
+ * flag the server treats it as a live reaction and the reaction is not
+ * registered for the recipient. The native request builder supports the
+ * flag but the History sender never sets it.
  *
- *   LoadParam r5, 1          ; moment
- *   LoadParam r4, 2          ; reaction
- *   LoadParam r1, 3          ; intensity (press duration mapped to 0.0..1.0)
- *   ...
- *   PutNewOwnById r2, r5, "owner_uid"
- *   PutNewOwnById r2, r4, "reaction"
- *   PutNewOwnById r2, r1, "intensity"
- *
- * Moments opened from History are past moments ("memory recap"), so the
- * request must carry `from_memory: true` (the iOS client and both published
- * SDKs send it). Without the flag the server treats the reaction as a live
- * reaction to a moment that is no longer current and the reaction is not
- * registered for the recipient, even though the request returns status 200.
- *
- * The server accepts a missing `intensity`, and the History animation still
- * receives the original press-duration value from the caller. This patch
- * therefore keeps `owner_uid` intact, replaces the unused intensity load with
- * `true`, and rewrites the `intensity` key on this one instruction to
- * `from_memory`. `from_memory` is absent from the Android string table, so an
- * unused 11-byte identifier (a MaterialCommunityIcons glyph name that is only
- * present in the icon map) is repurposed in place; this keeps every Hermes
- * string offset and the bundle layout unchanged.
- */
-private val HISTORY_SEND_PATTERN =
-    "36050503b84002054789".hexToByteArray()
-
-/** `LoadParam r1, 3`, 0x1d bytes before the owner_uid pair. */
-private val HISTORY_INTENSITY_LOAD = "6c0103".hexToByteArray()
-
-/** `PutNewOwnById r2, r1, "intensity"`, 0x0f bytes after the owner_uid pair. */
-private val HISTORY_INTENSITY_STORE = "400201d1f1".hexToByteArray()
-
-/** `LoadConstTrue r1; AsyncBreakCheck` (the 3-byte intensity load slot). */
-private val HISTORY_FROM_MEMORY_LOAD = "780162".hexToByteArray()
-
-/**
- * Records a reaction under History with the expected `from_memory` marker.
- * Live reactions (catch-up, poll and chat) are untouched.
+ * <p>The History sender marks the next request before launching the shared
+ * reactToMoment coroutine, and the request constructor consumes the mark
+ * by setting its `from_memory` field.
  */
 @Suppress("unused")
-val locketHistoryReactionPatch = resourcePatch(
+val locketHistoryReactionPatch = bytecodePatch(
     name = "Fix reactions in History",
-    description = "Makes reactions on History moments register on the server.",
+    description = "Adds the from_memory flag to reactions sent from History so they " +
+        "register for the recipient.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FIXES)
+    dependsOn(locketExtraMenuPatch)
+    extendWith("extensions/extension.mpe")
 
-    finalize {
-        val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
-        bytecode.requireHermes96(HERMES_BUNDLE_PATH)
-
-        val ownerUidOffset = bytecode.indexOfSequence(HISTORY_SEND_PATTERN)
-        if (ownerUidOffset == -1) {
-            throw PatchException(
-                "Could not locate the History reaction send function in $HERMES_BUNDLE_PATH."
-            )
-        }
-        if (bytecode.indexOfSequence(HISTORY_SEND_PATTERN, ownerUidOffset + 1) != -1) {
-            throw PatchException(
-                "The History reaction send function is not unique in $HERMES_BUNDLE_PATH."
-            )
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markHistoryReactionPatchApplied()V")
         }
 
-        val intensityLoadOffset = ownerUidOffset - 0x1d
-        val intensityStoreOffset = ownerUidOffset + 0x0f
-        if (intensityLoadOffset < 0 ||
-            !bytecode.copyOfRange(
-                intensityLoadOffset,
-                intensityLoadOffset + HISTORY_INTENSITY_LOAD.size
-            ).contentEquals(HISTORY_INTENSITY_LOAD)
-        ) {
-            throw PatchException(
-                "Could not locate the History intensity load in $HERMES_BUNDLE_PATH."
-            )
+        // Mark History origin right before the shared reaction coroutine is
+        // constructed by the History sender.
+        val senderMethod = LocketHistoryReactionSenderFingerprint.matchSingle().method
+        val senderBody = senderMethod.instructions.toList()
+        val launchIndex = senderBody.indexOfFirst { instruction ->
+            (instruction as? ReferenceInstruction)?.reference?.toString()
+                ?.contains("Li75;-><init>") == true
         }
-        if (!bytecode.copyOfRange(
-                intensityStoreOffset,
-                intensityStoreOffset + HISTORY_INTENSITY_STORE.size
-            ).contentEquals(HISTORY_INTENSITY_STORE)
-        ) {
-            throw PatchException(
-                "Could not locate the History intensity store in $HERMES_BUNDLE_PATH."
-            )
+        if (launchIndex < 0) {
+            throw PatchException("Could not locate the History reaction launch.")
         }
-
-        val fromMemoryId = bytecode.repurposeHermesString(
-            expected = UNUSED_STRING,
-            replacement = FROM_MEMORY_KEY,
-            label = "the unused History reaction string",
-            requireIdentifier = true
+        senderMethod.addInstruction(
+            launchIndex,
+            "invoke-static {}, $SETTINGS->markHistoryReactionContext()V"
         )
-        if (fromMemoryId > 0xFFFF) {
-            throw PatchException(
-                "The from_memory string ID $fromMemoryId does not fit in PutNewOwnById."
-            )
-        }
 
-        HISTORY_FROM_MEMORY_LOAD.copyInto(bytecode, intensityLoadOffset)
-
-        val fromMemoryStore = byteArrayOf(
-            0x40, // PutNewOwnById
-            0x02, // r2, the payload object
-            0x01, // r1, now true
-            (fromMemoryId and 0xFF).toByte(),
-            ((fromMemoryId ushr 8) and 0xFF).toByte()
+        // Consume the mark in the request constructor: set the from_memory
+        // mask bit and supply Boolean.TRUE as the wrapped value.
+        LocketReactToMomentRequestFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {}, $SETTINGS->consumeHistoryReaction()Z
+                move-result v0
+                if-eqz v0, :stock
+                or-int/lit8 p1, p1, 0x8
+                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                new-instance v1, Lh0g;
+                invoke-direct {v1, v0}, Lh0g;-><init>(Ljava/lang/Object;)V
+                move-object p5, v1
+                :stock
+                nop
+            """.trimIndent()
         )
-        fromMemoryStore.copyInto(bytecode, intensityStoreOffset)
-
-        bytecode.rehashHermes()
-        bundle.writeBytes(bytecode)
     }
 }

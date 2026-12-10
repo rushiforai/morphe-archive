@@ -117,7 +117,7 @@ public final class CustomizationProbe extends Instrumentation {
         }
         if (!themeScope) verifyFonts(context, loader);
         verifyTheme(context, loader, settings);
-        if (!themeScope) Class.forName("com.qidian.Int.reader.utils.w", true, loader);
+        if (!themeScope) Class.forName("com.qidian.Int.reader.utils.v", true, loader);
     }
 
     private void verifyPrivacy(Context context, ClassLoader loader) throws Exception {
@@ -140,13 +140,13 @@ public final class CustomizationProbe extends Instrumentation {
         Method reader = fonts.getMethod("readerTypeface", Context.class, Typeface.class);
         Typeface sans = Typeface.create("sans-serif", Typeface.NORMAL);
         Typeface expectedUi = (Typeface) ui.invoke(null, context, sans);
-        Typeface actualUi = (Typeface) resolver.getMethod("o", Context.class).invoke(null, context);
+        Typeface actualUi = (Typeface) resolver.getMethod("p", Context.class).invoke(null, context);
         require(sameFont(actualUi, expectedUi), "App resolver does not render with the UI font");
         int lora = context.getResources().getIdentifier("lora_regular", "font", context.getPackageName());
         int loraName = context.getResources().getIdentifier("Lora", "string", context.getPackageName());
         Typeface originalReader = context.getResources().getFont(lora);
         Typeface expectedReader = (Typeface) reader.invoke(null, context, originalReader);
-        Typeface actualReader = (Typeface) resolver.getMethod("k", Context.class, String.class)
+        Typeface actualReader = (Typeface) resolver.getMethod("l", Context.class, String.class)
                 .invoke(null, context, context.getString(loraName));
         require(sameFont(actualReader, expectedReader), "Reader resolver renders with another font scope");
         Typeface fallback = (Typeface) fonts.getMethod("readerFallbackTypeface", Context.class).invoke(null, context);
@@ -156,7 +156,7 @@ public final class CustomizationProbe extends Instrumentation {
         if (expectedUiMode != null) require(uiCustom == "custom".equals(expectedUiMode), "UI font did not persist across process restart");
         if (expectedReaderMode != null) require(readerCustom == "custom".equals(expectedReaderMode), "Reader font did not persist across process restart");
         if (!readerCustom) require(sameFont(fallback, sans), "UI font leaked into empty reader selection");
-        Class<?> paintState = loader.loadClass("vr.a");
+        Class<?> paintState = loader.loadClass("du.a");
         Object state = paintState.getMethod("O").invoke(null);
         if (readerCustom) {
             TextPaint body = (TextPaint) paintState.getMethod("Y").invoke(state);
@@ -219,7 +219,7 @@ public final class CustomizationProbe extends Instrumentation {
             int border = context.getResources().getIdentifier("neutral_border", "color", context.getPackageName());
             int nativeSurface = (Integer) resource.invoke(null, context, surface);
             int nativeBorder = (Integer) resource.invoke(null, context, border);
-            Object rounded = loader.loadClass("com.qidian.QDReader.utils.u1")
+            Object rounded = loader.loadClass("com.qidian.QDReader.utils.q1")
                     .getMethod("d", float.class, float.class, int.class, int.class).invoke(null, 1f, 12f, nativeBorder, nativeSurface);
             int surfacePalette = context.getResources().getIdentifier("system_neutral1_" + (dark ? "900" : "10"), "color", "android");
             require(((android.graphics.drawable.GradientDrawable) rounded).getColor().getDefaultColor()
@@ -360,7 +360,7 @@ public final class CustomizationProbe extends Instrumentation {
                             .getMethod("readerMaterialYou").invoke(null);
                     boolean amoled = (Boolean) loader.loadClass("app.saketh.extension.controls.PatchSettings")
                             .getMethod("amoled").invoke(null);
-                    int expectedText = enabled ? readerRole(context, night, "on_surface") : (Integer) loader.loadClass("wp.d")
+                    int expectedText = enabled ? readerRole(context, night, "on_surface") : (Integer) loader.loadClass("es.e")
                             .getMethod("a", Context.class, int.class).invoke(null, current,
                                     context.getResources().getIdentifier("reader_color_text", "color", context.getPackageName()));
                     int expectedBackground = amoled && night ? 0xff000000 : enabled ? readerRole(context, night, "surface") : night ? context.getColor(context.getResources()
@@ -390,7 +390,7 @@ public final class CustomizationProbe extends Instrumentation {
         java.lang.reflect.Field field = reader.getClass().getDeclaredField("I");
         field.setAccessible(true);
         Object controller = field.get(reader);
-        Class<?> scheduler = loader.loadClass("com.qidian.QDReader.utils.g0");
+        Class<?> scheduler = loader.loadClass("com.qidian.QDReader.utils.c0");
         java.lang.reflect.Field intervals = scheduler.getDeclaredField("f");
         intervals.setAccessible(true);
         java.util.Map<?, ?> tasks = (java.util.Map<?, ?>) intervals.get(null);
@@ -402,7 +402,7 @@ public final class CustomizationProbe extends Instrumentation {
             require(controller == null && !scheduled && (icon == null || !icon.isShown()),
                     "Disabled reader still owns reward controller, widget or repeating ticks");
             if (first) {
-                for (String name : new String[]{"v2", "updateFarmingReward"}) {
+                for (String name : new String[]{"G2", "updateFarmingReward"}) {
                     Method entry = reader.getClass().getDeclaredMethod(name);
                     entry.setAccessible(true);
                     entry.invoke(reader);
@@ -412,7 +412,7 @@ public final class CustomizationProbe extends Instrumentation {
         } else {
             require(controller != null && scheduled && icon != null && icon.isShown(),
                     "Native reward widget or scheduled timer did not return");
-            java.lang.reflect.Field ring = controller.getClass().getDeclaredField("i");
+            java.lang.reflect.Field ring = controller.getClass().getDeclaredField("k");
             ring.setAccessible(true);
             Object progressView = ring.get(controller);
             int progress = (Integer) progressView.getClass().getMethod("getProgress").invoke(progressView);
@@ -473,9 +473,9 @@ public final class CustomizationProbe extends Instrumentation {
         int savedText = (Integer) preferences.getMethod("p").invoke(saved);
         int background = amoled && night ? 0xff000000 : enabled ? readerRole(context, night, "surface") : savedBackground;
         int text = enabled ? readerRole(context, night, "on_surface") : savedText;
-        Class<?> configuration = loader.loadClass("i30.g$a");
+        Class<?> configuration = loader.loadClass("com.yuewen.webnovel.wengine.view.content.a$a");
         Object provider = null;
-        for (java.lang.reflect.Field field : loader.loadClass("i30.g").getFields()) {
+        for (java.lang.reflect.Field field : loader.loadClass("com.yuewen.webnovel.wengine.view.content.a").getFields()) {
             if (field.getType() == configuration && java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                 provider = field.get(null);
             }
@@ -488,7 +488,7 @@ public final class CustomizationProbe extends Instrumentation {
         int readerTextId = context.getResources().getIdentifier("reader_color_text", "color", context.getPackageName());
         int nativeText = (Integer) baselineColor.invoke(skin.getMethod("getInstance").invoke(null), context, readerTextId);
         require(visibleText == (enabled ? text : nativeText), "Visible reader text bypasses Material You or does not restore stock");
-        Class<?> paintState = loader.loadClass("vr.a");
+        Class<?> paintState = loader.loadClass("du.a");
         paintState.getMethod("A0").invoke(null);
         Object state = paintState.getMethod("O").invoke(null);
         require((Integer) paintState.getMethod("g").invoke(state) == background,
@@ -497,14 +497,17 @@ public final class CustomizationProbe extends Instrumentation {
                 "Reader canvas text bypasses its palette");
         android.widget.FrameLayout page = new android.widget.FrameLayout(context);
         page.addView(new android.widget.ImageView(context));
-        Class<?> backgrounds = loader.loadClass("f30.a$a");
+        Class<?> backgrounds = loader.loadClass("com.yuewen.webnovel.wengine.theme.a$a");
         Object backgroundProvider = null;
-        for (java.lang.reflect.Field field : loader.loadClass("f30.a").getFields()) {
+        for (java.lang.reflect.Field field : loader.loadClass("com.yuewen.webnovel.wengine.theme.a").getFields()) {
             if (field.getType() == backgrounds && java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                 backgroundProvider = field.get(null);
             }
         }
-        backgrounds.getMethod("i", android.widget.FrameLayout.class, Integer.class).invoke(backgroundProvider, page, 6);
+        // Width and height select the reader's image-theme size; the probe page uses the screen size.
+        android.util.DisplayMetrics screen = context.getResources().getDisplayMetrics();
+        backgrounds.getMethod("k", android.widget.FrameLayout.class, Integer.class, int.class, int.class)
+                .invoke(backgroundProvider, page, 6, screen.widthPixels, screen.heightPixels);
         if (enabled || amoled && night) {
             require(page.getChildCount() == 0 && page.getBackground() instanceof android.graphics.drawable.ColorDrawable
                     && ((android.graphics.drawable.ColorDrawable) page.getBackground()).getColor() == background,
@@ -539,8 +542,8 @@ public final class CustomizationProbe extends Instrumentation {
         Class<?> type = loader.loadClass("com.qidian.Int.reader.view.MainPageTabItemView");
         android.view.View tab = (android.view.View) type.getConstructor(Context.class, android.util.AttributeSet.class)
                 .newInstance(styled, null);
-        android.widget.ImageView icon = tab.findViewById(0x7f0a09ac);
-        Method select = type.getMethod("o", boolean.class);
+        android.widget.ImageView icon = tab.findViewById(context.getResources().getIdentifier("iv", "id", context.getPackageName()));
+        Method select = type.getMethod("y", boolean.class);
         Method resource = loader.loadClass("com.qidian.QDReader.utils.i").getMethod("h", int.class);
         for (boolean active : new boolean[]{true, false}) {
             select.invoke(tab, active);
@@ -561,6 +564,43 @@ public final class CustomizationProbe extends Instrumentation {
             type.getMethod("updateColor").invoke(tab);
             require(expectedPixels.sameAs(raster(icon.getDrawable())), "Navigation refresh loses its selected/inactive palette");
         }
+        verifyIndicatorNavigation(context, loader, styled, type, select, enabled, dark);
+    }
+
+    /** Stock tabs without a custom skin use the indicator style, whose accent colors are fixed resources. */
+    private void verifyIndicatorNavigation(Context context, ClassLoader loader, Context styled, Class<?> type,
+            Method select, boolean enabled, boolean dark) throws Exception {
+        android.view.View tab = (android.view.View) type.getConstructor(Context.class, android.util.AttributeSet.class)
+                .newInstance(styled, null);
+        type.getMethod("o", boolean.class, boolean.class, boolean.class).invoke(tab, true, false, false);
+        android.widget.ImageView icon = tab.findViewById(context.getResources().getIdentifier("iv", "id", context.getPackageName()));
+        boolean onDark = loader.loadClass("com.qidian.QDReader.utils.i").getField("a").getBoolean(null);
+        for (boolean active : new boolean[]{true, false}) {
+            select.invoke(tab, active);
+            int tint, indicator;
+            if (enabled && active) {
+                int accent = context.getColor(context.getResources().getIdentifier(
+                        "system_accent1_" + (dark ? "200" : "700"), "color", "android"));
+                tint = accent;
+                indicator = 0x33000000 | (accent & 0xffffff);
+            } else if (active) {
+                tint = context.getColor(aep(context, onDark ? "on_dark_icon_selected" : "icon_selected"));
+                indicator = context.getColor(aep(context, onDark ? "on_dark_indicator" : "indicator"));
+            } else {
+                tint = onDark ? 0xffffffff : 0xff000000;
+                indicator = 0;
+            }
+            require(icon.getImageTintList() != null && icon.getImageTintList().getDefaultColor() == tint,
+                    "Indicator-style tab icon tint does not match " + (enabled && active ? "the wallpaper accent" : "stock"));
+            android.graphics.drawable.Drawable pill = icon.getBackground();
+            require(active ? pill instanceof android.graphics.drawable.GradientDrawable
+                    && ((android.graphics.drawable.GradientDrawable) pill).getColor().getDefaultColor() == indicator : pill == null,
+                    "Indicator-style tab pill does not match " + (enabled && active ? "the wallpaper accent" : "stock"));
+        }
+    }
+
+    private static int aep(Context context, String role) {
+        return context.getResources().getIdentifier("aep_navigation_" + role, "color", context.getPackageName());
     }
 
     private static Bitmap raster(android.graphics.drawable.Drawable drawable) {

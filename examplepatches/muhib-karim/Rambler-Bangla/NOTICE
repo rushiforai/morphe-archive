@@ -34,7 +34,7 @@ Gboard Patches / GboardWu (jasonwu1994/Gboard-patches)
   Author:   Jason Wu (@jasonwu1994)
   Snapshot: v4.6.0 (ac288df) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
   License:  GNU General Public License v3.0 (with Morphe Section 7c notice)
-  Modified: 2026-11-27 to 2026-12-08 by muhib-karim (Rambler Bangla v30.0.0–v40.10.0) —
+  Modified: 2026-11-27 to 2026-12-08 by muhib-karim (Rambler Bangla v30.0.0–v40.12.0) —
             integrated all 48 Gboard 18.5.4 patches (including Second Toolbar Row,
             Snippets & Scripts QuickJS-NG v0.18.0, and Hide Long-Press Accents),
             target-binding compiler, and extensions into the unified Rambler Bangla
@@ -51,7 +51,7 @@ Gboard Rambler Enhancements (abotmaker/gboard-rambler-enhancements)
   Author:   @abotmaker
   Snapshot: v1.3.8 (e1e7406) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
   License:  GNU General Public License v3.0 (incorporating Hex by Anomaly, MIT)
-  Modified: 2026-11-27 to 2026-12-08 by muhib-karim (Rambler Bangla v30.0.0–v40.10.0) —
+  Modified: 2026-11-27 to 2026-12-08 by muhib-karim (Rambler Bangla v30.0.0–v40.12.0) —
             integrated all 7 Rambler enhancement patches, dynamic bytecode
             resolver, and settings hub; added procedural 44.1 kHz Dictation Sounds,
             Strict Name Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom

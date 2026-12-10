@@ -23,7 +23,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), os = r
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
 const HERE = __dirname, VE = path.join(HERE, "..", "..");
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg, CHROME_FLAGS, hr, captureErrors, vclock } = require("../lib.js");
 const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "equiv")));
 const WEB = path.resolve(arg("web", path.join(VE, "web"))), APP = path.join(path.dirname(WEB), "app");
 const TARGETS = arg("target", "both") === "both" ? ["app", "web"] : [arg("target")];
@@ -60,8 +60,8 @@ function serve(dir) {
 }
 
 // ---- a page on the virtual clock (as in animcheck) ---------------------------------------------------
-const FLAGS = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging", "--disable-new-content-rendering-timeout", "--disable-image-animation-resync"];
-const hr = () => Number(process.hrtime.bigint() / 1000000n), sleep = ms => new Promise(r => setTimeout(r, ms));
+const FLAGS = CHROME_FLAGS;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 // What the page looks like, as numbers: the markup and the running animations.
 function pageSig() {
   const h = s => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 0x01000193); } return (a >>> 0).toString(16); };
@@ -88,7 +88,7 @@ function pageSig() {
 async function openPage(browser, url, seed) {
   // one time zone and language on every machine
   const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, timezoneId: "Europe/Zurich", locale: "en-US", colorScheme: "dark" }); // YouTube dark (the editor follows YouTube light or dark)
-  const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  const errors = captureErrors(page);
   await routeFonts(page);
   await page.addInitScript(([key, seed]) => {
     try {
@@ -129,14 +129,7 @@ async function openPage(browser, url, seed) {
   // Frame times start an hour ahead of the machine's own monotonic clock: an animation whose start time is
   // taken from the real clock (a race with the compositor) then always lies far in the past and simply
   // finishes, the same way on every run, instead of sitting at its first frame until frame time catches up.
-  let ticks = hr() + 3600000;
-  const frame = (interval, shot) => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: ticks, interval, noDisplayUpdates: !shot, ...(shot ? { screenshot: { format: "png" } } : {}) });
-  const grant = ms => new Promise((res, rej) => {
-    const to = setTimeout(() => rej(new Error("virtual time stalled")), 20000);
-    cdp.once("Emulation.virtualTimeBudgetExpired", () => { clearTimeout(to); res(); });
-    cdp.send("Emulation.setVirtualTimePolicy", { policy: "pauseIfNetworkFetchesPending", budget: ms }).catch(rej);
-  });
-  const step = async (ms, shot) => { await grant(ms); ticks += ms; const r = await frame(ms, shot); return shot && r.screenshotData ? Buffer.from(r.screenshotData, "base64") : null; };
+  const { step } = vclock(cdp, { ticks: hr() + 3600000 });
   await cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" });
   let loaded = false;
   const nav = page.goto(url).then(() => { loaded = true; }, e => { loaded = e; });

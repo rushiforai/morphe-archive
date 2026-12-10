@@ -1,3 +1,11 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketVideoHelper.java
 // Java / Android API 26+ / Lossless square video passthrough & adaptive Media3 bitrate controller
 
@@ -5,6 +13,8 @@ package app.zaxor.extension.locket;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -48,6 +58,7 @@ public final class LocketVideoHelper {
     private static final long ADAPTIVE_BUDGET_BYTES = 5_500_000L;
     private static final long SHORT_CLIP_MAX_MS = 15_000L;
     private static final long MIN_BITRATE_BPS = 500_000L;
+    private static final long MIN_ADAPTIVE_VIDEO_BITRATE_BPS = 80_000L;
     private static final long MAX_BITRATE_BPS = 8_000_000L;
     private static final int COPY_BUFFER_BYTES = 64 * 1024;
     private static final long VIDEO_EFFECT_SESSION_TTL_MS = 600_000L;
@@ -671,6 +682,7 @@ public final class LocketVideoHelper {
         int displayedW = 0;
         int displayedH = 0;
         long durationMs = 0L;
+        String sourceVideoMime = null;
 
         MediaMetadataRetriever retriever = null;
         try {
@@ -707,6 +719,17 @@ public final class LocketVideoHelper {
             return false;
         } finally {
             releaseQuietly(retriever);
+        }
+
+        if (passthroughActive && sourceFile != null) {
+            sourceVideoMime = readVideoMimeType(sourceFile);
+            if (!isSafePassthroughVideoMime(sourceVideoMime)) {
+                passthroughActive = false;
+                if (LocketPatchesLogger.isDetailed()) {
+                    LocketPatchesLogger.debug("Video", "Skipped lossless passthrough (unsupported or unknown source codec: "
+                            + String.valueOf(sourceVideoMime) + "); using Media3");
+                }
+            }
         }
 
         boolean noCropNeedsTranscode = LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_FILTERS_AND_STAMP)
@@ -802,6 +825,76 @@ public final class LocketVideoHelper {
         return 0L;
     }
 
+    private static String readVideoMimeType(File sourceFile) {
+        if (sourceFile == null || !sourceFile.isFile() || !sourceFile.canRead()) {
+            return null;
+        }
+        MediaExtractor extractor = null;
+        try {
+            extractor = new MediaExtractor();
+            extractor.setDataSource(sourceFile.getAbsolutePath());
+            for (int index = 0; index < extractor.getTrackCount(); index++) {
+                MediaFormat format = extractor.getTrackFormat(index);
+                String mime = format.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.regionMatches(true, 0, "video/", 0, 6)) {
+                    return mime.trim();
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+            return null;
+        } finally {
+            if (extractor != null) {
+                try {
+                    extractor.release();
+                } catch (RuntimeException ignored) {
+                    // Preserve the Media3 transcode path when OEM extractor cleanup fails.
+                }
+            }
+        }
+        return null;
+    }
+
+    static boolean isSafePassthroughVideoMime(String mime) {
+        return mime != null && "video/avc".equalsIgnoreCase(mime.trim());
+    }
+
+    static void forceH264OutputMimeType(Object transformerBuilder) {
+        if (transformerBuilder == null) {
+            return;
+        }
+        try {
+            Method setVideoMimeType = findVideoMimeTypeSetter(transformerBuilder.getClass());
+            setVideoMimeType.invoke(transformerBuilder, "video/avc");
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            LocketPatchesLogger.error("Video", "Could not set Media3 upload video MIME type to AVC", ex);
+            throw new IllegalStateException("Could not configure AVC output for Locket video upload", ex);
+        }
+    }
+
+    private static Method findVideoMimeTypeSetter(Class<?> builderClass) throws NoSuchMethodException {
+        try {
+            return builderClass.getMethod("setVideoMimeType", String.class);
+        } catch (NoSuchMethodException ignored) {
+            Method resolved = null;
+            for (Method candidate : builderClass.getMethods()) {
+                if (candidate.isBridge() || candidate.isSynthetic()
+                        || candidate.getParameterCount() != 1
+                        || candidate.getParameterTypes()[0] != String.class
+                        || candidate.getReturnType() != builderClass) {
+                    continue;
+                }
+                if (resolved != null) {
+                    throw new NoSuchMethodException("Multiple R8-obfuscated video MIME setters on " + builderClass.getName());
+                }
+                resolved = candidate;
+            }
+            if (resolved == null) {
+                throw new NoSuchMethodException("No public video MIME setter on " + builderClass.getName());
+            }
+            return resolved;
+        }
+    }
+
     /** Converts a live user kbps preset (`0` = Auto adaptive, `> 0` = clamped bps) into encoder bps. */
     static int resolveCustomBitrateBps(int kbps) {
         if (kbps <= 0) {
@@ -817,15 +910,19 @@ public final class LocketVideoHelper {
         return (int) rawBps;
     }
 
-    /** Computes audio-aware adaptive video bitrate staying under Locket's 10 MiB upload ceiling. */
+    /**
+     * Estimates an adaptive video bitrate from the reporter's observed upload sizes. AVC output below 6 MB
+     * succeeded while 6.3 MB failed; this target leaves room for variable encoder and container overhead
+     * without claiming a documented server quota.
+     */
     static int computeAudioAwareBitrateBps(long durationMs, int audioBitrateBps) {
         long safeMs = Math.max(durationMs, 1000L);
         long safeAudio = Math.max(64_000L, Math.min(320_000L, audioBitrateBps > 0 ? audioBitrateBps : 128_000L));
-        long targetBytes = 9_200_000L; // 9.2 MiB headroom below server 10 MiB hard cap
+        long targetBytes = 5_200_000L; // Empirical headroom below the reporter's 6 MB success boundary.
         long totalBps = (targetBytes * 8L * 1000L) / safeMs;
-        long videoBps = totalBps - safeAudio - 48_000L; // MP4 mux container overhead
-        if (videoBps < MIN_BITRATE_BPS) {
-            return (int) MIN_BITRATE_BPS;
+        long videoBps = totalBps - safeAudio - 48_000L; // Reserve for audio and MP4 mux overhead.
+        if (videoBps < MIN_ADAPTIVE_VIDEO_BITRATE_BPS) {
+            return (int) MIN_ADAPTIVE_VIDEO_BITRATE_BPS;
         }
         if (videoBps > MAX_BITRATE_BPS) {
             return (int) MAX_BITRATE_BPS;

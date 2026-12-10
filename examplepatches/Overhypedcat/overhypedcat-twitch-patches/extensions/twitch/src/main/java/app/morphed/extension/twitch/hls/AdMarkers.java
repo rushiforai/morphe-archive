@@ -86,6 +86,64 @@ public final class AdMarkers {
         return false;
     }
 
+    private static final Pattern DURATION = Pattern.compile("[,:]DURATION=([0-9.]+)");
+    private static final Pattern POD_FILLED = Pattern.compile("X-TV-TWITCH-AD-POD-FILLED-DURATION=\"([0-9.]+)\"");
+
+    /**
+     * How much of the stitched ads is left past the playlist's newest segment (ms), or {@link Long#MIN_VALUE} when it
+     * can't be told. The ads' end is the latest of what their DATERANGEs announce (START-DATE + DURATION; a break of
+     * several ads: its first ad's, X-TV-TWITCH-AD-POD-POSITION="0", gives the whole break's length,
+     * X-TV-TWITCH-AD-POD-FILLED-DURATION) and the end of the last ad segment listed.
+     */
+    public static long adLeftMs(MediaPlaylist playlist, String text) {
+        long end = MediaPlaylist.UNKNOWN_TIME;
+        for (String line : Lines.of(text)) {
+            if (!line.startsWith("#EXT-X-DATERANGE") || !line.contains("stitched-ad")) continue;
+            Matcher start = START_DATE.matcher(line);
+            long at = start.find() ? MediaPlaylist.parseTime(start.group(1)) : MediaPlaylist.UNKNOWN_TIME;
+            if (at == MediaPlaylist.UNKNOWN_TIME) continue;
+            Matcher length = DURATION.matcher(line);
+            if (length.find()) end = Math.max(end, at + seconds(length.group(1)));
+            Matcher pod = POD_FILLED.matcher(line);
+            if (pod.find() && line.contains("X-TV-TWITCH-AD-POD-POSITION=\"0\"")) {
+                end = Math.max(end, at + seconds(pod.group(1)));
+            }
+        }
+        long newest = MediaPlaylist.UNKNOWN_TIME;
+        for (MediaPlaylist.Segment segment : playlist.segments) {
+            if (segment.programDateTime == MediaPlaylist.UNKNOWN_TIME) continue;
+            long segmentEnd = segment.programDateTime + segmentMs(segment);
+            newest = Math.max(newest, segmentEnd);
+            if (segment.isAd()) end = Math.max(end, segmentEnd);
+        }
+        if (end == MediaPlaylist.UNKNOWN_TIME || newest == MediaPlaylist.UNKNOWN_TIME) return Long.MIN_VALUE;
+        return end - newest;
+    }
+
+    /** A number of seconds in ms; 0 for one that isn't a number ("1.2.3"). */
+    static long seconds(String value) {
+        try {
+            return Math.round(Double.parseDouble(value) * 1000);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** A segment's length in ms (its EXTINF), or 0. */
+    static long segmentMs(MediaPlaylist.Segment segment) {
+        for (String tag : segment.tags) {
+            if (!tag.startsWith("#EXTINF:")) continue;
+            String value = tag.substring("#EXTINF:".length());
+            int comma = value.indexOf(',');
+            try {
+                return Math.round(Double.parseDouble(comma < 0 ? value : value.substring(0, comma)) * 1000);
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
     /**
      * Twitch's playlist as it is, without the lines that tell the app an ad is on (it would start its own), and
      * without the prefetch hints when {@code dropPrefetch}. Everything else (numbering, low latency hints, parts)

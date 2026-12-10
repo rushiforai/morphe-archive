@@ -2,10 +2,10 @@ package app.jofslash.patches.speedtest.tracking
 
 import app.jofslash.patches.speedtest.shared.Constants.COMPATIBILITY_SPEEDTEST
 import app.jofslash.patches.speedtest.shared.editManifest
-import app.jofslash.patches.speedtest.shared.isStatic
-import app.jofslash.patches.speedtest.shared.methodOf
-import app.jofslash.patches.speedtest.shared.methodsWhere
-import app.jofslash.patches.speedtest.shared.returnEarly
+import app.jofslash.patches.shared.isStatic
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodsWhere
+import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.speedtest.shared.setApplicationMetaData
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch

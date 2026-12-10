@@ -1,5 +1,7 @@
 package me.toidicakhia.extension.locket.camera;
 
+import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
@@ -11,28 +13,25 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Method;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Bypasses Media3's crop encoder when the crop is already the identity, and
- * sizes the encoder output so recorded and gallery videos stay below Locket's
- * practical Firebase Storage upload ceiling (about 10 MB).
+ * sizes the encoder output so recorded videos stay below Locket's practical
+ * Firebase Storage upload ceiling (about 10 MB).
  *
- * <p>{@code VideoTransformer.cropVideo(uri, width, height, promise)} applies a
- * square Presentation effect and lets Transformer decode and re-encode the
- * file. When the recorded video already has exactly the requested displayed
- * size, that effect is a no-op, so copying the file preserves the same output
- * without the decode/encode pass.
+ * <p>The native transformer (`pfe.g`) always re-encodes through Media3 with
+ * a square presentation. When the recorded video already has exactly the
+ * requested displayed size, that effect is a no-op, so copying the file
+ * (and writing the poster frame the stock path would extract) preserves the
+ * same output without the decode/encode pass.
  *
- * <p>When a real crop/transcode is needed, the source duration and audio
- * bitrate are probed before the stock transformer starts. A conservative
- * 9.2 MB total budget is converted into a video bitrate, and the target
- * resolution is lowered when the budget cannot sustain the requested size.
- * {@link LocketVideoEncoder} reads that pending bitrate when Media3 builds the
- * encoder. The 10 MB passthrough check mirrors the Firebase Storage limit
- * verified on this APK.
+ * <p>When a real transcode is needed, the source duration and audio bitrate
+ * are probed before the stock transformer starts. A conservative 9.2 MB
+ * total budget is converted into a video bitrate and applied to the encoder
+ * settings the transformer builds. The 10 MB passthrough check mirrors the
+ * Firebase Storage limit verified on this APK.
  */
 @SuppressWarnings("unused")
 public final class LocketVideoCrop {
@@ -151,108 +150,178 @@ public final class LocketVideoCrop {
                 + " kbps for " + durationMs + " ms");
     }
 
+    /**
+     * Native (2.2.0) identity check at the transformer entry point: copies
+     * {@code source} to {@code output} (and writes the poster frame) when
+     * the video already has exactly the square target size and stays under
+     * the upload limit. Returns false when the stock transformer path must
+     * run, including every failure while reading metadata or copying.
+     */
+    public static boolean copyIfIdentity(File source, File output, File poster, int size) {
+        try {
+            if (source == null || output == null || size <= 0
+                    || !source.isFile() || !source.canRead()
+                    || source.length() > PASSTHROUGH_MAX_BYTES) {
+                return false;
+            }
+            int width;
+            int height;
+            int rotation;
+            long durationMs;
+            MediaMetadataRetriever metadata = new MediaMetadataRetriever();
+            try {
+                metadata.setDataSource(source.getAbsolutePath());
+                width = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                height = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                rotation = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+                durationMs = parseDuration(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_DURATION));
+            } finally {
+                releaseQuietly(metadata);
+            }
+            int displayWidth = rotation == 90 || rotation == 270 ? height : width;
+            int displayHeight = rotation == 90 || rotation == 270 ? width : height;
+            if (displayWidth != size || displayHeight != size) {
+                return false;
+            }
+            copy(source, output);
+            if (poster != null && !writePoster(source, poster, size, rotation, durationMs)) {
+                return false;
+            }
+            pendingPlan = null;
+            deleteQuietly(source);
+            LocketLogger.i(TAG, "Copied a video that already matches the crop target");
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Stages a bitrate plan for a file-based transformer call. */
+    public static void stagePlanFile(File source, int size) {
+        if (source == null || size <= 0) {
+            return;
+        }
+        try {
+            stagePlanInternal(source.getAbsolutePath(), size, size);
+        } catch (Throwable error) {
+            pendingPlan = null;
+            LocketLogger.w(TAG, "Could not stage the video crop plan", error);
+        }
+    }
+
+    private static boolean writePoster(
+            File source, File poster, int size, int rotation, long durationMs) {
+        MediaMetadataRetriever metadata = new MediaMetadataRetriever();
+        Bitmap frame = null;
+        Bitmap oriented = null;
+        Bitmap square = null;
+        Bitmap scaled = null;
+        try {
+            metadata.setDataSource(source.getAbsolutePath());
+            frame = metadata.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (frame == null && durationMs > 0) {
+                frame = metadata.getFrameAtTime(
+                        durationMs * 500L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            }
+            if (frame == null) {
+                return false;
+            }
+            oriented = frame;
+            if ((rotation == 90 || rotation == 270)
+                    && frame.getWidth() != size && frame.getHeight() == size) {
+                Matrix matrix = new Matrix();
+                matrix.postRotate(rotation);
+                oriented = Bitmap.createBitmap(frame, 0, 0,
+                        frame.getWidth(), frame.getHeight(), matrix, true);
+            }
+            square = oriented;
+            int side = Math.min(square.getWidth(), square.getHeight());
+            if (side > 0 && (square.getWidth() != side || square.getHeight() != side)) {
+                int left = (square.getWidth() - side) / 2;
+                int top = (square.getHeight() - side) / 2;
+                Bitmap cropped = Bitmap.createBitmap(square, left, top, side, side);
+                if (cropped != square && square != frame && square != oriented) {
+                    square.recycle();
+                }
+                square = cropped;
+            }
+            scaled = square.getWidth() == size && square.getHeight() == size
+                    ? square
+                    : Bitmap.createScaledBitmap(square, size, size, true);
+            try (OutputStream out = new FileOutputStream(poster)) {
+                boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
+                out.flush();
+                return ok;
+            }
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (scaled != null && scaled != frame && scaled != oriented && scaled != square) {
+                scaled.recycle();
+            }
+            if (square != null && square != frame && square != oriented && square != scaled) {
+                square.recycle();
+            }
+            if (oriented != null && oriented != frame) {
+                oriented.recycle();
+            }
+            if (frame != null) {
+                frame.recycle();
+            }
+            releaseQuietly(metadata);
+        }
+    }
+
+    /**
+     * Applies the staged adaptive bitrate to a Media3 video encoder settings
+     * object (2.2.0 flattens it to a data class whose first int field is the
+     * bitrate). Returns a modified copy, or the original object when no fresh
+     * plan exists.
+     */
+    public static Object applyPendingBitrate(Object settings) {
+        int bitrate = consumePendingBitrateBps();
+        if (settings == null || bitrate <= 0) {
+            return settings;
+        }
+        try {
+            Class<?> type = settings.getClass();
+            java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                if (!field.isSynthetic()) {
+                    field.setAccessible(true);
+                    fields.add(field);
+                }
+            }
+            fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+            Object[] values = new Object[fields.size()];
+            for (int i = 0; i < fields.size(); i++) {
+                values[i] = fields.get(i).get(settings);
+            }
+            if (!(values[0] instanceof Number)) {
+                return settings;
+            }
+            values[0] = Integer.valueOf(bitrate);
+            Class<?>[] paramTypes = new Class<?>[fields.size()];
+            for (int i = 0; i < fields.size(); i++) {
+                paramTypes[i] = fields.get(i).getType();
+            }
+            java.lang.reflect.Constructor<?> constructor = type.getConstructor(paramTypes);
+            constructor.setAccessible(true);
+            return constructor.newInstance(values);
+        } catch (Throwable ignored) {
+            return settings;
+        }
+    }
+
     /** Returns the staged video bitrate once, or 0 when no fresh plan exists. */
     public static int consumePendingBitrateBps() {
         BitratePlan plan = freshPlan();
         pendingPlan = null;
         return plan == null ? 0 : plan.bitrateBps;
-    }
-
-    /**
-     * Returns the dimensions staged for this exact crop call. The plan is
-     * created from the original doubles at method entry, so this and
-     * {@link #scaleHeight(double, double)} can run in either order without
-     * recomputing one edge from the already-scaled other edge.
-     */
-    public static double scaleWidth(double width, double height) {
-        BitratePlan plan = freshPlan();
-        return plan == null ? width : plan.scaledWidth;
-    }
-
-    /** Returns the staged height; see {@link #scaleWidth(double, double)}. */
-    public static double scaleHeight(double width, double height) {
-        BitratePlan plan = freshPlan();
-        return plan == null ? height : plan.scaledHeight;
-    }
-
-    /**
-     * Copies {@code uriString} to {@code output} and resolves {@code promise}
-     * when the video already matches the target size and stays under the
-     * upload limit. Returns false when the stock Transformer path must run,
-     * including every failure while reading metadata or copying the file.
-     */
-    public static boolean copyIfIdentity(
-            String uriString,
-            File output,
-            int targetWidth,
-            int targetHeight,
-            Object promise
-    ) {
-        if (uriString == null || output == null || promise == null ||
-                targetWidth <= 0 || targetHeight <= 0) {
-            return false;
-        }
-
-        File source = sourceFile(uriString);
-        if (source == null || !source.isFile() || !source.canRead()) {
-            return false;
-        }
-        if (source.length() > PASSTHROUGH_MAX_BYTES) {
-            return false;
-        }
-
-        MediaMetadataRetriever metadata = new MediaMetadataRetriever();
-        int width;
-        int height;
-        long durationMs;
-        try {
-            metadata.setDataSource(source.getAbsolutePath());
-            width = parseDimension(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
-            height = parseDimension(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
-            int rotation = parseDimension(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
-            if (rotation == 90 || rotation == 270) {
-                int swapped = width;
-                width = height;
-                height = swapped;
-            }
-            durationMs = parseDuration(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION));
-        } catch (Throwable ignored) {
-            return false;
-        } finally {
-            releaseQuietly(metadata);
-        }
-
-        BitratePlan plan = freshPlan();
-        boolean matchesScaledTarget = width == targetWidth && height == targetHeight;
-        boolean matchesOriginalTarget = plan != null
-                && width == plan.originalWidth
-                && height == plan.originalHeight;
-        if (!matchesScaledTarget && !matchesOriginalTarget) {
-            return false;
-        }
-
-        try {
-            copy(source, output);
-        } catch (Throwable ignored) {
-            deleteQuietly(output);
-            return false;
-        }
-
-        try {
-            Object result = createResult(output.getAbsolutePath(), durationMs);
-            Method resolve = promise.getClass().getMethod("resolve", Object.class);
-            resolve.invoke(promise, result);
-        } catch (Throwable ignored) {
-            deleteQuietly(output);
-            return false;
-        }
-        pendingPlan = null;
-        LocketLogger.i(TAG, "Copied a video that already matches the crop target");
-        return true;
     }
 
     private static BitratePlan freshPlan() {
@@ -444,20 +513,6 @@ public final class LocketVideoCrop {
             }
             destination.flush();
         }
-    }
-
-    /**
-     * Builds a React Native WritableNativeMap through reflection so this
-     * extension does not need a compile-time dependency on React Native.
-     */
-    private static Object createResult(String path, long durationMs) throws Exception {
-        Class<?> arguments = Class.forName("com.facebook.react.bridge.Arguments");
-        Object map = arguments.getMethod("createMap").invoke(null);
-        map.getClass().getMethod("putString", String.class, String.class)
-                .invoke(map, "path", path);
-        map.getClass().getMethod("putDouble", String.class, double.class)
-                .invoke(map, "durationMs", (double) durationMs);
-        return map;
     }
 
     private static void releaseQuietly(MediaMetadataRetriever metadata) {

@@ -13,8 +13,12 @@
 #   4. apply the official default patches and ours TOGETHER with the official
 #      command line patcher, and check that nothing failed, that our components are
 #      in the resulting manifest, and that the provider authority followed any package
-#      rename. With ANDROID_HOME set, it also reports which of our classes other
-#      patches rewrote.
+#      rename. For Reddit the Profile archive patch is switched on as well: it is not
+#      selected by default, and it is the one patch here that depends on the app's code.
+#      With ANDROID_HOME set, it also reports which of our classes other patches
+#      rewrote, and checks the two places where the Profile archive changes Reddit's own
+#      code: its network client still calls the extension, and the object that keeps the
+#      account's settings still reports to it.
 #
 # Exit code 0 means compatible. Anything else prints what was found.
 # Build the bundle first:  ./gradlew :patches:buildAndroid
@@ -88,7 +92,10 @@ check_app() { # label, input file, package before patching
   [ -f "$input" ] || { bad "$label: $input does not exist."; return 0; }
   local out="$WORK/$label-patched.apk" result="$WORK/$label-result.json" log="$WORK/$label.log"
   rm -f "$out" "$result"
-  MORPHE_DATA_DIR="$WORK/morphe-data" java -Xmx6g -jar "$CLI" patch -p "$OFFICIAL" -p "$OURS" \
+  # Options that follow a bundle apply to that bundle.
+  local ours=(-p "$OURS")
+  [ "$label" != reddit ] || ours+=(-e "Profile archive")
+  MORPHE_DATA_DIR="$WORK/morphe-data" java -Xmx6g -jar "$CLI" patch -p "$OFFICIAL" "${ours[@]}" \
     -o "$out" -r "$result" -t "$WORK/tmp-$label" "$input" > "$log" 2>&1 || true
   if [ ! -s "$result" ]; then
     bad "$label: the patcher produced no result. Last lines of $log:"; tail -15 "$log"; return 0
@@ -105,8 +112,10 @@ def problem(text):
 if not r.get("success"):
     problem(f"patching failed. Failed patches: {r.get('failedPatches')}. Steps: {r.get('stepResults')}")
 applied = r.get("appliedPatches") or []
-if "Duet reminders" not in applied:
-    problem("the Duet reminders patch was not applied")
+expected = ["Duet reminders"] + (["Profile archive"] if label == "reddit" else [])
+for name in expected:
+    if name not in applied:
+        problem(f"the {name} patch was not applied")
 if r.get("failedPatches"):
     problem(f"patches failed: {r['failedPatches']}")
 print(f"{label}: {r.get('packageName')} {r.get('packageVersion')}, {len(applied)} patches applied, "
@@ -116,8 +125,11 @@ if ok:
     def has(text):
         # A compiled manifest keeps its strings as UTF-16 or UTF-8.
         return text.encode("utf-16-le") in data or text.encode("utf-8") in data
-    for needed in ("app.variablenine.nudge.NudgeProvider", "app.variablenine.nudge.NudgeListenerService",
-                   "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"):
+    needed_names = ["app.variablenine.nudge.NudgeProvider", "app.variablenine.nudge.NudgeListenerService",
+                    "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"]
+    if label == "reddit":
+        needed_names += ["app.variablenine.archive.ArchiveProvider", package + ".profilearchive"]
+    for needed in needed_names:
         if not has(needed):
             problem(f"{needed} is missing from the patched manifest")
     renamed = {"com.google.android.youtube": "app.morphe.android.youtube"}.get(package, package)
@@ -138,6 +150,15 @@ PY
     if [ -n "$dexdump" ]; then
       unzip -p "$OURS" extensions/duetnudge.mpe > "$WORK/ours.dex"
       python3 "$ROOT/scripts/dex-diff.py" "$dexdump" "$WORK/ours.dex" "$out" "$label" || fail=1
+      if [ "$label" = reddit ]; then
+        unzip -p "$OURS" extensions/profilearchive.mpe > "$WORK/archive.dex"
+        python3 "$ROOT/scripts/dex-diff.py" "$dexdump" "$WORK/archive.dex" "$out" "$label, Profile archive" || fail=1
+        # The one line this bundle adds to the app's own code, after everyone else is done with it.
+        python3 "$ROOT/scripts/dex-diff.py" --calls "$dexdump" "$out" 'Lokhttp3/OkHttpClient$Builder;' \
+          'Lapp/variablenine/archive/net/ClientHook;.onClientBuild' "$label" || fail=1
+        # And the other one: the keeper of the account's settings reports where it is made.
+        python3 "$ROOT/scripts/dex-diff.py" --keeper "$dexdump" "$out" "$label" || fail=1
+      fi
     fi
   fi
 }

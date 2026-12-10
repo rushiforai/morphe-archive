@@ -31,6 +31,7 @@ import {
   isTooLong,
   TrackError,
   TrackTooLongError,
+  warmingPriority,
   levelingGain,
   looksLikeFilenameTitle,
   metadataKind,
@@ -981,6 +982,134 @@ test.skipIf(!Bun.which("ffmpeg") || !Bun.which("ffprobe"))(
     }
   },
 );
+
+test.skipIf(!Bun.which("ffmpeg") || !Bun.which("ffprobe"))(
+  "warms a song into the cache without keeping a copy, so preparing it later only links it",
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), "huddlefm-prepare-"));
+    try {
+      const catalog = new TrackCatalog({
+        durationSeconds: 1_200,
+        downloadBytes: 100_000_000,
+        mediaCacheBytes: 100_000_000,
+        mediaCacheDirectory: join(directory, "cache"),
+      });
+      await Reflect.get(catalog, "cache").initialize();
+      Reflect.set(catalog, "warmingDirectory", join(directory, "warming"));
+      const extractor = await fakeExtractor(
+        directory,
+        await audioFixture(directory),
+      );
+      Reflect.set(catalog, "extractor", extractor.command);
+      const url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+      Reflect.get(catalog, "rememberExtraction").call(catalog, url, {
+        id: "dQw4w9WgXcQ",
+        formats: [{ format_id: "251" }],
+      });
+
+      await catalog.warm(youtubeTrack(url));
+      expect(await extractor.calls()).toHaveLength(1);
+      expect(await readdir(join(directory, "warming"))).toEqual([]);
+      // Already cached, so warming it again does nothing.
+      await catalog.warm(youtubeTrack(url));
+      expect(await extractor.calls()).toHaveLength(1);
+
+      const filePath = await catalog.prepare(
+        youtubeTrack(url),
+        join(directory, "session"),
+        "a",
+      );
+      expect(await extractor.calls()).toHaveLength(1);
+      expect(await readdir(join(directory, "session"))).toEqual(["a.mka"]);
+      expect(catalog.transition(filePath)).toBeDefined();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+);
+
+test("warming never takes the last free preparation slot", async () => {
+  const catalog = testCatalog();
+  const queue = (priority: number, started: string[], name: string) => {
+    const done = Promise.withResolvers<void>();
+    void Reflect.get(catalog, "queuePreparation").call(
+      catalog,
+      priority,
+      name,
+      { sourceId: name },
+      async () => {
+        started.push(name);
+        await done.promise;
+      },
+    );
+    return done;
+  };
+  const started: string[] = [];
+  const first = queue(0, started, "queued");
+  const warming = queue(warmingPriority, started, "warming");
+  expect(started).toEqual(["queued"]);
+  const second = queue(0, started, "another");
+  expect(started).toEqual(["queued", "another"]);
+  first.resolve();
+  second.resolve();
+  for (let index = 0; index < 100 && started.length < 3; index++)
+    await Bun.sleep(1);
+  expect(started).toEqual(["queued", "another", "warming"]);
+  warming.resolve();
+});
+
+test("a warm someone waits for starts in the slot warming was kept out of", async () => {
+  const catalog = testCatalog();
+  const started: string[] = [];
+  let wanted = false;
+  const run = (name: string) => async () => {
+    started.push(name);
+    await new Promise(() => {});
+  };
+  const queue = Reflect.get(catalog, "queuePreparation").bind(catalog);
+  void queue(0, "queued", { sourceId: "queued" }, run("queued"));
+  void queue(
+    () => (wanted ? 0 : warmingPriority),
+    "warming",
+    { sourceId: "warming" },
+    run("warming"),
+  );
+  expect(started).toEqual(["queued"]);
+  wanted = true;
+  catalog.prioritiesChanged();
+  expect(started).toEqual(["queued", "warming"]);
+});
+
+test("with one preparation slot, warming waits until someone waits for it", async () => {
+  const catalog = new TrackCatalog({
+    durationSeconds: 1_200,
+    downloadBytes: 100_000_000,
+    preparationConcurrency: 1,
+  });
+  const started: string[] = [];
+  const queue = Reflect.get(catalog, "queuePreparation").bind(catalog);
+  void queue(warmingPriority, "warming", { sourceId: "warming" }, async () => {
+    started.push("warming");
+  });
+  expect(started).toEqual([]);
+  void queue(0, "queued", { sourceId: "queued" }, async () => {
+    started.push("queued");
+  });
+  expect(started).toEqual(["queued"]);
+});
+
+test("warming does nothing without a media cache", async () => {
+  const catalog = testCatalog();
+  let prepared = false;
+  Reflect.set(catalog, "prepare", async () => {
+    prepared = true;
+    return "";
+  });
+  await catalog.warm(
+    youtubeTrack("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+  );
+  expect(prepared).toBeFalse();
+});
 
 test.skipIf(!Bun.which("ffmpeg") || !Bun.which("ffprobe"))(
   "extracts again when a reused extraction has gone stale",

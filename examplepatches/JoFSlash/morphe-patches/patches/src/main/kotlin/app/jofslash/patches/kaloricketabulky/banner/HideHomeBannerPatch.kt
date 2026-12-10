@@ -2,8 +2,8 @@ package app.jofslash.patches.kaloricketabulky.banner
 
 import app.jofslash.patches.kaloricketabulky.shared.Constants.APP
 import app.jofslash.patches.kaloricketabulky.shared.Constants.COMPATIBILITY_KALORICKE_TABULKY
-import app.jofslash.patches.kaloricketabulky.shared.methodOf
-import app.jofslash.patches.kaloricketabulky.shared.returnBoolean
+import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.returnBoolean
 import app.morphe.patcher.patch.bytecodePatch
 
 private const val BANNER = "$APP/dto/Banner;"

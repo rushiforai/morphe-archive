@@ -190,5 +190,17 @@
   "support_safe_recovery": "Modalità ripristino sicuro",
   "support_safe_recovery_desc": "Sospendi patch opzionali e ripristina valori sicuri",
   "support_troubleshooting": "Guida alla risoluzione problemi",
-  "support_troubleshooting_desc": "Controlli per avvio, clone, temi e compatibilità senza root"
+  "support_troubleshooting_desc": "Controlli per avvio, clone, temi e compatibilità senza root",
+  "banner_style_title": "Presentazione del banner patch",
+  "banner_style_glass": "Vetro Aurora",
+  "banner_style_compact": "Pillola compatta",
+  "banner_style_minimal": "Linea Minima",
+  "banner_glow_title": "Patch per banner Aurora Glow",
+  "banner_glow_desc": "Morbido bagliore ambientale animato dietro il banner dell'eroe Impostazioni patch",
+  "lang_quick_switch": "Lingue principali (1 tocco)",
+  "lang_browse_all": "Sfoglia tutte le lingue",
+  "lang_browse_all_desc": "Lingue distinte %1$d • Varianti regionali %2$d • 100% offline",
+  "lang_collapse_all": "Nascondi l'elenco completo delle lingue",
+  "lang_recommended": "Consigliato",
+  "lang_offline_badge": "100% non in linea"
 }

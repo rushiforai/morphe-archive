@@ -3,8 +3,11 @@ package app.template.extension.micunblock;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,6 +43,9 @@ public final class MicUnblockRuntime {
     private static volatile boolean dictating;
     private static volatile boolean micUnblocked;
     private static volatile boolean launchPending;
+    /** True between "Rambler (agentic dictation) activated" and "deactivated" log lines. */
+    private static volatile boolean adActive;
+    private static boolean watcherStarted;
     private static boolean permissionAsked;
     private static boolean listenerAdded;
 
@@ -51,6 +57,95 @@ public final class MicUnblockRuntime {
     };
 
     private MicUnblockRuntime() {
+    }
+
+    /**
+     * Rambler (Gboard's "agentic dictation") does not go through the voice key handler or the
+     * "dictating state changed" callback that Standard voice typing uses. It does log when its
+     * extension is activated / deactivated, and Gboard can read its own log lines without any
+     * permission, so this watches them. Called (cheaply, repeatedly) from onStartInputView.
+     */
+    public static void start() {
+        try {
+            synchronized (MicUnblockRuntime.class) {
+                if (watcherStarted) {
+                    return;
+                }
+                watcherStarted = true;
+            }
+            Thread thread = new Thread(MicUnblockRuntime::watchLog, "MicUnblockLog");
+            thread.setDaemon(true);
+            thread.start();
+        } catch (Throwable t) {
+            Log.w(TAG, "start failed", t);
+        }
+    }
+
+    private static void watchLog() {
+        while (true) {
+            java.lang.Process process = null;
+            long pause = 2_000L;
+            try {
+                process = new ProcessBuilder(
+                        "logcat", "-T", "1", "-v", "brief", "AgenticDictationExtension:I", "*:S")
+                        .redirectErrorStream(true)
+                        .start();
+                // logcat first replays the last line of the buffer: ignore whatever arrives in the
+                // first moments so an old "onActivate" does not unblock the microphone.
+                long ignoreUntil = SystemClock.elapsedRealtime() + 1_500L;
+                BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream()));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (SystemClock.elapsedRealtime() >= ignoreUntil) {
+                        onAgenticLogLine(line);
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "log watcher failed", t);
+                pause = 30_000L;
+            } finally {
+                if (process != null) {
+                    process.destroy();
+                }
+            }
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    private static void onAgenticLogLine(String line) {
+        try {
+            if (line.contains("onActivate: activating")) {
+                onAgenticActivated();
+            } else if (line.contains("onDeactivate") || line.contains("abortVoiceSession")) {
+                onAgenticDeactivated();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "onAgenticLogLine failed", t);
+        }
+    }
+
+    private static void onAgenticActivated() {
+        MAIN.removeCallbacks(REBLOCK);
+        adActive = true;
+        dictating = true; // keeps the "never started" timeout from blocking it mid-dictation
+        launchPending = false;
+        enqueue(false);
+    }
+
+    private static void onAgenticDeactivated() {
+        // The extension also logs onDeactivate / abortVoiceSession when the keyboard just
+        // reappears, so only react to the ones that follow an activation.
+        if (!adActive) {
+            return;
+        }
+        adActive = false;
+        dictating = false;
+        scheduleReblock();
     }
 
     /** Hook in the handler of Gboard's key events: keyCode is the code of the pressed key. */

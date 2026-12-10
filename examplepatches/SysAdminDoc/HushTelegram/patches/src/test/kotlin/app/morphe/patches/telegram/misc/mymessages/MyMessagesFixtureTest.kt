@@ -83,12 +83,12 @@ class MyMessagesFixtureTest {
             val name = build.name
             val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
             val site = context.resolveMyMessages()
-            if (name.contains("-74079")) {
+            if (name.contains("-74219")) {
                 // Read from the build's own instant search: open the search, press the member button, pick the member.
-                assertEquals("Lrr1;", site.chat)
-                assertEquals("Lrr1;->Ba(Ljava/lang/String;)V", site.openSearch.toString())
-                assertEquals("Lrr1;->i3:Landroid/widget/ImageView;", site.searchButton.toString())
-                assertEquals("Lrr1;->vb($chat$user)V", site.searchUser.toString())
+                assertEquals("Lvr1;", site.chat)
+                assertEquals("Lvr1;->Ba(Ljava/lang/String;)V", site.openSearch.toString())
+                assertEquals("Lvr1;->i3:Landroid/widget/ImageView;", site.searchButton.toString())
+                assertEquals("Lvr1;->vb($chat$user)V", site.searchUser.toString())
             }
             assertEquals("$name: the member button", "Landroid/widget/ImageView;", site.searchButton.type)
             val shownBefore = ImmutableMethod.of(site.header.visibility).controlBody()
@@ -142,10 +142,10 @@ class MyMessagesFixtureTest {
 
     /** Admin tools opens the screens Telegram's own member lists open, the way they open them. */
     private fun BytecodePatchContext.assertAdminTools(name: String, site: MyMessagesSite, admin: AdminToolsSite) {
-        if (name.contains("-74079")) {
-            assertEquals("Lid2;", admin.members)
-            assertEquals("Lsc1;", admin.log)
-            assertEquals("Lkf6;", admin.links)
+        if (name.contains("-74219")) {
+            assertEquals("Lmd2;", admin.members)
+            assertEquals("Lxc1;", admin.log)
+            assertEquals("Lcg6;", admin.links)
             assertEquals("m0", admin.linksInfo.name)
             assertEquals(listOf("J", "I", "J"), admin.linksParameters)
             assertEquals(0, admin.linksChatId)

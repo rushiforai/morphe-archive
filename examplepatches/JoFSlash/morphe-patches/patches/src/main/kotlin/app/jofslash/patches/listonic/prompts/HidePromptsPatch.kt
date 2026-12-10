@@ -5,13 +5,14 @@ import app.jofslash.patches.listonic.shared.Constants.COMPATIBILITY_LISTONIC
 import app.jofslash.patches.listonic.shared.dropAddsOfConstant
 import app.jofslash.patches.listonic.shared.editManifest
 import app.jofslash.patches.listonic.shared.hideComposable
-import app.jofslash.patches.listonic.shared.methodOf
+import app.jofslash.patches.shared.methodOf
 import app.jofslash.patches.listonic.shared.methodWithStrings
-import app.jofslash.patches.listonic.shared.methodsWhere
-import app.jofslash.patches.listonic.shared.requireLocalRegisters
-import app.jofslash.patches.listonic.shared.returnBoolean
-import app.jofslash.patches.listonic.shared.returnEarly
+import app.jofslash.patches.shared.methodsWhere
+import app.jofslash.patches.shared.requireLocalRegisters
+import app.jofslash.patches.shared.returnBoolean
+import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.listonic.shared.setApplicationMetaData
+import app.jofslash.patches.listonic.shared.traceMatches
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -30,9 +31,9 @@ private const val IN_APP_MESSAGING = "Lcom/google/firebase/inappmessaging/Fireba
 
 // The profile's menu: the "Enjoying the app? Rate us on Google Play" row is the one drawn with the
 // rate-us description.
-private const val PROFILE_MENU = "com.l.shared.ui.user.profile.MenuSection.<anonymous> (ProfileScreenContent.kt:715)"
+private const val PROFILE_MENU = "com.l.shared.ui.user.profile.MenuSection.<anonymous> (ProfileScreenContent.kt:"
 private const val RATE_US_DESCRIPTION =
-    "com.l.shared.ui.user.profile.<get-RateUsDescription> (ProfileScreenContent.android.kt:22)"
+    "com.l.shared.ui.user.profile.<get-RateUsDescription> (ProfileScreenContent.android.kt:"
 
 /**
  * Keeps the trigger sequence called [name] from being registered with Listonic's TriggersManager,
@@ -84,7 +85,7 @@ val hideRatingPromptsPatch = bytecodePatch(
             val instructions = implementation!!.instructions.toList()
             val description = instructions.indexOfFirst { insn ->
                 (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
-                        ((insn as ReferenceInstruction).reference as StringReference).string == RATE_US_DESCRIPTION
+                        traceMatches(RATE_US_DESCRIPTION, ((insn as ReferenceInstruction).reference as StringReference).string)
             }
             val row = (description + 1 until instructions.size).firstOrNull { index ->
                 val insn = instructions[index]
@@ -99,9 +100,9 @@ val hideRatingPromptsPatch = bytecodePatch(
 }
 
 // The partner leaflets card on the lists screen and the leaflet offers widget inside a list.
-private const val LEAFLETS_CARD = "com.l.shared.lists.ui.listoflists.components.LeafletsCardItem (LeafletsCardItem.kt:61)"
+private const val LEAFLETS_CARD = "com.l.shared.lists.ui.listoflists.components.LeafletsCardItem (LeafletsCardItem.kt:"
 private const val LEAFLETS_OFFERS_WIDGET =
-    "com.l.shared.lists.ui.shoppinglist.components.offers.LeafletsOffersWidget (LeafletsOffersWidget.kt:21)"
+    "com.l.shared.lists.ui.shoppinglist.components.offers.LeafletsOffersWidget (LeafletsOffersWidget.kt:"
 
 @Suppress("unused")
 val hidePartnerOffersPatch = bytecodePatch(

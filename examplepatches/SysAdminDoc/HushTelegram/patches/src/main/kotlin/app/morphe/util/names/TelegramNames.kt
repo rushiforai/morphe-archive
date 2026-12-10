@@ -36,7 +36,7 @@ object TelegramNames {
     private const val IDENTITY_BUILD = "identity"
 
     /** The version codes with a table, one per supported Telegram build. */
-    private val BUILDS = listOf("74079", "74071", "22790")
+    private val BUILDS = listOf("74219", "74211", "22790")
 
     /** A member's name and descriptor in one build: a method's `(params)return`, a field's type. */
     data class Member(val owner: String, val name: String, val descriptor: String)

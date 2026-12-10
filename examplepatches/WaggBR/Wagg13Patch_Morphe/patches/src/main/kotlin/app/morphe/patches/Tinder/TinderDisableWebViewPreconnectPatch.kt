@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
 
 /**
  * SDK de anúncios do Google embutido no Tinder (`ads_mobile_sdk`), 17.41.0: `im3` é a
@@ -25,10 +26,11 @@ private object AdsWebViewPreconnectFingerprint : Fingerprint(
 @Suppress("unused")
 val tinderDisableWebViewPreconnectPatch = bytecodePatch(
     name = "Tinder Disable WebView Preconnect",
-    description = "Prevents a startup crash on devices whose WebView crashes in Profile.preconnect (Google Ads SDK).",
+    description = "Stops Tinder crashing on startup on some phones.",
     default = true,
 ) {
     compatibleWith(TinderCompatibility.TINDER)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         // invokeSuspend tem 15 registradores (v0 livre); a corrotina termina logo com Unit.

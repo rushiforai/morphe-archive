@@ -96,7 +96,7 @@ A small patch for the **PeptIQ** Android app (paywall skip).
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.0](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v1.12.1](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.12.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>

@@ -190,5 +190,17 @@
   "support_safe_recovery": "Veilige herstelmodus",
   "support_safe_recovery_desc": "Pauzeer optionele patches en herstel veilige standaarden",
   "support_troubleshooting": "Probleemoplossing",
-  "support_troubleshooting_desc": "Checklist voor opstarten, kloon, thema's en zonder root"
+  "support_troubleshooting_desc": "Checklist voor opstarten, kloon, thema's en zonder root",
+  "banner_style_title": "Patchbanner-presentatie",
+  "banner_style_glass": "Aurora-glas",
+  "banner_style_compact": "Compacte pil",
+  "banner_style_minimal": "Minimale lijn",
+  "banner_glow_title": "Patchbanner Aurora Glow",
+  "banner_glow_desc": "Zachte geanimeerde omgevingsgloed achter de heldenbanner van Patchinstellingen",
+  "lang_quick_switch": "Primaire talen (1 tik)",
+  "lang_browse_all": "Blader door alle talen",
+  "lang_browse_all_desc": "%1$d verschillende talen • %2$d regionale varianten • 100% offline",
+  "lang_collapse_all": "Volledige taallijst verbergen",
+  "lang_recommended": "Aanbevolen",
+  "lang_offline_badge": "100% offline"
 }

@@ -18,11 +18,12 @@ final class NativeThreadTabBridge {
     final String select;
     final boolean relative;
     final int current;
+    final List<?> pages;
     android.view.View body;
     final List<Tab> tabs=new ArrayList<>();
     final List<android.view.View> paneViews=new ArrayList<>();
-    private NativeThreadTabBridge(Object owner,String select,boolean relative,int current){
-        this.owner=owner;this.select=select;this.relative=relative;this.current=current;
+    private NativeThreadTabBridge(Object owner,String select,boolean relative,int current,List<?> pages){
+        this.owner=owner;this.select=select;this.relative=relative;this.current=current;this.pages=pages;
     }
     static NativeThreadTabBridge read(Activity activity)throws Exception{
         String version=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
@@ -41,7 +42,7 @@ final class NativeThreadTabBridge {
             pages=(List<?>)field(state,middle?"b":"a");
             selected=((Number)field(state,middle?"a":"b")).intValue();
         }
-        NativeThreadTabBridge result=new NativeThreadTabBridge(owner,old?"d":middle?"c":"e",old,selected);
+        NativeThreadTabBridge result=new NativeThreadTabBridge(owner,old?"d":middle?"c":"e",old,selected,pages);
         for(Field f:fields(pane.getClass()))if(android.view.View.class.isAssignableFrom(f.getType())){
             f.setAccessible(true);Object view=f.get(pane);if(view!=null){result.paneViews.add((android.view.View)view);if((old&&f.getName().equals("e"))||view.getClass().getName().equals("jp.syoboi.a2chMate.view.EfficientTabContainer"))result.body=(android.view.View)view;}
         }
@@ -91,8 +92,11 @@ final class NativeThreadTabBridge {
     private static Bundle arguments(Object target){try{Object value=target.getClass().getMethod("getArguments").invoke(target);return value instanceof Bundle?(Bundle)value:null;}catch(Exception ignored){return null;}}
     void select(Tab tab)throws Exception{
         // Re-read immediately before using this bridge; indices are snapshot-local.
+        selectIndex(tab.index);
+    }
+    void selectIndex(int index)throws Exception{
         Method method=owner.getClass().getMethod(select,int.class);method.setAccessible(true);
-        method.invoke(owner,relative?tab.index-current:tab.index);
+        method.invoke(owner,relative?index-current:index);
     }
     private static Object field(Object owner,String name)throws Exception{
         for(Class<?> type=owner.getClass();type!=null;type=type.getSuperclass())try{

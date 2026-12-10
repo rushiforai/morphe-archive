@@ -41,9 +41,7 @@ class LocketWave13FeaturesTest {
             val compat = p.compatibility?.singleOrNull()
             assertEquals("com.locket.Locket", compat?.packageName)
             val versions = compat?.targets?.mapNotNull { it.version }.orEmpty().toSet()
-            assertTrue("1.247.3" in versions, "Missing 1.247.3 target on ${p.name}")
-            assertTrue("1.247.2" in versions, "Missing 1.247.2 target on ${p.name}")
-            assertTrue("1.247.1" in versions, "Missing 1.247.1 target on ${p.name}")
+            assertEquals(setOf("1.247.3"), versions, "Expected single latest stable 1.247.3 target on ${p.name}")
         }
     }
 
@@ -59,6 +57,19 @@ class LocketWave13FeaturesTest {
             rcPatch.contains("invoke-static/range"),
             "RemoteConfigExplorerPatch must use invoke-static/range for high-register safety",
         )
+    }
+
+    @Test
+    fun `Locket upload MIME hook supports builder registers above the invoke 35c limit`() {
+        val root = locateRepoRoot()
+        val source = File(root, "patches/src/main/kotlin/app/zaxor/patches/locket/shared/Media3HookHelper.kt").readText()
+        val hook = source.substringAfter("private fun hookVideoTransformerH264Output")
+            .substringBefore("private fun hookMedia3DefaultEncoderFactory")
+        assertTrue(hook.contains("invoke-static/range"), "The MIME hook must accept high builder register indexes")
+        assertTrue(hook.contains("forceH264OutputMimeType"), "The builder must be configured before build()")
+        assertTrue(source.contains("MEDIA3_TRANSFORMER_PACKAGE_PREFIX"), "Builder discovery must tolerate R8-renamed classes")
+        assertTrue(source.contains("VIDEO_MIME_VALIDATION_MESSAGE"), "R8-renamed setters must be distinguished by video MIME validation")
+        assertTrue(!source.contains("MEDIA3_TRANSFORMER_BUILDER_TYPE"), "The hook must not require the unminified Builder descriptor")
     }
 
     @Test

@@ -58,7 +58,7 @@ consider [donating](https://donate.wikimedia.org) another way.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.14.0, 11 patches. Supported Wikipedia versions: 50622-r-2026-12-02, 50619-r-2026-11-18.
+Version 1.15.0, 11 patches. Supported Wikipedia versions: 50622-r-2026-12-02, 50619-r-2026-11-18.
 
 <details>
 <summary><b>Donations</b> (2)</summary>

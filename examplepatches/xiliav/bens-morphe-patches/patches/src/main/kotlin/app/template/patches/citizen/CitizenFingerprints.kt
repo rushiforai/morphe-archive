@@ -6,7 +6,7 @@ import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
-// Required targets for Citizen 0.1321.1 (1155). Missing targets fail visibly.
+// Required targets for Citizen 0.1322.0 (1156). Missing targets fail visibly.
 
 val CitizenPlusInfoGetActiveFingerprint = Fingerprint(
     definingClass = "Lsp0n/citizen/data/user/dto/CitizenPlusInfoDTO;",
@@ -252,9 +252,9 @@ val ProtectFabHelperFingerprint = Fingerprint(
     parameters = listOf(
         "Lsp0n/citizen/data/variablesettings/VariableSettingsRepository;",
         "Lsp0n/citizen/data/store/PreferenceStorage;",
-        "Lzn;",
+        "Lyn;",
         "Z",
-        "Lx17;",
+        "Ln27;",
         "Lsp0n/citizen/premium/purchase/ui/ProtectFabOrigin;"
     ),
     returnType = "V",
@@ -271,7 +271,7 @@ val ProtectFabHelperFingerprint = Fingerprint(
 val FamilyPlanBenefitFlowCollectorFingerprint = Fingerprint(
     definingClass = "Lsp0n/citizen/social/safetynetwork/FamilyPlanBenefitActivity\$a\$a\$a;",
     name = "emit",
-    parameters = listOf("Ljava/lang/Object;", "Lzx3;"),
+    parameters = listOf("Ljava/lang/Object;", "Ljy3;"),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(

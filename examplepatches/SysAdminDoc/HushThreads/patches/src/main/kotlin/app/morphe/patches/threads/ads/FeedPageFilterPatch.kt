@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.feed.writes
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.parameterRegister
@@ -46,9 +47,10 @@ internal val feedPageFilterPatch = bytecodePatch {
     execute {
         val merge = FeedPageMergeFingerprint.method
 
-        val itemMedia = merge.itemMediaGetter()
+        val post = postModel(PATCH).type
+        val itemMedia = merge.itemMediaGetter(post)
         mutableClassDefBy(itemMedia.definingClass).methods.filter {
-            it.name == itemMedia.name && it.returnType == MEDIA && it.parameterTypes.isEmpty() &&
+            it.name == itemMedia.name && it.returnType == post && it.parameterTypes.isEmpty() &&
                 !AccessFlags.STATIC.isSet(it.accessFlags)
         }.singleOrPatchException("$PATCH: declaration of $itemMedia")
 
@@ -58,7 +60,7 @@ internal val feedPageFilterPatch = bytecodePatch {
                 instance-of v0, p0, ${itemMedia.definingClass}
                 if-eqz v0, :none
                 check-cast p0, ${itemMedia.definingClass}
-                invoke-virtual { p0 }, ${itemMedia.definingClass}->${itemMedia.name}()$MEDIA
+                invoke-virtual { p0 }, ${itemMedia.definingClass}->${itemMedia.name}()$post
                 move-result-object v0
                 return-object v0
                 :none
@@ -177,36 +179,39 @@ internal fun BytecodePatchContext.forYouItemWrites(item: String): List<MutableMe
     cacheWrites().filter { it.parameterTypes.firstOrNull()?.toString() == item }
         .ifEmpty { throw PatchException("$PATCH: $FEED_CACHE has no writes of one $item") }
 
-/** What only the feed cache's reads take beside their list: offsets, timestamps, a request's strings and sets. */
-private val CACHE_READ_PARAMETERS = setOf("I", "J", "Ljava/lang/String;", "Ljava/util/Set;")
+/** What only the feed cache's reads take beside their list: timestamps, a request's strings and sets, and an offset with a count. */
+private val CACHE_READ_PARAMETERS = setOf("J", "Ljava/lang/String;", "Ljava/util/Set;")
 
 /**
  * For You's writes of feed items besides its page [merge]: each of the feed cache's writes taking
  * one list and the continuation the merge takes (Redex sorts parameters, so it isn't always last).
  * What else a write takes keeps growing, and 456's background prefetch brings a key of its own, so
- * the writes are told from the cache's reads by what only the reads take.
+ * the writes are told from the cache's reads by what only the reads take. 458's write of a page cut
+ * to a limit takes one int as well, which it hands its done callback, where a read takes an offset
+ * and a count, so a write may take one int and no more.
  */
 internal fun BytecodePatchContext.forYouWrites(merge: Method): List<MutableMethod> {
     val continuation = merge.parameterTypes[MERGE_CONTINUATION].toString()
     return cacheWrites().filter { write ->
         val types = write.parameterTypes.map { it.toString() }
-        types.count { it == LIST } == 1 && types.count { it == continuation } == 1 && types.none { it in CACHE_READ_PARAMETERS }
+        types.count { it == LIST } == 1 && types.count { it == continuation } == 1 &&
+            types.none { it in CACHE_READ_PARAMETERS } && types.count { it == "I" } <= 1
     }.ifEmpty { throw PatchException("$PATCH: $FEED_CACHE has no list writes besides its merge") }
 }
 
 /**
  * The feed item's own getter for its post, read from the feed cache's merge: a no-argument call
- * answering Media on a receiver the merge last cast to the getter's own class. It answers null for
- * an item that carries none. Hide ads reads the item class from it too.
+ * answering the post's model [post] on a receiver the merge last cast to the getter's own class.
+ * It answers null for an item that carries none. Hide ads reads the item class from it too.
  */
-internal fun Method.itemMediaGetter(): MethodReference {
+internal fun Method.itemMediaGetter(post: String): MethodReference {
     val instructions = implementation!!.instructions.toList()
     val getters = instructions.mapIndexedNotNull { index, instruction ->
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL && instruction.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
             return@mapIndexedNotNull null
         }
         val reference = instruction.getReference<MethodReference>() ?: return@mapIndexedNotNull null
-        if (reference.returnType != MEDIA || reference.parameterTypes.isNotEmpty() || reference.definingClass == MEDIA) {
+        if (reference.returnType != post || reference.parameterTypes.isNotEmpty() || reference.definingClass == post) {
             return@mapIndexedNotNull null
         }
         val receiver = when (instruction) {

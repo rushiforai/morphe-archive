@@ -57,6 +57,8 @@ public final class GboardZhuyinSlideRuntime {
                 }
                 patchedMetadataByOriginal.put(metadata, patched);
                 patchedMetadataMarkers.put(patched, Boolean.TRUE);
+                dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime
+                        .inheritPatchedMetadataForPatchInterop(metadata, patched);
                 return patched;
             } catch (Throwable ignored) {
                 unpatchedMetadataMarkers.put(metadata, Boolean.TRUE);

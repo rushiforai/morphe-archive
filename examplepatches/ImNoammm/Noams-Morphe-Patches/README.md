@@ -45,11 +45,12 @@ Right now it has patches for these apps:
   from sources you pick (GIPHY and KLIPY with your own free key, nekos.best, Wikimedia Commons and Openverse)
   through a small helper app, the only part that goes online. Only English's dictionary comes with Gboard: turn on
   Download dictionaries from Google and the helper fetches the other languages' dictionaries, for word suggestions
-  and autocorrect, from Google's dictionary folder and nowhere else on Google. A switch keeps Gboard in incognito
-  mode everywhere, with its clipboard still working. The clipboard can also keep items longer than Gboard's 1
-  hour, up to forever, and show more than its 5 latest copies. Right-to-left languages only change the letters on
-  the keys. The space bar's row can be made shorter, so the keyboard takes less of the screen. It installs next to
-  the normal Gboard and its switches are under No-Google in Gboard's settings.
+  and autocorrect, from Google's dictionary folder and nowhere else on Google. Download handwriting models from
+  Google does the same for writing with a stylus in text fields. A switch keeps Gboard in incognito mode
+  everywhere, with its clipboard still working. The clipboard can also keep items longer than Gboard's 1 hour, up
+  to forever, and show more than its 5 latest copies. Right-to-left languages only change the letters on the keys.
+  The space bar's row can be made shorter, so the keyboard takes less of the screen. It installs next to the
+  normal Gboard and its switches are under No-Google in Gboard's settings.
 - Geocaching 10.21.0: Premium-only features work on a Basic account, each as its own switch: map filters,
   statistics from your own finds, log templates, lists, experimental features and sorting your finds and hides,
   and the upgrade badges are gone. Caches the app locks behind Premium open too: they load from geocaching.com the
@@ -78,7 +79,8 @@ patches, so patching chess.com with it needs internet.
 
 After you install Gboard, tap its app icon: it takes you to turn the keyboard on and then to choose it, one step at
 a time. Its voice and translation models download in No-Google settings, and so do other languages' dictionaries
-once you turn on Download dictionaries from Google. Downloads and GIFs go through the helper app, which the
+once you turn on Download dictionaries from Google, and the handwriting models for a stylus once you turn on
+Download handwriting models from Google and restart Gboard. Downloads and GIFs go through the helper app, which the
 keyboard installs or updates for you when it needs it (Android asks you to confirm).
 
 To use Google voice typing (Speech Services by Google) or the [FUTO Voice Input](https://voiceinput.futo.tech/)

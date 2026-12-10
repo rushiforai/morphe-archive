@@ -7,14 +7,17 @@ tags before non-trivial work.
 
 - [Interleaved ADRP and ADD Break Consecutive AArch64 Scans](./platform-issues/aarch64-interleaved-adrp-add-pattern-scan.md) — Scan a 1–4 instruction window between `ADRP` and `ADD` when locating `"java/lang/System"` in `libnative_utils.so`. `#aarch64 #native #pattern-scan`
 - [UIAutomator Null Character Crash on Live Messages Tab](./platform-issues/uiautomator-null-char-crash-on-live-chat-list.md) — Fall back to filtered `dumpsys activity top` on `Tin nhắn` when Android `KXmlSerializer` chokes on `U+0`. `#android #uiautomator #testing`
+- [Detect Zalo In-App Theme via ListItemSetting Instead of System Night Mode](./platform-issues/zalo-in-app-theme-detection-via-list-item.md) — Probe `ListItemSetting` title text luminance instead of `UI_MODE_NIGHT_MASK` so extension dialogs match Zalo's live theme. `#zalo #android #dark-mode #ui`
 
 ## logic-errors/
 
 - [Morphe Fingerprint Filters Enforce Exact Bytecode Order](./logic-errors/morphe-fingerprint-filter-order-and-messages-boxes.md) — Order `BizBox` before `MediaBox` after `3`/`4` literals in `Lleg;->D` filters. `#morphe #fingerprint #messages`
+- [Morphe addFreeRegisters Clones MutableMethod and Invalidates Pre-Captured Labels](./logic-errors/morphe-add-free-registers-clone-invalidates-labels.md) — Unpack `(clonedMethod, added)` before resolving `ExternalLabel` targets or `added`-offset insertion points. `#morphe #bytecode #registers #external-label`
 
 ## architecture-patterns/
 
 - [Clamp Piggybacked Seen Flag on Delivery Acknowledgements](./architecture-patterns/zalo-piggybacked-delivery-ack-seen-clamp.md) — Guard `Lkqv;->e` (`SeenAckFingerprint`) alongside `xbn.d`/`xbn.i` to close the delivery-ACK seen leak without touching message delete. `#privacy #seen-status #socket`
+- [Version-Agnostic Official Account Detection and Dual-Mode Filtering](./architecture-patterns/version-agnostic-oa-detection-and-filtering.md) — Dynamically resolve `t1 & 1`, `ProfileManager`, exact `ignore noti: ` string, `TabMsgContextMenuView` hooks, and always exclude My Cloud `68386082`. `#zalo #official-accounts #fingerprinting #context-menu`
 
 ## Pending Terms
 

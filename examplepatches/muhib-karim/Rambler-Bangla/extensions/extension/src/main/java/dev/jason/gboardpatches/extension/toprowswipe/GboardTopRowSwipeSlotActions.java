@@ -32,6 +32,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,6 +160,79 @@ final class GboardTopRowSwipeSlotActions {
                         GboardTopRowSwipeSettings.writePanelColumns(context, value);
                         safeRefresh(host);
                     });
+        }
+    }
+
+    static final class ShowSwipeGroupSelectorAction implements Runnable {
+        private final GboardPatchesSettingsContract.FeatureHost host;
+        private final List<GboardTopRowSwipeSettings.ActionGroup> groups;
+        private final List<GboardTopRowSwipeSettings.SlotText> actions;
+        private final String currentSwipeGroupId;
+        private final GboardTopRowSwipeStrings strings;
+
+        ShowSwipeGroupSelectorAction(GboardPatchesSettingsContract.FeatureHost host,
+                List<GboardTopRowSwipeSettings.ActionGroup> groups,
+                List<GboardTopRowSwipeSettings.SlotText> actions,
+                String currentSwipeGroupId,
+                GboardTopRowSwipeStrings strings) {
+            this.host = host;
+            this.groups = groups != null && !groups.isEmpty()
+                    ? groups
+                    : GboardTopRowSwipeSettings.defaultGroups();
+            this.actions = actions != null ? actions : Collections.emptyList();
+            this.currentSwipeGroupId = GboardTopRowSwipeSettings.sanitizeSwipeGroupId(
+                    currentSwipeGroupId, this.groups);
+            this.strings = strings;
+        }
+
+        @Override
+        public void run() {
+            if (host == null || host.getContext() == null) {
+                return;
+            }
+            Context context = host.getContext();
+            List<GboardTopRowSwipeSettings.ActionGroup> liveGroups =
+                    GboardTopRowSwipeSettings.readGroups(context);
+            List<GboardTopRowSwipeSettings.SlotText> liveActions =
+                    GboardTopRowSwipeSettings.readActions(context);
+            List<GboardTopRowSwipeSettings.ActionGroup> effectiveGroups =
+                    liveGroups != null && !liveGroups.isEmpty() ? liveGroups : groups;
+            List<GboardTopRowSwipeSettings.SlotText> effectiveActions =
+                    liveActions != null ? liveActions : actions;
+            String effectiveSelected = GboardTopRowSwipeSettings.sanitizeSwipeGroupId(
+                    GboardTopRowSwipeSettings.readSwipeGroupId(context), effectiveGroups);
+            int optionCount = effectiveGroups.size() + 1;
+            String[] labels = new String[optionCount];
+            String[] values = new String[optionCount];
+            for (int i = 0; i < effectiveGroups.size(); i++) {
+                GboardTopRowSwipeSettings.ActionGroup group = effectiveGroups.get(i);
+                int count = 0;
+                for (GboardTopRowSwipeSettings.SlotText action : effectiveActions) {
+                    if (action != null && group.id.equals(action.groupId)) {
+                        count++;
+                    }
+                }
+                labels[i] = strings.groupDisplayName(group) + " (" + count + ")";
+                values[i] = group.id;
+            }
+            labels[effectiveGroups.size()] = strings.swipeGroupAllOption;
+            values[effectiveGroups.size()] = GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL;
+            try {
+                GboardPatchesSettingsContract.showChoiceDialog(
+                        host,
+                        strings.swipeGroupTitle,
+                        labels,
+                        values,
+                        effectiveSelected != null ? effectiveSelected : currentSwipeGroupId,
+                        null,
+                        null,
+                        selected -> {
+                            GboardTopRowSwipeSettings.writeSwipeGroupId(context, selected);
+                            safeRefresh(host);
+                        });
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to show top-row swipe group selector", throwable);
+            }
         }
     }
 
@@ -579,6 +653,7 @@ final class GboardTopRowSwipeSlotActions {
                 List<GboardTopRowSwipeSettings.ActionGroup> groups =
                         GboardTopRowSwipeSettings.readGroups(context);
                 int panelColumns = GboardTopRowSwipeSettings.readPanelColumns(context);
+                String swipeGroupId = GboardTopRowSwipeSettings.readSwipeGroupId(context);
                 String globalJavaScript = GboardTopRowSwipeSettings.readGlobalJavaScript(context);
                 GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits =
                         GboardTopRowSwipeSettings.readJavaScriptRuntimeLimits(context);
@@ -586,7 +661,7 @@ final class GboardTopRowSwipeSlotActions {
                         EXPORT_FILE_NAME,
                         EXPORT_MIME_TYPE,
                         GboardTopRowSwipeSettings.exportSettings(globalJavaScript,
-                                javaScriptRuntimeLimits, groups, panelColumns, slots),
+                                javaScriptRuntimeLimits, groups, panelColumns, swipeGroupId, slots),
                         () -> Toast.makeText(
                                 context,
                                 strings.exportDoneMessage,
@@ -1088,6 +1163,67 @@ final class GboardTopRowSwipeSlotActions {
             int subColor = night ? 0xFFC4C6D0 : 0xFF44474E;
             int ripple = night ? 0x26A8C7FA : 0x170B57D0;
 
+            boolean hasAddNewCard = allActions.size() < GboardTopRowSwipeSettings.MAX_ACTION_COUNT;
+            if (hasAddNewCard) {
+                int addBg = night ? 0xFF28354E : 0xFFE8F0FE;
+                int addStroke = night ? 0xFF4D6B99 : 0xFF8AB4F8;
+                int addTitleColor = night ? 0xFFD6E2FF : 0xFF132A56;
+                String targetGroupName = strings.groupDisplayNameById(groups, selectedGroupId[0]);
+
+                LinearLayout addRow = new LinearLayout(activity);
+                addRow.setOrientation(LinearLayout.VERTICAL);
+                addRow.setPadding(dp(activity, 14), dp(activity, 12),
+                        dp(activity, 14), dp(activity, 12));
+                addRow.setClickable(true);
+                addRow.setBackground(pillRippleDrawable(
+                        addBg, addStroke, dp(activity, 1), dp(activity, 14), ripple));
+
+                TextView addTitle = new TextView(activity);
+                addTitle.setText("+ " + strings.javaScriptGuideExamplesAddNewTitle);
+                addTitle.setTextColor(addTitleColor);
+                addTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                addTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                addTitle.setSingleLine(true);
+                addTitle.setEllipsize(TextUtils.TruncateAt.END);
+                addRow.addView(addTitle);
+
+                TextView addSummary = new TextView(activity);
+                addSummary.setText(String.format(
+                        strings.javaScriptGuideExamplesAddNewSummaryFormat,
+                        targetGroupName));
+                addSummary.setTextColor(subColor);
+                addSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                addSummary.setMaxLines(2);
+                addSummary.setEllipsize(TextUtils.TruncateAt.END);
+                LinearLayout.LayoutParams addSumParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                addSumParams.topMargin = dp(activity, 3);
+                addRow.addView(addSummary, addSumParams);
+
+                addRow.setOnClickListener(GboardTopRowSwipeUiSafety.click(
+                        "GboardTopRowSwipeSlotActions add example action", v -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    List<GboardTopRowSwipeSettings.SlotText> latest =
+                            GboardTopRowSwipeSettings.readActions(context);
+                    List<GboardTopRowSwipeSettings.SlotText> updated =
+                            addExampleAsNewAction(
+                                    latest, selectedGroupId[0], example.title, example.code);
+                    GboardTopRowSwipeSettings.writeActions(context, updated);
+                    safeRefresh(host);
+                    Toast.makeText(
+                            activity,
+                            String.format(
+                                    strings.javaScriptGuideExamplesAddedFormat,
+                                    example.title,
+                                    targetGroupName),
+                            Toast.LENGTH_SHORT).show();
+                    pickerDialog.dismiss();
+                }));
+
+                slotsContainer.addView(addRow, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+
             int localIndex = 0;
             for (int globalIndex = 0; globalIndex < allActions.size(); globalIndex++) {
                 GboardTopRowSwipeSettings.SlotText action = allActions.get(globalIndex);
@@ -1158,13 +1294,13 @@ final class GboardTopRowSwipeSlotActions {
 
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (localIndex > 0) {
+                if (localIndex > 0 || hasAddNewCard) {
                     rowParams.topMargin = dp(activity, 8);
                 }
                 slotsContainer.addView(row, rowParams);
                 localIndex++;
             }
-            if (localIndex == 0) {
+            if (localIndex == 0 && !hasAddNewCard) {
                 TextView empty = new TextView(activity);
                 empty.setText(strings.groupEmptyMessage);
                 empty.setTextColor(subColor);
@@ -1213,6 +1349,35 @@ final class GboardTopRowSwipeSlotActions {
                 updated.add(item);
             }
         }
+        return updated;
+    }
+
+    static List<GboardTopRowSwipeSettings.SlotText> addExampleAsNewAction(
+            List<GboardTopRowSwipeSettings.SlotText> actions,
+            String targetGroupId,
+            String exampleTitle,
+            String exampleCode) {
+        List<GboardTopRowSwipeSettings.SlotText> updated = actions != null
+                ? new ArrayList<GboardTopRowSwipeSettings.SlotText>(actions)
+                : new ArrayList<GboardTopRowSwipeSettings.SlotText>();
+        if (updated.size() >= GboardTopRowSwipeSettings.MAX_ACTION_COUNT) {
+            return updated;
+        }
+        String safeGroupId = targetGroupId != null && !targetGroupId.trim().isEmpty()
+                ? targetGroupId.trim()
+                : GboardTopRowSwipeSettings.DEFAULT_GROUP_ID;
+        String safeTitle = exampleTitle != null && !exampleTitle.trim().isEmpty()
+                ? exampleTitle.trim() : "JS";
+        String safeCode = exampleCode != null ? exampleCode : "";
+        updated.add(new GboardTopRowSwipeSettings.SlotText(
+                GboardTopRowSwipeSettings.nextActionId(updated),
+                safeGroupId,
+                safeTitle,
+                safeTitle,
+                true,
+                safeCode,
+                GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MS,
+                false));
         return updated;
     }
 
@@ -1329,6 +1494,11 @@ final class GboardTopRowSwipeSlotActions {
                 strings.javaScriptExampleScratchpadSummary,
                 javaScriptExampleScratchpad()));
         examples.add(new JavaScriptExampleSnippet(
+                GboardTopRowExamplesFeature.CATEGORY_HOST_APIS,
+                "Interactive Study / AI Prompt",
+                "Chain radio (showSingleChoice) and checkbox (showMultiChoice) pop-ups to build a custom prompt.",
+                javaScriptExampleInteractivePromptBuilder()));
+        examples.add(new JavaScriptExampleSnippet(
                 GboardTopRowExamplesFeature.CATEGORY_NETWORK,
                 strings.javaScriptExampleWebhookPostTitle,
                 strings.javaScriptExampleWebhookPostSummary,
@@ -1338,6 +1508,24 @@ final class GboardTopRowSwipeSlotActions {
 
     private static String javaScriptExampleHelloWorld() {
         return "return \"Hello World!\";";
+    }
+
+    private static String javaScriptExampleInteractivePromptBuilder() {
+        return "const topic = (typeof input === \"string\" && input.trim()) ? input.trim() : \"the topic\";\n"
+                + "const style = showSingleChoice(\"1. Choose Output Style:\", [\n"
+                + "  \"Concise exam summary\",\n"
+                + "  \"Detailed step-by-step explanation\",\n"
+                + "  \"Handwritten study notes layout\"\n"
+                + "]);\n"
+                + "if (!style) return null;\n"
+                + "const extras = showMultiChoice(\"2. Include Extras:\", [\n"
+                + "  \"Key definitions box\",\n"
+                + "  \"Real-world examples\",\n"
+                + "  \"5 self-test Q&As\"\n"
+                + "]);\n"
+                + "if (!extras) return null;\n"
+                + "const extraText = extras.length > 0 ? \"\\nInclude: \" + extras.join(\", \") + \".\" : \"\";\n"
+                + "return \"Create a \" + style + \" about \" + topic + \".\" + extraText;";
     }
 
     private static String javaScriptExampleReturnInput() {

@@ -190,5 +190,17 @@
   "support_safe_recovery": "دۆخی چاککردنەوەی پارێزراو",
   "support_safe_recovery_desc": "وەستاندنی پاچە دڵخوازەکان و گەڕاندنەوەی ڕێکخستنە سەلامەتەکان لە کردنەوەی داهاتوودا",
   "support_troubleshooting": "ڕێبەری چارەسەری کێشە",
-  "support_troubleshooting_desc": "پێڕستی پشکنین بۆ دەستپێکردن، دامەزراندنی کڵۆن، ڕووکارەکان و پشکنینی بێ ڕووت"
+  "support_troubleshooting_desc": "پێڕستی پشکنین بۆ دەستپێکردن، دامەزراندنی کڵۆن، ڕووکارەکان و پشکنینی بێ ڕووت",
+  "banner_style_title": "پێشکەشکردنی بانەری پاچ",
+  "banner_style_glass": "ئاورۆرا گلاس",
+  "banner_style_compact": "حەبی کۆمپاکت",
+  "banner_style_minimal": "هێڵی کەمترین",
+  "banner_glow_title": "پاچ بانەر ئاورۆرا گلۆ",
+  "banner_glow_desc": "درەوشانەوەی دەوروبەری ئەنیمەیشنی نەرم لە پشت بانەری پاڵەوانی ڕێکخستنەکانی پاچ",
+  "lang_quick_switch": "زمانە سەرەتاییەکان (1-Tap)",
+  "lang_browse_all": "گەڕان بە هەموو زمانەکاندا",
+  "lang_browse_all_desc": "زمانە جیاوازەکانی %1$d • جۆرە ناوچەییەکانی %2$d • 100% ئۆفلاین",
+  "lang_collapse_all": "لیستی تەواوی زمانەکان بشارەوە",
+  "lang_recommended": "پێشنیار کراوە",
+  "lang_offline_badge": "100% ئۆفلاین"
 }

@@ -2,20 +2,13 @@
 // Which settings each tab holds (buildMembers), sub-options (buildKids) and each setting's tab (sectionOf).
 import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, classicParentsOk } from "../core.js";
+import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, isHideKey, classicParentsOk } from "../core.js";
+import { MISC_HOME, MANUAL_PARENT, NO_NEST } from "../list-layout.js";
 import { inVersion, availOk } from "./version.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
 import { unmetClauses, availKeys } from "../list-needs.js";
 
 function inScope(p, scopes) { return scopes.some(([s, sub]) => p.screen === s && (p.subScreen || null) === sub); }
-// Settings without a preview or animation that sit in the main list of a Morphe screen but belong with
-// another tab's settings (organised by where they act, not by Morphe's menu)
-const MISC_HOME = {
-  morphe_seek_notification_media_fast_forward_length: "miniplayer", morphe_seek_notification_media_rewind_length: "miniplayer",
-  // Ghost mode's buttons: "Play in Ghost mode" in a video's three-dot menu (the Home feed's menu) and the top bar toggle;
-  // the player button already sits with the player's overlay buttons (own tab + buttons where they show)
-  morphe_ghost_play_flyout_button: "feed", morphe_ghost_play_toolbar_button: "nav",
-};
 function buildMembers() {
   setMEMBERS({});
   SECTIONS.forEach(s => (MEMBERS[s.id] = { live: [], misc: [] }));
@@ -42,33 +35,11 @@ function buildMembers() {
   // a screen that lists settings of other screens again (a SECTIONS entry with keys(): they keep their own screen)
   for (const s of SECTIONS) if (s.keys) MEMBERS[s.id].misc = s.keys().filter(k => PREF[k] && inVersion(k));
   buildKids();
+  secIndexOf = null; // membership changed: sectionOf0 indexes it again
 }
 // Sub-options: a setting that depends on another setting of the same screen sits under it,
 // offset, and only shows while that dependency is met. MANUAL_PARENT adds groupings that
-// Morphe does not express as a dependency.
-const MANUAL_PARENT = {
-  // the list of speeds is what the custom speed menu shows
-  morphe_custom_playback_speeds: { key: "morphe_custom_speed_menu" },
-  // restoring free pinch zoom means nothing while pinch is switched off altogether
-  morphe_restore_pinch_to_zoom: { key: "morphe_disable_fullscreen_zoom_gesture", mode: "not" },
-  morphe_player_overlay_opacity: { key: "morphe_hide_player_control_buttons_background", always: true },
-  // the clear button belongs with Loop count (Morphe has them on one screen); it works whether or not the
-  // loop count is on, so it always shows in that card
-  morphe_loop_count_clear: { key: "morphe_loop_count", always: true },
-  // with the swap on, Create lives in the top bar (its own toggle there); this one only acts on the bottom bar
-  morphe_hide_create_button: { key: "morphe_swap_create_with_notifications_button", mode: "not" },
-  morphe_hide_toolbar_notification_button: { key: "morphe_swap_create_with_notifications_button", mode: "not" },
-};
-// Navigation bar style is its own card above Glass navigation bar: nested in the glass card,
-// its Opaque made the glass bar unavailable and took the glass bar and Narrow navigation buttons with it
-const NOT_PARENT = {};
-// Two settings that are alternatives, not a setting and its sub-option: the second stays its own row,
-// greyed out (with its lock) while the first is on. Enhanced Ambient mode takes the place of Ambient mode,
-// so nesting "Ambient mode" under "Enhanced Ambient mode" read as one of Enhanced's options.
-// The top bar's Create and Notifications buttons depend on the swap, a navigation bar card, but they sit with the other
-// top bar cards, not inside the Navigation bar group ("Notifications button" in the navigation bar
-// group said "Toolbar")
-const NO_NEST = new Set(["morphe_disable_ambient_mode", "morphe_hide_toolbar_create_button", "morphe_hide_toolbar_notification_button"]);
+// Morphe does not express as a dependency, NO_NEST settings never nest (list-layout.js).
 let DIRECT_PARENT = {};
 let PARENT_OF = {}, KIDS = {};
 function buildKids() {
@@ -89,7 +60,7 @@ function buildKids() {
     const lonePeerKid = k => { const [av, ks] = avOf(k); if (ks.length !== 1 || av.includes("||")) return false; const p = ks[0];
       return soloKids[p].length === 1 && families.some(f => f.includes(p) && f.every(m => m === p || !soloKids[m])); };
     for (const k of keys) {
-      const ok = x => x !== k && x !== NOT_PARENT[k] && set.has(x);
+      const ok = x => x !== k && set.has(x);
       const av = String(PREF[k].availability || "");
       const avKeys = lonePeerKid(k) ? [] : avOf(k)[1].filter(ok);
       // a setting that unlocks when ANY of several settings is on (DeArrow titles in any place, any swipe
@@ -110,7 +81,11 @@ function buildKids() {
       const anyPs = named.length ? [] : anyAll;
       const peers = anyPs.length > 1;
       if (peers) peersOf[k] = anyPs;
-      const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
+      // a switch the setting needs Off doesn't hold it, unless the switch hides something (its On shows the part, as the
+      // clean design says it): Narrow navigation buttons needs Glass navigation bar Off, and sat under it, locked as soon
+      // as its parent was switched on; it belongs under Navigation bar, whose Show it does need
+      const offOnly = x => (PREF[k].parents || []).some(z => z.key === x && z.mode === "not") && !isHideKey(x);
+      const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x)).filter(x => !offOnly(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent)
@@ -160,7 +135,17 @@ function kidVisible(k, depth = 0, from = null) {
   return !d || !PARENT_OF[d] || depth > 6 || kidVisible(d, depth + 1, k);
 }
 const sectionKeys = () => MEMBERS[section] ? [...MEMBERS[section].live, ...MEMBERS[section].misc] : [];
-const sectionOf0 = k => SECTIONS.find(s => !s.keys && (MEMBERS[s.id].live.includes(k) || MEMBERS[s.id].misc.includes(k)))?.id || "misc";
+// a key's screen: the first screen (in SECTIONS order, leaving out the ones that list other screens' settings
+// again) whose members hold it. Indexed once per membership (buildMembers) instead of a scan per call
+// (search, the list's grouping and locks look it up for every row).
+let secIndex = null, secIndexOf = null;
+const sectionOf0 = k => {
+  if (secIndexOf !== MEMBERS) {
+    secIndex = new Map(); secIndexOf = MEMBERS;
+    for (const s of SECTIONS) if (!s.keys) for (const x of [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc]) if (!secIndex.has(x)) secIndex.set(x, s.id);
+  }
+  return secIndex.get(k) || "misc";
+};
 // A Morphe sub-screen (Captions, Miniplayer...) is not a row: it leads to the editor screen that
 // holds most of its settings.
 const screenSecCache = {};
@@ -180,13 +165,14 @@ function placeLabel(id) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { buildMembers, DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys, sectionOf, placeLabel };
-expose({ inScope: () => inScope, MISC_HOME: () => MISC_HOME, buildMembers: () => buildMembers,
-  MANUAL_PARENT: () => MANUAL_PARENT, NOT_PARENT: () => NOT_PARENT, NO_NEST: () => NO_NEST,
-  DIRECT_PARENT: () => DIRECT_PARENT, PARENT_OF: () => PARENT_OF, KIDS: () => KIDS, buildKids: () => buildKids,
+expose({ inScope: () => inScope, buildMembers: () => buildMembers, DIRECT_PARENT: () => DIRECT_PARENT,
+  PARENT_OF: () => PARENT_OF, KIDS: () => KIDS, buildKids: () => buildKids,
   availBlockedByParent: () => availBlockedByParent, kidVisible: () => kidVisible, sectionKeys: () => sectionKeys,
-  sectionOf0: () => sectionOf0, screenSecCache: () => screenSecCache, screenSection: () => screenSection,
-  sectionOf: () => sectionOf, placeLabel: () => placeLabel },
+  secIndex: () => secIndex, secIndexOf: () => secIndexOf, sectionOf0: () => sectionOf0,
+  screenSecCache: () => screenSecCache, screenSection: () => screenSection, sectionOf: () => sectionOf,
+  placeLabel: () => placeLabel },
   { inScope: v => (inScope = v), buildMembers: v => (buildMembers = v), DIRECT_PARENT: v => (DIRECT_PARENT = v),
   PARENT_OF: v => (PARENT_OF = v), KIDS: v => (KIDS = v), buildKids: v => (buildKids = v),
   availBlockedByParent: v => (availBlockedByParent = v), kidVisible: v => (kidVisible = v),
-  screenSection: v => (screenSection = v), placeLabel: v => (placeLabel = v) });
+  secIndex: v => (secIndex = v), secIndexOf: v => (secIndexOf = v), screenSection: v => (screenSection = v),
+  placeLabel: v => (placeLabel = v) });

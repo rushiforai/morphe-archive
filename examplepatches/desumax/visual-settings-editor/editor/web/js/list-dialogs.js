@@ -284,18 +284,25 @@ function importExportDialog() {
   if (ext.morpheAction) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
   $("iexOut").onclick = () => {
     try {
-      const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");
-      a.href = URL.createObjectURL(new Blob([ta.value], { type: "text/plain" }));
-      a.download = `YouTube_Settings_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      saveTextFile("YouTube_Settings", ta.value);
       snack("Settings exported successfully");
     } catch { snack("Failed to export settings"); }
   };
   $("iexIn").onclick = () => {
-    const f = document.createElement("input"); f.type = "file"; f.accept = "text/plain,.txt,application/json";
-    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => { ta.value = t; snack("Settings imported successfully, tap Save to apply"); }, () => snack("Failed to import settings")); };
-    f.click();
+    pickTextFile(t => { ta.value = t; snack("Settings imported successfully, tap Save to apply"); }, () => snack("Failed to import settings"));
   };
+}
+// A text file saved as <prefix>_<yyyy-mm-dd>.txt (throws if the browser refuses), and a text file the person picks.
+function saveTextFile(prefix, text) {
+  const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = `${prefix}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function pickTextFile(onText, onFail) {
+  const f = document.createElement("input"); f.type = "file"; f.accept = "text/plain,.txt,application/json";
+  f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(onText, onFail); };
+  f.click();
 }
 // Series Tracker's Backup and restore (BackupPreference): Morphe's sheet, its explanation, Restore backup and Save backup.
 // Save writes the library as Morphe's backup file (Series_Tracker_<date>.txt; the preview has no series, so an empty
@@ -308,25 +315,20 @@ function seriesBackupDialog() {
   $("sbSave").onclick = () => {
     closeDialog();
     try {
-      const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, series: [] })], { type: "text/plain" }));
-      a.download = `Series_Tracker_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      saveTextFile("Series_Tracker", JSON.stringify({ version: 1, series: [] }));
       snack("Series backup saved");
     } catch { snack("Could not save the backup. Try another location"); }
   };
   $("sbRestore").onclick = () => {
     closeDialog();
-    const f = document.createElement("input"); f.type = "file"; f.accept = "text/plain,.txt,application/json";
-    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => {
+    pickTextFile(t => {
       let n = -1; try { const j = JSON.parse(t); if (j && Array.isArray(j.series)) n = j.series.length; } catch { /* not a backup */ }
       if (n < 0) { snack("This file is not a supported series backup, or is too large. Your library was not changed"); return; }
       openDialog(`<h2 id="dlgTitle">Restore backup</h2><p>Add ${n} series. 0 series already in your library are kept. Existing video progress is kept</p>
         <div class="acts">${n ? '<button class="dbtn primary" id="sbOk">Restore backup</button>' : ""}<button class="dbtn tonal" id="dBack">Cancel</button></div>`);
       if ($("sbOk")) $("sbOk").onclick = () => { closeDialog(); snack(`Restored ${n} series`); };
       $("dBack").onclick = closeDialog;
-    }, () => snack("This file is not a supported series backup, or is too large. Your library was not changed")); };
-    f.click();
+    }, () => snack("This file is not a supported series backup, or is too large. Your library was not changed"));
   };
 }
 // Mark episodes watched (CompletionPreference): Morphe's sheet with its two numbers (percentage watched 1-100, seconds
@@ -385,14 +387,15 @@ expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () =>
   MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
   orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
   colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
-  importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
-  seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
-  actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
-  linkFor: () => linkFor },
+  importExportDialog: () => importExportDialog, saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile,
+  SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
+  seriesCompletionDialog: () => seriesCompletionDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
+  LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor },
   { exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
   resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
-  importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),
+  importExportDialog: v => (importExportDialog = v), saveTextFile: v => (saveTextFile = v),
+  pickTextFile: v => (pickTextFile = v), seriesBackupDialog: v => (seriesBackupDialog = v),
   seriesCompletionDialog: v => (seriesCompletionDialog = v), actionFor: v => (actionFor = v),
   runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });

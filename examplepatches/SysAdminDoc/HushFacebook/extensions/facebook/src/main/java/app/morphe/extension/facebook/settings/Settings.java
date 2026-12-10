@@ -1897,6 +1897,17 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_feed_video_for_2x", FALSE);
 
     /**
+     * A video story plays at double speed while you hold the right third of the story viewer, and
+     * goes back to its speed when you let go; a pull down before the lift keeps it at 2x until a tap
+     * on the story (#700). A tap still changes stories and a hold anywhere else still pauses, as
+     * Facebook does. Same hold as {@link #HOLD_FEED_VIDEO_FOR_2X}
+     * ({@link app.morphe.extension.facebook.reels.FeedVideoHold}), and works without it. Starts off.
+     * Off or paused, a hold on a story is Facebook's.
+     */
+    public static final BooleanSetting HOLD_STORY_FOR_2X =
+            new BooleanSetting("hushfacebook_hold_story_for_2x", FALSE);
+
+    /**
      * The 2x pill a held video shows stays the plain 2x pill, without Facebook's "Pull down to lock
      * 2x speed" hint and its unlock and first-time versions
      * ({@link app.morphe.extension.facebook.reels.LockHint}). Pulling down still locks 2x. Works
@@ -2690,6 +2701,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_pinch_to_zoom_live", FALSE, Setting.parent(PINCH_TO_ZOOM));
 
     /**
+     * Pinch to zoom's sixth switch (#707): two fingers on a reel in a reel viewer, the Reels tab's or
+     * a reel open full screen, zoom it while it plays, and it springs back when they lift. A hold for
+     * 2x, swipes and taps stay Facebook's, and Fill the screen with reels' pinch steps aside. Starts
+     * off. Asked as each second finger lands.
+     */
+    public static final BooleanSetting PINCH_TO_ZOOM_REELS =
+            new BooleanSetting("hushfacebook_pinch_to_zoom_reels", FALSE, Setting.parent(PINCH_TO_ZOOM));
+
+    /**
      * Videos, reels and video stories start at the quality in {@link #PLAYBACK_QUALITY}, through
      * the same per-video choice Facebook's own quality menu makes
      * ({@link app.morphe.extension.facebook.media.QualityChoice}). A pick in that menu still wins
@@ -3116,6 +3136,15 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting SEEN_POST_MENU_ITEMS =
             new StringSetting("hushfacebook_seen_post_menu_items", "");
+
+    /**
+     * 3-dot menu order (#705): the rows a person puts on top of a post's three-dot menu, then after a
+     * semicolon the ones for a reel's More sheet, each list as kinds separated by commas in the order
+     * picked. Rides on Post menu items' hooks. Empty, or paused, and every menu keeps Facebook's
+     * order ({@link app.morphe.extension.facebook.misc.MenuOrder}).
+     */
+    public static final StringSetting MENU_ORDER =
+            new StringSetting("hushfacebook_menu_order", "");
 
     /**
      * A post's three-dot menu opens whole, with the rows Facebook keeps behind More options under
@@ -4117,6 +4146,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_amoled_flat_cards", FALSE, true);
 
     /**
+     * With the AMOLED black theme in the build, whether it runs (#704). Off, dark mode keeps
+     * Facebook's own dark gray with no new patch ({@link app.morphe.extension.facebook.theme.AmoledSwitch}),
+     * and light mode's Light background color still works. Its resources go back as Facebook starts,
+     * so a change brings up the restart row. Starts on: picking the patch in Manager asked for the
+     * theme. A pause leaves it as saved, as the theme stayed in while paused before it had a switch.
+     */
+    public static final BooleanSetting AMOLED_BLACK =
+            new BooleanSetting("hushfacebook_amoled_black", TRUE, true);
+
+    /**
      * With the Material You theme in the build, whether it runs (D#527). Off, Facebook keeps the
      * colours it has without the theme, AMOLED's with that one in the build, with no new patch
      * ({@link app.morphe.extension.facebook.theme.MaterialYouSwitch}). Its resources go back as
@@ -4838,6 +4877,20 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<BufferSize> VIDEO_BUFFER =
             new EnumSetting<>("hushfacebook_video_buffer", BufferSize.FACEBOOK);
+
+    /**
+     * Audio delay (#696, {@link app.morphe.extension.facebook.media.AudioDelay}): plays the sound of
+     * videos and reels {@link #AUDIO_DELAY_MS} later or earlier than the picture. Off by default.
+     */
+    public static final BooleanSetting AUDIO_DELAY = new BooleanSetting("hushfacebook_audio_delay", FALSE);
+
+    /**
+     * Audio delay's Sound delay row: how many milliseconds the sound plays after the picture, with a
+     * minus sign for before it, as {@link app.morphe.extension.facebook.media.AudioDelay#clean} keeps
+     * it. Blank for none. It isn't a switch.
+     */
+    public static final StringSetting AUDIO_DELAY_MS =
+            new StringSetting("hushfacebook_audio_delay_ms", "");
 
     /**
      * The hour quiet hours start while {@link #NOTIFICATION_QUIET_HOURS} is on, 10 PM until someone

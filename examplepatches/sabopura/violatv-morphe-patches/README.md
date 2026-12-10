@@ -35,14 +35,14 @@ Patches for the Twitch Android app, for use with [Morphe](https://github.com/Mor
 - **Appearance**: a calmer dark and light theme with readable chat names, player tools by the message box, and optional ambient tinting from the stream.
 - **Home, layout and privacy**: a tidier home and fewer buttons, no Turbo or subscription upsells, no analytics or tracking and more.
 
-There are 103 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
+There are 113 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
 
 ### Ways to start
 
 At the top of the settings, three rows each turn several features on in one tap. Every feature keeps its own switch, and Undo puts back only what the tap changed.
 
 - **Quiet watching**: One tap turns on what hides Twitch's pushes: subscription and Turbo offers, Bits around the chat, the banners above the chat (hype trains, leaderboards), watch streak pop-ups and celebrations, the column over the video in landscape full screen, Stories and stream recaps on Home, and Twitch's own vibrations.
-- **Save data and battery**: One tap starts videos at 480p on mobile data, keeps the next video from playing by itself, and stops what Twitch fetches in the background: new code for its screens, its experiments every 15 minutes, and what it shows on Google's screens.
+- **Save data and battery**: One tap starts videos at 480p on mobile data, plays only the sound while the phone lies face down, keeps previews, clips and the next video from playing by themselves, and stops what Twitch fetches in the background: new code for its screens, its experiments every 15 minutes, and what it shows on Google's screens.
 - **Enjoy chat**: One tap turns on what makes chat livelier: the messages from before you came, BetterTTV, FrankerFaceZ and 7TV emotes, FrankerFaceZ and Chatterino badges, first messages in a channel lit up, a tap on a badge or emote telling what it is, messages that mention you lit up, and replies that show the whole message they answer.
 
 ### All features
@@ -101,11 +101,13 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 <details>
-<summary>Player (19)</summary>
+<summary>Player (29)</summary>
 
 - **Open live streams in the Android player**: Opens live channels in Twitch's Android player, where ViolaTV's playback and ad features work, instead of the newer player Twitch moves some accounts to.
 - **Keep playing audio when you leave the app**: Keeps a stream's audio playing when you leave Twitch, unless you choose otherwise for Background Audio in Twitch's Preferences.
+- **Play only the sound on mobile data or face down** (off by default): At the moments you tick (on mobile data, or with the phone lying face down), plays only the stream's audio and fetches no video, which saves data and battery. Once they end, the quality you watched comes back.
 - **Don't play the next video by itself**: When a video ends, the next recommended video no longer starts on its own when the countdown runs out.
+- **Don't autoplay previews and clips**: Previews in Home, its feed and a category's pages don't start playing by themselves, and the clips feed doesn't move on to the next clip by itself.
 - **Stay when a raid starts** (off by default): When the channel you watch raids another one, you stay where you are; a note at the bottom offers to go along.
 - **Turn off low latency** (off by default): Plays live streams with normal latency instead of Twitch's low latency, which keeps a larger buffer and stalls less on a weak connection.
 - **Hide player buttons** (off by default): Hides the buttons you tick on the player, each on its own: Clip, Cast and Share, and the column over the video in landscape full screen: Follow or Subscribe, Bits, channel points and Combos.
@@ -114,12 +116,20 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Open streams and videos in landscape** (off by default): Turns the screen to landscape when a stream or video opens, however the phone is held, and back when you leave it.
 - **Add playback speed, live too** (off by default): Adds a speed row (0.5x to 2x) to the player's settings, for live streams too. A live stream faster than 1x goes back to 1x once it catches up with the broadcaster.
 - **Add a sleep timer** (off by default): Adds a sleep timer row to the player's settings: after the chosen time (15 minutes to 2 hours), or at the end of the video you are watching, the player pauses, background audio too. With Fade out ticked, the sound goes down over the last minute first, and is back at its volume for the next play.
+- **Keep the video's place**: When a video's stream breaks off (the network dropped while the screen was off, say), Twitch loads it again from where it last started or was sought to: minutes back, at the start, or at the end of a video still being recorded. This puts the video back where you were, with a short note.
+- **Close the player with Back** (off by default): Back closes the player instead of shrinking it to the mini player, as the mini player's close button does. The minimize button and swiping the player down still give the mini player.
 - **Add mute and screen lock to the player** (off by default): Adds Mute and Lock the screen to the player's settings. While locked, touches and the back key do nothing until you hold the lock's button; closing the player unlocks too.
 - **Hold the delay at a set time** (off by default): Keeps a live stream's delay behind the broadcaster near the chosen value by playing a little faster (1.1x) or slower (0.9x) instead of jumping.
+- **Ride out a weak connection** (off by default): When the signal drops (on a train or in a lift), the player plays what it has already loaded, then waits where it is and goes on by itself when the signal is back, instead of going back and standing still until you tap. When the stream stops to load for 4 seconds, it plays only the sound for a while, which needs far less data, with a short note; then the picture comes back by itself, and a live stream catches up with the broadcaster the way Twitch does. If it stops again soon after, the sound plays longer the next time.
 - **Fill the screen in landscape** (off by default): When a stream fills the screen in landscape, shows it without the black bars at the sides, reaching into the camera cutout; a little of the top and bottom is cut off.
 - **Set seek steps, swipe for brightness and volume** (off by default): Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume.
 - **Add chapters to videos** (off by default): Adds a Chapters row to the player's settings of a video: the games and categories the broadcaster played, with their start times. A tap on one jumps there.
 - **Save clips** (off by default): Adds a Download clip row to a clip's (⋮) menu in the clips feed. It saves the clip's best quality as an MP4 in Downloads/Twitch; the progress shows in your notifications.
+- **Even out the sound** (off by default): Evens out the sound of the stream or video you watch: loud moments, such as an alert or an ad that gets through, are brought down and quiet streams are brought up, so you reach for the volume less. Android's own sound processing does it on the player's sound alone.
+- **Skip muted parts of videos** (off by default): When a video plays into a part Twitch muted for copyrighted music, it jumps to where the sound comes back, with a short note.
+- **Remember settings per channel** (off by default): Each channel keeps its own volume and video speed. A row in the player's settings sets this channel's volume (25% to 100%), which comes back whenever you open it, also while muted; the speed a channel's video is left at is where its next video starts.
+- **Hide video lengths** (off by default): Keeps a video's length from giving its end away (a final that lasts an hour and a half was a sweep): the video player hides, as you tick, the total length and the seek bar with its muted marks. The time played so far and the jump buttons stay.
+- **Show how long the stream usually runs** (off by default): Adds how long the channel's streams usually run (the middle of its last 30) after the time live that Twitch's player shows with its controls, as in 1:01:46 · usually 3h, or says that this one runs longer than usual: whether starting it before bed is worth it.
 - **Start videos at a set quality**: Starts videos at the quality chosen here, and at a second one on mobile data if you like, until you pick a quality in the player; Twitch remembers what you pick there.
 - **Show the stream delay** (off by default): Shows how far behind the broadcast a live stream plays, after the viewer count on the player, every second.
 

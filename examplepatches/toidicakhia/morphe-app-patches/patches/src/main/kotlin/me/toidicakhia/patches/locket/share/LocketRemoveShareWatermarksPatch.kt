@@ -1,0 +1,63 @@
+package me.toidicakhia.patches.locket.share
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+
+/**
+ * Strips Locket overlays when sharing images. The native share composer
+ * draws a scaled watermark bitmap onto the shared image; while the Extra
+ * switch is on, that bitmap is swapped for a transparent 1x1 bitmap before
+ * the draw call, leaving the rest of the share pipeline untouched.
+ */
+@Suppress("unused")
+val locketRemoveShareWatermarksPatch = bytecodePatch(
+    name = "Remove share watermarks",
+    description = "Strips Locket overlays when sharing images. A Locket Extra switch can turn it off.",
+    default = true
+) {
+    compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markRemoveShareWatermarksPatchApplied()V")
+        }
+
+        val method = LocketShareComposerFingerprint.matchSingle().method
+        val body = method.instructions.toList()
+
+        val scaledIndex = body.indexOfFirst { instruction ->
+            (instruction as? ReferenceInstruction)?.reference?.toString()
+                ?.contains("Landroid/graphics/Bitmap;->createScaledBitmap(") == true
+        }
+        if (scaledIndex < 0) {
+            throw PatchException("Could not locate the watermark scaling call.")
+        }
+        val drawIndex = (scaledIndex..minOf(body.lastIndex, scaledIndex + 60)).firstOrNull { candidate ->
+            (body[candidate] as? ReferenceInstruction)?.reference?.toString()
+                ?.contains("Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;)V") == true
+        } ?: throw PatchException("Could not locate the watermark draw call.")
+
+        // drawBitmap(canvas, watermark, x, y, paint): the watermark bitmap
+        // is the second argument register.
+        val bitmapRegister = (body[drawIndex] as FiveRegisterInstruction).registerD
+        method.addInstruction(
+            drawIndex,
+            """
+                invoke-static/range {v$bitmapRegister .. v$bitmapRegister}, $SETTINGS->applyShareWatermarkSetting(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+                move-result-object v$bitmapRegister
+            """.trimIndent()
+        )
+    }
+}

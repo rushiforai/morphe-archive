@@ -11,12 +11,12 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val BLOCK_CLASS = "Lcom/feurstagram/extension/Block;"
 
-// TigonServiceLayer is Instagram's network layer; the class name and the
-// startRequest method are not obfuscated and stable across releases, so they
-// anchor the patch without version-specific names.
+// TigonServiceLayer is Instagram's network layer; the class and startRequestInternal
+// names are not obfuscated and stable across releases, so they anchor the patch
+// without version-specific names.
 internal object TigonStartRequestFingerprint : Fingerprint(
     definingClass = "Lcom/instagram/api/tigon/TigonServiceLayer;",
-    name = "startRequest",
+    name = "startRequestInternal",
 )
 
 /**
