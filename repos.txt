@@ -80,6 +80,7 @@ BryceKrispy9/messages-patches
 Bugg4/bugg4s-patches
 Burhanverse/test
 ByXuXy88/wallapop-oled-noads-patches
+ByXuXy88/xuxy-browser-patches
 C4vla/cavla-patches
 Canic/twitch-morphe-patch
 CappyT/cappys-patches
@@ -173,6 +174,7 @@ ImNoammm/morphe-spotify-patches
 ImmortalZeus/ImmortalZeus-Morphe-Patches
 Insane96/Pinterest-patch
 JAPofc/japatch
+JC3901/expedia-patches
 JCapretta/chessable-patches
 JZ6/Flexboard
 JacksonJones2003/immersive-keyboard-patches
@@ -246,6 +248,7 @@ MegaTheLEGEND/Facebook-Marketplace
 Mhs11294/educational-morphe-patches
 MiguelNinja19/miguel-morphe-patches
 Minecraco/Parche-facemoji
+MintOcha/BetterOneNote
 Mlkem/Morphe
 MohamedElnaggar00/morphe-patches-tiktok-lite-only
 MohuttTT/yahoo-transit-patches
@@ -469,6 +472,7 @@ andrewliang25/morphe-patches
 andronedev/morphe-patches
 andronedev/morphe-portal-patch
 ang3lo-azevedo/morphe-patches
+anhtuan1402/aqua-patches
 anxyis/anxy-patches
 arandomhooman/hoomans-morphe-patches
 archie9211/morphe-patches

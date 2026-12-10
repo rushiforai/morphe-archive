@@ -4571,14 +4571,6 @@
                 "updatedAt": 1794291695973
             },
             {
-                "name": "transit-patches",
-                "source": "https://raw.githubusercontent.com/oliver-leung/transit-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 677,
-                "createdAt": 1794291697412,
-                "updatedAt": 1794291697412
-            },
-            {
                 "name": "timetree-ads-patch",
                 "source": "https://raw.githubusercontent.com/Rico957/timetree-ads-patch/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6443,14 +6435,6 @@
                 "updatedAt": 1795932404328
             },
             {
-                "name": "lopikss-patches",
-                "source": "https://raw.githubusercontent.com/REP-Julian/lopikss-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 930,
-                "createdAt": 1795932412574,
-                "updatedAt": 1795932412574
-            },
-            {
                 "name": "violatv-morphe-patches",
                 "source": "https://raw.githubusercontent.com/sabopura/violatv-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7459,14 +7443,6 @@
                 "updatedAt": 1796810902606
             },
             {
-                "name": "patches",
-                "source": "https://raw.githubusercontent.com/sonnytf/patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1059,
-                "createdAt": 1796810902886,
-                "updatedAt": 1796810902886
-            },
-            {
                 "name": "piko-ja-units",
                 "source": "https://raw.githubusercontent.com/tgw314/piko-ja-units/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7489,6 +7465,38 @@
                 "sortOrder": 1062,
                 "createdAt": 1796810904793,
                 "updatedAt": 1796810904793
+            },
+            {
+                "name": "xuxy-browser-patches",
+                "source": "https://raw.githubusercontent.com/ByXuXy88/xuxy-browser-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1063,
+                "createdAt": 1796908796820,
+                "updatedAt": 1796908796820
+            },
+            {
+                "name": "expedia-patches",
+                "source": "https://raw.githubusercontent.com/JC3901/expedia-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1064,
+                "createdAt": 1796908799089,
+                "updatedAt": 1796908799089
+            },
+            {
+                "name": "BetterOneNote",
+                "source": "https://raw.githubusercontent.com/MintOcha/BetterOneNote/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1065,
+                "createdAt": 1796908801523,
+                "updatedAt": 1796908801523
+            },
+            {
+                "name": "aqua-patches",
+                "source": "https://raw.githubusercontent.com/anhtuan1402/aqua-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1066,
+                "createdAt": 1796908804996,
+                "updatedAt": 1796908804996
             }
         ]
     }
