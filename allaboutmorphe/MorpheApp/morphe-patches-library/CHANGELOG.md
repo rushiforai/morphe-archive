@@ -1,3 +1,24 @@
+# [2.4.0](https://github.com/MorpheApp/morphe-patches-library/compare/v2.3.5...v2.4.0) (2026-12-09)
+
+
+### Features
+
+* Publish to Maven Central as io.github.morpheapp ([4d4c0e8](https://github.com/MorpheApp/morphe-patches-library/commit/4d4c0e8980845682a6d0b235010a61cffc169d38))
+
+# [2.4.0-dev.1](https://github.com/MorpheApp/morphe-patches-library/compare/v2.3.5...v2.4.0-dev.1) (2026-12-09)
+
+
+### Features
+
+* Publish to Maven Central as io.github.morpheapp ([4d4c0e8](https://github.com/MorpheApp/morphe-patches-library/commit/4d4c0e8980845682a6d0b235010a61cffc169d38))
+
+## [2.3.5](https://github.com/MorpheApp/morphe-patches-library/compare/v2.3.4...v2.3.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* Use Morphe Patcher from Maven Central and no longer require a GitHub token ([0df9d68](https://github.com/MorpheApp/morphe-patches-library/commit/0df9d68c675f6960fad66c25718ce1d7ce483d31))
+
 ## [2.3.4](https://github.com/MorpheApp/morphe-patches-library/compare/v2.3.3...v2.3.4) (2026-12-09)
 
 
