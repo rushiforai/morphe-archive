@@ -931,14 +931,6 @@
                 "updatedAt": 1785897756603
             },
             {
-                "name": "morph-patches",
-                "source": "https://raw.githubusercontent.com/JonnyVR1/morph-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 124,
-                "createdAt": 1785983278208,
-                "updatedAt": 1785983278208
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/heinrich26/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -1345,14 +1337,6 @@
                 "sortOrder": 186,
                 "createdAt": 1787815658866,
                 "updatedAt": 1787815658866
-            },
-            {
-                "name": "morphe-patches",
-                "source": "https://raw.githubusercontent.com/NullWaypoint/morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 187,
-                "createdAt": 1787910074437,
-                "updatedAt": 1787910074437
             },
             {
                 "name": "morphe-patches",
@@ -2529,14 +2513,6 @@
                 "sortOrder": 369,
                 "createdAt": 1791701195503,
                 "updatedAt": 1791701195503
-            },
-            {
-                "name": "patches",
-                "source": "https://raw.githubusercontent.com/sqzass/patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 370,
-                "createdAt": 1791701195883,
-                "updatedAt": 1791701195883
             },
             {
                 "name": "servus-patches",
@@ -4835,14 +4811,6 @@
                 "updatedAt": 1794633437246
             },
             {
-                "name": "lustx-patches",
-                "source": "https://raw.githubusercontent.com/sqzass/lustx-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 718,
-                "createdAt": 1794633443148,
-                "updatedAt": 1794633443148
-            },
-            {
                 "name": "archivetune-microg-patches",
                 "source": "https://raw.githubusercontent.com/timtkdb/archivetune-microg-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -4993,14 +4961,6 @@
                 "sortOrder": 738,
                 "createdAt": 1794966125971,
                 "updatedAt": 1794966125971
-            },
-            {
-                "name": "morphe-lihkg-patches",
-                "source": "https://raw.githubusercontent.com/ghostknow/morphe-lihkg-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 739,
-                "createdAt": 1794966126777,
-                "updatedAt": 1794966126777
             },
             {
                 "name": "sygic-patches",
@@ -6049,14 +6009,6 @@
                 "sortOrder": 876,
                 "createdAt": 1795678241814,
                 "updatedAt": 1795678241814
-            },
-            {
-                "name": "mygate-surprise-delivery-morphe-patches",
-                "source": "https://raw.githubusercontent.com/chaosmanage/mygate-surprise-delivery-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 877,
-                "createdAt": 1795678245981,
-                "updatedAt": 1795678245981
             },
             {
                 "name": "mergenv1-patches",
@@ -7203,14 +7155,6 @@
                 "updatedAt": 1796625936311
             },
             {
-                "name": "HDGenie",
-                "source": "https://raw.githubusercontent.com/Troupster/HDGenie/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1029,
-                "createdAt": 1796625938234,
-                "updatedAt": 1796625938234
-            },
-            {
                 "name": "Twitchster",
                 "source": "https://raw.githubusercontent.com/Troupster/Twitchster/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7497,6 +7441,94 @@
                 "sortOrder": 1066,
                 "createdAt": 1796908804996,
                 "updatedAt": 1796908804996
+            },
+            {
+                "name": "ColfF_patches",
+                "source": "https://raw.githubusercontent.com/C0ldF/ColfF_patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1067,
+                "createdAt": 1796997470418,
+                "updatedAt": 1796997470418
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/NoPro200/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1068,
+                "createdAt": 1796997473358,
+                "updatedAt": 1796997473358
+            },
+            {
+                "name": "tabby-patches",
+                "source": "https://raw.githubusercontent.com/TabbyEgg/tabby-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1069,
+                "createdAt": 1796997474031,
+                "updatedAt": 1796997474031
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/ghostknow/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1070,
+                "createdAt": 1796997477302,
+                "updatedAt": 1796997477302
+            },
+            {
+                "name": "hulu-tv-adblock-patch",
+                "source": "https://raw.githubusercontent.com/gittermaster/hulu-tv-adblock-patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1071,
+                "createdAt": 1796997478589,
+                "updatedAt": 1796997478589
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/gunhol/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1072,
+                "createdAt": 1796997478789,
+                "updatedAt": 1796997478789
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/kaveet/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1073,
+                "createdAt": 1796997480003,
+                "updatedAt": 1796997480003
+            },
+            {
+                "name": "jb-patches",
+                "source": "https://raw.githubusercontent.com/nataphonk/jb-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1074,
+                "createdAt": 1796997481401,
+                "updatedAt": 1796997481401
+            },
+            {
+                "name": "redditpatch",
+                "source": "https://raw.githubusercontent.com/nullfieldloop/redditpatch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1075,
+                "createdAt": 1796997481703,
+                "updatedAt": 1796997481703
+            },
+            {
+                "name": "duoauto-patches",
+                "source": "https://raw.githubusercontent.com/svenit/duoauto-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1076,
+                "createdAt": 1796997483243,
+                "updatedAt": 1796997483243
+            },
+            {
+                "name": "umo84-patches",
+                "source": "https://raw.githubusercontent.com/umo84/umo84-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1077,
+                "createdAt": 1796997483878,
+                "updatedAt": 1796997483878
             }
         ]
     }

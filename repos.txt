@@ -81,6 +81,7 @@ Bugg4/bugg4s-patches
 Burhanverse/test
 ByXuXy88/wallapop-oled-noads-patches
 ByXuXy88/xuxy-browser-patches
+C0ldF/ColfF_patches
 C4vla/cavla-patches
 Canic/twitch-morphe-patch
 CappyT/cappys-patches
@@ -274,6 +275,7 @@ Nich87/nich87-patches
 NicolasBonduel/roborock-local-patches
 NightKasumi/webtoon-migrog
 Nizarberyan/Avito-Patches
+NoPro200/morphe-patches
 NotRin7/sadmod-patches
 NotknownnA/KnownnPatches
 NullWaypoint/morphe-patches
@@ -379,6 +381,7 @@ SysAdminDoc/HushPinterest
 SysAdminDoc/HushTelegram
 SysAdminDoc/HushThreads
 SysAdminDoc/HushTumblr
+TabbyEgg/tabby-patches
 TahmidSummy/proxy-patches
 TgSeed/Morpheeeps
 TheDefaultState/meowdoku-patches
@@ -627,6 +630,7 @@ ggYasin/ggyasin-morphe-patches
 gggg-unit/projectivy-morphe-patch
 gggg-unit/sdmaid-se-morphe-patch
 ghostknow/morphe-lihkg-patches
+ghostknow/morphe-patches
 ghostknow/morphe-transocks-patches
 giaaaacomo/nifty-patches-selection
 ginDoki19/GinArena-patch
@@ -650,13 +654,16 @@ gitlab.com/kmru/nai64patches
 gitlab.com/rokuOP/personal-niagara-weather
 gitlab.com/rudrakshrajpurohit417/rj-patches
 gitlab.com/solo-patches/solo-patches
+gitlab.com/spartan-lab/morphe/waze-custom-patches
 gitlab.com/yologurt/patches
 gitmyasm/Patches-
 gitmyasm/httpinjectorpatches
+gittermaster/hulu-tv-adblock-patch
 gogamid/morphed
 gomelbelarus/plusmessenger-morphe-patches
 gomelbelarus/zen-morphe-patches
 gomjirak0803/line-notification-patches
+gunhol/morphe-patches
 h19e8p/Auto-Expand-for-X
 h19e8p/h19e8p-patches
 hackingguy/morphe-patches
@@ -740,6 +747,7 @@ kakazaro/kim-launcher-patches
 kal-xyz/viber-morphe-patches
 kanup4m/morphe-patches
 kareemlukitomo/morphe-patches
+kaveet/morphe-patches
 kennyric/byd-maps-patches
 kim20598/hakim-morphe-patches
 kinoosaki/Kinos-Patches
@@ -830,6 +838,7 @@ mxkrgt/dbtcoach-morphe-patches
 myvoow/LiquidMusic
 na-x-ril/onlynazril-patches
 nanbeimerco/Panta-Morphe
+nataphonk/jb-patches
 nawszym/sey-morphe-patches
 nawszym/simon-morphe
 needfish/channel-blocker-patches
@@ -847,6 +856,8 @@ non7043/365score-patches
 nosini/disable-shorts-repeat
 ns1207/morphe-patches-template
 ns1207/nl.dumpert.nopatch
+nullfieldloop/redditpatch
+nullfieldloop/rifpatch
 nullroute3/morphe-patches
 nvbangg/builder-for-morphe
 o0b/morphe-patches
@@ -982,6 +993,7 @@ sudeepcapri/morphe_patch
 sujaan13/spotify-scroll-lock-patches
 sunbird-tools/morphe-patches
 sushruth/imgur-patches
+svenit/duoauto-patches
 tachibana-shin/morphe-patches
 tadikwa/google-clock-morphe-patches
 testiwy268/morphe-patches
@@ -1012,6 +1024,7 @@ trivisa-itihasa/uyu
 trulow/sync-reddit-fixes
 trvnce/letterboxd-patches
 twelvehouse/gboard-ios-style-jp-en-morphe-patches
+umo84/umo84-patches
 unknown-1214/ytmusic-artist-filter-patches
 urroxyz/morphe-patches
 uta-a/cutlog
