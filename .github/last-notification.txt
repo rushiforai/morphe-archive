@@ -1,7 +1,12 @@
-# Repos reported by the last notification (6)
-ByXuXy88/xuxy-browser-patches
-JC3901/expedia-patches
-MintOcha/BetterOneNote
-anhtuan1402/aqua-patches
-eggmasonvalue/gboard-voicefirst
-pixincreate/morpheus
+# Repos reported by the last notification (11)
+C0ldF/ColfF_patches
+NoPro200/morphe-patches
+TabbyEgg/tabby-patches
+ghostknow/morphe-patches
+gittermaster/hulu-tv-adblock-patch
+gunhol/morphe-patches
+kaveet/morphe-patches
+nataphonk/jb-patches
+nullfieldloop/redditpatch
+svenit/duoauto-patches
+umo84/umo84-patches
