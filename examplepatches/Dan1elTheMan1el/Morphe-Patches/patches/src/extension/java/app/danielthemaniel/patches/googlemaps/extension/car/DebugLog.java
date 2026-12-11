@@ -18,7 +18,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Diagnostic trace of the car session, written to logcat and to Download/AA_Max on the phone.
+ * Diagnostic trace of the car session, written to logcat (tag MapsNativeCar). Writing it to
+ * Download/AA_Max as well is switched off (WRITE_FILE).
  * It records host geometry, gestures, templates and view ids. It never records search text,
  * destinations, intents' data or the vehicle's position.
  */
@@ -31,8 +32,11 @@ final class DebugLog {
     private static SimpleDateFormat clock;
     private DebugLog() {}
 
+    /** Also write each session to Download/AA_Max. Off: logcat only. */
+    private static final boolean WRITE_FILE = false;
+
     static synchronized void init(Context context) {
-        if (handler != null || context == null) return;
+        if (!WRITE_FILE || handler != null || context == null) return;
         Context app = context.getApplicationContext() == null ? context : context.getApplicationContext();
         HandlerThread thread = new HandlerThread("MapsCarLog");
         thread.start();

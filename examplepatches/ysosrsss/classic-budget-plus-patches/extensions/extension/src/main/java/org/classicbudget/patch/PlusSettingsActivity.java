@@ -28,7 +28,7 @@ public class PlusSettingsActivity extends Activity {
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        PlusEdition.mark(this);
+        PlusUi.bar(this);
         String title = tr("Plus settings", "Ustawienia Plus");
         int version = getResources().getIdentifier("cb_plus_bundle_version", "string", getPackageName());
         setTitle(version == 0 ? title : title + " · " + getString(version));
@@ -59,7 +59,7 @@ public class PlusSettingsActivity extends Activity {
             return;
         }
         final LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density); page.setPadding(pad, pad, pad, pad);
+        int pad = (int) (12 * getResources().getDisplayMetrics().density); page.setPadding(pad, pad, pad, pad);
         if (rulesOnly() || "rules".equals(getIntent().getStringExtra("section"))) {
             setTitle(tr("Payee rules", "Reguły płatników"));
             rulePage(page);
@@ -92,22 +92,13 @@ public class PlusSettingsActivity extends Activity {
         if (BackendSelector.hasActivity(this, SyncSwitchActivity.class)) {
             boolean alternate = BackendSelector.alternateBackends(this);
             String backend = BackendSelector.chosen();
-            note(layout, tr("Opening a linked budget can register this phone and send its device metadata.",
-                "Otwarcie powiązanego budżetu może zarejestrować ten telefon i wysłać jego metadane."));
+            String registers = tr("Opening a linked budget can register this phone and send its device metadata.",
+                "Otwarcie powiązanego budżetu może zarejestrować ten telefon i wysłać jego metadane.");
             if (!PlusEdition.TEST_ONLY && (backend == null || BackendSelector.DROPBOX.equals(backend))) {
-                Button folder = new Button(this);
-                folder.setText(tr("Dropbox folder…", "Folder Dropbox…"));
-                folder.setContentDescription("plus-dropbox-folder");
-                folder.setOnClickListener(v -> startActivity(SyncSwitchActivity.dropboxFolderIntent(this)));
-                layout.addView(folder);
+                link(layout, tr("Dropbox folder…", "Folder Dropbox…"), alternate ? null : registers, "plus-dropbox-folder",
+                    () -> startActivity(SyncSwitchActivity.dropboxFolderIntent(this)));
             }
-            if (alternate) {
-                Button change = new Button(this);
-                change.setText(tr("Change sync method…", "Zmień synchronizację…"));
-                change.setContentDescription("plus-switch-sync");
-                change.setOnClickListener(v -> startActivity(sw));
-                layout.addView(change);
-            }
+            if (alternate) link(layout, tr("Change sync method…", "Zmień synchronizację…"), registers, "plus-switch-sync", () -> startActivity(sw));
         }
         shortcut(layout, tr("Diagnostics…", "Diagnostyka…"), "plus-diagnostics", "org.classicbudget.patch.DiagnosticsActivity");
         String places = tr("Payee places (GPS)…", "Miejsca płatników (GPS)…");
@@ -173,10 +164,8 @@ public class PlusSettingsActivity extends Activity {
             tr("Last account I used (scheduled transactions are skipped)", "Ostatnie konto, którego ja użyłem (bez zleceń stałych)"),
             tr("My last account, skipping accounts outside “My accounts”", "Ostatnie moje konto, z pominięciem kont spoza listy „Moje konta”")});
         // Payee rules left the overflow menu in 076 (destinations moved to the drawer); this is their entry now.
-        Button rules = new Button(this); rules.setAllCaps(false);
-        rules.setText(tr("Payee rules…", "Reguły płatników…")); rules.setContentDescription("settings-payee-rules");
-        rules.setOnClickListener(v -> startActivity(new android.content.Intent(this, PayeeRulesActivity.class)));
-        layout.addView(rules);
+        link(layout, tr("Payee rules…", "Reguły płatników…"), null, "settings-payee-rules",
+            () -> startActivity(new android.content.Intent(this, PayeeRulesActivity.class)));
         layout=section(page,"accounts",tr("My accounts","Moje konta"),tr("Accounts this phone may suggest","Konta podpowiadane na tym telefonie"));
         note(layout, tr("Untick accounts this phone should not suggest (e.g. your partner's). You can still pick them by hand.", "Odznacz konta, których ten telefon ma nie podpowiadać (np. konta partnera). Nadal można je wybrać ręcznie."));
         accounts(layout);
@@ -189,19 +178,14 @@ public class PlusSettingsActivity extends Activity {
         backupButton(layout, "plus-import-settings", tr("Import settings…", "Importuj ustawienia…"), PlusSettingsBackup.IMPORT);
         layout=section(page,"reset",tr("Restore defaults","Przywróć domyślne"),tr("Reset local Plus preferences","Przywrócenie lokalnych ustawień Plus"));
         note(layout, tr("Language, display, alerts, account suggestions, my accounts and my devices go back to the original behaviour. Payee rules are kept.", "Język, wygląd, alerty, podpowiadanie kont, moje konta i moje urządzenia wracają do zachowania oryginału. Reguły płatników zostają."));
-        Button reset = new Button(this); reset.setText(tr("Restore defaults…", "Przywróć domyślne…")); reset.setContentDescription("plus-reset");
-        reset.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { confirmReset(); } }); layout.addView(reset);
+        link(layout, tr("Restore defaults…", "Przywróć domyślne…"), null, "plus-reset", this::confirmReset);
         // Keep the screen at the top: otherwise the text field takes focus and scrolls to the bottom.
         page.setFocusableInTouchMode(true); page.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS); page.requestFocus();
         final ScrollView scroll = new ScrollView(this); scroll.addView(page); setContentView(scroll);
     }
 
     private void backupButton(LinearLayout layout, String description, String label, int request) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setContentDescription(description);
-        button.setOnClickListener(view -> PlusSettingsBackup.pick(this, request));
-        layout.addView(button);
+        link(layout, label, null, description, () -> PlusSettingsBackup.pick(this, request));
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
@@ -308,41 +292,68 @@ public class PlusSettingsActivity extends Activity {
         final boolean requested = key.equals(getIntent().getStringExtra("section"));
         final String preference = "section_collapsed_" + key;
         final boolean[] collapsed = {!requested && ui.getBoolean(preference, true)};
+        // A card per section: title and summary with ▸/▾ on the right, the settings inside the same card.
+        final LinearLayout card = PlusUi.card(this);
+        final LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        heading.setPadding(PlusUi.dp(this, 14), PlusUi.dp(this, 12), PlusUi.dp(this, 12), PlusUi.dp(this, 12));
+        heading.setContentDescription("settings-section:"+key);
+        heading.setClickable(true);
+        LinearLayout texts = new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(this); name.setText(title); name.setTextSize(16); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        name.setTextColor(AddonTheme.titleColor(this)); texts.addView(name);
+        TextView sub = new TextView(this); sub.setText(summary); sub.setTextSize(12.5f); sub.setTextColor(PlusUi.secondary(this)); texts.addView(sub);
+        heading.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+        final TextView arrow = new TextView(this); arrow.setTextSize(16); arrow.setTextColor(PlusUi.secondary(this)); heading.addView(arrow);
+        android.util.TypedValue selectable = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) heading.setBackgroundResource(selectable.resourceId);
+        final View rule = new View(this); rule.setBackgroundColor(AddonTheme.dark(this) ? 0xFF2E3336 : 0xFFECEFF1);
         final LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        final Button heading=new Button(this);heading.setAllCaps(false);heading.setGravity(android.view.Gravity.LEFT|android.view.Gravity.CENTER_VERTICAL);
-        heading.setContentDescription("settings-section:"+key);heading.setTextSize(17);
-        int pad=(int)(12*getResources().getDisplayMetrics().density);heading.setPadding(pad,pad,pad,pad);
+        body.setPadding(PlusUi.dp(this, 14), PlusUi.dp(this, 4), PlusUi.dp(this, 14), PlusUi.dp(this, 10));
         final Runnable refresh=new Runnable(){public void run(){
             boolean closed=collapsed[0];
-            String label=(closed?"▸ ":"▾ ")+title+"\n"+summary;
-            android.text.SpannableString text=new android.text.SpannableString(label);
-            text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),0,label.indexOf('\n'),0);
-            text.setSpan(new android.text.style.RelativeSizeSpan(.78f),label.indexOf('\n')+1,label.length(),0);
-            heading.setText(text);body.setVisibility(closed?View.GONE:View.VISIBLE);
+            arrow.setText(closed ? "▸" : "▾");
+            body.setVisibility(closed?View.GONE:View.VISIBLE);
+            rule.setVisibility(closed?View.GONE:View.VISIBLE);
         }};
         heading.setOnClickListener(v -> {
             collapsed[0] = !collapsed[0];
             ui.edit().putBoolean(preference, collapsed[0]).apply();
             refresh.run();
         });
-        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
-        headingParams.setMarginStart(-Math.round(10 * getResources().getDisplayMetrics().density));
-        page.addView(heading, headingParams);
-        page.addView(body);
+        card.addView(heading, new LinearLayout.LayoutParams(-1, -2));
+        card.addView(rule, new LinearLayout.LayoutParams(-1, 1));
+        card.addView(body);
+        page.addView(card, PlusUi.cardParams(this));
         refresh.run();
         if (requested) body.post(() -> {
-            if (page.getParent() instanceof ScrollView) ((ScrollView) page.getParent()).smoothScrollTo(0, Math.max(0, heading.getTop()));
+            if (page.getParent() instanceof ScrollView) ((ScrollView) page.getParent()).smoothScrollTo(0, Math.max(0, card.getTop()));
         });
         return body;
     }
+    /** A full-width "title / subtitle ›" row inside a section card (instead of a grey button). */
+    View link(LinearLayout section, String title, String subtitle, String desc, Runnable action) {
+        int before = section.getChildCount();
+        View row = PlusUi.row(section, title, subtitle, null, 0, desc, action);
+        int edge = -PlusUi.dp(this, 14);
+        for (int i = before; i < section.getChildCount(); i++) {
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) section.getChildAt(i).getLayoutParams();
+            params.setMarginStart(edge);
+            params.setMarginEnd(edge);
+            section.getChildAt(i).setLayoutParams(params);
+        }
+        return row;
+    }
     void shortcut(LinearLayout section,String title,String desc,final String className) {
+        shortcut(section, title, null, desc, className);
+    }
+    void shortcut(LinearLayout section,String title,String subtitle,String desc,final String className) {
         final android.content.Intent intent=new android.content.Intent().setClassName(getPackageName(),className);
         try{getPackageManager().getActivityInfo(intent.getComponent(),0);}catch(android.content.pm.PackageManager.NameNotFoundException absent){return;}
-        Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setContentDescription(desc);
-        b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(intent);}});section.addView(b);
+        link(section, title, subtitle, desc, () -> startActivity(intent));
     }
 
-    void note(LinearLayout layout, String text) { TextView t = new TextView(this); t.setText(text); layout.addView(t); }
+    void note(LinearLayout layout, String text) { TextView t = new TextView(this); t.setText(text); t.setTextSize(13); t.setTextColor(PlusUi.secondary(this)); t.setPadding(0, PlusUi.dp(this, 4), 0, PlusUi.dp(this, 4)); layout.addView(t); }
 
     void modes(LinearLayout layout, final String key, String title, String[] labels) {
         TextView t = new TextView(this); t.setText(title); t.setTextSize(16); t.setPadding(0, 16, 0, 0); layout.addView(t);

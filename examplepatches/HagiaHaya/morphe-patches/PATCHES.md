@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.0** (`main`) · **174 patches** across **14 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.1** (`main`) · **174 patches** across **14 apps** · back to [README](README.md)
 
 ---
 
@@ -53,7 +53,7 @@
 
 ## Happy Color (com.pixel.art.coloring.color.number)
 
-**Supported versions:** `experimental 2.24.1`
+**Supported versions:** `experimental 2.24.2`
 
 | Patch | Details |
 |---|---|
@@ -89,7 +89,7 @@
 
 ## Jakdojade (com.citynav.jakdojade.pl.android)
 
-**Supported versions:** `7.3.9`
+**Supported versions:** `7.3.11`
 
 | Patch | Details |
 |---|---|
@@ -272,7 +272,7 @@
 
 ## Slack (com.Slack)
 
-**Supported versions:** `26.12.10.0`
+**Supported versions:** `26.12.20.0`
 
 | Patch | Details |
 |---|---|

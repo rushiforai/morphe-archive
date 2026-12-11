@@ -13,11 +13,11 @@ package app.zaxor.patches.netflix.playback
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PLAYBACK
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -42,12 +42,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val preferredLanguagePatch = bytecodePatch(
-    name = "Default audio & subtitle language",
-    description = "Automatically selects your preferred audio language (Original, EN, JA, KO, VI, ZH...) and subtitle language (or Off) when starting playback without interfering with manual switching. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val preferredLanguagePatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

@@ -1,3 +1,34 @@
+## [1.10.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.9.0...v1.10.0) (2026-12-11)
+
+### ✨ New Features
+
+* **Le Monde:** Add a button to read subscriber articles on archive.is ([8243b40](https://github.com/smtgpm/morphe-patches-smtgpm/commit/8243b40baf498465be4d95a71c79943461e24d61))
+* **Le Monde:** Add patches to remove ads, tracking and the cookie notice ([b70947e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b70947ed1cd8cef60ff29249e3ecbb420f0cf64b))
+* **WeatherPro:** Add patches to remove ads, tracking, Go Premium promotions and welcome pages ([5f659b5](https://github.com/smtgpm/morphe-patches-smtgpm/commit/5f659b536c53563de988cec3973ed74e9c6b6792))
+
+### 🐛 Bug Fixes
+
+* **Le Monde:** Rename "Add archive.is link" to "Add link to read full article under paywalls" ([5a959c6](https://github.com/smtgpm/morphe-patches-smtgpm/commit/5a959c6f774d93cde2448f636073139ddbcd5029))
+
+## [1.10.0-dev.3](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **Le Monde:** Rename "Add archive.is link" to "Add link to read full article under paywalls" ([5a959c6](https://github.com/smtgpm/morphe-patches-smtgpm/commit/5a959c6f774d93cde2448f636073139ddbcd5029))
+
+## [1.10.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-11)
+
+### ✨ New Features
+
+* **Le Monde:** Add a button to read subscriber articles on archive.is ([8243b40](https://github.com/smtgpm/morphe-patches-smtgpm/commit/8243b40baf498465be4d95a71c79943461e24d61))
+
+## [1.10.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.9.0...v1.10.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **Le Monde:** Add patches to remove ads, tracking and the cookie notice ([b70947e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b70947ed1cd8cef60ff29249e3ecbb420f0cf64b))
+* **WeatherPro:** Add patches to remove ads, tracking, Go Premium promotions and welcome pages ([5f659b5](https://github.com/smtgpm/morphe-patches-smtgpm/commit/5f659b536c53563de988cec3973ed74e9c6b6792))
+
 ## [1.9.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.8.0...v1.9.0) (2026-12-10)
 
 ### ✨ New Features

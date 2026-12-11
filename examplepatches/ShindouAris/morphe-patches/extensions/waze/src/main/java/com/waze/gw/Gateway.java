@@ -1161,6 +1161,19 @@ public final class Gateway {
                 if (child != null) speedChildren.add(child);
             }
 
+            java.util.ArrayList<Object> endSpeedChildren = new java.util.ArrayList<>();
+            if (!mph) {
+                for (int speed = ModReport.END_SPEED_MIN; speed <= ModReport.END_SPEED_MAX; speed += ModReport.END_SPEED_STEP) {
+                    String resource = ModReport.END_SPEED_RESOURCE + speed;
+                    Object child = nativeReportLeaf(c, itemCtor, placeholderType,
+                            ModReport.END_SPEED_KEY + speed, resource, resource);
+                    if (child != null) endSpeedChildren.add(child);
+                }
+                Object unknown = nativeReportLeaf(c, itemCtor, placeholderType,
+                        ModReport.END_SPEED_UNKNOWN, ModReport.END_SPEED_ICON, ModReport.END_SPEED_ICON);
+                if (unknown != null) endSpeedChildren.add(unknown);
+            }
+
             String[][] turnChildrenSpec = {
                     {"gw_mod:turn:left", "mod_report_turn_left"},
                     {"gw_mod:turn:right", "mod_report_turn_right"},
@@ -1214,6 +1227,8 @@ public final class Gateway {
             java.util.ArrayList<Object> modItems = new java.util.ArrayList<Object>(11);
             Object speedCategory = nativeReportCategory(c, categoryCtor, mapIssueCategory,
                     "mod_report_wrong_speed", "mod_report_icon_wrong_speed", speedChildren);
+            Object endSpeedCategory = nativeReportCategory(c, categoryCtor, mapIssueCategory,
+                    "mod_report_end_speed", ModReport.END_SPEED_ICON, endSpeedChildren);
             Object turnCategory = nativeReportCategory(c, categoryCtor, mapIssueCategory,
                     "mod_report_turn", "mod_report_icon_turn", turnChildren);
             // The group reuses the grey "restriction removed" sign that the old single item had.
@@ -1231,7 +1246,7 @@ public final class Gateway {
                     mapIssueCategory, "mod_report_no_passing", "mod_report_icon_no_passing", noPassingChildren);
             Object otherCategory = nativeReportCategory(c, categoryCtor, hazardCategory,
                     "mod_report_other", "mod_report_icon_end_prohibitions", otherChildren);
-            for (Object category : new Object[]{speedCategory, turnCategory, turnRemovedCategory,
+            for (Object category : new Object[]{speedCategory, endSpeedCategory, turnCategory, turnRemovedCategory,
                     cameraCategory, residentialCategory, noPassingCategory, otherCategory}) {
                 if (category != null) modItems.add(category);
             }
@@ -1319,7 +1334,7 @@ public final class Gateway {
                     aaReportCoordinator.clear();
                 }
                 try {
-                    // gq.b() emits Waze's own gt.a close event; no synthetic Back navigation.
+                    // cw.b() emits Waze's own cz.a close event; no synthetic Back navigation.
                     coordinator.getClass().getMethod("b").invoke(coordinator);
                     Log.i(TAG, "Android Auto report screen closed after 10s inactivity");
                 } catch (Throwable error) {
@@ -1359,6 +1374,16 @@ public final class Gateway {
         return new AaModReportLeaf(key, resource, resource);
     }
 
+    private static AaModReportCategory aaEndSpeedCategory() {
+        java.util.ArrayList<AaModReportLeaf> leaves = new java.util.ArrayList<>();
+        for (int speed = ModReport.END_SPEED_MIN; speed <= ModReport.END_SPEED_MAX; speed += ModReport.END_SPEED_STEP) {
+            leaves.add(aaLeaf(ModReport.END_SPEED_KEY + speed, ModReport.END_SPEED_RESOURCE + speed));
+        }
+        leaves.add(aaLeaf(ModReport.END_SPEED_UNKNOWN, ModReport.END_SPEED_ICON));
+        return new AaModReportCategory("gw_mod:category:end_speed", "mod_report_end_speed",
+                ModReport.END_SPEED_ICON, leaves.toArray(new AaModReportLeaf[0]));
+    }
+
     private static final AaModReportCategory[] AA_MOD_REPORT_SPECS = {
             new AaModReportCategory("gw_mod:category:speed", "mod_report_wrong_speed",
                     "mod_report_icon_wrong_speed", new AaModReportLeaf[]{
@@ -1371,6 +1396,7 @@ public final class Gateway {
                     aaLeaf("gw_mod:speed:90", "mod_report_speed_90"),
                     aaLeaf("gw_mod:speed:100", "mod_report_speed_100"),
                     aaLeaf("gw_mod:speed:120", "mod_report_speed_120")}),
+            aaEndSpeedCategory(),
             new AaModReportCategory("gw_mod:category:turn", "mod_report_turn",
                     "mod_report_icon_turn", new AaModReportLeaf[]{
                     aaLeaf("gw_mod:turn:left", "mod_report_turn_left"),
@@ -1425,6 +1451,7 @@ public final class Gateway {
     /** No-passing and residential-area reports are Vietnamese road signs: only offered in Vietnam. */
     private static boolean aaReportHidden(AaModReportCategory category) {
         String id = category.id;
+        if ("gw_mod:category:end_speed".equals(id)) return Units.imperial();
         boolean vietnamSign = id.endsWith(":no_passing") || id.endsWith(":end_no_passing")
                 || id.endsWith(":residential_start") || id.endsWith(":residential_end");
         return vietnamSign && !Region.inVietnam();
@@ -1535,15 +1562,8 @@ public final class Gateway {
                 Log.w(TAG, "Unknown Android Auto Mod report key " + key);
                 return true;
             }
-            // Match Waze's native successful-send navigation: close the report coordinator after
-            // the explicit leaf tap.  The report itself remains on ModReport's existing async path.
-            if (coordinator != null) {
-                ClassLoader loader = coordinator.getClass().getClassLoader();
-                Class<?> eventClass = Class.forName("com.waze.car_lib.a.cz", true, loader);
-                Object event = eventClass.getField("a").get(null);
-                java.lang.reflect.Method emit = coordinator.getClass().getMethod("J", Object.class);
-                emit.invoke(coordinator, event);
-            }
+            // Waze's Android Auto report coordinator emits the same close event as a stock send.
+            if (coordinator != null) coordinator.getClass().getMethod("b").invoke(coordinator);
         } catch (Throwable error) {
             Log.w(TAG, "Unable to submit Android Auto Mod report " + key, error);
         }
@@ -1594,6 +1614,8 @@ public final class Gateway {
      */
     private static final String[][] AA_LABEL_IDS = {
             {"mod_report_wrong_speed", "report.wrong_speed"},
+            {"mod_report_end_speed", "report.end_speed_limit"},
+            {ModReport.END_SPEED_ICON, "report.end_speed_unknown"},
             {"mod_report_turn", "report.no_turn_u_turn"},
             {"mod_report_camera", "report.missing_camera"},
             {"mod_report_no_passing", "point.no_overtaking"},

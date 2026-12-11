@@ -46,9 +46,6 @@ code, patching stops with a "Saved Home and Work" message.
   Assistant's assistant screen (its `ACTION_ASSIST` activity) while `com.overlay.byd.destroyer.assistant` is
   installed. Maps then shows its button, and a tap opens that screen with `ACTION_ASSIST`. Without the app, Maps
   looks for Google's assistant as before. Maps' manifest declares the package so Android 11+ lets Maps see it.
-- Option **Extra floating button** (off by default) also adds the round Gemini button from earlier versions above
-  Maps' zoom buttons (a starter, a content provider Android creates when Maps starts; size, shadow and colour from
-  Maps' settings button).
 - If patching stops with an "Assistant button" message, Maps' assistant code has changed.
 - Its look: Maps draws the button as Gemini's (its own `product_logo_gemini_2025` logo and Gemini listening
   animation) when its Gemini check finds Gemini's car screen (26.10: `gzi.e()`, which looks for `RobinActivity` or
@@ -122,6 +119,22 @@ found. Now, while a USB drive is mounted, that check returns the drive's name (i
 
 **Limits.** No eject button (only system apps can unmount a drive): eject it from the car's settings, or unplug it.
 Checked against Files by Google 1.13298.
+
+## Disable Recents (Files by Google)
+
+Browse adds its Recents row as a fragment ("QUICK_ACCESS_FRAGMENT") when it isn't there yet. The patch jumps past
+that, so neither of Recents' designs is added. Off by default. Checked against Files by Google 1.13298.
+
+## Disable Safe folder (Files by Google)
+
+- **Browse**: Collections builds its list (Favorites, Safe folder); the patch drops the Safe folder card from it and
+  keeps the rest of that code as it is.
+- **Settings**: the "Safe folder" row in the Browse section is no longer added.
+- **Menus**: every menu inflate and every `MenuItem.setVisible` in Files goes through the extension (`FilesHide`),
+  which keeps "Move to Safe folder", "Move out of Safe folder" and "Show/Hide Safe folder" hidden.
+
+Files already in Safe folder are not touched or deleted, but there is no way to open Safe folder any more: move them
+out first. Off by default. Checked against Files by Google 1.13298.
 
 ## Assistant autoplay (YouTube Music)
 

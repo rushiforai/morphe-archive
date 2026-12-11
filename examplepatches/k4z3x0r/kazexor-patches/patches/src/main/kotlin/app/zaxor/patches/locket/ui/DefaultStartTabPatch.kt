@@ -20,10 +20,8 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_GOLD_APPEARANCE
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 internal val VALID_START_TABS = setOf("camera", "history", "chat")
 
@@ -36,12 +34,7 @@ internal val VALID_START_TABS = setOf("camera", "history", "chat")
  *   plain cold launcher start without hijacking widget taps, notifications, or deep links.
  * Constraint: Restart to apply target tab changes (read once on cold start).
  */
-@Suppress("unused")
-val defaultStartTabPatch = patch(
-    name = "Default start tab",
-    description = "Lets you choose whether a plain launcher cold start opens Camera, History, or Chat without affecting widget taps, notifications, or deep links. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val defaultStartTabPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_GOLD_APPEARANCE)
 
@@ -66,11 +59,11 @@ val defaultStartTabPatch = patch(
             throw PatchException("defaultTab must be one of $VALID_START_TABS (got '$resolvedTab').")
         }
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.DEFAULT_START_TAB)
-        applyPatchDefaultInMainApplication(PatchOptionId.DEFAULT_START_TAB_TARGET, resolvedTab)
-
-        queueBundleMutations(
-            "Default start tab",
+        LocketPolicyKernel.bindHermesOptionPolicy(
+            featureId = PatchFeatureId.DEFAULT_START_TAB,
+            optionId = PatchOptionId.DEFAULT_START_TAB_TARGET,
+            optionValue = resolvedTab,
+            label = "Choose initial startup screen",
             HermesMutation.DefaultStartTab(
                 configKey = "initialRoute",
                 coldStartKey = "coldStart",

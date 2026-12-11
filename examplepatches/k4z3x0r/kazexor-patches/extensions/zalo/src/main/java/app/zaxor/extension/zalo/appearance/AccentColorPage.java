@@ -186,6 +186,16 @@ public final class AccentColorPage {
      * and runs {@code onSaved}. In header-end mode, "Auto" makes the end follow the accent again and
      * keeps the stored end color.
      */
+    /** Public entry point for Aurora X0R v5.0 Command Studios Deck. */
+    public static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onSaved) {
+        if (!AccentColor.isSupported()) {
+            Toast.makeText(context, vietnamese ? "Cần Android 11 trở lên" : "Requires Android 11 or later", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int initial = ZaxorPrefs.integer(context, ZaxorPrefs.ACCENT_COLOR, AccentPalette.ZALO_BLUE);
+        showPicker(context, darkMode, vietnamese, false, initial, onSaved != null ? onSaved : () -> {});
+    }
+
     private static void showPicker(Context context, boolean darkMode, boolean vietnamese, boolean headerEnd,
             int initial, Runnable onSaved) {
         Dialog dialog = new Dialog(context);

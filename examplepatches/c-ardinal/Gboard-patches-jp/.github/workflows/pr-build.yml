@@ -2,7 +2,7 @@ name: PR build and test
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -34,6 +34,15 @@ jobs:
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
+
+      - name: Build sumire-glide native library
+        run: bash tools/sumire-native/build.sh
+
+      - name: Build zenz native library and fetch model
+        run: bash tools/zenz-native/build.sh
+
+      - name: Zenz scorer regression test (host)
+        run: bash tools/zenz-native/host-test.sh
 
       - name: Build and test
         env:

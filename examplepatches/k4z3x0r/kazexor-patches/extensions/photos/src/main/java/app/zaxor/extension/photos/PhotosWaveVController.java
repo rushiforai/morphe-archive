@@ -19,22 +19,10 @@ import android.content.ComponentCallbacks2;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.database.Cursor;
-import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.MediaStore;
-import android.util.DisplayMetrics;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.widget.FrameLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
@@ -47,42 +35,20 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Pattern;
-
-import app.zaxor.aurora.AuroraComponents;
 
 @SuppressWarnings("unused")
 public final class PhotosWaveVController {
 
-    public static final String VIEWER_DIMMER_TAG = "zaxor_photos_wavev_oled_viewer_dimmer";
-    public static final String EXIF_PRIVACY_BADGE_TAG = "zaxor_photos_wavev_exif_privacy_badge";
-
-    // WCAG AA/AAA High-Contrast Date Header tokens (Dark: #FFFFFF on #E60B0F14 -> ~19:1; Light: #0B0F14 on #F2FFFFFF -> ~18:1)
-    public static final int HC_DARK_TEXT_ARGB = 0xFFFFFFFF;
-    public static final int HC_DARK_BG_ARGB = 0xE60B0F14;
-    public static final int HC_LIGHT_TEXT_ARGB = 0xFF0B0F14;
-    public static final int HC_LIGHT_BG_ARGB = 0xF2FFFFFF;
-
     private static final int MAX_CACHE_DEPTH = 10;
     private static final long DEFAULT_THUMB_MAX_AGE_MS = 24L * 60L * 60L * 1000L;
     private static final int PARTIAL_HASH_BYTES = 4096;
-
-    private static final Pattern DATE_HEADER_PATTERN = Pattern.compile(
-            "^(?:today|yesterday|hôm nay|hôm qua|mon|tue|wed|thu|fri|sat|sun|thg|tháng|"
-                    + "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|"
-                    + "\\d{1,2}[/\\-.]\\d{1,2}(?:[/\\-.]\\d{2,4})?|(?:19|20)\\d{2})\\b.*",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
-    );
 
     private static final AtomicBoolean MEM_CALLBACK_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean TRIM_IN_FLIGHT = new AtomicBoolean(false);
@@ -90,8 +56,6 @@ public final class PhotosWaveVController {
     private static final AtomicBoolean EXIF_AUDIT_IN_FLIGHT = new AtomicBoolean(false);
     private static final AtomicLong TOTAL_TRIMMED_BYTES = new AtomicLong(0L);
     private static final AtomicLong TOTAL_TRIM_EVENTS = new AtomicLong(0L);
-
-    private static final WeakHashMap<TextView, OrigHeaderStyle> OWNED_DATE_HEADERS = new WeakHashMap<>();
 
     private PhotosWaveVController() {
     }
@@ -143,7 +107,7 @@ public final class PhotosWaveVController {
     }
 
     public static DuplicateScanResult scanDuplicateCandidates(List<MediaItem> items) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_DUPLICATE_HASH_SCANNER)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.STORAGE_HYGIENE_CLEANER)) {
             return new DuplicateScanResult(false, 0, Collections.emptyList(), 0L);
         }
         if (items == null || items.isEmpty()) {
@@ -203,7 +167,7 @@ public final class PhotosWaveVController {
      * Read-only Scoped Storage MediaStore duplicate scan (zero broad storage permissions).
      */
     public static DuplicateScanResult scanMediaStoreDuplicates(Context ctx, int maxItems) {
-        if (ctx == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_DUPLICATE_HASH_SCANNER)) {
+        if (ctx == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.STORAGE_HYGIENE_CLEANER)) {
             return new DuplicateScanResult(false, 0, Collections.emptyList(), 0L);
         }
         int cap = Math.max(10, Math.min(2000, maxItems));
@@ -313,8 +277,12 @@ public final class PhotosWaveVController {
      * and presents a read-only Duplicate Photo Hash report dialog on the UI thread.
      */
     public static void openDuplicateScannerDialog(Activity activity) {
+        PhotosStorageHygieneEngine.openHygieneStudioMenu(activity);
+    }
+
+    public static void openLegacyDuplicateScannerDialog(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_DUPLICATE_HASH_SCANNER)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.STORAGE_HYGIENE_CLEANER)) {
             Toast.makeText(activity, PhotosI18n.t(
                     "Enable 'Local duplicate photo hash inspector' first",
                     "Hãy bật 'Quét ảnh trùng lặp bằng mã băm cục bộ' trước"),
@@ -342,19 +310,16 @@ public final class PhotosWaveVController {
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 final String report = formatDuplicateScanReport(finalRes, PhotosI18n.isVietnamese());
-                AlertDialog dlg = new AlertDialog.Builder(activity)
-                        .setTitle(PhotosI18n.t("Duplicate Photo Hash Inspector", "Báo cáo Quét ảnh trùng lặp"))
-                        .setMessage(report)
-                        .setPositiveButton(PhotosI18n.t("Copy Report", "Sao chép báo cáo"), (d, w) -> {
+                PhotosAuroraModal.showMessage(activity,
+                        PhotosI18n.t("Duplicate Photo Inspector", "Báo cáo quét ảnh trùng"),
+                        PhotosI18n.t("Partial SHA-256 duplicate audit", "Kiểm tra ảnh trùng bằng SHA-256"),
+                        report, false,
+                        PhotosI18n.t("Copy Report", "Chép báo cáo"), () -> {
                             PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R Duplicates", report);
                             Toast.makeText(activity, PhotosI18n.t("Report copied", "Đã sao chép báo cáo"),
                                     Toast.LENGTH_SHORT).show();
-                        })
-                        .setNegativeButton(PhotosI18n.t("Close", "Đóng"), null)
-                        .create();
-                PhotosAppLock.secureDialog(dlg);
-                PhotosAppLock.trackOwnedDialog(dlg);
-                dlg.show();
+                        },
+                        PhotosI18n.t("Close", "Đóng"), null, null, null);
             });
         }, "PhotosX0R-DupScan");
         worker.setDaemon(true);
@@ -428,7 +393,7 @@ public final class PhotosWaveVController {
     }
 
     public static PrivacyAuditSummary auditJpegPrivacy(byte[] jpegBytes) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_EXIF_PRIVACY_PREVIEW)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.EXIF_PRIVACY_SCRUBBER)) {
             return new PrivacyAuditSummary(false, false, false, false, false, false, "", "");
         }
         if (jpegBytes == null || jpegBytes.length < 4) {
@@ -613,10 +578,10 @@ public final class PhotosWaveVController {
      */
     public static void openLatestExifPrivacyPreviewDialog(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_EXIF_PRIVACY_PREVIEW)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.EXIF_PRIVACY_SCRUBBER)) {
             Toast.makeText(activity, PhotosI18n.t(
-                    "Enable 'Pre-share EXIF & GPS privacy audit badge' first",
-                    "Hãy bật 'Huy hiệu kiểm tra EXIF & GPS trước khi chia sẻ' trước"),
+                    "Enable 'EXIF & GPS privacy scrubber' first",
+                    "Hãy bật 'Xóa EXIF & tọa độ GPS sạch' trước"),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -641,83 +606,29 @@ public final class PhotosWaveVController {
                         : (finalRes != null && !finalRes.errorMessage.isEmpty()
                         ? finalRes.errorMessage
                         : PhotosI18n.t("No JPEG image available to audit.", "Không có ảnh JPEG nào để kiểm tra."));
-                AlertDialog.Builder b = new AlertDialog.Builder(activity)
-                        .setTitle(PhotosI18n.t("Live EXIF/GPS Privacy Preview", "Kiểm tra Quyền riêng tư EXIF/GPS"))
-                        .setMessage(msg)
-                        .setNeutralButton(PhotosI18n.t("Copy Report", "Chép báo cáo"), (d, w) -> {
+                boolean canScrub = (activity instanceof PhotosSettingsActivity);
+                PhotosAuroraModal.showMessage(activity,
+                        PhotosI18n.t("EXIF/GPS Privacy Audit", "Kiểm tra quyền riêng tư EXIF"),
+                        PhotosI18n.t("Latest gallery JPEG inspection", "Soi nhanh ảnh JPEG mới nhất"),
+                        msg, false,
+                        canScrub ? PhotosI18n.t("Scrub JPEG", "Xóa sạch EXIF") : PhotosI18n.t("Close", "Đóng"),
+                        canScrub ? () -> ((PhotosSettingsActivity) activity).launchSafPickExifJpeg() : null,
+                        canScrub ? PhotosI18n.t("Close", "Đóng") : null, null,
+                        PhotosI18n.t("Copy", "Chép"), () -> {
                             PhotosRuntime.copySensitiveToClipboard(activity, "Photos X0R EXIF Audit", msg);
                             Toast.makeText(activity, PhotosI18n.t("Copied securely", "Đã chép an toàn"),
                                     Toast.LENGTH_SHORT).show();
-                        })
-                        .setNegativeButton(PhotosI18n.t("Close", "Đóng"), null);
-                if (activity instanceof PhotosSettingsActivity) {
-                    b.setPositiveButton(PhotosI18n.t("Scrub JPEG…", "Xóa sạch EXIF…"), (d, w) ->
-                            ((PhotosSettingsActivity) activity).launchSafPickExifJpeg());
-                }
-                AlertDialog dlg = b.create();
-                PhotosAppLock.secureDialog(dlg);
-                PhotosAppLock.trackOwnedDialog(dlg);
-                dlg.show();
+                        });
             });
         }, "PhotosX0R-ExifAudit");
         worker.setDaemon(true);
         worker.start();
     }
 
-    private static void applyExifPrivacyPreviewBadge(Activity activity, boolean isViewer) {
-        Window w = activity.getWindow();
-        if (w == null) return;
-        View decor = w.getDecorView();
-        if (!(decor instanceof ViewGroup)) return;
-        ViewGroup vg = (ViewGroup) decor;
-        View existing = vg.findViewWithTag(EXIF_PRIVACY_BADGE_TAG);
-        boolean want = isViewer && PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_EXIF_PRIVACY_PREVIEW);
-        if (!want) {
-            if (existing != null) vg.removeView(existing);
-            return;
-        }
-        String label = PhotosI18n.t("EXIF Privacy Audit", "Kiểm tra EXIF/GPS");
-        if (existing instanceof TextView) {
-            ((TextView) existing).setText(label);
-            return;
-        }
-        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-        TextView badge = new TextView(activity);
-        badge.setTag(EXIF_PRIVACY_BADGE_TAG);
-        badge.setText(label);
-        badge.setTextColor(0xFFFFFFFF);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setGravity(Gravity.CENTER);
-        badge.setMinHeight(Math.round(48f * dm.density));
-        badge.setClickable(true);
-        badge.setFocusable(true);
-        badge.setContentDescription(PhotosI18n.t(
-                "Pre-share EXIF and GPS privacy audit — open Photos X0R",
-                "Kiểm tra quyền riêng tư EXIF và GPS — mở Photos X0R"));
-        AuroraComponents.setButtonRole(badge);
-        int hp = Math.round(12f * dm.density);
-        int vp = Math.round(8f * dm.density);
-        badge.setPadding(hp, vp, hp, vp);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xCC111827);
-        bg.setCornerRadius(16f * dm.density);
-        bg.setStroke(Math.max(1, Math.round(dm.density)), 0xCC34D399);
-        badge.setBackground(bg);
-        badge.setElevation(8f * dm.density);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        lp.setMarginEnd(Math.round(12f * dm.density));
-        lp.topMargin = Math.round(44f * dm.density);
-        badge.setOnClickListener(v -> openLatestExifPrivacyPreviewDialog(activity));
-        vg.addView(badge, lp);
-        PhotosHooks.recordHit("photos_exif_privacy_preview");
-    }
-
-    // ---- 3. Night-Safe OLED Viewer Comfort Dimmer ----
+    // ---- 3. OLED Viewer Dimmer Helper (unified under OLED_NIGHT_DIMMER) ----
 
     public static int resolveViewerDimmerAlpha(int intensityPct, int hourOfDay, boolean nightOnly) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_OLED_VIEWER_DIMMER)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.OLED_NIGHT_DIMMER)) {
             return 0;
         }
         if (nightOnly && hourOfDay >= 6 && hourOfDay < 20) {
@@ -728,170 +639,10 @@ public final class PhotosWaveVController {
         return Math.max(0, Math.min(180, (int) Math.round(clamped * 2.55)));
     }
 
-    private static void applyOledViewerDimmer(Activity activity, boolean isViewer) {
-        Window w = activity.getWindow();
-        if (w == null) return;
-        View decor = w.getDecorView();
-        if (!(decor instanceof ViewGroup)) return;
-        ViewGroup vg = (ViewGroup) decor;
-        View existing = vg.findViewWithTag(VIEWER_DIMMER_TAG);
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        int alpha = isViewer
-                ? resolveViewerDimmerAlpha(PhotosSettings.getDimmerIntensityPct(), hour, PhotosSettings.isDimmerAutoNight())
-                : 0;
-        if (alpha <= 0) {
-            if (existing != null) vg.removeView(existing);
-            return;
-        }
-        if (existing == null) {
-            existing = new View(activity);
-            existing.setTag(VIEWER_DIMMER_TAG);
-            existing.setClickable(false);
-            existing.setFocusable(false);
-            existing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            existing.setElevation(9400f);
-            vg.addView(existing, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        int argb = PhotosSettings.isDimmerWarm()
-                ? ((alpha << 24) | (255 << 16) | (130 << 8) | 38)
-                : (alpha << 24);
-        existing.setBackgroundColor(argb);
-        PhotosHooks.recordHit("photos_oled_viewer_dimmer");
-    }
-
-    // ---- 4. High-Contrast Timeline Date Headers (WCAG AA) ----
-
-    private static final class OrigHeaderStyle {
-        final ColorStateList textColors;
-        final Drawable background;
-        final Typeface typeface;
-        final int padL, padT, padR, padB;
-
-        OrigHeaderStyle(TextView tv) {
-            this.textColors = tv.getTextColors();
-            this.background = tv.getBackground();
-            this.typeface = tv.getTypeface();
-            this.padL = tv.getPaddingLeft();
-            this.padT = tv.getPaddingTop();
-            this.padR = tv.getPaddingRight();
-            this.padB = tv.getPaddingBottom();
-        }
-    }
-
-    public static boolean isDateHeaderCandidate(CharSequence text) {
-        if (text == null) return false;
-        String trimmed = text.toString().trim();
-        if (trimmed.isEmpty() || trimmed.length() > 42) return false;
-        return DATE_HEADER_PATTERN.matcher(trimmed).matches();
-    }
-
-    public static double computeContrastRatio(int fgArgb, int bgArgb) {
-        double l1 = relativeLuminance(fgArgb);
-        double l2 = relativeLuminance(bgArgb);
-        double lighter = Math.max(l1, l2);
-        double darker = Math.min(l1, l2);
-        return (lighter + 0.05) / (darker + 0.05);
-    }
-
-    private static double relativeLuminance(int argb) {
-        double r = linearizeChannel(((argb >>> 16) & 0xFF) / 255.0);
-        double g = linearizeChannel(((argb >>> 8) & 0xFF) / 255.0);
-        double b = linearizeChannel((argb & 0xFF) / 255.0);
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    }
-
-    private static double linearizeChannel(double c) {
-        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    }
-
-    public static int resolveHighContrastHeaderTextColor(boolean darkMode) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_HIGH_CONTRAST_DATES)) {
-            return 0;
-        }
-        return darkMode ? HC_DARK_TEXT_ARGB : HC_LIGHT_TEXT_ARGB;
-    }
-
-    private static void applyHighContrastDateHeaders(Activity activity, boolean isHome) {
-        Window w = activity.getWindow();
-        if (w == null) return;
-        View decor = w.getDecorView();
-        if (!(decor instanceof ViewGroup)) return;
-        boolean want = isHome && PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_HIGH_CONTRAST_DATES);
-        if (!want) {
-            restoreOwnedDateHeaders();
-            return;
-        }
-        boolean darkMode = (activity.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-        decor.post(() -> {
-            if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_HIGH_CONTRAST_DATES)) {
-                restoreOwnedDateHeaders();
-                return;
-            }
-            walkAndStyleDateHeaders((ViewGroup) decor, darkMode, dm.density, 0);
-        });
-    }
-
-    private static void walkAndStyleDateHeaders(ViewGroup root, boolean darkMode, float density, int depth) {
-        if (root == null || depth > 14) return;
-        for (int i = 0; i < root.getChildCount(); i++) {
-            View child = root.getChildAt(i);
-            if (child instanceof TextView) {
-                TextView tv = (TextView) child;
-                Object tag = tv.getTag();
-                if (VIEWER_DIMMER_TAG.equals(tag) || EXIF_PRIVACY_BADGE_TAG.equals(tag)) continue;
-                if (isDateHeaderCandidate(tv.getText())) {
-                    synchronized (OWNED_DATE_HEADERS) {
-                        if (!OWNED_DATE_HEADERS.containsKey(tv)) {
-                            OWNED_DATE_HEADERS.put(tv, new OrigHeaderStyle(tv));
-                        }
-                    }
-                    int fg = darkMode ? HC_DARK_TEXT_ARGB : HC_LIGHT_TEXT_ARGB;
-                    int bgCol = darkMode ? HC_DARK_BG_ARGB : HC_LIGHT_BG_ARGB;
-                    tv.setTextColor(fg);
-                    tv.setTypeface(Typeface.DEFAULT_BOLD);
-                    GradientDrawable pill = new GradientDrawable();
-                    pill.setColor(bgCol);
-                    pill.setCornerRadius(10f * density);
-                    tv.setBackground(pill);
-                    int hp = Math.round(8f * density);
-                    int vp = Math.round(3f * density);
-                    tv.setPadding(hp, vp, hp, vp);
-                    PhotosHooks.recordHit("photos_high_contrast_dates");
-                }
-            } else if (child instanceof ViewGroup) {
-                walkAndStyleDateHeaders((ViewGroup) child, darkMode, density, depth + 1);
-            }
-        }
-    }
-
-    private static void restoreOwnedDateHeaders() {
-        synchronized (OWNED_DATE_HEADERS) {
-            Iterator<Map.Entry<TextView, OrigHeaderStyle>> it = OWNED_DATE_HEADERS.entrySet().iterator();
-            while (it.hasNext()) {
-                Map.Entry<TextView, OrigHeaderStyle> e = it.next();
-                TextView tv = e.getKey();
-                OrigHeaderStyle orig = e.getValue();
-                if (tv != null && orig != null) {
-                    try {
-                        if (orig.textColors != null) tv.setTextColor(orig.textColors);
-                        tv.setBackground(orig.background);
-                        tv.setTypeface(orig.typeface);
-                        tv.setPadding(orig.padL, orig.padT, orig.padR, orig.padB);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                it.remove();
-            }
-        }
-    }
-
-    // ---- 5. Low-Memory Gallery Thumbnail Trim Guard ----
+    // ---- 4. Low-Memory Gallery Thumbnail Trim Guard (owned by Storage & Cache Cleaner) ----
 
     public static boolean shouldTrimAtLevel(int trimLevel) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_THUMBNAIL_MEM_GUARD)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.CACHE_DIAGNOSTICS_CLEANER)) {
             return false;
         }
         return trimLevel >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW;
@@ -909,7 +660,7 @@ public final class PhotosWaveVController {
     }
 
     public static long trimExpiredThumbnails(File cacheDir, long nowMs, long maxAgeMs) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_THUMBNAIL_MEM_GUARD)) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.CACHE_DIAGNOSTICS_CLEANER)) {
             return 0L;
         }
         if (cacheDir == null || !cacheDir.isDirectory()) return 0L;
@@ -1037,30 +788,11 @@ public final class PhotosWaveVController {
         return TOTAL_TRIM_EVENTS.get();
     }
 
-    // ---- Activity Lifecycle Dispatch ----
-
-    public static void applyToActivity(Activity activity, boolean isHome, boolean isViewer) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        applyExifPrivacyPreviewBadge(activity, isViewer);
-        applyOledViewerDimmer(activity, isViewer);
-        applyHighContrastDateHeaders(activity, isHome);
-    }
-
-    public static void onActivityDestroyed(Activity activity) {
-        if (activity == null) return;
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.PHOTOS_HIGH_CONTRAST_DATES)) {
-            restoreOwnedDateHeaders();
-        }
-    }
-
     public static void resetForTesting() {
         TRIM_IN_FLIGHT.set(false);
         DUP_SCAN_IN_FLIGHT.set(false);
         EXIF_AUDIT_IN_FLIGHT.set(false);
         TOTAL_TRIMMED_BYTES.set(0L);
         TOTAL_TRIM_EVENTS.set(0L);
-        synchronized (OWNED_DATE_HEADERS) {
-            OWNED_DATE_HEADERS.clear();
-        }
     }
 }

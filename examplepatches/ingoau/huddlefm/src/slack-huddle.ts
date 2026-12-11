@@ -314,6 +314,10 @@ export class SlackHuddleAdapter {
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private reconnectAttempts = 0;
   private stopping = false;
+  // Slack answers every ping with a pong, so a link that has answered one is
+  // never silent for several ping periods; one that is has been dropped
+  // without a close.
+  private pingIntervalMs = 5_000;
   private reconnectUrl?: string;
   private onEvent?: (event: HuddleEvent) => void;
   private publicChannels = new Map<string, Promise<boolean>>();
@@ -378,16 +382,43 @@ export class SlackHuddleAdapter {
       } as never);
       this.socket = socket;
       let ready = false;
+      let lastFrameAt = Date.now();
+      // Silence only means a dead link once pongs are known to come back.
+      let ponged = false;
       socket.addEventListener("message", (event) => {
-        const message = JSON.parse(String(event.data));
+        lastFrameAt = Date.now();
+        let message;
+        try {
+          message = record(JSON.parse(String(event.data)));
+        } catch (err) {
+          log.warn(
+            { event: "malformed_frame", err },
+            "Ignoring malformed Slack huddle frame",
+          );
+          return;
+        }
+        if (!message) return;
+        if (message.type === "pong") ponged = true;
         if (message.type === "hello") {
           ready = true;
           this.reconnectAttempts = 0;
           clearInterval(this.pingTimer);
-          this.pingTimer = setInterval(
-            () => socket.send(JSON.stringify({ type: "ping", id: Date.now() })),
-            5_000,
-          );
+          const staleAfterMs = this.pingIntervalMs * 3;
+          this.pingTimer = setInterval(() => {
+            const silentMs = Date.now() - lastFrameAt;
+            if (ponged && silentMs >= staleAfterMs) {
+              clearInterval(this.pingTimer);
+              log.warn(
+                { event: "connection_stale", silentMs },
+                "Slack huddle connection went silent, terminating",
+              );
+              // A dead link never finishes a close handshake; terminating
+              // fires "close" at once, which reconnects.
+              (socket as unknown as { terminate(): void }).terminate();
+              return;
+            }
+            socket.send(JSON.stringify({ type: "ping", id: Date.now() }));
+          }, this.pingIntervalMs);
           log.info(
             { event: "connected", durationMs: Date.now() - startedAt },
             "Slack huddle realtime API connected",
@@ -432,6 +463,10 @@ export class SlackHuddleAdapter {
             "Slack huddle connection closed",
           );
         this.scheduleReconnect();
+        // A close before hello raises no error event; without this the caller
+        // would wait forever. The reconnect is already scheduled above.
+        if (!ready)
+          reject(new Error("Private Slack realtime connection closed early"));
       });
     });
     this.onConnected?.();

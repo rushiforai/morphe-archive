@@ -260,69 +260,119 @@ public final class ZaloTweaksUI {
         ));
 
         // Section 1: Messages list
-        content.addView(makeSectionHeader(
-            ctx,
-            vi ? "Danh sách tin nhắn" : "Messages list",
-            vi ? "Áp dụng ngay lập tức" : "Applies immediately",
-            p.accent,
-            p.muted
-        ));
-        content.addView(makeToggleRow(
-            ctx,
-            ZaloTweaks.KEY_HIDE_ZSTYLE,
-            vi ? "Ẩn trò chuyện OA zStyle" : "Hide zStyle OA chat",
-            vi ? "zStyle \u2013 Phong c\u00e1ch Zalo" : "zStyle Official Account",
-            true,
-            false,
-            true,
-            restartNotice
-        ));
-        content.addView(makeToggleRow(
-            ctx,
-            ZaloTweaks.KEY_HIDE_MEDIA_BOX,
-            vi ? "Ẩn Media Box" : "Hide Media Box",
-            null,
-            true,
-            false,
-            true,
-            restartNotice
-        ));
+        final boolean zStyleActive = ZaloTweaks.isZStylePatchActive();
+        final boolean boxesActive = ZaloTweaks.isMediaAndBizBoxPatchActive();
         final boolean oaPatchActive = ZaloOABlocker.isPatchActive();
-        content.addView(makeToggleRow(
-            ctx,
-            ZaloTweaks.KEY_HIDE_BIZ_BOX,
-            vi ? "Ẩn Business Box" : "Hide Business Box",
-            null,
-            true,
-            false,
-            oaPatchActive,
-            restartNotice
-        ));
-        if (oaPatchActive) {
-            final ListItemSetting[] oaRowRef = new ListItemSetting[1];
-            ListItemSetting oaRow = makeActionRow(
+        if (zStyleActive || boxesActive || oaPatchActive) {
+            content.addView(makeSectionHeader(
                 ctx,
-                vi ? "Chặn tài khoản OA" : "Block Official Accounts",
-                ZaloOABlocker.getSummaryText(ctx),
-                false,
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        ZaloOABlockerUI.showDialog(v.getContext(), new Runnable() {
-                            @Override
-                            public void run() {
-                                if (oaRowRef[0] != null) {
-                                    oaRowRef[0].setSubtitle(ZaloOABlocker.getSummaryText(ctx));
+                vi ? "Danh sách tin nhắn" : "Messages list",
+                vi ? "Áp dụng ngay lập tức" : "Applies immediately",
+                p.accent,
+                p.muted
+            ));
+            if (zStyleActive) {
+                content.addView(makeToggleRow(
+                    ctx,
+                    ZaloTweaks.KEY_HIDE_ZSTYLE,
+                    vi ? "Ẩn trò chuyện OA zStyle" : "Hide zStyle OA chat",
+                    vi ? "zStyle \u2013 Phong c\u00e1ch Zalo" : "zStyle Official Account",
+                    true,
+                    false,
+                    boxesActive || oaPatchActive,
+                    restartNotice
+                ));
+            }
+            if (boxesActive) {
+                content.addView(makeToggleRow(
+                    ctx,
+                    ZaloTweaks.KEY_HIDE_MEDIA_BOX,
+                    vi ? "Ẩn Media Box" : "Hide Media Box",
+                    null,
+                    true,
+                    false,
+                    true,
+                    restartNotice
+                ));
+                content.addView(makeToggleRow(
+                    ctx,
+                    ZaloTweaks.KEY_HIDE_BIZ_BOX,
+                    vi ? "Ẩn Business Box" : "Hide Business Box",
+                    null,
+                    true,
+                    false,
+                    oaPatchActive,
+                    restartNotice
+                ));
+            }
+            if (oaPatchActive) {
+                final ListItemSetting[] oaRowRef = new ListItemSetting[1];
+                ListItemSetting oaRow = makeActionRow(
+                    ctx,
+                    vi ? "Chặn tài khoản OA" : "Block Official Accounts",
+                    ZaloOABlocker.getSummaryText(ctx),
+                    false,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            ZaloOABlockerUI.showDialog(v.getContext(), new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (oaRowRef[0] != null) {
+                                        oaRowRef[0].setSubtitle(ZaloOABlocker.getSummaryText(ctx));
+                                    }
                                 }
-                            }
-                        });
+                            });
+                        }
                     }
-                }
-            );
-            oaRowRef[0] = oaRow;
-            content.addView(oaRow);
+                );
+                oaRowRef[0] = oaRow;
+                content.addView(oaRow);
+            }
+            content.addView(makeSectionDivider(ctx, p.divider));
         }
-        content.addView(makeSectionDivider(ctx, p.divider));
+
+        // Section 1b: Me tab
+        if (ZaloTweaks.isMeTabItemsPatchActive()) {
+            content.addView(makeSectionHeader(
+                ctx,
+                vi ? "Tab Cá nhân" : "Me tab",
+                vi ? "Áp dụng khi mở lại tab hoặc khởi động lại" : "Applies when reopening tab or restarting",
+                p.accent,
+                p.muted
+            ));
+            content.addView(makeToggleRow(
+                ctx,
+                ZaloTweaks.KEY_HIDE_ZBUSINESS,
+                vi ? "Ẩn mục zBusiness" : "Hide zBusiness",
+                vi ? "Ẩn zBusiness & Công cụ kinh doanh" : "Hide zBusiness & Business Tools",
+                false,
+                false,
+                true,
+                restartNotice
+            ));
+            content.addView(makeToggleRow(
+                ctx,
+                ZaloTweaks.KEY_HIDE_ZCLOUD,
+                vi ? "Ẩn mục zCloud" : "Hide zCloud",
+                vi ? "Ẩn zCloud trong tab Cá nhân (giữ nguyên Cloud của tôi)" : "Hide zCloud in Me tab (keeps My Documents)",
+                false,
+                false,
+                true,
+                restartNotice
+            ));
+            content.addView(makeToggleRow(
+                ctx,
+                ZaloTweaks.KEY_HIDE_ME_ZSTYLE,
+                vi ? "Ẩn mục zStyle" : "Hide zStyle",
+                vi ? "Ẩn zStyle – Nổi bật trên Zalo và thẻ động trong tab Cá nhân" : "Hide zStyle & dynamic promo cards in Me tab",
+                false,
+                true,
+                false,
+                restartNotice
+            ));
+            content.addView(makeSectionDivider(ctx, p.divider));
+        }
 
         // Section 2: Bottom bar
         content.addView(makeSectionHeader(

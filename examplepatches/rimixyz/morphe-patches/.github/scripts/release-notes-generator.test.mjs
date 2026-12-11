@@ -41,7 +41,7 @@ test("generates standardized multi-section release notes from scoped commits", a
   assert.equal(
     notes,
     [
-      "# 🚀 v1.13.0 — 2026-12-10",
+      "# 🚀 v1.13.0 (2026-12-10)",
       "",
       "## ✨ New Features",
       "",
@@ -118,7 +118,7 @@ test("handles initial release without lastRelease.gitTag and fallback maintenanc
   assert.equal(
     notes,
     [
-      "# 🚀 v1.0.0 — 2026-11-16",
+      "# 🚀 v1.0.0 (2026-11-16)",
       "",
       "## 🔧 Improvements",
       "",
@@ -129,6 +129,37 @@ test("handles initial release without lastRelease.gitTag and fallback maintenanc
       "🎉 **Initial Release:** [`v1.0.0`](https://github.com/rimixyz/morphe-patches/commits/v1.0.0)",
     ].join("\n")
   );
+});
+
+test("generated version headers match Morphe Manager ChangelogParser regex", async () => {
+  const morpheHeadingRe =
+    /^#{1,3}\s+(?:\S+\s+)?(?:\[([^\]]+)\]\([^)]*\)|([^\s[(]+))\s+\((\d{4}-\d{2}-\d{2})\)/i;
+
+  const stable = await generateNotes(
+    { now: "2026-12-10T00:00:00Z" },
+    {
+      ...BASE_CONTEXT,
+      commits: [{ subject: "feat(daylio): v1.72.0 — Unlock premium" }],
+    }
+  );
+  const prerelease = await generateNotes(
+    { now: "2026-12-10T00:00:00Z" },
+    {
+      ...BASE_CONTEXT,
+      nextRelease: { version: "1.14.0-dev.1", gitTag: "v1.14.0-dev.1" },
+      commits: [{ subject: "feat(daylio): v1.72.0 — Unlock premium" }],
+    }
+  );
+
+  const stableMatch = stable.split("\n")[0].match(morpheHeadingRe);
+  assert.ok(stableMatch);
+  assert.equal(stableMatch[1] || stableMatch[2], "v1.13.0");
+  assert.equal(stableMatch[3], "2026-12-10");
+
+  const preMatch = prerelease.split("\n")[0].match(morpheHeadingRe);
+  assert.ok(preMatch);
+  assert.equal(preMatch[1] || preMatch[2], "v1.14.0-dev.1");
+  assert.equal(preMatch[3], "2026-12-10");
 });
 
 test("normalizes repository URLs and version pills", () => {

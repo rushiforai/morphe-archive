@@ -615,7 +615,7 @@ public final class LiquidGlassNav {
      * The opaque colour behind the pager on screen: the first opaque ColorDrawable background of the
      * frame or an ancestor, else the theme's windowBackground, else an opaque ?BottomNav-like default.
      */
-    private static int baseColor(View frame, Context context) {
+    static int baseColor(View frame, Context context) {
         for (View view = frame; view != null; view = view.getParent() instanceof View ? (View) view.getParent() : null) {
             if (view.getBackground() instanceof ColorDrawable) {
                 int color = ((ColorDrawable) view.getBackground()).getColor();

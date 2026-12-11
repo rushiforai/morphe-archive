@@ -22,11 +22,10 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.ensureUsesPermission
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 internal const val USE_BIOMETRIC_PERMISSION = "android.permission.USE_BIOMETRIC"
 internal val VALID_APP_LOCK_SCOPES = setOf("both", "app", "chat")
@@ -44,12 +43,7 @@ internal const val MAX_APP_LOCK_TIMEOUT_SEC = 3600
  * Constraint: In-app toggle defaults to OFF so users opt in deliberately; bypassed safely if the
  * device has no lock-screen credential enrolled (`!KeyguardManager.isDeviceSecure()`).
  */
-@Suppress("unused")
-val appChatLockPatch = patch(
-    name = "App & chat biometric lock",
-    description = "Locks Locket launch/resume and/or Chat behind fingerprint, face, or device PIN with a recents privacy shield. Starts OFF in Settings until you enable it. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val appChatLockPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
@@ -95,9 +89,11 @@ val appChatLockPatch = patch(
             )
         }
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.APP_CHAT_LOCK)
-        applyPatchDefaultInMainApplication(PatchOptionId.APP_LOCK_SCOPE, resolvedScope)
-        applyPatchDefaultInMainApplication(PatchOptionId.APP_LOCK_TIMEOUT_SEC, resolvedTimeout.toString())
+        LocketPolicyKernel.bindFeatureOptionsPolicy(
+            featureId = PatchFeatureId.APP_CHAT_LOCK,
+            PatchOptionId.APP_LOCK_SCOPE to resolvedScope,
+            PatchOptionId.APP_LOCK_TIMEOUT_SEC to resolvedTimeout.toString(),
+        )
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             val root = manifest.elements("manifest").firstOrNull()
@@ -106,7 +102,7 @@ val appChatLockPatch = patch(
         }
 
         queueBundleMutations(
-            "App & chat biometric lock",
+            "Biometric vault lock for app & chats",
             HermesMutation.AppChatLock,
         )
     }

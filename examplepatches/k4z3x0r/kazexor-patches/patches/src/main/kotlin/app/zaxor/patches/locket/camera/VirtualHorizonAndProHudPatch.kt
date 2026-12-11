@@ -30,12 +30,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * telemetry strip (`ISO · Shutter · f/ · mm`), and an optional unlock for Locket's hidden native
  * VisionCamera 5 `CameraDeviceDebugOverlay` (`useCameraDebugOverlayEnabled`).
  */
-@Suppress("unused")
-val virtualHorizonAndProHudPatch = patch(
-    name = "Virtual horizon level & live sensor HUD",
-    description = "Draws a zero-permission Leica/iOS tilt horizon spirit level (snaps Gold at 0°/90°), optional live ISO/shutter/aperture HUD strip, and optional VisionCamera 5 native debug overlay unlock. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val virtualHorizonAndProHudPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

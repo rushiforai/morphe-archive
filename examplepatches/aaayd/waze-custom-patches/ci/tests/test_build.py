@@ -113,3 +113,21 @@ class CommandDiagnosticsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GradleRetryTests(unittest.TestCase):
+    def test_retries_rate_limited_dependency_resolution(self):
+        failure = subprocess.CalledProcessError(1, ["gradlew"])
+        with patch.object(build, "run", side_effect=[failure, failure, ""]) as run, \
+                patch.object(build.time, "sleep") as sleep, redirect_stdout(io.StringIO()):
+            build.gradle("themesJar", "-PwazeVersion=5.29.4.900")
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [30, 90])
+        self.assertEqual(run.call_args.args[-4:], ("themesJar", "-PwazeVersion=5.29.4.900", "--no-daemon", "--console=plain"))
+
+    def test_gives_up_after_three_attempts(self):
+        failure = subprocess.CalledProcessError(1, ["gradlew"])
+        with patch.object(build, "run", side_effect=failure) as run, patch.object(build.time, "sleep"), \
+                redirect_stdout(io.StringIO()), self.assertRaises(subprocess.CalledProcessError):
+            build.gradle("themesJar")
+        self.assertEqual(run.call_count, 3)

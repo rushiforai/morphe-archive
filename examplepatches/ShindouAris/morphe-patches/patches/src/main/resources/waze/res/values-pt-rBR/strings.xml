@@ -53,4 +53,6 @@
   <string name="mod_report_speed_mph_70">70 mph</string>
   <string name="mod_report_speed_mph_75">75 mph</string>
   <string name="mod_report_speed_mph_80">80 mph</string>
+  <string name="mod_report_end_speed">Fim do limite de velocidade</string>
+  <string name="mod_report_end_speed_unknown">Velocidade desconhecida</string>
 </resources>

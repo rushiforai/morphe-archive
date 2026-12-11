@@ -3,11 +3,13 @@ package app.patchlab.youtube.audio;
 import android.content.Context;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
 import android.media.audiofx.LoudnessEnhancer;
 import android.util.Log;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 import app.patchlab.settings.PatchLabPrefs;
@@ -16,19 +18,16 @@ import app.patchlab.settings.PatchLabPrefs;
  * PatchLab Advanced Audio Engine.
  *
  * Uses native Android AudioEffect APIs (Equalizer 5-to-10 bands depending on device HAL,
- * BassBoost, LoudnessEnhancer) bound directly to YouTube's ExoPlayer AudioSessionId.
- *
- * Guarantees:
- * - Zero audio processing overhead when disabled (all native AudioEffects released).
- * - Anti-clipping headroom cap on LoudnessEnhancer and EQ gain bands.
- * - Bluetooth route detection via AudioManager.getDevices().
- * - Audio profiles: flat, bass, vocal, cinema, night, custom + restore defaults.
+ * BassBoost, LoudnessEnhancer) bound directly to YouTube's ExoPlayer AudioSessionId,
+ * plus real-time hardware Stereo Balance via AudioTrack.setStereoVolume(left, right).
  */
 public final class AudioEngine {
     private static final String TAG = "PatchLab-Audio";
     private static final int MAX_SAFE_LOUDNESS_MB = 600; // +6 dB ceiling to prevent clipping
 
     private static volatile int activeSessionId = 0;
+    private static volatile WeakReference<AudioTrack> lastAudioTrackRef = new WeakReference<AudioTrack>(null);
+    private static volatile float lastBaseVolume = 1.0f;
     private static Equalizer equalizer;
     private static BassBoost bassBoost;
     private static LoudnessEnhancer loudnessEnhancer;
@@ -59,7 +58,51 @@ public final class AudioEngine {
         }
     }
 
+    /**
+     * Hooked from DefaultAudioSink.setVolumeInternal() in place of AudioTrack.setVolume(float).
+     * Applies true hardware stereo balance when AudioEngine is active and balance != 0.
+     */
+    @SuppressWarnings("deprecation")
+    public static int applyAudioTrackVolume(AudioTrack track, float volume) {
+        if (track == null) return AudioTrack.ERROR_INVALID_OPERATION;
+        lastAudioTrackRef = new WeakReference<AudioTrack>(track);
+        lastBaseVolume = volume;
+        try {
+            if (PatchLabPrefs.isAudioEngineEnabled()) {
+                float bal = PatchLabPrefs.getAudioStereoBalance(); // -1.0 (L) .. +1.0 (R)
+                if (Math.abs(bal) > 0.01f) {
+                    float left = bal > 0f ? volume * (1f - bal) : volume;
+                    float right = bal < 0f ? volume * (1f + bal) : volume;
+                    return track.setStereoVolume(
+                            Math.max(0f, Math.min(1f, left)),
+                            Math.max(0f, Math.min(1f, right)));
+                }
+            }
+            return track.setVolume(volume);
+        } catch (Throwable t) {
+            try { return track.setVolume(volume); } catch (Throwable ignored) { return AudioTrack.SUCCESS; }
+        }
+    }
+
+    public static void setStereoBalance(float balance) {
+        PatchLabPrefs.setFloat("audio_stereo_balance", Math.max(-1f, Math.min(1f, balance)));
+        reapplyTrackVolume();
+    }
+
+    private static void reapplyTrackVolume() {
+        AudioTrack track = lastAudioTrackRef.get();
+        if (track != null) {
+            try {
+                if (track.getState() == AudioTrack.STATE_INITIALIZED) {
+                    applyAudioTrackVolume(track, lastBaseVolume);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     public static synchronized void applyCurrentSettings() {
+        reapplyTrackVolume();
         if (!PatchLabPrefs.isAudioEngineEnabled()) {
             releaseAll();
             lastStatus = "Desactivado (bypass puro)";
@@ -79,7 +122,7 @@ public final class AudioEngine {
     public static synchronized void applyProfile(String profile) {
         if (profile == null) profile = "flat";
         PatchLabPrefs.setString("audio_profile", profile);
-        int[] gainsMb; // 5-band reference in millibels (scaled automatically to device bandCount)
+        int[] gainsMb;
         int bass = 0;
         boolean norm = false;
         switch (profile) {
@@ -127,11 +170,12 @@ public final class AudioEngine {
         PatchLabPrefs.setEnabled("audio_normalize", false);
         PatchLabPrefs.setFloat("audio_stereo_balance", 0f);
         releaseAll();
+        reapplyTrackVolume();
         lastStatus = "Restablecido a valores predeterminados";
     }
 
     public static void setBandGainMb(int bandIndex, int gainMb) {
-        int clamped = Math.max(-1200, Math.min(900, gainMb)); // +9 dB soft anti-clipping cap
+        int clamped = Math.max(-1200, Math.min(900, gainMb));
         PatchLabPrefs.setInt("audio_eq_band_" + bandIndex, clamped);
         PatchLabPrefs.setString("audio_profile", "custom");
         applyCurrentSettings();
@@ -211,7 +255,6 @@ public final class AudioEngine {
         try {
             if (equalizer != null) {
                 short bands = equalizer.getNumberOfBands();
-                // Anti-clipping: if average positive gain is high, trim slightly to preserve headroom
                 int posSum = 0;
                 for (short b = 0; b < bands; b++) {
                     int g = PatchLabPrefs.getInt("audio_eq_band_" + b, 0);
@@ -228,7 +271,7 @@ public final class AudioEngine {
             if (bassBoost != null) {
                 int strength = PatchLabPrefs.getAudioBassBoost();
                 if (strength > 0 && bassBoost.getStrengthSupported()) {
-                    bassBoost.setStrength((short) Math.min(800, strength)); // cap at 800/1000 against distortion
+                    bassBoost.setStrength((short) Math.min(800, strength));
                     bassBoost.setEnabled(true);
                 } else {
                     bassBoost.setEnabled(false);

@@ -31,6 +31,12 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Build sumire-glide native library
+        run: bash tools/sumire-native/build.sh
+
+      - name: Build zenz native library and fetch model
+        run: bash tools/zenz-native/build.sh
+
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}
@@ -93,6 +99,10 @@ jobs:
           if [ ! -s release-notes.md ]; then
             echo "${GITHUB_REF_NAME} をリリースしました。" > release-notes.md
           fi
+          {
+            echo
+            echo "同梱しているサードパーティ製のモデル・ライブラリのライセンスは [NOTICE](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/NOTICE) を参照してください。"
+          } >> release-notes.md
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish GitHub release

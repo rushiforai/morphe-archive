@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
@@ -1294,26 +1295,35 @@ public final class LocketOverlayFallback {
                 return false;
             }
             try {
-                Class<?> cArguments = Class.forName("com.facebook.react.bridge.Arguments");
-                Class<?> cReadableMap = Class.forName("com.facebook.react.bridge.ReadableMap");
-                Class<?> cReadableArray = Class.forName("com.facebook.react.bridge.ReadableArray");
-                Class<?> cWritableMap = Class.forName("com.facebook.react.bridge.WritableMap");
-                Class<?> cWritableArray = Class.forName("com.facebook.react.bridge.WritableArray");
-                Class<?> cPromise = Class.forName("com.facebook.react.bridge.Promise");
+                Class<?> cArguments = AuroraReflectCache.findClass("com.facebook.react.bridge.Arguments");
+                Class<?> cReadableMap = AuroraReflectCache.findClass("com.facebook.react.bridge.ReadableMap");
+                Class<?> cReadableArray = AuroraReflectCache.findClass("com.facebook.react.bridge.ReadableArray");
+                Class<?> cWritableMap = AuroraReflectCache.findClass("com.facebook.react.bridge.WritableMap");
+                Class<?> cWritableArray = AuroraReflectCache.findClass("com.facebook.react.bridge.WritableArray");
+                Class<?> cPromise = AuroraReflectCache.findClass("com.facebook.react.bridge.Promise");
+                if (cArguments == null || cReadableMap == null || cReadableArray == null
+                        || cWritableMap == null || cWritableArray == null || cPromise == null) {
+                    reflectionFailed = true;
+                    return false;
+                }
 
-                mToHashMap = cReadableMap.getMethod("toHashMap");
-                mCreateMap = cArguments.getMethod("createMap");
-                mCreateArray = cArguments.getMethod("createArray");
-                mPutString = cWritableMap.getMethod("putString", String.class, String.class);
-                mPutDouble = cWritableMap.getMethod("putDouble", String.class, double.class);
-                mPutInt = cWritableMap.getMethod("putInt", String.class, int.class);
-                mPutBoolean = cWritableMap.getMethod("putBoolean", String.class, boolean.class);
-                mPutMap = cWritableMap.getMethod("putMap", String.class, cReadableMap);
-                mPutArray = cWritableMap.getMethod("putArray", String.class, cReadableArray);
-                mPutNull = cWritableMap.getMethod("putNull", String.class);
-                mPushMap = cWritableArray.getMethod("pushMap", cReadableMap);
-                mResolve = cPromise.getMethod("resolve", Object.class);
-                mReject = cPromise.getMethod("reject", String.class, String.class);
+                mToHashMap = AuroraReflectCache.findPublicMethod(cReadableMap, "toHashMap");
+                mCreateMap = AuroraReflectCache.findPublicMethod(cArguments, "createMap");
+                mCreateArray = AuroraReflectCache.findPublicMethod(cArguments, "createArray");
+                mPutString = AuroraReflectCache.findPublicMethod(cWritableMap, "putString", String.class, String.class);
+                mPutDouble = AuroraReflectCache.findPublicMethod(cWritableMap, "putDouble", String.class, double.class);
+                mPutInt = AuroraReflectCache.findPublicMethod(cWritableMap, "putInt", String.class, int.class);
+                mPutBoolean = AuroraReflectCache.findPublicMethod(cWritableMap, "putBoolean", String.class, boolean.class);
+                mPutMap = AuroraReflectCache.findPublicMethod(cWritableMap, "putMap", String.class, cReadableMap);
+                mPutArray = AuroraReflectCache.findPublicMethod(cWritableMap, "putArray", String.class, cReadableArray);
+                mPutNull = AuroraReflectCache.findPublicMethod(cWritableMap, "putNull", String.class);
+                mPushMap = AuroraReflectCache.findPublicMethod(cWritableArray, "pushMap", cReadableMap);
+                mResolve = AuroraReflectCache.findPublicMethod(cPromise, "resolve", Object.class);
+                mReject = AuroraReflectCache.findPublicMethod(cPromise, "reject", String.class, String.class);
+                if (mToHashMap == null || mCreateMap == null || mResolve == null || mReject == null) {
+                    reflectionFailed = true;
+                    return false;
+                }
                 reflectionReady = true;
                 return true;
             } catch (Throwable t) {

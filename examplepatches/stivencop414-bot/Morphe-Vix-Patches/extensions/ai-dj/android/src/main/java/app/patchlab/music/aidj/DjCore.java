@@ -382,18 +382,19 @@ public final class DjCore {
         }
         orchestrator.runDiagnosticAsync(() -> {
             boolean english = DjSettings.getLanguage() == DjSettings.Language.EN;
-            String sample = english ? "This is your PatchLab DJ. The music continues."
-                    : "Aquí está tu DJ de PatchLab. La música sigue.";
+            String sample = english
+                    ? "PatchLab DJ live in the studio. Smooth transition, let the music roll."
+                    : "Aquí está tu DJ de PatchLab en cabina. Mezcla suave, deja que corra la música.";
             String language = english ? "en" : "es";
             GeminiTtsClient.TtsResult res = deepgramOnly
                     ? voiceManager.synthesizeDeepgram(sample, language, () -> false)
-                    : voiceManager.synthesize(sample, language, () -> false);
+                    : voiceManager.synthesize(
+                            sample, language, DjSettings.getSessionMood(),
+                            DjSettings.getEnergyLevel(), false, () -> false);
             String provider = deepgramOnly
                     ? ("Deepgram (" + DjSettings.getDeepgramVoiceForLanguage(language) + ")")
                     : (res.fallbackProvider.isEmpty()
-                        ? (DjSettings.getVoiceProvider() == DjSettings.VoiceProvider.DEEPGRAM
-                            ? "Deepgram (" + DjSettings.getDeepgramVoiceForLanguage(language) + ")"
-                            : DjSettings.getVoiceProvider().labelEs)
+                        ? DjPersonalityEngine.getProfileSummary()
                         : ("Respaldo " + res.fallbackProvider));
             if (!res.ok) {
                 DjDiagnostics.recordError(res.errorMessage);
@@ -402,8 +403,17 @@ public final class DjCore {
             }
             DjDiagnostics.recordGenerated(res.latencyMs, res.audioBytes.length, sample);
             try {
-                audioMixer.duckForSpeech(DjSettings.getMusicDuckLevel(), DjSettings.getDuckFadeInMs(), () -> false);
-                boolean ok = audioEngine.play(res.audioBytes, res.mimeType, DjSettings.getDjVoiceVolume(), () -> false);
+                float duck = DjSettings.getMusicDuckLevel();
+                audioMixer.duckForSpeech(duck, DjSettings.getDuckFadeInMs(), () -> false);
+                DjAudioEngine.VoiceEnvelopeListener sidechain = DjSettings.isStudioEffectsEnabled()
+                        ? (rms -> audioMixer.updateSidechainFromVocalRms(rms, duck))
+                        : null;
+                boolean ok = audioEngine.play(
+                        res.audioBytes, res.mimeType, DjSettings.getDjVoiceVolume(),
+                        DjSettings.getVoiceSpeed(), DjSettings.getVoicePitch(),
+                        DjSettings.getInterventionStyle(), () -> false, sidechain,
+                        !res.nativeSpeedApplied
+                );
                 if (ok) DjDiagnostics.recordPlayed();
                 if (cb != null) cb.onResult(ok, ok
                         ? "Voz OK (" + res.latencyMs + " ms, " + (res.audioBytes.length / 1024) + " KB · "
@@ -427,10 +437,11 @@ public final class DjCore {
                     + ", duck=" + DjSettings.getMusicDuckPercent() + "%, fadeIn=" + DjSettings.getDuckFadeInMs()
                     + "ms, fadeOut=" + DjSettings.getDuckFadeOutMs() + "ms)");
             try {
-                byte[] wav = DjAudioEngine.generateDiagnosticChimeWav(24000, 1600);
+                byte[] wav = DjAudioEngine.generateDiagnosticChimeWav(24000, 1500);
                 audioMixer.duckForSpeech(DjSettings.getMusicDuckLevel(), DjSettings.getDuckFadeInMs(), () -> false);
                 float minMult = audioMixer.getCurrentMultiplier();
-                boolean played = audioEngine.play(wav, "audio/wav", DjSettings.getDjVoiceVolume(), () -> false);
+                boolean played = audioEngine.play(wav, "audio/wav", DjSettings.getDjVoiceVolume(),
+                        1.0f, 1.0f, DjSettings.getInterventionStyle(), () -> false, null, false);
                 audioMixer.restoreAfterSpeech(DjSettings.getDuckFadeOutMs());
                 float restoredMult = audioMixer.getCurrentMultiplier();
                 long elapsed = System.currentTimeMillis() - start;

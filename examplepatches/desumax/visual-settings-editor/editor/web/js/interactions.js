@@ -1,6 +1,6 @@
 "use strict";
 // Snackbar, proxies, flashes, scrolling the preview to an element, and the selection ring.
-import "./list-changes.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./list-captions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
 import { cssNum } from "./motion.js";

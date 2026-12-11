@@ -56,8 +56,13 @@ function setCustomOrder(v) { return (customOrder = v); } // set from another fil
 function computeMorpheOrder() {
   const titleOf = scr => scr || "~"; // the screen's id: its place in Morphe's list
   const rank = id => {
-    const m = MEMBERS[id]; const keys = m ? [...m.live, ...m.misc] : [];
-    if (!keys.length) return "~~";
+    const m = MEMBERS[id], all = m ? [...m.live, ...m.misc] : [];
+    if (!all.length) return "~~";
+    // counted over the settings of the tab's own Morphe screens (its scopes) where it has any: settings placed in a tab
+    // from other screens (by where they act) moved it in the list (Seekbar&Gestures went before Miniplayer once
+    // more player settings sat in it than seekbar ones)
+    const sc = SECTIONS.find(s => s.id === id)?.scopes, own = sc ? all.filter(k => sc.some(([a, b]) => PREF[k].screen === a && (b === null ? !PREF[k].subScreen : PREF[k].subScreen === b))) : [];
+    const keys = own.length ? own : all;
     const count = {}; keys.forEach(k => { const p = PREF[k]; const t = titleOf(p.screen) + "|" + (p.subScreenTitle || ""); count[t] = (count[t] || 0) + 1; });
     return Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
   };

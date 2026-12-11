@@ -35,10 +35,10 @@
     <img src="https://img.shields.io/badge/LIVE%20SITE-CATALOGUE-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open GLYPHCHEMY website" />
   </a>
   <!-- PATCH-STATS:START -->
-  <img src="https://img.shields.io/badge/MANIFEST-1.0.66-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-123-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-123-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
-  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-0-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+  <img src="https://img.shields.io/badge/MANIFEST-1.0.71-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
+  <img src="https://img.shields.io/badge/PATCHES-121-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-120-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-1-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
@@ -97,10 +97,10 @@ Patch names, ON/OFF defaults, summary badges, and compatibility counts are recon
 <!-- PATCH-COMPAT:START -->
 | Package | Gboard build | Manifest coverage |
 | --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 123 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **123 / 123 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **123 / 123 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **121 / 123 patches** |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **7 / 121 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **121 / 121 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **121 / 121 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **119 / 121 patches** |
 <!-- PATCH-COMPAT:END -->
 
 > [!NOTE]
@@ -243,7 +243,7 @@ Generated from every package/build pair in `compatiblePackages`; coverage counts
 ## Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `1.0.66` · **123 patches** · **123 ON by default** · **0 OFF by default**
+**Manifest:** `1.0.71` · **121 patches** · **120 ON by default** · **1 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -262,7 +262,6 @@ Theme creation, key styling, blur, transparency, animated feedback and keyboard 
 | **Frosted Glass** | 🟢 **ON** | Add live background blur and custom theme transparency to the keyboard, with separate background and key opacity and an option to extend into the navigation bar. Blur needs Android 12 or newer. |
 | **G Logo on Spacebar** | 🟢 **ON** | Show a built-in icon or your own PNG, WebP, or JPEG on the spacebar. Keep its original colors or choose a single color, adjust its size, and hide the language label. |
 | **Custom Theme** | 🟢 **ON** | Import custom ZIP themes from Gboard's own theme screen and browse ready-made theme packs, downloaded on demand and verified by checksum. Adds the INTERNET permission. |
-| **Change emoji size** | 🟢 **ON** | Change emoji size. |
 | **Glass Panel** | 🟢 **ON** | Turns the translucent keyboard panel into glass, with the system's own glass material on vivo OriginOS and lit edges and a sheen elsewhere. Keys are left as they are. Works on top of Translucent Bottom Bar and Frosted Glass. |
 | **Glass Press Effect** | 🟢 **ON** | Adds vivo-style liquid glass touch feedback: a soft light blooms out from your finger across the keyboard background, and the keys around your finger dip and spring back. |
 | **Immersive Keyboard** | 🟢 **ON** | Extends the keyboard under the camera cutout in landscape instead of leaving an empty strip beside it. |
@@ -307,6 +306,8 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Learn typed words** | 🟢 **ON** | Gboard remembers the words you type (Arabic and English), stores them only on the phone, and suggests them from the first letters once you have typed a word twice. |
 | **Smooth Suggestion Animations** | 🟢 **ON** | Animate updated suggestions with one of six selectable visual styles. |
 | **Expressive Keyboard (Beta)** | 🟢 **ON** | [Beta] Add Expressive Keyboard styles, Material 3 Expressive shapes, AGSL Liquid Glass, sounds, OpenGL shaders, and QuickJS mods to Gboard. |
+| **Favemoji** | 🟢 **ON** | Pin favorite emojis in Gboard's Recent Emojis tab in exact user-defined order. Installs SQLite write-freeze triggers on the emoji_shares table so Gboard cannot overwrite or reorder pinned rows. |
+| **Swipe Selection** | 🟠 **OFF** | Swipe horizontally across the keyboard to move the cursor linearly, or drag starting from Shift / Delete for character selection. Off by default; symbols, editing shortcuts, and non-Latin keyboards are unaffected. |
 
 ### 🎙️ Voice typing & dictation
 
@@ -327,7 +328,6 @@ Rambler integration, voice dictionaries, spoken editing, custom endpoints and mi
 | **Dictation filler cleaner** | 🟢 **ON** | Removes um, uh, er and similar fillers, plus stutters such as I-I or th-the, from each final on-device dictation chunk, and offers a one-tap Undo chip. Partial results, password and private fields, and unknown editors are never changed. Off by default. |
 | **Rambler Waveform Animation** | 🟢 **ON** | Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Rambler Contact Names** | 🟢 **ON** | Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
-| **Rambler Bangla Phonetic & Multilingual Engine** | 🟢 **ON** | Adds the full Rambler Bangla V29.3+ post-ASR Bengali phonetic & multilingual dictation engine: one-language-per-sentence AUTO routing, Avro-derived 2,265-pair Tier-1 normalization, CMUdict-derived English loanword transliteration in Bangla (e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4. |
 
 ### ✍️ Writing, language & text tools
 
@@ -342,7 +342,6 @@ Writing assistance, scan-to-text, autofill, grammar, smart suggestions and trans
 | **Inline Suggestions** | 🟢 **ON** | Enables Gboard Text correction → Smart Compose. |
 | **Remove Translate Limit** | 🟢 **ON** | Removes the character limit for inline translation. |
 | **Field adaptation** | 🟢 **ON** | Adjusts suggestions and auto-correct to the field being edited (search, URL, email, password, code). Key size and glide sensitivity are not touched. |
-| **Rambler Bangla Lite Script Policy** | 🟢 **ON** | Fail-closed, SHA-256 fingerprint-guarded Bengali Unicode script policy for Gboard Rambler / Jetson Lite cleanup. Replaces the unconditional Hinglish/Banglish Romanization override with native-script preservation for bn-BD, bn-IN, and bn-Beng while preserving explicit bn-Latn Romanization. Verified on Gboard 18.5.4. |
 
 ### 📋 Clipboard, toolbar & productivity
 
@@ -357,7 +356,6 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Clipboard Custom Character Limit** | 🟢 **ON** | Customizes the maximum character count for each text clipboard item. |
 | **FTP Server** | 🟢 **ON** | Adds a LAN FTP server with file browsing, transfers, and download resume. |
 | **Floating Web Search** | 🟢 **ON** | Opens a floating web page directly from Gboard to quickly search for the information you need. |
-| **Quick Insert** | 🟢 **ON** | Enables the Quick Insert panel and toolbar access point. |
 | **Snippets & Scripts** | 🟢 **ON** | Adds a toolbar floating panel for inserting saved text snippets or running JavaScript scripts. |
 | **Second Toolbar Row** | 🟢 **ON** | Keeps a persistent second row of Gboard toolbar buttons visible even while typing. |
 | **Top Toolbar Item Count** | 🟢 **ON** | Customizes the Gboard top toolbar item count. |
@@ -393,6 +391,7 @@ Keyboard layouts, accessibility, language-specific controls and emoji-panel arra
 | **Space bar row height** | 🟢 **ON** | Shrinks the keyboard row that holds the space bar so the keyboard takes less of the screen. |
 | **Hide Long-Press Accents** | 🟢 **ON** | Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged. |
 | **Vietnamese Tone Style** | 🟢 **ON** | Choose where Vietnamese tone marks go in oa, oe and uy: old style hoa or new style hoa. |
+| **Emoji Kitchen Browse** | 🟢 **ON** | Enable Emoji Kitchen browse interface. |
 
 ### 🛡️ Settings, controls & privacy
 
@@ -402,7 +401,6 @@ Package identity, branding, app profiles, settings access, system integration an
 | --- | :---: | --- |
 | **Change package name** | 🟢 **ON** | Installs Gboard under its own package name, alongside stock Gboard. Enabling it requires uninstalling the built-in Gboard first because the patched copy is not signed with Google's key. **Options:** 1 configurable option in Morphe. |
 | **Custom branding** | 🟢 **ON** | Changes Gboard's app name and launcher icon. Choose the Parakeet icon, Gboard's original icon or one of five other designs. **Options:** 2 configurable options in Morphe. |
-| **Access Points menu style** | 🟢 **ON** | Switches between the new and legacy Access Points menu styles. |
 | **Crash reporter (debug)** | 🟢 **ON** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 | **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
 | **Patch Conflict & Synergy Advisor** | 🟢 **ON** | Adds an in-settings diagnostics page that reports missing companion patches, conflicting settings, overlapping gestures, and recommended pairings. |

@@ -18,8 +18,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `AvatarV2InnerCircle` inside `assets/index.android.bundle` (HBC v96), bridged to
@@ -32,22 +31,16 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * with <14 dp finger movement (Save to Gallery via `MediaStore` + Copy URL).
  * Constraint: Live toggleable in `Locket Patches` Settings (`LocketBridgeDispatcher` gates live).
  */
-@Suppress("unused")
-val fullResAvatarSavePatch = patch(
-    name = "Full-res avatar viewer & save",
-    description = "Long-press any profile avatar in chats, headers, or friend lists to preview it in full resolution and save it to Pictures/Locket. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val fullResAvatarSavePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.FULL_RES_AVATAR_SAVE)
-
-        queueBundleMutations(
-            "Full-res avatar viewer & save",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.FULL_RES_AVATAR_SAVE,
+            label = "HD profile avatar inspector & saver",
             HermesMutation.FullResAvatarSave,
         )
     }

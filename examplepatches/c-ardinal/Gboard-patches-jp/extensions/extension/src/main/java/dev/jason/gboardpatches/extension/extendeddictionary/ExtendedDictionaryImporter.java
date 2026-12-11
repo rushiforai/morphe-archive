@@ -84,6 +84,19 @@ final class ExtendedDictionaryImporter {
                     repairedPos);
         }
 
+        /** This batch's result after earlier batches of the same import (prior). */
+        ImportResult after(ImportResult prior) {
+            if (prior == null) {
+                return this;
+            }
+            int unmatched = prior.unmatchedLanguage < 0 || unmatchedLanguage < 0
+                    ? -1 : prior.unmatchedLanguage + unmatchedLanguage;
+            return new ImportResult(prior.inserted + inserted,
+                    prior.skippedExisting + skippedExisting, prior.failed + failed, rolledBack,
+                    rollbackLeftovers, cancelled, prior.skippedReading + skippedReading,
+                    prior.forgotten + forgotten, unmatched, prior.repairedPos + repairedPos);
+        }
+
         ImportResult withRepair(int repaired) {
             return new ImportResult(inserted, skippedExisting, failed, rolledBack,
                     rollbackLeftovers, cancelled, skippedReading, forgotten, unmatchedLanguage,
@@ -171,6 +184,105 @@ final class ExtendedDictionaryImporter {
         };
     }
 
+    /** Rows of one import, handed out in bounded batches (null when there are no more). */
+    interface RowBatches {
+        List<WordListParser.Row> next() throws WordListParser.ParseException;
+    }
+
+    /** Hands out a list that is already in memory in slices of at most size rows. */
+    static final class ListBatches implements RowBatches {
+        private final List<WordListParser.Row> rows;
+        private final int size;
+        private int offset;
+
+        ListBatches(List<WordListParser.Row> rows, int size) {
+            this.rows = rows;
+            this.size = Math.max(1, size);
+        }
+
+        @Override
+        public List<WordListParser.Row> next() {
+            if (offset >= rows.size()) {
+                return null;
+            }
+            int end = Math.min(rows.size(), offset + size);
+            List<WordListParser.Row> batch = rows.subList(offset, end);
+            offset = end;
+            return batch;
+        }
+    }
+
+    /** Reads batches from a WordListParser.BatchReader. */
+    static final class ReaderBatches implements RowBatches {
+        private final WordListParser.BatchReader reader;
+        private final int size;
+
+        ReaderBatches(WordListParser.BatchReader reader, int size) {
+            this.reader = reader;
+            this.size = size;
+        }
+
+        @Override
+        public List<WordListParser.Row> next() throws WordListParser.ParseException {
+            return reader.next(size);
+        }
+    }
+
+    /**
+     * Turns the per-batch progress of one batch into cumulative progress of the whole import:
+     * every count is offset by the units earlier batches did, and every total grows by the
+     * units later batches are still expected to bring.
+     */
+    static final class BatchProgress implements JobProgress {
+        private final JobProgress job;
+        private final java.util.Map<PhasedEta.Phase, Long> before =
+                new java.util.EnumMap<>(PhasedEta.Phase.class);
+        private final java.util.Map<PhasedEta.Phase, Long> current =
+                new java.util.EnumMap<>(PhasedEta.Phase.class);
+        private long rowsLeftAfterBatch;
+
+        BatchProgress(JobProgress job) {
+            this.job = job;
+        }
+
+        /** A new batch starts; rowsAfter rows are still to come after it. */
+        void startBatch(long rowsAfter) {
+            for (java.util.Map.Entry<PhasedEta.Phase, Long> entry : current.entrySet()) {
+                before.put(entry.getKey(), units(before, entry.getKey()) + entry.getValue());
+            }
+            current.clear();
+            rowsLeftAfterBatch = Math.max(0L, rowsAfter);
+        }
+
+        @Override
+        public void expect(PhasedEta.Phase phase, long units) {
+            job.expect(phase, units(before, phase) + units + rowsLeftAfterBatch);
+        }
+
+        @Override
+        public void onProgress(PhasedEta.Phase phase, int done, int total) {
+            current.put(phase, (long) total);
+            long offset = units(before, phase);
+            job.onProgress(phase, clamp(offset + done),
+                    clamp(offset + total + rowsLeftAfterBatch));
+        }
+
+        @Override
+        public void succeeded() {
+            job.succeeded();
+        }
+
+        private static long units(java.util.Map<PhasedEta.Phase, Long> map,
+                PhasedEta.Phase phase) {
+            Long value = map.get(phase);
+            return value == null ? 0L : value;
+        }
+
+        private static int clamp(long value) {
+            return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, value));
+        }
+    }
+
     /** Passes on every PROGRESS_ROW_STEP rows, after PROGRESS_INTERVAL_NANOS, or at the end. */
     static final class ProgressThrottle implements Progress {
         static final int PROGRESS_ROW_STEP = 250;
@@ -220,14 +332,74 @@ final class ExtendedDictionaryImporter {
 
     static ImportResult importRows(PersonalDictionaryGateway gateway, ManagedEntryStore store,
             List<WordListParser.Row> rows, JobProgress progress, AtomicBoolean cancel) {
-        List<WordListParser.Row> accepted = new ArrayList<>(rows.size());
-        for (WordListParser.Row row : rows) {
-            if (!isJapanese(row) || isMozcReading(row.shortcut)) {
-                accepted.add(withExtendedTag(gateway, row));
+        try {
+            return importBatches(gateway, store,
+                    new ListBatches(rows, WordListParser.BATCH_ROWS), rows.size(), progress,
+                    cancel);
+        } catch (WordListParser.ParseException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    /**
+     * Imports rows batch by batch so that only one batch is in memory. Rows the user changed
+     * are reconciled once, before the first batch. Every batch is committed and recorded on
+     * its own: a cancel or failure undoes only the batch it hits, and the result still counts
+     * the words earlier batches added (importing the same file again skips them).
+     *
+     * @param totalRows rows all batches hold together (for progress only)
+     */
+    static ImportResult importBatches(PersonalDictionaryGateway gateway, ManagedEntryStore store,
+            RowBatches batches, long totalRows, JobProgress progress, AtomicBoolean cancel)
+            throws WordListParser.ParseException {
+        int repair = repair(gateway, store, progress);
+        int storedCount = store.count();
+        progress.expect(PhasedEta.Phase.RECONCILE, storedCount);
+        progress.expect(PhasedEta.Phase.DEDUPE, totalRows);
+        progress.expect(PhasedEta.Phase.INSERT, totalRows);
+        progress.expect(PhasedEta.Phase.STORE_WRITE, totalRows);
+        // Rows the user deleted or edited in Gboard are no longer ours; their rowids may be
+        // reused by this very import, so they must leave the store first.
+        // Streamed: the managed list can hold hundreds of thousands of rows, so it is never
+        // materialised; only the (usually few) ids to forget are kept.
+        Set<Long> forgottenIds;
+        try (ManagedEntryStore.EntryCursor stored = store.iterateById()) {
+            forgottenIds = gateway.mismatchedIds(counting(stored,
+                    progress.phase(PhasedEta.Phase.RECONCILE), storedCount));
+        }
+        Set<Long> goneReleasedIds = goneReleasedIds(gateway, store);
+        BatchProgress batchProgress = new BatchProgress(progress);
+        ImportResult total = new ImportResult(0, 0, 0, false, 0).withForgotten(
+                forgottenIds.size()).withRepair(repair);
+        long rowsLeft = totalRows;
+        List<WordListParser.Row> batch;
+        while ((batch = batches.next()) != null) {
+            rowsLeft = Math.max(0L, rowsLeft - batch.size());
+            batchProgress.startBatch(rowsLeft);
+            List<WordListParser.Row> accepted = new ArrayList<>(batch.size());
+            for (WordListParser.Row row : batch) {
+                if (!isJapanese(row) || isMozcReading(row.shortcut)) {
+                    accepted.add(withExtendedTag(gateway, row));
+                }
+            }
+            int skippedReading = batch.size() - accepted.size();
+            batch = null;
+            // The changes found by the reconcile pass are recorded with the first batch.
+            ImportResult result = importAccepted(gateway, store, accepted, forgottenIds,
+                    goneReleasedIds, batchProgress, cancel).withSkippedReading(skippedReading);
+            accepted = null;
+            forgottenIds = Collections.emptySet();
+            goneReleasedIds = Collections.emptySet();
+            total = result.after(total);
+            if (result.cancelled || result.rolledBack) {
+                return total;
             }
         }
-        return importAccepted(gateway, store, accepted, progress, cancel)
-                .withSkippedReading(rows.size() - accepted.size());
+        if (!forgottenIds.isEmpty() || !goneReleasedIds.isEmpty()) {
+            // No batch at all: still drop what the reconcile pass found.
+            store.update(forgottenIds, Collections.emptyList(), goneReleasedIds);
+        }
+        return total;
     }
 
     static boolean isExtendedTag(String localeTag) {
@@ -290,26 +462,13 @@ final class ExtendedDictionaryImporter {
         return true;
     }
 
+    /** One batch: dedupe, insert, record. forgottenIds and goneReleasedIds go to the store. */
     private static ImportResult importAccepted(PersonalDictionaryGateway gateway,
-            ManagedEntryStore store, List<WordListParser.Row> rows, JobProgress progress,
-            AtomicBoolean cancel) {
-        // Rows the user deleted or edited in Gboard are no longer ours; their rowids may be
-        // reused by this very import, so they must leave the store first.
-        // Streamed: the managed list can hold hundreds of thousands of rows, so it is never
-        // materialised; only the (usually few) ids to forget are kept.
-        int repair = repair(gateway, store, progress);
-        int storedCount = store.count();
-        progress.expect(PhasedEta.Phase.RECONCILE, storedCount);
+            ManagedEntryStore store, List<WordListParser.Row> rows, Set<Long> forgottenIds,
+            Set<Long> goneReleasedIds, JobProgress progress, AtomicBoolean cancel) {
         progress.expect(PhasedEta.Phase.DEDUPE, rows.size());
         progress.expect(PhasedEta.Phase.INSERT, rows.size());
         progress.expect(PhasedEta.Phase.STORE_WRITE, rows.size());
-        Set<Long> forgottenIds;
-        try (ManagedEntryStore.EntryCursor stored = store.iterateById()) {
-            forgottenIds = gateway.mismatchedIds(counting(stored,
-                    progress.phase(PhasedEta.Phase.RECONCILE), storedCount));
-        }
-        int forgotten = forgottenIds.size();
-        Set<Long> goneReleasedIds = goneReleasedIds(gateway, store);
         List<ManagedEntryStore.Entry> candidates = new ArrayList<>(rows.size());
         for (WordListParser.Row row : rows) {
             candidates.add(new ManagedEntryStore.Entry(
@@ -330,19 +489,18 @@ final class ExtendedDictionaryImporter {
         progress.expect(PhasedEta.Phase.STORE_WRITE, pending.size());
         progress.onProgress(PhasedEta.Phase.INSERT, 0, pending.size());
         if (pending.isEmpty()) {
-            if (forgotten > 0 || !goneReleasedIds.isEmpty()) {
+            if (!forgottenIds.isEmpty() || !goneReleasedIds.isEmpty()) {
                 store.update(forgottenIds, Collections.emptyList(), goneReleasedIds);
             }
-            return new ImportResult(0, skipped, 0, false, 0).withForgotten(forgotten)
-                    .withRepair(repair);
+            return new ImportResult(0, skipped, 0, false, 0);
         }
         long[] ids;
         try {
             ids = gateway.insertAll(pending, progress.phase(PhasedEta.Phase.INSERT), cancel);
         } catch (CancellationException cancelled) {
-            return new ImportResult(0, skipped, 0, false, 0, true).withRepair(repair);
+            return new ImportResult(0, skipped, 0, false, 0, true);
         } catch (RuntimeException failure) {
-            return new ImportResult(0, skipped, 0, true, 0).withRepair(repair);
+            return new ImportResult(0, skipped, 0, true, 0);
         }
         List<ManagedEntryStore.Entry> inserted = new ArrayList<>(pending.size());
         for (int index = 0; index < pending.size(); index++) {
@@ -359,13 +517,10 @@ final class ExtendedDictionaryImporter {
         } catch (Throwable failure) {
             // Committed but not recorded: anything here, including OutOfMemoryError, must
             // undo the rows or they would stay behind as untracked extended-tag rows.
-            return new ImportResult(0, skipped, 0, true, rollBack(gateway, inserted))
-                    .withRepair(repair);
+            return new ImportResult(0, skipped, 0, true, rollBack(gateway, inserted));
         }
         return new ImportResult(inserted.size(), skipped, 0, false, 0)
-                .withForgotten(forgotten)
-                .withUnmatchedLanguage(countWithoutEnabledLanguage(gateway, inserted))
-                .withRepair(repair);
+                .withUnmatchedLanguage(countWithoutEnabledLanguage(gateway, inserted));
     }
 
     /**

@@ -1,0 +1,40 @@
+{
+  "schema": "kazexor-release-state-v1",
+  "updated_utc": "2026-12-10T20:36:48Z",
+  "repository": "https://github.com/k4z3x0r/kazexor-patches",
+  "latest_stable_release": {
+    "version": "v1.99.0",
+    "tag": "v1.99.0",
+    "commit_sha": "560115ea0d01b489ea8b8ad894839961e8b1bec4",
+    "published_utc": "2026-12-10T20:21:16Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.99.0",
+    "asset_name": "patches-1.99.0.mpp",
+    "asset_size_bytes": 11410582,
+    "asset_sha256": "23D4C37660BF421D266DD68E1AF01AA2DC54B70F10A75C7B45948779EBDC0D2F",
+    "pull_request_number": 70,
+    "status": "POST_RELEASE_VERIFIED"
+  },
+  "active_dev_cycle": {
+    "branch": "dev",
+    "status": "READY_FOR_DEV_RELEASE",
+    "target_changes": [
+      "fix(photos): auto-bootstrap MicroG-RE Phenotype flag sync on cold start and clarify MicroG-RE/DeviceProfile boundaries (#66)",
+      "docs(engineering): sync README upstream links, RELEASE_CHECKLIST, and Sovereign engineering ledgers"
+    ],
+    "dev_release_version": null,
+    "dev_release_url": null,
+    "dev_release_asset_sha256": null,
+    "auto_pr_number": null,
+    "auto_pr_url": null,
+    "auto_pr_head_sha": null,
+    "observation_window_hours": 24,
+    "earliest_stable_promotion_utc": null
+  },
+  "rollback_procedure": {
+    "rule": "Never force-push main or delete immutable stable tags.",
+    "steps": [
+      "1. Trigger .github/workflows/canary-rollback.yml targeting last known-good tag (e.g. v1.99.0) and verify SHA256SUMS.",
+      "2. Or create a git revert commit on dev, pass CI + real-APK validate, and promote via reviewed dev -> main PR."
+    ]
+  }
+}

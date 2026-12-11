@@ -18,6 +18,8 @@ import android.view.ViewOverlay;
 import android.view.ViewParent;
 import android.widget.TextView;
 
+import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoRuntime;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -185,16 +187,42 @@ public final class GboardSpacebarChevronRuntime {
         host.invalidate();
     }
 
+    public static float chevronReservedSideWidthPx(View host) {
+        if (host == null) return 0f;
+        RectF keycap = resolveKeycapBoundsInHost(host);
+        if (keycap == null) return 0f;
+        float density = resolveDensity(host);
+        float keycapWidth = keycap.width();
+        float keycapHeight = keycap.height();
+        if (keycapWidth < MIN_KEYCAP_WIDTH_DP * density
+                || keycapHeight < MIN_KEYCAP_HEIGHT_DP * density) {
+            return 0f;
+        }
+        float chevronWidth = Math.max(1f, CHEVRON_WIDTH_DP * density);
+        float edgeInset = clamp(
+                keycapWidth * EDGE_INSET_RATIO,
+                MIN_EDGE_INSET_DP * density,
+                MAX_EDGE_INSET_DP * density);
+        float minTextGap = MIN_TEXT_GAP_DP * density;
+        return edgeInset + chevronWidth + minTextGap;
+    }
+
     static ChevronGeometry computeGeometry(View host) {
         if (host == null || host.getVisibility() != View.VISIBLE) return null;
         if (!settingEnabledPredicate.test(host) || !spaceKeyPredicate.test(host)) return null;
 
-        TextView labelView = findPrimarySpaceLabel(host);
+        boolean logoActive = GboardSpacebarLogoRuntime.isLogoActive(host);
+        TextView labelView = logoActive
+                ? findAnySpaceLabel(host)
+                : findPrimarySpaceLabel(host);
         if (labelView == null) return null;
-        CharSequence rawText = labelView.getText();
-        if (TextUtils.isEmpty(rawText)) return null;
-        String text = rawText.toString().trim();
-        if (text.isEmpty()) return null;
+        String text = null;
+        if (!logoActive) {
+            CharSequence rawText = labelView.getText();
+            if (TextUtils.isEmpty(rawText)) return null;
+            text = rawText.toString().trim();
+            if (text.isEmpty()) return null;
+        }
 
         RectF keycap = resolveKeycapBoundsInHost(host);
         if (keycap == null) return null;
@@ -207,11 +235,6 @@ public final class GboardSpacebarChevronRuntime {
             return null;
         }
 
-        TextPaint textPaint = labelView.getPaint();
-        if (textPaint == null) return null;
-        float textWidth = textPaint.measureText(text);
-        if (textWidth <= 0f) return null;
-
         float chevronWidth = Math.max(1f, CHEVRON_WIDTH_DP * density);
         float chevronHeight = Math.max(1f, CHEVRON_HEIGHT_DP * density);
         float strokeWidth = Math.max(1f, STROKE_WIDTH_DP * density);
@@ -221,17 +244,27 @@ public final class GboardSpacebarChevronRuntime {
                 MAX_EDGE_INSET_DP * density);
         float minTextGap = MIN_TEXT_GAP_DP * density;
 
-        float centerX = keycap.centerX();
-        float textLeft = centerX - textWidth * 0.5f;
-        float textRight = centerX + textWidth * 0.5f;
-
         float leftChevronX = keycap.left + edgeInset;
         float leftChevronRight = leftChevronX + chevronWidth;
         float rightChevronRight = keycap.right - edgeInset;
         float rightChevronX = rightChevronRight - chevronWidth;
 
-        if (leftChevronRight + minTextGap > textLeft || rightChevronX - minTextGap < textRight) {
-            return null;
+        if (logoActive) {
+            if (leftChevronRight + minTextGap >= rightChevronX - minTextGap) {
+                return null;
+            }
+        } else {
+            TextPaint textPaint = labelView.getPaint();
+            if (textPaint == null) return null;
+            float textWidth = textPaint.measureText(text);
+            if (textWidth <= 0f) return null;
+
+            float centerX = keycap.centerX();
+            float textLeft = centerX - textWidth * 0.5f;
+            float textRight = centerX + textWidth * 0.5f;
+            if (leftChevronRight + minTextGap > textLeft || rightChevronX - minTextGap < textRight) {
+                return null;
+            }
         }
 
         RectF labelRect = resolveViewBoundsInHost(host, labelView);
@@ -280,6 +313,20 @@ public final class GboardSpacebarChevronRuntime {
         if (root instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 View found = findSpaceBarKeycap(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findAnySpaceLabel(View root) {
+        if (root == null) return null;
+        if (root instanceof TextView textView) {
+            return textView;
+        }
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findAnySpaceLabel(group.getChildAt(i));
                 if (found != null) return found;
             }
         }

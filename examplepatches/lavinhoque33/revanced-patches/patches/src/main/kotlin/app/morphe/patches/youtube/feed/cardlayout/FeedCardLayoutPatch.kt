@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-24
+ * Modified by lavinhoque33, 2026-12-10
  */
 
 package app.morphe.patches.youtube.feed.cardlayout
@@ -21,6 +22,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.drawable.DrawableColorFingerprint
 import app.morphe.patches.shared.drawable.addDrawableColorHook
+import app.morphe.patches.shared.drawable.addDrawableDrawnColorHook
 import app.morphe.patches.shared.drawable.drawableColorHookPatch
 import app.morphe.patches.shared.litho.relayout.COMPONENT_HOST_CLASS
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
@@ -286,6 +288,14 @@ val feedCardLayoutPatch = bytecodePatch(
             highPriority = true,
             passDrawable = true,
         )
+
+        // The theme patch draws the cards of the layout of the app in its own color, which the blurred image
+        // behind the metadata of the cards does not have. The color is observed after every patch changed it.
+        val cardColorDrawnHook = "$EXTENSION_CLASS->onCardColorDrawn(Landroid/graphics/drawable/Drawable;I)V"
+        if (!addDrawableDrawnColorHook(cardColorDrawnHook)) {
+            printWarn("Feed card layout: the drawn color of the cards is unavailable; the blurred image behind " +
+                    "the metadata keeps the color of the app.")
+        }
 
         // Some lists, such as the Home feed, add a spacing between the items, and the cards have their own spacing.
         // The item is replaced by an item without spacing.

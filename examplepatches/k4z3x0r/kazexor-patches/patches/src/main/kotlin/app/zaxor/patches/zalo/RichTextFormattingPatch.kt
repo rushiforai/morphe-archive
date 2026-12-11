@@ -19,10 +19,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -51,22 +47,6 @@ private const val LINEAR_LAYOUT = "Landroid/widget/LinearLayout;"
 private const val MENTION_SPAN = "Lcom/zing/zalo/social/presentation/callback_span/MentionSpan;"
 private const val MESSAGE_ID = "Lcom/zing/zalo/data/entity/chat/message/MessageId;"
 private const val STRING = "Ljava/lang/String;"
-
-// Message.isRichText(): `msgType == 0 && content.action == "rtf" && content instanceof TextContent
-// && !((TextContent) content).styles.isEmpty()`. Only three methods in 26.11.01 load "rtf"; this is
-// the only one returning boolean. Yields the obfuscated message, text-content and content-field types.
-private object RichTextGateFingerprint : Fingerprint(
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf(),
-    filters = listOf(
-        string("rtf"),
-        methodCall(definingClass = "Landroid/text/TextUtils;", name = "equals"),
-        opcode(Opcode.INSTANCE_OF),
-        opcode(Opcode.CHECK_CAST),
-        methodCall(name = "isEmpty", parameters = emptyList(), returnType = "Z"),
-    ),
-)
 
 // Chat composer send for a type-0 text message: builds the message, lays it out, applies the
 // reminder detection flags and queues it. "1000403" (analytics) is unique in the APK.
@@ -107,18 +87,6 @@ private object TextStyleParseFingerprint : Fingerprint(
         string("chat@message@rtf_configs@rtf_font_color_whitelist"),
         methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf(STRING, STRING), returnType = STRING,
             location = MatchAfterWithin(2)),
-    ),
-)
-
-// Chat input bar constructor (stable class name). It builds the input row, the right-functions group
-// and the send button, then turns off motion-event splitting on its rows as its last statements.
-private object ChatInputBarInitFingerprint : Fingerprint(
-    definingClass = CHAT_INPUT_BAR,
-    name = "<init>",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    parameters = listOf("Landroid/content/Context;", STRING, "L", "L", "L"),
-    filters = listOf(
-        methodCall(definingClass = "Landroid/view/ViewGroup;", name = "setMotionEventSplittingEnabled"),
     ),
 )
 
@@ -169,43 +137,28 @@ private object MessageCopyFingerprint : Fingerprint(
 private val Instruction.methodReference get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private val Instruction.fieldReference get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
-@Suppress("unused")
-val richTextFormattingPatch = patch(
-    name = "Rich text formatting",
-    description = "Adds a formatting toolbar (Aa) to the message composer and sends bold, italic, underline, " +
-        "strikethrough, size, color, lists and indent as rich text that the Zalo app and Zalo Web display. " +
-        "Copying a formatted message or composer text and pasting it into the composer keeps the formatting. " +
-        "Toggle in Zaxor Settings.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val richTextFormattingPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.RICH_TEXT_FORMATTING)
-        check(RichTextGateFingerprint.matchAll(1..1).size == 1)
+        check(ZaloVoipAndMessageAnchor.RichTextMessageGateFingerprint.matchAll(1..1).size == 1)
         check(SendTextMessageFingerprint.matchAll(1..1).size == 1)
         check(FlattenComposerFingerprint.matchAll(1..1).size == 1)
         check(TextStyleParseFingerprint.matchAll(1..1).size == 1)
-        check(ChatInputBarInitFingerprint.matchAll(1..1).size == 1)
+        check(ZaloReactionAndComposerAnchor.ChatInputBarInitFingerprint.matchAll(1..1).size == 1)
         check(RightFunctionsFingerprint.matchAll(1..1).size == 1)
         check(RichTextParamsFingerprint.matchAll(1..1).size == 1)
         check(MessageCopyFingerprint.matchAll(1..1).size == 1)
 
         // 1. Type discovery from the rich-text gate.
-        val gate = RichTextGateFingerprint.originalMethod
+        val gate = ZaloVoipAndMessageAnchor.RichTextMessageGateFingerprint.originalMethod
         val message = gate.definingClass
         val gateCode = gate.implementation!!.instructions.toList()
-        val textContent = (gateCode[RichTextGateFingerprint.instructionMatches[2].index] as ReferenceInstruction)
+        val textContent = (gateCode[ZaloVoipAndMessageAnchor.RichTextMessageGateFingerprint.instructionMatches[2].index] as ReferenceInstruction)
             .reference.let { (it as TypeReference).type }
         val content = mutableClassDefBy(textContent).superclass!!
         val contentField = gateCode.firstNotNullOf { instruction ->
@@ -324,9 +277,9 @@ val richTextFormattingPatch = patch(
         // 5. Input bar constructor: create the toolbar row once every child view exists. Inserted
         //    before `iget-object vRow, vThis, ChatInputBar->(input row):FrameLayout` that feeds the first
         //    setMotionEventSplittingEnabled; vThis is the `this` copy made at entry.
-        val init = ChatInputBarInitFingerprint.method
+        val init = ZaloReactionAndComposerAnchor.ChatInputBarInitFingerprint.method
         val initCode = init.implementation!!.instructions.toList()
-        val splitIndex = ChatInputBarInitFingerprint.instructionMatches[0].index
+        val splitIndex = ZaloReactionAndComposerAnchor.ChatInputBarInitFingerprint.instructionMatches[0].index
         val rowIndex = splitIndex - 1
         val rowRead = initCode[rowIndex]
         check(rowRead.opcode == Opcode.IGET_OBJECT) { "Rich text: unexpected input bar constructor tail (${rowRead.opcode})" }

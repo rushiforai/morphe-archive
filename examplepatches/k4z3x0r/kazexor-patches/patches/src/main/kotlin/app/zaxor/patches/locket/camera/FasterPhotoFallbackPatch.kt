@@ -27,8 +27,8 @@ import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private val photoOutputGetQualityFingerprint = Fingerprint(
@@ -48,15 +48,8 @@ private val photoOutputGetQualityFingerprint = Fingerprint(
  * from `"balanced"` to `"speed"` (`CAPTURE_MODE_ZERO_SHUTTER_LAG`); left disabled by default because
  * Android 15–17 multi-lens Camera2 HALs (e.g. OnePlus/ColorOS) can freeze or black out zoomed Photo
  * preview when ZSL attaches a private reprocessing stream to Photo mode (Issue #32).
- *
- * Inspired by toidicakhia/morphe-app-patches (GPL-3.0), upgraded for single-pass HBC v96 + live Settings.
  */
-@Suppress("unused")
-val fasterPhotoFallbackPatch = patch(
-    name = "Faster photo fallback",
-    description = "Adds live JPEG quality control (60–100%) on VisionCamera's PhotoOutputOptions while keeping safe low-latency capture by default (opt-in ZSL speed mode available). [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val fasterPhotoFallbackPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -85,7 +78,7 @@ val fasterPhotoFallbackPatch = patch(
     )
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.FASTER_PHOTO_FALLBACK)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.FASTER_PHOTO_FALLBACK)
 
         val qualityPct = (defaultCameraJpegQuality ?: 85).coerceIn(60, 100)
         applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_JPEG_QUALITY_PCT, qualityPct.toString())

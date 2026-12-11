@@ -317,7 +317,7 @@ public final class AccentColor {
         long build = 0;
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            build = info.getLongVersionCode() * 31 + info.lastUpdateTime;
+            build = (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode) * 31 + info.lastUpdateTime;
         } catch (Exception unknown) {
             NezumiLog.swallowedOnce(Patch.CUSTOM_ACCENT_COLOR, TAG, "package info unavailable", unknown);
         }

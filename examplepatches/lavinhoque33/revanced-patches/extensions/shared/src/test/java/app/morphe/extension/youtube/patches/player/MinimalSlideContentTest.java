@@ -246,6 +246,32 @@ public class MinimalSlideContentTest {
     }
 
     @Test
+    public void aRestingBarShowsItsContainerAndControlsWhateverYouTubeAndTheLastDragLeftThemAs() {
+        container.setVisibility(View.GONE);
+        container.setAlpha(0f);
+        controls.setVisibility(View.GONE);
+        controls.setAlpha(0.3f);
+        content.show();
+        content.place(controls, container, player, 240, 120, BAR_HEIGHT, false);
+        content.handOff(controls);
+        controls.setTranslationX(-40f);
+
+        assertTrue(content.settleAsBar(controls, container));
+
+        assertEquals(View.VISIBLE, container.getVisibility());
+        assertEquals(View.VISIBLE, controls.getVisibility());
+        assertEquals(1f, container.getAlpha(), 0f);
+        assertEquals(1f, controls.getAlpha(), 0f);
+        assertBarPlacement();
+    }
+
+    @Test
+    public void aBarThatIsAlreadyShownIsLeftAloneSoItsTicksCostNothing() {
+        assertFalse(content.settleAsBar(controls, container));
+        assertBarPlacement();
+    }
+
+    @Test
     public void theNewestAlphaYouTubeSetIsTheOneGivenBack() {
         container.setAlpha(0.2f);
         content.rememberNativeAlpha(container);
@@ -328,5 +354,13 @@ public class MinimalSlideContentTest {
         assertEquals(10, controls.getPaddingRight());
         assertEquals(0f, controls.getTranslationX(), 0f);
         assertEquals(0f, controls.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aBarBehindTheVideoIsBroughtBackOverItButOneAlreadyOverItOrNotFoundIsLeftAlone() {
+        assertTrue(MinimalMiniplayerPatch.isBarBehindPlayer(2, 5));
+        assertFalse(MinimalMiniplayerPatch.isBarBehindPlayer(5, 2));
+        assertFalse(MinimalMiniplayerPatch.isBarBehindPlayer(-1, 2));
+        assertFalse(MinimalMiniplayerPatch.isBarBehindPlayer(2, -1));
     }
 }

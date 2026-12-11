@@ -144,6 +144,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.CALL_RECORDING_AUTO_SEND,
             ZaxorPrefs.CALL_RECORDING_DELETE_AFTER_SEND,
             ZaxorPrefs.CALL_RECORDING_PROGRESS,
+            ZaxorPrefs.CALL_RECORDING_POST_TOAST,
             ZaxorPrefs.ACCENT_ENABLED,
             ZaxorPrefs.ACCENT_HEADER_END_CUSTOM,
             ZaxorPrefs.TRUE_BLACK_CALL_SCREEN,
@@ -166,6 +167,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.INBOX_FILTER_CHIPS,
             ZaxorPrefs.INBOX_FILTER_SHOW_COUNTS,
             ZaxorPrefs.INBOX_FILTER_GLASS,
+            ZaxorPrefs.INBOX_FILTER_SWIPE_TABS,
             ZaxorPrefs.CHAT_TAGS_ENABLED,
             ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE,
             ZaxorPrefs.HIDE_ME_QR_WALLET,
@@ -267,13 +269,18 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN,
             ZaxorPrefs.WAVE_V_HIGH_CONTRAST_TIMESTAMPS,
             ZaxorPrefs.WAVE_V_MINICHAT_BOUNDS_GUARD,
+            ZaxorPrefs.USE_LEGACY_MINI_CHAT,
             ZaxorPrefs.PHISHING_LINK_GUARD,
             ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW,
             ZaxorPrefs.CHAT_ENTITY_EXTRACTOR,
             ZaxorPrefs.IMAGE_OCR_ENABLED,
             ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON,
             ZaxorPrefs.OLED_DIMMER_ENABLED,
-            ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT
+            ZaxorPrefs.OLED_DIMMER_AUTO_NIGHT,
+            ZaxorPrefs.RECALLED_MESSAGE_VAULT,
+            ZaxorPrefs.RECALLED_MESSAGE_BADGE,
+            ZaxorPrefs.RECALLED_MESSAGE_VAULT_LOG,
+            ZaxorPrefs.INLINE_CHAT_CALC
         };
         for (String key : boolKeys) map.put(key, "b");
 

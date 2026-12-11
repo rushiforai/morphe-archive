@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  *
  * Scans every Kotlin patch source under `patches/src/main/kotlin/` using a string-aware comment
  * stripper, expands Kotlin string templates while preserving JVM inner-class `$` separators, and
- * verifies every referenced `Lapp/zaxor/extension/...` and `Lorg/ungoogled/...` class, method
+ * verifies every referenced `Lapp/zaxor/extension/...` class, method
  * descriptor, static/virtual/direct polarity, public visibility, and field against that app's
  * compiled extension `.mpe` DEX bytecode.
  *

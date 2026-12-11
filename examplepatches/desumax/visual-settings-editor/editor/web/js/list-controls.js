@@ -5,16 +5,16 @@ import { expose } from "./env.js";
 import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, V, parentsOk, design, shownTitle,
   NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
 import { fixedParts, ORDER_KEYS, orderList } from "./btnorder.js";
-import { OFF_LIST, entriesFor } from "./stories/version.js";
+import { TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
-import { SEL_ENTS, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
+import { SEL_ENTS, pickSummary, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
 import { FILE_PICK } from "./list-fit.js";
 import { renderList } from "./list-render.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
 import { cssVar } from "./list-popups.js";
 import { touchSel } from "./interactions.js";
 import { afterChange, ensureMod } from "./select.js";
-import { wheelHTML } from "./press.js";
+import { typingRebind, wheelHTML } from "./press.js";
 
 // Morphe fills some descriptions at run time (String.format: "Saved videos: %s"). The preview fills the
 // same slots, in every place a description shows, so a raw %s never reaches the screen: the setting's own
@@ -28,6 +28,19 @@ function fmtSum(k, t) {
 }
 const RANGES = { font_size: [8, 48], travel_duration: [2, 15], width_dip: [100, 400], caption_scale: [50, 300], corner_radius: [0, 24], blur: [0, 100], smoothing: [0, 100], dim_duration: [0, 10] };
 const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a != null && b != null && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
+// a row that opens one of Morphe's pick lists (pickDialog): the picked entries, and a press opens the list
+const pickControl = (k, dis) => `<div class="ctl"><button class="selbtn pickbtn" data-pickbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(pickSummary(k))}"><span>${esc(pickSummary(k))}</span>${I("expand")}</button></div>`;
+// A list whose words are steps of one scale (Beginning, Middle, End; Small, Medium, Large; Left, Center, Right) keeps Morphe's
+// order like a numbered one: "Extract video frame from" read Middle, Beginning, End with its default pulled first (Max,
+// Dec 10: "just organize in the correct order and the default middle is in the middle of them")
+const WORD_SCALES = [["beginning|start|first", "middle|center|centre", "end|last"], ["left", "center|centre|middle", "right"], ["top", "middle|center|centre", "bottom"],
+  ["lowest|low", "medium|mid|normal|balanced", "high|highest"], ["small|smaller", "medium|normal|regular", "large|larger|big"], ["short|shorter", "medium|normal", "long|longer"],
+  ["slow|slower", "normal|medium", "fast|faster"], ["thin|light", "regular|normal|medium", "bold|thick|heavy"], ["min|minimum|less", "max|maximum|more"]];
+function wordScale(ents) {
+  const words = ents.map(e => String(e.label).toLowerCase().split(/[^a-z]+/).filter(Boolean)[0] || "");
+  return WORD_SCALES.some(sc => { const steps = words.map(w => sc.findIndex(st => st.split("|").includes(w))); const hit = steps.filter(i => i >= 0);
+    return hit.length >= Math.min(3, ents.length) && hit.length * 2 > ents.length && hit.every((x, i) => !i || x > hit[i - 1]); });
+}
 function controlFor(k) {
   const p = PREF[k]; const v = V(k); const dis = !parentsOk(k) ? "disabled" : "";
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
@@ -38,12 +51,17 @@ function controlFor(k) {
   // A default that turns the thing off (Disable) stays at the end where Morphe puts it (Hook/Greetings
   // had Disable first while every other SponsorBlock row ends with it).
   const offDef = ents.some(e => sameVal(e.value, defaults[k]) && OFF_CHOICE.test(String(e.label)));
-  if (ents.length > 1 && ents.length <= 8 && !offDef && !sameVal(ents[0].value, defaults[k]) && ents.filter(e => /\d/.test(String(e.label))).length * 2 < ents.length)
+  if (ents.length > 1 && ents.length <= 8 && !offDef && !sameVal(ents[0].value, defaults[k]) && ents.filter(e => /\d/.test(String(e.label))).length * 2 < ents.length && !wordScale(ents))
     ents = [...ents.filter(e => sameVal(e.value, defaults[k])), ...ents.filter(e => !sameVal(e.value, defaults[k]))];
   if (OFF_LIST.has(k) && String(v) === "off") return "";
   // up to 8 choices: a row of pills; 9 to 16 (icon styles, theme colours, qualities): a 3-column grid
   // of pills built from the same entries, so it follows whatever list Morphe ships; more: a dropdown
-  if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, v)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>`; // .ol: the label sits over the gliding colour, the colour over the pill borders
+  // a text with placeholders picked as choices (Discord's First line / Second line, TEMPLATE_CUSTOM): a last pill, Custom,
+  // opens the text in the editor's text dialog and is the one lit while the text is none of the choices; the text
+  // then shows under the pills in the same box as any text setting (a blank text is Morphe's default template)
+  const tpl = TEMPLATE_CUSTOM.has(k), pv = tpl && !String(v ?? "").trim() ? defaults[k] : v, custom = tpl && !ents.some(e => sameVal(e.value, pv));
+  if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, pv)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}${tpl ? `<button class="opt tplcustom" data-set="${k}" data-txtbtn="${k}" aria-haspopup="dialog" aria-pressed="${custom}" ${dis}><span class="ol">Custom</span></button>` : ""}</div>` // .ol: the label sits over the gliding colour, the colour over the pill borders
+    + (custom ? `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>` : "");
   // more than 16: a button that opens the choices as one of the editor's own dialogs (the system's
   // dropdown was plain white in every design and had no pop-in), growing out of the button (openDialog)
   if (ents.length) { SEL_ENTS[k] = ents; const cur = ents.find(e => sameVal(e.value, v)); return `<div class="ctl"><button class="selbtn" data-selbtn="${k}" ${dis} aria-haspopup="listbox" aria-label="${esc(shownTitle(k))}"><span>${esc(cur ? cur.label : String(v ?? ""))}</span>${I("expand")}</button></div>`; }
@@ -192,7 +210,7 @@ function listFlip(k, fn, added, removed) {
   const was = new Map(); box0.querySelectorAll(".lchip").forEach(c => was.set(c.dataset.t, c.getBoundingClientRect()));
   const add0 = box0.querySelector(".ladd")?.getBoundingClientRect(), gone = removed != null ? [...box0.querySelectorAll(".lchip")].find(c => c.dataset.t === removed) : null;
   const ghost = gone && (() => { const r = gone.getBoundingClientRect(), g = gone.cloneNode(true); g.removeAttribute("data-t"); g.classList.add("lghost"); g.querySelector("button")?.setAttribute("tabindex", "-1"); return { g, r }; })();
-  const out = fn();
+  const out = fn(); typingRebind(); // (a card lifted over the preview for typing stays up there, drawn again)
   const box = document.querySelector(sel); if (!box) return out;
   const spring = cssVar("--spring") || "ease-out", dur = 460;
   box.querySelectorAll(".lchip").forEach(c => {
@@ -280,9 +298,10 @@ const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) =
 const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${shownTitle(x)}”`).join(" or ");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { fmtSum, sameVal, controlFor, isListBox, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf,
-  listNames, listChoose, wwToggle, listAdd, listRemove, listSet, whereOf, entryLabelOf, fewNames };
+export { fmtSum, sameVal, pickControl, controlFor, isListBox, listNumeric, listJSON, listItems, lchPeek, setLchPeek,
+  inlineSwOf, listNames, listChoose, wwToggle, listAdd, listRemove, listSet, whereOf, entryLabelOf, fewNames };
 expose({ FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
+  pickControl: () => pickControl, WORD_SCALES: () => WORD_SCALES, wordScale: () => wordScale,
   controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
   listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
   lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
@@ -293,10 +312,11 @@ expose({ FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, s
   setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
   listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
   whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, fewNames: () => fewNames },
-  { fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
-  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
-  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
-  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
-  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
-  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
-  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v) });
+  { fmtSum: v => (fmtSum = v), wordScale: v => (wordScale = v), controlFor: v => (controlFor = v),
+  jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v), lchPeek: v => (lchPeek = v),
+  setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v), listChoices: v => (listChoices = v),
+  listChoose: v => (listChoose = v), listBox: v => (listBox = v), listFlip: v => (listFlip = v),
+  listNope: v => (listNope = v), wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v),
+  setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v),
+  listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v),
+  listSet: v => (listSet = v) });

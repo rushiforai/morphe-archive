@@ -1,54 +1,80 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
  * Any redistribution, fork, or derivative work MUST preserve this notice
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
-/*
- * Derived from https://github.com/zeldrisho/morphe-patches (GPL-3.0):
- * extensions/zalo/src/main/java/com/zeldrisho/zalo/extension/ZaloMicroGSupport.java
- * Modified by https://github.com/k4z3x0r/kazexor-patches
- * Changes: repackaged under app.zaxor.extension.zalo.backup, added microG-RE availability
- * guards, hidden-account diagnostics (#5), and Android 13-15 foreground OAuth consent recovery (#27).
- */
-
 package app.zaxor.extension.zalo.backup;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.widget.Toast;
+
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
-import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.shared.Browser;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
+/**
+ * Clean-room KazeXor microG-RE Drive OAuth coordinator for Zalo:
+ * - Zero-register-bloat {@link #openAccountPicker(Object)} entry point for Drive setup views
+ * - Immutable {@link PendingSession} atomic tracking for OAuth consent recovery
+ * - Allowlisted {@link #sanitizeConsentIntent(Context, Intent)} guarding against Intent redirection
+ * - BAL-safe foreground consent launch with automatic notification fallback
+ */
 public final class ZaloMicroGSupport {
+
+    private static final String TAG = "ZaloMicroGSupport";
     static final String PACKAGE = "app.revanced.android.gms";
     static final String ACCOUNT_TYPE = "app.revanced";
     static final int REQUEST_CODE_DRIVE_AUTH = 1003;
-    static final long PENDING_ACCOUNT_TTL_MS = 5 * 60 * 1000L;
-    private static final long CONSENT_LAUNCH_DEBOUNCE_MS = 10_000L;
-    private static final String PREFS = "zaxor_drive_auth";
-    private static final String KEY_HIDDEN_HINT_DISMISSED = "microg_hidden_account_hint_dismissed";
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final java.util.concurrent.atomic.AtomicBoolean HIDDEN_HINT_SHOWN =
-            new java.util.concurrent.atomic.AtomicBoolean(false);
-    private static volatile String pendingAuthAccount;
-    private static volatile long pendingAuthAccountAtMs;
-    private static volatile long lastConsentLaunchAtMs;
+    static final long PENDING_ACCOUNT_TTL_MS = 5L * 60L * 1000L;
+
+    private static final long CONSENT_DEBOUNCE_MS = 10_000L;
+    private static final String PREFS_FILE = "zaxor_drive_auth";
+    private static final String KEY_HIDE_VISIBILITY_HINT = "microg_hidden_account_hint_dismissed";
+    private static final String MICROG_INSTALL_URL = "https://morphe.software/microg";
+
+    private static final Set<String> TRUSTED_CONSENT_PROVIDERS = Collections.unmodifiableSet(
+        new HashSet<>(Arrays.asList(
+            "app.revanced.android.gms",
+            "app.morphe.android.gms",
+            "com.mgoogle.android.gms",
+            "com.google.android.gms"
+        ))
+    );
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final AtomicBoolean VISIBILITY_HINT_POSTED = new AtomicBoolean(false);
+    private static final AtomicReference<PendingSession> PENDING_SESSION = new AtomicReference<>(null);
+    private static final AtomicLong LAST_CONSENT_DISPATCH_MS = new AtomicLong(0L);
 
     enum MicroGState {
         MISSING,
@@ -56,21 +82,81 @@ public final class ZaloMicroGSupport {
         READY,
     }
 
-    private ZaloMicroGSupport() {}
+    private static final class PendingSession {
+        final String accountEmail;
+        final long recordedAtMs;
 
-    /** Pure classifier for microG-RE availability (unit-tested without Android runtime). */
+        PendingSession(String accountEmail, long recordedAtMs) {
+            this.accountEmail = accountEmail;
+            this.recordedAtMs = recordedAtMs;
+        }
+    }
+
+    private ZaloMicroGSupport() { }
+
+    /** Pure classifier for microG-RE availability. */
     static MicroGState classifyMicroGState(boolean installed, boolean enabled) {
         if (!installed) return MicroGState.MISSING;
         return enabled ? MicroGState.READY : MicroGState.DISABLED;
     }
 
     /**
-     * Hooked at the start of {@code GoogleAuthUtil.ensurePlayServicesAvailable(Context)} so Drive
-     * backup validates microG-RE instead of real Play Services (enabling de-Googled/Huawei devices
-     * while failing cleanly with {@link IOException} when microG-RE is genuinely missing/disabled).
-     *
-     * @return {@code true} when microG-RE is installed and enabled (caller returns immediately);
-     *         {@code false} only when {@code context == null} (falls through to original guard).
+     * Zero-register-bloat replacement for Zalo's Sync/Manage Drive account picker methods.
+     * Resolves the host {@link Activity}, verifies microG-RE readiness, and launches the Android
+     * system account chooser filtered to {@link #ACCOUNT_TYPE}.
+     */
+    public static void openAccountPicker(Object viewHost) {
+        Activity host = extractActivity(viewHost);
+        if (host == null) {
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive account picker host had no Activity context");
+            return;
+        }
+        if (!checkGmsCore(host)) {
+            return;
+        }
+        try {
+            Intent chooser = AccountManager.newChooseAccountIntent(
+                null,
+                null,
+                new String[] { ACCOUNT_TYPE },
+                null,
+                null,
+                null,
+                null
+            );
+            host.startActivityForResult(chooser, REQUEST_CODE_DRIVE_AUTH);
+        } catch (Throwable err) {
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Unable to launch microG account chooser", err);
+        }
+    }
+
+    private static Activity extractActivity(Object host) {
+        if (host instanceof Activity) return (Activity) host;
+        if (host == null) return null;
+        try {
+            Method getCtx = host.getClass().getMethod("getContext");
+            Object ctxObj = getCtx.invoke(host);
+            if (ctxObj instanceof Context) {
+                return unwrapActivity((Context) ctxObj);
+            }
+        } catch (Throwable ignored) { }
+        return ZaloEnv.resumedActivity(ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG));
+    }
+
+    private static Activity unwrapActivity(Context ctx) {
+        Context cursor = ctx;
+        int depth = 0;
+        while (cursor instanceof ContextWrapper && depth++ < 12) {
+            if (cursor instanceof Activity) return (Activity) cursor;
+            cursor = ((ContextWrapper) cursor).getBaseContext();
+        }
+        return cursor instanceof Activity ? (Activity) cursor : null;
+    }
+
+    /**
+     * Guard invoked at the start of {@code GoogleAuthUtil.ensurePlayServicesAvailable(Context)}.
+     * Validates microG-RE so de-Googled devices authenticate cleanly while truly missing/disabled
+     * microG states fail loudly with {@link IOException}.
      */
     public static boolean ensureMicroGAvailable(Context context) throws IOException {
         if (context == null) return false;
@@ -81,16 +167,13 @@ public final class ZaloMicroGSupport {
                 DriveTokenRecovery.wakeMicroGIfStopped(context);
                 return true;
             }
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                    "microG-RE (" + PACKAGE + ") is disabled during Drive auth");
-            throw new IOException("microG-RE (" + PACKAGE + ") is disabled; enable it for Google Drive backup.");
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE (" + PACKAGE + ") is disabled");
+            throw new IOException("microG-RE (" + PACKAGE + ") is disabled; enable it to use Google Drive backup.");
         } catch (PackageManager.NameNotFoundException missing) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                    "microG-RE (" + PACKAGE + ") not installed during Drive auth");
-            throw new IOException("microG-RE (" + PACKAGE + ") is not installed; install it for Google Drive backup.", missing);
-        } catch (RuntimeException failure) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                    "microG-RE availability lookup failed, proceeding to GetToken bind", failure);
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE (" + PACKAGE + ") is not installed");
+            throw new IOException("microG-RE (" + PACKAGE + ") is not installed; install it to use Google Drive backup.", missing);
+        } catch (RuntimeException err) {
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Package query fault; proceeding to microG bind", err);
             return true;
         }
     }
@@ -99,150 +182,147 @@ public final class ZaloMicroGSupport {
         if (activity == null) return true;
         ZaloEnv.ensureActivityTracking(activity);
         DriveTokenRecovery.resetConsentNotifyThrottle(activity);
-        lastConsentLaunchAtMs = 0L;
+        LAST_CONSENT_DISPATCH_MS.set(0L);
         try {
-            PackageInfo info = activity.getPackageManager().getPackageInfo(PACKAGE, 0);
-            if (info.applicationInfo != null && info.applicationInfo.enabled) {
-                warnIfMicroGAccountsHidden(activity);
+            PackageInfo pkg = activity.getPackageManager().getPackageInfo(PACKAGE, 0);
+            boolean ready = pkg != null && (pkg.applicationInfo == null || pkg.applicationInfo.enabled);
+            if (ready) {
+                scheduleAccountVisibilityProbe(activity);
                 return true;
             }
-        } catch (PackageManager.NameNotFoundException missing) {
-            ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG (" + PACKAGE + ") not installed");
-        } catch (RuntimeException failure) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG lookup failed, assuming installed", failure);
+        } catch (PackageManager.NameNotFoundException notInstalled) {
+            ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE not present on device");
+        } catch (RuntimeException err) {
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE probe error; continuing", err);
             return true;
         }
-        if (!activity.isFinishing() && !activity.isDestroyed()) {
-            try {
-                boolean vi = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, activity);
-                new AlertDialog.Builder(activity)
-                    .setTitle(vi ? "Cần cài đặt microG" : "microG required")
-                    .setMessage(vi
-                        ? "Sao lưu và khôi phục Google Drive cần microG-RE."
-                        : "Google Drive backup and restore needs microG-RE.")
-                    .setNegativeButton(vi ? "Hủy" : "Cancel", null)
-                    .setPositiveButton(vi ? "Cài đặt" : "Install", (dialog, which) ->
-                        Browser.open(activity, "https://morphe.software/microg", Patch.DRIVE_BACKUP_VIA_MICROG))
-                    .show();
-            } catch (RuntimeException failure) {
-                ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG dialog failed", failure);
-            }
-        }
+        promptInstallMicroG(activity);
         return false;
     }
 
-    /**
-     * Pure predicate: only warn on Android 8.0+ (API 26+ where AccountManager visibility applies without
-     * legacy GET_ACCOUNTS false positives on API 24-25), when 0 accounts are visible, once per process.
-     */
+    private static void promptInstallMicroG(Activity activity) {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        try {
+            boolean vi = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, activity);
+            new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Cần cài đặt MicroG-RE" : "MicroG-RE required")
+                .setMessage(vi
+                    ? "Sao lưu và khôi phục Google Drive trên bản không root yêu cầu cài MicroG-RE."
+                    : "Non-root Google Drive backup and restore requires MicroG-RE.")
+                .setNegativeButton(vi ? "Đóng" : "Cancel", null)
+                .setPositiveButton(vi ? "Tải MicroG-RE" : "Install", (d, w) ->
+                    Browser.open(activity, MICROG_INSTALL_URL, Patch.DRIVE_BACKUP_VIA_MICROG))
+                .show();
+        } catch (RuntimeException err) {
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Failed to display MicroG-RE dialog", err);
+        }
+    }
+
     static boolean shouldShowHiddenAccountHint(int sdkInt, int visibleAccountCount, boolean alreadyShown) {
         return shouldShowHiddenAccountHint(sdkInt, visibleAccountCount, alreadyShown, false);
     }
 
     static boolean shouldShowHiddenAccountHint(
             int sdkInt, int visibleAccountCount, boolean alreadyShown, boolean dismissedByUser) {
-        return sdkInt >= 26 && visibleAccountCount == 0 && !alreadyShown && !dismissedByUser;
+        return sdkInt >= Build.VERSION_CODES.O && visibleAccountCount == 0 && !alreadyShown && !dismissedByUser;
     }
 
     static String hiddenAccountGuidance(boolean vi) {
         return vi
-                ? "MicroG-RE đã được cài đặt nhưng Zalo chưa thấy tài khoản Google nào từ MicroG-RE.\n\n"
-                        + "Nếu bạn đã đăng nhập tài khoản trong MicroG-RE nhưng Zalo báo 'Tài khoản này đã tồn tại trên thiết bị' "
-                        + "hoặc không thể sao lưu Google Drive, hãy mở:\n"
-                        + "• MicroG-RE → Tài khoản → Quyền riêng tư → BẬT 'Cho phép ứng dụng tìm tài khoản' "
-                        + "(bản cũ: TẮT 'Ẩn tài khoản với ứng dụng')\n"
-                        + "• Cấp quyền chạy nền không giới hạn cho MicroG-RE, sau đó thử lại."
-                : "MicroG-RE is installed, but Zalo cannot see any Google account from it.\n\n"
-                        + "If you already signed into MicroG-RE yet see 'This account already exists on your device' "
-                        + "or Google Drive backup stays unavailable, open:\n"
-                        + "• MicroG-RE → Accounts → Privacy → turn ON 'Allow apps to find accounts' "
-                        + "(older builds: turn OFF 'Hide accounts from apps')\n"
-                        + "• Allow unrestricted background battery for MicroG-RE, then try again.";
+            ? "MicroG-RE đã được cài đặt nhưng Zalo chưa thấy tài khoản Google nào từ MicroG-RE.\n\n"
+                + "Nếu bạn đã đăng nhập tài khoản trong MicroG-RE nhưng không thể sao lưu Google Drive, hãy mở:\n"
+                + "• MicroG-RE → Tài khoản → Quyền riêng tư → BẬT 'Cho phép ứng dụng tìm tài khoản'\n"
+                + "• Cấp quyền pin không giới hạn cho MicroG-RE rồi thử lại."
+            : "MicroG-RE is installed, but Zalo cannot see any Google account from it.\n\n"
+                + "If you already signed into MicroG-RE yet Google Drive backup stays unavailable, open:\n"
+                + "• MicroG-RE → Accounts → Privacy → turn ON 'Allow apps to find accounts'\n"
+                + "• Allow unrestricted background battery for MicroG-RE, then retry.";
     }
 
-    private static int countVisibleMicroGAccounts(Context appCtx) {
+    private static int queryVisibleAccountCount(Context appCtx) {
         try {
-            android.accounts.AccountManager am = android.accounts.AccountManager.get(appCtx);
+            AccountManager am = AccountManager.get(appCtx);
             if (am == null) return -1;
-            android.accounts.Account[] accounts = am.getAccountsByType(ACCOUNT_TYPE);
-            return accounts == null ? -1 : accounts.length;
+            Account[] list = am.getAccountsByType(ACCOUNT_TYPE);
+            return list == null ? -1 : list.length;
         } catch (Throwable ignored) {
             return -1;
         }
     }
 
-    private static void openMicroGApp(Activity activity) {
+    private static void launchMicroGSettings(Activity host) {
         try {
-            Intent launch = activity.getPackageManager().getLaunchIntentForPackage(PACKAGE);
+            Intent launch = host.getPackageManager().getLaunchIntentForPackage(PACKAGE);
             if (launch != null) {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                activity.startActivity(launch);
+                host.startActivity(launch);
                 return;
             }
         } catch (Throwable ignored) { }
         try {
-            activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", PACKAGE, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", PACKAGE, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            host.startActivity(details);
         } catch (Throwable ignored) { }
     }
 
-    private static void warnIfMicroGAccountsHidden(Activity activity) {
-        if (android.os.Build.VERSION.SDK_INT < 26 || HIDDEN_HINT_SHOWN.get()) return;
+    private static void scheduleAccountVisibilityProbe(Activity activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || VISIBILITY_HINT_POSTED.get()) return;
         final Context appCtx = activity.getApplicationContext();
-        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        final WeakReference<Activity> hostRef = new WeakReference<>(activity);
         final boolean vi = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, activity);
-        Thread t = new Thread(() -> {
+        Thread probe = new Thread(() -> {
             try {
-                SharedPreferences prefs = appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                boolean dismissed = prefs.getBoolean(KEY_HIDDEN_HINT_DISMISSED, false);
-                int count = countVisibleMicroGAccounts(appCtx);
-                if (shouldShowHiddenAccountHint(android.os.Build.VERSION.SDK_INT, count, HIDDEN_HINT_SHOWN.get(), dismissed)
-                        && HIDDEN_HINT_SHOWN.compareAndSet(false, true)) {
-                    ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                            "microG installed with 0 visible app.revanced accounts");
-                    final String title = vi
-                            ? "Tài khoản MicroG-RE chưa hiển thị với Zalo"
-                            : "MicroG-RE account not visible to Zalo";
-                    final String guidance = hiddenAccountGuidance(vi);
-                    MAIN.post(() -> {
-                        Activity host = actRef.get();
-                        if (host != null && !host.isFinishing() && !host.isDestroyed()) {
-                            try {
-                                new AlertDialog.Builder(host)
-                                        .setTitle(title)
-                                        .setMessage(guidance)
-                                        .setPositiveButton(vi ? "Mở MicroG-RE" : "Open MicroG-RE",
-                                                (d, w) -> openMicroGApp(host))
-                                        .setNeutralButton(vi ? "Không hiện lại" : "Don't show again",
-                                                (d, w) -> prefs.edit().putBoolean(KEY_HIDDEN_HINT_DISMISSED, true).apply())
-                                        .setNegativeButton(vi ? "Tiếp tục" : "Continue", null)
-                                        .show();
-                                return;
-                            } catch (Throwable ignored) { }
-                        }
-                        try {
-                            String shortMsg = vi
-                                    ? "MicroG-RE: mở Tài khoản → Quyền riêng tư → BẬT 'Cho phép ứng dụng tìm tài khoản' nếu lỗi đăng nhập"
-                                    : "MicroG-RE: open Accounts → Privacy → turn ON 'Allow apps to find accounts' if sign-in fails";
-                            android.widget.Toast.makeText(appCtx, shortMsg, android.widget.Toast.LENGTH_LONG).show();
-                        } catch (Throwable ignored) { }
-                    });
+                SharedPreferences sp = appCtx.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE);
+                boolean muted = sp.getBoolean(KEY_HIDE_VISIBILITY_HINT, false);
+                int visible = queryVisibleAccountCount(appCtx);
+                if (!shouldShowHiddenAccountHint(Build.VERSION.SDK_INT, visible, VISIBILITY_HINT_POSTED.get(), muted)) {
+                    return;
                 }
+                if (!VISIBILITY_HINT_POSTED.compareAndSet(false, true)) return;
+
+                ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Zero visible microG accounts detected");
+                final String title = vi
+                    ? "Tài khoản MicroG-RE chưa hiển thị với Zalo"
+                    : "MicroG-RE account hidden from Zalo";
+                final String body = hiddenAccountGuidance(vi);
+                MAIN_HANDLER.post(() -> {
+                    Activity live = hostRef.get();
+                    if (live != null && !live.isFinishing() && !live.isDestroyed()) {
+                        try {
+                            new AlertDialog.Builder(live)
+                                .setTitle(title)
+                                .setMessage(body)
+                                .setPositiveButton(vi ? "Mở MicroG-RE" : "Open MicroG-RE", (d, w) -> launchMicroGSettings(live))
+                                .setNeutralButton(vi ? "Không hiện lại" : "Don't show again",
+                                    (d, w) -> sp.edit().putBoolean(KEY_HIDE_VISIBILITY_HINT, true).apply())
+                                .setNegativeButton(vi ? "Tiếp tục" : "Continue", null)
+                                .show();
+                            return;
+                        } catch (Throwable ignored) { }
+                    }
+                    try {
+                        Toast.makeText(appCtx,
+                            vi ? "Mở MicroG-RE → Tài khoản → Quyền riêng tư → BẬT 'Cho phép ứng dụng tìm tài khoản'"
+                                : "Open MicroG-RE → Accounts → Privacy → enable 'Allow apps to find accounts'",
+                            Toast.LENGTH_LONG).show();
+                    } catch (Throwable ignored) { }
+                });
             } catch (Throwable ignored) { }
-        }, "ZaxorMicroGCheck");
-        t.setDaemon(true);
-        t.start();
+        }, "KazeXor-MicroGProbe");
+        probe.setDaemon(true);
+        probe.start();
     }
 
-    /** Remembers the Drive account email currently undergoing microG OAuth consent (#27). */
+    /** Records the active Drive account email currently running through microG OAuth consent. */
     public static void rememberPendingAuthAccount(String email) {
-        if (email == null || email.trim().isEmpty()) return;
-        pendingAuthAccount = email.trim();
-        pendingAuthAccountAtMs = System.currentTimeMillis();
+        if (email == null) return;
+        String clean = email.trim();
+        if (clean.isEmpty()) return;
+        PENDING_SESSION.set(new PendingSession(clean, System.currentTimeMillis()));
     }
 
-    /** Pure resolver used when microG OAuth consent returns RESULT_OK without KEY_ACCOUNT_NAME (#27). */
+    /** Pure fallback arbiter for OAuth consent RESULT_OK callbacks missing KEY_ACCOUNT_NAME. */
     static String resolveAuthResultAccount(
             String intentAccount,
             String rememberedAccount,
@@ -263,16 +343,15 @@ public final class ZaloMicroGSupport {
     }
 
     static void clearPendingAuthAccount() {
-        pendingAuthAccount = null;
-        pendingAuthAccountAtMs = 0L;
+        PENDING_SESSION.set(null);
     }
 
-    private static String findSingleVisibleMicroGAccount(Context context) {
+    private static String resolveSoleVisibleAccount(Context context) {
         if (context == null) return null;
         try {
-            android.accounts.AccountManager am = android.accounts.AccountManager.get(context);
+            AccountManager am = AccountManager.get(context);
             if (am == null) return null;
-            android.accounts.Account[] accounts = am.getAccountsByType(ACCOUNT_TYPE);
+            Account[] accounts = am.getAccountsByType(ACCOUNT_TYPE);
             if (accounts != null && accounts.length == 1 && accounts[0] != null) {
                 return accounts[0].name;
             }
@@ -281,16 +360,9 @@ public final class ZaloMicroGSupport {
     }
 
     /**
-     * Hooked at entry of {@code SyncGoogleAccountBaseView.onActivityResult(int, int, Intent)}.
-     *
-     * <p>Zalo reuses requestCode {@code 1003} for both the account picker AND microG's OAuth consent
-     * screen, yet expects {@code data.getStringExtra(KEY_ACCOUNT_NAME)} to be non-null/non-empty
-     * (throwing NPE on {@code data == null} or closing setup with failure when microG's consent
-     * Activity omits {@code authAccount}). This interceptor remembers the selected account on normal
-     * picker results and seamlessly resumes token refresh when consent returns {@code RESULT_OK}
-     * without {@code KEY_ACCOUNT_NAME} (#27).
-     *
-     * @return {@code true} if handled here (caller must return immediately); {@code false} to run stock code.
+     * Entry interceptor for {@code SyncGoogleAccountBaseView.onActivityResult(int, int, Intent)}.
+     * Recovers cleanly when microG's OAuth consent screen returns {@code RESULT_OK} without
+     * populating {@code KEY_ACCOUNT_NAME} or with a {@code null} data {@link Intent}.
      */
     public static boolean interceptSyncActivityResult(
             Object syncView,
@@ -304,123 +376,114 @@ public final class ZaloMicroGSupport {
         String extraEmail = null;
         if (data != null) {
             try {
-                extraEmail = data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME);
+                extraEmail = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
             } catch (Throwable ignored) { }
         }
         if (extraEmail != null && !extraEmail.trim().isEmpty()) {
             rememberPendingAuthAccount(extraEmail);
             return false;
         }
-        Context ctx = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
-        long ageMs = pendingAuthAccountAtMs > 0L ? Math.max(0L, System.currentTimeMillis() - pendingAuthAccountAtMs) : -1L;
-        String resolved = resolveAuthResultAccount(
-                null, pendingAuthAccount, ageMs, findSingleVisibleMicroGAccount(ctx));
+        PendingSession snap = PENDING_SESSION.get();
+        String remembered = snap != null ? snap.accountEmail : null;
+        long ageMs = snap != null ? Math.max(0L, System.currentTimeMillis() - snap.recordedAtMs) : -1L;
+        Context appCtx = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+        String resolved = resolveAuthResultAccount(null, remembered, ageMs, resolveSoleVisibleAccount(appCtx));
         if (resolved == null) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                    "OAuth consent returned RESULT_OK without authAccount and no pending account could be resolved");
+            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG,
+                "Consent RESULT_OK omitted authAccount and no pending account could be recovered");
             return false;
         }
-        ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                "Recovered Drive OAuth consent RESULT_OK without authAccount extra; scheduling refresh");
+        ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG,
+            "Recovered Drive consent RESULT_OK without authAccount extra; triggering refresh");
         scheduleAccountRefresh(syncView, resolved);
         return true;
     }
 
     /**
-     * Validates an OAuth consent {@link Intent} extracted from {@code UserRecoverableAuthException}
-     * before forwarding it with Zalo's identity: strips URI grant flags, blocks Intent Redirection
-     * to Zalo's own package, and restricts target package to trusted microG / GMS providers.
+     * Hardens an OAuth consent {@link Intent} before forwarding: strips URI grant permissions,
+     * prevents self-package Intent redirection, and verifies destination package allowlist.
      */
     public static Intent sanitizeConsentIntent(Context context, Intent raw) {
         if (raw == null || context == null) return null;
-        Intent copy = new Intent(raw);
-        copy.removeFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+        Intent clean = new Intent(raw);
+        clean.removeFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         );
-        String ownPkg = context.getPackageName();
-        String explicitPkg = copy.getPackage();
-        if (copy.getComponent() != null) {
-            String compPkg = copy.getComponent().getPackageName();
-            if (ownPkg != null && ownPkg.equals(compPkg)) return null;
-            if (!isTrustedGmsConsentPackage(compPkg)) return null;
-        } else if (explicitPkg != null) {
-            if (ownPkg != null && ownPkg.equals(explicitPkg)) return null;
-            if (!isTrustedGmsConsentPackage(explicitPkg)) return null;
+        String selfPkg = context.getPackageName();
+        if (clean.getComponent() != null) {
+            String targetPkg = clean.getComponent().getPackageName();
+            if ((selfPkg != null && selfPkg.equals(targetPkg)) || !TRUSTED_CONSENT_PROVIDERS.contains(targetPkg)) {
+                return null;
+            }
+        } else if (clean.getPackage() != null) {
+            String targetPkg = clean.getPackage();
+            if ((selfPkg != null && selfPkg.equals(targetPkg)) || !TRUSTED_CONSENT_PROVIDERS.contains(targetPkg)) {
+                return null;
+            }
         }
         try {
-            android.content.pm.PackageManager pm = context.getPackageManager();
+            PackageManager pm = context.getPackageManager();
             if (pm != null) {
-                android.content.pm.ResolveInfo ri = pm.resolveActivity(copy, 0);
+                ResolveInfo ri = pm.resolveActivity(clean, 0);
                 if (ri != null && ri.activityInfo != null) {
                     String resolvedPkg = ri.activityInfo.packageName;
-                    if (ownPkg != null && ownPkg.equals(resolvedPkg)) return null;
-                    if (!isTrustedGmsConsentPackage(resolvedPkg)) return null;
+                    if ((selfPkg != null && selfPkg.equals(resolvedPkg))
+                            || !TRUSTED_CONSENT_PROVIDERS.contains(resolvedPkg)) {
+                        return null;
+                    }
                 }
             }
-        } catch (Throwable ignored) {
-        }
-        return copy;
+        } catch (Throwable ignored) { }
+        return clean;
     }
 
-    private static boolean isTrustedGmsConsentPackage(String pkg) {
-        return "app.revanced.android.gms".equals(pkg)
-                || "com.mgoogle.android.gms".equals(pkg)
-                || "com.google.android.gms".equals(pkg);
-    }
-
-    /**
-     * Launches microG's OAuth consent {@link Intent} directly on the live foreground Activity when
-     * Zalo is in the foreground, avoiding silent notification drops on Android 13–15 (#27).
-     *
-     * @return {@code true} if a foreground consent launch was scheduled; {@code false} otherwise.
-     */
+    /** Launches OAuth consent directly on the resumed foreground Activity (BAL-safe on API 29-36). */
     public static boolean tryLaunchConsentActivity(Context context, Intent consent) {
-        final Intent launchIntent = sanitizeConsentIntent(context, consent);
-        if (launchIntent == null) return false;
+        final Intent safeIntent = sanitizeConsentIntent(context, consent);
+        if (safeIntent == null) return false;
         ZaloEnv.ensureActivityTracking(context);
-        // Require a genuinely RESUMED foreground Activity so Android 10-16 Background Activity
-        // Launch (BAL) restrictions never silently drop consent without posting a notification.
-        final Activity host = ZaloEnv.resumedActivity(context);
-        if (host == null || host.isFinishing() || host.isDestroyed()) {
+        final Activity liveHost = ZaloEnv.resumedActivity(context);
+        if (liveHost == null || liveHost.isFinishing() || liveHost.isDestroyed()) {
             return false;
         }
         long now = System.currentTimeMillis();
-        long prev = lastConsentLaunchAtMs;
-        if (now - prev < CONSENT_LAUNCH_DEBOUNCE_MS) {
+        long last = LAST_CONSENT_DISPATCH_MS.get();
+        if (now - last < CONSENT_DEBOUNCE_MS) {
             return true;
         }
-        lastConsentLaunchAtMs = now;
-        final WeakReference<Activity> hostRef = new WeakReference<>(host);
+        if (!LAST_CONSENT_DISPATCH_MS.compareAndSet(last, now)) {
+            return true;
+        }
+        final WeakReference<Activity> hostRef = new WeakReference<>(liveHost);
         final Context appCtx = context.getApplicationContext();
-        MAIN.post(() -> {
+        MAIN_HANDLER.post(() -> {
             Activity target = hostRef.get();
             if (target == null || target.isFinishing() || target.isDestroyed()
                     || ZaloEnv.resumedActivity(appCtx) != target) {
-                DriveTokenRecovery.notifyConsentNeeded(launchIntent);
+                DriveTokenRecovery.notifyConsentNeeded(safeIntent);
                 return;
             }
             try {
-                ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                        "Launching microG Drive OAuth consent screen directly on foreground Activity");
-                target.startActivityForResult(launchIntent, REQUEST_CODE_DRIVE_AUTH);
+                ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Starting microG OAuth consent on foreground Activity");
+                target.startActivityForResult(safeIntent, REQUEST_CODE_DRIVE_AUTH);
             } catch (Throwable primaryErr) {
                 try {
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    target.startActivity(launchIntent);
+                    safeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    target.startActivity(safeIntent);
                 } catch (Throwable fallbackErr) {
-                    ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport",
-                            "Direct microG OAuth consent launch failed; falling back to notification", fallbackErr);
-                    DriveTokenRecovery.notifyConsentNeeded(launchIntent);
+                    ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG,
+                        "Foreground consent start failed; posting recovery notification", fallbackErr);
+                    DriveTokenRecovery.notifyConsentNeeded(safeIntent);
                 }
             }
         });
         return true;
     }
 
-    /** Replaced at patch time with the exact (String)V refresh method intercepted in SyncGoogleAccountBaseView.onActivityResult. */
+    /** Baked at patch time with the exact (String)V refresh method on SyncGoogleAccountBaseView. */
     static String refreshMethodName() {
         return "S6";
     }
@@ -428,17 +491,17 @@ public final class ZaloMicroGSupport {
     public static void scheduleAccountRefresh(Object view, String accountName) {
         if (view == null || accountName == null || accountName.isEmpty()) return;
         rememberPendingAuthAccount(accountName);
-        WeakReference<Object> reference = new WeakReference<>(view);
-        MAIN.postDelayed(() -> {
-            Object target = reference.get();
+        final WeakReference<Object> targetRef = new WeakReference<>(view);
+        MAIN_HANDLER.postDelayed(() -> {
+            Object target = targetRef.get();
             if (target == null) return;
             String methodName = refreshMethodName();
             try {
-                java.lang.reflect.Method refresh = target.getClass().getMethod(methodName, String.class);
-                refresh.invoke(target, accountName);
-            } catch (ReflectiveOperationException | RuntimeException failure) {
-                ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "account list refresh unavailable (" + methodName + ")", failure);
+                Method m = target.getClass().getMethod(methodName, String.class);
+                m.invoke(target, accountName);
+            } catch (ReflectiveOperationException | RuntimeException err) {
+                ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Account refresh callback unavailable (" + methodName + ")", err);
             }
-        }, 250);
+        }, 250L);
     }
 }

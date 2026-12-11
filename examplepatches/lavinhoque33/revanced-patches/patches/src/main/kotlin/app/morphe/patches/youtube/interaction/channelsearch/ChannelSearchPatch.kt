@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14: adapted to the RVX settings, toolbar hook and patcher.
+ * Modified by lavinhoque33, 2026-12-10.
  */
 
 package app.morphe.patches.youtube.interaction.channelsearch
@@ -21,6 +22,8 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.mapping.resourceMappingPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
@@ -31,16 +34,18 @@ import app.morphe.patches.youtube.utils.toolbar.hookToolBarWithImageView
 import app.morphe.patches.youtube.utils.toolbar.toolBarHookPatch
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
-import app.morphe.util.findFreeRegister
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/ChannelSearchPatch;"
 
@@ -125,7 +130,7 @@ private fun hookChannelBrowseId() {
 
             val browseIdMethod = findBrowseIdMethod(endpointField, browseDataExtensionField)
 
-            hookEndpointSetter(definingClass, endpointField, browseIdMethod)
+            hookEndpointSetter(it.classDef, endpointField, browseIdMethod)
         }
     }
 }
@@ -163,9 +168,33 @@ private fun findBrowseIdMethod(endpointField: FieldReference, browseDataExtensio
  * is returned to and served from cache, which makes no browse request to read.
  */
 context(context: BytecodePatchContext)
-private fun hookEndpointSetter(fragmentClass: String, endpointField: FieldReference, browseIdMethod: Method) {
+private fun hookEndpointSetter(fragmentClass: MutableClass, endpointField: FieldReference, browseIdMethod: Method) {
+    // A helper keeps the setter free of registers of its own. The setter has only the receiver and the endpoint,
+    // and other hooks that read the receiver or the endpoint right after the write leave no free register there.
+    val publishBrowseId = ImmutableMethod(
+        fragmentClass.type,
+        "patch_publishChannelSearchBrowseId",
+        listOf(ImmutableMethodParameter(endpointField.type, null, null)),
+        "V",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        null,
+        null,
+        MutableMethodImplementation(2),
+    ).toMutable().also {
+        it.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, $browseIdMethod
+                move-result-object v0
+                invoke-static { v0 }, $EXTENSION_CLASS->setBrowseId(Ljava/lang/String;)V
+                return-void
+            """
+        )
+        fragmentClass.methods.add(it)
+    }
+
     Fingerprint(
-        definingClass = fragmentClass,
+        definingClass = fragmentClass.type,
         returnType = "V",
         parameters = listOf(endpointField.type),
         filters = listOf(
@@ -175,16 +204,8 @@ private fun hookEndpointSetter(fragmentClass: String, endpointField: FieldRefere
         val insertIndex = indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == endpointField
         } + 1
-        val freeRegister = findFreeRegister(insertIndex)
 
-        addInstructions(
-            insertIndex,
-            """
-                invoke-static { p1 }, $browseIdMethod
-                move-result-object v$freeRegister
-                invoke-static { v$freeRegister }, $EXTENSION_CLASS->setBrowseId(Ljava/lang/String;)V
-            """
-        )
+        addInstruction(insertIndex, "invoke-static { p1 }, $publishBrowseId")
     }
 }
 

@@ -633,6 +633,9 @@ export class SlackAppAdapter {
         reject(new Error("Socket Mode connection failed")),
       );
       socket.addEventListener("close", () => {
+        // A close before hello raises no error event; without this the caller
+        // would wait forever. A no-op once hello has resolved the promise.
+        reject(new Error("Socket Mode connection closed before hello"));
         if (this.socket !== socket) return;
         this.socket = undefined;
         this.stopHeartbeat?.();

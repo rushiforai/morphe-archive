@@ -191,6 +191,8 @@ module.exports = [
       const r = await p.evaluate(async () => {
         setPicker(false); goToSetting("morphe_ryd_feed_counts_position"); await new Promise(r => setTimeout(r, 1600));
         const b = document.querySelector("#canvas .fb7"); if (!b) return null;
+        // measured at rest: the badge's pop-in and its change flash (pulses that scale it) over first
+        for (let i = 0; i < 40 && b.getAnimations().some(a => a.playState === "running"); i++) await new Promise(r => setTimeout(r, 50));
         const th = b.closest(".th7"), dev = b.closest(".dev"), q = b.getBoundingClientRect(), t = th.getBoundingClientRect(), d = dev.getBoundingClientRect();
         const dur = [...th.querySelectorAll(":scope > span")].find(s => /12:04/.test(s.textContent)).getBoundingClientRect();
         const row = b.firstElementChild.getBoundingClientRect(), k = d.width / dev.offsetWidth;
@@ -620,8 +622,10 @@ module.exports = [
       });
       ok(!r.err, r.err);
       ok(r.shots >= 3, `the sample film showed ${r.shots} shots in 4 s, it does not play on repeat`);
-      ok(r.labels[0] === "0 s" && r.labels[1] === "1.5 s", `the phones are labelled ${r.labels.join(" | ")}, expected 0 s | 1.5 s (Morphe shows the stored 15 as 1.5 s)`);
-      ok(Math.max(...r.gaps[0]) <= 2, `with 0 s the light is up to ${Math.max(...r.gaps[0])} levels off its film: it should follow it closely`);
+      // (Morphe 2.6: Light smoothing's default is 2, shown as 0.2 s; the left phone is the default)
+      ok(r.labels[0] === "0.2 s" && r.labels[1] === "1.5 s", `the phones are labelled ${r.labels.join(" | ")}, expected 0.2 s | 1.5 s (Morphe shows the stored 15 as 1.5 s)`);
+      // (with 0.2 s the light settles on each shot well inside the 1.5 s between cuts, far ahead of the 1.5 s phone)
+      { const med = a => [...a].sort((x, y) => x - y)[a.length >> 1]; ok(Math.min(...r.gaps[0]) <= 2 && med(r.gaps[0]) * 3 < med(r.gaps[1]), `with 0.2 s the light does not follow its film closely: gaps ${JSON.stringify(r.gaps[0])} against ${JSON.stringify(r.gaps[1])}`); }
       ok(Math.max(...r.gaps[1]) > 40 && Math.min(...r.gaps[1]) < Math.max(...r.gaps[1]) - 20, `with 1.5 s the light does not trail the film and close in (gaps ${Math.min(...r.gaps[1])} to ${Math.max(...r.gaps[1])})`);
       ok(r.liveLabel[1] === "0.1 s", `moving the slider did not redraw the comparison (label ${r.liveLabel[1]})`);
       ok(r.dl.join("|") === "3 s|0 s", `Dim duration's phones are labelled ${r.dl.join(" | ")}, expected 3 s | 0 s`);
@@ -1262,7 +1266,8 @@ module.exports = [
         // haptic: the buzz pill and the level bar never overlap
         { const d = (await go("morphe_swipe_haptic_feedback", 1700))[1]; const v = d.querySelector(".vib7"), l = d.querySelector(".lvl7"); const a = v && v.getBoundingClientRect(), c = l && l.getBoundingClientRect(); out.haptic = !!a && !!c && (a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top); }
         // navigation animations: Off swaps the page at once, On eases it in
-        { const ds = await go("morphe_navigation_bar_animations", 0); await new Promise(r => setTimeout(r, 1)); let off = 0, on = 0; for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 25)); const o = ds.map(d => +getComputedStyle(d.querySelector(".pg2") || d).opacity); if (o[0] > .99) off++; if (o[1] > .05 && o[1] < .95) on++; } out.nav = off > 0 && on > 0; }
+        // (Dec 9: the story visits Home, Shorts, Subscriptions and Home; its pages are .pg, the Shorts page second)
+        { const ds = await go("morphe_navigation_bar_animations", 0); await new Promise(r => setTimeout(r, 1)); let offMid = 0, offShown = 0, on = 0; for (let i = 0; i < 80; i++) { await new Promise(r => setTimeout(r, 25)); const o = ds.map(d => +getComputedStyle(d.querySelectorAll(".pg")[1] || d).opacity); if (o[0] > .05 && o[0] < .95) offMid++; if (o[0] > .99) offShown++; if (o[1] > .05 && o[1] < .95) on++; } out.nav = !offMid && offShown > 0 && on > 0; }
         // swipe up: a watch page under the opened player
         { const ds = await go("morphe_miniplayer_swipe_up_expand", 2600); const w = ds[1] && ds[1].querySelector(".wp7"); out.watch = !!w && +getComputedStyle(w).opacity > .9 && /Subscribe/.test(w.textContent); }
         // live Shorts: no toast

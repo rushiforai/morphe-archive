@@ -136,3 +136,9 @@ local.properties
 # Local Python caches
 __pycache__/
 *.py[cod]
+
+# Built by tools/sumire-native/build.sh (CI builds it before Gradle)
+/extensions/extension/native-payload/arm64-v8a/libgboardpatches_sumire_glide.so
+
+# Built and downloaded by tools/zenz-native/build.sh (CI runs it before Gradle)
+/patches/src/main/resources/zenz-assets/

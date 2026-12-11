@@ -140,6 +140,11 @@ public final class ChatTextColorPage {
         return luma >= 150 ? 0xFF111827 : 0xFFFFFFFF;
     }
 
+    /** Public entry point for Aurora X0R v5.0 Command Studios Deck. */
+    public static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
+        showPickerPage(context, darkMode, vietnamese, onChanged != null ? onChanged : () -> {});
+    }
+
     private static void showPickerPage(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
         Dialog page = ZaloUi.page(context, vietnamese ? "Màu chữ & bong bóng chat" : "Chat text & bubble colors", darkMode);
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");

@@ -812,4 +812,24 @@ public class NetflixExtensionTest {
         assertEquals(15, NetflixSettings.getDeviceProfileBoostDb(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH));
         assertEquals(NetflixAudioDsp.PRESET_NIGHT_DRC, NetflixSettings.getDeviceProfileDspPreset(NetflixDeviceAudioProfile.ROUTE_BLUETOOTH));
     }
+
+    @Test
+    public void testAllNetflixFeaturesExposeDistinctWhenOnAndWhenOffDescriptions() {
+        for (NetflixPatchFeature f : NetflixPatchFeature.values()) {
+            NetflixSettings.setLanguage("vi");
+            String onVi = f.getWhenOnDescription();
+            String offVi = f.getWhenOffDescription();
+            assertNotNull(onVi); assertFalse("Empty VI ON desc for " + f.id, onVi.trim().isEmpty());
+            assertNotNull(offVi); assertFalse("Empty VI OFF desc for " + f.id, offVi.trim().isEmpty());
+            assertNotEquals("VI ON and OFF must differ for " + f.id, onVi, offVi);
+
+            NetflixSettings.setLanguage("en");
+            String onEn = f.getWhenOnDescription();
+            String offEn = f.getWhenOffDescription();
+            assertNotNull(onEn); assertFalse("Empty EN ON desc for " + f.id, onEn.trim().isEmpty());
+            assertNotNull(offEn); assertFalse("Empty EN OFF desc for " + f.id, offEn.trim().isEmpty());
+            assertNotEquals("EN ON and OFF must differ for " + f.id, onEn, offEn);
+        }
+        NetflixSettings.setLanguage("auto");
+    }
 }

@@ -9,6 +9,7 @@
  * - kondratjev (https://github.com/kondratjev)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-10
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -169,7 +170,9 @@ public final class TranslationPlaybackController {
         }
         if (key.equals(Settings.GOOGLE_VOT_TRANSLATION_SERVICE.key)
                 || key.equals(Settings.GOOGLE_VOT_CAPTION_LANGUAGE.key)
-                || key.equals(Settings.GOOGLE_VOT_OPENROUTER_MODEL.key)) {
+                || key.equals(Settings.GOOGLE_VOT_OPENROUTER_MODEL.key)
+                || key.equals(Settings.GOOGLE_VOT_CUSTOM_BASE_URL.key)
+                || key.equals(Settings.GOOGLE_VOT_CUSTOM_MODEL.key)) {
             GoogleVoiceOverTranslationPatch.reloadTranscript();
             return;
         }

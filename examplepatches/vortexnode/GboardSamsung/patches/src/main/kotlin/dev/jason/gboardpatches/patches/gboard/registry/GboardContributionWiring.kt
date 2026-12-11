@@ -2,7 +2,10 @@ package dev.jason.gboardpatches.patches.gboard.registry
 
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.ResourcePatchBuilder
+import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsEntrancePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsPreferenceObserverPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsCorpusPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEmoticonStatePatch
@@ -11,13 +14,17 @@ import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCu
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRecyclerPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRoutingPatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceZhTwPatch
+import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardS3AirplaneModePatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsInputEventPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsGesturePatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsPointerOwnerPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerOfficialSelectorPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerAutoStopPatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardEdgeToEdgeKeyboardFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
@@ -25,6 +32,10 @@ import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLang
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelDecoderPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.disablegifsstickers.gboardDisableGifsStickersFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributionsPatch
 
 internal class GboardContributionWiringUnit(
     val contributionIds: Set<String>,
@@ -35,15 +46,35 @@ internal class GboardContributionWiringUnit(
 
 internal object GboardContributionWiring {
     private val unitsByFeature = mapOf(
+        "disable_gifs_stickers" to listOf(
+            unit("disable_gifs_stickers.flag") {
+                arrayOf(gboardDisableGifsStickersFlagValuePatch)
+            },
+            unit("disable_gifs_stickers.runtime") {
+                arrayOf(
+                    gboardAccessPointContributionsPatch,
+                    gboardSymbolFooterOrderBytecodePatch,
+                )
+            },
+        ),
         "language_model_versions" to listOf(
             unit("language_model_versions.flag") { arrayOf(gboardLanguageModelFlagValuePatch) },
             unit("language_model_versions.cache") { arrayOf(gboardLanguageModelCachePatch) },
             unit("language_model_versions.hmm") { arrayOf(gboardLanguageModelHmmPatch) },
             unit("language_model_versions.decoder") { arrayOf(gboardLanguageModelDecoderPatch) },
         ),
+        "add_gboard_signature_bypass" to listOf(
+            unit("add_gboard_signature_bypass.bytecode") {
+                arrayOf(gboardSignatureBypassBytecodePatch)
+            },
+            unit("add_gboard_signature_bypass.edge_to_edge_flag") {
+                arrayOf(gboardEdgeToEdgeKeyboardFlagValuePatch)
+            },
+        ),
         "ai_writing_tools" to listOf(
             unit("ai_writing_tools.flag") { arrayOf(gboardAiWritingToolsFlagValuePatch) },
             unit("ai_writing_tools.preference_observer") { arrayOf(gboardAiWritingToolsPreferenceObserverPatch) },
+            unit("ai_writing_tools.entrance") { arrayOf(gboardAiWritingToolsEntrancePatch) },
         ),
         "advanced_voice_typing" to listOf(
             unit("advanced_voice_typing.flag") {
@@ -53,6 +84,8 @@ internal object GboardContributionWiring {
                 arrayOf(
                     gboardAdvancedVoiceZhTwPatch,
                     gboardRamblerOfficialSelectorPatch,
+                    gboardRamblerAutoStopPatch,
+                    gboardS3AirplaneModePatch,
                 )
             },
         ),
@@ -84,12 +117,28 @@ internal object GboardContributionWiring {
                 arrayOf(gboardLongPressQuickActionsGesturePatch)
             },
         ),
+        "enable_ocr_scan_text" to listOf(
+            unit("enable_ocr_scan_text.flag") {
+                arrayOf(gboardOcrFlagValuePatch)
+            },
+            unit("enable_ocr_scan_text.bytecode") {
+                arrayOf(gboardOcrRuntimePatch)
+            },
+        ),
         "rounded_keyboard_panel" to listOf(
             unit(
                 "rounded_keyboard_panel.admission",
                 "rounded_keyboard_panel.style",
             ) {
                 arrayOf(gboardRoundedKeyboardBytecodePatch)
+            },
+        ),
+        "g_logo_on_spacebar" to listOf(
+            unit(
+                "g_logo_on_spacebar.before_bind",
+                "g_logo_on_spacebar.after_bind",
+            ) {
+                arrayOf(gboardSpacebarLogoSoftKeyPatch)
             },
         ),
         "samsung_spacebar_gestures" to listOf(

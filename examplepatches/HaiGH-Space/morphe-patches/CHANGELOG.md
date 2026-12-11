@@ -1,3 +1,33 @@
+## [1.9.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-11)
+
+### ✨ New Features
+
+* **Niagara Launcher:** Add Niagara Launcher Pro unlock ([06f0163](https://github.com/HaiGH-Space/morphe-patches/commit/06f0163cef97859ed4b0cbfca09a9e0cf3697a96))
+
+## [1.8.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-10)
+
+### ✨ New Features
+
+* **MAPS.ME:** Add disable analytics patch and update compatibility settings ([f65417e](https://github.com/HaiGH-Space/morphe-patches/commit/f65417e79e0f062ffaf95a6aac3684867078d1ff))
+* **MAPS.ME:** Add login google via MicroG RE ([f81e33e](https://github.com/HaiGH-Space/morphe-patches/commit/f81e33ee4926ca2efc6aedf50cde57abe07fc7c0))
+
+### 🐛 Bug Fixes
+
+* **MAPS.ME:** update target app signature ([fcab2ed](https://github.com/HaiGH-Space/morphe-patches/commit/fcab2ed78552e65666852fa51da1f96a6c21ad9a))
+
+## [1.8.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **MAPS.ME:** update target app signature ([fcab2ed](https://github.com/HaiGH-Space/morphe-patches/commit/fcab2ed78552e65666852fa51da1f96a6c21ad9a))
+
+## [1.8.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **MAPS.ME:** Add disable analytics patch and update compatibility settings ([f65417e](https://github.com/HaiGH-Space/morphe-patches/commit/f65417e79e0f062ffaf95a6aac3684867078d1ff))
+* **MAPS.ME:** Add login google via MicroG RE ([f81e33e](https://github.com/HaiGH-Space/morphe-patches/commit/f81e33ee4926ca2efc6aedf50cde57abe07fc7c0))
+
 ## [1.7.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-09)
 
 ### ✨ New Features

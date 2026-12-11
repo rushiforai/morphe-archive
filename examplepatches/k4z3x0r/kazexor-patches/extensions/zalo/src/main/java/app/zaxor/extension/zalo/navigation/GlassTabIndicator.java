@@ -16,6 +16,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.SystemClock;
@@ -35,6 +36,7 @@ import android.widget.TextView;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.WeakHashMap;
 
 import app.zaxor.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.zaxor.extension.zalo.ui.ZaloUi;
@@ -50,9 +52,15 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     static final float DRAG_TAU_MS = 28f;
     static final float LIFT_TAU_MS = 60f;
     static final float GROW_DP = 5f;
-    static final int UNREAD_COLOR = 0xFFFF454F;
-    static final int UNREAD_DIAMETER_DP = 18;
-    static final int UNREAD_TEXT_DP = 10;
+    static final float COMPACT_PAD_X_DP = 6f;
+    static final float COMPACT_PAD_Y_DP = 7f;
+    static final float MAX_COMPACT_DROP_WIDTH_DP = 56f;
+    static final float MAX_PAD_Y_RATIO = 0.14f;
+    static final float SELECTED_ICON_SCALE = 1.15f;
+    static final int UNREAD_COLOR = 0xFFFF3B47;
+    static final int UNREAD_DIAMETER_DP = 16;
+    static final float UNREAD_TEXT_DP = 9.5f;
+    static final float UNREAD_TEXT_COMPACT_DP = 8.5f;
 
     private final LiquidGlassView pill;
     private final ViewGroup tabBar;
@@ -64,13 +72,14 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     private final float padY;
     private final float liftGrow;
     private final float bevel;
-    private final float refract;
-    private final float liftRefract;
-    private final float restBlur;
-    private final float dispersion;
+    private final boolean darkTheme;
+    private float refract;
+    private float liftRefract;
+    private float restBlur;
+    private float dispersion;
     private final int tintRgb;
-    private final int restAlpha;
-    private final int liftAlpha;
+    private int restAlpha;
+    private int liftAlpha;
     private final int flatTint;
     private final int hairline;
     private boolean blurMode;
@@ -78,10 +87,13 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     private final int[] tabLocation = new int[2];
     private final int[] iconLocation = new int[2];
     private final int[] hostLocation = new int[2];
+    private final int[] pillLocation = new int[2];
+    private final int[] badgeLocation = new int[2];
     private Field dockIconGroup;
     private Field dockLabel;
     private boolean dockFieldsChecked;
-    private GradientDrawable unreadBadgeFill;
+    private final WeakHashMap<TextView, GradientDrawable> badgeFills = new WeakHashMap<>();
+    private final WeakHashMap<TextView, Boolean> badgeDarkTheme = new WeakHashMap<>();
 
     private ViewTreeObserver observer;
     private boolean placed;
@@ -111,21 +123,23 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         this.pill = pill;
         this.tabBar = tabBar;
         this.pager = pager;
+        this.darkTheme = dark;
         Context ctx = pill.getContext();
         touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
-        padX = LiquidGlassNav.dpf(pill, 6f);
-        padY = LiquidGlassNav.dpf(pill, 5f);
+        padX = LiquidGlassNav.dpf(pill, COMPACT_PAD_X_DP);
+        padY = LiquidGlassNav.dpf(pill, COMPACT_PAD_Y_DP);
         liftGrow = LiquidGlassNav.dpf(pill, GROW_DP);
-        bevel = LiquidGlassNav.dpf(pill, 10f);
+        bevel = LiquidGlassNav.dpf(pill, 8f);
         refract = LiquidGlassNav.dpf(pill, 3f);
         liftRefract = LiquidGlassNav.dpf(pill, 12f);
         restBlur = LiquidGlassNav.dpf(pill, 4f);
         dispersion = 0.12f;
-        tintRgb = 0xFFFFFF;
-        restAlpha = dark ? 0x30 : 0xA0;
-        liftAlpha = dark ? 0x1C : 0x60;
-        flatTint = dark ? 0x40FFFFFF : 0xC0FFFFFF;
-        hairline = dark ? 0x33FFFFFF : 0x1A000000;
+        int accent = ZaloUi.accentColor(dark);
+        tintRgb = dark ? (accent & 0x00FFFFFF) : 0xE6F2FF;
+        restAlpha = dark ? 0x48 : 0xC4;
+        liftAlpha = dark ? 0x2C : 0x7A;
+        flatTint = dark ? (0x58000000 | (accent & 0x00FFFFFF)) : 0xD8E8F4FF;
+        hairline = LiquidGlassNav.withAlpha(accent, dark ? 0x74 : 0x56);
         blurMode = ChatScreenGlass.isSoftBlurEnabled(ctx);
 
         drop = new LiquidGlassView(ctx);
@@ -170,15 +184,35 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     }
 
     void applyConfig(LiquidGlassNav.GlassConfig config) {
-        boolean nowBlur = ChatScreenGlass.isSoftBlurEnabled(pill.getContext());
-        if (nowBlur != blurMode) {
-            blurMode = nowBlur;
-            appliedLift = -1f;
-            applyLift(lift);
+        applyConfig(config, false);
+    }
+
+    /**
+     * Propagates live look sliders (blur, refraction, chromatic dispersion, tint) and interaction
+     * toggles into the active tab droplet immediately without recreating the navigation bar.
+     */
+    void applyConfig(LiquidGlassNav.GlassConfig config, boolean forcePrism) {
+        if (config == null) return;
+        blurMode = !forcePrism && ChatScreenGlass.isSoftBlurEnabled(pill.getContext());
+        restBlur = LiquidGlassNav.dpf(pill, Math.max(0f, config.blurDp * 0.55f));
+        refract = LiquidGlassNav.dpf(pill, Math.max(1f, config.refractDp * 0.25f));
+        liftRefract = LiquidGlassNav.dpf(pill, Math.max(4f, config.refractDp * 0.60f));
+        dispersion = Math.max(0f, config.dispersionValue() * 0.35f);
+        int baseTint = config.tintAlpha(darkTheme);
+        if (darkTheme) {
+            restAlpha = Math.max(0x20, Math.min(0xA8, Math.round(baseTint * 0.95f)));
+            liftAlpha = Math.max(0x16, Math.round(restAlpha * 0.62f));
+        } else {
+            restAlpha = Math.max(0x40, Math.min(0xDC, Math.round(0x48 + baseTint * 1.15f)));
+            liftAlpha = Math.max(0x28, Math.round(restAlpha * 0.62f));
         }
+        appliedLift = -1f;
+        applyLift(lift);
         setDropEnabled(config.drop);
         setDragEnabled(config.drag);
         setPressLift(config.press);
+        drop.invalidate();
+        pill.postInvalidateOnAnimation();
     }
 
     void setDropEnabled(boolean enabled) {
@@ -238,6 +272,119 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         return Math.min(padY * 0.6f, stretchAmount * 0.06f);
     }
 
+    /** Computes the compact active-pill width for an icon-only dock slot, capped to avoid oversized droplets. */
+    public static float computeCompactDropWidth(float slotWidth, float padX, float maxDropWidthPx) {
+        if (slotWidth <= 0f || maxDropWidthPx <= 0f) return 0f;
+        return Math.max(0f, Math.min(slotWidth - padX * 2f, maxDropWidthPx));
+    }
+
+    /**
+     * Computes {@code [left, width]} for the compact icon-only dock active droplet, centered
+     * directly on the equal-width slot center {@code (slotPosition + 0.5) * slotWidth}.
+     */
+    public static float[] computeCompactDropBounds(
+            float rowOffset,
+            float rowWidth,
+            int tabCount,
+            float slotPosition,
+            float padX,
+            float maxDropWidthPx
+    ) {
+        if (tabCount <= 0 || rowWidth <= 0f) return new float[] { rowOffset, 0f };
+        float slotWidth = rowWidth / (float) tabCount;
+        float clampedPos = Math.max(0f, Math.min(tabCount - 1, slotPosition));
+        float dropWidth = computeCompactDropWidth(slotWidth, padX, maxDropWidthPx);
+        float center = rowOffset + (clampedPos + 0.5f) * slotWidth;
+        return new float[] { center - dropWidth / 2f, dropWidth };
+    }
+
+    /**
+     * Derives the interpolated logical tab index in {@code [0, count - 1]} from Zalo's weighted
+     * tab widths so the droplet glides smoothly between equal-width icon centers during transitions.
+     */
+    public static float resolveWeightedSlotPosition(int[] childWidths, int fallbackSelected) {
+        if (childWidths == null || childWidths.length == 0) return 0f;
+        int count = childWidths.length;
+        int narrow = Integer.MAX_VALUE;
+        for (int w : childWidths) {
+            if (w < narrow) narrow = w;
+        }
+        float weight = 0f;
+        float weightedIndex = 0f;
+        // Ignore <=2px LinearLayout integer-rounding jitter across unselected equal-weight tabs.
+        int roundingSlop = 2;
+        for (int i = 0; i < count; i++) {
+            int extra = childWidths[i] - narrow;
+            if (extra <= roundingSlop) continue;
+            float effective = extra - roundingSlop;
+            weight += effective;
+            weightedIndex += effective * i;
+        }
+        if (weight <= 0f) {
+            return Math.max(0, Math.min(count - 1, fallbackSelected));
+        }
+        return Math.max(0f, Math.min(count - 1, weightedIndex / weight));
+    }
+
+    /** Caps vertical inset proportionally so both 52dp live docks and 46dp previews stay concentric. */
+    public static float resolveEffectivePadY(float configuredPadY, int hostHeight) {
+        if (hostHeight <= 0) return Math.max(0f, configuredPadY);
+        return Math.max(0f, Math.min(configuredPadY, hostHeight * MAX_PAD_Y_RATIO));
+    }
+
+    /** Maps a local touch X coordinate onto an equal-width tab slot index in {@code [0, tabCount - 1]}. */
+    public static int resolveEqualSlotTabIndex(float localX, float rowWidth, int tabCount) {
+        if (tabCount <= 0) return -1;
+        if (rowWidth <= 0f) return 0;
+        int idx = (int) Math.floor((localX * tabCount) / rowWidth);
+        return Math.max(0, Math.min(tabCount - 1, idx));
+    }
+
+    /**
+     * Computes crisp proportional {@code [widthPx, heightPx]} for a dock notification badge:
+     * exact circle for 1-char labels ({@code "N"}, {@code "5"}), balanced pill for 2-char
+     * ({@code "5+"}, {@code "12"}), and compact stadium pill for 3+ chars ({@code "99+"}).
+     */
+    public static int[] computeDockBadgeSizePx(String text, float density) {
+        float safeDensity = Math.max(0.5f, density);
+        int height = Math.max(1, Math.round(UNREAD_DIAMETER_DP * safeDensity));
+        int len = text == null ? 0 : text.trim().length();
+        int widthDp = len <= 1 ? UNREAD_DIAMETER_DP : (len == 2 ? 19 : 23);
+        int width = Math.max(height, Math.round(widthDp * safeDensity));
+        return new int[] { width, height };
+    }
+
+    /**
+     * Computes the exact anchored {@code [centerX, centerY]} for a dock tab badge nestled onto the
+     * tab icon's upper-right shoulder and safely clamped within the outer glass dock capsule.
+     */
+    public static float[] computeDockBadgeCenter(
+            float iconRight,
+            float iconTop,
+            float badgeWidth,
+            float badgeHeight,
+            float dockLeft,
+            float dockTop,
+            float dockRight,
+            float dockBottom,
+            float density
+    ) {
+        float safeDensity = Math.max(0.5f, density);
+        float cx = iconRight - 1.5f * safeDensity;
+        float cy = iconTop + 2.0f * safeDensity;
+        float minX = dockLeft + badgeWidth / 2f + 2.0f * safeDensity;
+        float maxX = dockRight - badgeWidth / 2f - 2.0f * safeDensity;
+        if (maxX >= minX) {
+            cx = Math.max(minX, Math.min(maxX, cx));
+        }
+        float minY = dockTop + badgeHeight / 2f + 3.0f * safeDensity;
+        float maxY = dockBottom - badgeHeight / 2f - 3.0f * safeDensity;
+        if (maxY >= minY) {
+            cy = Math.max(minY, Math.min(maxY, cy));
+        }
+        return new float[] { cx, cy };
+    }
+
     /** Smooth breathing pulse in [0, 1] over a 2.25s cosine cycle; static 0.55 when animators are disabled. */
     public static float unreadPulse() {
         boolean animEnabled = true;
@@ -275,11 +422,35 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
 
         if (!dropEnabled) return;
 
+        boolean compact = isIconOnlyDock(row);
         float slotWidth = row.getWidth() / (float) count;
         float rowOffset = row.getLeft() + tabBar.getLeft();
         float targetLeft;
         float targetWidth;
-        if (dragging) {
+        if (compact) {
+            float maxDropW = LiquidGlassNav.dpf(pill, MAX_COMPACT_DROP_WIDTH_DP);
+            if (dragging) {
+                targetWidth = computeCompactDropWidth(slotWidth, padX, maxDropW);
+                float min = rowOffset + padX;
+                float max = Math.max(min, rowOffset + row.getWidth() - padX - targetWidth);
+                targetLeft = Math.max(min, Math.min(max, fingerX - targetWidth / 2f));
+            } else if (releaseTab >= 0 && holdRelease(row, slotWidth)) {
+                float[] bounds = computeCompactDropBounds(
+                    rowOffset, row.getWidth(), count, releaseTab, padX, maxDropW);
+                targetLeft = bounds[0];
+                targetWidth = bounds[1];
+            } else {
+                int[] childWidths = new int[count];
+                for (int index = 0; index < count; index++) {
+                    childWidths[index] = row.getChildAt(index).getWidth();
+                }
+                float slotPos = resolveWeightedSlotPosition(childWidths, currentPagerItem());
+                float[] bounds = computeCompactDropBounds(
+                    rowOffset, row.getWidth(), count, slotPos, padX, maxDropW);
+                targetLeft = bounds[0];
+                targetWidth = bounds[1];
+            }
+        } else if (dragging) {
             int index = tabAt(row, fingerX);
             targetWidth = Math.max(slotWidth, row.getChildAt(Math.max(0, index)).getWidth());
             float min = rowOffset;
@@ -331,7 +502,10 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         float travel = Math.abs((targetLeft + targetWidth / 2f) - (left + width / 2f));
         float rowLeft = rowOffset;
         float rowRight = rowLeft + row.getWidth();
-        float edgeRoom = Math.max(0f, Math.min(left - rowLeft, rowRight - left - width));
+        float minEdgeInset = compact ? padX * 0.5f : 0f;
+        float edgeRoom = Math.max(0f, Math.min(
+            left - (rowLeft + minEdgeInset),
+            (rowRight - minEdgeInset) - left - width));
         boolean outside = dragging && (fingerX < rowLeft || fingerX > rowRight);
         float stretchAmount = outside ? 0f : Math.min(stretch(width, travel), LiquidGlassNav.dpf(pill, 4f));
         float grow = outside ? 0f : Math.min(growth(lift, liftGrow), LiquidGlassNav.dpf(pill, 1.25f));
@@ -342,11 +516,13 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             grow *= scale;
         }
 
-        float l = left + padX - stretchAmount / 2f - grow;
-        float r = left + width - padX + stretchAmount / 2f + grow;
-        float squeezeAmount = squeeze(padY, stretchAmount);
-        float t = padY + squeezeAmount - grow * 0.8f;
-        float b = host.getHeight() - padY - squeezeAmount + grow * 0.8f;
+        float insetX = compact ? 0f : padX;
+        float effectivePadY = resolveEffectivePadY(padY, host.getHeight());
+        float l = left + insetX - stretchAmount / 2f - grow;
+        float r = left + width - insetX + stretchAmount / 2f + grow;
+        float squeezeAmount = squeeze(effectivePadY, stretchAmount);
+        float t = effectivePadY + squeezeAmount - grow * 0.8f;
+        float b = host.getHeight() - effectivePadY - squeezeAmount + grow * 0.8f;
 
         float clampedW = Math.max(0f, Math.min(host.getWidth(), r - l));
         float clampedL = Math.max(0f, Math.min(host.getWidth() - clampedW, (l + r - clampedW) / 2f));
@@ -371,33 +547,45 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             View icon = row.getChildAt(i).findViewById(activeId);
             if (icon == null) continue;
             float cur = icon.getScaleX();
-            if (Math.abs(cur - 1.25f) > 0.005f) {
-                float next = cur < 1.01f ? 1.12f : (cur + (1.25f - cur) * 0.36f);
-                if (Math.abs(next - 1.25f) < 0.008f) next = 1.25f;
+            if (Math.abs(cur - SELECTED_ICON_SCALE) > 0.005f) {
+                float next = cur < 1.01f ? 1.08f : (cur + (SELECTED_ICON_SCALE - cur) * 0.36f);
+                if (Math.abs(next - SELECTED_ICON_SCALE) < 0.008f) next = SELECTED_ICON_SCALE;
                 icon.setScaleX(next);
                 icon.setScaleY(next);
-                if (next < 1.25f) pill.postInvalidateOnAnimation();
+                if (next < SELECTED_ICON_SCALE) pill.postInvalidateOnAnimation();
             }
         }
     }
 
     /**
      * Minimalist iOS 26 icon-only dock: smoothly hides labels under tab icons, centers icons in
-     * equal-width slots, and styles the Messages tab circular red unread pill + glowing halo.
+     * equal-width slots, uniformly styles & anchors every tab notification badge ({@code 5+},
+     * {@code N}, {@code 99+}) with zero text drift, and centers the refined unread glow halo.
      */
     private void updateDockIcons(LinearLayout row) {
         Context ctx = pill.getContext();
         boolean dark = ZaloUi.isDarkMode(ctx, pill);
+        float density = pill.getResources().getDisplayMetrics().density;
         int iconTint = dark ? Color.WHITE : Color.BLACK;
         int msgTabId = resourceId("maintab_message");
         int unreadId = resourceId("numnotification");
         int iconId = resourceId("icon");
+        int activeIconId = resourceId("iconActive");
 
         row.setClipChildren(false);
         row.getLocationInWindow(hostLocation);
         int rowLeftWin = hostLocation[0];
+        pill.getLocationInWindow(pillLocation);
+        float dockLeft = pillLocation[0];
+        float dockTop = pillLocation[1];
+        float dockRight = dockLeft + pill.getWidth();
+        float dockBottom = dockTop + pill.getHeight();
         int count = row.getChildCount();
-        View unreadView = null;
+
+        boolean hasMsgGlow = false;
+        float msgBadgeCx = 0f;
+        float msgBadgeCy = 0f;
+        float msgBadgeSpan = 0f;
 
         for (int i = 0; i < count; i++) {
             View tab = row.getChildAt(i);
@@ -412,6 +600,7 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             }
             View iconGroup = resolveTabIconGroup(tab);
             View icon = iconId != 0 ? tab.findViewById(iconId) : null;
+            View activeIcon = activeIconId != 0 ? tab.findViewById(activeIconId) : null;
             if (blurMode && icon instanceof ImageView) {
                 ImageView iv = (ImageView) icon;
                 ColorStateList cur = iv.getImageTintList();
@@ -419,10 +608,12 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
                     iv.setImageTintList(ColorStateList.valueOf(iconTint));
                 }
             }
+            float slotCenterX = rowLeftWin + ((i + 0.5f) * row.getWidth()) / count;
+            tab.getLocationInWindow(tabLocation);
+            float tabCenterY = tabLocation[1] + tab.getHeight() / 2f;
+
             if (iconGroup != null && icon != null && icon.getHeight() > 0 && tab.getHeight() > 0) {
-                tab.getLocationInWindow(tabLocation);
                 icon.getLocationInWindow(iconLocation);
-                float slotCenterX = rowLeftWin + ((i + 0.5f) * row.getWidth()) / count;
                 float iconCenterX = iconLocation[0] + icon.getWidth() / 2f;
                 float wantTx = (slotCenterX - iconCenterX) + iconGroup.getTranslationX();
                 if (Math.abs(wantTx - iconGroup.getTranslationX()) >= 1f) {
@@ -434,65 +625,156 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
                     iconGroup.setTranslationY(wantTy);
                 }
             }
-            if (msgTabId != 0 && tab.getId() == msgTabId && unreadId != 0) {
-                unreadView = tab.findViewById(unreadId);
+
+            TextView badge = findTabBadgeTextView(tab, unreadId, label);
+            if (badge != null && badge.isShown() && !TextUtils.isEmpty(badge.getText())) {
+                View visualIcon = (activeIcon != null && activeIcon.isShown() && activeIcon.getWidth() > 0)
+                    ? activeIcon : icon;
+                float[] anchored = styleAndAnchorDockBadge(
+                    badge, visualIcon, slotCenterX, tabCenterY,
+                    dockLeft, dockTop, dockRight, dockBottom, density, dark);
+                if (msgTabId != 0 && tab.getId() == msgTabId && anchored != null) {
+                    hasMsgGlow = true;
+                    msgBadgeCx = anchored[0];
+                    msgBadgeCy = anchored[1];
+                    msgBadgeSpan = anchored[2];
+                }
             }
         }
 
-        if (unreadView == null || !unreadView.isShown() || unreadView.getWidth() <= 0
-                || !(unreadView instanceof TextView)
-                || TextUtils.isEmpty(((TextView) unreadView).getText())) {
-            host.setUnreadGlow(0f, 0f, 0f);
-            return;
-        }
-
-        TextView badge = (TextView) unreadView;
-        if (unreadBadgeFill == null || badge.getBackground() != unreadBadgeFill) {
-            int pl = badge.getPaddingLeft();
-            int pt = badge.getPaddingTop();
-            int pr = badge.getPaddingRight();
-            int pb = badge.getPaddingBottom();
-            unreadBadgeFill = new GradientDrawable();
-            unreadBadgeFill.setColor(UNREAD_COLOR);
-            unreadBadgeFill.setShape(GradientDrawable.OVAL);
-            unreadBadgeFill.setStroke(Math.max(1, Math.round(LiquidGlassNav.dpf(pill, 0.75f))), 0x66FFFFFF);
-            badge.setBackground(unreadBadgeFill);
-            badge.setPadding(pl, pt, pr, pb);
-        }
-        int diameter = Math.round(LiquidGlassNav.dpf(pill, UNREAD_DIAMETER_DP));
-        ViewGroup.LayoutParams blp = badge.getLayoutParams();
-        if (blp != null && (blp.width != diameter || blp.height != diameter)) {
-            blp.width = diameter;
-            blp.height = diameter;
-            badge.setLayoutParams(blp);
-        }
-        float textPx = LiquidGlassNav.dpf(pill, UNREAD_TEXT_DP);
-        String text = badge.getText().toString();
-        if (text.length() > 2) {
-            Paint measure = new Paint(badge.getPaint());
-            measure.setTextSize(textPx);
-            float measured = measure.measureText(text);
-            if (measured > diameter - 2f) {
-                textPx *= (diameter - 2f) / measured;
-            }
-        }
-        if (badge.getTextSize() != textPx) {
-            badge.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx);
-            badge.setGravity(Gravity.CENTER);
-            badge.setIncludeFontPadding(false);
-            badge.setPadding(0, 0, 0, 0);
-        }
-
-        if (UnreadGlow.isEnabled(ctx)) {
+        if (hasMsgGlow && UnreadGlow.isEnabled(ctx) && msgBadgeSpan > 0f) {
             host.getLocationInWindow(hostLocation);
-            badge.getLocationInWindow(iconLocation);
-            float cx = (iconLocation[0] - hostLocation[0]) + badge.getWidth() / 2f;
-            float cy = (iconLocation[1] - hostLocation[1]) + badge.getHeight() / 2f;
-            float radius = Math.max(badge.getWidth(), badge.getHeight()) * 1.1f;
+            float cx = msgBadgeCx - hostLocation[0];
+            float cy = msgBadgeCy - hostLocation[1];
+            float radius = msgBadgeSpan * 0.72f;
             host.setUnreadGlow(cx, cy, radius);
         } else {
             host.setUnreadGlow(0f, 0f, 0f);
         }
+    }
+
+    private TextView findTabBadgeTextView(View tab, int unreadId, View label) {
+        if (unreadId != 0) {
+            View direct = tab.findViewById(unreadId);
+            if (direct instanceof TextView && direct.isShown() && !TextUtils.isEmpty(((TextView) direct).getText())) {
+                return (TextView) direct;
+            }
+        }
+        return findSecondaryBadgeTextView(tab, label);
+    }
+
+    private static TextView findSecondaryBadgeTextView(View node, View label) {
+        if (node == null || node == label || node.getVisibility() != View.VISIBLE) return null;
+        if (node instanceof TextView) {
+            TextView tv = (TextView) node;
+            CharSequence txt = tv.getText();
+            if (txt != null && txt.length() > 0 && txt.length() <= 4
+                    && tv.getAlpha() > 0.1f && tv.getBackground() != null) {
+                return tv;
+            }
+            return null;
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                TextView hit = findSecondaryBadgeTextView(vg.getChildAt(i), label);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private float[] styleAndAnchorDockBadge(
+            TextView badge,
+            View visualIcon,
+            float slotCenterX,
+            float tabCenterY,
+            float dockLeft,
+            float dockTop,
+            float dockRight,
+            float dockBottom,
+            float density,
+            boolean dark
+    ) {
+        String text = badge.getText().toString().trim();
+        int[] dims = computeDockBadgeSizePx(text, density);
+        int w = dims[0];
+        int h = dims[1];
+
+        GradientDrawable fill = badgeFills.get(badge);
+        Boolean prevDark = badgeDarkTheme.get(badge);
+        if (fill == null || badge.getBackground() != fill || prevDark == null || prevDark.booleanValue() != dark) {
+            fill = new GradientDrawable();
+            fill.setShape(GradientDrawable.RECTANGLE);
+            fill.setColor(UNREAD_COLOR);
+            fill.setCornerRadius(h / 2f);
+            fill.setStroke(Math.max(1, Math.round(density * 1.0f)), dark ? 0xCC172030 : 0xF5FFFFFF);
+            badge.setBackground(fill);
+            badgeFills.put(badge, fill);
+            badgeDarkTheme.put(badge, Boolean.valueOf(dark));
+        } else {
+            fill.setCornerRadius(h / 2f);
+        }
+
+        if (badge.getPaddingLeft() != 0 || badge.getPaddingTop() != 0
+                || badge.getPaddingRight() != 0 || badge.getPaddingBottom() != 0) {
+            badge.setPadding(0, 0, 0, 0);
+        }
+        if (badge.getMinWidth() != 0) badge.setMinWidth(0);
+        if (badge.getMinimumWidth() != 0) badge.setMinimumWidth(0);
+        if (badge.getMinHeight() != 0) badge.setMinHeight(0);
+        if (badge.getMinimumHeight() != 0) badge.setMinimumHeight(0);
+        if (badge.getGravity() != Gravity.CENTER) badge.setGravity(Gravity.CENTER);
+        if (badge.getTextAlignment() != View.TEXT_ALIGNMENT_CENTER) {
+            badge.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        }
+        badge.setIncludeFontPadding(false);
+        badge.setSingleLine(true);
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        if (badge.getCurrentTextColor() != Color.WHITE) badge.setTextColor(Color.WHITE);
+
+        ViewGroup.LayoutParams blp = badge.getLayoutParams();
+        if (blp != null && (blp.width != w || blp.height != h)) {
+            blp.width = w;
+            blp.height = h;
+            badge.setLayoutParams(blp);
+        }
+
+        float textPx = (text.length() >= 3 ? UNREAD_TEXT_COMPACT_DP : UNREAD_TEXT_DP) * density;
+        Paint measure = new Paint(badge.getPaint());
+        measure.setTypeface(Typeface.DEFAULT_BOLD);
+        measure.setTextSize(textPx);
+        float measured = measure.measureText(text);
+        float maxTextW = Math.max(4f, w - 3.5f * density);
+        if (measured > maxTextW) {
+            textPx *= maxTextW / measured;
+        }
+        if (Math.abs(badge.getTextSize() - textPx) >= 0.25f) {
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx);
+        }
+
+        float iconHalfW = visualIcon != null && visualIcon.getWidth() > 0
+            ? (visualIcon.getWidth() * visualIcon.getScaleX()) / 2f : 12f * density;
+        float iconHalfH = visualIcon != null && visualIcon.getHeight() > 0
+            ? (visualIcon.getHeight() * visualIcon.getScaleY()) / 2f : 12f * density;
+        float[] target = computeDockBadgeCenter(
+            slotCenterX + iconHalfW, tabCenterY - iconHalfH,
+            w, h, dockLeft, dockTop, dockRight, dockBottom, density);
+
+        if (badge.getWidth() > 0 && badge.getHeight() > 0) {
+            badge.getLocationInWindow(badgeLocation);
+            float baseCx = badgeLocation[0] + badge.getWidth() / 2f - badge.getTranslationX();
+            float baseCy = badgeLocation[1] + badge.getHeight() / 2f - badge.getTranslationY();
+            float wantTx = target[0] - baseCx;
+            float wantTy = target[1] - baseCy;
+            if (Math.abs(badge.getTranslationX() - wantTx) >= 0.5f) {
+                badge.setTranslationX(wantTx);
+            }
+            if (Math.abs(badge.getTranslationY() - wantTy) >= 0.5f) {
+                badge.setTranslationY(wantTy);
+            }
+        }
+        return new float[] { target[0], target[1], Math.max(w, h) };
     }
 
     private void resolveDockFieldsOnce(View tab) {
@@ -519,7 +801,7 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             ViewGroup vg = (ViewGroup) tab;
             for (int i = 0; i < vg.getChildCount(); i++) {
                 View child = vg.getChildAt(i);
-                if (child instanceof TextView && child.getId() != unreadId) {
+                if (child instanceof TextView && child.getId() != unreadId && child.getBackground() == null) {
                     return child;
                 }
             }
@@ -649,16 +931,20 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         appliedLift = value;
         if (blurMode) {
             LiquidGlassNav.applySoftBlur(drop, false);
-            drop.setElevation(LiquidGlassNav.dpf(pill, 3f));
+            drop.setBlurRadius(Math.max(restBlur, LiquidGlassNav.dpf(pill, 4f)) * (1f - 0.35f * value));
+            drop.setElevation(LiquidGlassNav.dpf(pill, 2f));
             boolean dark = ZaloUi.isDarkMode(pill.getContext(), pill);
+            int accent = ZaloUi.accentColor(dark);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                drop.setOutlineAmbientShadowColor(dark ? 0x80000000 : 0x40334458);
-                drop.setOutlineSpotShadowColor(dark ? 0xB0000000 : 0x60334458);
+                drop.setOutlineAmbientShadowColor(dark ? 0x50000000 : LiquidGlassNav.withAlpha(accent, 0x30));
+                drop.setOutlineSpotShadowColor(dark ? 0x70000000 : LiquidGlassNav.withAlpha(accent, 0x48));
             }
+            int softAlpha = Math.round(lerp(restAlpha, liftAlpha, value));
+            int softRgb = dark ? (accent & 0x00FFFFFF) : 0xEAF3FF;
             drop.setTints(
-                dark ? 0xFA345A78 : 0xFFF0F8FF,
-                dark ? 0xFF345A78 : 0xFFF0F8FF,
-                dark ? 0x50C6E5FF : 0x80FFFFFF
+                (softAlpha << 24) | softRgb,
+                flatTint,
+                LiquidGlassNav.withAlpha(accent, dark ? 0x70 : 0x52)
             );
             return;
         }
@@ -681,12 +967,24 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
 
     private int resourceId(String name) {
         Context ctx = pill.getContext();
-        return ctx.getResources().getIdentifier(name, "id", ctx.getPackageName());
+        int id = ctx.getResources().getIdentifier(name, "id", ctx.getPackageName());
+        if (id == 0 && !"com.zing.zalo".equals(ctx.getPackageName())) {
+            id = ctx.getResources().getIdentifier(name, "id", "com.zing.zalo");
+        }
+        return id;
+    }
+
+    private static boolean isIconOnlyDock(LinearLayout row) {
+        return row != null && row.getChildCount() > 0 && row.getChildAt(0) instanceof ViewGroup;
     }
 
     private int tabAt(LinearLayout row, float x) {
         float local = x - row.getLeft() - tabBar.getLeft();
         int count = row.getChildCount();
+        if (count <= 0) return -1;
+        if (isIconOnlyDock(row)) {
+            return resolveEqualSlotTabIndex(local, row.getWidth(), count);
+        }
         for (int index = 0; index < count; index++) {
             View child = row.getChildAt(index);
             if (local < child.getRight()) return index;
@@ -730,8 +1028,8 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             unreadGlow = radius > 0f
                 ? new RadialGradient(
                     cx, cy, radius,
-                    new int[] { 0x81FF404F, 0x36FF404F, 0x00FF404F },
-                    new float[] { 0f, 0.48f, 1f },
+                    new int[] { 0x58FF3B47, 0x20FF3B47, 0x00FF3B47 },
+                    new float[] { 0f, 0.52f, 1f },
                     Shader.TileMode.CLAMP)
                 : null;
             invalidate();
@@ -749,8 +1047,8 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
                 }
             } catch (Throwable ignored) { }
             float pulse = unreadPulse();
-            float scale = 0.9f + 0.3f * pulse;
-            glowPaint.setAlpha(Math.round(34f + 221f * pulse));
+            float scale = 0.94f + 0.16f * pulse;
+            glowPaint.setAlpha(Math.round(70f + 160f * pulse));
             int save = canvas.save();
             canvas.scale(scale, scale, glowX, glowY);
             canvas.drawCircle(glowX, glowY, glowRadius, glowPaint);

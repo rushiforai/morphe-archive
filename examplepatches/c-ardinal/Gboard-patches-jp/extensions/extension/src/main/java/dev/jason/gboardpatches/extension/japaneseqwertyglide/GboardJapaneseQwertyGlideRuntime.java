@@ -198,6 +198,8 @@ public final class GboardJapaneseQwertyGlideRuntime {
     public static void onInputSessionChanged() {
         inputEpoch++;
         GboardJapaneseQwertyGlideSpacing.reset();
+        GboardRomajiCandidateRow.clear();
+        resetRomajiGlide();
         for (DecodeRequest request : PENDING.values()) {
             request.cancel();
         }
@@ -234,6 +236,9 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 return false;
             }
             Object manager = field(context, "b");
+            if (isKanaManager(manager)) {
+                return GboardJapaneseRomajiGlide.handle(context, manager, event, ROMAJI_SENDER);
+            }
             BridgeState bridge = bridge(manager);
             if (bridge == null) {
                 return false;
@@ -512,6 +517,201 @@ public final class GboardJapaneseQwertyGlideRuntime {
         }
     }
 
+    static boolean isKanaManager(Object manager) {
+        synchronized (JAPANESE_MANAGERS) {
+            return manager != null && "kana".equals(JAPANESE_MANAGERS.get(manager));
+        }
+    }
+
+    /** Longest wait for Gboard's English decoder before the Japanese readings go out alone. */
+    private static final long ENGLISH_DECODE_BUDGET_MS = 400;
+
+    /**
+     * Decodes the kana-layout stroke with Gboard's English decoder as well, mixes its words into
+     * the Japanese readings and sends them to Mozc, after the stroke event returns.
+     */
+    private static final GboardJapaneseRomajiGlide.Sender ROMAJI_SENDER =
+            new GboardJapaneseRomajiGlide.Sender() {
+                @Override
+                public void send(final GboardJapaneseRomajiGlide.Stroke stroke) {
+                    final long epoch = inputEpoch;
+                    final AtomicBoolean done = new AtomicBoolean();
+                    MainThread.HANDLER.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (done.compareAndSet(false, true)) {
+                                GboardJapaneseRomajiGlide.log("romaji glide: english decode timed out");
+                                deliverReadings(stroke, epoch, stroke.readings);
+                            }
+                        }
+                    }, ENGLISH_DECODE_BUDGET_MS);
+                    try {
+                        DECODE_EXECUTOR.submit(new Runnable() {
+                            @Override
+                            public void run() {
+                                final List<String> english = englishWords(stroke);
+                                MainThread.HANDLER.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (done.compareAndSet(false, true)) {
+                                            List<GboardRomajiReading> merged =
+                                                    GboardRomajiEnglishMerge.merge(
+                                                            stroke.readings, english, stroke.startKeys, stroke.endKeys);
+                                            GboardJapaneseRomajiGlide.log("romaji glide: english=" + english
+                                                    + " ends=" + stroke.startKeys + "/" + stroke.endKeys
+                                                    + " merged=" + merged);
+                                            deliverReadings(stroke, epoch, merged);
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    } catch (RuntimeException busy) {
+                        GboardJapaneseRomajiGlide.log("romaji glide: english decoder busy: " + busy);
+                        if (done.compareAndSet(false, true)) {
+                            deliverReadings(stroke, epoch, stroke.readings);
+                        }
+                    }
+                }
+
+                @Override
+                public void preview(Object manager, List<String> readings) throws ReflectiveOperationException {
+                    if (readings.isEmpty()) {
+                        return;
+                    }
+                    renderPreview(field(manager, "e"), readings);
+                    synchronized (ROMAJI_PREVIEWS) {
+                        ROMAJI_PREVIEWS.put(manager, Boolean.TRUE);
+                    }
+                }
+
+                @Override
+                public void clearPreview(Object manager) throws ReflectiveOperationException {
+                    synchronized (ROMAJI_PREVIEWS) {
+                        if (ROMAJI_PREVIEWS.remove(manager) == null) {
+                            return;
+                        }
+                    }
+                    renderPreview(field(manager, "e"), Collections.<String>emptyList());
+                }
+            };
+
+    /** Ends a kana glide and removes its preview when the input session changes. */
+    private static void resetRomajiGlide() {
+        List<Object> managers;
+        synchronized (ROMAJI_PREVIEWS) {
+            managers = new ArrayList<Object>(ROMAJI_PREVIEWS.keySet());
+        }
+        if (managers.isEmpty()) {
+            GboardJapaneseRomajiGlide.resetSession(null, null);
+        }
+        for (Object manager : managers) {
+            GboardJapaneseRomajiGlide.resetSession(manager, ROMAJI_SENDER);
+        }
+    }
+
+    /** Kana managers whose candidate strip currently shows a romaji glide preview. */
+    private static final Map<Object, Boolean> ROMAJI_PREVIEWS = new WeakHashMap<Object, Boolean>();
+
+    /** Gboard's English (Delight5) words for a kana-layout stroke; empty when it cannot decode it. */
+    private static List<String> englishWords(GboardJapaneseRomajiGlide.Stroke stroke) {
+        try {
+            if (stroke.layout == null || stroke.touch == null) {
+                return Collections.<String>emptyList();
+            }
+            Object context = field(stroke.manager, "a");
+            if (!(context instanceof Context)) {
+                return Collections.<String>emptyList();
+            }
+            Context application = ((Context) context).getApplicationContext();
+            if (application == null) {
+                application = (Context) context;
+            }
+            ClassLoader loader = stroke.context.getClass().getClassLoader();
+            Object snapshot = GboardJapaneseQwertyGlideDecoder.snapshot(loader, application);
+            Object diff = GboardJapaneseQwertyGlideDecoder.decodeWithFallback(loader, application, snapshot,
+                    stroke.layout, stroke.touch, REQUEST_IDS.incrementAndGet());
+            return previewWords(diff);
+        } catch (Throwable failure) {
+            logFailure("romaji glide: english decode failed", failure);
+            return Collections.<String>emptyList();
+        }
+    }
+
+    private static void deliverReadings(GboardJapaneseRomajiGlide.Stroke stroke, long epoch,
+            List<GboardRomajiReading> readings) {
+        if (epoch != inputEpoch || readings.isEmpty() || !GboardJapaneseRomajiGlide.isCurrent(stroke)) {
+            return;
+        }
+        // Kana goes in as PLAIN_TEXT so Mozc converts it exactly like typed input; UPDATE_COMPOSITION
+        // switches Mozc to its handwriting conversion, which drops common candidates (きょう -> 今日).
+        // English goes in as one UPDATE_COMPOSITION event, since PLAIN_TEXT letters turn full-width.
+        GboardRomajiReading top = readings.get(0);
+        String path = "PLAIN_TEXT";
+        Object ime = GboardJapaneseRomajiGlide.japaneseIme();
+        String prefix = "";
+        try {
+            prefix = GboardMozcComposition.composing(ime);
+        } catch (Throwable failure) {
+            logFailure("romaji glide: composing text unavailable", failure);
+        }
+        try {
+            if (GboardMozcComposition.isLatin(top.text)
+                    && GboardMozcComposition.send(ime, Collections.singletonList(top))) {
+                path = "UPDATE_COMPOSITION";
+            } else {
+                sendPlainText(stroke.context, top.text);
+            }
+        } catch (Throwable failure) {
+            logFailure("romaji glide: UPDATE_COMPOSITION failed, falling back to PLAIN_TEXT", failure);
+            try {
+                sendPlainText(stroke.context, readings.get(0).text);
+            } catch (Throwable fallback) {
+                logFailure("romaji glide: romaji delivery failed", fallback);
+                return;
+            }
+        }
+        GboardRomajiCandidateRow.remember(prefix, readings, stroke.context, CANDIDATE_DELIVERY);
+        GboardJapaneseRomajiGlide.log("romaji glide: sent " + top.text + " via " + path + ", alternatives=" + readings);
+    }
+
+    /**
+     * Applies a reading tapped in the candidate row: English as one UPDATE_COMPOSITION event (which
+     * replaces the composition), kana as REVERT followed by PLAIN_TEXT, like the first delivery.
+     */
+    private static final GboardRomajiCandidateRow.Delivery CANDIDATE_DELIVERY =
+            new GboardRomajiCandidateRow.Delivery() {
+                @Override
+                public void replace(Object ime, Object context, String prefix, GboardRomajiReading reading)
+                        throws Exception {
+                    String text = prefix + reading.text;
+                    if (GboardMozcComposition.isLatin(reading.text)
+                            && GboardMozcComposition.replaceComposition(ime, text)) {
+                        return;
+                    }
+                    if (context == null || !GboardMozcComposition.revert(ime)) {
+                        throw new IllegalStateException("no input context for " + reading.text);
+                    }
+                    sendPlainText(context, text);
+                }
+            };
+
+    private static void sendPlainText(Object context, String text) throws ReflectiveOperationException {
+        ClassLoader loader = context.getClass().getClassLoader();
+        Class<?> actionType = Class.forName("qey", false, loader);
+        Object action = actionType.getConstructor(int.class,
+                Class.forName("qex", false, loader), Object.class, int.class)
+                .newInstance(-10009, null, text, Integer.MAX_VALUE);
+        Class<?> eventType = Class.forName("ojj", false, loader);
+        Object event = eventType.getMethod("d", actionType).invoke(null, action);
+        OWN_INPUT.set(Boolean.TRUE);
+        try {
+            invoke(context, "o", new Class<?>[] {eventType}, event);
+        } finally {
+            OWN_INPUT.remove();
+        }
+    }
+
     private static void deliverWord(final DecodeRequest request, final String word, final long id) {
         MainThread.HANDLER.post(new Runnable() {
             @Override
@@ -683,7 +883,7 @@ public final class GboardJapaneseQwertyGlideRuntime {
         }
         try {
             String mode = japaneseMode(keyboardDefResourceIds(keyboardDef));
-            if (!"ABC".equals(mode)) {
+            if (!"ABC".equals(mode) && !"kana".equals(mode)) {
                 return handlerInfos;
             }
             Object[] stock = (Object[]) handlerInfos;
@@ -696,8 +896,10 @@ public final class GboardJapaneseQwertyGlideRuntime {
                 JAPANESE_MANAGERS.put(manager, mode);
             }
             japaneseManagerSeen = true;
-            synchronized (BRIDGES) {
-                BRIDGES.put(manager, new BridgeState());
+            if ("ABC".equals(mode)) {
+                synchronized (BRIDGES) {
+                    BRIDGES.put(manager, new BridgeState());
+                }
             }
             Log.i(TAG, "attach: LatinGestureMotionEventHandler declared for Japanese QWERTY "
                     + mode + " (keyboardDef=" + hexIds(keyboardDefResourceIds(keyboardDef))
@@ -748,7 +950,8 @@ public final class GboardJapaneseQwertyGlideRuntime {
 
     static int gestureReadyForManager(Object manager) {
         synchronized (JAPANESE_MANAGERS) {
-            return "ABC".equals(JAPANESE_MANAGERS.get(manager)) ? FORCE_READY : USE_STOCK;
+            String mode = JAPANESE_MANAGERS.get(manager);
+            return "ABC".equals(mode) || "kana".equals(mode) ? FORCE_READY : USE_STOCK;
         }
     }
 

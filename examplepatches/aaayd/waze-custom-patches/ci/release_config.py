@@ -1,3 +1,3 @@
 """Bump the series for changed patches; the next newer Waze build publishes them."""
-BUNDLE_SERIES = "1.19"
-RELEASE_NOTES = "Harden runtime discovery across nine pinned Waze versions. Match native queues by forwarding and argument flow, prove startup readiness across branches and exception paths, and locate server-sync JNI callbacks through renamed base classes. Test original and renamed methods, fields and base classes on every push and pull request, with ambiguity and behavioral rejection checks. Retain full APK compatibility and independent patch-selection tests. Older inlined native icon sizing remains unsupported. Phone and Android Auto runtime testing is still required."
+BUNDLE_SERIES = "1.20"
+RELEASE_NOTES = "Add patched YouTube Music support: a Morphe or ReVanced YouTube Music can be chosen in Waze's audio player, ported from Pilotkosinus/morphe-waze-patches to both the parallel-array and obfuscated partner-list configurations across every pinned Waze version. The hook is found by its log message and native configuration load, not by names. Phone runtime testing is still required."

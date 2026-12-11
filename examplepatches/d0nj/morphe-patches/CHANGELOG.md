@@ -1,4 +1,42 @@
+## [1.8.0](https://github.com/d0nj/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **niagara:** correct swapped weather coordinates ([42d058c](https://github.com/d0nj/morphe-patches/commit/42d058c5d99ea0ba7c1c4f8898edadbf82f89498))
+
+### ✨ New Features
+
+* **niagara:** name the weather provider in the powered-by footer ([b35adfa](https://github.com/d0nj/morphe-patches/commit/b35adfa073697d44d10acbed1c6ee47ddcd37e99))
+* **niagara:** open Breezy Weather on weather strip long press ([e797a48](https://github.com/d0nj/morphe-patches/commit/e797a4897543eb097def7d7cca1588e19d7f43a5))
+
+## [1.8.0-dev.1](https://github.com/d0nj/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **niagara:** correct swapped weather coordinates ([42d058c](https://github.com/d0nj/morphe-patches/commit/42d058c5d99ea0ba7c1c4f8898edadbf82f89498))
+
+### ✨ New Features
+
+* **niagara:** name the weather provider in the powered-by footer ([b35adfa](https://github.com/d0nj/morphe-patches/commit/b35adfa073697d44d10acbed1c6ee47ddcd37e99))
+* **niagara:** open Breezy Weather on weather strip long press ([e797a48](https://github.com/d0nj/morphe-patches/commit/e797a4897543eb097def7d7cca1588e19d7f43a5))
+
 # Changelog
+
+## [1.7.0-dev.8](https://github.com/d0nj/morphe-patches/compare/v1.7.0-dev.7...v1.7.0-dev.8) (2026-12-09)
+
+### ✨ New Features
+
+* **niagara:** name the weather provider in the powered-by footer ([b35adfa](https://github.com/d0nj/morphe-patches/commit/b35adfa073697d44d10acbed1c6ee47ddcd37e99))
+
+## [1.7.0-dev.7](https://github.com/d0nj/morphe-patches/compare/v1.7.0-dev.6...v1.7.0-dev.7) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* **niagara:** correct swapped weather coordinates ([42d058c](https://github.com/d0nj/morphe-patches/commit/42d058c5d99ea0ba7c1c4f8898edadbf82f89498))
+
+### ✨ New Features
+
+* **niagara:** open Breezy Weather on weather strip long press ([e797a48](https://github.com/d0nj/morphe-patches/commit/e797a4897543eb097def7d7cca1588e19d7f43a5))
 
 ## [1.7.0](https://github.com/d0nj/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-04)
 

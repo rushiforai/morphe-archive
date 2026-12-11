@@ -1,5 +1,6 @@
 import { createConnection, type Socket } from "node:net";
 import { join } from "node:path";
+import { logger } from "../logger.ts";
 import {
   hostSocketName,
   mediaHostProtocol,
@@ -7,6 +8,8 @@ import {
   type HostHello,
   type HostReply,
 } from "./protocol.ts";
+
+const log = logger.child({ component: "media-host" });
 
 /** The media host is not answering: not up yet, or restarting. */
 export class MediaHostUnavailableError extends Error {}
@@ -26,7 +29,7 @@ export class LineSocket {
       while (newline >= 0) {
         const line = this.buffered.slice(0, newline).trim();
         this.buffered = this.buffered.slice(newline + 1);
-        if (line) this.onLine(line);
+        if (line) this.handle(line);
         newline = this.buffered.indexOf("\n");
       }
     });
@@ -36,9 +39,22 @@ export class LineSocket {
       this.closed = true;
       const rest = this.buffered.trim();
       this.buffered = "";
-      if (rest) this.onLine(rest);
+      if (rest) this.handle(rest);
       this.onClose();
     });
+  }
+
+  // A handler that throws must not escape the socket's listener, where it
+  // would be an uncaught exception, nor cost the lines after it.
+  private handle(line: string) {
+    try {
+      this.onLine(line);
+    } catch (error) {
+      log.error(
+        { event: "media_host_line_failed", err: error },
+        "Handling a media host line failed",
+      );
+    }
   }
 
   get open() {

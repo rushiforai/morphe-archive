@@ -1,4 +1,4 @@
-rootProject.name = "morphe-transocks-patches"
+rootProject.name = "morphe-patches"
 
 pluginManagement {
     repositories {

@@ -209,6 +209,34 @@ val dittoNavatarPatch = patch(
             0,
             "invoke-static/range { p0 .. p0 }, $SETUP->onResume(Landroid/app/Activity;)V",
         )
+
+        // Maps' frame-rate regulator skips frames once the map camera stops moving (navigation, and
+        // Android Auto, turn it on), so a parked Ditto's animation stutters to a crawl. Its throttle
+        // check is the class's only private ()Z method; while Ditto is shown it answers "not throttled".
+        val regulators = mutableListOf<ClassDef>()
+        classDefForEach { c ->
+            if (c.methods.any { m -> m.instructions.any { (it.ref() as? StringReference)?.string == "FrameRateRegulator:" } }) regulators += c
+        }
+        val regulator = regulators.singleOrNull()
+            ?: throw PatchException("expected one frame-rate regulator, found ${regulators.map { it.type }}")
+        val throttles = regulator.methods.filter {
+            AccessFlags.PRIVATE.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.returnType == "Z" && it.parameterTypes.isEmpty() && it.implementation != null
+        }
+        val throttle = throttles.singleOrNull()
+            ?: throw PatchException("expected one throttle check in ${regulator.type}, found ${throttles.map { it.name }}")
+        val throttled = mutableClassDefBy(regulator.type).methods.first { it.name == throttle.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+        throttled.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $FLIPBOOK->animating()Z
+                move-result v0
+                if-eqz v0, :maps_throttle
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("maps_throttle", throttled.getInstruction(0)),
+        )
     }
 }
 

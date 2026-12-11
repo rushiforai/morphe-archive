@@ -59,8 +59,6 @@ internal const val LOCKET_RESULT_ACTIVITY_NAME =
     "app.zaxor.extension.locket.LocketResultActivity"
 internal const val LOCKET_QUICK_SNAP_TILE_SERVICE_NAME =
     "app.zaxor.extension.locket.LocketQuickSnapTileService"
-internal const val LOCKET_NOW_PLAYING_LISTENER_SERVICE_NAME =
-    "app.zaxor.extension.locket.LocketNowPlayingListenerService"
 internal const val LOCKET_SCHEDULE_RECEIVER_NAME =
     "app.zaxor.extension.locket.LocketScheduleReceiver"
 internal const val LOCKET_WIDGET_ACTION_RECEIVER_NAME =
@@ -230,7 +228,6 @@ internal object PatchFeatureId {
     const val STICKER_OVERLAY_EDITOR = "sticker_overlay_editor"
     const val BOOMERANG_SLIDESHOW = "boomerang_slideshow"
     const val VIDEO_BGM_VOICE_FX = "video_bgm_voice_fx"
-    const val LIVE_NOW_PLAYING_SYNC = "live_now_playing_sync"
     const val SCHEDULED_LOCKET_QUEUE = "scheduled_locket_queue"
     const val MOMENT_SEARCH_VAULT = "moment_search_vault"
     const val WIDGET_PRO_ENCRYPTED_BACKUP = "widget_pro_encrypted_backup"
@@ -239,6 +236,7 @@ internal object PatchFeatureId {
     const val WIDGET_BATTERY_THROTTLE = "widget_battery_throttle"
     const val OFFLINE_CAPTION_MUSIC_HISTORY = "offline_caption_music_history"
     const val HIGH_CONTRAST_CAMERA_HUD = "high_contrast_camera_hud"
+    const val GALLERY_PHOTO_UPLOAD = "gallery_photo_upload"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -404,6 +402,8 @@ internal object PatchOptionId {
     const val WIDGET_TAP_SHUFFLE = "widget_tap_shuffle"
     const val WIDGET_PRIVACY_BLUR = "widget_privacy_blur"
     const val WIDGET_BLUR_STRENGTH = "widget_blur_strength"
+    const val SWAP_FLASH_TO_GALLERY = "swap_flash_to_gallery"
+    const val GALLERY_UPLOAD_AUTO_SHUTTER = "gallery_upload_auto_shutter"
 }
 
 internal val mainApplicationOnCreateFingerprint = Fingerprint(

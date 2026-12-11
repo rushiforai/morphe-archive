@@ -5,6 +5,9 @@ import app.morphe.patches.pixiv.shared.PixivConstants
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 val pixivPremiumPatch: BytecodePatch = bytecodePatch(
     name = "Pixiv Premium Features",
@@ -16,8 +19,18 @@ val pixivPremiumPatch: BytecodePatch = bytecodePatch(
     extendWith("extensions/pixiv.mpe")
 
     execute {
+        // Both premium getters do nothing but read the isPremium field, whose name R8 keeps, so the
+        // field finds them even when the method letter changes (m0 in 6.203.0, n0 in 6.207.0).
+        fun Method.readsPremiumFlag(): Boolean =
+            returnType == "Z" && parameterTypes.isEmpty() &&
+                implementation?.instructions?.any { instruction ->
+                    (instruction as? ReferenceInstruction)?.reference.let {
+                        it is FieldReference && it.name == "isPremium"
+                    }
+                } == true
+
         val oauthUserClass = mutableClassDefBy("Ljp/pxv/android/domain/auth/entity/OAuthUser;")
-        val isPremiumMethod = oauthUserClass.methods.first { it.name == "m0" && it.returnType == "Z" }
+        val isPremiumMethod = oauthUserClass.methods.first { it.readsPremiumFlag() }
         isPremiumMethod.addInstructions(
             1,
             """
@@ -27,7 +40,7 @@ val pixivPremiumPatch: BytecodePatch = bytecodePatch(
         )
 
         val profileApiClass = mutableClassDefBy("Ljp/pxv/android/data/userstate/remote/dto/ProfileApiModel;")
-        val profileIsPremiumMethod = profileApiClass.methods.first { it.name == "f" && it.returnType == "Z" }
+        val profileIsPremiumMethod = profileApiClass.methods.first { it.readsPremiumFlag() }
         profileIsPremiumMethod.addInstructions(
             1,
             """

@@ -41,6 +41,9 @@ const labAttr = (l, cls) => { const c = labLook(l); return c ? `class="hex7" sty
 // An outcome told under its phone as an info pill (black, with the edge of the pills under phones), not as a white
 // sentence (Autoplay Shorts: "make the info pills slightly smaller and with outline of the pill box").
 // A story returns footPill(words) instead of the words.
+// One info pill under the whole pair, for words that hold for both phones (Navigation bar animations: "the slowed down
+// animation is a single pill under both phone previews, both should be slowed, to be comparable", Max, Dec 10)
+const pairPill = t => { if (!scSide || scSide.i === 0) { const el = document.querySelector("#canvas .foot"); if (el && !el.querySelector(".fp7")) el.innerHTML = `<span class="fp7">${esc(t)}</span>`; } return ""; };
 const footPill = t => { if (scSide && scSide.foot) scSide.foot.innerHTML = `<span class="fp7">${esc(t)}</span>`; return ""; };
 const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div class="duo7 gen">${[left, right].map((html, i) => `<div class="dl7"><span ${labAttr(sides[i][1], NEG_WORD.has(sides[i][1]) ? "neg" : i ? "on" : "")}>${esc(sides[i][1])}</span><div class="side">${device("port", html)}</div><div class="sf7"></div></div>`).join("")}</div>`;
 // The faded half phone. Two whole upright phones side by side are narrow and
@@ -77,7 +80,7 @@ const TOP_COST = 1;
 const planOf = orient => ENGINE.framing && orient === "port" && scKey && PLAN_FRAMING[scKey] || null;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
-  + "hide_history_shelf hide_image_shelf hide_invite_to_message_card hide_notifications_menu_header hide_latest_videos_button "
+  + "hide_history_shelf hide_image_shelf hide_invite_to_message_card hide_latest_videos_button "
   + "hide_notify_me_button hide_search_term_thumbnails hide_show_more_button hide_subscribed_channels_bar "
   + "hide_subscribed_channels_bar_names hide_unavailable_videos_hidden_banner hide_web_search_results hide_you_may_like_section "
   + "hide_floating_microphone_button playlist_hide_removal_snackbar hide_aislist_blocklist_home hide_aislist_blocklist_search "
@@ -611,6 +614,24 @@ function growLabels(gen, sc, canvas) {
     if (x.scrollHeight > s.clientHeight + .5) s.style.minHeight = Math.min(devH * .9, x.scrollHeight + 2).toFixed(1) + "px"; });
   return gen.offsetWidth - was;
 }
+// which layout a pair takes, given each layout's scale (0 = not possible)
+function layPick(gen, S) {
+  let pick = S.side >= Math.max(S.row, S.column) * 1.04 ? "side" : S.row >= S.column || scTurns ? "row" : "column";
+  if (S.top >= S[pick] * 1.06) pick = "top";
+  // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
+  // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
+  if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && S.top >= S[pick] * TOP_COST) pick = "top";
+  return pick;
+}
+// The pill under a whole pair (pairPill: "Animation slowed to 0.5x") sits just under the phones, its words the size of the
+// Off / On labels on screen (Max, Dec 11: at the preview's foot, 8.5 px, it was "extremely small in text size and
+// positioned awkwardly", far under the phones)
+function footUnder(canvas, box, gen, sc, h) {
+  const foot = canvas.querySelector(":scope > .foot"); if (!foot || !foot.querySelector(".fp7")) return;
+  const lab = gen.querySelector(".dl7 > span"), fs = lab ? parseFloat(getComputedStyle(lab).fontSize) * sc : 12;
+  foot.style.fontSize = (fs / .74).toFixed(1) + "px";
+  foot.style.top = (box.offsetTop + Math.round(h * sc) + Math.round(fs * .6)) + "px"; foot.style.bottom = "auto";
+}
 function fitDev(orient) {
   const canvas = $("canvas"), box = canvas.querySelector(".scbox"), gen = box && box.querySelector(".duo7.gen");
   if (gen) { // the two phones sit side by side or stacked, whichever lets them be drawn larger
@@ -631,13 +652,24 @@ function fitDev(orient) {
     // drawn, used to fix its layout for good: Nov 24, eight comparisons began with labels beside the phones)
     const memoLay = first && !resized && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
+    let settledLay = null;
     if (first || resized) {
       const f = (wh) => wh ? fitScale(wh[0], wh[1], true) : 0;
-      const settle = () => { for (let n = 0, m = measurePair(gen); n < 4; n++) {
-        const best = memoLay && m[LAY_WH[memoLay]] ? f(m[LAY_WH[memoLay]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
+      // labels sized for one layout: the pair's dsc follows that layout's scale until it settles
+      const conv = (m, L) => { for (let n = 0; n < 6; n++) {
+        const best = L ? f(m[LAY_WH[L]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
         gen.style.setProperty("--dsc", best.toFixed(3)); if (Math.abs(best - was) < .005) break;
         m = measurePair(gen);
-      } };
+      } return m; };
+      // the layout is chosen with the labels sized for the largest one, and the labels are then sized for the layout
+      // chosen (sized only for the largest, a pair that took another layout, labels on top larger but not by enough to
+      // win, was drawn at a scale its labels were not sized for, and the next round of the same story, sized for its
+      // real layout, came out 2% smaller: Timestamps / When paused in App view, Dec 10, "pressing the card a second time
+      // scales the phones down"). The choice is kept below: with the labels at the chosen layout's size, a close call
+      // could go the other way and flip back and forth.
+      const settle = () => { let m = measurePair(gen), L = memoLay && m[LAY_WH[memoLay]] ? memoLay : null;
+        if (!L) { m = conv(m, null); L = layPick(gen, { side: f(m.sideWH), row: f(m.rowWH), column: f(m.colWH), top: f(m.topWH) }); }
+        conv(m, L); settledLay = L; };
       // the cut is planned again once the labels have their real size: planned with the labels at the starting
       // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed
       // (Play next in queue type: 9 px of black under the pair)
@@ -647,11 +679,7 @@ function fitDev(orient) {
     const { rowWH, colWH, sideWH, topWH } = measurePair(gen);
     const row = fitScale(rowWH[0], rowWH[1], true), col = fitScale(colWH[0], colWH[1], true), side = sideWH ? fitScale(sideWH[0], sideWH[1], true) : 0, top = fitScale(topWH[0], topWH[1], true);
     const S = { side, row, column: col, top }, WH = { side: sideWH, row: rowWH, column: colWH, top: topWH };
-    let pick = side >= Math.max(row, col) * 1.04 ? "side" : row >= col || scTurns ? "row" : "column";
-    if (top >= S[pick] * 1.06) pick = "top";
-    // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
-    // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
-    if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && top >= S[pick] * TOP_COST) pick = "top";
+    let pick = settledLay && S[settledLay] ? settledLay : layPick(gen, S);
     // a new round of the same comparison starts in the layout the last round ended in (Show
     // only in fullscreen flashed its labels beside the phones at each restart, before the turn put them
     // back on top): every round looks the same, and only a real change (another preview size) re-picks
@@ -680,6 +708,13 @@ function fitDev(orient) {
     // move); the phones and labels glide there (pairGlide). Taking the captions out of the flow until
     // the end of the move made everything jump into place when they came back.
     gen.classList.remove("capgo"); gen.classList.toggle("capside", pick === "side"); gen.classList.toggle("labright", pick === "column"); gen.classList.toggle("labout", pick === "row" || pick === "side"); gen.style.flexDirection = pick === "column" ? "column" : "row";
+    // a phone turning while the pair's scale changes a lot: the phone's size and the pair's scale glide together, and
+    // their product swells past both ends mid-turn (Show light in at 360 px: a portrait pair at 1.64x turning to a
+    // landscape pair at 0.83x was 174 px wide halfway, against 151 and 157 at the ends, and cut by the preview).
+    // A shrinking scale arrives early and a growing one starts late, so the phones never pass their larger end.
+    // (the next layout of the pair goes back to the usual glide)
+    if (gen._trTurn && gen.style.transition === gen._trTurn) gen.style.transition = ""; gen._trTurn = null;
+    if (turning && !first && curSc && Math.abs(sc - curSc) / curSc > .15) gen.style.transition = gen._trTurn = sc < curSc ? "scale .3s var(--ease)" : "scale .3s var(--ease) .2s";
     gen.style.scale = sc.toFixed(3); if (first || resized || !gen.style.getPropertyValue("--dsc")) gen.style.setProperty("--dsc", sc.toFixed(3));
     const grown = growLabels(gen, sc, canvas);
     fitDuoText(gen);
@@ -689,7 +724,24 @@ function fitDev(orient) {
     else if (caps.some(c => c._gliding)) { const ends = finalCapPlaces(gen); caps.forEach((c, i) => { if (c._gliding) c._gliding._to = ends[i]; }); }
     caps.forEach(c => { if (!c._gliding) c._pos = snap(c); });
     box.style.width = Math.round((w + grown) * sc) + "px"; box.style.height = Math.round(h * sc) + "px";
+    // a pair held by the width (two Shorts phones in the taller Shorts preview) leaves black to spare up and down: it
+    // sits in the middle of it, not all of it under the phones (only the spare: a pair that fills the height stays
+    // where it was, clear of the progress line)
+    // (measured in the preview height the pair appeared in: the preview area still opening or closing must not move
+    // it, Nov 28)
+    // (a preview area that is still opening counts at the height it opens to: the stage box's running size animation)
+    { if (gen._mtH === undefined) { const sb = canvas.closest(".stagebox"), an = sb && sb.getAnimations().find(a => a.playState === "running" && a.effect && a.effect.getKeyframes().some(f => f.height)), kf = an && an.effect.getKeyframes().filter(f => f.height);
+        gen._mtH = canvas.clientHeight + (kf ? (parseFloat(kf[kf.length - 1].height) || sb.offsetHeight) - sb.offsetHeight : 0); } const mt0 = parseFloat(box.style.marginTop) || 0, top0 = box.offsetTop - mt0, free = gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom) - Math.round(h * sc);
+      // (spare first, then the evening-out below: a pair with no spare gets none, whatever the correction)
+      // (not for half phones, .crop7: their cut end is masked out, so the box's height is not what is drawn; nor for
+      // a story that turns a phone, scTurns: the turned phone needs the room the box leaves; nor for landscape phones,
+      // whose messages, toast7 low on the phone, reach into the room under them later in the story)
+      const spare = scTurns || gen.querySelector(".dev.crop7, .dev.land") ? 0 : free / 2 - top0; let mt = spare > 2 ? Math.max(0, spare + (gen._mtFix || 0)) : 0; box.style.marginTop = mt > 0 ? mt.toFixed(1) + "px" : "";
+      // evened out by what is drawn (the labels stand a little above the pair's box, the captions end a little inside it)
+      if (spare > 2 && first) { const c = canvas.getBoundingClientRect(), k = c.height / canvas.offsetHeight || 1, els = [...gen.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
+        if (els.length) { const up = Math.min(...els.map(e => e.top)) - c.top, down = c.top + (gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom)) * k - Math.max(...els.map(e => e.bottom)); const fix = (down - up) / 2 / k; gen._mtFix = fix; mt = Math.max(0, mt + fix); box.style.marginTop = mt.toFixed(1) + "px"; } } }
     if (first) { box.style.transition = "none"; void gen.offsetWidth; gen.style.transition = ""; box.style.transition = ""; }
+    footUnder(canvas, box, gen, sc, h);
     return;
   }
   const duo = box && box.querySelector(".duo7"), dev = duo || (box && box.querySelector(".dev")); if (!dev) return;
@@ -878,31 +930,32 @@ function haptic(eventLabel, script) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, labAttr, footPill, duo7, cropCut, autoCrop,
-  scKey, setScKey, cropOf, devBand, device, playerArea, setOrient, rotate, setScDrawing, fitScale, inPair, MOVE_MS,
-  setPairMs, moveEase, pairSnap, fitDev, devScale, scStretch, scSide, setScStretch, setScSide, scAgain, setScAgain,
-  scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, situation, buzz, later,
-  setLiveRedraw, scCollect, setScCollect, at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime,
-  miniVideo, haptic };
+export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, labAttr, pairPill, footPill, duo7, cropCut,
+  autoCrop, scKey, setScKey, cropOf, devBand, device, playerArea, setOrient, rotate, setScDrawing, fitScale, inPair,
+  MOVE_MS, setPairMs, moveEase, pairSnap, fitDev, devScale, scStretch, scSide, setScStretch, setScSide, scAgain,
+  setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, situation, buzz,
+  later, setLiveRedraw, scCollect, setScCollect, at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek,
+  miniTime, miniVideo, haptic };
 expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOLD, AWAY: () => AWAY, SCN: () => SCN,
   SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, labLook: () => labLook,
-  labAttr: () => labAttr, footPill: () => footPill, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
-  CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, ENGINE: () => ENGINE,
-  MIN_CUT: () => MIN_CUT, DEEP_GAIN: () => DEEP_GAIN, TOP_COST: () => TOP_COST, planOf: () => planOf,
-  CROP7: () => CROP7, SEEK_ZOOM_CUT: () => SEEK_ZOOM_CUT, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
-  autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand,
-  FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device,
-  PILL_LINE: () => PILL_LINE, PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder,
-  pfPlace: () => pfPlace, TITLE_PX: () => TITLE_PX, pillProbe: () => pillProbe, pillsMatch: () => pillsMatch,
-  pillSet: () => pillSet, CLEAR_SEL: () => CLEAR_SEL, hidBehind: () => hidBehind, pillClear: () => pillClear,
-  playerArea: () => playerArea, setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue,
-  scDrawing: () => scDrawing, setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale,
-  PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS,
-  pairMs: () => pairMs, setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces,
-  glideCap: () => glideCap, pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff,
-  pairTargets: () => pairTargets, pairGlide: () => pairGlide, SLACK_PX: () => SLACK_PX, planCut: () => planCut,
-  keepToday: () => keepToday, FIT_MIN: () => FIT_MIN, fitDuoText: () => fitDuoText, LAB_MAX: () => LAB_MAX,
-  LAB_EDGE: () => LAB_EDGE, growLabels: () => growLabels, fitDev: () => fitDev, canvasResized: () => canvasResized,
+  labAttr: () => labAttr, pairPill: () => pairPill, footPill: () => footPill, duo7: () => duo7,
+  CROP_CUT: () => CROP_CUT, CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut,
+  ENGINE: () => ENGINE, MIN_CUT: () => MIN_CUT, DEEP_GAIN: () => DEEP_GAIN, TOP_COST: () => TOP_COST,
+  planOf: () => planOf, CROP7: () => CROP7, SEEK_ZOOM_CUT: () => SEEK_ZOOM_CUT,
+  PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey,
+  cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE,
+  fingerSize: () => fingerSize, device: () => device, PILL_LINE: () => PILL_LINE, PILL_SEL: () => PILL_SEL,
+  pillText: () => pillText, pillUnder: () => pillUnder, pfPlace: () => pfPlace, TITLE_PX: () => TITLE_PX,
+  pillProbe: () => pillProbe, pillsMatch: () => pillsMatch, pillSet: () => pillSet, CLEAR_SEL: () => CLEAR_SEL,
+  hidBehind: () => hidBehind, pillClear: () => pillClear, playerArea: () => playerArea, setOrient: () => setOrient,
+  rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing, setScDrawing: () => setScDrawing,
+  fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair,
+  inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs, setPairMs: () => setPairMs,
+  moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap, pairParts: () => pairParts,
+  pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets, pairGlide: () => pairGlide,
+  SLACK_PX: () => SLACK_PX, planCut: () => planCut, keepToday: () => keepToday, FIT_MIN: () => FIT_MIN,
+  fitDuoText: () => fitDuoText, LAB_MAX: () => LAB_MAX, LAB_EDGE: () => LAB_EDGE, growLabels: () => growLabels,
+  layPick: () => layPick, footUnder: () => footUnder, fitDev: () => fitDev, canvasResized: () => canvasResized,
   devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch,
   setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold,
   setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying,
@@ -924,13 +977,13 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v),
   pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v),
   planCut: v => (planCut = v), keepToday: v => (keepToday = v), fitDuoText: v => (fitDuoText = v),
-  growLabels: v => (growLabels = v), fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v),
-  scSide: v => (scSide = v), scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v),
-  setScSide: v => (setScSide = v), scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v),
-  scTold: v => (scTold = v), setScTold: v => (setScTold = v), scTurns: v => (scTurns = v),
-  setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v),
-  setScPlaying: v => (setScPlaying = v), situation: v => (situation = v), setFoot: v => (setFoot = v),
-  hapticGate: v => (hapticGate = v), buzz: v => (buzz = v), liveRedraw: v => (liveRedraw = v),
-  setLiveRedraw: v => (setLiveRedraw = v), scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v),
-  startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v),
-  tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  growLabels: v => (growLabels = v), layPick: v => (layPick = v), footUnder: v => (footUnder = v),
+  fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v), scSide: v => (scSide = v),
+  scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v),
+  scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v), scTold: v => (scTold = v),
+  setScTold: v => (setScTold = v), scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v),
+  scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v),
+  situation: v => (situation = v), setFoot: v => (setFoot = v), hapticGate: v => (hapticGate = v),
+  buzz: v => (buzz = v), liveRedraw: v => (liveRedraw = v), setLiveRedraw: v => (setLiveRedraw = v),
+  scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v),
+  fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

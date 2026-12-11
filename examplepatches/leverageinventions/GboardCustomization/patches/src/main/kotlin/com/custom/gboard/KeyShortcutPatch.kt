@@ -39,8 +39,7 @@ private const val IMS_TYPE = "Landroid/inputmethodservice/InputMethodService;"
 private const val INPUT_CONNECTION_TYPE = "Landroid/view/inputmethod/InputConnection;"
 private const val BOOLEAN_SUPPLIER_TYPE = "Ljava/util/function/BooleanSupplier;"
 
-// Bit flags used to route custom actions inside GboardEditorActions.perform().
-private const val KEY_EVENT_DISPATCH_FLAG = 0x40000000
+// Bit flag used to route custom actions inside GboardEditorActions.perform().
 private const val SPECIAL_ACTION_FLAG = 0x20000000
 
 // Special action IDs matching KeyShortcutHelper.java.
@@ -67,12 +66,10 @@ private const val SPECIAL_SELECT_ALL = SPECIAL_ACTION_FLAG or 0x14
 private const val SPECIAL_COPY = SPECIAL_ACTION_FLAG or 0x15
 private const val SPECIAL_CUT = SPECIAL_ACTION_FLAG or 0x16
 private const val SPECIAL_PASTE_PLAIN = SPECIAL_ACTION_FLAG or 0x17
+private const val SPECIAL_PASTE_FORMATTED = SPECIAL_ACTION_FLAG or 0x18
+private const val SPECIAL_FORWARD_DEL = SPECIAL_ACTION_FLAG or 0x19
+private const val SPECIAL_ESCAPE = SPECIAL_ACTION_FLAG or 0x1A
 private const val SPECIAL_DIGIT_SNIPPET_BASE = SPECIAL_ACTION_FLAG or 0x100
-
-// Android KeyEvent keycodes and ContextMenu IDs.
-private const val KEYCODE_ESCAPE = 111
-private const val KEYCODE_FORWARD_DEL = 112
-private const val CONTEXT_MENU_PASTE = 0x01020022 // android.R.id.paste (formatted)
 
 // Native Gboard drawable resource IDs.
 private const val GBOARD_SELECT_ALL_ICON_RES_ID = 0x7f0804c1
@@ -133,7 +130,7 @@ private val EXTRA_SHORTCUTS = listOf(
         letter = "f",
         actionCode = -0x27b5,
         label = "Paste",
-        dispatchId = CONTEXT_MENU_PASTE,
+        dispatchId = SPECIAL_PASTE_FORMATTED,
         iconResId = GBOARD_PASTE_ICON_RES_ID,
     ),
     ExtraShortcut(
@@ -190,7 +187,7 @@ private val EXTRA_SHORTCUTS = listOf(
         letter = "d",
         actionCode = -0x27b4,
         label = "⌦",
-        dispatchId = KEY_EVENT_DISPATCH_FLAG or KEYCODE_FORWARD_DEL,
+        dispatchId = SPECIAL_FORWARD_DEL,
     ),
     ExtraShortcut(
         letter = "g",
@@ -202,7 +199,7 @@ private val EXTRA_SHORTCUTS = listOf(
         letter = "q",
         actionCode = -0x27b6,
         label = "Esc",
-        dispatchId = KEY_EVENT_DISPATCH_FLAG or KEYCODE_ESCAPE,
+        dispatchId = SPECIAL_ESCAPE,
     ),
     ExtraShortcut(
         letter = "u",
@@ -298,7 +295,7 @@ private fun String.escapeSmali(): String = buildString(length) {
 @Suppress("unused")
 val keyShortcutPatch = patch(
     name = "KeyShortcut",
-    description = "Full A-Z long-press editing suite plus dynamic 0-9 number key snippets (★₀-★₉) configured via Customization Settings.",
+    description = "Full A-Z long-press editing suite plus dynamic 0-9 number key snippets (★₀-★₉) configured via Tweaks.",
     default = true,
 ) {
     compatibleWith(
@@ -307,7 +304,7 @@ val keyShortcutPatch = patch(
             packageName = GBOARD_PACKAGE,
         ),
     )
-
+    dependsOn(customSettingsPatch)
     extendWith("extensions/gboard-custom-actions.mpe")
 
     finalize {
@@ -498,7 +495,7 @@ val keyShortcutPatch = patch(
             }
         }
 
-        // 4. Route KEY_EVENT_DISPATCH_FLAG and SPECIAL_ACTION_FLAG inside both perform() overloads.
+        // 4. Route SPECIAL_ACTION_FLAG inside both perform() overloads to KeyShortcutHelper.
         val imsPerformMethod = editorActionsClass.methods.firstOrNull { method ->
             method.name == "perform" &&
                 method.parameterTypes == listOf(IMS_TYPE, "I", "Z", BOOLEAN_SUPPLIER_TYPE)
@@ -506,15 +503,6 @@ val keyShortcutPatch = patch(
         imsPerformMethod?.addInstructions(
             0,
             """
-            const/high16 v0, ${KEY_EVENT_DISPATCH_FLAG.toSmaliHex()}
-            and-int v0, p1, v0
-            if-eqz v0, :check_special
-            const/high16 v0, ${KEY_EVENT_DISPATCH_FLAG.toSmaliHex()}
-            xor-int v0, p1, v0
-            invoke-static { p0, v0, p3 }, $EDITOR_ACTIONS_CLASS->sendKey(${IMS_TYPE}I${BOOLEAN_SUPPLIER_TYPE})Z
-            move-result v0
-            return v0
-            :check_special
             const/high16 v0, ${SPECIAL_ACTION_FLAG.toSmaliHex()}
             and-int v0, p1, v0
             if-eqz v0, :original_perform
@@ -538,15 +526,6 @@ val keyShortcutPatch = patch(
         icPerformMethod?.addInstructions(
             0,
             """
-            const/high16 v0, ${KEY_EVENT_DISPATCH_FLAG.toSmaliHex()}
-            and-int v0, p1, v0
-            if-eqz v0, :check_special
-            const/high16 v0, ${KEY_EVENT_DISPATCH_FLAG.toSmaliHex()}
-            xor-int v0, p1, v0
-            invoke-static { p0, v0, p3 }, $EDITOR_ACTIONS_CLASS->sendKey(${INPUT_CONNECTION_TYPE}I${BOOLEAN_SUPPLIER_TYPE})Z
-            move-result v0
-            return v0
-            :check_special
             const/high16 v0, ${SPECIAL_ACTION_FLAG.toSmaliHex()}
             and-int v0, p1, v0
             if-eqz v0, :original_perform
@@ -557,5 +536,21 @@ val keyShortcutPatch = patch(
             :original_perform
             """.trimIndent(),
         )
+
+        // 5. Mark KeyShortcutPatch as installed so Tweaks displays Quick Snippets (0-9).
+        runCatching { mutableClassDefBy(CUSTOM_SETTINGS_HELPER_CLASS) }
+            .getOrNull()
+            ?.methods
+            ?.firstOrNull { method ->
+                method.name == "isKeyShortcutInstalled" &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == "Z"
+            }?.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+            )
     }
 }

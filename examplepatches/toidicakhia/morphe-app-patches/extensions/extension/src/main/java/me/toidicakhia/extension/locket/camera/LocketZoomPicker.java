@@ -25,12 +25,14 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * reports a usable range, and tapping it merely toggles between the
  * minimum and neutral ratios. This button replaces it (the patch
  * silences the stock composable) in the same corner: tapping it advances
- * to the next ratio (0.5x, 1x, 2x, 3x, 5x limited to the range the
- * captured CameraX controller reports), wrapping back to the first ratio
- * after the highest one. No list is shown. Like the microphone toggle it
- * is embedded as a child of the preview host so it lives and dies with
- * the capture preview, mirrors the camera controls' visibility, and in
- * video mode sits below the microphone button.
+ * to the next ratio (0.5x, 1x, 2x, 3x, 5x limited to the active lens's
+ * range), wrapping back to the first ratio after the highest one. No list
+ * is shown. Like the microphone toggle it is embedded as a child of the
+ * preview host so it lives and dies with the capture preview, mirrors the
+ * camera controls' visibility, and in video mode sits below the
+ * microphone button. The active lens and its zoom state are read from
+ * Locket's camera UI state, so the button keeps working after flipping
+ * cameras.
  */
 @SuppressWarnings("unused")
 public final class LocketZoomPicker {
@@ -82,6 +84,9 @@ public final class LocketZoomPicker {
         /** Last ratio applied by a tap, until the controller reports it. */
         float lastAppliedRatio = Float.NaN;
         long lastTapUptimeMs;
+        /** Lens the last ratio belongs to, so a flip starts a fresh cycle. */
+        boolean hasFacing;
+        boolean lastFrontFacing;
 
         PickerViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -99,21 +104,41 @@ public final class LocketZoomPicker {
             container.addView(trigger, triggerParams);
         }
 
+        /** Starts a fresh cycle when the preview switches lenses. */
+        void noteFacing(boolean frontFacing) {
+            if (hasFacing && lastFrontFacing != frontFacing) {
+                lastAppliedRatio = Float.NaN;
+            }
+            hasFacing = true;
+            lastFrontFacing = frontFacing;
+        }
+
         /** Advances to the next ratio in the cycle, wrapping at the top. */
         void cycleToNext() {
-            float next = nextRatio(basisRatio(),
-                    LocketCameraZoom.capturedMinZoom(),
-                    LocketCameraZoom.capturedMaxZoom());
+            boolean frontFacing = LocketCameraControls.isFrontFacing();
+            noteFacing(frontFacing);
+            float minZoom = LocketCameraZoom.capturedMinZoom(frontFacing);
+            float maxZoom = LocketCameraZoom.capturedMaxZoom(frontFacing);
+            if (Float.isNaN(minZoom) || Float.isNaN(maxZoom)
+                    || minZoom <= 0f || maxZoom <= 0f) {
+                // CameraX has not been captured yet; Locket's camera state
+                // still reports the active lens's range.
+                minZoom = LocketCameraControls.zoomMinRatio();
+                maxZoom = LocketCameraControls.zoomMaxRatio();
+            }
+            float basis = basisRatio(frontFacing);
+            float next = nextRatio(basis, minZoom, maxZoom);
             if (Float.isNaN(next)) {
                 LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
                 return;
             }
-            if (LocketCameraZoom.applyRatio(next)) {
+            if (LocketCameraZoom.applyRatio(next, frontFacing)) {
                 lastAppliedRatio = next;
                 lastTapUptimeMs = SystemClock.uptimeMillis();
                 trigger.setText(formatRatio(next));
             } else {
-                LocketLogger.d(TAG, "Zoom button has no captured controller yet");
+                LocketLogger.d(TAG, "Zoom button has no usable controller (front="
+                        + frontFacing + ")");
             }
         }
 
@@ -123,8 +148,13 @@ public final class LocketZoomPicker {
          * the controller's current ratio (pinch-to-zoom included), falling
          * back to 1x when neither is known.
          */
-        float basisRatio() {
-            float current = LocketCameraZoom.currentRatio();
+        float basisRatio(boolean frontFacing) {
+            float current = LocketCameraZoom.currentRatio(frontFacing);
+            if (Float.isNaN(current)) {
+                // The controller may not be constructed yet; the UI state
+                // still knows the active lens's ratio.
+                current = LocketCameraControls.zoomRatio();
+            }
             if (!Float.isNaN(lastAppliedRatio)) {
                 if (Float.isNaN(current)) {
                     return lastAppliedRatio;
@@ -139,7 +169,12 @@ public final class LocketZoomPicker {
         }
 
         /** Re-labels the button from the controller's current ratio. */
-        void syncTriggerText(float current) {
+        void syncTriggerText(boolean frontFacing) {
+            noteFacing(frontFacing);
+            float current = LocketCameraZoom.currentRatio(frontFacing);
+            if (Float.isNaN(current)) {
+                current = LocketCameraControls.zoomRatio();
+            }
             if (Float.isNaN(current)) {
                 if (trigger.getText().length() == 0) {
                     trigger.setText(formatRatio(1.0f));
@@ -191,7 +226,10 @@ public final class LocketZoomPicker {
      * range; an unknown range keeps every option, as the old list did.
      */
     static float nextRatio(float current, float minZoom, float maxZoom) {
-        boolean knownRange = maxZoom > 1.0f && maxZoom >= minZoom;
+        // A positive min/max pair is a known range even when the lens does
+        // not zoom past 1x (front cameras); only NaN/zero ranges (not
+        // captured yet) keep the whole option list.
+        boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
         float first = Float.NaN;
         for (float option : OPTIONS) {
             if (knownRange && (option < minZoom - EPSILON || option > maxZoom + EPSILON)) {
@@ -260,7 +298,7 @@ public final class LocketZoomPicker {
                     params.topMargin = wantTop;
                     views.container.setLayoutParams(params);
                 }
-                views.syncTriggerText(LocketCameraZoom.currentRatio());
+                views.syncTriggerText(LocketCameraControls.isFrontFacing());
             }
         }
         decor.postDelayed(() -> embedInPreview(activity, decor, views), POSITION_POLL_MS);

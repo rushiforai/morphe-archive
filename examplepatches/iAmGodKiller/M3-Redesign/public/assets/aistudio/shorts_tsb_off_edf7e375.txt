@@ -1,0 +1,913 @@
+TASK 10490:app.morphe.android.youtube id=11365 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY app.morphe.android.youtube/.morphe_original_1 78584ae pid=11468 userId=0 uid=10490 displayId=0(type=INTERNAL)
+    Local Activity 19a4849 State:
+      mResumed=true mStopped=false mFinished=false
+      mIsInMultiWindowMode=false mIsInPictureInPictureMode=false
+      mChangingConfigurations=false
+      mCurrentConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=true} s.2 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+      mLoadersStarted=true
+      Active Fragments in 8dda597:
+        #0: clu{89db384 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+          mFragmentId=#0 mContainerId=#0 mTag=androidx.lifecycle.LifecycleDispatcher.report_fragment_tag
+          mState=5 mIndex=0 mWho=android:fragment:0 mBackStackNesting=0
+          mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{8dda597 in HostCallbacks{3efd76d}}
+          mHost=android.app.Activity$HostCallbacks@3efd76d
+          Child FragmentManager{c101fa2 in clu{89db384}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@3efd76d
+              mContainer=android.app.Fragment$1@5cd0433
+              mParent=clu{89db384 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+              mCurState=5 mStateSaved=false mDestroyed=false
+      Added Fragments:
+        #0: clu{89db384 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+      FragmentManager misc state:
+        mHost=android.app.Activity$HostCallbacks@3efd76d
+        mContainer=android.app.Activity$HostCallbacks@3efd76d
+        mCurState=5 mStateSaved=false mDestroyed=false
+    PhoneWindow:
+      mStatusBarColor=0x0 mForcedStatusBarColor=false
+      mNavigationBarColor=0xFF000000 mForcedNavigationBarColor=true
+      mDeviceDefaultNavigationBarColor=0xFF010102
+      mDefaultNavigationBarColor=0xFF010102
+      mSettingsNavigationBarColor=0xFF010102
+      mThemeApplied=false
+    ViewRoot:
+      mAdded=true
+      mRemoved=false
+      mStopped=false
+      mPausedForTransition=false
+      mConsumeBatchedInputScheduled=false
+      mConsumeBatchedInputImmediatelyScheduled=false
+      mPendingInputEventCount=0
+      mProcessInputEventsScheduled=false
+      mTraversalScheduled=false
+      mReportNextDraw=false
+      mLastReportedMergedConfiguration={mGlobalConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=true} s.4596 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0} mOverrideConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=true} s.2 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}}
+      mLastConfigurationFromResources={0.8 1002mcc1001mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=true} s.2 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+      mLastReportedActivityWindowInfo=ActivityWindowInfo{isEmbedded=false, taskBounds=Rect(0, 0 - 1080, 2340), taskFragmentBounds=Rect(0, 0 - 1080, 2340)}
+      mIsAmbientMode=false
+      mUnbufferedInputSource=0
+      mIsHardwareRendererOutputDisabledfalse
+      mIsDisablingViewAnimationsRequestedfalse
+      mAttachInfo=       AttachInfo:
+        mHasWindowFocus=true
+        mWindowVisibility=0
+        mInTouchMode=true
+        mUnbufferedDispatchRequested=false
+      android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$WindowInputEventReceiver
+       mSeqMap: {}
+       mReceiverPtr:
+        mBatchedInputEventPending: false
+        mOutboundQueue:
+        {}  <empty>
+        
+    Choreographer:
+      mFrameScheduled=false
+      mLastFrameTime=34329714 (3247 ms ago)
+    InsetsController:
+        InsetsState
+          mDisplayFrame=Rect(0, 0 - 1080, 2340)
+          mDisplayCutout=DisplayCutout{insets=Rect(0, 89 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(507, 23 - 573, 89), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2340 physicalDisplayWidth=1080 physicalDisplayHeight=2340 density={2.8125} cutoutSpec={M 0,0 M 0,8.177777777777778 a 11.73333333333333,11.73333333333333 0 1,0 0,23.46666666666667 a 11.73333333333333,11.73333333333333 0 1,0 0,-23.46666666666667 Z @dp} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}} sideOverrides={}}
+          mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=95, center=Point(95, 95)}, RoundedCorner{position=TopRight, radius=95, center=Point(985, 95)}, RoundedCorner{position=BottomRight, radius=95, center=Point(985, 2245)}, RoundedCorner{position=BottomLeft, radius=95, center=Point(95, 2245)}]}
+          mRoundedCornerFrame=Rect(0, 0 - 1080, 2340)
+          mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(964, 0 - 1080, 100) rotation=0}
+          mDisplayShape=DisplayShape{type=2, displayWidth=1080, displayHeight=2340, physicalPixelDisplaySizeRatio=1.0, rotation=0, offsetX=0, offsetY=0, scale=1.0}
+            InsetsSource id=bc430001 type=navigationBars frame=[0,0][0,0] visible=true flags=SUPPRESS_SCRIM sideHint=NONE
+            InsetsSource id=bc430004 type=systemGestures frame=[0,0][104,2340] visible=true flags= sideHint=LEFT
+            InsetsSource id=bc430005 type=mandatorySystemGestures frame=[0,2275][1080,2340] visible=true flags= sideHint=BOTTOM
+            InsetsSource id=bc430006 type=tappableElement frame=[0,0][0,0] visible=true flags= sideHint=NONE
+            InsetsSource id=bc430024 type=systemGestures frame=[976,0][1080,2340] visible=true flags= sideHint=RIGHT
+            InsetsSource id=3 type=ime frame=[0,0][0,0] visibleFrame=[0,2214][1080,2340] visible=false flags=INVALID sideHint=NONE
+            InsetsSource id=27 type=displayCutout frame=[0,0][1080,89] visible=true flags= sideHint=TOP
+            InsetsSource id=24260000 type=statusBars frame=[0,0][1080,100] visible=true flags= sideHint=TOP
+            InsetsSource id=24260005 type=mandatorySystemGestures frame=[0,0][1080,121] visible=true flags= sideHint=TOP
+            InsetsSource id=24260006 type=tappableElement frame=[0,0][1080,100] visible=true flags= sideHint=TOP
+        mIsPredictiveBackImeHideAnimInProgress=false
+    WindowOnBackDispatcher:
+        Top Callback: esg@65b8918
+        Callbacks: 
+          Callback: esg@65b8918 Priority=0
+          Callback: android.app.Activity$$ExternalSyntheticLambda1@cb3c68a Priority=-1
+    ImeBackAnimationController:
+        mLastProgress=0.0
+        mTriggerBack=false
+        mIsPreCommitAnimationInProgress=false
+        mStartRootScrollY=0
+        isBackAnimationAllowed=true
+        isAdjustPan=false
+        isHideAnimationInProgress=false
+    ViewRootSurfaceController:
+      mSkipScreenshot=false
+      mDisableSuperHdr=false
+      mMetaDataMaps= <empty>
+      mAllowList={ 32}
+    View Hierarchy:
+      com.android.internal.policy.DecorView{28bd35c V.ED..... R....... 0,0-1080,2340 aid=0}[morphe_original_1]
+        android.widget.LinearLayout{2c99959 V.E...... ........ 0,0-1080,2340}
+          android.view.ViewStub{20483f0 G.E...... ......I. 0,0-0,0 #1020201 android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{516d9a0 V.E...... ........ 0,0-1080,2340}
+            android.support.v7.widget.FitWindowsLinearLayout{ce162a3 V.E...... ........ 0,0-1080,2340 #7f0b008e app:id/action_bar_root}
+              android.support.v7.widget.ViewStubCompat{7bf7d69 G.E...... ......I. 0,0-0,0 #7f0b00ae app:id/action_mode_bar_stub}
+              android.support.v7.widget.ContentFrameLayout{8ba31d2 V.E...... ........ 0,0-1080,2340 #1020002 android:id/content}
+                com.google.android.apps.youtube.app.ui.swipetocontainer.DrawerContainerLayout{6ba6c64 VFE...... ........ 0,0-1080,2340 #7f0b0cd2 app:id/more_drawer_container}
+                  com.google.android.apps.youtube.app.ui.swipetocontainer.SwipeToContainerFrameLayout{1c835f7 V.E...... ........ 0,0-1080,2340 #7f0b1480 app:id/slim_status_bar_player_container}
+                    com.google.android.apps.youtube.app.common.ui.navigationbar.NavigationBarDividerLayout{b7dadf6 V.ED..... ........ 0,0-1080,2340 #7f0b0d63 app:id/navigation_bar_divider_frame}
+                      com.google.android.libraries.youtube.common.ui.AccessibilityLayerLayout{e841a91 V.E...... ........ 0,0-1080,2340 #7f0b0069 app:id/accessibility_layer_container}
+                        com.google.android.apps.youtube.app.watch.nextgenwatch.ui.NextGenWatchContainerLayout{bc23cb8 V.E...... ........ 0,0-1080,2340 #7f0b0d88 app:id/next_gen_watch_container_layout}
+                          androidx.coordinatorlayout.widget.CoordinatorLayout{ece831b V.E...... ........ 0,0-1080,2340 #7f0b18ce app:id/watch_while_layout_coordinator_layout}
+                            android.widget.FrameLayout{c045f87 V.E...... ........ 0,0-1080,2340 #7f0b0e62 app:id/pane_fragment_container}
+                              com.google.android.apps.youtube.app.common.ui.inline.InlinePlayerLayout{e8e8b5 G.ED..... ......I. 0,0-0,0 #7f0b0a0a app:id/inline_player_container}
+                                android.widget.FrameLayout{e7a62db V.E...... ......I. 0,0-0,0 #7f0b0f61 app:id/player_fragment_container}
+                                  com.google.android.apps.youtube.app.player.YouTubePlayerViewNotForReflection{5755242 VFE...... ......ID 0,0-0,0 #7f0b0f83 app:id/player_view}
+                                    100382548(0,0,0,0)
+                                      aqva{cf493ee V.E...... ......I. 0,0-0,0}
+                                        android.view.SurfaceView{86fa800 V.E...... ......I. 0,0-0,0}
+                                        android.view.View{149b08f V.ED..... ......ID 0,0-0,0}
+                              com.google.android.apps.youtube.app.common.ui.inline.InlinePlayerOverlayLayout{b8c5b31 G.ED..... ......I. 0,0-0,0 #7f0b0a0b app:id/inline_player_overlay_container}
+                                android.widget.FrameLayout{dc5ef1c V.E...... ......I. 0,0-0,0}
+                                  com.google.android.apps.youtube.app.common.player.overlay.InlineTimeBarWrapper{7c98725 V.E...... ......I. 0,0-0,0 #7f0b0a06 app:id/inline_playback_time_bar}
+                                    jsi{20ab432 G.ED..... ......I. 0,0-0,0 #7f0b0a06 app:id/inline_playback_time_bar}
+                                qhx{39a00fa VFE...... ......I. 0,0-0,0 #7f0b0f76 app:id/player_overlays}
+                                  android.widget.FrameLayout{df48de2 V.E...... ......I. 0,0-0,0}
+                                    android.support.constraint.ConstraintLayout{3ac6ab V.E...... ......I. 0,0-0,0}
+                                      android.view.ViewStub{4d0e108 G.E...... ......I. 0,0-0,0 #7f0b176f app:id/top_ui_controls_stub}
+                                      android.widget.FrameLayout{5b070a1 V.E...... ......I. 0,0-0,0 #7f0b157d app:id/subtitle}
+                                        atdw{bf732c6 I.E...... ......I. 0,0-0,0}
+                                      android.widget.LinearLayout{4dd2287 V.E...... ......I. 0,0-0,0 #7f0b152a app:id/status_bar}
+                                        android.widget.FrameLayout{e1705b4 V.E...... ......I. 0,0-0,0 #7f0b0206 app:id/autoplay_loading_view_container}
+                                          android.widget.ProgressBar{c275dd G.ED..... ......I. 0,0-0,0 #7f0b0f6a app:id/player_loading_view}
+                                        com.google.android.libraries.youtube.rendering.ui.badge.DurationBadgeView{8a3b552 G.ED..... ......I. 0,0-0,0 #7f0b1317 app:id/secondary_badge}
+                                        com.google.android.libraries.youtube.rendering.ui.badge.DurationBadgeView{2bd5f2c G.ED..... ......I. 0,0-0,0 #7f0b0541 app:id/countdown_badge}
+                                    android.view.ViewStub{e5f6023 G.E...... ......I. 0,0-0,0 #7f0b10dd app:id/quick_seek_overlay_stub}
+                                    android.view.ViewStub{bf8c920 G.E...... ......I. 0,0-0,0 #7f0b12e9 app:id/scrubbed_preview_extended}
+                              androidx.coordinatorlayout.widget.CoordinatorLayout{9bee5b2 G.E...... .......D 0,0-1080,2340 #7f0b02d1 app:id/browse_fragment_layout_coordinator_layout}
+                                android.view.ViewStub{17788cf G.E...... ......I. 0,0-0,0 #7f0b0e61 app:id/pane_fragment_background_container_stub}
+                                com.google.android.apps.youtube.app.ui.actionbar.ElevatedAppBarLayout{aae825c V.E...... ........ 0,0-1080,226 #7f0b01a4 app:id/appbar_layout}
+                                  com.google.android.apps.youtube.app.ui.actionbar.MainCollapsingToolbarLayout{1e64f24 V.ED..... ........ 0,0-1080,226 #7f0b1741 app:id/toolbar_container}
+                                    android.widget.FrameLayout{4f592d9 V.E...... ........ 0,100-1080,100 #7f0b0457 app:id/collapsing_header_container}
+                                    android.support.v7.widget.Toolbar{3025c69 V.E...... ........ 0,100-1080,226 #7f0b173f app:id/toolbar}
+                                      android.view.ViewStub{c23d49e G.E...... ......I. 0,0-0,0 #7f0b0a95 app:id/leading_accessories_container_stub}
+                                      android.support.v7.widget.ActionMenuView{63ddb7f V.E...... ........ 1080,0-1080,126}
+                                        android.widget.FrameLayout{471574c V.E...... ......ID 0,63-0,63 #7f0b0c13 app:id/menu_item_0}
+                                          android.support.constraint.ConstraintLayout{da38395 G.E...... ......I. 0,0-0,0}
+                                            android.widget.Space{af49caa I.ED..... ......I. 0,0-0,0 #7f0b023b app:id/badge_top_anchor}
+                                            android.widget.Space{75eb09b I.ED..... ......I. 0,0-0,0 #7f0b0239 app:id/badge_start_anchor}
+                                            android.support.v7.widget.AppCompatImageView{29c38 VFED..C.. ......I. 0,0-0,0 #7f0b0c3b app:id/menu_item_view}
+                                            android.view.View{805c411 G.ED..... ......I. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                            android.support.v7.widget.AppCompatTextView{257d976 V.ED..... ......I. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                                      android.widget.FrameLayout{aedbb77 V.E...... ........ 0,0-1080,126}
+                                        android.support.v7.widget.AppCompatImageView{b6143e4 V.ED..... ........ 0,0-339,126 #7f0b1913 app:id/youtube_logo}
+                                android.widget.FrameLayout{72db965 V.E...... .......D 0,226-1080,2566 #7f0b0e63 app:id/pane_fragment_contents}
+                                  com.google.android.apps.youtube.app.common.loading.SpecificNetworkErrorViewLoadingFrameLayout{171904d V.E...... .......D 0,0-1080,2340 #7f0b0b70 app:id/loading_layout}
+                                    android.widget.LinearLayout{fe01702 G.E...... ......ID 0,0-1080,2340}
+                                      android.widget.LinearLayout{6f89813 V.E...... .......D 32,0-1080,84 #7f0b03fe app:id/chip_ghost}
+                                        android.view.View{7e0ba50 V.ED..... ......ID 0,0-252,84}
+                                        android.view.View{d53e449 V.ED..... ......ID 273,0-525,84}
+                                        android.view.View{5bca14e V.ED..... ......ID 546,0-798,84}
+                                        android.view.View{acaa26f V.ED..... ......ID 819,0-1071,84}
+                                      android.widget.RelativeLayout{69f2b7c V.E...... .......D 0,84-1080,921}
+                                        com.google.android.libraries.youtube.common.ui.FixedAspectRatioRelativeLayout{eed7c05 V.E...... ......ID 0,21-1080,621 #7f0b16be app:id/thumbnail_layout}
+                                        android.view.View{7c5845a V.ED..... ......ID 32,653-116,737 #7f0b038f app:id/channel_avatar}
+                                        android.view.View{508f68b V.ED..... ......ID 158,653-1048,695 #7f0b171a app:id/title}
+                                        android.view.View{a718368 V.ED..... ......ID 158,716-1048,758 #7f0b171b app:id/title2}
+                                        android.view.View{2ced381 V.ED..... ......ID 158,779-473,821 #7f0b157d app:id/subtitle}
+                                      android.widget.RelativeLayout{d478c26 V.E...... .......D 0,921-1080,1758}
+                                        com.google.android.libraries.youtube.common.ui.FixedAspectRatioRelativeLayout{f8e7067 V.E...... ......ID 0,21-1080,621 #7f0b16be app:id/thumbnail_layout}
+                                        android.view.View{c8f6e14 V.ED..... ......ID 32,653-116,737 #7f0b038f app:id/channel_avatar}
+                                        android.view.View{41426bd V.ED..... ......ID 158,653-1048,695 #7f0b171a app:id/title}
+                                        android.view.View{39044b2 V.ED..... ......ID 158,716-1048,758 #7f0b171b app:id/title2}
+                                        android.view.View{d07ac03 V.ED..... ......ID 158,779-473,821 #7f0b157d app:id/subtitle}
+                                      android.widget.RelativeLayout{fff5780 V.E...... .......D 0,1758-1080,2340}
+                                        com.google.android.libraries.youtube.common.ui.FixedAspectRatioRelativeLayout{96171b9 V.E...... ......ID 0,21-1080,621 #7f0b16be app:id/thumbnail_layout}
+                                        android.view.View{d39f9fe V.ED..... ......ID 32,653-116,737 #7f0b038f app:id/channel_avatar}
+                                        android.view.View{44f055f V.ED..... ......ID 158,653-1048,695 #7f0b171a app:id/title}
+                                        android.view.View{fc26bac V.ED..... ......ID 158,716-1048,758 #7f0b171b app:id/title2}
+                                        android.view.View{59e7075 V.ED..... ......ID 158,779-473,821 #7f0b157d app:id/subtitle}
+                                    androidx.swiperefreshlayout.widget.SwipeRefreshLayout{a37b80a V.ED..... .......D 0,0-1080,2340}
+                                      eze{588987b G.ED..... ......ID 488,-105-592,0}
+                                      com.google.android.apps.youtube.app.common.rendering.SnappyRecyclerView{7164a6f VFED..... .......D 0,0-1080,2340 #7f0b127e app:id/results}
+                                        hhf{7e25e33 VFED..... ......ID 0,0-1080,828}
+                                          com.facebook.litho.ComponentHost{3c09698 VFED..C.. ........ 0,0-1080,765}
+                                            com.facebook.litho.ComponentHost{8729ef1 V.ED..... ........ 0,0-1080,607}
+                                              android.widget.ImageView{d3fd02f V.ED..... ........ 0,0-1080,608}
+                                            com.facebook.litho.ComponentHost{4a14ad6 V.ED..... ........ 0,607-1080,765}
+                                              android.widget.ImageView{5d14db3 VFED..C.. ........ 32,32-127,127}
+                                              com.facebook.litho.ComponentHost{4fe4157 V.ED..... ........ 148,32-933,158}
+                                                com.facebook.litho.ComponentHost{8748444 V.ED..... ........ 0,0-785,126}
+                                                  com.facebook.litho.ComponentHost{a81392d V.ED..... ........ 0,0-785,126}
+                                                    com.facebook.litho.ComponentHost{e3f3e62 V.ED..... ........ 0,0-785,85}
+                                                    com.facebook.litho.ComponentHost{7bb9bf3 V.ED..... ........ 0,85-785,126}
+                                                      com.facebook.litho.ComponentHost{557a0b0 V.ED..... ........ 0,0-335,41}
+                                              android.widget.ImageView{f9af4a0 VFED..C.. ........ 954,32-1017,95}
+                                        hhf{6cdc9c9 V.ED..... ........ 0,881-1080,1009}
+                                          com.facebook.litho.ComponentHost{1653b29 V.ED..CL. ........ 0,0-1080,128}
+                                            com.facebook.litho.ComponentHost{ad6deae V.ED..... ........ 0,0-1080,128}
+                                            com.facebook.litho.ComponentHost{dea044f VFED..... ........ 42,32-186,96}
+                                            android.widget.ImageView{29e138c VFED..C.. ........ 996,33-1059,96}
+                                        hhf{a614824 V.ED..... ......ID 0,1009-1080,1821}
+                                          com.facebook.litho.ComponentHost{e0e17dc VFED..... .......D 0,0-540,812}
+                                            com.facebook.litho.ComponentHost{4497d8a VFED..CL. ......ID 0,0-536,804}
+                                              com.facebook.litho.ComponentHost{76d60e5 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{33637ba V.ED..... ........ 0,0-536,804}
+                                                  android.widget.ImageView{8fb3be6 V.ED..... ........ 0,0-536,804}
+                                                  com.facebook.litho.ComponentHost{6ec966b V.ED..... ........ 0,0-536,804}
+                                                    android.widget.ImageView{547a761 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{a52d5c8 V.ED..... ........ 431,0-536,105}
+                                                  android.widget.ImageView{bf5bb74 VFED..C.. ........ 47,21-94,68}
+                                                android.widget.ImageView{539050c V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{3182661 V.ED..... ........ 0,744-536,804}
+                                                  com.facebook.litho.ComponentHost{d001586 V.ED..... ........ 21,0-515,39}
+                                                    com.facebook.litho.ComponentHost{b3c2e47 V.ED..... ........ 0,0-494,39}
+                                                      com.facebook.litho.ComponentHost{a38674 V.ED..... ........ 0,0-494,39}
+                                          com.facebook.litho.ComponentHost{a4fc79d VFED..... .......D 540,0-1080,812}
+                                            com.facebook.litho.ComponentHost{a46affb VFED..CL. ......ID 4,0-540,804}
+                                              com.facebook.litho.ComponentHost{3380412 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{80367e3 V.ED..... ........ 0,0-536,804}
+                                                  android.widget.ImageView{53b321f V.ED..... ........ 0,0-536,804}
+                                                  com.facebook.litho.ComponentHost{fac95e0 V.ED..... ........ 0,0-536,804}
+                                                    android.widget.ImageView{438e9a4 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{d664099 V.ED..... ........ 431,0-536,105}
+                                                  android.widget.ImageView{d146309 VFED..C.. ........ 47,21-94,68}
+                                                android.widget.ImageView{21726c5 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{b8e4f5e V.ED..... ........ 0,710-536,804}
+                                                  com.facebook.litho.ComponentHost{87a9f3f V.ED..... ........ 21,0-515,73}
+                                                    com.facebook.litho.ComponentHost{275300c V.ED..... ........ 0,0-494,73}
+                                                      com.facebook.litho.ComponentHost{5d14d55 V.ED..... ........ 0,0-494,73}
+                                        hhf{bd05bca V.ED..... .......D 0,1821-1080,2625}
+                                          com.facebook.litho.ComponentHost{46c036a VFED..... .......D 0,0-540,804}
+                                            com.facebook.litho.ComponentHost{472677e VFED..CL. ......ID 0,0-536,804}
+                                              com.facebook.litho.ComponentHost{903f05b V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{b4b40f8 V.ED..... ........ 0,0-536,804}
+                                                  android.widget.ImageView{977c6af V.ED..... ........ 0,0-536,804}
+                                                  com.facebook.litho.ComponentHost{4a669d1 V.ED..... ........ 0,0-536,804}
+                                                    android.widget.ImageView{91f4473 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{7beec36 V.ED..... ........ 431,0-536,105}
+                                                  android.widget.ImageView{7c60806 VFED..C.. ........ 47,21-94,68}
+                                                android.widget.ImageView{7e23063 V.ED..... ........ 0,0-536,804}
+                                          com.facebook.litho.ComponentHost{73737 VFED..... .......D 540,0-1080,804}
+                                            com.facebook.litho.ComponentHost{9b2a4df VFED..CL. ......ID 4,0-540,804}
+                                              com.facebook.litho.ComponentHost{16f74a4 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{cd6d20d V.ED..... ........ 0,0-536,804}
+                                                  android.widget.ImageView{aaa0166 V.ED..... ........ 0,0-536,804}
+                                                  com.facebook.litho.ComponentHost{e8595c2 V.ED..... ........ 0,0-536,804}
+                                                    android.widget.ImageView{45aef78 V.ED..... ........ 0,0-536,804}
+                                                com.facebook.litho.ComponentHost{88e0fd3 V.ED..... ........ 431,0-536,105}
+                                                  android.widget.ImageView{c397b7 VFED..C.. ........ 47,21-94,68}
+                                                android.widget.ImageView{beff853 V.ED..... ........ 0,0-536,804}
+                                android.view.ViewStub{612e63a G.E...... ......I. 0,0-0,0 #7f0b0885 app:id/frosted_top_bar_backdrop_stub}
+                              androidx.coordinatorlayout.widget.CoordinatorLayout{1f0bc16 V.E...... ........ 0,0-1080,2182 #7f0b02d1 app:id/browse_fragment_layout_coordinator_layout}
+                                android.view.ViewStub{59b026a G.E...... ......I. 0,0-0,0 #7f0b0e61 app:id/pane_fragment_background_container_stub}
+                                android.widget.FrameLayout{5b8835b V.E...... ........ 0,0-1080,2182 #7f0b0e63 app:id/pane_fragment_contents}
+                                  android.widget.FrameLayout{ece292a V.E...... ........ 0,0-1080,2182}
+                                    android.support.v4.app.FragmentContainerView{ef17215 V.E...... ........ 0,0-1080,2182 #7f0b087b app:id/fragment_container_view}
+                                      android.widget.LinearLayout{c9fefcc V.E...... ........ 0,0-1080,2182}
+                                        android.widget.FrameLayout{b1d85ff V.E...... ........ 0,100-1080,2182 #7f0b1213 app:id/reel_watch_fragment_root}
+                                          android.widget.FrameLayout{d813710 V.E...... ........ 0,0-1080,2082 #7f0b11b8 app:id/reel_player_underlay}
+                                          com.google.android.libraries.youtube.reel.internal.player.ReelPlayerView{52b8209 VFE...... ........ 0,0-1080,2082 #7f0b1215 app:id/reel_watch_player}
+                                            44218470(0,0,1080,2082)
+                                              aqva{11b4c0e V.E...... ........ 0,0-1080,2082}
+                                                android.view.SurfaceView{94d47cd V.E...... ........ -45,0-1126,2082}
+                                                android.view.View{a9fd62f G.ED..... ......I. 0,0-1080,2082}
+                                            auqr{aab43c V.E...... ........ 0,0-1080,2082}
+                                              auqu{3bececd I.E...... ......I. 39,205-912,1350}
+                                            android.widget.ProgressBar{e0135c5 G.ED..... ......I. 477,978-603,1104 #7f0b1198 app:id/reel_playback_loading_spinner}
+                                          androidx.swiperefreshlayout.widget.SwipeRefreshLayout{441b1a V.ED..... ........ 0,0-1080,2082 #7f0b1216 app:id/reel_watch_refresher}
+                                            com.google.android.libraries.youtube.reel.internal.pager.ReelRecyclerView{d5da64b VFED..... ........ 0,0-1080,2082 #7f0b11d0 app:id/reel_recycler}
+                                              android.widget.FrameLayout{28cd828 V.E...... ........ 0,0-1080,2082 #7f0b11af app:id/reel_player_page_container}
+                                                android.view.ViewStub{6c46941 G.E...... ......I. 0,0-0,0 #7f0b11ae app:id/reel_player_page_ambient_background_stub}
+                                                android.support.v7.widget.AppCompatImageView{2f8cee6 G.ED..... ......I. 0,0-1080,2082 #7f0b11b4 app:id/reel_player_page_frame0}
+                                                android.support.v7.widget.AppCompatImageView{ede5c27 G.ED..... ......I. 0,0-0,0 #7f0b11b1 app:id/reel_player_page_current_frame_snapshot}
+                                                android.widget.FrameLayout{1eb4ed4 V.E...... ........ 0,0-1080,2082 #7f0b11b0 app:id/reel_player_page_content}
+                                                  android.view.ViewStub{f2d587d G.E...... ......I. 0,0-0,0 #7f0b0a5c app:id/iwf_a11y_controls}
+                                                  msn{4f2f372 V.E...... ........ 0,0-1080,2082}
+                                                    msp{dca93c3 V.E...... ........ 0,0-1080,2082 #7f0b11a7 app:id/reel_player_overlay_root}
+                                                      android.widget.FrameLayout{aceb382 V.E...... ........ 0,0-1080,2082 #7f0b11a6 app:id/reel_player_overlay_container}
+                                                        android.support.v7.widget.AppCompatImageView{4188440 G.ED..... ......I. 0,0-0,0 #7f0b119c app:id/reel_player_current_frame_snapshot_image_view}
+                                                        android.widget.ProgressBar{3bff79 G.ED..... ......ID 0,0-0,0 #7f0b1187 app:id/reel_loading_spinner}
+                                                        android.support.v7.widget.AppCompatImageView{1f8d4be G.ED..... ......ID 0,0-0,0 #7f0b1139 app:id/reel_clear_mode_exit_button}
+                                                        android.view.ViewStub{b8a91f G.E...... ......I. 0,0-0,0 #7f0b11a0 app:id/reel_player_error_stub}
+                                                        android.view.View{f21a46c V.ED..... ........ 0,1609-1080,2082 #7f0b11de app:id/reel_scrim_shorts_while_bottom_gradient}
+                                                        android.widget.FrameLayout{8f41a35 V.E...... ........ 0,0-1080,2082 #7f0b11fd app:id/reel_video_interactions}
+                                                        android.widget.FrameLayout{9e97eca G.E...... ......I. 0,0-0,0 #7f0b119d app:id/reel_player_delegated_overlay}
+                                                        android.view.ViewStub{748b83b G.E...... ......I. 0,0-0,0 #7f0b11a5 app:id/reel_player_navigation_controls_stub}
+                                                        android.widget.FrameLayout{aba9b58 V.E...... ........ 0,1281-1080,2082 #7f0b11a1 app:id/reel_player_footer_container}
+                                                          mpt{ad924b1 V.E...... ........ 0,0-1080,801}
+                                                            android.widget.FrameLayout{988bd96 V.E...... ........ 0,0-1080,801 #7f0b0f74 app:id/player_overlay}
+                                                              hhf{6439d03 V.ED..... ........ 0,0-1080,801}
+                                                                com.facebook.litho.ComponentHost{1009d17 V.ED..... ........ 0,0-912,801}
+                                                                  com.facebook.litho.ComponentHost{3ea1504 V.ED..... ........ 0,603-912,603}
+                                                                  com.facebook.litho.ComponentHost{22a5aed V.ED..... ........ 0,603-912,709}
+                                                                    com.facebook.litho.ComponentHost{40b1d22 VFED..C.. ........ 42,11-410,95}
+                                                                      com.facebook.litho.ComponentHost{5e7f3b3 VFED..C.. ........ 0,0-84,84}
+                                                                        android.widget.ImageView{3eac93b V.ED..... ........ 0,0-84,84}
+                                                                      com.facebook.litho.ComponentHost{f757d70 VFED..C.. ........ 105,8-368,76}
+                                                                        com.facebook.litho.ComponentHost{5deb8e9 V.ED..... ........ 0,0-242,68}
+                                                                          com.facebook.litho.ComponentHost{961e96e V.ED..... ........ 0,0-242,68}
+                                                                          com.facebook.litho.ComponentHost{ce4180f V.ED..... ........ 0,0-242,68}
+                                                                    com.facebook.litho.ComponentHost{70d009c VFED..C.. ........ 410,11-583,95}
+                                                                  com.facebook.litho.ComponentHost{b60faa5 V.ED..... ........ 0,709-912,769}
+                                                                    com.facebook.litho.ComponentHost{5472e7a VFED..C.. ........ 0,0-912,60}
+                                                                      com.facebook.litho.ComponentHost{bd4262b V.ED..... ........ 42,11-912,49}
+                                                                        com.facebook.litho.ComponentHost{d378a88 V.ED..... ........ 0,0-870,38}
+                                                                          com.facebook.litho.ComponentHost{a0b9c21 V.ED..... ........ 0,0-870,38}
+                                                                          com.facebook.litho.ComponentHost{309b846 VFED..C.. ........ 0,0-870,38}
+                                                                com.facebook.litho.ComponentHost{d6cfa07 V.ED..... ........ 912,0-1080,801}
+                                                                  com.facebook.litho.ComponentHost{6cd811b VFED..C.. ........ 0,0-168,158}
+                                                                    com.facebook.litho.ComponentHost{3fec734 V.ED..... ........ 53,25-116,88}
+                                                                      com.facebook.litho.ComponentHost{a64d95d V.ED..... ........ -21,-21-84,84}
+                                                                        com.facebook.litho.ComponentHost{21912d2 V.ED..... ........ 0,0-105,105}
+                                                                          android.widget.ImageView{c502204 V.ED..... ........ 0,0-105,105}
+                                                                  com.facebook.litho.ComponentHost{8b862b8 VFED..C.. ........ 0,158-168,316}
+                                                                    com.facebook.litho.ComponentHost{8d52fa3 V.ED..... ........ 53,25-116,88}
+                                                                      android.widget.ImageView{caf5a70 V.ED..... ........ -21,-21-84,84}
+                                                                  com.facebook.litho.ComponentHost{6e64891 VFED..CL. ........ 0,316-168,474}
+                                                                    com.facebook.litho.ComponentHost{25b22a0 V.ED..... ........ 53,42-116,105}
+                                                                      android.widget.ImageView{a87ad9c V.ED..... ........ -21,-21-84,84}
+                                                                  com.facebook.litho.ComponentHost{b4f43f6 VFED..C.. ........ 0,474-168,632}
+                                                                    com.facebook.litho.ComponentHost{d1aae59 V.ED..... ........ 53,42-116,105}
+                                                                      android.widget.ImageView{c821434 V.ED..... ........ -21,-21-84,84}
+                                                                  com.facebook.litho.ComponentHost{7518a1e VFED..C.. ........ 0,632-168,801}
+                                                                    android.widget.ImageView{4463fa0 V.ED..... ........ 47,37-121,111}
+                                                        android.view.ViewStub{70122ff G.E...... ......I. 0,0-0,0 #7f0b11ea app:id/reel_speedmaster_indicator_chip_stub}
+                                                        android.view.ViewStub{45fc8cc G.E...... ......I. 0,0-0,0 #7f0b11e8 app:id/reel_speedmaster_edu_stub}
+                                                      androidx.constraintlayout.widget.ConstraintLayout{5bed715 V.E...... ........ 0,0-1080,2082 #7f0b11a9 app:id/reel_player_overlay_tap_feedback_container}
+                                                        com.airbnb.lottie.LottieAnimationView{7082a2a G.ED..... ......I. 0,0-0,0 #7f0b1170 app:id/reel_feedback_like}
+                                                        com.airbnb.lottie.LottieAnimationView{1cef01b G.ED..... ......I. 0,0-0,0 #7f0b1172 app:id/reel_feedback_play}
+                                                        com.airbnb.lottie.LottieAnimationView{226a5b8 I.ED..... ........ 414,915-666,1167 #7f0b1171 app:id/reel_feedback_pause}
+                                                        android.widget.FrameLayout{542cf91 V.E...... ........ 540,873-540,873 #7f0b0ab0 app:id/lens_paused_state_container}
+                                                          hhf{a61dba5 V.ED..... ......I. 0,0-0,0}
+                                                android.widget.FrameLayout{3d6bef6 G.E...... ......I. 0,0-0,0 #7f0b11b2 app:id/reel_player_page_endscreen}
+                                                android.widget.FrameLayout{8e272f7 G.E...... ......I. 0,0-0,0 #7f0b11b3 app:id/reel_player_page_error}
+                                            eze{97c6564 G.ED..... ......ID 488,-105-592,0}
+                                          android.view.View{33d3cd V.ED..... ........ 0,0-1080,368 #7f0b11df app:id/reel_scrim_shorts_while_top}
+                                          android.view.ViewStub{e27d482 G.E...... ......I. 0,0-0,0 #7f0b1218 app:id/reel_watch_splash_screen_stub}
+                                          android.widget.RelativeLayout{8414793 G.E...... ......I. 0,0-0,0 #7f0b11eb app:id/reel_static_header_group}
+                                            android.support.v7.widget.AppCompatImageView{64c73d0 G.ED..... ......I. 0,0-0,0 #7f0b111b app:id/reel_back_button}
+                                            com.google.android.libraries.youtube.common.ui.YouTubeTextView{cb6dfc9 G.ED..... ......I. 0,0-0,0 #7f0b0507 app:id/contextual_header_title}
+                                            android.widget.LinearLayout{82b6ce G.E...... ......I. 0,0-0,0 #7f0b117c app:id/reel_header_options_container}
+                                          com.google.android.libraries.youtube.reel.internal.fragment.ReelTouchCaptureView{caec9ef G.ED..... ......I. 0,0-0,0 #7f0b11d1 app:id/reel_recycler_touch_capture}
+                                          android.widget.FrameLayout{5ccfcfc G.E...... ......I. 0,0-0,0 #7f0b119e app:id/reel_player_edu_container}
+                                            android.widget.RelativeLayout{444af85 V.E...... ......I. 0,0-0,0 #7f0b1164 app:id/reel_edu_group}
+                                              com.google.android.libraries.youtube.common.ui.YouTubeTextView{49771da V.ED..... ......ID 0,0-0,0 #7f0b1228 app:id/reels_edu_swipe_text_view}
+                                              com.airbnb.lottie.LottieAnimationView{1c8160b V.ED..... ......I. 0,0-0,0 #7f0b118f app:id/reel_persistent_edu_button_anim_icon}
+                                          android.view.ViewStub{6aece8 G.E...... ......I. 0,0-0,0 #7f0b111a app:id/reel_animation_view_stub}
+                                          android.widget.FrameLayout{525bf01 V.E...... ........ 0,0-1080,2082 #7f0b0d72 app:id/nerd_stats_container}
+                                            atcs{d0ad1a6 V.E...... ........ 0,0-1080,2082}
+                                          android.widget.Space{65991e I.ED..... ......I. 0,2079-1080,2082 #7f0b16eb app:id/time_bar_reference_view}
+                                          android.view.ViewStub{5e007e7 G.E...... ......I. 0,0-0,0 #7f0b11e4 app:id/reel_scrubbed_preview_extended}
+                                          android.widget.FrameLayout{675ef94 G.E...... ......I. 0,0-0,0 #7f0b1192 app:id/reel_pip_overlay_container}
+                                          android.widget.FrameLayout{fae4a3d G.E...... ......I. 0,0-0,0 #7f0b0a3d app:id/interstitial_container}
+                                          android.widget.FrameLayout{26232 G.E...... ......I. 0,0-0,0 #7f0b071d app:id/elements_top_bar_container}
+                                android.view.ViewStub{af7d7f8 G.E...... ......I. 0,0-0,0 #7f0b0885 app:id/frosted_top_bar_backdrop_stub}
+                                com.google.android.apps.youtube.app.ui.actionbar.ElevatedAppBarLayout{124b4d1 V.E...... ........ 0,0-1080,226 #7f0b01a4 app:id/appbar_layout}
+                                  com.google.android.apps.youtube.app.ui.actionbar.MainCollapsingToolbarLayout{f9f0132 V.ED..... ........ 0,0-1080,226 #7f0b1741 app:id/toolbar_container}
+                                    android.widget.FrameLayout{f9b3b83 V.E...... ........ 0,100-1080,100 #7f0b0457 app:id/collapsing_header_container}
+                                    android.support.v7.widget.Toolbar{b8c7100 V.E...... ........ 0,100-1080,226 #7f0b173f app:id/toolbar}
+                                      android.view.ViewStub{b3a4d39 G.E...... ......I. 0,0-0,0 #7f0b0a95 app:id/leading_accessories_container_stub}
+                                      android.support.v7.widget.ActionMenuView{e706f7e V.E...... ........ 1080,0-1080,126}
+                                      android.widget.FrameLayout{14c0cdf V.E...... ........ 0,0-1080,126}
+                                        android.widget.FrameLayout{cc79d2c V.E...... ........ 0,0-1080,126}
+                                        android.widget.FrameLayout{ee983f5 V.E...... ........ 0,0-1080,126}
+                                          hhf{a2e96a6 V.ED..... ........ 0,0-1080,126}
+                                            com.facebook.litho.ComponentHost{420058a V.ED..... ........ 0,0-1080,126}
+                                              com.facebook.litho.ComponentHost{60e97fb VFED..C.. ........ 42,32-237,95}
+                                                android.widget.ImageView{6d62ccf V.ED..... ........ 111,-21-216,84}
+                                                com.facebook.litho.ComponentHost{da76018 V.ED..... ........ 0,7-122,57}
+                                                  com.facebook.litho.ComponentHost{a1b6a71 V.ED..... ........ 0,0-122,50}
+                                                  com.facebook.litho.ComponentHost{c80f056 V.ED..... ........ 0,0-122,50}
+                                              com.facebook.litho.ComponentHost{4a4b8d7 VFED..C.. ........ 702,0-829,126}
+                                                android.widget.ImageView{66cda3a V.ED..... ........ 11,10-116,115}
+                                              com.facebook.litho.ComponentHost{7be65c4 VFED..C.. ........ 828,0-955,126}
+                                                android.widget.ImageView{50e3a04 V.ED..... ........ 11,10-116,115}
+                                              com.facebook.litho.ComponentHost{8ab3cad VFED..C.. ........ 954,0-1081,126}
+                                                android.widget.ImageView{f36f270 V.ED..... ........ 11,10-116,115}
+                            android.widget.FrameLayout{d0e6330 V.E...... ........ 0,2109-1080,2109 #7f0b129a app:id/root_pill_container}
+                            android.widget.FrameLayout{8790ba9 V.E...... ........ 0,2340-1080,2340 #7f0b0e64 app:id/pane_fragment_footer_container}
+                            android.widget.FrameLayout{acda52e V.E...... ........ 0,0-1080,2340 #7f0b07fa app:id/fab_container}
+                              android.view.ViewStub{833bbe2 G.E...... ......I. 0,0-0,0 #7f0b07f4 app:id/extended_fab_view_stub}
+                              android.view.ViewStub{4120b73 G.E...... ......I. 0,0-0,0 #7f0b07fc app:id/fab_stub}
+                            com.google.android.apps.youtube.app.ui.actionbar.ElevatedAppBarLayout{5e1d873 G.E...... ......I. 0,0-0,0 #7f0b01a4 app:id/appbar_layout}
+                              com.google.android.apps.youtube.app.ui.actionbar.MainCollapsingToolbarLayout{91e1a30 V.ED..... ......I. 0,0-0,0 #7f0b1741 app:id/toolbar_container}
+                                android.view.ViewStub{eebf6a9 G.E...... ......I. 0,0-0,0 #7f0b0458 app:id/collapsing_header_container_stub}
+                                android.support.v7.widget.Toolbar{f55b42e V.E...... ......I. 0,0-0,0 #7f0b173f app:id/toolbar}
+                                  android.view.ViewStub{df7ebcf G.E...... ......I. 0,0-0,0 #7f0b0a95 app:id/leading_accessories_container_stub}
+                          android.view.View{d82a95c G.ED..... ......I. 0,0-0,0 #7f0b12d8 app:id/scrim_view}
+                          com.google.android.apps.youtube.app.watch.nextgenwatch.ui.NextGenWatchLayout{c3c88c0 G.E...... ......I. 0,0-0,0 #7f0b0d8a app:id/next_gen_watch_layout_no_player_fragment_container}
+                            android.view.ViewStub{9645465 G.E...... ......I. 0,0-0,0 #7f0b0728 app:id/elevated_player_timely_shelf_view_stub}
+                            android.view.ViewStub{c8ce53a G.E...... ......I. 0,0-0,0 #7f0b18b5 app:id/watch_full_background_view_stub}
+                            android.widget.FrameLayout{ab175eb G.E...... ......I. 0,0-0,0 #7f0b0c91 app:id/miniplayer_chevron_container}
+                              android.support.v7.widget.AppCompatImageView{e3eff48 V.ED..... ......ID 0,0-0,0 #7f0b0c94 app:id/miniplayer_left_chevron}
+                              android.support.v7.widget.AppCompatImageView{c4ad1e1 V.ED..... ......ID 0,0-0,0 #7f0b0c97 app:id/miniplayer_right_chevron}
+                            android.widget.FrameLayout{cd41b06 G.E...... ......I. 0,0-0,0 #7f0b0f8f app:id/playlist_entry_point_container}
+                              android.view.ViewStub{32f85c7 G.E...... ......I. 0,0-0,0 #7f0b0f91 app:id/playlist_entry_point_stub}
+                              android.view.ViewStub{4e8c7f4 G.E...... ......I. 0,0-0,0 #7f0b0f90 app:id/playlist_entry_point_padding_fix_stub}
+                            android.view.View{ec1ab1d G.ED..... ......ID 0,0-0,0 #7f0b0d61 app:id/navigation_bar_background_view}
+                            android.widget.FrameLayout{fe7b16a G.E...... ......ID 0,0-0,0 #7f0b0852 app:id/floaty_bar_controls_view}
+                              android.widget.RelativeLayout{6e192 V.E...... ......I. 0,0-0,0 #7f0b0520 app:id/controls_layout}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{494b763 V.ED..... ......I. 0,0-0,0 #7f0b085a app:id/floaty_title}
+                                android.widget.LinearLayout{cc46f60 V.E...... ......I. 0,0-0,0 #7f0b0858 app:id/floaty_subtitle_bar}
+                                  com.google.android.libraries.youtube.common.ui.YouTubeTextView{dd2dc19 G.ED..... ......I. 0,0-0,0 #7f0b00c1 app:id/ad_badge}
+                                  com.google.android.libraries.youtube.common.ui.YouTubeTextView{62d84de G.ED..... ......I. 0,0-0,0 #7f0b00c6 app:id/ad_badge_separator}
+                                  com.google.android.libraries.youtube.common.ui.YouTubeTextView{19166bf V.ED..... ......I. 0,0-0,0 #7f0b0859 app:id/floaty_subtitle_text}
+                                  android.widget.LinearLayout{ef1218c G.E...... ......I. 0,0-0,0 #7f0b0512 app:id/continue_watching_premium}
+                                    android.support.v7.widget.AppCompatImageView{32c20d5 V.ED..... ......ID 0,0-0,0 #7f0b0233 app:id/badge_icon}
+                                    com.google.android.libraries.youtube.common.ui.YouTubeTextView{58910ea V.ED..... ......I. 0,0-0,0 #7f0b0235 app:id/badge_icon_text}
+                                android.support.v7.widget.AppCompatImageView{d7fafdb V.ED..... ......I. 0,0-0,0 #7f0b0856 app:id/floaty_close_button}
+                                android.widget.FrameLayout{554ca78 V.E...... ......I. 0,0-0,0 #7f0b0f34 app:id/play_pause_layout}
+                                  android.support.v7.widget.AppCompatImageView{b9af551 V.ED..... ......I. 0,0-0,0 #7f0b0857 app:id/floaty_play_pause_button}
+                                  android.widget.ProgressBar{55f51b6 V.ED..... ......I. 0,0-0,0 #7f0b1057 app:id/progress_bar}
+                                com.google.android.libraries.youtube.common.ui.TouchImageView{d3f6eb7 G.ED..... ......I. 0,0-0,0 #7f0b0cb9 app:id/modern_miniplayer_rewind_button}
+                                com.google.android.libraries.youtube.common.ui.TouchImageView{481624 G.ED..... ......I. 0,0-0,0 #7f0b0cb4 app:id/modern_miniplayer_forward_button}
+                              android.view.ViewStub{948958d G.E...... ......I. 0,0-0,0 #7f0b0f05 app:id/pinny_chin_container_stub}
+                            android.widget.FrameLayout{986d342 G.E...... ......I. 0,0-0,0 #7f0b18c7 app:id/watch_player_background}
+                              com.google.android.apps.youtube.app.common.ui.cinematics.CinematicImageView{9d23f53 V.ED..... ......I. 0,0-0,0 #7f0b0408 app:id/cinematic_image_background}
+                              com.google.android.apps.youtube.app.common.ui.cinematics.CinematicImageView{b027090 V.ED..... ......I. 0,0-0,0 #7f0b0409 app:id/cinematic_scrim}
+                            android.widget.FrameLayout{db5fd89 G.E...... ......I. 0,0-0,0 #7f0b18c6 app:id/watch_player}
+                              android.view.View{ab2e18e VFED..... ......I. 0,0-0,0}
+                              android.view.ViewStub{b77daf G.E...... ......I. 0,0-0,0 #7f0b0f87 app:id/playerless_thumbnail_view_stub}
+                              android.widget.FrameLayout{74f5304 I.E...... ......I. 0,0-0,0 #7f0b0f7d app:id/player_timely_shelf_view}
+                              android.widget.FrameLayout{ac605bc G.E...... ......I. 0,0-0,0 #7f0b0f85 app:id/playerless_miniplayer_controls_view}
+                            android.widget.FrameLayout{777e945 G.E...... ......I. 0,0-0,0 #7f0b18cc app:id/watch_timely_shelf_view}
+                            android.widget.FrameLayout{77f889a G.E...... ......I. 0,0-0,0 #7f0b182f app:id/video_metadata_layout}
+                              android.view.View{e0845cb V.ED..... ......ID 0,0-0,0 #7f0b18c5 app:id/watch_panel_scrim}
+                            android.view.ViewStub{4cbc1a8 G.E...... ......I. 0,0-0,0 #7f0b18be app:id/watch_info_panel_view_stub}
+                            androidx.coordinatorlayout.widget.CoordinatorLayout{fb2d4c1 G.E...... ......I. 0,0-0,0 #7f0b075e app:id/engagement_panel_wrapper}
+                              android.widget.RelativeLayout{a3d9466 G.E...... ......I. 0,0-0,0 #7f0b0758 app:id/engagement_panel_lower_view}
+                                android.view.View{c5373a7 V.ED..... ......ID 0,0-0,0 #7f0b0759 app:id/engagement_panel_lower_view_scrim}
+                              android.widget.RelativeLayout{6ef5054 G.E...... ......I. 0,0-0,0 #7f0b0755 app:id/engagement_panel}
+                            com.google.android.apps.youtube.app.common.player.overlay.InlineTimeBarWrapper{356fbfd G.E...... ......I. 0,0-0,0 #7f0b18cf app:id/watch_while_time_bar_view}
+                              jsi{26ff64d G.ED..... ......I. 0,0-0,0}
+                            android.widget.FrameLayout{f7e90f2 G.E...... ......I. 0,0-0,0 #7f0b0c5b app:id/meta_scrubber_view}
+                            com.google.android.apps.youtube.app.common.player.overlay.InlineTimeBarWrapper{d42cca G.E...... ......I. 0,0-0,0 #7f0b0854 app:id/floaty_bar_time_bar_view}
+                              jsi{b55226c V.ED..... ......I. 0,0-0,0 #7f0b0854 app:id/floaty_bar_time_bar_view}
+                        android.widget.FrameLayout{639a343 V.E...... ........ 0,0-1080,0 #7f0b0893 app:id/fullscreen_mode_container}
+                        androidx.coordinatorlayout.widget.CoordinatorLayout{f1b1dc0 G.E...... ......I. 0,0-0,0 #7f0b018c app:id/app_engagement_panel_wrapper}
+                          android.view.View{6c09a7f GFED..C.. ......I. 0,0-0,0 #7f0b12d4 app:id/scrim}
+                          android.widget.RelativeLayout{4d0ecdd G.E...... ......I. 0,0-0,0 #7f0b018b app:id/app_engagement_panel}
+                        android.widget.FrameLayout{41c5af9 G.E...... ......I. 0,0-0,0 #7f0b0bc9 app:id/mdx_fragment_container}
+                        com.google.android.apps.youtube.app.common.ui.bottomui.BottomUiContainer{960ca3e G.E...... ......I. 0,0-0,0 #7f0b02be app:id/bottom_ui_container}
+                        android.widget.LinearLayout{5c9309f V.E...... ........ 0,2182-1080,2340 #7f0b0278 app:id/bottom_bar_container}
+                          com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar{d7455ec VFED..... ........ 0,0-1080,158 #7f0b0f0c app:id/pivot_bar}
+                            android.widget.LinearLayout{d3eadb5 V.E...... ........ 67,0-1013,132}
+                              android.support.constraint.ConstraintLayout{5dcfe76 VFE...C.. ........ 0,0-189,132}
+                                android.widget.Space{b9b4c4a I.ED..... ......I. 0,32-189,32 #7f0b023b app:id/badge_top_anchor}
+                                android.widget.Space{d9a37bb I.ED..... ......I. 100,37-100,37 #7f0b0239 app:id/badge_start_anchor}
+                                android.widget.FrameLayout{d46e4d8 V.E...... ........ 63,37-126,100 #7f0b16be app:id/thumbnail_layout}
+                                  android.support.v7.widget.AppCompatImageView{7f97031 V.ED..... ........ 0,0-63,63 #7f0b0983 app:id/image}
+                                android.widget.Space{c49e316 I.ED..... ......I. 95,69-95,69 #7f0b1062 app:id/progress_indicator_stub}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{7aa9497 G.ED..... ......ID 0,0-0,0 #7f0b164b app:id/text}
+                                android.view.ViewStub{b17684 G.E...... ......I. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                android.view.ViewStub{bc3de6d G.E...... ......I. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                              android.support.constraint.ConstraintLayout{3bfbd03 VFE...C.. ..S..A.. 189,0-378,132}
+                                android.widget.Space{5791aa2 I.ED..... ..S..AI. 0,32-189,32 #7f0b023b app:id/badge_top_anchor}
+                                android.widget.Space{5f9e333 I.ED..... ..S..AI. 100,37-100,37 #7f0b0239 app:id/badge_start_anchor}
+                                android.widget.FrameLayout{b1176f0 V.E...... ..S..A.. 63,37-126,100 #7f0b16be app:id/thumbnail_layout}
+                                  android.support.v7.widget.AppCompatImageView{64cf469 V.ED..... ..S..A.. 0,0-63,63 #7f0b0983 app:id/image}
+                                android.widget.Space{3723eee I.ED..... ..S..AI. 95,69-95,69 #7f0b1062 app:id/progress_indicator_stub}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{e57f8f G.ED..... ..S..AID 0,0-0,0 #7f0b164b app:id/text}
+                                android.view.ViewStub{62f121c G.E...... ..S..AI. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                android.view.ViewStub{7376e25 G.E...... ..S..AI. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                              android.support.constraint.ConstraintLayout{d2e1db0 GFE...C.. ......I. 0,0-0,0}
+                                android.widget.Space{bc75bfa I.ED..... ......I. 0,0-0,0 #7f0b023b app:id/badge_top_anchor}
+                                android.widget.Space{f4485ab I.ED..... ......I. 0,0-0,0 #7f0b0239 app:id/badge_start_anchor}
+                                android.widget.FrameLayout{e293408 V.E...... ......I. 0,0-0,0 #7f0b16be app:id/thumbnail_layout}
+                                  android.support.v7.widget.AppCompatImageView{b95c7a1 V.ED..... ......I. 0,0-0,0 #7f0b0983 app:id/image}
+                                android.widget.Space{91f3dc6 I.ED..... ......I. 0,0-0,0 #7f0b1062 app:id/progress_indicator_stub}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{443d187 G.ED..... ......ID 0,0-0,0 #7f0b164b app:id/text}
+                                android.view.ViewStub{2188b4 G.E...... ......I. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                android.view.ViewStub{5263cdd G.E...... ......I. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                              android.support.constraint.ConstraintLayout{b23bd0c VFE...C.. ........ 378,0-567,132}
+                                android.widget.Space{7c17052 I.ED..... ......I. 0,32-189,32 #7f0b023b app:id/badge_top_anchor}
+                                android.widget.Space{f01ff23 I.ED..... ......I. 100,37-100,37 #7f0b0239 app:id/badge_start_anchor}
+                                android.widget.FrameLayout{7a87c20 V.E...... ........ 63,37-126,100 #7f0b16be app:id/thumbnail_layout}
+                                  android.support.v7.widget.AppCompatImageView{94ec9d9 V.ED..... ........ 0,0-63,63 #7f0b0983 app:id/image}
+                                android.widget.Space{ee23f9e I.ED..... ......I. 95,69-95,69 #7f0b1062 app:id/progress_indicator_stub}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{7eb6a7f G.ED..... ......ID 0,0-0,0 #7f0b164b app:id/text}
+                                android.view.ViewStub{6e93a4c G.E...... ......I. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                android.view.ViewStub{3d92a95 G.E...... ......I. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                              android.support.constraint.ConstraintLayout{715c3a5 VFE...CL. ........ 567,0-756,132}
+                                android.widget.Space{2aeb7aa I.ED..... ......I. 0,32-189,32 #7f0b023b app:id/badge_top_anchor}
+                                android.widget.Space{7d62f9b I.ED..... ......I. 100,37-100,37 #7f0b0239 app:id/badge_start_anchor}
+                                android.widget.FrameLayout{595af38 V.E...... ........ 63,37-126,100 #7f0b16be app:id/thumbnail_layout}
+                                  com.google.android.libraries.youtube.common.ui.CircularImageView{c4c80e7 I.ED..... ........ 0,0-63,63 #7f0b0f0d app:id/pivot_bar_thumbnail}
+                                  android.support.v7.widget.AppCompatImageView{96edb11 I.ED..... ......ID 0,0-63,63 #7f0b1908 app:id/you_tab_border}
+                                  app.morphe.extension.youtube.patches.fullscreen.YouTubeLibraryIconHelper$LibraryIconView{b18a476 V.ED..... ........ 0,0-63,63}
+                                android.widget.Space{4de2a77 I.ED..... ......I. 95,69-95,69 #7f0b1062 app:id/progress_indicator_stub}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{29286e4 G.ED..... ......ID 0,0-0,0 #7f0b164b app:id/text}
+                                android.view.ViewStub{5d5174d G.E...... ......I. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                android.view.ViewStub{b629202 G.E...... ......I. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                              android.support.constraint.ConstraintLayout{256c3ff VFE...C.. ........ 756,0-946,132}
+                                android.widget.Space{100f713 I.ED..... ......I. 0,32-190,32 #7f0b023b app:id/badge_top_anchor}
+                                android.widget.Space{4632d50 I.ED..... ......I. 101,37-101,37 #7f0b0239 app:id/badge_start_anchor}
+                                android.widget.FrameLayout{1e8db49 V.E...... ........ 64,37-127,100 #7f0b16be app:id/thumbnail_layout}
+                                  android.support.v7.widget.AppCompatImageView{66bcc4e V.ED..... ........ 0,0-63,63 #7f0b0983 app:id/image}
+                                android.widget.Space{679f16f I.ED..... ......I. 96,69-96,69 #7f0b1062 app:id/progress_indicator_stub}
+                                com.google.android.libraries.youtube.common.ui.YouTubeTextView{455ce7c G.ED..... ......ID 0,0-0,0 #7f0b164b app:id/text}
+                                android.view.ViewStub{d5ae305 G.E...... ......I. 0,0-0,0 #7f0b0d7d app:id/new_content_dot}
+                                android.view.ViewStub{bbc5f5a G.E...... ......I. 0,0-0,0 #7f0b0d7c app:id/new_content_count}
+                        android.widget.FrameLayout{dde358b G.E...... ......I. 0,0-0,0 #7f0b0a43 app:id/interstitials_container}
+                        android.widget.FrameLayout{6f5668 G.E...... ......I. 0,0-0,0 #7f0b0702 app:id/element_fragment}
+                      android.widget.FrameLayout{82baa81 V.E...... ........ 0,0-1080,2340 #7f0b08c8 app:id/global_slim_status_bar_container}
+                    android.view.View{9511726 V.ED..... ........ 0,0-3,3}
+                    android.widget.FrameLayout{9f89f67 V.E...... ........ 0,0-1080,100}
+                      android.widget.FrameLayout{177114 G.E...... ......I. 0,0-0,0 #7f0b18c9 app:id/watch_status_bar_view}
+                        com.google.android.apps.youtube.app.common.ui.cinematics.CinematicImageView{7e76dbd V.ED..... ......I. 0,0-0,0 #7f0b0408 app:id/cinematic_image_background}
+                        com.google.android.apps.youtube.app.common.ui.cinematics.CinematicImageView{e277fb2 V.ED..... ......I. 0,0-0,0 #7f0b0409 app:id/cinematic_scrim}
+                      android.view.View{565cb03 V.ED..... ........ 0,0-1080,100 #7f0b08c9 app:id/global_status_bar_view}
+                  com.google.android.material.navigation.NavigationView{7848a80 I.ED..... ......ID -735,0-0,2340 #7f0b06b8 app:id/drawer_nav_view}
+                    com.google.android.material.internal.NavigationMenuView{4a228b9 VFED.V... ......ID 0,0-735,2340 #7f0b061c app:id/design_navigation_view}
+                      android.widget.LinearLayout{989e4fe V.E...... ......ID 0,100-735,121 #7f0b0d6d app:id/navigation_header_container}
+                    android.widget.FrameLayout{df0145f V.E...... ......ID 0,0-735,2340 #7f0b06b7 app:id/drawer_content_view}
+                app.morphe.extension.youtube.swipecontrols.views.SwipeControlsOverlayLayout{5e7ceac V.E...... ........ 0,0-1080,2340}
+                  app.morphe.extension.youtube.swipecontrols.views.SwipeControlsOverlayLayout$CircularProgressView{9b39775 G.ED..... ......I. 0,0-0,0}
+                  app.morphe.extension.youtube.swipecontrols.views.SwipeControlsOverlayLayout$HorizontalProgressView{31b530a G.ED..... ......I. 0,0-0,0}
+                  app.morphe.extension.youtube.swipecontrols.views.SwipeControlsOverlayLayout$VerticalProgressView{9ab977b G.ED..... ......I. 0,0-0,0}
+                  app.morphe.extension.youtube.swipecontrols.views.SwipeControlsOverlayLayout$VerticalProgressView{a592998 G.ED..... ......I. 0,0-0,0}
+                ylg{63335f1 G.ED..... ......I. 0,0-0,0}
+                com.google.android.apps.youtube.app.common.player.overlay.InlineTimeBarWrapper{66b145d V.E...... ........ 0,0-1080,2340 #7f0b11ef app:id/reel_time_bar}
+                  jsi{b2b4eef VFED..C.. ........ 0,2118-1080,2244}
+    Looper (main, tid 2) {7a395d6}
+      (MessageQueue is using DeliQueue implementation)
+      Message 0: { when=+79ms callback=ashs target=android.os.Handler async=false heapIndex=1 }
+      Message 1: { when=+78ms callback=axoq target=android.os.Handler async=false heapIndex=0 }
+      Message 2: { when=+2s332ms what=1 obj=apdp[monitor=apds@934402d, toRemove=[]] target=apdr async=false heapIndex=2 }
+      Message 3: { when=+1s832ms what=2 obj=apdp[monitor=apds@934402d, toRemove=[]] target=apdr async=false heapIndex=4 }
+      Message 4: { when=+20s522ms callback=app.morphe.extension.shared.Utils$$ExternalSyntheticLambda26 target=android.os.Handler async=false heapIndex=3 }
+      (Total messages: 5, polling=false, quitting=false)
+    ResourcesManager:
+      total apks: 4
+      resources: 9
+      resource impls: 9
+    1 dumpables:
+    #0: AutofillManager
+        AutofillManager:
+          sessionId: 2147483647
+          state: UNKNOWN
+          context: android.app.ContextImpl@5235c94
+          service client: null
+          client: android.view.autofill.AutofillClientController@69b3962 (android.os.BinderProxy@1e8d064)
+          enabled: false
+          enabledAugmentedOnly: false
+          hasService: true
+          hasCallback: false
+          onInvisibleCalled false
+          last autofilled data: null
+          id of last fill UI shown: null
+          tracked views: null
+          fillable ids: null
+          entered ids: null
+          save trigger id: null
+          save on finish(): false
+          options: logLvl=0, compatMode=false, augmented=true, appDisabledExpiration=0
+          fill dialog enabled: false
+          fill dialog enabled hints: []
+          compat mode enabled: false
+          debug: false verbose: false
+        Autofill Compat Mode: false
+    Local FragmentActivity 19a4849 State:
+      mCreated=true mResumed=true mStopped=false    Active Fragments:
+    axnu{e0f93b0} (49a9c20d-4da6-4133-9214-501ea9eda796 tag=RootFragment)
+        mFragmentId=#0 mContainerId=#0 mTag=RootFragment
+        mState=7 mWho=49a9c20d-4da6-4133-9214-501ea9eda796 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{5c1b229 in cf{c7789ae}}}
+        mHost=cf@c7789ae
+        mArguments=Bundle[{TIKTOK_FRAGMENT_ACCOUNT_ID=2}]
+        mPopDirection=false
+        Child FragmentManager{56cd34f in axnu{e0f93b0}}}:
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=cf@c7789ae
+            mContainer=bx@5d23adc
+            mParent=axnu{e0f93b0} (49a9c20d-4da6-4133-9214-501ea9eda796 tag=RootFragment)
+            mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+    alrf{a9a47e5} (31ef7f04-8228-43e2-8a59-6cd167e1f635 tag=com.google.android.apps.youtube.app.endpoint.routers.AccountScopeCommandRouterFragment)
+        mFragmentId=#0 mContainerId=#0 mTag=com.google.android.apps.youtube.app.endpoint.routers.AccountScopeCommandRouterFragment
+        mState=7 mWho=31ef7f04-8228-43e2-8a59-6cd167e1f635 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{5c1b229 in cf{c7789ae}}}
+        mHost=cf@c7789ae
+        mArguments=Bundle[{TIKTOK_FRAGMENT_ACCOUNT_ID=2}]
+        mPopDirection=false
+        Child FragmentManager{5b692ba in alrf{a9a47e5}}}:
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=cf@c7789ae
+            mContainer=bx@54d556b
+            mParent=alrf{a9a47e5} (31ef7f04-8228-43e2-8a59-6cd167e1f635 tag=com.google.android.apps.youtube.app.endpoint.routers.AccountScopeCommandRouterFragment)
+            mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+    mzz{87143c6} (86a591a1-72a0-47f8-8566-d67df4a77c97 id=0x7f0b0e62)
+        mFragmentId=#7f0b0e62 mContainerId=#7f0b0e62 mTag=null
+        mState=7 mWho=86a591a1-72a0-47f8-8566-d67df4a77c97 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=true mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{5c1b229 in cf{c7789ae}}}
+        mHost=cf@c7789ae
+        mArguments=Bundle[{detail_pane=false, PANE_STATE_HOLDER_KEY=47b02cad-3748-4d3f-bc60-35b5bc86ea18, network_connectivity_requirement=2, top_level_browse_pane=true, TIKTOK_FRAGMENT_ACCOUNT_ID=2, selection_panel_selection_changed=false, navigation_endpoint=[-46, -96, -35, -71, 1, 34, 18, 15, 70, 69, 119, 104, 97, 116, 95, 116, 111, 95, 119, 97, 116, 99, 104, 98, 15, 70, 69, 119, 104, 97, 116, 95, 116, 111, 95, 119, 97, 116, 99, 104, -86, -2, -78, -24, 2, 38, 98, 36, 101, 56, 56, 48, 48, 102, 48, 100, 45, 98, 99, 97, 52, 45, 52, 54, 97, 57, 45, 98, 97, 49, 102, 45, 56, 54, 48, 53, 98, 48, 57, 100, 101, 56, 57, 51]}]
+        mSavedViewState={2131427748=android.view.AbsSavedState$1@db628c8, 2131427897=android.view.AbsSavedState$1@db628c8, 2131427899=android.view.AbsSavedState$1@db628c8, 2131428049=bqd@9ac7d61, 2131428239=android.view.AbsSavedState$1@db628c8, 2131428350=android.view.AbsSavedState$1@db628c8, 2131428439=android.view.AbsSavedState$1@db628c8, 2131429509=android.view.AbsSavedState$1@db628c8, 2131430037=android.view.AbsSavedState$1@db628c8, 2131430256=android.view.AbsSavedState$1@db628c8, 2131430419=android.view.AbsSavedState$1@db628c8, 2131430459=android.view.AbsSavedState$1@db628c8, 2131430780=android.view.AbsSavedState$1@db628c8, 2131430781=android.view.AbsSavedState$1@db628c8, 2131431009=android.view.AbsSavedState$1@db628c8, 2131431011=android.view.AbsSavedState$1@db628c8, 2131432062=or@6ab2086, 2131432829=android.view.AbsSavedState$1@db628c8, 2131433150=android.view.AbsSavedState$1@db628c8, 2131433242=android.view.AbsSavedState$1@db628c8, 2131433243=android.view.AbsSavedState$1@db628c8, 2131433279=qh@869dd47, 2131433281=android.view.AbsSavedState$1@db628c8, 2131433747=android.view.AbsSavedState$1@db628c8}
+        mPopDirection=false
+        mContainer=android.widget.FrameLayout{c045f87 V.E...... ........ 0,0-1080,2340 #7f0b0e62 app:id/pane_fragment_container}
+        mView=androidx.coordinatorlayout.widget.CoordinatorLayout{9bee5b2 G.E...... .......D 0,0-1080,2340 #7f0b02d1 app:id/browse_fragment_layout_coordinator_layout}
+        Child FragmentManager{2690974 in mzz{87143c6}}}:
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=cf@c7789ae
+            mContainer=bx@b528e9d
+            mParent=mzz{87143c6} (86a591a1-72a0-47f8-8566-d67df4a77c97 id=0x7f0b0e62)
+            mCurState=7 mStateSaved=true mStopped=false mDestroyed=false
+    mrw{7745919} (4bde2847-d2a8-4621-a09c-58f23fc99574 id=0x7f0b0e62)
+        mFragmentId=#7f0b0e62 mContainerId=#7f0b0e62 mTag=null
+        mState=7 mWho=4bde2847-d2a8-4621-a09c-58f23fc99574 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{5c1b229 in cf{c7789ae}}}
+        mHost=cf@c7789ae
+        mArguments=Bundle[{PANE_STATE_HOLDER_KEY=c5b907fc-029e-478f-b744-57c5709d1382, ReelWatchFragmentArgs=Bundle[{com.google.android.apps.youtube.ReelWatchActivityIntentCreator.IS_REFERRED_FROM_DISCOVER_KEY=false, ReelWatchFragment.isInMainActivity=true, com.google.android.apps.youtube.PlaybackStartDescriptor=PlaybackStartDescriptor:
+  VideoId:Mv-WDZ9uqc0
+  PlaylistId:
+  Index:0
+  VideoIds:, ReelWatchFragment.isAtRoot=true}], navigation_endpoint_interaction_logging_extension=[10, 6, 90, 55, 90, 86, 68, 81, 98, 36, 54, 98, 101, 100, 102, 97, 50, 101, 45, 100, 56, 49, 50, 45, 52, 51, 57, 97, 45, 97, 98, 100, 51, 45, 49, 57, 52, 49, 102, 50, 56, 48, 49, 53, 51, 101], reels_fragment_descriptor=true, navigation_endpoint=[18, 41, 8, 25, 16, -78, -113, 7, 24, 1, 34, 19, 8, -52, -73, -72, -33, -110, -55, -104, 3, 21, 85, -14, 76, 2, 29, 67, 120, 18, -52, -102, 1, 2, 8, 58, -54, 1, 4, -55, -19, 105, -83, -86, -2, -78, -24, 2, 50, 10, 6, 90, 55, 90, 86, 68, 81, 18, 0, 24, 0, 98, 36, 54, 98, 101, 100, 102, 97, 50, 101, 45, 100, 56, 49, 50, 45, 52, 51, 57, 97, 45, 97, 98, 100, 51, 45, 49, 57, 52, 49, 102, 50, 56, 48, 49, 53, 51, 101, -118, -97, -56, -108, 4, -79, 13, 10, 11, 77, 118, 45, 87, 68, 90, 57, 117, 113, 99, 48, 42, -86, 1, 10, -91, 1, 10, -100, 1, 104, 116, 116, 112, 115, 58, 47, 47, 105, 46, 121, 116, 105, 109, 103, 46, 99, 111, 109, 47, 118, 105, 47, 77, 118, 45, 87, 68, 90, 57, 117, 113, 99, 48, 47, 102, 114, 97, 109, 101, 48, 46, 106, 112, 103, 63, 115, 113, 112, 61, 67, 76, 55, 51, 54, 116, 103, 71, 45, 111, 97, 121, 109, 119, 69, 110, 67, 73, 52, 67, 69, 79, 65, 68, 73, 65, 70, 73, 87, 118, 75, 114, 105, 113, 107, 68, 70, 119, 103, 66, 70, 81, 65, 65, 105, 69, 76, 89, 65, 81, 72, 105, 65, 81, 111, 73, 73, 66, 65, 67, 71, 65, 89, 52, 65, 85, 65, 66, 38, 114, 115, 61, 65, 79, 110, 52, 67, 76, 68, 49, 45, 79, 69, 110, 69, 117, 76, 72, 69, 110, 84, 105, 108, 56, 105, 90, 110, 119, 118, 89, 118, 120, 114, 55, 65, 81, 16, -114, 2, 24, -32, 3, 88, 1, 66, 48, -38, -118, -7, -107, 4, 42, 96, 11, -126, 1, 27, 8, 6, 16, -80, -75, 4, 34, 19, 8, -61, -106, -34, -34, -110, -55, -104, 3, 21, 115, -13, 22, 5, 29, -33, -48, 39, -72, -96, 1, 2, -70, 1, 4, 8, 1, 16, 3, 90, 12, 67, 65, 56, 119, 65, 103, 37, 51, 68, 37, 51, 68, 96, 2, 106, 14, 75, 103, 73, 89, 68, 51, 111, 67, 67, 65, 69, 37, 51, 68, 120, 1, -70, 1, 32, 10, 14, 10, 12, 67, 103, 73, 73, 68, 65, 37, 51, 68, 37, 51, 68, 18, 14, 26, 12, 67, 103, 73, 73, 68, 65, 37, 51, 68, 37, 51, 68, -62, 1, 17, 8, 12, 26, 2, 8, 5, 42, 9, 10, 7, 18, 5, 101, 110, 45, 85, 83, -48, 1, 15, -14, 1, 0, -8, 1, 2, -70, 2, 2, 8, 6, -128, 3, 1, -110, 3, 41, 16, 1, 26, 7, 8, 3, 21, 0, 0, 22, 68, 34, 7, 10, 3, 1, 3, 4, 24, 1, 58, 10, 8, 1, 16, 6, 26, 4, 114, 101, 101, 108, 106, 2, 8, 1, -110, 1, 2, 8, 1, -102, 3, 41, -118, 114, 38, 8, 1, -70, 62, 33, 10, 27, 8, 5, 16, -40, -53, 14, 34, 19, 8, -61, -106, -34, -34, -110, -55, -104, 3, 21, 115, -13, 22, 5, 29, -33, -48, 39, -72, 34, 2, 8, 4, -86, 3, 36, 54, 99, 51, 50, 100, 52, 98, 102, 45, 48, 48, 48, 48, 45, 50, 48, 100, 102, 45, 98, 55, 51, 49, 45, 49, 52, 99, 49, 52, 101, 102, 49, 51, 57, 97, 52, -62, 3, 2, 8, 3, -46, 3, 3, 10, 1, 1, -70, 4, 36, 10, 16, 10, 14, 67, 103, 89, 73, 68, 66, 65, 66, 71, 65, 69, 37, 51, 68, 18, 16, 26, 14, 67, 103, 89, 73, 68, 66, 65, 66, 71, 65, 69, 37, 51, 68, -62, 4, 2, 8, 1, -94, -113, -47, -80, 2, -98, 9, -6, -67, -97, -80, 2, -105, 9, 10, -69, 2, 104, 116, 116, 112, 115, 58, 47, 47, 114, 114, 52, 45, 45, 45, 115, 110, 45, 99, 105, 53, 103, 117, 112, 45, 97, 51, 118, 107, 46, 103, 111, 111, 103, 108, 101, 118, 105, 100, 101, 111, 46, 99, 111, 109, 47, 105, 110, 105, 116, 112, 108, 97, 121, 98, 97, 99, 107, 63, 115, 111, 117, 114, 99, 101, 61, 121, 111, 117, 116, 117, 98, 101, 38, 111, 101, 105, 115, 61, 49, 38, 99, 61, 65, 78, 68, 82, 79, 73, 68, 38, 111, 97, 100, 61, 55, 48, 48, 48, 38, 111, 118, 100, 61, 55, 48, 48, 48, 38, 111, 97, 97, 100, 61, 49, 49, 48, 48, 48, 38, 111, 97, 118, 100, 61, 49, 49, 48, 48, 48, 38, 111, 99, 115, 61, 53, 53, 48, 38, 111, 101, 119, 105, 115, 61, 49, 38, 111, 104, 99, 116, 61, 50, 38, 111, 97, 102, 49, 61, 49, 38, 111, 112, 117, 116, 99, 61, 49, 38, 101, 112, 98, 112, 61, 49, 38, 115, 105, 117, 61, 49, 38, 111, 98, 98, 108, 61, 50, 52, 53, 55, 54, 38, 109, 115, 112, 61, 49, 38, 111, 100, 101, 112, 118, 61, 49, 38, 105, 100, 61, 51, 50, 102, 102, 57, 54, 48, 100, 57, 102, 54, 101, 97, 57, 99, 100, 38, 105, 112, 61, 50, 52, 48, 49, 37, 51, 65, 52, 57, 48, 48, 37, 51, 65, 56, 102, 54, 99, 37, 51, 65, 98, 52, 54, 101, 37, 51, 65, 51, 102, 53, 55, 37, 51, 65, 101, 54, 100, 102, 37, 51, 65, 52, 102, 57, 98, 37, 51, 65, 57, 48, 53, 38, 105, 110, 105, 116, 99, 119, 110, 100, 98, 112, 115, 61, 49, 51, 57, 50, 56, 55, 53, 38, 109, 116, 61, 49, 55, 57, 54, 57, 49, 53, 57, 52, 54, 18, -73, 6, -102, -17, -54, -36, 1, -80, 6, 8, 1, 16, 1, 24, -128, -56, 5, 32, -52, 96, 40, -120, 29, 48, -120, -92, 1, 93, 102, 102, 102, 63, 96, 50, 104, -128, 125, 112, -64, 62, 120, 1, -128, 1, 2, -120, 1, -96, 6, -56, 1, -48, -116, 1, -24, 1, -123, 3, -16, 1, 38, -8, 1, 0, -128, 2, 10, -96, 2, 1, -75, 2, 0, 0, 0, 0, -32, 2, 0, -24, 2, 0, -112, 3, 1, -104, 3, 0, -88, 3, 1, -72, 3, 1, -64, 3, -128, -128, 1, -40, 3, 0, -8, 3, 1, -112, 4, 0, -104, 4, 0, -96, 4, 1, -88, 4, 1, -56, 4, 0, -48, 4, 1, -40, 4, -120, 39, -30, 4, 0, -24, 4, 6, -16, 4, 1, -120, 5, 0, -110, 5, 22, 79, 77, 88, 46, 102, 102, 109, 112, 101, 103, 46, 118, 112, 57, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 22, 79, 77, 88, 46, 103, 111, 111, 103, 108, 101, 46, 118, 112, 57, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 22, 99, 50, 46, 97, 110, 100, 114, 111, 105, 100, 46, 118, 112, 57, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 19, 79, 77, 88, 46, 73, 110, 116, 101, 108, 46, 115, 119, 95, 118, 100, 46, 118, 112, 57, -110, 5, 28, 79, 77, 88, 46, 77, 84, 75, 46, 86, 73, 68, 69, 79, 46, 68, 69, 67, 79, 68, 69, 82, 46, 83, 87, 46, 86, 80, 57, -110, 5, 21, 99, 50, 46, 109, 116, 107, 46, 115, 119, 46, 118, 112, 57, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 22, 79, 77, 88, 46, 103, 111, 111, 103, 108, 101, 46, 97, 118, 49, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 22, 99, 50, 46, 97, 110, 100, 114, 111, 105, 100, 46, 97, 118, 49, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 20, 79, 77, 88, 46, 115, 112, 114, 100, 46, 97, 118, 49, 46, 100, 101, 99, 111, 100, 101, 114, -110, 5, 28, 99, 50, 46, 97, 110, 100, 114, 111, 105, 100, 46, 97, 118, 49, 45, 100, 97, 118, 49, 100, 46, 100, 101, 99, 111, 100, 101, 114, -96, 5, 1, -88, 5, 0, -72, 5, 1, -64, 5, 1, -32, 5, 1, -19, 5, 0, 0, -128, 62, -16, 5, 12, -115, 6, 0, 0, -128, 63, -104, 6, 0, -96, 6, 0, -72, 6, 0, -43, 6, 0, 0, 0, 0, -35, 6, 0, 0, 0, 0, -128, 7, 1, -112, 7, 0, -96, 7, -120, -92, 1, -96, 7, -120, -92, 1, -96, 7, -120, -92, 1, -96, 7, -120, -92, 1, -96, 7, -64, -87, 7, -96, 7, -64, -87, 7, -96, 7, -112, -65, 5, -96, 7, -64, -87, 7, -80, 7, 0, -72, 7, 0, -56, 8, 0, -40, 8, 0, -128, 9, -64, -78, 4, -67, 9, 0, 0, -96, 64, -64, 9, 0, -128, 10, 1, -80, 10, 1, -64, 10, 1, -40, 10, -48, 15, -104, 11, 1, -88, 11, 1, -16, 11, 1, -104, 12, 1, -83, 12, 10, -41, 35, 60, -80, 12, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, -72, 12, 1, -35, 12, -102, -103, 89, 63, -32, 12, 0, -24, 12, 1, -16, 12, -80, -22, 1, -112, 13, 1, 56, -104, 117, 64, -80, -22, 1, 77, -51, -52, 76, 63, 85, -51, -52, 76, 63, -112, 1, 0, -104, 1, 1, -80, 1, 0, -64, 1, 1, -40, 1, 1, -72, 2, 1, -16, 2, 4, -16, 2, 5, -96, 3, -64, -115, -73, 1, -48, 3, 1, -32, 3, 1, -24, 3, 1, -128, 4, 0, -120, 4, 0, -80, 4, -64, -87, 7, -72, 4, 1, -8, 4, 0, -128, 5, 1, -104, 5, 1, -80, 5, 0, -56, 5, 0, -48, 5, 1, -40, 5, 0, -8, 5, 100, -128, 6, 0, -112, 6, -96, -9, 54, -64, 6, 1, -56, 6, 1, -32, 6, 0, -99, 7, 0, 0, 32, 65, -64, 7, 1, -48, 7, 1, -16, 7, 1, -8, 7, 0, -107, 8, 0, 0, -128, 63, -99, 8, 0, 0, 112, 66, -91, 8, 0, 0, 64, 63, -83, 8, 0, 0, 64, 64, -80, 8, 2, -72, 8, 0, -48, 8, 0, -27, 8, 0, 0, 0, 0, -19, 8, 0, 0, 0, 0, -8, 8, 1, -112, 9, 2, -104, 9, -32, 93, -96, 9, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, -56, 9, 0, -48, 9, 0, -40, 9, 0, -8, 9, 0, -112, 10, 1, -67, 10, 0, 0, 112, 65, -56, 10, 0, -48, 10, 0, -16, 10, 1, -8, 10, 1, -112, 11, 1, -96, 11, 1, -80, 11, 0, -96, 12, 1, -94, 1, 20, -86, -37, -52, -53, 3, 14, 8, 2, 16, -128, -88, -52, 123, 24, -128, -47, -54, 8, 40, 1, -38, 1, 2, 8, 0, -110, 3, 0]}]
+        mPopDirection=false
+        mContainer=android.widget.FrameLayout{c045f87 V.E...... ........ 0,0-1080,2340 #7f0b0e62 app:id/pane_fragment_container}
+        mView=androidx.coordinatorlayout.widget.CoordinatorLayout{1f0bc16 V.E...... ........ 0,0-1080,2182 #7f0b02d1 app:id/browse_fragment_layout_coordinator_layout}
+        Child FragmentManager{408bf12 in mrw{7745919}}}:
+          Active Fragments:
+          mqw{f620ccc} (84f2cb01-5901-4a41-972f-9fd62a5459b7 id=0x7f0b087b tag=reel_watch_fragment_watch_while)
+              mFragmentId=#7f0b087b mContainerId=#7f0b087b mTag=reel_watch_fragment_watch_while
+              mState=7 mWho=84f2cb01-5901-4a41-972f-9fd62a5459b7 mBackStackNesting=0
+              mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+              mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+              mRetainInstance=false mUserVisibleHint=true
+              mFragmentManager=FragmentManager{408bf12 in mrw{7745919}}}
+              mHost=cf@c7789ae
+              mParentFragment=mrw{7745919} (4bde2847-d2a8-4621-a09c-58f23fc99574 id=0x7f0b0e62)
+              mArguments=Bundle[{com.google.android.apps.youtube.ReelWatchActivityIntentCreator.IS_REFERRED_FROM_DISCOVER_KEY=false, ReelWatchFragment.isInMainActivity=true, com.google.android.apps.youtube.PlaybackStartDescriptor=PlaybackStartDescriptor:
+  VideoId:Mv-WDZ9uqc0
+  PlaylistId:
+  Index:0
+  VideoIds:, ReelWatchFragment.isAtRoot=true}]
+              mPopDirection=false
+              mContainer=android.support.v4.app.FragmentContainerView{ef17215 V.E...... ........ 0,0-1080,2182 #7f0b087b app:id/fragment_container_view}
+              mView=android.widget.LinearLayout{c9fefcc V.E...... ........ 0,0-1080,2182}
+              Child FragmentManager{bdd06e3 in mqw{f620ccc}}}:
+                Back Stack Index: 0
+                FragmentManager misc state:
+                  mHost=cf@c7789ae
+                  mContainer=bx@bc748e0
+                  mParent=mqw{f620ccc} (84f2cb01-5901-4a41-972f-9fd62a5459b7 id=0x7f0b087b tag=reel_watch_fragment_watch_while)
+                  mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+          Added Fragments:
+            #0: mqw{f620ccc} (84f2cb01-5901-4a41-972f-9fd62a5459b7 id=0x7f0b087b tag=reel_watch_fragment_watch_while)
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=cf@c7789ae
+            mContainer=bx@94e7799
+            mParent=mrw{7745919} (4bde2847-d2a8-4621-a09c-58f23fc99574 id=0x7f0b0e62)
+            mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+    odv{5c2afea} (b660e90c-28c2-4e98-b027-05008fc597a6 id=0x7f0b0f61 tag=PlayerFragment)
+        mFragmentId=#7f0b0f61 mContainerId=#7f0b0f61 mTag=PlayerFragment
+        mState=7 mWho=b660e90c-28c2-4e98-b027-05008fc597a6 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{5c1b229 in cf{c7789ae}}}
+        mHost=cf@c7789ae
+        mArguments=Bundle[{}]
+        mPopDirection=false
+        mContainer=android.widget.FrameLayout{e7a62db V.E...... ......I. 0,0-0,0 #7f0b0f61 app:id/player_fragment_container}
+        mView=com.google.android.apps.youtube.app.player.YouTubePlayerViewNotForReflection{5755242 VFE...... ......ID 0,0-0,0 #7f0b0f83 app:id/player_view}
+        Child FragmentManager{82fba5e in odv{5c2afea}}}:
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=cf@c7789ae
+            mContainer=bx@9cf2e3f
+            mParent=odv{5c2afea} (b660e90c-28c2-4e98-b027-05008fc597a6 id=0x7f0b0f61 tag=PlayerFragment)
+            mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+    shd{108130c} (7a10f11c-63d7-4ae1-b6ca-d2a0fa90c392 tag=MainFragment)
+        mFragmentId=#0 mContainerId=#0 mTag=MainFragment
+        mState=7 mWho=7a10f11c-63d7-4ae1-b6ca-d2a0fa90c392 mBackStackNesting=0
+        mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+        mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+        mRetainInstance=false mUserVisibleHint=true
+        mFragmentManager=FragmentManager{5c1b229 in cf{c7789ae}}}
+        mHost=cf@c7789ae
+        mArguments=Bundle[{TIKTOK_FRAGMENT_ACCOUNT_ID=2}]
+        mPopDirection=false
+        Child FragmentManager{d85f455 in shd{108130c}}}:
+          Active Fragments:
+          nje{1391e6a} (a94a36d5-d71d-4da4-b331-72c8390dfe5e tag=GENERATIVE_PARTY_GAMES_BLOCK_FRAGMENT)
+              mFragmentId=#0 mContainerId=#0 mTag=GENERATIVE_PARTY_GAMES_BLOCK_FRAGMENT
+              mState=7 mWho=a94a36d5-d71d-4da4-b331-72c8390dfe5e mBackStackNesting=0
+              mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+              mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+              mRetainInstance=false mUserVisibleHint=true
+              mFragmentManager=FragmentManager{d85f455 in shd{108130c}}}
+              mHost=cf@c7789ae
+              mParentFragment=shd{108130c} (7a10f11c-63d7-4ae1-b6ca-d2a0fa90c392 tag=MainFragment)
+              mArguments=Bundle[{TIKTOK_FRAGMENT_ACCOUNT_ID=2}]
+              mPopDirection=false
+              Child FragmentManager{c926f5b in nje{1391e6a}}}:
+                Back Stack Index: 0
+                FragmentManager misc state:
+                  mHost=cf@c7789ae
+                  mContainer=bx@3a953f8
+                  mParent=nje{1391e6a} (a94a36d5-d71d-4da4-b331-72c8390dfe5e tag=GENERATIVE_PARTY_GAMES_BLOCK_FRAGMENT)
+                  mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+          Added Fragments:
+            #0: nje{1391e6a} (a94a36d5-d71d-4da4-b331-72c8390dfe5e tag=GENERATIVE_PARTY_GAMES_BLOCK_FRAGMENT)
+          Back Stack Index: 0
+          FragmentManager misc state:
+            mHost=cf@c7789ae
+            mContainer=bx@7e80d1
+            mParent=shd{108130c} (7a10f11c-63d7-4ae1-b6ca-d2a0fa90c392 tag=MainFragment)
+            mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+    Added Fragments:
+      #0: odv{5c2afea} (b660e90c-28c2-4e98-b027-05008fc597a6 id=0x7f0b0f61 tag=PlayerFragment)
+      #1: alrf{a9a47e5} (31ef7f04-8228-43e2-8a59-6cd167e1f635 tag=com.google.android.apps.youtube.app.endpoint.routers.AccountScopeCommandRouterFragment)
+      #2: shd{108130c} (7a10f11c-63d7-4ae1-b6ca-d2a0fa90c392 tag=MainFragment)
+      #3: axnu{e0f93b0} (49a9c20d-4da6-4133-9214-501ea9eda796 tag=RootFragment)
+      #4: mzz{87143c6} (86a591a1-72a0-47f8-8566-d67df4a77c97 id=0x7f0b0e62)
+      #5: mrw{7745919} (4bde2847-d2a8-4621-a09c-58f23fc99574 id=0x7f0b0e62)
+    Back Stack Index: 0
+    FragmentManager misc state:
+      mHost=cf@c7789ae
+      mContainer=cf@c7789ae
+      mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
+===WINDOW===
+  Window #12 Window{cdaa538 u0 app.morphe.android.youtube/app.morphe.android.youtube.morphe_original_1}:
+    mDisplayId=0 taskId=11365 mSession=Session{efa0895 11468:u0a10490} mClient=android.os.BinderProxy@9dd3d9b
+    mOwnerUid=10490 showForAllUsers=false package=app.morphe.android.youtube appop=NONE
+    mAttrs={(0,0)(fillxfill) sim={adjust=resize} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSLUCENT wanim=0x103031a sysuil=true
+      fl=81810100
+      pfl=10000840
+      rh=4
+      vsysui=1700
+      bhv=2
+      fitSides=0
+      frameRateBoostOnTouch=true
+      dvrrWindowFrameRateHint=true naviIconColor=0}
+    Requested w=1080 h=2340 mLayoutSeq=27128
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{126190766 u0 app.morphe.android.youtube/.morphe_original_1 t11365}
+    mActivityRecord=ActivityRecord{126190766 u0 app.morphe.android.youtube/.morphe_original_1 t11365}
+    drawnStateEvaluated=true    mightAffectAllDrawn=true
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=true} s.2 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mLastReportedConfiguration={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=true} s.2 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mLastReportedActivityWindowInfo=ActivityWindowInfo{isEmbedded=false, taskBounds=Rect(0, 0 - 1080, 2340), taskFragmentBounds=Rect(0, 0 - 1080, 2340)}
+    mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+    Frames: parent=[0,0][1080,2340] display=[0,0][1080,2340] frame=[0,0][1080,2340] last=[0,0][1080,2340] insetsChanged=false
+     surface=[0,0][0,0]
+    WindowStateAnimator{e5a7d8c app.morphe.android.youtube/app.morphe.android.youtube.morphe_original_1}:
+      mSurface=Surface(name=VRI-app.morphe.android.youtube/app.morphe.android.youtube.morphe_original_1$_11468#15463)/@0xc8654e3
+      Surface: shown=true      mDrawState=HAS_DRAWN       mLastHidden=false
+      mEnterAnimationPending=false
+    isOnScreen=true
+    isVisible=true
+    keepClearAreas: restricted=[], unrestricted=[]
+    mPrepareSyncSeqId=0
+    mBufferSeqId=0
+    mHiddenWhileProfileLockedState=false
+  Window #13 Window{64bbb11 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}:
+    mDisplayId=0 taskId=11313 mSession=Session{da74a7f 31559:u0a10142} mClient=android.os.BinderProxy@a5a0f38
+    mOwnerUid=10142 showForAllUsers=false package=com.sec.android.app.launcher appop=NONE
+    mAttrs={(0,0)(fillxfill) sim={adjust=nothing forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSPARENT wanim=0x1030309
+      fl=81910100
+      pfl=10000840
+      rh=4
+      bhv=2
+      fitSides=0
+      frameRateBoostOnTouch=true
+      dvrrWindowFrameRateHint=true screenDimDuration=200000 naviIconColor=0}
+    Requested w=1080 h=2340 mLayoutSeq=27053
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{67928334 u0 com.sec.android.app.launcher/.activities.LauncherActivity t11313}
+    mActivityRecord=ActivityRecord{67928334 u0 com.sec.android.app.launcher/.activities.LauncherActivity t11313}
+    drawnStateEvaluated=true    mightAffectAllDrawn=true
+    mViewVisibility=0x4 mHaveFrame=true mObscured=false
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=false} s.31 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mLastReportedConfiguration={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=off mOverlappingWithCutout=false} s.31 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mLastReportedActivityWindowInfo=ActivityWindowInfo{isEmbedded=false, taskBounds=Rect(0, 0 - 1080, 2340), taskFragmentBounds=Rect(0, 0 - 1080, 2340)}
+    mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
+    Frames: parent=[0,0][1080,2340] display=[0,0][1080,2340] frame=[0,0][1080,2340] last=[0,0][1080,2340] insetsChanged=false
+     surface=[0,0][0,0]
+    WindowStateAnimator{a24fc98 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}:
+      mDrawState=NO_SURFACE       mLastHidden=true
+      mEnterAnimationPending=false
+    mWallpaperX=0.5 mWallpaperY=0.5
+    isOnScreen=false
+    isVisible=false
+    keepClearAreas: restricted=[], unrestricted=[]
+    mPrepareSyncSeqId=0
+    mBufferSeqId=0
+    mHiddenWhileProfileLockedState=false
+  Window #14 Window{31270b3 u0 com.sec.android.app.launcher/com.android.quickstep.RecentsActivity}:
+    mDisplayId=0 taskId=11314 mSession=Session{da74a7f 31559:u0a10142} mClient=android.os.BinderProxy@b8d6e22
+    mOwnerUid=10142 showForAllUsers=false package=com.sec.android.app.launcher appop=NONE
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSPARENT wanim=0x1030309
+--
+  imeSurfaceParent in display# 0 Surface(name=ActivityRecord{126190766 u0 app.morphe.android.youtube/.morphe_original_1 t11365}#15453)/@0x459fe1b  Minimum task size of display#0 220
+  mBlurEnabled=false
+  mDisableSecureWindows=false
+ mHighResSnapshotScale=1.0
+ mSnapshotEnabled=true
+ SnapshotCache Task
+   Entry token=11313
+     topApp=ActivityRecord{67928334 u0 com.sec.android.app.launcher/.activities.LauncherActivity t11313}
+     snapshot=TaskSnapshot{ mId=1796915798289 mCaptureTime=74144981243732 mTopActivityComponent=com.sec.android.app.launcher/.Launcher mSnapshot=android.hardware.HardwareBuffer@c659ddc (1080x2340) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=1 mRotation=0 mTaskSize=Point(1080, 2340) mContentInsets=[0,0][0,0] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=1 mAppearance=0 mIsTranslucent=true mHasImeSurface=false mInternalReferences=2 mWriteToParcelCount=0 mUiMode=21 mDensityDpi=420
+ MaxSnapshotCache=8
+ mHighResSnapshotScale=0.6
+ mSnapshotEnabled=true
+ SnapshotCache Activity
+ MaxSnapshotCache=8
+   UserSavedFile userId=0
+  mInputMethodWindow=Window{505b81 u0 InputMethod}
+  mTraversalScheduled=false
+  mDeferDepth=0 mDeferredRequests=0
+  mSystemBooted=true mDisplayEnabled=true
+  mTransactionSequence=51741
+  mRotation=0
+  mLastOrientation=12
+  mWaitingForConfig=false
+  mWindowsInsetsChanged=0
+  mDisplayRotationWatchers: [ 10052->0 10052->0]
+  Animation settings: disabled=false window=1.0 transition=1.0 animator=1.0
+
+  WindowContextListenerController
+    mListeners #0 {type:2011, display:0, package=com.samsung.android.honeyboard, container=WindowToken{d8800ab type=2011 android.os.Binder@2574a8f}}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #1 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #2 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #3 {type:2632, display:0, package=com.sec.android.app.launcher, container=TransientLaunchOverlayToken{f0cf46e token=android.os.BinderProxy@3d62eac}}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #4 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #5 {type:2, display:0, package=com.sec.android.app.launcher, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #6 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #7 {type:2, display:0, package=com.sec.android.app.launcher, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #8 {type:2, display:0, package=com.sec.android.app.launcher, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+--
+    mListeners #16 {type:2, display:-1, package=app.morphe.android.youtube, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig=null
+    mListeners #17 {type:2036, display:0, package=com.android.systemui, container=Leaf:26:31@170512139}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #18 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #19 {type:2, display:0, package=com.sec.android.app.launcher, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #20 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #21 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #22 {type:2008, display:0, package=com.android.systemui, container=Leaf:3:12@226906668}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #23 {type:2040, display:0, package=com.android.systemui, container=WindowToken{e4b5275 type=2040 android.os.BinderProxy@2881e03}}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #24 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #25 {type:2, display:0, package=com.google.android.googlequicksearchbox, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #26 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #27 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #28 {type:2, display:0, package=com.sec.android.app.launcher, container=DefaultTaskDisplayArea_d0@155358453}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #29 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #30 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #31 {type:2412, display:0, package=com.android.systemui, container=Leaf:3:12@226906668}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #32 {type:2038, display:0, package=org.kustom.widget, container=Leaf:3:12@226906668}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+    mListeners #33 {type:2226, display:0, package=com.sec.android.app.launcher, container=Leaf:17:19@144325437}
+      mLastReportedConfig={0.8 405mcc871mnc [en_IN_#u-mu-celsius] ldltr sw411dp w411dp h891dp 420dpi nrml long compactNeeded port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mPopOver=undefined mOverlappingWithCutout=false} s.4494 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+
+  KeyguardDisable Token Info:
+
+WINDOW MANAGER EXTENSION (dumpsys window extension)
+  dumpCriticalInfo
+    2024-10-08 18:16:18.124: com.android.server.wm.LockTaskController.stopLockTaskMode:516, task:null Uid=10052 isSystemCaller(stopAppPinning)=true LockTaskModeState=0 Callers: com.android.server.wm.LockTaskController.stopLockTaskMode:516 com.android.server.wm.ActivityTaskManagerService.stopLockTaskModeInternal:3561 com.android.server.wm.ActivityTaskManagerService.stopSystemLockTaskMode:3513 android.app.IActivityTaskManager$Stub.onTransact:1932 com.android.server.wm.ActivityTaskManagerService.onTransact:6972 
+    2024-10-08 20:09:26.267: com.android.server.wm.LockTaskController.stopLockTaskMode:516, task:null Uid=10052 isSystemCaller(stopAppPinning)=true LockTaskModeState=0 Callers: com.android.server.wm.LockTaskController.stopLockTaskMode:516 com.android.server.wm.ActivityTaskManagerService.stopLockTaskModeInternal:3561 com.android.server.wm.ActivityTaskManagerService.stopSystemLockTaskMode:3513 android.app.IActivityTaskManager$Stub.onTransact:1932 com.android.server.wm.ActivityTaskManagerService.onTransact:6972 
+    2024-10-09 00:14:25.287: Pid=11109, ProcessName=com.android.settings, displayId=0, Density=540, saveToSettings=true, caller=com.android.server.wm.MultiResolutionController.setForcedDisplaySizeDensity:178 com.android.server.wm.WindowManagerService.setForcedDisplaySizeDensityWithInfo:10764 com.android.server.wm.WindowManagerService.setForcedDisplaySizeDensity:10758 android.view.IWindowManager$Stub.onTransact:3570 com.android.server.wm.WindowManagerService.onTransact:1540  [M356BXXS2AXG1]
+    2024-10-09 00:14:47.050: Pid=11109, ProcessName=com.android.settings, displayId=0, Density=450, saveToSettings=true, caller=com.android.server.wm.MultiResolutionController.setForcedDisplaySizeDensity:178 com.android.server.wm.WindowManagerService.setForcedDisplaySizeDensityWithInfo:10764 com.android.server.wm.WindowManagerService.setForcedDisplaySizeDensity:10758 android.view.IWindowManager$Stub.onTransact:3570 com.android.server.wm.WindowManagerService.onTransact:1540  [M356BXXS2AXG1]
+    2024-10-09 17:00:23.556: com.android.server.wm.LockTaskController.stopLockTaskMode:516, task:null Uid=10052 isSystemCaller(stopAppPinning)=true LockTaskModeState=0 Callers: com.android.server.wm.LockTaskController.stopLockTaskMode:516 com.android.server.wm.ActivityTaskManagerService.stopLockTaskModeInternal:3561 com.android.server.wm.ActivityTaskManagerService.stopSystemLockTaskMode:3513 android.app.IActivityTaskManager$Stub.onTransact:1932 com.android.server.wm.ActivityTaskManagerService.onTransact:6972 

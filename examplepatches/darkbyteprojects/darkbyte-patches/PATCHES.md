@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
 ## Dainik Bhaskar (com.ak.ta.dainikbhaskar.activity)
 
-**Supported versions:** `17.2.1`
+**Supported versions:** `17.3.0`
 
 | Patch | Details |
 |---|---|

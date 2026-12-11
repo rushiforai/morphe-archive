@@ -13,9 +13,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
@@ -38,23 +35,11 @@ private object VoicePlayerPrepareFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val voiceNoteToolsPatch = patch(
-    name = "Voice note tools",
-    description = "Adds Save voice note (.m4a/.aac) to the message long-press menu and configurable playback speed (1.0x / 1.25x / 1.5x / 2.0x) for chat voice messages in Zaxor Settings.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val voiceNoteToolsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.VOICE_NOTE_TOOLS, selfReportedHook = true)
@@ -75,23 +60,28 @@ val voiceNoteToolsPatch = patch(
         }
         val startInsns = startMethod.implementation!!.instructions.toList()
         val mpStartIdx = startInsns.indices.single { idx ->
-            startInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+            (startInsns[idx].opcode == Opcode.INVOKE_VIRTUAL || startInsns[idx].opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                 ((startInsns[idx] as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                     it.definingClass == "Landroid/media/MediaPlayer;" && it.name == "start"
                 } == true
         }
         val mpStartInsn = startInsns[mpStartIdx]
         val mpStartRef = (mpStartInsn as ReferenceInstruction).reference.toString()
-        val mpReg = (mpStartInsn as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction).registerC
-        check(mpReg < 16 && startMethod.implementation!!.registerCount <= 16)
-        val p0Reg = startMethod.implementation!!.registerCount - 1
-        assertRegistersNotWritten(startInsns.take(mpStartIdx + 1), intArrayOf(p0Reg), "VoiceNoteTools start")
-        // Replace MediaPlayer.start() in-place and invoke onVoicePlayerStart right after start() so
-        // incoming branches never skip the hook and MediaPlayer is already in Started state for PlaybackParams.
-        startMethod.replaceInstruction(mpStartIdx, "invoke-virtual {v$mpReg}, $mpStartRef")
+        val mpReg = when (mpStartInsn) {
+            is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> mpStartInsn.registerC
+            is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> mpStartInsn.startRegister
+            else -> error("Unsupported MediaPlayer.start() instruction format: ${mpStartInsn.opcode}")
+        }
+        // High-register & D8-clobber-safe hook: emit 1-arg range invoke after MediaPlayer.start() first,
+        // then capture `this` (p0) at entry index 0 where p0 is guaranteed live.
+        startMethod.replaceInstruction(mpStartIdx, "invoke-virtual/range {v$mpReg .. v$mpReg}, $mpStartRef")
         startMethod.addInstructions(
             mpStartIdx + 1,
-            "invoke-static {v$mpReg, p0}, $VOICE_NOTE_TOOLS->onVoicePlayerStart(Landroid/media/MediaPlayer;Ljava/lang/Object;)V",
+            "invoke-static/range {v$mpReg .. v$mpReg}, $VOICE_NOTE_TOOLS->onActiveVoicePlayerStart(Landroid/media/MediaPlayer;)V",
+        )
+        startMethod.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $VOICE_NOTE_TOOLS->beginVoiceStart(Ljava/lang/Object;)V",
         )
         bakeStringStub(VOICE_NOTE_TOOLS, "bakedPlayerPathField", pathField.name)
         registerHooks(PatchId.VOICE_NOTE_TOOLS, startMethod)

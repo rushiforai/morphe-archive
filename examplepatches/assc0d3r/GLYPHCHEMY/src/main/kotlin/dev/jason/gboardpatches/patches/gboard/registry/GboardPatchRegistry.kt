@@ -33,6 +33,24 @@ import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboard
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLinkCleanerBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLinkCleanerFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.ramblerSilenceStop
+import dev.zioyre.ramblercustomendpoint.patches.ramblerCustomEndpointPatch
+import dev.zioyre.ramblercustomendpoint.patches.ramblerCustomEndpointResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerWaveformAnimationPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerContactNamesPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerProductivityToolsPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerToolbarExtrasPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerAtMentionSuggestionsPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerSharedExtensionPatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerSharedSettingsResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerWaveformResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerCustomInstructionsResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerPersonalDictionaryResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerContactNamesResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerCursorEditingResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerAppContextResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.ramblerProductivityToolsResourcePatch
+import dev.abotmaker.ramblerenhancements.patches.gboardClipboardReorderPatch
+import dev.abotmaker.ramblerenhancements.patches.gboardHiddenFlagsOverridePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardAdapterTrimPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardColumnCountPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardItemBindPatch
@@ -1292,6 +1310,14 @@ object GboardPublishedPatchCatalog {
         gboardClipboardHistoryPublicPatch,
         gboardClipboardLinkCleanerPublicPatch,
         ramblerSilenceStop,
+        ramblerCustomEndpointPatch,
+        ramblerWaveformAnimationPatch,
+        ramblerContactNamesPatch,
+        ramblerProductivityToolsPatch,
+        ramblerToolbarExtrasPatch,
+        ramblerAtMentionSuggestionsPatch,
+        gboardClipboardReorderPatch,
+        gboardHiddenFlagsOverridePatch,
         gboardSpaceBarRowHeightPublicPatch,
         gboardCrashReporterPatch,
         gboardBiggerToolbarPatch,

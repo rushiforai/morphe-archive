@@ -182,7 +182,7 @@ function borrowPopup(k, target) {
   };
   box.onclick = e => {
     if (e.target.id === "dDone") return closeDialog();
-    const sw = e.target.closest("[data-sw]"), opt = e.target.closest("button.opt[data-set]");
+    const sw = e.target.closest("[data-sw]"), opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])");
     if (sw && keys.includes(sw.dataset.sw)) { const x = sw.dataset.sw; ensureMod(); was[x] = state[x]; setPref(x, !state[x]); after(x); }
     else if (opt && keys.includes(opt.dataset.set)) { const x = opt.dataset.set; ensureMod(); was[x] = state[x]; optSnap(opt); setPref(x, coerce(x, opt.dataset.val)); after(x); optGlide(); }
   };

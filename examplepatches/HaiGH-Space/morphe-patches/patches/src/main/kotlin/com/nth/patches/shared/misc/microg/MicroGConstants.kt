@@ -1,6 +1,8 @@
 package com.nth.patches.shared.misc.microg
 
 import app.morphe.patcher.Fingerprint
+import com.nth.patches.mapswithme.fingerprints.MapsWithMePlayServicesUtilCheckFingerprint
+import com.nth.patches.mapswithme.fingerprints.MapsWithMePlayServicesUtilContextCheckFingerprint
 
 internal const val MICROG_PACKAGE = "app.revanced.android.gms"
 internal const val MICROG_VENDOR = "app.revanced"
@@ -41,6 +43,13 @@ internal val MICROG_APP_CONFIGS = mapOf(
     ),
     "com.eartraining.pitchtrainer" to MicroGAppConfig(
         signerSha1 = "a4a976a849444b66cff0e393669d7909032f754e"
+    ),
+    "com.mapswithme.maps.pro" to MicroGAppConfig(
+        signerSha1 = "2faf8dff803f71eab7b3f935de0430b15684b10d",
+        availabilityFingerprints = listOf(
+            MapsWithMePlayServicesUtilCheckFingerprint,
+            MapsWithMePlayServicesUtilContextCheckFingerprint
+        )
     )
 )
 

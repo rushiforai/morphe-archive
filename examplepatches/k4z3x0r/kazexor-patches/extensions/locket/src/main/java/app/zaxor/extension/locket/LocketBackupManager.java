@@ -34,7 +34,7 @@ public final class LocketBackupManager {
 
     public static final int SCHEMA_VERSION = 1;
     public static final int MAX_BACKUP_CHARS = 2 * 1024 * 1024;
-    public static final String DEFAULT_FILENAME = "locket-patches-backup.json";
+    public static final String DEFAULT_FILENAME = "kazexor-locket-backup.json";
 
     /** All persistent Studio `lp_*` auxiliary string keys included in versioned JSON backups. */
     static final String[] BACKUP_EXTRA_KEYS = {

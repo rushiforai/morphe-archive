@@ -68,6 +68,7 @@ Run `bin/test-host`, patch the target APK and exercise the setting on and off.
 [Host dependencies and test commands](../tests/README.md)
 
 Emulator installs prefer a stored x86_64 build. Save a prepared state with `bin/emu save NAME` and return to it with `bin/emu load NAME`.
+`bin/emu` renders on the GPU when the headless X server on `:99` is usable, otherwise on the CPU (`EMU_GPU=host|swangle_indirect` picks one). A saved state starts on the renderer it was saved with.
 Use `bin/emu --port 5582 start` and `ANDROID_SERIAL=emulator-5582` for a second device.
 `bin/ui --help` lists taps, text search, links, screenshots and other actions.
 

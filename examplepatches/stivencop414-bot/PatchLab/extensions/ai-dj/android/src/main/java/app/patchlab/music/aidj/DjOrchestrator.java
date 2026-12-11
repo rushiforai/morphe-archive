@@ -111,6 +111,7 @@ public final class DjOrchestrator {
         final String mimeType;
         final long durationMs;
         final DjBrainContract.BrainDecision decision;
+        final boolean nativeSpeedApplied;
         final long createdMs;
 
         PrefetchedClip(
@@ -120,7 +121,8 @@ public final class DjOrchestrator {
                 byte[] audioBytes,
                 String mimeType,
                 long durationMs,
-                DjBrainContract.BrainDecision decision
+                DjBrainContract.BrainDecision decision,
+                boolean nativeSpeedApplied
         ) {
             this.targetTrackKey = targetTrackKey;
             this.targetTrackTitle = targetTrackTitle == null ? "" : targetTrackTitle;
@@ -129,6 +131,7 @@ public final class DjOrchestrator {
             this.mimeType = mimeType;
             this.durationMs = Math.max(3_500L, durationMs);
             this.decision = decision;
+            this.nativeSpeedApplied = nativeSpeedApplied;
             this.createdMs = System.currentTimeMillis();
         }
 
@@ -187,6 +190,7 @@ public final class DjOrchestrator {
     private volatile String activeSpeechScript = "";
     private volatile String activeSpeechTrackKey = "";
     private volatile String autoAdvanceTriggeredForKey = "";
+    private volatile String transitionFadedForKey = "";
     private volatile String lastObservedTrackKey = "";
     private volatile long lastObservedPlayingPosMs = 0L;
     private volatile long lastObservedDurationMs = 0L;
@@ -873,13 +877,27 @@ public final class DjOrchestrator {
                                 DjDiagnostics.logEvent("Hablando antes de la siguiente pista («" + upcoming.title
                                         + "» · faltan " + Math.max(1L, remaining / 1000L) + "s)");
                                 final long token = activeRunToken.incrementAndGet();
-                                scheduleAudioPlayback(token, ready.script, ready.audioBytes, ready.mimeType, ready.decision, snap, 0L, false);
+                                scheduleAudioPlayback(token, ready.script, ready.audioBytes, ready.mimeType,
+                                        ready.decision, snap, 0L, false, ready.nativeSpeedApplied);
                             }
                         }
                     }
                 }
 
-                // 2d. Optional queue automation (OFF by default — YouTube Music controls its own mix!)
+                // 2d. Smooth perceptual outro fade-out right before track handoff (zero jarring hard-cuts!)
+                if (DjSettings.isEnabled() && DjSettings.isSmoothTrackFadesEnabled()
+                        && dur >= 20_000L && remaining <= 1_450L && remaining > 120L
+                        && !curKey.equals(transitionFadedForKey)) {
+                    transitionFadedForKey = curKey;
+                    ensureBackgroundPool().execute(() -> {
+                        try {
+                            audioMixer.fadeOutForTrackTransition(820,
+                                    () -> !DjSettings.isEnabled() || sessionPaused);
+                        } catch (Throwable ignored) {}
+                    });
+                }
+
+                // 2e. Optional queue automation (OFF by default — YouTube Music controls its own mix!)
                 if (pending == null && sessionActive && DjSettings.isAllowQueueAutomation()) {
                     PlaybackQueueController.SessionTrack djNext = queueController.peekNextSessionTrack();
                     if (djNext != null && !curKey.equals(autoAdvanceTriggeredForKey)) {
@@ -932,6 +950,18 @@ public final class DjOrchestrator {
         if (!DjSettings.isEnabled()) return;
         if (!sessionPaused) {
             startSessionMonitor();
+        }
+
+        // Smooth perceptual fade-in on the newly started track if we faded out the previous outro
+        transitionFadedForKey = "";
+        if (audioMixer.getTransitionMultiplier() < 0.96f) {
+            ensureBackgroundPool().execute(() -> {
+                try {
+                    audioMixer.fadeInAfterTrackTransition(680, () -> !DjSettings.isEnabled() || sessionPaused);
+                } catch (Throwable ignored) {
+                    audioMixer.fadeInAfterTrackTransition(150, () -> false);
+                }
+            });
         }
 
         // Ignore Song <-> Video switches of the same track so DJ doesn't interrupt unnecessarily!
@@ -987,7 +1017,8 @@ public final class DjOrchestrator {
             DjDiagnostics.recordPrefetchHit();
             DjDiagnostics.logEvent("Transición pre-generada lista (0 ms)");
             final long token = activeRunToken.incrementAndGet();
-            scheduleAudioPlayback(token, ready.script, ready.audioBytes, ready.mimeType, ready.decision, snap, 250L, false);
+            scheduleAudioPlayback(token, ready.script, ready.audioBytes, ready.mimeType,
+                    ready.decision, snap, 250L, false, ready.nativeSpeedApplied);
             return;
         }
 
@@ -1278,6 +1309,9 @@ public final class DjOrchestrator {
                 GeminiTtsClient.TtsResult tts = voiceManager.synthesize(
                         dec.script,
                         enrichedSnap.resolvedLang,
+                        DjSettings.getSessionMood(),
+                        DjSettings.getEnergyLevel(),
+                        false,
                         () -> !DjSettings.isEnabled() || mixRevision.get() != revision
                 );
                 if (mixRevision.get() != revision || !tts.ok || tts.audioBytes == null || tts.audioBytes.length <= 64) return;
@@ -1287,7 +1321,7 @@ public final class DjOrchestrator {
                         ? decoded.durationMs()
                         : Math.max(4_000L, dec.estimatedDurationSeconds * 1000L);
                 prefetchedNext.set(new PrefetchedClip(
-                        nextKey, upcoming.title, dec.script, tts.audioBytes, mime, clipDurMs, dec
+                        nextKey, upcoming.title, dec.script, tts.audioBytes, mime, clipDurMs, dec, tts.nativeSpeedApplied
                 ));
                 DjDiagnostics.recordGenerated(tts.latencyMs, tts.audioBytes.length, dec.script);
                 DjDiagnostics.logEvent("Voz previa lista (" + tts.latencyMs + " ms · "
@@ -1399,6 +1433,7 @@ public final class DjOrchestrator {
             timerPool.shutdownNow();
             timerPool = null;
         }
+        voiceManager.shutdown();
         stateMachine.transition(DjStateMachine.State.DISABLED, "disabled");
         notifySessionListeners();
     }
@@ -1611,40 +1646,60 @@ public final class DjOrchestrator {
         boolean isMidSong = "mid_song_ambient".equals(trigger);
         DjContextEngine.TrackInfo track = snap != null ? snap.current : null;
         int variant = fallbackLineCounter.getAndIncrement();
-        String title = (track != null && track.isValid()) ? DjSecurity.sanitizeMetadata(track.title, 70) : "";
-        String artist = (track != null && !track.artist.isEmpty()) ? DjSecurity.sanitizeMetadata(track.artist, 50) : "";
+        String title = (track != null && track.isValid()) ? DjBrainContract.cleanTrackTitleForSpeech(track.title) : "";
+        String artist = (track != null && !track.artist.isEmpty()) ? DjBrainContract.cleanArtistForSpeech(track.artist) : "";
+        DjSettings.Mood mood = DjSettings.getSessionMood();
+        boolean calmMood = (mood == DjSettings.Mood.RELAX || mood == DjSettings.Mood.NIGHT
+                || mood == DjSettings.Mood.FOCUS || DjSettings.getEnergyLevel() <= 36);
 
         String script;
         if ("session_start".equals(trigger)) {
-            String[] esLines = {
+            String[] esLines = calmMood ? new String[] {
+                    "Ya estamos en cabina, baja el ritmo y deja que la música te acompañe.",
+                    "Todo listo por aquí, una mezcla suave para disfrutar sin afán."
+            } : new String[] {
                     "Ya estamos al aire. Deja que corra la música y sube esa buena vibra.",
-                    "DJ en cabina. Ponle volumen que el ambiente apenas arranca.",
-                    "Todo listo por aquí, seguimos disfrutando tu mezcla sin parar."
+                    "DJ en cabina. Ponle volumen que la mezcla apenas arranca.",
+                    "Todo listo por aquí, seguimos disfrutando tu sesión sin parar."
             };
-            String[] enLines = {
+            String[] enLines = calmMood ? new String[] {
+                    "We're live in the booth. Settle in and let this smooth mix carry you.",
+                    "Booth is open, taking it easy with the right soundtrack."
+            } : new String[] {
                     "We're live in the booth. Let the music roll and feel the vibe.",
                     "DJ on air. Turn it up and let the groove take over."
             };
             script = english ? enLines[variant % enLines.length] : esLines[variant % esLines.length];
         } else if (isMidSong) {
-            String[] esMid = {
+            String[] esMid = calmMood ? new String[] {
+                    !artist.isEmpty() ? ("Qué bien cae " + artist + " en este momento, pura calma.") : "Qué atmósfera tan agradable trae esta canción.",
+                    "Respirando buena música, déjala correr suave."
+            } : new String[] {
                     !artist.isEmpty() ? ("Qué bien suena " + artist + " en este momento, súbele sin miedo.") : "Qué buen ritmo trae esta canción, disfrútalo.",
                     "Así se siente un buen ambiente, seguimos vibrando con esta joya.",
                     !title.isEmpty() ? ("Este momento de " + title + " está increíble, déjala correr.") : "Sube el ánimo que la música está en su punto.",
                     "Buena energía por aquí, seguimos fluyendo con el ritmo."
             };
-            String[] enMid = {
+            String[] enMid = calmMood ? new String[] {
+                    !artist.isEmpty() ? (artist + " fits this moment effortlessly, just let it flow.") : "Such a smooth atmosphere on this one, enjoy it."
+            } : new String[] {
                     !artist.isEmpty() ? (artist + " is hitting just right right now, keep it loud.") : "Loving the energy on this one, let it ride.",
                     "Pure good vibes right here, let the groove carry you."
             };
             script = english ? enMid[variant % enMid.length] : esMid[variant % esMid.length];
         } else if (!title.isEmpty()) {
-            String[] esTrack = {
+            String[] esTrack = calmMood ? new String[] {
+                    !artist.isEmpty() ? ("Seguimos suave con " + title + " de " + artist + ".") : ("Ahora suena " + title + ", ideal para este momento."),
+                    !artist.isEmpty() ? ("Qué buena transición hacia " + artist + " con " + title + ".") : ("Dejamos correr " + title + " con calma.")
+            } : new String[] {
                     !artist.isEmpty() ? ("Entramos con " + title + " de " + artist + ", buenísima para seguir el ritmo.") : ("Ahora suena " + title + ", pura buena vibra."),
                     !artist.isEmpty() ? ("Mira qué cambio tan sabroso: " + title + " con " + artist + ".") : ("Seguimos arriba con " + title + "."),
-                    !artist.isEmpty() ? ("Sube el volumen que llega " + artist + " con " + title + ".") : ("Aquí viene " + title + ", déjala sonar.")
+                    !artist.isEmpty() ? ("Sube el volumen que llega " + artist + " con " + title + ".") : ("Aquí viene " + title + ", déjala sonar."),
+                    !artist.isEmpty() ? ("Conectamos directo con " + artist + " y este temazo, " + title + ".") : ("Sigue la mezcla con " + title + ".")
             };
-            String[] enTrack = {
+            String[] enTrack = calmMood ? new String[] {
+                    !artist.isEmpty() ? ("Easing smoothly into " + title + " by " + artist + ".") : ("Up next, " + title + ", settling into the vibe.")
+            } : new String[] {
                     !artist.isEmpty() ? ("Rolling right into " + title + " by " + artist + ", great vibe.") : ("Up now, " + title + ", keep the groove going."),
                     !artist.isEmpty() ? ("Turn it up for " + artist + " with " + title + ".") : ("Here comes " + title + ", enjoy the flow.")
             };
@@ -1672,29 +1727,62 @@ public final class DjOrchestrator {
         DjSettings.VoiceProvider provider = DjSettings.getVoiceProvider();
         stateMachine.transition(DjStateMachine.State.GENERATING_AUDIO, "voice:" + provider.name());
         String lang = snap != null ? snap.resolvedLang : "es";
-        boolean gemini = provider == DjSettings.VoiceProvider.GOOGLE_GEMINI;
-        boolean deepgram = provider == DjSettings.VoiceProvider.DEEPGRAM;
-        String model = gemini ? DjSettings.getGeminiTtsModel()
-                : (deepgram ? DjSettings.getDeepgramVoiceForLanguage(lang) : DjSettings.getTtsModel());
-        String voice = gemini ? DjSettings.getGeminiVoiceName()
-                : (deepgram ? DjSettings.getDeepgramVoiceForLanguage(lang) : DjSettings.getVoiceName());
+        DjSettings.Mood activeMood = DjSettings.getSessionMood();
+        int activeEnergy = DjSettings.getEnergyLevel();
+
+        String model;
+        String voice;
+        String styleTag;
+        if (provider == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
+            model = DjSettings.getGeminiTtsModel();
+            voice = DjSettings.getGeminiVoiceName();
+            styleTag = DjPersonalityEngine.getStyleHash() + "|" + activeMood.name();
+        } else if (provider == DjSettings.VoiceProvider.ELEVENLABS) {
+            model = DjSettings.getElevenLabsModelId() + "|s" + DjSettings.getVoiceSpeedPercent();
+            voice = DjSettings.getElevenLabsVoiceId();
+            styleTag = activeMood.name() + "|" + DjSettings.getElevenLabsStabilityPercent() + "|" + DjSettings.getElevenLabsStylePercent();
+        } else if (provider == DjSettings.VoiceProvider.DEEPGRAM) {
+            model = DjSettings.getDeepgramVoiceForLanguage(lang);
+            voice = model;
+            styleTag = "";
+        } else if (provider == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
+            model = DjSettings.getTtsModel() + "|s" + DjSettings.getVoiceSpeedPercent();
+            voice = DjSettings.getVoiceName();
+            styleTag = activeMood.name();
+        } else {
+            model = "android_neural|s" + DjSettings.getVoiceSpeedPercent() + "|p" + DjSettings.getVoicePitchPercent();
+            voice = lang;
+            styleTag = "";
+        }
+
         String cacheKey = DjCacheManager.buildCacheKey(
                 provider.name() + "|" + DjSettings.getVoiceEndpoint() + "|" + model,
                 voice,
-                gemini ? DjPersonalityEngine.getStyleHash() : "",
+                styleTag,
                 lang,
                 script
         );
 
+        boolean nativeSpeedApplied = (provider == DjSettings.VoiceProvider.ELEVENLABS
+                || provider == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS
+                || provider == DjSettings.VoiceProvider.ANDROID_LOCAL);
+
         byte[] audioBytes = cacheManager.get(cacheKey);
-        String mimeType = "audio/wav";
+        String mimeType = (provider == DjSettings.VoiceProvider.ELEVENLABS) ? "audio/l16;rate=24000" : "audio/wav";
         if (audioBytes != null && audioBytes.length > 64) {
+            if (DjAudioEngine.isWav(audioBytes)) mimeType = "audio/wav";
+            else if (provider == DjSettings.VoiceProvider.GOOGLE_GEMINI || provider == DjSettings.VoiceProvider.ELEVENLABS) {
+                mimeType = "audio/l16;rate=24000";
+            }
             DjDiagnostics.recordCacheHit();
             DjDiagnostics.logEvent("Audio desde caché listo");
         } else {
             GeminiTtsClient.TtsResult tts = voiceManager.synthesize(
                     script,
                     lang,
+                    activeMood,
+                    activeEnergy,
+                    isMidSong,
                     () -> activeRunToken.get() != token
             );
             if (!tts.ok || activeRunToken.get() != token) {
@@ -1706,6 +1794,7 @@ public final class DjOrchestrator {
             }
             audioBytes = tts.audioBytes;
             mimeType = tts.mimeType != null ? tts.mimeType : "audio/wav";
+            nativeSpeedApplied = tts.nativeSpeedApplied;
             if (tts.fallbackProvider.isEmpty()) cacheManager.put(cacheKey, audioBytes);
             DjDiagnostics.recordGenerated(tts.latencyMs, audioBytes.length, script);
             if (provider != DjSettings.VoiceProvider.ANDROID_LOCAL && !"Android".equals(tts.fallbackProvider)) {
@@ -1717,7 +1806,7 @@ public final class DjOrchestrator {
 
         if (activeRunToken.get() != token) return false;
         long delayMs = isMidSong ? 120L : computeTransitionDelayMs(snap);
-        scheduleAudioPlayback(token, script, audioBytes, mimeType, decision, snap, delayMs, isMidSong);
+        scheduleAudioPlayback(token, script, audioBytes, mimeType, decision, snap, delayMs, isMidSong, nativeSpeedApplied);
         return true;
     }
 
@@ -1729,7 +1818,8 @@ public final class DjOrchestrator {
             final DjBrainContract.BrainDecision decision,
             final DjContextEngine.ContextSnapshot snap,
             long delayMs,
-            final boolean isMidSong
+            final boolean isMidSong,
+            final boolean nativeSpeedApplied
     ) {
         stateMachine.transition(DjStateMachine.State.AUDIO_READY, "prefetched");
         final float duckLevel = (float) Math.min(DjSettings.getMusicDuckLevel(),
@@ -1775,19 +1865,14 @@ public final class DjOrchestrator {
                 stateMachine.transition(DjStateMachine.State.SPEAKING, "voice_active");
                 notifySessionListeners();
                 DjAudioEngine.VoiceEnvelopeListener sidechain = DjSettings.isStudioEffectsEnabled()
-                        ? (vocalRms -> {
-                            // Dynamic sidechain: dip to duckLevel while speaking, breathe gently up (+14%) in pauses
-                            float target = vocalRms > 0.12f
-                                    ? duckLevel
-                                    : Math.min(0.75f, duckLevel + 0.14f);
-                            audioMixer.applySidechainDuckLevel(target);
-                        })
+                        ? (vocalRms -> audioMixer.updateSidechainFromVocalRms(vocalRms, duckLevel))
                         : null;
                 boolean ok = audioEngine.play(finalAudio, finalMime, DjSettings.getDjVoiceVolume(),
                         DjSettings.getVoiceSpeed(), DjSettings.getVoicePitch(),
                         DjSettings.getInterventionStyle(),
                         () -> activeRunToken.get() != token || sessionPaused,
-                        sidechain);
+                        sidechain,
+                        !nativeSpeedApplied);
                 if (ok) {
                     DjDiagnostics.recordPlayed();
                     DjDiagnostics.logEvent("Intervención completada — restaurando 100%");

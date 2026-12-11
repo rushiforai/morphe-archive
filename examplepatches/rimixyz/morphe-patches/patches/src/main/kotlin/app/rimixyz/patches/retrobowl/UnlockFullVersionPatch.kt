@@ -66,10 +66,10 @@ private const val LOAD_STORE_SYNTHESIS = """
     int-to-double v3, v3
     aput-wide v3, v1, v2
     const/4 v4, 0x0
-    invoke-static {v0, v4, v1}, $RUNNER;->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
+    invoke-static {v0, v4, v1}, $RUNNER->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
     move-result v0
     const/16 v1, 0x42
-    invoke-static {v0, v1}, $RUNNER;->CreateAsynEventWithDSMap(II)V
+    invoke-static {v0, v1}, $RUNNER->CreateAsynEventWithDSMap(II)V
     const-string v0, "inapp"
     invoke-virtual {p0, v0}, $SERVICE->queryPurchasesAsync(Ljava/lang/String;)V
     return-void
@@ -120,16 +120,16 @@ val unlockFullVersionPatch = patch(
                 sput-boolean v0, $SERVICE->m_isStoreConnected:Z
                 new-instance v1, Ljava/util/ArrayList;
                 invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
-                new-instance v2, $PURCHASE;
+                new-instance v2, $PURCHASE
                 const-string v3, "${FAKE_JSON.replace("\"", "\\\"")}"
                 const-string v4, ""
-                invoke-direct {v2, v3, v4}, $PURCHASE;-><init>(Ljava/lang/String;Ljava/lang/String;)V
+                invoke-direct {v2, v3, v4}, $PURCHASE-><init>(Ljava/lang/String;Ljava/lang/String;)V
                 invoke-interface {v1, v2}, Ljava/util/List;->add(Ljava/lang/Object;)Z
                 move-result v0
-                new-instance v0, $CALLBACK;
-                invoke-direct {v0, p0, p1}, $CALLBACK;-><init>($SERVICE;Ljava/lang/String;)V
+                new-instance v0, $CALLBACK
+                invoke-direct {v0, p0, p1}, $CALLBACK-><init>(${SERVICE}Ljava/lang/String;)V
                 const/4 v2, 0x0
-                invoke-virtual {v0, v2, v1}, $CALLBACK;->onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+                invoke-virtual {v0, v2, v1}, $CALLBACK->onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
                 return-void
             """.trimIndent(),
         )

@@ -67,11 +67,11 @@ public final class GboardPersonalDictionaryReflectionGatewayTest {
 
     @Test
     public void insertAllHandlesAFullSizeImportInOneTransaction() {
-        long[] ids = gateway.insertAll(rows(WordListParser.MAX_ROWS_PER_IMPORT), noProgress(),
+        long[] ids = gateway.insertAll(rows(WordListParser.BATCH_ROWS), noProgress(),
                 new AtomicBoolean());
 
-        assertEquals(WordListParser.MAX_ROWS_PER_IMPORT, ids.length);
-        assertEquals(WordListParser.MAX_ROWS_PER_IMPORT, count("entry"));
+        assertEquals(WordListParser.BATCH_ROWS, ids.length);
+        assertEquals(WordListParser.BATCH_ROWS, count("entry"));
         assertEquals(1, notifications.get());
     }
 

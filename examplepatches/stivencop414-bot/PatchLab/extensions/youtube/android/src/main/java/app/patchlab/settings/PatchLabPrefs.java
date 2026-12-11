@@ -19,18 +19,23 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Centralized PatchLab YouTube preferences, safe schema migration, backup export/import
- * (strictly excluding credentials/API keys by default), and installed-patch registry.
+ * Centralized PatchLab YouTube preferences with lock-free hot-path caching, safe schema migration,
+ * backup export/import (strictly excluding credentials/API keys), and installed-patch registry.
+ *
+ * Hot-path getters (called hundreds of times per frame from Litho, RYD, AdBlock, PromoBlocker,
+ * SmartFeed, and PerformanceEngine) read from ConcurrentHashMap caches without acquiring
+ * SharedPreferencesImpl monitor locks.
  *
  * Preserves 100% of legacy static method signatures used by existing PatchLab YouTube patches.
  */
 public final class PatchLabPrefs {
     public static final String PREFS_NAME = "patchlab_prefs";
-    public static final String BUNDLE_VERSION = "0.28.0";
+    public static final String BUNDLE_VERSION = "0.31.1";
     public static final String REPO_URL = "https://github.com/stivencop-lab/PatchLab";
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -38,6 +43,14 @@ public final class PatchLabPrefs {
     private static volatile HashMap<String, String> englishText;
     private static final Set<String> INSTALLED_PATCHES =
             Collections.synchronizedSet(new LinkedHashSet<String>());
+
+    // Lock-free in-memory caches eliminating SharedPreferences synchronized contention on UI/Litho threads.
+    private static final ConcurrentHashMap<String, Boolean> BOOL_CACHE =
+            new ConcurrentHashMap<String, Boolean>(64);
+    private static final ConcurrentHashMap<String, Integer> INT_CACHE =
+            new ConcurrentHashMap<String, Integer>(32);
+    private static final ConcurrentHashMap<String, String> STRING_CACHE =
+            new ConcurrentHashMap<String, String>(32);
 
     static {
         // Core patches present when PatchLab Settings is installed.
@@ -54,7 +67,15 @@ public final class PatchLabPrefs {
         if (prefs == null) {
             prefs = ac.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             migrateIfNeeded(prefs);
+            invalidateMemoryCaches();
         }
+    }
+
+    private static void invalidateMemoryCaches() {
+        BOOL_CACHE.clear();
+        INT_CACHE.clear();
+        STRING_CACHE.clear();
+        customFilters = null;
     }
 
     public static Context getAppContext() {
@@ -84,11 +105,12 @@ public final class PatchLabPrefs {
             int ver = p.getInt("pl_schema_version", 1);
             if (ver < SCHEMA_VERSION) {
                 SharedPreferences.Editor ed = p.edit();
-                // Preserve all legacy booleans/strings untouched; set sensible defaults for new v2 settings.
                 if (!p.contains("perf_profile")) ed.putString("perf_profile", "balanced");
                 if (!p.contains("theme_mode")) ed.putString("theme_mode", "system");
                 if (!p.contains("ryd_cache_ttl_min")) ed.putInt("ryd_cache_ttl_min", 10);
                 if (!p.contains("player_seek_step_sec")) ed.putInt("player_seek_step_sec", 10);
+                if (!p.contains("downloads_parallel_threads")) ed.putInt("downloads_parallel_threads", 4);
+                if (!p.contains("downloads_floating_panel")) ed.putBoolean("downloads_floating_panel", true);
                 ed.putInt("pl_schema_version", SCHEMA_VERSION);
                 ed.apply();
             }
@@ -107,7 +129,6 @@ public final class PatchLabPrefs {
     public static boolean isPatchInstalled(String patchKey) {
         if (patchKey == null || patchKey.isEmpty()) return true;
         if (INSTALLED_PATCHES.contains(patchKey)) return true;
-        // Dynamically detect legacy YouTube patches via their injected extension helper classes.
         String probeClass = null;
         if ("remove_ads".equals(patchKey)) probeClass = "app.patchlab.ads.AdsBlockHelper";
         else if ("sponsorblock".equals(patchKey)) probeClass = "app.patchlab.sponsorblock.SponsorBlockHelper";
@@ -125,7 +146,6 @@ public final class PatchLabPrefs {
                 return false;
             }
         }
-        // Lightweight bytecode-only legacy patches without separate helper DEX classes:
         if ("premium_header_logo".equals(patchKey) || "hide_promos".equals(patchKey)
                 || "hide_cinematic".equals(patchKey) || "hide_cast".equals(patchKey)
                 || "hide_live_chat".equals(patchKey) || "custom_filter".equals(patchKey)) {
@@ -158,14 +178,22 @@ public final class PatchLabPrefs {
         return out;
     }
 
-    // ---- Core preference getters/setters (100% legacy-compatible signatures) ----
+    // ---- Core preference getters/setters (100% legacy-compatible signatures + lock-free cache) ----
 
     public static boolean isEnabled(String key, boolean defaultValue) {
+        if (key == null) return defaultValue;
+        Boolean cached = BOOL_CACHE.get(key);
+        if (cached != null) return cached.booleanValue();
         SharedPreferences p = ensurePrefs();
-        return p != null ? p.getBoolean(key, defaultValue) : defaultValue;
+        if (p == null) return defaultValue;
+        boolean val = p.getBoolean(key, defaultValue);
+        BOOL_CACHE.put(key, Boolean.valueOf(val));
+        return val;
     }
 
     public static void setEnabled(String key, boolean value) {
+        if (key == null) return;
+        BOOL_CACHE.put(key, Boolean.valueOf(value));
         SharedPreferences p = ensurePrefs();
         if (p != null) {
             p.edit().putBoolean(key, value).apply();
@@ -173,25 +201,43 @@ public final class PatchLabPrefs {
     }
 
     public static String getString(String key, String defaultValue) {
+        if (key == null) return defaultValue;
+        String cached = STRING_CACHE.get(key);
+        if (cached != null) return cached;
         SharedPreferences p = ensurePrefs();
         if (p == null) return defaultValue;
         String val = p.getString(key, defaultValue);
-        return val != null ? val : defaultValue;
+        if (val != null) {
+            STRING_CACHE.put(key, val);
+            return val;
+        }
+        return defaultValue;
     }
 
     public static void setString(String key, String value) {
+        if (key == null) return;
+        String safe = value == null ? "" : value;
+        STRING_CACHE.put(key, safe);
         SharedPreferences p = ensurePrefs();
         if (p != null) {
-            p.edit().putString(key, value == null ? "" : value).apply();
+            p.edit().putString(key, safe).apply();
         }
     }
 
     public static int getInt(String key, int defaultValue) {
+        if (key == null) return defaultValue;
+        Integer cached = INT_CACHE.get(key);
+        if (cached != null) return cached.intValue();
         SharedPreferences p = ensurePrefs();
-        return p != null ? p.getInt(key, defaultValue) : defaultValue;
+        if (p == null) return defaultValue;
+        int val = p.getInt(key, defaultValue);
+        INT_CACHE.put(key, Integer.valueOf(val));
+        return val;
     }
 
     public static void setInt(String key, int value) {
+        if (key == null) return;
+        INT_CACHE.put(key, Integer.valueOf(value));
         SharedPreferences p = ensurePrefs();
         if (p != null) {
             p.edit().putInt(key, value).apply();
@@ -256,9 +302,10 @@ public final class PatchLabPrefs {
 
     public static String spoofClientLabel(int idx) {
         switch (idx) {
-            case 1: return "ANDROID_VR";
-            case 2: return "IOS";
-            case 3: return "VISIONOS";
+            case 1: return "VisionOS";
+            case 2: return "Android Creator";
+            case 3: return "Android VR";
+            case 4: return "iOS";
             default: return tr("Automático");
         }
     }
@@ -292,16 +339,15 @@ public final class PatchLabPrefs {
     public static boolean matchesCustomFilter(String identifier, StringBuilder path, String rootTemplate) {
         String[] filters = getCustomFilters();
         if (filters.length == 0) return false;
-        String pathStr = path != null ? path.toString() : null;
         for (String needle : filters) {
             if (identifier != null && identifier.contains(needle)) return true;
-            if (pathStr != null && pathStr.contains(needle)) return true;
+            if (path != null && path.indexOf(needle) >= 0) return true;
             if (rootTemplate != null && rootTemplate.contains(needle)) return true;
         }
         return false;
     }
 
-    // ---- New v2 Feature Accessors (Performance, Player, Audio, RYD, Smart Feed, Theme, AI) ----
+    // ---- Feature Accessors (Performance, Player, Audio, RYD, Downloads, Smart Feed, Theme) ----
 
     // Performance Engine
     public static String getPerfProfile() { return getString("perf_profile", "balanced"); }
@@ -310,6 +356,7 @@ public final class PatchLabPrefs {
     public static boolean isPerfNetworkEnabled() { return isEnabled("perf_network_opt", true); }
     public static boolean isPerfQuicEnabled() { return isEnabled("perf_quic_enabled", true); }
     public static boolean isSmartBufferEnabled() { return isEnabled("perf_smart_buffer", true); }
+    public static boolean isPerfHttpCacheEnabled() { return isPerfNetworkEnabled() && isEnabled("perf_http_cache", true); }
 
     // Return YouTube Dislike
     public static boolean isRydEnabled() { return isEnabled("ryd_enabled", true); }
@@ -337,13 +384,27 @@ public final class PatchLabPrefs {
     public static int getAudioBassBoost() { return Math.max(0, Math.min(1000, getInt("audio_bass_boost", 0))); }
     public static float getAudioStereoBalance() { return Math.max(-1f, Math.min(1f, getFloat("audio_stereo_balance", 0f))); }
 
-    // Downloads
+    // Downloads & Download Manager
     public static boolean isDownloadsEnabled() { return isEnabled("downloads_enabled", true); }
     public static boolean isDownloadsWifiOnly() { return isEnabled("downloads_wifi_only", false); }
     public static int getDownloadsDefaultQuality() { return getInt("downloads_default_quality", 0); }
     public static void setDownloadsDefaultQuality(int height) { setInt("downloads_default_quality", Math.max(0, height)); }
+    public static int getDownloadsParallelThreads() {
+        return Math.max(1, Math.min(6, getInt("downloads_parallel_threads", 4)));
+    }
+    public static void setDownloadsParallelThreads(int threads) {
+        setInt("downloads_parallel_threads", Math.max(1, Math.min(6, threads)));
+    }
+    public static boolean isDownloadsFloatingPanel() { return isEnabled("downloads_floating_panel", true); }
+    public static boolean isDownloadsPanelPinned() { return isEnabled("downloads_panel_pinned", false); }
     public static String downloadsQualityLabel(int height) {
         return height <= 0 ? tr("Mejor disponible") : height + "p";
+    }
+    public static String downloadsSpeedModeLabel(int threads) {
+        if (threads >= 6) return "6x " + tr("Ultra rápido");
+        if (threads >= 4) return "4x " + tr("Turbo (recomendado)");
+        if (threads >= 2) return "2x " + tr("Estándar");
+        return "1x " + tr("Ahorro");
     }
 
     // Smart Feed
@@ -417,7 +478,7 @@ public final class PatchLabPrefs {
                 }
             }
             ed.apply();
-            customFilters = null;
+            invalidateMemoryCaches();
             return count;
         } catch (Throwable t) {
             return -1;
@@ -428,7 +489,7 @@ public final class PatchLabPrefs {
         SharedPreferences p = ensurePrefs();
         if (p != null) {
             p.edit().clear().apply();
-            customFilters = null;
+            invalidateMemoryCaches();
             migrateIfNeeded(p);
         }
     }
@@ -447,6 +508,17 @@ public final class PatchLabPrefs {
             if (c == null) return "21.49.124";
             PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             return pi.versionName + " (" + pi.getLongVersionCode() + ")";
+        } catch (Throwable t) {
+            return "21.49.124";
+        }
+    }
+
+    public static String getHostAppShortVersion(Context ctx) {
+        try {
+            Context c = ctx != null ? ctx : getAppContext();
+            if (c == null) return "21.49.124";
+            PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.versionName != null ? pi.versionName : "21.49.124";
         } catch (Throwable t) {
             return "21.49.124";
         }
@@ -481,6 +553,7 @@ public final class PatchLabPrefs {
         m.put("Apariencia y navegación", "Appearance & navigation");
         m.put("Reproductor", "Player");
         m.put("Calidad de video", "Video quality");
+        m.put("Transmisión y video", "Streaming & video");
         m.put("Audio y ecualizador", "Audio & equalizer");
         m.put("Rendimiento", "Performance");
         m.put("Red y conectividad", "Network & connectivity");
@@ -498,6 +571,13 @@ public final class PatchLabPrefs {
         m.put("Calidad predeterminada", "Default quality");
         m.put("Descargar video actual", "Download current video");
         m.put("Descarga el video que estés viendo con el menú de calidades", "Download the video you are watching with the quality sheet");
+        m.put("Descargar con PatchLab", "Download with PatchLab");
+        m.put("Obteniendo calidades…", "Loading qualities…");
+        m.put("Video con audio", "Video & audio");
+        m.put("Solo audio (música)", "Audio only (music)");
+        m.put("Solo video", "Video only");
+        m.put("Combinando video y audio…", "Muxing video & audio…");
+        m.put("La descarga falló", "Download failed");
         m.put("Mejor disponible", "Best available");
         m.put("Descargar", "Download");
         m.put("Descargando", "Downloading");
@@ -514,12 +594,67 @@ public final class PatchLabPrefs {
         m.put("video y audio", "video & audio");
         m.put("Audio", "Audio");
         m.put("Auto", "Auto");
+        m.put("Administrador de descargas", "Download manager");
+        m.put("Panel de descargas", "Downloads panel");
+        m.put("Panel flotante durante descargas", "Floating panel during downloads");
+        m.put("Muestra una píldora flotante con velocidad y progreso para abrir el panel al instante", "Shows a live floating pill with speed & progress to open the panel anytime");
+        m.put("Fijar acceso flotante de descargas", "Pin floating downloads button");
+        m.put("Mantiene el botón flotante de descargas visible incluso sin descargas activas", "Keeps the floating downloads pill visible even when idle");
+        m.put("Velocidad de descarga (conexiones)", "Download speed (connections)");
+        m.put("Ultra rápido", "Ultra fast");
+        m.put("Turbo (recomendado)", "Turbo (recommended)");
+        m.put("Estándar", "Standard");
+        m.put("Ahorro", "Saver");
+        m.put("Todas", "All");
+        m.put("Activas", "Active");
+        m.put("Completadas", "Completed");
+        m.put("activa", "active");
+        m.put("activas", "active");
+        m.put("en pausa", "paused");
+        m.put("completada", "completed");
+        m.put("completadas", "completed");
+        m.put("Pausar", "Pause");
+        m.put("Reanudar", "Resume");
+        m.put("Abrir", "Open");
+        m.put("Compartir", "Share");
+        m.put("Reintentar", "Retry");
+        m.put("Eliminar", "Delete");
+        m.put("Limpiar", "Clear");
+        m.put("En cola…", "Queued…");
+        m.put("Pausado", "Paused");
+        m.put("Completado", "Completed");
+        m.put("Cancelado", "Cancelled");
+        m.put("Error", "Failed");
+        m.put("+ Video actual", "+ Current video");
+        m.put("No hay descargas todavía.", "No downloads yet.");
+        m.put("Toca Descargar en cualquier video para empezar.", "Tap Download on any video to get started.");
+        m.put("Optimizar memoria ahora", "Optimize memory now");
+        m.put("Libera cachés de imágenes, RYD, Smart Feed y archivos temporales", "Clears image caches, RYD, Smart Feed and temporary files");
+        m.put("Caché HTTP en disco (Cronet)", "Cronet disk HTTP cache");
+        m.put("Acelera carga de miniaturas y feeds reduciendo tráfico repetido", "Speeds up thumbnail and feed loading with less repeated traffic");
+        m.put("Omitir secciones no musicales", "Skip non-music sections");
+        m.put("Salta intros, pausas y partes no musicales en videos de música", "Skips non-music intros and breaks in music videos");
+        m.put("SponsorBlock: segmento omitido", "SponsorBlock: segment skipped");
+        m.put("SponsorBlock: patrocinador omitido", "SponsorBlock: sponsor skipped");
+        m.put("SponsorBlock: autopromoción omitida", "SponsorBlock: self-promotion skipped");
+        m.put("SponsorBlock: recordatorio omitido", "SponsorBlock: interaction reminder skipped");
+        m.put("SponsorBlock: intro omitida", "SponsorBlock: intro skipped");
+        m.put("SponsorBlock: outro omitida", "SponsorBlock: outro skipped");
+        m.put("SponsorBlock: avance omitido", "SponsorBlock: preview skipped");
+        m.put("SponsorBlock: sección no musical omitida", "SponsorBlock: non-music section skipped");
+        m.put("SponsorBlock: relleno omitido", "SponsorBlock: filler skipped");
+        m.put("Reanudando en ", "Resuming at ");
+        m.put("Pantalla bloqueada · Toca para desbloquear", "Screen locked · Tap to unlock");
+        m.put("Los cambios visuales pueden requerir reiniciar", "Visual changes may require a restart");
         m.put("Configuración avanzada", "Advanced settings");
         m.put("Diagnóstico e información", "Diagnostics & about");
         m.put("Ahorro de batería", "Battery saver");
         m.put("Equilibrado", "Balanced");
         m.put("Máximo rendimiento", "Maximum performance");
         m.put("Personalizado", "Custom");
+        m.put("Sin conexión", "Offline");
+        m.put("Datos móviles", "Mobile data");
+        m.put("Red activa", "Active network");
         return m;
     }
 }

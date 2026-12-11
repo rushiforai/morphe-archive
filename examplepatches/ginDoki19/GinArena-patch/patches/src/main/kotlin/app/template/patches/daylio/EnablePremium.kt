@@ -71,8 +71,7 @@ private fun Method.alreadyPinsPremium(): Boolean = instructions.any { i ->
 
 internal val enableDaylioPremium = bytecodePatch(
     name = "Enable premium",
-    description = "Unlocks Daylio's local premium state. Account- or server-dependent features (restore " +
-        "purchase, cloud entitlements) still behave as they do on a free account; this is not a purchase.",
+    description = "Unlocks local premium features. Server-dependent purchases and cloud entitlements are unchanged.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DAYLIO)

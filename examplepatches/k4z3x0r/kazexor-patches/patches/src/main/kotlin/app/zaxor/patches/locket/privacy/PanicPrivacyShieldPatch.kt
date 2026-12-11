@@ -30,12 +30,7 @@ private val ALLOWED_PANIC_STYLES = setOf("frosted_black", "decoy_calculator", "m
  * throws an instant FLAG_SECURE Obsidian Lock or interactive Decoy Calculator curtain over Locket,
  * with optional biometric/PIN unlock via `LocketAppLock`. Defaults OFF in Settings.
  */
-@Suppress("unused")
-val panicPrivacyShieldPatch = patch(
-    name = "Panic privacy blur & shake-to-lock shield",
-    description = "Double-shake while Locket is open (0% background drain) to throw an instant FLAG_SECURE Obsidian Lock or interactive Decoy Calculator curtain over photos & chats; defaults OFF. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val panicPrivacyShieldPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

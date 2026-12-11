@@ -225,9 +225,9 @@
         <item>PORTRAIT_LANDSCAPE</item>
     </string-array>
     <string-array name="morphe_open_videos_fullscreen_entries">
-        <item>@string/revanced_exit_fullscreen_entry_1</item>
-        <item>@string/revanced_exit_fullscreen_entry_2</item>
-        <item>@string/revanced_exit_fullscreen_entry_3</item>
+        <item>@string/morphe_open_videos_fullscreen_entry_1</item>
+        <item>@string/morphe_open_videos_fullscreen_entry_2</item>
+        <item>@string/morphe_open_videos_fullscreen_entry_3</item>
     </string-array>
     <string-array name="morphe_open_videos_fullscreen_entry_values">
         <item>DISABLED</item>
@@ -1235,11 +1235,13 @@
         <item>@string/morphe_vot_service_google</item>
         <item>@string/morphe_vot_service_openrouter</item>
         <item>@string/morphe_vot_service_mymemory</item>
+        <item>@string/morphe_vot_service_custom</item>
     </string-array>
     <string-array name="morphe_vot_translation_service_entry_values">
         <item>google</item>
         <item>openrouter</item>
         <item>mymemory</item>
+        <item>custom</item>
     </string-array>
     <string-array name="morphe_playback_buffer_size_entries">
         <item>@string/morphe_app_refresh_rate_default</item>

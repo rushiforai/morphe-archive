@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class RemoteConfigExplorerPatchTest {
     @Test
     fun `patch metadata, defaults, and dependencies are configured properly`() {
-        assertEquals("Remote Config explorer", remoteConfigExplorerPatch.name)
+        assertEquals(null, remoteConfigExplorerPatch.name)
         assertTrue(remoteConfigExplorerPatch.default)
         assertEquals("com.locket.Locket", remoteConfigExplorerPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in remoteConfigExplorerPatch.dependencies)

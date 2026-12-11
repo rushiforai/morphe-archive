@@ -21,7 +21,8 @@ private val disableBhaskarServerTrackingPatch = patch {
         NonDbTrackingFetchFingerprint.method.addInstructions(
             0,
             """
-                const-string v0, ""
+                new-instance v0, Lgu6;
+                invoke-direct {v0}, Lgu6;-><init>()V
                 return-object v0
             """
         )
@@ -54,12 +55,6 @@ private val disableThirdPartyAndAppTrackersPatch = patch {
             """
         )
         ComscoreAnalyticsStartFingerprint.method.addInstructions(
-            0,
-            """
-                return-void
-            """
-        )
-        MixpanelFlushFingerprint.method.addInstructions(
             0,
             """
                 return-void

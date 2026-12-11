@@ -72,7 +72,7 @@ public final class GboardToolbarRoundChipsRuntime {
     private static final float MIN_SLOT_DP = 24.0f;
     private static final float MIN_DIAMETER_DP = 24.0f;
     private static final float MAX_DIAMETER_DP = 40.0f;
-    private static final float MAX_MENU_DIAMETER_DP = 38.0f;
+    private static final float MAX_MENU_DIAMETER_DP = 41.0f;
     private static final float VERTICAL_INSET_DP = 0.5f;
     private static final float HORIZONTAL_INSET_DP = 4.0f;
     private static final float LIGHT_STROKE_DP = 0.75f;
@@ -470,6 +470,13 @@ public final class GboardToolbarRoundChipsRuntime {
 
     public static boolean isToolbarChipsEnabled(Context context) {
         return context != null && GboardToolbarRoundChipsSettings.isEnabled(context);
+    }
+
+    public static Drawable createSecondToolbarChipDrawable(Context context, int iconColor) {
+        if (context == null) {
+            return null;
+        }
+        return new SecondToolbarChipDrawable(context, iconColor);
     }
 
     public static int resolveToolbarChipColor(View anchorView) {
@@ -898,6 +905,87 @@ public final class GboardToolbarRoundChipsRuntime {
                 strokePaint.setStrokeWidth(geometry.strokeWidth);
                 float strokeRadius = Math.max(0f, geometry.radius - geometry.strokeWidth * 0.5f);
                 canvas.drawCircle(geometry.centerX, geometry.centerY, strokeRadius, strokePaint);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter colorFilter) { fillPaint.setColorFilter(colorFilter); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private static final class SecondToolbarChipDrawable extends Drawable {
+        private final WeakReference<Context> contextRef;
+        private final int iconColor;
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SecondToolbarChipDrawable(Context context, int iconColor) {
+            this.contextRef = new WeakReference<>(context);
+            this.iconColor = iconColor;
+            fillPaint.setStyle(Paint.Style.FILL);
+            strokePaint.setStyle(Paint.Style.STROKE);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Context context = contextRef.get();
+            if (context == null || !isToolbarChipsEnabled(context)) {
+                return;
+            }
+            android.graphics.Rect bounds = getBounds();
+            int width = bounds.width();
+            int height = bounds.height();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            float density = 1f;
+            try {
+                if (context.getResources() != null && context.getResources().getDisplayMetrics() != null) {
+                    density = context.getResources().getDisplayMetrics().density;
+                }
+            } catch (Throwable ignored) {
+            }
+            if (density <= 0f) {
+                density = 1f;
+            }
+            float minDim = Math.min(width, height);
+            float available = Math.min(
+                    height - VERTICAL_INSET_DP * density,
+                    width - HORIZONTAL_INSET_DP * density);
+            float diameter = clamp(
+                    available,
+                    MIN_DIAMETER_DP * density,
+                    MAX_DIAMETER_DP * density);
+            if (diameter > minDim) {
+                diameter = minDim;
+            }
+
+            int r = Color.red(iconColor);
+            int g = Color.green(iconColor);
+            int b = Color.blue(iconColor);
+            double luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+            boolean darkSurface = luminance >= 0.5;
+            ChipAppearance appearance = null;
+            if (isDynamicColorThemeSelected(context)) {
+                Integer dynamicColor = resolveMaterialYouChipColor(context, darkSurface);
+                if (dynamicColor != null) {
+                    appearance = new ChipAppearance(dynamicColor, 0, 0f);
+                }
+            }
+            if (appearance == null) {
+                appearance = resolveFixedRamblerAppearanceFromIcon(r, g, b, darkSurface, density);
+            }
+
+            float cx = bounds.left + width * 0.5f;
+            float cy = bounds.top + height * 0.5f;
+            float radius = diameter * 0.5f;
+            fillPaint.setColor(appearance.fillColor);
+            canvas.drawCircle(cx, cy, radius, fillPaint);
+            if (appearance.strokeColor != 0 && appearance.strokeWidth > 0f) {
+                strokePaint.setColor(appearance.strokeColor);
+                strokePaint.setStrokeWidth(appearance.strokeWidth);
+                float strokeRadius = Math.max(0f, radius - appearance.strokeWidth * 0.5f);
+                canvas.drawCircle(cx, cy, strokeRadius, strokePaint);
             }
         }
 

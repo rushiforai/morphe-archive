@@ -72,8 +72,19 @@ public final class PatchSettingsActivity extends Activity {
         toggle("Force highest refresh rate","refresh");
         section("Feedback");
         toggle("Reduce haptic feedback","haptics");
+        if(installed("cart_value")){
+            section("Shopping");
+            toggle("Show live cart value","cart_value");
+        }
+        if(installed("hide_district")||installed("spending_dashboard")){
+            section("Navigation");
+            if(installed("hide_district"))toggle("Hide District shortcut","hide_district","Hide District when Insights is off. Reopen Blinkit to apply.");
+            if(installed("spending_dashboard")){
+                toggle("Insights · Spending dashboard","spending_dashboard","Show spending insights in the bottom navigation instead of District. Reopen Blinkit to apply.");
+            }
+        }
         createCard(24);
-        addLinkRow("vts:) patches","morphe blinkit 0.0.3",SettingsGlyph.REPOSITORY,
+        addLinkRow("vts:) patches","morphe blinkit 0.0.4",SettingsGlyph.REPOSITORY,
             SettingsStyle.ink(this),"https://github.com/Vtsalparmar/blinkit-morphe-patches");
         addLinkRow("Join Telegram group","Request features and report bugs",SettingsGlyph.PLANE,
             renderedDark?0xff64c4f5:0xff147cae,"https://t.me/vtspatches");
@@ -119,16 +130,22 @@ public final class PatchSettingsActivity extends Activity {
         divider();LinearLayout r=SettingsStyle.row(this,title,sub,action!=null);
         if(action!=null)r.setOnClickListener(v->action.run());card.addView(r);
     }
-    private void toggle(String title,String key){
+    private void toggle(String title,String key){toggle(title,key,null);}
+    private void toggle(String title,String key,String subtitle){
         divider();
         boolean applied=installed(key);
-        LinearLayout r=SettingsStyle.row(this,title,null,false);
+        LinearLayout r=SettingsStyle.row(this,title,subtitle,false);
         if(!applied)r.setAlpha(.55f);
         Switch s=new Switch(this);s.setEnabled(applied);
         s.setContentDescription(applied?title:title+" (not applied in Morphe Manager)");s.setChecked(applied&&("refresh".equals(key)?RefreshPreference.isEnabled(this):RuntimePreferences.enabled(key)));
         s.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{SettingsStyle.green(this),SettingsStyle.inactive(this)}));
         s.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{SettingsStyle.selected(this),SettingsStyle.line(this)}));
-        s.setOnCheckedChangeListener((button,checked)->{if(applied){if("refresh".equals(key))RefreshPreference.setEnabled(this,checked);else RuntimePreferences.set(this,key,checked);}});
+        s.setOnCheckedChangeListener((button,checked)->{
+            if(!applied)return;
+            if("refresh".equals(key))RefreshPreference.setEnabled(this,checked);
+            else RuntimePreferences.set(this,key,checked);
+            if("hide_district".equals(key)||"spending_dashboard".equals(key))Toast.makeText(this,"Fully close and reopen Blinkit to apply",Toast.LENGTH_LONG).show();
+        });
         r.addView(s);if(applied)r.setOnClickListener(v->s.setChecked(!s.isChecked()));card.addView(r);
     }
 }

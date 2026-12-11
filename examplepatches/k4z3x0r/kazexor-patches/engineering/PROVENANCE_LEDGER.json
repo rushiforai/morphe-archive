@@ -1,0 +1,31 @@
+{
+  "schema": "kazexor-provenance-ledger-v1",
+  "generated_utc": "2026-12-10T20:36:48Z",
+  "gate_command": "python scripts/provenance_attribution_gate.py --root . --strict",
+  "gate_status": "PASS",
+  "production_sources_scanned": 801,
+  "upstream_modified_files_remaining": 0,
+  "prebuilt_third_party_binaries": 0,
+  "exact_patch_name_collisions_vs_332_external_repos": 0,
+  "forbidden_policy_patches_present": 0,
+  "distributed_patches_count": 378,
+  "class_summary": {
+    "A_original_kazexor_clean_room": 378,
+    "B_substantially_improved_upstream_modified": 0,
+    "C_framework_infrastructure": [
+      "MorpheApp/morphe-patcher (GPL-3.0, Gradle plugin 2.1.2)",
+      "MorpheApp/MicroG-RE (Apache-2.0, non-root GmsCore target)",
+      "ClearURLs/Rules (LGPL-3.0, taxonomy reference)",
+      "Unicode CLDR (Unicode-3.0, 222-language registry metadata)"
+    ],
+    "D_removed_copied_or_overlapping_apps": 45,
+    "E_unknown_provenance": 0
+  },
+  "authoritative_docs": [
+    "docs/PROVENANCE.md",
+    "docs/UPSTREAM.md",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ]
+}

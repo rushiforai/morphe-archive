@@ -52,7 +52,7 @@ public final class CustomizationActivity extends Activity {
      */
     static final String EXTRA_PAGE = "org.ungoogled.ui.page";
     static final String PAGE_POWER = "power", PAGE_WAZE = "waze", PAGE_UI = "ui", PAGE_HIDE = "hide", PAGE_MISC = "misc",
-            PAGE_AUTO = "auto", PAGE_PHONE_SPEED = "phone_speed";
+            PAGE_AUTO = "auto", PAGE_ALERT_SOURCE = "alert_source", PAGE_PHONE_SPEED = "phone_speed";
 
     private static String title(String page) {
         return Vi.t(englishTitle(page));
@@ -65,6 +65,7 @@ public final class CustomizationActivity extends Activity {
         if (PAGE_HIDE.equals(page)) return "Hide Telemetry";
         if (PAGE_MISC.equals(page)) return "Misc Features";
         if (PAGE_AUTO.equals(page)) return "Android Auto";
+        if (PAGE_ALERT_SOURCE.equals(page)) return "Alert source";
         if (PAGE_PHONE_SPEED.equals(page)) return "Speed limit on phone";
         return "Customization";
     }
@@ -73,7 +74,6 @@ public final class CustomizationActivity extends Activity {
     private TextView playingMediaSub;
     private TextView autoLocationSub;
     private Switch overspeedBorder;
-    private Switch oledMode;
     private static final int SAVE_DEBUG_LOG = 1;
     private static final String DEBUG_LOG_FILE = "debug_log_file";
     private File pendingDebugLog;
@@ -90,7 +90,6 @@ public final class CustomizationActivity extends Activity {
         if (playingMediaSub != null) playingMediaSub.setText(playingMediaSummary(Screens.declared(this, MediaListener.class)));
         if (autoLocationSub != null) autoLocationSub.setText(autoLocationSummary());
         if (overspeedBorder != null) overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
-        if (oledMode != null) oledMode.setChecked(OverlaySettings.oledMode(this));
     }
 
     private int bg() { return black ? 0xFF000000 : dark ? BG_D : BG; }
@@ -160,6 +159,7 @@ public final class CustomizationActivity extends Activity {
         else if (PAGE_HIDE.equals(page)) buildHidePage(body);
         else if (PAGE_MISC.equals(page)) buildMiscPage(body);
         else if (PAGE_AUTO.equals(page)) buildAutoPage(body);
+        else if (PAGE_ALERT_SOURCE.equals(page)) buildAlertSourcePage(body);
         else if (PAGE_PHONE_SPEED.equals(page)) buildPhoneSpeedPage(body);
         else buildMainPage(body);
 
@@ -191,11 +191,15 @@ public final class CustomizationActivity extends Activity {
                 Shapes.proxyPatched(), "Proxy",
                 Shapes.playingMediaPatched(), "Follow playing media",
                 Shapes.anyMediaPatched(), "Media apps in navigation"));
-        section(body, PAGE_AUTO, names(
-                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "Alert source",
-                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "xADAS"));
+        boolean androidAuto = Screens.declared(this, org.ungoogled.car.MapsCarAppService.class);
+        if (androidAuto) {
+            section(body, PAGE_AUTO, Vi.t("Upcoming alerts") + Vi.t(" & ") + Vi.t("Speedometer size"));
+        }
+        if (androidAuto || Shapes.phoneSpeedLimitPatched()) {
+            section(body, PAGE_ALERT_SOURCE, Vi.t("Choose the alert source and manage its access"));
+        }
         if (Shapes.debugLogExportPatched()) {
-            LinearLayout row = rowBase("Export debug logs", "Save the last minute of Maps logs as a ZIP file");
+            LinearLayout row = rowBase("Export debug logs", "Save the last 5 minutes of Maps logs as a ZIP file");
             row.setOnClickListener(v -> captureDebugLog(row));
             body.addView(row);
         }
@@ -255,16 +259,21 @@ public final class CustomizationActivity extends Activity {
         }
         Context app = getApplicationContext();
         new Thread(() -> {
-            try (OutputStream out = app.getContentResolver().openOutputStream(destination, "wt")) {
-                if (out == null) throw new IOException("Could not open ZIP destination");
-                Files.copy(archive.toPath(), out);
+            boolean hasLogs;
+            try {
+                hasLogs = DebugLogExport.hasLogs(archive);
+                try (OutputStream out = app.getContentResolver().openOutputStream(destination, "wt")) {
+                    if (out == null) throw new IOException("Could not open ZIP destination");
+                    Files.copy(archive.toPath(), out);
+                }
             } catch (IOException | RuntimeException e) {
                 runOnUiThread(() -> reportDebugExportError(app, e));
                 return;
             } finally {
                 archive.delete();
             }
-            runOnUiThread(() -> Toast.makeText(app, Vi.t("Debug logs saved"), Toast.LENGTH_SHORT).show());
+            String message = hasLogs ? "Debug logs saved" : "ZIP saved. No Maps logs in the last 5 minutes.";
+            runOnUiThread(() -> Toast.makeText(app, Vi.t(message), Toast.LENGTH_LONG).show());
         }, "maps-debug-save").start();
     }
 
@@ -273,9 +282,9 @@ public final class CustomizationActivity extends Activity {
         Toast.makeText(context, Vi.t("Could not export debug logs"), Toast.LENGTH_LONG).show();
     }
 
-    private void buildWazeSourceRows(LinearLayout body) {
+    private void buildAlertSourcePage(LinearLayout body) {
         String selectedSource = WazeModSource.selected(this);
-        LinearLayout sourceRow = rowBase("Alert source", alertSourceLabel(selectedSource));
+        LinearLayout sourceRow = rowBase("Choose alert source", alertSourceLabel(selectedSource));
         TextView sourceSub = (TextView) ((LinearLayout) sourceRow.getChildAt(0)).getChildAt(1);
         sourceRow.setOnClickListener(v -> {
             java.util.List<String> packages = WazeModSource.available(this);
@@ -307,6 +316,13 @@ public final class CustomizationActivity extends Activity {
         });
         body.addView(wazeRow);
         wazeSub = (TextView) ((LinearLayout) wazeRow.getChildAt(0)).getChildAt(1);
+
+        if (Screens.declared(this, org.ungoogled.car.MapsCarAppService.class)) {
+            LinearLayout xadasRow = rowBase("Request xADAS permission", XADAS_DESC);
+            xadasRow.setOnClickListener(v -> requestXadas());
+            body.addView(xadasRow);
+            xadasSub = (TextView) ((LinearLayout) xadasRow.getChildAt(0)).getChildAt(1);
+        }
     }
 
     private static String alertSourceLabel(String pkg) {
@@ -322,13 +338,7 @@ public final class CustomizationActivity extends Activity {
         locationRow.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.fromParts("package", getPackageName(), null))));
         body.addView(locationRow);
-        buildWazeSourceRows(body);
 
-        // xADAS (Pro): the distance to the vehicle ahead. xADAS asks the user itself once Maps connects.
-        LinearLayout xadasRow = rowBase("Request xADAS permission", XADAS_DESC);
-        xadasRow.setOnClickListener(v -> requestXadas());
-        body.addView(xadasRow);
-        xadasSub = (TextView) ((LinearLayout) xadasRow.getChildAt(0)).getChildAt(1);
         LinearLayout styleRow = rowBase("Style", OverlaySettings.STYLE_LABELS[styleIndex(OverlaySettings.style(this))]);
         TextView styleSub = (TextView) ((LinearLayout) styleRow.getChildAt(0)).getChildAt(1);
         styleRow.setOnClickListener(v -> choose("Style", OverlaySettings.STYLE_LABELS, styleIndex(OverlaySettings.style(this)), which -> {
@@ -388,11 +398,6 @@ public final class CustomizationActivity extends Activity {
         overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
         overspeedBorder.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setOverspeedBorder(this, enabled));
         body.addView(toggleRow("Flash red border when speeding", null, overspeedBorder));
-
-        oledMode = new Switch(this);
-        oledMode.setChecked(OverlaySettings.oledMode(this));
-        oledMode.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setOledMode(this, enabled));
-        body.addView(toggleRow("OLED mode", "Turns dark grey backgrounds on the car display black", oledMode));
     }
 
     private String autoLocationSummary() {
@@ -418,7 +423,6 @@ public final class CustomizationActivity extends Activity {
                 value -> PhoneSpeedLimit.setAlertScale(this, value));
         addPercentageRow(body, "Speedometer size", OverlaySettings.SCALES, PhoneSpeedLimit.size(this),
                 value -> PhoneSpeedLimit.setSize(this, value));
-        buildWazeSourceRows(body);
     }
 
     private Runnable xadasRequest;

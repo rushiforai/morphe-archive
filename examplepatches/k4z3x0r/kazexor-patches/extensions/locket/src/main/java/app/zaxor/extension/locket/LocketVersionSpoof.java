@@ -8,7 +8,6 @@
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketVersionSpoof.java
 // Java / Android API 26+ / Preserves Locket's genuine versionCode in-app while Manifest uses Int.MAX_VALUE to block Play Store updates
-// Clean-room implementation inspired by MorpheApp/morphe-patches (GPL-3.0).
 
 package app.zaxor.extension.locket;
 

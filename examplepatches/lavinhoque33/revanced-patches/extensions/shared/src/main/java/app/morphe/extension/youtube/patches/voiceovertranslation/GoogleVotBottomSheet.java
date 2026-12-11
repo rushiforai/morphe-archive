@@ -6,6 +6,8 @@
  * - Morphe (https://github.com/MorpheApp)
  * - COOLak (https://github.com/COOLak)
  *
+ * Modified by lavinhoque33, 2026-12-10
+ *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  */
 
@@ -24,6 +26,7 @@ import static app.morphe.extension.youtube.patches.voiceovertranslation.GoogleVo
 import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_GOOGLE;
 import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_MY_MEMORY;
 import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_OPENROUTER;
+import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_CUSTOM;
 import static app.morphe.extension.youtube.settings.YouTubeActivityHook.USE_BOLD_ICONS;
 
 import android.content.Context;
@@ -224,9 +227,15 @@ public final class GoogleVotBottomSheet {
         String[] entries = {
                 str("morphe_vot_service_google"),
                 str("morphe_vot_service_mymemory"),
-                str("morphe_vot_service_openrouter")
+                str("morphe_vot_service_openrouter"),
+                str("morphe_vot_service_custom")
         };
-        String[] values = { TRANSLATION_SERVICE_GOOGLE, TRANSLATION_SERVICE_MY_MEMORY, TRANSLATION_SERVICE_OPENROUTER };
+        String[] values = {
+                TRANSLATION_SERVICE_GOOGLE,
+                TRANSLATION_SERVICE_MY_MEMORY,
+                TRANSLATION_SERVICE_OPENROUTER,
+                TRANSLATION_SERVICE_CUSTOM
+        };
 
         SheetBottomDialog.DraggableLinearLayout pickerRoot =
                 SheetBottomDialog.createMainLayout(context, getDialogBackgroundColor());
@@ -247,6 +256,7 @@ public final class GoogleVotBottomSheet {
         for (int i = 0; i < entries.length; i++) {
             final String value = values[i];
             final boolean isOpenRouter = TRANSLATION_SERVICE_OPENROUTER.equals(value);
+            final boolean isCustom = TRANSLATION_SERVICE_CUSTOM.equals(value);
 
             View row = inflater.inflate(LAYOUT_MORPHE_CUSTOM_LIST_ITEM_CHECKED, listLayout, false);
 
@@ -292,12 +302,13 @@ public final class GoogleVotBottomSheet {
 
             row.setOnClickListener(v -> {
                 if (isOpenRouter && Settings.GOOGLE_VOT_OPENROUTER_API_KEY.get().trim().isEmpty()) {
-                    CustomDialog.create(context,
-                                    str("morphe_vot_openrouter_not_configured_title"),
-                                    str("morphe_vot_openrouter_not_configured_message"),
-                                    null, null, () -> {}, null,
-                                    null, null, false)
-                            .first.show();
+                    showNotConfiguredDialog(context, "morphe_vot_openrouter_not_configured_title",
+                            "morphe_vot_openrouter_not_configured_message");
+                    return;
+                }
+                if (isCustom && !TranscriptTranslator.isCustomProviderConfigured()) {
+                    showNotConfiguredDialog(context, "morphe_vot_custom_not_configured_title",
+                            "morphe_vot_custom_not_configured_message");
                     return;
                 }
                 Settings.GOOGLE_VOT_TRANSLATION_SERVICE.save(value);
@@ -314,6 +325,15 @@ public final class GoogleVotBottomSheet {
         pickerDialog.setOnCancelListener(d -> GoogleVotBottomSheet.show(context));
         PipDismissHelper.dismissOnPip(pickerDialog);
         pickerDialog.show();
+    }
+
+    private static void showNotConfiguredDialog(Context context, String titleKey, String messageKey) {
+        CustomDialog.create(context,
+                        str(titleKey),
+                        str(messageKey),
+                        null, null, () -> {}, null,
+                        null, null, false)
+                .first.show();
     }
 
     private static void showEnginePicker(Context context, SheetBottomDialog.SlideDialog mainDialog) {

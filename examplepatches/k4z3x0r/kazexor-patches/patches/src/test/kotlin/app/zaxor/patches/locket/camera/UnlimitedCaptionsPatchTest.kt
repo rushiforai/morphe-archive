@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class UnlimitedCaptionsPatchTest {
     @Test
     fun `patch metadata, defaults, dependencies, and options are configured properly`() {
-        assertEquals("Unlimited captions", unlimitedCaptionsPatch.name)
+        assertEquals(null, unlimitedCaptionsPatch.name)
         assertTrue(unlimitedCaptionsPatch.default)
         assertEquals("com.locket.Locket", unlimitedCaptionsPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in unlimitedCaptionsPatch.dependencies)

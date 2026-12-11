@@ -181,5 +181,96 @@ public class InboxFilterTest {
         assertTrue(InboxFilter.formatVisibleModesSummary(def, false).contains("Priority"));
         assertTrue(app.zaxor.extension.zalo.settings.SettingsBackup.isBackupableKey(
             app.zaxor.extension.zalo.settings.ZaxorPrefs.INBOX_FILTER_VISIBLE_MODES));
+        assertTrue(app.zaxor.extension.zalo.settings.SettingsBackup.isBackupableKey(
+            app.zaxor.extension.zalo.settings.ZaxorPrefs.INBOX_FILTER_SWIPE_TABS));
+    }
+
+    @Test
+    public void buildsTabOrderAndStepsAcrossCustomTagsAndBuiltInModesOnSwipe() {
+        java.util.List<ChatTags.Tag> tags = java.util.Arrays.asList(
+            new ChatTags.Tag("t_imp", "Quan tr\u1ecdng", 0xFFEF4444),
+            new ChatTags.Tag("t_work", "C\u00f4ng vi\u1ec7c", 0xFF3B82F6),
+            new ChatTags.Tag("t_abc", "abcxyz", 0xFF10B981)
+        );
+        java.util.Set<InboxFilter.Mode> visible = InboxFilter.defaultVisibleModes();
+        java.util.List<InboxFilter.TabSlot> order = InboxFilter.buildTabOrder(true, tags, visible);
+        assertEquals(6, order.size());
+        assertEquals(InboxFilter.TabSlot.ofMode(InboxFilter.Mode.ALL), order.get(0));
+        assertEquals(InboxFilter.TabSlot.ofTag("t_imp"), order.get(1));
+        assertEquals(InboxFilter.TabSlot.ofTag("t_work"), order.get(2));
+        assertEquals(InboxFilter.TabSlot.ofTag("t_abc"), order.get(3));
+        assertEquals(InboxFilter.TabSlot.ofMode(InboxFilter.Mode.PRIORITY), order.get(4));
+        assertEquals(InboxFilter.TabSlot.ofMode(InboxFilter.Mode.OTHER), order.get(5));
+
+        // Swipe left (+1): All -> Quan trọng -> Công việc -> abcxyz -> Ưu tiên -> Khác -> null
+        assertEquals(InboxFilter.TabSlot.ofTag("t_imp"),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.ALL, null, +1));
+        assertEquals(InboxFilter.TabSlot.ofTag("t_work"),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.ALL, "t_imp", +1));
+        assertEquals(InboxFilter.TabSlot.ofTag("t_abc"),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.ALL, "t_work", +1));
+        assertEquals(InboxFilter.TabSlot.ofMode(InboxFilter.Mode.PRIORITY),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.ALL, "t_abc", +1));
+        assertEquals(InboxFilter.TabSlot.ofMode(InboxFilter.Mode.OTHER),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.PRIORITY, null, +1));
+        assertEquals(null,
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.OTHER, null, +1));
+
+        // Swipe right (-1): Khác -> Ưu tiên -> abcxyz -> ... -> All -> null
+        assertEquals(InboxFilter.TabSlot.ofMode(InboxFilter.Mode.PRIORITY),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.OTHER, null, -1));
+        assertEquals(InboxFilter.TabSlot.ofTag("t_abc"),
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.PRIORITY, null, -1));
+        assertEquals(null,
+            InboxFilter.resolveSwipedTab(order, InboxFilter.Mode.ALL, null, -1));
+
+        // Single tab only -> never steps
+        java.util.List<InboxFilter.TabSlot> single = InboxFilter.buildTabOrder(
+            false, tags, java.util.EnumSet.noneOf(InboxFilter.Mode.class));
+        assertEquals(1, single.size());
+        assertEquals(null, InboxFilter.resolveSwipedTab(single, InboxFilter.Mode.ALL, null, +1));
+    }
+
+    @Test
+    public void classifiesHorizontalSwipesAndDampsBoundaryOffsets() {
+        // Horizontal swipe left -> +1 (next tab), swipe right -> -1 (previous tab)
+        assertEquals(1, InboxFilter.computeSwipeDirection(-180f, 15f, -300f, 24f, 120f, 600f));
+        assertEquals(-1, InboxFilter.computeSwipeDirection(180f, -10f, 300f, 24f, 120f, 600f));
+        // Fast short fling beyond 1.5x touchSlop in matching direction
+        assertEquals(1, InboxFilter.computeSwipeDirection(-60f, 5f, -900f, 24f, 160f, 600f));
+        // Opposing velocity & drag rejects accidental bounce
+        assertEquals(0, InboxFilter.computeSwipeDirection(-60f, 5f, 900f, 24f, 160f, 600f));
+        // Predominantly vertical drag is ignored
+        assertEquals(0, InboxFilter.computeSwipeDirection(-130f, 180f, -900f, 24f, 120f, 600f));
+        // Short tap below distance and fling thresholds is ignored
+        assertEquals(0, InboxFilter.computeSwipeDirection(-40f, 4f, -100f, 24f, 120f, 600f));
+
+        // Boundary rubber-band is strictly softer than active-step drag
+        float normal = InboxFilter.computeDampedSwipeOffset(-120f, true, 84f);
+        float boundary = InboxFilter.computeDampedSwipeOffset(-120f, false, 84f);
+        assertTrue(normal < 0f && boundary < 0f);
+        assertTrue(Math.abs(boundary) < Math.abs(normal));
+        assertEquals(0f, InboxFilter.computeDampedSwipeOffset(0f, true, 84f), 0f);
+    }
+
+    @Test
+    public void listClearancePreventsDockOverlapRecoversFromResetsAndRestoresWhenHidden() {
+        // Overlay mode (dock height 132px, gap 12px): adds 144px cleanly on first pass
+        int first = InboxFilter.computeRequiredListTopPadding(0, 0, 412, 280, 132, true, 12, true);
+        assertEquals(144, first);
+        // Second layout pass with appliedExtra=144 stays idempotent (no double-stacking)
+        assertEquals(144, InboxFilter.computeRequiredListTopPadding(144, 144, 412, 280, 132, true, 12, true));
+        // If Zalo resets paddingTop back to 0 while appliedExtra=144, clearance immediately recovers to 144
+        assertEquals(144, InboxFilter.computeRequiredListTopPadding(0, 144, 412, 280, 132, true, 12, true));
+        // Preserves existing native top padding (20px) + 144px = 164px
+        assertEquals(164, InboxFilter.computeRequiredListTopPadding(20, 0, 412, 280, 132, true, 12, true));
+        assertEquals(164, InboxFilter.computeRequiredListTopPadding(164, 144, 412, 280, 132, true, 12, true));
+        // Disabling the bar restores native top padding (20px)
+        assertEquals(20, InboxFilter.computeRequiredListTopPadding(164, 144, 412, 280, 132, true, 12, false));
+
+        // In-place mode with real physical overlap (dockBottom=390 > listTop=280 -> overlap 110 + 12 gap = 122)
+        assertEquals(122, InboxFilter.computeRequiredListTopPadding(0, 0, 390, 280, 108, false, 12, true));
+        // In-place mode stacked cleanly above list (dockBottom=280 <= listTop=280) -> 0 extra padding
+        assertEquals(0, InboxFilter.computeRequiredListTopPadding(0, 0, 280, 280, 108, false, 12, true));
     }
 }

@@ -11,7 +11,6 @@
 
 package app.zaxor.patches.netflix.appearance
 
-import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_APPEARANCE
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -19,13 +18,9 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
+import app.morphe.patcher.patch.patch
 
-@Suppress("unused")
-val customBrowseFontScalePatch = bytecodePatch(
-    name = "Custom UI font scale for browse cards",
-    description = "Scales Netflix browse typography from 85% to 125% for easier readability or denser title rows, strictly skipping PlayerActivity so subtitle layout and DRM video surfaces remain untouched. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val customBrowseFontScalePatch = patch {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

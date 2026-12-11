@@ -19,12 +19,7 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-@Suppress("unused")
-val autoPauseNoisyPatch = patch(
-    name = "Auto-pause on headphone disconnect",
-    description = "Automatically pauses active playback whenever wired headphones are unplugged or Bluetooth audio disconnects (ACTION_AUDIO_BECOMING_NOISY). [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val autoPauseNoisyPatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

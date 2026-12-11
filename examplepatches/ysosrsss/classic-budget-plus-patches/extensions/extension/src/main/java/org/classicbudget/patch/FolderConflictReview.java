@@ -72,7 +72,7 @@ final class FolderConflictReview {
             if (++count > MAX_DIRS || result.size() >= 100) throw new IOException("FOLDER_REVIEW_LIMIT");
             review.scanDirectory(name, review.saf.children(child.getValue()), result);
         }
-        result.sort(java.util.Comparator.comparing(entry -> entry.folder + "/" + entry.name));
+        java.util.Collections.sort(result, (a, b) -> (a.folder + "/" + a.name).compareTo(b.folder + "/" + b.name)); // API 23
         return result;
     }
 

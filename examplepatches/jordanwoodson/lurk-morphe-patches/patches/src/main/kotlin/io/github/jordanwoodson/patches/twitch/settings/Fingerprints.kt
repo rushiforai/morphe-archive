@@ -15,7 +15,7 @@ internal object BundleLoaderFingerprint : Fingerprint(
     )),
 )
 
-/** The last rows of Twitch's main Settings screen, in both of its versions, by their titles. */
+/** The last rows of Twitch's main Settings screen (MainSettingsFragmentV2), by their titles. */
 private fun aboutRows() = listOf(
     resourceLiteral(ResourceType.STRING, "system"),
     resourceLiteral(ResourceType.STRING, "community_guidelines"),
@@ -25,22 +25,11 @@ private fun aboutRows() = listOf(
 )
 
 /**
- * The Compose version of the main Settings screen (MainSettingsFragmentV2, signed in): the composable section
- * that draws System, Community Guidelines, Help, Terms of Service and Privacy Notice with one row composable.
+ * The main Settings screen (MainSettingsFragmentV2): the composable section that draws System,
+ * Community Guidelines, Help, Terms of Service and Privacy Notice with one row composable.
  */
 internal object SettingsAboutSectionFingerprint : Fingerprint(
     returnType = "V",
     filters = aboutRows(),
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
-)
-
-/**
- * The list version of the main Settings screen (MainSettingsFragment, signed out): its presenter's list
- * builder, which adds a menu row model for each title to the screen's list.
- */
-internal object SettingsMenuListFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = emptyList(),
-    filters = aboutRows() + methodCall(definingClass = "Ljava/util/ArrayList;", name = "add"),
-    custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) },
 )

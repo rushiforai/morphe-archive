@@ -80,6 +80,19 @@ final class RuleDialog {
 
     /** Create or change the rule for one shop/bank name; after() runs when a rule was saved. */
     static void edit(final Activity activity, final String source, String payee, final Runnable after) {
+        dialog(activity, source, source, payee, tr("Payee rule", "Reguła płatnika"), after, null);
+    }
+
+    /**
+     * Right after a notification rule is learned: which budget payee this name should become. The pattern is
+     * suggested without company form, address and store numbers. "Skip" and Back continue with next as well.
+     */
+    static void offer(final Activity activity, final String source, final Runnable next) {
+        dialog(activity, source, PayeeRules.suggest(source), "", tr("Payee in YNAB for this name?", "Płatnik w YNAB dla tej nazwy?"), next, next);
+    }
+
+    private static void dialog(final Activity activity, final String source, String suggested, String payee, String title,
+                               final Runnable after, final Runnable skip) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
@@ -88,7 +101,7 @@ final class RuleDialog {
         info.setText(tr("Name in the notification or bank:\n", "Nazwa z powiadomienia/banku:\n") + source + tr("\n\nText the name must contain (you can shorten it, e.g. drop the store number):", "\n\nTekst, który ma zawierać nazwa (możesz skrócić, np. bez numeru sklepu):"));
         box.addView(info);
         final EditText pattern = new EditText(activity);
-        pattern.setText(source);
+        pattern.setText(suggested);
         pattern.setSingleLine(true);
         box.addView(pattern);
         final EditText target = new EditText(activity);
@@ -101,19 +114,26 @@ final class RuleDialog {
         pick.setText(tr("Choose from the budget payees…", "Wybierz z płatników w budżecie…"));
         pick.setOnClickListener(v -> pickPayee(activity, target::setText));
         box.addView(pick);
-        new AlertDialog.Builder(activity).setTitle(tr("Payee rule", "Reguła płatnika")).setView(box)
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(title).setView(box)
             .setPositiveButton(tr("Save", "Zapisz"), (d, w) -> {
                 String text = pattern.getText().toString().trim();
                 String name = target.getText().toString().trim();
                 String problem = problem(source, text, name);
                 if (problem != null) {
                     Toast.makeText(activity, problem, Toast.LENGTH_LONG).show();
+                    if (skip != null) skip.run();
                     return;
                 }
                 save(activity, PayeeRules.put(load(activity), text, name));
                 Toast.makeText(activity, tr("Saved: ", "Zapamiętano: ") + text + " → " + name, Toast.LENGTH_SHORT).show();
                 if (after != null) after.run();
-            }).setNegativeButton(tr("Cancel", "Anuluj"), null).show();
+            });
+        if (skip == null) {
+            builder.setNegativeButton(tr("Cancel", "Anuluj"), null).show();
+            return;
+        }
+        builder.setNegativeButton(tr("Skip", "Pomiń"), (d, w) -> skip.run())
+            .setOnCancelListener(d -> skip.run()).show();
     }
 
     /** Null when the rule may be saved; otherwise the reason shown to the person. */
@@ -127,7 +147,17 @@ final class RuleDialog {
         return null;
     }
 
-    /** All rules; touching one offers to delete it. */
+    /** Another payee for one rule. */
+    static void changePayee(final Activity activity, final PayeeRules.Rule r, final Runnable after) {
+        pickPayee(activity, name -> {
+            if (name == null || name.trim().isEmpty() || name.equals(r.payee)) return;
+            save(activity, PayeeRules.put(load(activity), r.pattern, name));
+            Toast.makeText(activity, tr("Saved: ", "Zapamiętano: ") + r.pattern + " → " + name, Toast.LENGTH_SHORT).show();
+            if (after != null) after.run();
+        });
+    }
+
+    /** All rules of this phone; touching one offers to change its payee or delete it. */
     static void manage(final Activity activity, final Runnable after) {
         final List<PayeeRules.Rule> rules = load(activity);
         if (rules.isEmpty()) {
@@ -135,15 +165,21 @@ final class RuleDialog {
             return;
         }
         String[] items = new String[rules.size()];
-        for (int i = 0; i < rules.size(); i++) items[i] = rules.get(i).pattern + "  →  " + rules.get(i).payee;
-        new AlertDialog.Builder(activity).setTitle(tr("Payee rules (tap to remove)", "Reguły płatników (dotknij, aby usunąć)"))
-            .setItems(items, (d, which) -> {
-                final PayeeRules.Rule r = rules.get(which);
-                new AlertDialog.Builder(activity).setMessage(tr("Remove the rule “", "Usunąć regułę „") + r.pattern + " → " + r.payee + tr("”? Saved transactions will not change.", "”? Zapisane transakcje się nie zmienią."))
-                    .setPositiveButton(tr("Remove", "Usuń"), (x, y) -> {
-                        save(activity, PayeeRules.remove(load(activity), r.pattern));
-                        if (after != null) after.run();
-                    }).setNegativeButton(tr("Cancel", "Anuluj"), null).show();
-            }).setNegativeButton(tr("Close", "Zamknij"), null).show();
+        for (int i = 0; i < rules.size(); i++) items[i] = AlertMappings.describe(rules.get(i));
+        new AlertDialog.Builder(activity).setTitle(tr("Payee rules (tap to change or remove)", "Reguły płatników (dotknij, aby zmienić lub usunąć)"))
+            .setItems(items, (d, which) -> actions(activity, rules.get(which), after))
+            .setNegativeButton(tr("Close", "Zamknij"), null).show();
+    }
+
+    /** One rule: change its payee or remove it. */
+    static void actions(final Activity activity, final PayeeRules.Rule r, final Runnable after) {
+        String message = tr("Remove the rule “", "Usunąć regułę „") + r.pattern + " → " + r.payee
+            + tr("”? Saved transactions will not change.", "”? Zapisane transakcje się nie zmienią.");
+        new AlertDialog.Builder(activity).setMessage(message)
+            .setPositiveButton(tr("Remove", "Usuń"), (x, y) -> {
+                save(activity, PayeeRules.remove(load(activity), r.pattern));
+                if (after != null) after.run();
+            }).setNeutralButton(tr("Change payee…", "Zmień płatnika…"), (x, y) -> changePayee(activity, r, after))
+            .setNegativeButton(tr("Cancel", "Anuluj"), null).show();
     }
 }

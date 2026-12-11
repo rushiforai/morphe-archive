@@ -120,6 +120,8 @@ public final class YouTubeSubscriptionsSearchHelper {
         cachedIconDrawableId = -1;
         LOCAL_INDEX.ensureLoaded(activity);
         MAIN_HANDLER.post(YouTubeSubscriptionsSearchHelper::updateSubscriptionsSearchButton);
+        Logger.printDebug(() -> "SubscriptionsSearch initialized enabled="
+                + YouTubeAddonSettings.SUBS_SEARCH_ENABLED.get());
     }
 
     // =========================================================================

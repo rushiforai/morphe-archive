@@ -47,7 +47,7 @@ private const val ZCLOUD_ALBUM_THUMB_REQUEST =
     "Lcom/zing/zalo/data/zalocloud/zalophoto/model/ZaloPhotoGenerateAlbumVideoThumbRequest;"
 
 /** T1, `vv3.E6(nq7, Z)`: the non-video chat download dispatch; also anchors the message class. */
-private object MediaDownloadDispatchFingerprint : Fingerprint(
+internal object MediaDownloadDispatchFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = listOf("L", "Z"),
@@ -289,17 +289,17 @@ private fun parameterRegisters(method: Method): Int =
         method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2.toInt() else 1.toInt() }
 
 /**
- * Replaces the body of the `ZVaultBridge` placeholder [name] with [body], using [locals] local registers.
+ * Replaces the body of the placeholder [name] in [bridge] (default `ZVaultBridge`) with [body], using [locals] local registers.
  *
  * When the stub declares a specific reference return type (e.g. `String`), [body] must not merge
  * registers of different reference types before a shared `return-object`. Older ART (Android 10)
  * does not narrow a register to null after `if-eqz`, so the merged type becomes `Object` and the
  * whole `ZVaultBridge` class is rejected. Return from each branch instead.
  */
-private fun rewriteBridge(name: String, locals: Int, body: String) {
-    val stub = mutableClassDefBy(ZVAULT_BRIDGE).methods.single { it.name == name }
+internal fun rewriteBridge(name: String, locals: Int, body: String, bridge: String = ZVAULT_BRIDGE) {
+    val stub = mutableClassDefBy(bridge).methods.single { it.name == name }
     val implementation = stub.implementation as MutableMethodImplementation
-    check(implementation.tryBlocks.isEmpty()) { "ZVaultBridge.$name has try blocks" }
+    check(implementation.tryBlocks.isEmpty()) { "$bridge.$name has try blocks" }
     val registerCount = MutableMethodImplementation::class.java.getDeclaredField("registerCount")
     registerCount.isAccessible = true
     registerCount.setInt(implementation, locals + parameterRegisters(stub))

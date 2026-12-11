@@ -24,6 +24,7 @@
 import "./layout.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
+import { isMove } from "./motion.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
 import { theme, lensDefs, lensDisp, lensOnly, lensSplit, GLASS_LOOK_PROPS, glassStyled, glassOwns, lensCopyOf,
@@ -137,8 +138,10 @@ function lqFillRect(s, f) {
   // a two-way toggle's thumb rests exactly under the word of its side: read there (the thumb itself stretches and
   // shifts under a pressing mouse, and the glass aimed at the toggle's middle instead of its sides)
   if (s.kind.name === "switch") { const sp = s.kind.items(s.box)[s.box.dataset.at === "r" ? 1 : 0]; if (sp) { const q = lrel(s.box, sp); return { x: q.x, y: f.offsetTop, w: q.w, h: f.offsetHeight }; } }
-  // (a thumb slides to its new place by its own transition, hidden under the glass: read where it rests)
-  if (s.kind.look === "thumb") f.getAnimations().forEach(a => { if (a instanceof CSSTransition && a.transitionProperty === "transform") a.finish(); });
+  // (a thumb slides to its new place by its own transition, hidden under the glass: read where it rests. Whatever moves
+  // it: Customize captions' Single / Bilingual thumb slides by left and width, and read mid-slide (still on the old
+  // option) the glass went back to the old option on every quick tap and only came over once the hidden slide ended)
+  if (s.kind.look === "thumb") f.getAnimations().forEach(a => { if (isMove(a)) a.finish(); });
   return lrel(s.box, f);
 }
 // the items' places in the control (they don't move in it while the glass is there; a scrolled tab row is counted in
@@ -172,7 +175,7 @@ function liquidFilter(copy, tier, caps) {
 function lqUnpick(s, el) {
   if (!el || el._lqSaved != null) return;
   el._lqSaved = el.getAttribute("style") || ""; glassStyled.add(el);
-  if (s.kind.look === "thumb") { el.classList.add("lqhide"); return; }
+  if (s.kind.look === "thumb") { el._lqThumb = true; el.classList.add("lqhide"); return; } // (only hidden: its own style is left alone, lqRestore)
   if (s.kind.look === "pseudo") return; // (.seg.lqhold::before, glass.css)
   const ref = s.kind.look === "unpick" ? s.kind.items(s.box).find(e => e !== el && !e.contains(el)) : null;
   // (the sibling's plain look, read from a hidden copy of it: the tapped sibling itself is :active, and its pressed
@@ -185,7 +188,10 @@ function lqUnpick(s, el) {
 function lqRestore(el) {
   if (!el || el._lqSaved == null) return;
   el.classList.remove("lqhide");
-  if (el._lqSaved) el.setAttribute("style", el._lqSaved); else el.removeAttribute("style");
+  // a thumb was only hidden: its style may have moved on meanwhile (Customize captions' Single / Bilingual thumb was
+  // placed on the new pick during the press, and putting back the style saved at the press put it on the old one)
+  if (el._lqThumb) delete el._lqThumb;
+  else if (el._lqSaved) el.setAttribute("style", el._lqSaved); else el.removeAttribute("style");
   delete el._lqSaved;
 }
 // the fill's real look, read from a hidden copy of it (the fill itself is drawn unpicked meanwhile)
@@ -325,7 +331,12 @@ function liquidUp(s) {
 function lqPick(s) {
   if (s.kind.single || s.picked || s.cancel) return; // (a button's own action has run; a change from elsewhere is made)
   if (!lqRebind(s)) return; // (the editor may have drawn the control anew since the press: the click goes to the one on screen)
-  const x = s.tx, items = s.items.map(e => [e, lrel(s.box, e)]).filter(q => !s.row || Math.abs(q[1].y + q[1].h / 2 - s.row) < 2);
+  // the row the finger is on, read from where it let go: a quick tap ends before a frame has worked out the row (s.row),
+  // and the pick then went by x alone across every row (a tap on a card's second line of pills picked the pill above it:
+  // "selecting option pills in settings cards that have multiple lines is still very broken", Max, Dec 10)
+  const all = s.items.map(e => [e, lrel(s.box, e)]), mid = q => q[1].y + q[1].h / 2;
+  let row = s.row; if (s.fy != null && all.length) row = mid(all.reduce((a, q) => Math.abs(mid(q) - s.fy) < Math.abs(mid(a) - s.fy) ? q : a));
+  const x = s.tx, items = all.filter(q => row == null || Math.abs(mid(q) - row) < 2);
   let best = items[0]; for (const q of items) if (Math.abs(lmid(q[1]) - x) < Math.abs(lmid(best[1]) - x)) best = q;
   s.picked = true; liquidClickOk = true;
   try {

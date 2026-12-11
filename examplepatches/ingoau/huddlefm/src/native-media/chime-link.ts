@@ -168,7 +168,11 @@ export class ChimeLink {
   }
 
   async start() {
-    this.connection = await this.connect();
+    const connection = await this.connect();
+    // Asked to leave while still connecting, when there was nothing to end
+    // yet: without this the attendee would stay in the meeting for good.
+    if (this.stopping) return this.depart(connection);
+    this.connection = connection;
     this.watchdog = setInterval(() => this.checkSilence(), 1_000);
     this.events.onConnected(false);
     // A display change that landed while connecting is applied now.
@@ -309,7 +313,10 @@ export class ChimeLink {
     clearInterval(this.watchdog);
     const connection = this.connection;
     this.connection = undefined;
-    if (!connection) return;
+    if (connection) await this.depart(connection, timeoutMs);
+  }
+
+  private async depart(connection: Connection, timeoutMs = 3_000) {
     if (connection.signaling.send("LEAVE", { leave: {} }))
       await connection.signaling.wait("LEAVE_ACK", timeoutMs).catch(() => {});
     this.teardown(connection);

@@ -1,17 +1,21 @@
 package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
 import android.util.AtomicFile;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.TreeMap;
 import java.util.Map;
 import io.github.jordanwoodson.extension.shared.Logger;
@@ -85,7 +89,8 @@ public final class TwitchBundle {
             }
             // A sidecar must never describe a copy it didn't see written.
             sidecar.delete();
-            byte[] bundle = read(assets, "index.android.bundle", 32 * 1024 * 1024);
+            // Twitch's embedded Hermes bundle exceeds 32 MiB; keep a bounded ceiling with headroom.
+            byte[] bundle = read(assets, "index.android.bundle", 64 * 1024 * 1024);
             if (!hex(MessageDigest.getInstance("SHA-256").digest(bundle)).equals(embeddedHash)) {
                 throw new IllegalArgumentException("Embedded bundle hash mismatch");
             }
@@ -107,6 +112,7 @@ public final class TwitchBundle {
                 System.arraycopy(selected, 0, bundle, offset, selected.length);
                 previousEnd = offset + original.length;
             }
+            int bundleLength = bundle.length;
             if (append != null) {
                 int originalLength = append.getInt("originalLength");
                 int headerOffset = append.getInt("headerOffset");
@@ -121,16 +127,16 @@ public final class TwitchBundle {
                     throw new IllegalArgumentException("Invalid appended predicate");
                 }
                 if (!snapshot.get("chat_show_deleted")) {
-                    bundle = Arrays.copyOf(bundle, originalLength);
+                    bundleLength = originalLength;
                     System.arraycopy(originalHeader, 0, bundle, headerOffset, 12);
                     for (int i = 0; i < 4; i++) bundle[32 + i] = (byte) (originalLength >>> (8 * i));
                 }
             }
             MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
-            sha1.update(bundle, 0, bundle.length - 20);
-            System.arraycopy(sha1.digest(), 0, bundle, bundle.length - 20, 20);
+            sha1.update(bundle, 0, bundleLength - 20);
+            System.arraycopy(sha1.digest(), 0, bundle, bundleLength - 20, 20);
             // Atomic replacement tolerates interrupted starts.
-            write(output, bundle);
+            write(output, bundle, bundleLength);
             // The sidecar names the copy by its length and modification time, so a copy rewritten after it
             // (an interrupted start with other settings) doesn't match.
             write(sidecar, new JSONObject()
@@ -172,11 +178,15 @@ public final class TwitchBundle {
     }
 
     private static void write(File file, byte[] bytes) throws Exception {
+        write(file, bytes, bytes.length);
+    }
+
+    private static void write(File file, byte[] bytes, int length) throws Exception {
         AtomicFile atomic = new AtomicFile(file);
         FileOutputStream stream = null;
         try {
             stream = atomic.startWrite();
-            stream.write(bytes);
+            stream.write(bytes, 0, length);
             atomic.finishWrite(stream);
         } catch (Exception e) {
             if (stream != null) atomic.failWrite(stream);
@@ -193,15 +203,63 @@ public final class TwitchBundle {
         }
     }
 
+    /** Reads into a single exact buffer when AssetManager reports the size, avoiding ByteArrayOutputStream doubling past 32 MiB. */
     private static byte[] read(AssetManager assets, String path, int limit) throws Exception {
-        try (InputStream input = assets.open(path); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[65536];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                if (output.size() > limit - count) throw new IllegalArgumentException("Asset exceeds size limit");
-                output.write(buffer, 0, count);
+        int hint = -1;
+        try (AssetFileDescriptor fd = assets.openFd(path)) {
+            long len = fd.getLength();
+            if (len > limit) throw new IllegalArgumentException("Asset exceeds size limit");
+            if (len >= 0) hint = (int) len;
+        } catch (FileNotFoundException ignored) {
+            // Compressed asset: fall back to InputStream.available() below.
+        }
+        try (InputStream input = assets.open(path)) {
+            if (hint < 0) {
+                int available = input.available();
+                if (available > 0 && available <= limit) hint = available;
             }
-            return output.toByteArray();
+            int total = 0;
+            List<byte[]> chunks = null;
+            if (hint >= 0) {
+                byte[] exact = new byte[hint];
+                while (total < hint) {
+                    int count = input.read(exact, total, hint - total);
+                    if (count == -1) return Arrays.copyOf(exact, total);
+                    total += count;
+                }
+                int extra = input.read();
+                if (extra == -1) return exact;
+                if (total >= limit) throw new IllegalArgumentException("Asset exceeds size limit");
+                chunks = new ArrayList<>();
+                chunks.add(exact);
+                chunks.add(new byte[]{(byte) extra});
+                total++;
+            } else {
+                chunks = new ArrayList<>();
+            }
+            int chunkSize = Math.min(limit, 1024 * 1024);
+            while (true) {
+                byte[] block = new byte[Math.min(chunkSize, limit - total + 1)];
+                int filled = 0;
+                while (filled < block.length) {
+                    int count = input.read(block, filled, block.length - filled);
+                    if (count == -1) break;
+                    filled += count;
+                }
+                if (filled > limit - total) throw new IllegalArgumentException("Asset exceeds size limit");
+                if (filled > 0) {
+                    chunks.add(filled == block.length ? block : Arrays.copyOf(block, filled));
+                    total += filled;
+                }
+                if (filled < block.length) break;
+            }
+            byte[] result = new byte[total];
+            int offset = 0;
+            for (byte[] chunk : chunks) {
+                System.arraycopy(chunk, 0, result, offset, chunk.length);
+                offset += chunk.length;
+            }
+            return result;
         }
     }
 

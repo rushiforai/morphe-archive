@@ -1,3 +1,17 @@
+## [0.5.4](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.3...v0.5.4) (2026-12-11)
+
+### 🚀 Updated App Support
+
+* support Titanium 159.0.8154.58
+
+
+## [0.5.3](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.2...v0.5.3) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* recognize Titanium 159's font fallback iterator
+
+
 ## [0.5.2](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.1...v0.5.2) (2026-12-10)
 
 ### 🐛 Bug Fixes

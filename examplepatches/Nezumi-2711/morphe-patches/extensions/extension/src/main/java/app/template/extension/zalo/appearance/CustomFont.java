@@ -65,7 +65,7 @@ public final class CustomFont extends Fragment {
         if (font == null) return original;
         if (original == null) return font;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return Typeface.create(font, original.getWeight(), original.isItalic());
+            return Typeface.create(font, Math.max(1, Math.min(1000, original.getWeight())), original.isItalic());
         }
         return Typeface.create(font, original.getStyle());
     }
@@ -91,7 +91,7 @@ public final class CustomFont extends Fragment {
             if (current == font || current == chatPaintFonts.get(paint)) return;
         }
         if (current != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            font = Typeface.create(font, current.getWeight(), current.isItalic());
+            font = Typeface.create(font, Math.max(1, Math.min(1000, current.getWeight())), current.isItalic());
         } else if (current != null) {
             font = Typeface.create(font, current.getStyle());
         }
@@ -119,8 +119,9 @@ public final class CustomFont extends Fragment {
         }
         boolean italic = fontStyle == 6;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) return Typeface.create(font, weight, italic);
-        return Typeface.create(font, (weight >= 600 ? Typeface.BOLD : Typeface.NORMAL)
-                | (italic ? Typeface.ITALIC : Typeface.NORMAL));
+        boolean bold = weight >= 600;
+        return Typeface.create(font, bold ? (italic ? Typeface.BOLD_ITALIC : Typeface.BOLD)
+                : (italic ? Typeface.ITALIC : Typeface.NORMAL));
     }
 
     public static boolean isSelected(Context context) {

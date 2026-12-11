@@ -44,7 +44,7 @@ val locketUploadSizePatch = bytecodePatch(
                 """
                     invoke-virtual {p0}, Ljava/lang/Object;->toString()Ljava/lang/String;
                     move-result-object v0
-                    invoke-interface {p1}, Landroid/net/Uri;->toString()Ljava/lang/String;
+                    invoke-virtual {p1}, Landroid/net/Uri;->toString()Ljava/lang/String;
                     move-result-object v1
                     invoke-static {v0, v1}, $UPLOAD_DEBUG->onPutFilePath(Ljava/lang/String;Ljava/lang/String;)V
                 """.trimIndent()

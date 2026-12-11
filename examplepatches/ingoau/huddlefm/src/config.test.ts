@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   parseIds,
+  parseLimits,
   parseRolePermissions,
   parseVideoLimits,
   parseWholeNumber,
@@ -30,6 +31,56 @@ test("an offset may be negative, within its bounds", () => {
   expect(parseWholeNumber("300", 0, -10_000)).toBe(300);
   expect(parseWholeNumber("-20000", 0, -10_000)).toBe(0);
   expect(parseWholeNumber("150000", 0, -10_000, 10_000)).toBe(0);
+});
+
+test("a mistyped port, limit, timer or volume keeps its default with a warning", () => {
+  const defaults = {
+    port: 3_210,
+    queueLimit: 50,
+    durationSeconds: 1_200,
+    downloadBytes: 100_000_000,
+    initialVolume: 0.35,
+    aloneMs: 120_000,
+    idleMs: 600_000,
+    pausedMs: 600_000,
+  };
+  expect(parseLimits({})).toEqual({ ...defaults, warnings: [] });
+  // Set but empty, as a Compose file passes an unset variable.
+  expect(
+    parseLimits({ PORT: "", IDLE_TIMEOUT_MS: " ", INITIAL_VOLUME: "" }),
+  ).toEqual({ ...defaults, warnings: [] });
+  expect(
+    parseLimits({ PORT: "8080", QUEUE_LIMIT: "5", PAUSED_TIMEOUT_MS: "1000" }),
+  ).toMatchObject({
+    port: 8_080,
+    queueLimit: 5,
+    pausedMs: 1_000,
+    warnings: [],
+  });
+  const mistyped = parseLimits({
+    PORT: "0",
+    QUEUE_LIMIT: "abc",
+    TRACK_DURATION_LIMIT_SECONDS: "0",
+    TRACK_DOWNLOAD_LIMIT_BYTES: "100MB",
+    INITIAL_VOLUME: "35",
+    ALONE_TIMEOUT_MS: "0",
+    IDLE_TIMEOUT_MS: "10m",
+    // Past what a timer can hold, which would fire at once.
+    PAUSED_TIMEOUT_MS: "999999999999",
+  });
+  expect(mistyped).toMatchObject(defaults);
+  expect(mistyped.warnings).toEqual([
+    "PORT must be a whole number from 1 to 65535; using 3210 instead",
+    "QUEUE_LIMIT must be a whole number of at least 1; using 50 instead",
+    "TRACK_DURATION_LIMIT_SECONDS must be a whole number of at least 1; using 1200 instead",
+    "TRACK_DOWNLOAD_LIMIT_BYTES must be a whole number of at least 1; using 100000000 instead",
+    "INITIAL_VOLUME must be a fraction from 0 to 1; using 0.35 instead",
+    "ALONE_TIMEOUT_MS must be a whole number from 1000 to 2147483647; using 120000 instead",
+    "IDLE_TIMEOUT_MS must be a whole number from 1000 to 2147483647; using 600000 instead",
+    "PAUSED_TIMEOUT_MS must be a whole number from 1000 to 2147483647; using 600000 instead",
+  ]);
+  expect(parseLimits({ INITIAL_VOLUME: "loud" }).initialVolume).toBe(0.35);
+  expect(parseLimits({ INITIAL_VOLUME: "0" }).initialVolume).toBe(0);
 });
 
 test("channel managers and workspace admins can end sessions by default", () => {

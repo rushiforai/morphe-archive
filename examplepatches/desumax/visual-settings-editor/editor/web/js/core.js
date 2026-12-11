@@ -12,7 +12,7 @@
  * Any preference without an adapter falls back to its ordinary widget under "Misc".
  */
 import "./motion.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { INAPP, expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { lifetime } from "./motion.js";
@@ -79,6 +79,7 @@ const P = {
   timer: "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z",
   help: "M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z",
   tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+  game: "M21.58 16.09l-1.09-7.66A4 4 0 0 0 16.53 5H7.47a4 4 0 0 0-3.96 3.43l-1.09 7.66A2.56 2.56 0 0 0 4.94 19c.68 0 1.32-.27 1.8-.75L9 16h6l2.25 2.25c.48.48 1.13.75 1.8.75a2.56 2.56 0 0 0 2.53-2.91zM11 11H9v2H8v-2H6v-1h2V8h1v2h2v1zm4-1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2 3a1 1 0 1 1 0-2 1 1 0 0 1 0 2z",
   chat: "M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
   fire: "M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z",
   close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
@@ -110,6 +111,9 @@ const P = {
   restart: "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
   up: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
   bookmark: "M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15-5-2.18L7 18V5h10v13z",
+  // Morphe's own bookmark buttons (videobookmarksbutton/drawable)
+  vbookmark: "M6,3h12c0.55,0 1,0.45 1,1v17l-7,-4 -7,4V4c0,-0.55 0.45,-1 1,-1zM7,5v12.55l5,-2.86 5,2.86V5z",
+  vbooklib: "M3,5c0,-1.1 0.9,-2 2,-2h10c1.1,0 2,0.9 2,2v15l-7,-4 -7,4zM5,5v11.55l5,-2.86 5,2.86V5zM10,3h9c1.1,0 2,0.9 2,2v15l-4,-2.3v-2.3l2,1.15V5h-9z",
   pencil: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
   copy: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
   list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
@@ -184,7 +188,7 @@ const GROUPS = [
   { id: "g_watch", icon: "like", title: "Watch page", tabs: [["watch", "Actions"], ["description", "Description"], ["ambient", "Ambient mode"], ["comments", "Comments"], ["danmaku", "Flying comments"]] },
   { id: "g_feed", icon: "home", title: "Feed", tabs: [["feed", "Home"], ["shorts", "Shorts"], ["ads", "Ads"], ["dearrow", "DeArrow"]] },
   { id: "g_browse", icon: "layout", title: "Browsing", tabs: [["channel", "Channel page"], ["explore", "Explore menu"], ["nav", "Navigation"]] },
-  { id: "g_app", icon: "palette", title: "App", tabs: [["look", "App look"], ["ghost", "Ghost mode"], ["snackbar", "Snackbar"], ["misc", "Miscellaneous"]] },
+  { id: "g_app", icon: "palette", title: "App", tabs: [["look", "App look"], ["ghost", "Ghost mode"], ["snackbar", "Snackbar"], ["discord", "Discord"], ["misc", "Miscellaneous"]] },
 ];
 let grouped = true; // tabs are the default layout; the menu toggle switches back to 24 screens
 function setGrouped(v) { return (grouped = v); } // set from another file
@@ -209,12 +213,32 @@ const A = {};
 // no story for (Morphe adds and renames values often), or a story that failed on live data. Such a
 // value is shown plainly: no comparison, no animation, never a guess drawn as if it were known.
 const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't know
+// Settings that only change a part of Morphe's own settings screen that the redesign replaces with its own
+// (Dec 11, Max on Show search bar in settings: "we don't have this design in morphe redesign so this will have
+// to be the first setting that should be omitted from our redesign"). The redesign leaves them out entirely: no
+// card, no New entry, no search hit, no count; Morphe's own screen (Disable redesign) still has them.
+const REDESIGN_OMITS = new Set(["morphe_settings_search_bar"]);
+function omitFromRedesign(cat) {
+  if (!cat) return;
+  cat.preferences = (cat.preferences || []).filter(p => !REDESIGN_OMITS.has(p.key));
+  const n = cat.newSince;
+  if (n) for (const f of ["keys", "reviewed"]) if (Array.isArray(n[f])) n[f] = n[f].filter(k => !REDESIGN_OMITS.has(k));
+}
 // Settings and list values Morphe added since the previews were last reviewed (catalogue "newSince", written by
 // tools/extract_catalogue.py): each carries a green "New" tag, and until it gets a preview a press says "Preview
 // unsupported yet" over the preview ("so I know what's new when checking")
+// In a release they stay New for a week from the day Morphe added them, then quietly leave the list (Max, Dec 10:
+// "Everything that was added in the last week of patches stays there, then quietly starts leaving the new list. This is for
+// the release build NOT FOR PREVIEW/TESTING"): catalogue newSince.added / addedValues hold the days. The preview keeps
+// them until they are reviewed (its build overrides newFresh), so Max can track what is finished.
+const NEW_DAYS = 7;
+// (only in the app: the web pages are the preview and the checks, which keep every setting New until it is reviewed)
+let newFresh = day => !INAPP || !!(window.MorpheApp && MorpheApp.preview) || !day || Date.now() - Date.parse(day + "T00:00:00Z") < NEW_DAYS * 864e5;
+hook("newFresh", f => { newFresh = f; newOf = null; });
 let newOf = null;
 const newSince = () => newOf && newOf.cat === CAT ? newOf
-  : (newOf = { cat: CAT, keys: new Set(CAT?.newSince?.keys || []), vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v)])) });
+  : (newOf = { cat: CAT, keys: new Set((CAT?.newSince?.keys || []).filter(k => newFresh(CAT.newSince.added?.[k]))),
+    vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v.filter(x => newFresh(CAT.newSince.addedValues?.[k]?.[x])))]).filter(([, v]) => v.size)) });
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
 // note with the settings it explains, never listed or tagged on its own)
 const isNewKey = k => newSince().keys.has(k) && !isNote(k);
@@ -259,6 +283,10 @@ const PLAYER_BUTTONS = [
   // Show Replay slower button showed its button nowhere in the preview, only in its story)
   { key: "replay_video_button", icon: "restart", row: "bottom", inDef: false, result: true },
   { key: "ghost_play_player_button", icon: "ghost", row: "bottom", inDef: false, result: true },
+  // Morphe 2.6's bookmarks (VideoBookmarkButton, PlayerOverlayButton.addButton): Bookmark (tap: bookmark the time, hold: the
+  // video's bookmarks) and All bookmarks
+  { key: "video_bookmarks_button", icon: "vbookmark", row: "bottom", inDef: false, result: true },
+  { key: "video_bookmarks_library_button", icon: "vbooklib", row: "bottom", inDef: false, result: true },
 ];
 def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
 def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity");
@@ -287,7 +315,7 @@ def("feed", "layout", "feed_card_layout");
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
-def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot");
+def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot hide_you_button");
 def("nav", "vis", "hide_toolbar_cast_button hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button hide_toolbar_companion_button");
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
 def("nav", "style", "narrow_navigation_buttons navigation_bar_style");
@@ -358,7 +386,15 @@ function setPrefs(values) { for (const k in values) setPref(k, values[k]); }
 // on (Settings menu filter: YouTube's settings items; Navigation and Toolbar buttons order: the bar's buttons). The
 // app hands it over with the values and the setting's own dialog lists them (Settings menu filter asked
 // to open YouTube's settings screen once, as the page dropped what Morphe had found because it has no row).
-const isCompanion = k => /_discovered$/.test(k);
+// It also covers the settings an editor dialog writes that have no row: Customize captions' size, place and styles
+// (catalogue captionEditor, list-captions.js) and what a pick list saves beside its row (pick.save, pick.extras:
+// the translation menu's favourites and switches). Morphe's values for them were dropped at load, so the caption
+// editor opened on the defaults instead of the phone's values.
+let rowlessOf = null;
+const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (rowlessOf = { cat: CAT, keys: new Set([
+  ...Object.values(CAT?.captionEditor?.settings || {}).map(x => x.key),
+  ...(CAT?.preferences || []).flatMap(x => x.pick ? [x.pick.save, ...(x.pick.extras || []).map(e => e.key)] : []).filter(Boolean)]) }).keys;
+const isCompanion = k => /_discovered$/.test(k) || rowless().has(k);
 function loadPrefs(values) { for (const k in values) prefValues[k] = values[k]; }
 const ghosts = new Set();
 // Settings whose preview acts on an element another setting can hide. While one of them is selected,
@@ -379,11 +415,13 @@ const store = {
 // defaults Morphe works out while it runs, as its code does: the first choice this version offers
 // (SplashAnimationPatch.getDefaultStyle: Morphe Glow 1 where the app has Rive animations, 21.30+, otherwise
 // Morphe Color, since Morphe's patches include Custom branding)
-const COMPUTED_DEFAULTS = { morphe_splash_screen_style: ["RIVE_GLOW_MORPHE", "MORPHE_COLOR"] };
+// A default that is not one of the list's choices shows the choice Morphe uses for it (AiSearchTypePreference.getValue:
+// Default checks the type in use, Gemma Embeddings on most phones, Gemini Nano where the phone has it).
+const COMPUTED_DEFAULTS = { morphe_splash_screen_style: ["RIVE_GLOW_MORPHE", "MORPHE_COLOR"], morphe_settings_ai_search_type: ["GEMMA_EMBEDDINGS"] };
 function initialValue(p) {
   let d = p.default;
   const vals = (p.entries || []).map(e => e.value);
-  if (d == null && COMPUTED_DEFAULTS[p.key]) d = COMPUTED_DEFAULTS[p.key].find(v => vals.includes(v)) ?? d;
+  if ((d == null || (p.type === "enum" && vals.length && !vals.includes(d))) && COMPUTED_DEFAULTS[p.key]) d = COMPUTED_DEFAULTS[p.key].find(v => vals.includes(v)) ?? d;
   if (p.type === "boolean") return d === true;
   if (p.type === "integer" || p.type === "long" || p.type === "float") {
     if (typeof d === "number") return d;
@@ -617,45 +655,48 @@ function tapFeel(kind) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder,
-  setTabOrder, tabsOf, A, STALE_VALUES, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS,
-  STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected, setModeValue, setSection, setCAT, changedPrefs,
-  state, slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store, COMPUTED_DEFAULTS,
-  initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS,
-  addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
-  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  setTabOrder, tabsOf, A, STALE_VALUES, omitFromRedesign, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints,
+  def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected, setModeValue, setSection,
+  setCAT, changedPrefs, state, slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store,
+  COMPUTED_DEFAULTS, initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown, addCoveredParents,
+  SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf,
+  shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb,
+  clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
   lastTab: () => lastTab, groupOf: () => groupOf, tabOrder: () => tabOrder, setTabOrder: () => setTabOrder,
-  tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, newOf: () => newOf, newSince: () => newSince,
-  isNewKey: () => isNewKey, isNewVal: () => isNewVal, NEW_TAG: () => NEW_TAG, BROKEN: () => BROKEN,
-  hintOk: () => hintOk, hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def,
+  tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, REDESIGN_OMITS: () => REDESIGN_OMITS,
+  omitFromRedesign: () => omitFromRedesign, NEW_DAYS: () => NEW_DAYS, newFresh: () => newFresh, newOf: () => newOf,
+  newSince: () => newSince, isNewKey: () => isNewKey, isNewVal: () => isNewVal, NEW_TAG: () => NEW_TAG,
+  BROKEN: () => BROKEN, hintOk: () => hintOk, hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def,
   PLAYER_BUTTONS: () => PLAYER_BUTTONS, STOCK: () => STOCK, KIND_NAME: () => KIND_NAME, CAT: () => CAT,
   PREF: () => PREF, mode: () => mode, section: () => section, selected: () => selected, setSelected: () => setSelected,
   setModeValue: () => setModeValue, setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues,
   changedPrefs: () => changedPrefs, state: () => state, slid: () => slid, setPref: () => setPref,
-  setPrefs: () => setPrefs, isCompanion: () => isCompanion, loadPrefs: () => loadPrefs, ghosts: () => ghosts,
-  SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS, store: () => store,
-  COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
-  changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
-  shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
-  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
-  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
-  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
-  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
-  cleanOf: () => cleanOf, cleanOf0: () => cleanOf0, shownTitle: () => shownTitle, stateWord: () => stateWord,
-  cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
-  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
-  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
-  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  setPrefs: () => setPrefs, rowlessOf: () => rowlessOf, rowless: () => rowless, isCompanion: () => isCompanion,
+  loadPrefs: () => loadPrefs, ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS,
+  lentTo: () => lentTo, LS: () => LS, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
+  initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
+  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, COVERED_BY: () => COVERED_BY,
+  addCoveredParents: () => addCoveredParents, SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED,
+  ytAppRules: () => ytAppRules, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
+  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
+  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
+  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
+  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
+  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
+  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
+  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
-  setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
-  dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
-  section: v => (section = v), selected: v => (selected = v), setSelected: v => (setSelected = v),
-  setModeValue: v => (setModeValue = v), setSection: v => (setSection = v), setCAT: v => (setCAT = v),
-  slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), loadPrefs: v => (loadPrefs = v),
-  initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v),
-  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), ytAppRules: v => (ytAppRules = v),
+  setTabOrder: v => (setTabOrder = v), omitFromRedesign: v => (omitFromRedesign = v), newFresh: v => (newFresh = v),
+  newOf: v => (newOf = v), hintFailed: v => (hintFailed = v), dropHints: v => (dropHints = v), CAT: v => (CAT = v),
+  PREF: v => (PREF = v), mode: v => (mode = v), section: v => (section = v), selected: v => (selected = v),
+  setSelected: v => (setSelected = v), setModeValue: v => (setModeValue = v), setSection: v => (setSection = v),
+  setCAT: v => (setCAT = v), slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v),
+  rowlessOf: v => (rowlessOf = v), loadPrefs: v => (loadPrefs = v), initialValue: v => (initialValue = v),
+  changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v), shown: v => (shown = v),
+  addCoveredParents: v => (addCoveredParents = v), ytAppRules: v => (ytAppRules = v),
   addEditorRules: v => (addEditorRules = v), parentsOk: v => (parentsOk = v),
   classicParentsOk: v => (classicParentsOk = v), design: v => (design = v), setDesign: v => (setDesign = v),
   cleanOf: v => (cleanOf = v), cleanOf0: v => (cleanOf0 = v), toggleHTML: v => (toggleHTML = v),

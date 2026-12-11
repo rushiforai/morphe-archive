@@ -9,9 +9,11 @@ private const val LIBAPP_PATH = "lib/arm64-v8a/libapp.so"
 
 /**
  * Body of AdsContentDependentResolver.hasUnlimitedHints(picture) in the arm64 Dart AOT
- * snapshot (Happy Color 2.24.1, Dart 3.12.2, VM offset 0x8ed4bc), from the prologue up to and
+ * snapshot (Happy Color 2.24.2, Dart 3.12.2, VM offset 0x8174bc), from the prologue up to and
  * including the branch taken when InAppPurchasesRepository.isHintsRemoved() returns false.
- * The bl displacements make the sequence unique in libapp.so.
+ * The bl displacement makes the sequence unique in libapp.so. 2.24.2 keeps the same Dart
+ * snapshot format as 2.24.1 (identical version hash), so only the isHintsRemoved() call
+ * displacement moved; every other byte is unchanged from the 2.24.1 signature.
  */
 private val HAS_UNLIMITED_HINTS_SIGNATURE = intArrayOf(
     0xfd, 0x79, 0xbf, 0xa9, // stp  fp, lr, [sp, #-0x10]!
@@ -25,7 +27,7 @@ private val HAS_UNLIMITED_HINTS_SIGNATURE = intArrayOf(
     0x29, 0x02, 0x00, 0x54, // b.ls stack overflow
     0x01, 0x70, 0x40, 0xb8, // ldur w1, [x0, #7]
     0x21, 0x80, 0x1c, 0x8b, // add  x1, x1, HEAP, lsl #32
-    0x62, 0x0a, 0xf5, 0x97, // bl   InAppPurchasesRepository.isHintsRemoved
+    0xfb, 0x87, 0xf3, 0x97, // bl   InAppPurchasesRepository.isHintsRemoved
     0xa0, 0x00, 0x20, 0x37, // tbnz w0, #4, -> isPictureInBoughtPack (false path)
 ).map { it.toByte() }.toByteArray()
 

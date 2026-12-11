@@ -588,6 +588,7 @@ internal object AlwaysOnTorchRewriter {
         val torchId = stringIds.getValue("torch")
         val backId = stringIds.getValue("back")
         val configKeyId = stringIds.getValue(mutation.configKey)
+        val flashGalleryKeyId = stringIds.getValue(mutation.flashGalleryValueKey)
 
         // Uses r0..r4 (5 locals) + Call2 (8 outgoing slots) = 13.
         val newFrameSize = maxOf(orig.frameSize, 5 + CALL2_OUTGOING_SLOTS)
@@ -596,10 +597,12 @@ internal object AlwaysOnTorchRewriter {
         }
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = 220)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = 320)
 
         val lblLongPress = asm.createLabel("otfLongPress")
         val lblShortTap = asm.createLabel("otfShortTap")
+        val lblGalleryPick = asm.createLabel("otfGalleryPick")
+        val lblStockShortTap = asm.createLabel("otfStockShortTap")
         val lblInvokeSetter = asm.createLabel("otfInvokeSetter")
         val lblRetUndef = asm.createLabel("otfRetUndef")
 
@@ -636,6 +639,39 @@ internal object AlwaysOnTorchRewriter {
         asm.jmp(lblInvokeSetter)
 
         asm.bind(lblShortTap)
+        // If continuous LED torch is currently latched ("torch"), 1-tap turns torch OFF cleanly.
+        asm.getEnvironment(0, 0)
+        asm.loadFromEnv(1, 0, ctx.flashModeEnvSlot)
+        asm.loadConstString(2, torchId)
+        asm.jStrictEqual(1, 2, lblStockShortTap)
+
+        // When Swap Flash -> Gallery picker is active, emit "locket:gallery:pick" instead of toggling flash.
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = 0,
+            r1 = 1,
+            r2 = 2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblGalleryPick,
+            onFalse = lblStockShortTap,
+        )
+
+        asm.bind(lblGalleryPick)
+        Wave5Stage1Rewriter.emitVolumeBridgeSignal(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            rMod = 0,
+            rTmp0 = 1,
+            rTmp1 = 2,
+            rTmp2 = 3,
+            parts = listOf("locket", ":", "gallery", ":", "pick"),
+        )
+        asm.jmp(lblRetUndef)
+
+        asm.bind(lblStockShortTap)
         // Short tap: clear globalThis["torch"] = 0 so reducer runs stock toggle (1-tap off from "torch").
         asm.getGlobalObject(2)
         asm.loadConstString(3, torchId)
@@ -1342,7 +1378,11 @@ internal object AlwaysOnTorchRewriter {
         val onToggleFlashId = stringIds.getValue("onToggleFlash")
         val flashModeId = stringIds.getValue("flashMode")
         val yellowId = stringIds.getValue("YELLOW")
+        val whiteId = stringIds.getValue("WHITE")
         val defaultId = stringIds.getValue("default")
+        val icFlashSmallId = stringIds.getValue("ic_flash_small")
+        val icPhotoLibraryId = stringIds.getValue("ic_photo_library")
+        val isDisabledId = stringIds.getValue("isDisabled")
         val overlayBtnId = stringIds.getValue("CameraOverlayButton")
         val torchId = stringIds.getValue("torch")
         val blackHexId = stringIds.getValue("#000000")
@@ -1354,6 +1394,7 @@ internal object AlwaysOnTorchRewriter {
         val styleId = stringIds.getValue("style")
         val configKeyId = stringIds.getValue(mutation.configKey)
         val holdDelayKeyId = stringIds.getValue(mutation.holdDelayValueKey)
+        val flashGalleryKeyId = stringIds.getValue(mutation.flashGalleryValueKey)
 
         var propsReg = -1
         var modEnvReg = -1
@@ -1362,6 +1403,8 @@ internal object AlwaysOnTorchRewriter {
         var colorsModSlot = -1
         var tintReg = -1
         var tintJoinPc = -1
+        var icFlashSmallReg = -1
+        var icFlashSmallJoinPc = -1
         var btnCompReg = -1
         var btnPropsReg = -1
         var btnCallPc = -1
@@ -1373,6 +1416,12 @@ internal object AlwaysOnTorchRewriter {
                 propsReg = origCode[pc + 1].toInt() and 0xff
             } else if (modEnvReg < 0 && op == OP_GET_ENVIRONMENT && (origCode[pc + 2].toInt() and 0xff) == 0) {
                 modEnvReg = origCode[pc + 1].toInt() and 0xff
+            }
+
+            val strId = readLoadConstStringId(origCode, pc)
+            if (strId == icFlashSmallId && icFlashSmallJoinPc < 0) {
+                icFlashSmallReg = origCode[pc + 1].toInt() and 0xff
+                icFlashSmallJoinPc = pc + HbcOpcodes.stepInstruction(origCode, pc, origCode.size)
             }
 
             val g = HbcDecoder.decodeGetById(origCode, pc)
@@ -1405,7 +1454,8 @@ internal object AlwaysOnTorchRewriter {
         }
         require(
             modEnvReg >= 0 && onToggleFlashReg >= 0 && flashModeReg >= 0 && colorsModSlot >= 0 &&
-                tintReg >= 0 && tintJoinPc > 0 && btnPropsReg >= 0 && btnCallPc > 0,
+                tintReg >= 0 && tintJoinPc > 0 && icFlashSmallReg >= 0 && icFlashSmallJoinPc > 0 &&
+                btnPropsReg >= 0 && btnCallPc > 0,
         ) {
             "Could not extract all dynamic anchors in CameraOverlayFlashButton fn#${orig.index}."
         }
@@ -1427,6 +1477,7 @@ internal object AlwaysOnTorchRewriter {
             origCode = origCode,
             insertions = listOf(
                 InsertionSite(tintJoinPc, byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0), redirectTargetsAtInsertOff = true),
+                InsertionSite(icFlashSmallJoinPc, byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0), redirectTargetsAtInsertOff = true),
                 InsertionSite(btnCallPc, byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0), redirectTargetsAtInsertOff = false),
             ),
             label = "${mutation.label}:CameraOverlayFlashButton",
@@ -1434,21 +1485,25 @@ internal object AlwaysOnTorchRewriter {
         val body = outcome.code
         val stub1Off = outcome.insertedAtPc.getValue(tintJoinPc)
         val resume1Pc = outcome.origToNewPc.getValue(tintJoinPc)
+        val stubIconOff = outcome.insertedAtPc.getValue(icFlashSmallJoinPc)
+        val resumeIconPc = outcome.origToNewPc.getValue(icFlashSmallJoinPc)
         val stub2Off = outcome.insertedAtPc.getValue(btnCallPc)
         val resume2Pc = outcome.origToNewPc.getValue(btnCallPc)
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 420)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 680)
         asm.emitRaw(body)
 
-        // Trampoline 1 (at tintJoinPc): compute rIsTorch, override tintReg="#000000", capture Colors.YELLOW.
+        // Trampoline 1 (at tintJoinPc): compute rIsTorch, override tintReg="#000000" for torch or Colors.WHITE for gallery swap.
         val tramp1Pc = asm.pc
         val lblTorchTint = asm.createLabel("cofbTorchTint")
+        val lblCheckGalleryTint = asm.createLabel("cofbCheckGalleryTint")
+        val lblGalleryTint = asm.createLabel("cofbGalleryTint")
         val lblBack1 = asm.createLabel("cofbBack1")
 
         asm.loadConstOp(OP_LOAD_CONST_FALSE, rIsTorch)
         asm.loadConstString(s0, torchId)
-        asm.jStrictNotEqual(flashModeReg, s0, lblBack1)
+        asm.jStrictNotEqual(flashModeReg, s0, lblCheckGalleryTint)
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
             asm = asm,
             doc = doc,
@@ -1458,7 +1513,7 @@ internal object AlwaysOnTorchRewriter {
             r2 = s2,
             configKeyId = configKeyId,
             onTrue = lblTorchTint,
-            onFalse = lblBack1,
+            onFalse = lblCheckGalleryTint,
         )
         asm.bind(lblTorchTint)
         asm.loadConstOp(OP_LOAD_CONST_TRUE, rIsTorch)
@@ -1466,17 +1521,61 @@ internal object AlwaysOnTorchRewriter {
         asm.loadFromEnv(rYellowColor, modEnvReg, colorsModSlot)
         asm.getProp(dst = rYellowColor, obj = rYellowColor, keyScratchReg = s0, stringId = defaultId)
         asm.getProp(dst = rYellowColor, obj = rYellowColor, keyScratchReg = s0, stringId = yellowId)
+        asm.jmp(lblBack1)
+
+        asm.bind(lblCheckGalleryTint)
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblGalleryTint,
+            onFalse = lblBack1,
+        )
+        asm.bind(lblGalleryTint)
+        asm.loadFromEnv(tintReg, modEnvReg, colorsModSlot)
+        asm.getProp(dst = tintReg, obj = tintReg, keyScratchReg = s0, stringId = defaultId)
+        asm.getProp(dst = tintReg, obj = tintReg, keyScratchReg = s0, stringId = whiteId)
 
         asm.bind(lblBack1)
         val back1Off = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(resume1Pc - back1Off)
 
-        // Trampoline 2 (before CameraOverlayButton Call3): attach onLongPress, delayLongPress, and active pill style.
+        // Trampoline 1b (at icFlashSmallJoinPc): swap ic_flash_small -> ic_photo_library when gallery swap is active & torch is off.
+        val trampIconPc = asm.pc
+        val lblGalleryIcon = asm.createLabel("cofbGalleryIcon")
+        val lblBackIcon = asm.createLabel("cofbBackIcon")
+        asm.loadConstString(s0, torchId)
+        asm.jStrictEqual(flashModeReg, s0, lblBackIcon)
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblGalleryIcon,
+            onFalse = lblBackIcon,
+        )
+        asm.bind(lblGalleryIcon)
+        asm.loadConstString(icFlashSmallReg, icPhotoLibraryId)
+        asm.bind(lblBackIcon)
+        val backIconOff = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resumeIconPc - backIconOff)
+
+        // Trampoline 2 (before CameraOverlayButton Call3): attach onLongPress, delayLongPress, active torch pill, and gallery enable.
         val tramp2Pc = asm.pc
         val lblAttach = asm.createLabel("cofbAttach")
         val lblDelay = asm.createLabel("cofbDelay")
         val lblPutDelay = asm.createLabel("cofbPutDelay")
+        val lblGalleryProps = asm.createLabel("cofbGalleryProps")
+        val lblEnableGalleryBtn = asm.createLabel("cofbEnableGalleryBtn")
         val lblBack2 = asm.createLabel("cofbBack2")
 
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
@@ -1488,7 +1587,7 @@ internal object AlwaysOnTorchRewriter {
             r2 = s2,
             configKeyId = configKeyId,
             onTrue = lblAttach,
-            onFalse = lblBack2,
+            onFalse = lblGalleryProps,
         )
         asm.bind(lblAttach)
         // onLongPress = onToggleFlash.bind(undefined, "torch")
@@ -1513,11 +1612,28 @@ internal object AlwaysOnTorchRewriter {
         asm.putByVal(btnPropsReg, s2, s0)
 
         // If rIsTorch: btnPropsReg.style = { backgroundColor: rYellowColor }
-        asm.jmpFalse(rIsTorch, lblBack2)
+        asm.jmpFalse(rIsTorch, lblGalleryProps)
         asm.newObject(s0)
         asm.loadConstString(s2, backgroundColorId)
         asm.putByVal(s0, s2, rYellowColor)
         asm.loadConstString(s2, styleId)
+        asm.putByVal(btnPropsReg, s2, s0)
+
+        asm.bind(lblGalleryProps)
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblEnableGalleryBtn,
+            onFalse = lblBack2,
+        )
+        asm.bind(lblEnableGalleryBtn)
+        asm.loadConstOp(OP_LOAD_CONST_FALSE, s0)
+        asm.loadConstString(s2, isDisabledId)
         asm.putByVal(btnPropsReg, s2, s0)
 
         asm.bind(lblBack2)
@@ -1527,6 +1643,7 @@ internal object AlwaysOnTorchRewriter {
 
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stub1Off + 1, (tramp1Pc - stub1Off).toLong() and 0xffffffffL)
+        HbcOpcodes.writeU32Le(finalCode, stubIconOff + 1, (trampIconPc - stubIconOff).toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(finalCode, stub2Off + 1, (tramp2Pc - stub2Off).toLong() and 0xffffffffL)
 
         return HbcRelocator.relocateSmallFunction(
@@ -1573,8 +1690,11 @@ internal object AlwaysOnTorchRewriter {
         val flashModeId = stringIds.getValue("flashMode")
         val flashAvailableId = stringIds.getValue("flashAvailable")
         val goldPrimaryId = stringIds.getValue("GOLD_PRIMARY")
+        val whiteId = stringIds.getValue("WHITE")
         val defaultId = stringIds.getValue("default")
         val icFlashBigOnId = stringIds.getValue("ic_flash_big_on")
+        val icPhotoLibraryId = stringIds.getValue("ic_photo_library")
+        val disabledId = stringIds.getValue("disabled")
         val iconButtonId = stringIds.getValue("IconButton")
         val iconContainerId = stringIds.getValue("iconContainer")
         val torchId = stringIds.getValue("torch")
@@ -1588,6 +1708,7 @@ internal object AlwaysOnTorchRewriter {
         val styleId = stringIds.getValue("style")
         val configKeyId = stringIds.getValue(mutation.configKey)
         val holdDelayKeyId = stringIds.getValue(mutation.holdDelayValueKey)
+        val flashGalleryKeyId = stringIds.getValue(mutation.flashGalleryValueKey)
 
         var propsReg = -1
         var modEnvReg = -1
@@ -1687,18 +1808,20 @@ internal object AlwaysOnTorchRewriter {
         val resume3Pc = outcome.origToNewPc.getValue(iconBtnCallPc)
 
         val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 460)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 720)
         asm.emitRaw(body)
 
-        // Trampoline 1 (at tintJoinPc): compute rIsTorch, set tintReg="#000000", capture Colors.GOLD_PRIMARY.
+        // Trampoline 1 (at tintJoinPc): compute rIsTorch, set tintReg="#000000" for torch or Colors.WHITE for gallery swap.
         val tramp1Pc = asm.pc
         val lblTorchTint = asm.createLabel("ffbTorchTint")
+        val lblCheckGalleryTint = asm.createLabel("ffbCheckGalleryTint")
+        val lblGalleryTint = asm.createLabel("ffbGalleryTint")
         val lblBack1 = asm.createLabel("ffbBack1")
 
         asm.loadConstOp(OP_LOAD_CONST_FALSE, rIsTorch)
-        asm.jmpFalse(flashAvailReg, lblBack1)
+        asm.jmpFalse(flashAvailReg, lblCheckGalleryTint)
         asm.loadConstString(s0, torchId)
-        asm.jStrictNotEqual(flashModeReg, s0, lblBack1)
+        asm.jStrictNotEqual(flashModeReg, s0, lblCheckGalleryTint)
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
             asm = asm,
             doc = doc,
@@ -1708,7 +1831,7 @@ internal object AlwaysOnTorchRewriter {
             r2 = s2,
             configKeyId = configKeyId,
             onTrue = lblTorchTint,
-            onFalse = lblBack1,
+            onFalse = lblCheckGalleryTint,
         )
         asm.bind(lblTorchTint)
         asm.loadConstOp(OP_LOAD_CONST_TRUE, rIsTorch)
@@ -1716,27 +1839,64 @@ internal object AlwaysOnTorchRewriter {
         asm.loadFromEnv(rGoldColor, modEnvReg, colorsModSlot)
         asm.getProp(dst = rGoldColor, obj = rGoldColor, keyScratchReg = s0, stringId = defaultId)
         asm.getProp(dst = rGoldColor, obj = rGoldColor, keyScratchReg = s0, stringId = goldPrimaryId)
+        asm.jmp(lblBack1)
+
+        asm.bind(lblCheckGalleryTint)
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblGalleryTint,
+            onFalse = lblBack1,
+        )
+        asm.bind(lblGalleryTint)
+        asm.loadFromEnv(tintReg, modEnvReg, colorsModSlot)
+        asm.getProp(dst = tintReg, obj = tintReg, keyScratchReg = s0, stringId = defaultId)
+        asm.getProp(dst = tintReg, obj = tintReg, keyScratchReg = s0, stringId = whiteId)
 
         asm.bind(lblBack1)
         val back1Off = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(resume1Pc - back1Off)
 
-        // Trampoline 2 (at iconJoinPc): when rIsTorch is true, use ic_flash_big_on.
+        // Trampoline 2 (at iconJoinPc): when rIsTorch -> ic_flash_big_on; else if gallery swap -> ic_photo_library.
         val tramp2Pc = asm.pc
+        val lblNotTorchIcon = asm.createLabel("ffbNotTorchIcon")
+        val lblGalleryIcon = asm.createLabel("ffbGalleryIcon")
         val lblBack2 = asm.createLabel("ffbBack2")
-        asm.jmpFalse(rIsTorch, lblBack2)
+        asm.jmpFalse(rIsTorch, lblNotTorchIcon)
         asm.loadConstString(iconNameReg, icFlashBigOnId)
+        asm.jmp(lblBack2)
+        asm.bind(lblNotTorchIcon)
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblGalleryIcon,
+            onFalse = lblBack2,
+        )
+        asm.bind(lblGalleryIcon)
+        asm.loadConstString(iconNameReg, icPhotoLibraryId)
         asm.bind(lblBack2)
         val back2Off = asm.pc
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(resume2Pc - back2Off)
 
-        // Trampoline 3 (before IconButton Call3): attach onLongPress, delayLongPress, and active pill style.
+        // Trampoline 3 (before IconButton Call3): attach onLongPress, delayLongPress, active pill style, and gallery enable.
         val tramp3Pc = asm.pc
         val lblAttach = asm.createLabel("ffbAttach")
         val lblDelay = asm.createLabel("ffbDelay")
         val lblPutDelay = asm.createLabel("ffbPutDelay")
+        val lblGalleryProps = asm.createLabel("ffbGalleryProps")
+        val lblEnableGalleryBtn = asm.createLabel("ffbEnableGalleryBtn")
         val lblBack3 = asm.createLabel("ffbBack3")
 
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
@@ -1748,7 +1908,7 @@ internal object AlwaysOnTorchRewriter {
             r2 = s2,
             configKeyId = configKeyId,
             onTrue = lblAttach,
-            onFalse = lblBack3,
+            onFalse = lblGalleryProps,
         )
         asm.bind(lblAttach)
         asm.getProp(dst = s0, obj = onToggleFlashReg, keyScratchReg = s2, stringId = bindId)
@@ -1771,7 +1931,7 @@ internal object AlwaysOnTorchRewriter {
         asm.putByVal(iconBtnPropsReg, s2, s0)
 
         // If rIsTorch: style = [styles.iconContainer, { backgroundColor: Colors.GOLD_PRIMARY, borderRadius: 24 }]
-        asm.jmpFalse(rIsTorch, lblBack3)
+        asm.jmpFalse(rIsTorch, lblGalleryProps)
         asm.newObject(s0)
         asm.loadConstString(s2, backgroundColorId)
         asm.putByVal(s0, s2, rGoldColor)
@@ -1783,6 +1943,23 @@ internal object AlwaysOnTorchRewriter {
         asm.putOwnByIndex(s1, s0, 1)
         asm.loadConstString(s2, styleId)
         asm.putByVal(iconBtnPropsReg, s2, s1)
+
+        asm.bind(lblGalleryProps)
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = flashGalleryKeyId,
+            onTrue = lblEnableGalleryBtn,
+            onFalse = lblBack3,
+        )
+        asm.bind(lblEnableGalleryBtn)
+        asm.loadConstOp(OP_LOAD_CONST_FALSE, s0)
+        asm.loadConstString(s2, disabledId)
+        asm.putByVal(iconBtnPropsReg, s2, s0)
 
         asm.bind(lblBack3)
         val back3Off = asm.pc

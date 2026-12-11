@@ -62,6 +62,30 @@ private object GalleryAssets {
         }
     }
 }
+// Independent, simple M outline inspired by the shape of the Morphe mark.
+// Do not include the copyrighted official vector or imply official endorsement.
+private object ProfileEntryAssets {
+    fun install() {
+        val logo = "M3.5,20 L3.5,5.8 C3.5,3.3 6.4,3 8.1,5.1 L10.1,8.3 Q12,11.2 13.9,8.3 L15.9,5.1 C17.6,3 20.5,3.3 20.5,5.8 L20.5,20"
+        val arrow = "M9,5 L15,12 L9,19"
+        for ((theme, ink, secondary) in listOf(Triple("dark","#F2F2F2","#AAAAB4"),Triple("light","#242424","#777777"))) {
+            for ((name,path,color) in listOf(Triple("m_outline",logo,ink),Triple("chevron",arrow,secondary))) {
+                val size = if (name == "chevron") 16 else 24
+                val dest=resourceFile("res/drawable/community_profile_${name}_${theme}.xml",copy=false)
+                dest.parentFile?.mkdirs()
+                dest.writeText("""
+                    <vector xmlns:android="http://schemas.android.com/apk/res/android"
+                        android:width="${size}dp" android:height="${size}dp"
+                        android:viewportWidth="24" android:viewportHeight="24">
+                        <path android:fillColor="#00000000" android:strokeColor="$color"
+                            android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+                            android:pathData="$path"/>
+                    </vector>
+                """.trimIndent(),Charsets.UTF_8)
+            }
+        }
+    }
+}
 private const val PKG = "com.grofers.customerapp"
 private val target = Compatibility(
     name = "Blinkit", packageName = PKG, apkFileType = ApkFileType.APKM,
@@ -101,8 +125,8 @@ internal fun installCallback(className: String) {
 @Suppress("unused")
 val prefer120Hz = patch(
     name = "Force highest refresh rate",
-    description = "Requests the highest supported refresh rate up to 120 Hz.",
-    default = false
+    description = "Requests the highest supported refresh rate, up to 120 Hz.",
+    default = true
 ) {
     compatibleWith(target)
     extendWith("extensions/extension.mpe")
@@ -115,14 +139,15 @@ val prefer120Hz = patch(
 @Suppress("unused")
 val inAppIconPicker = patch(
     name = "In-app patch settings",
-    description = "Adds Patches Settings with custom icons and refresh rate and haptic controls.",
-    default = false
+    description = "Adds Patches Settings to your profile to manage supported features.",
+    default = true
 ) {
     compatibleWith(target)
     extendWith("extensions/extension.mpe")
     execute {
         document("AndroidManifest.xml").use { markInstalled(it, "settings") }
         GalleryAssets.install()
+        ProfileEntryAssets.install()
         listOf("enter" to """
             <set xmlns:android="http://schemas.android.com/apk/res/android" android:duration="240" android:interpolator="@android:anim/decelerate_interpolator">
                 <translate android:fromXDelta="12%p" android:toXDelta="0%p"/>

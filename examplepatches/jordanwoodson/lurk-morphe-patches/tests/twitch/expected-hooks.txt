@@ -15,10 +15,8 @@
 TwitchPrivacy.initSettingsOnce
 TwitchPrivacy.opensMainScreen
 TwitchBundle.init
-# Settings patch: the Lurk row in Twitch's Settings, Compose version (its onClick) and list version (row, tap).
+# Settings patch: the Lurk row in Twitch's Settings (Compose MainSettingsFragmentV2 onClick).
 Settings.openAction
-TwitchSettingsRow.addMenuRow
-TwitchSettingsRow.menuRowClicked
 
 # if optional:shared-helper
 # The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt, always a /range
@@ -262,6 +260,14 @@ TwitchPlayback.showManualRecommendation
 
 # if background_audio
 TwitchPlayback.backgroundAudioDefault
+
+# if pip_audio_button
+# Audio button in picture-in-picture: the native player's picture-in-picture actions, the theatre's leave, the
+# activity leaving picture-in-picture and the background audio choice's read.
+TwitchPipAudio.actions
+TwitchPipAudio.inPictureInPicture
+TwitchPipAudio.closed
+TwitchPipAudio.backgroundAudioChoice
 
 # if video_quality
 TwitchPlayback.playerQuality

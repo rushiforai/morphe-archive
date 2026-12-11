@@ -113,9 +113,10 @@ export class ArtworkLoader {
   /** @param sizes - What each card covers with the artwork */
   constructor(private sizes: { width: number; height: number }[]) {}
 
-  get(url: string) {
+  /** @param proxy - The app's public network proxy, for remote artwork */
+  get(url: string, proxy?: string) {
     if (url !== this.url || !this.load) {
-      const load = fetchArtwork(url).then((image) => this.fit(image));
+      const load = fetchArtwork(url, proxy).then((image) => this.fit(image));
       this.url = url;
       this.load = load;
       // Nobody may wait on it if the change is abandoned.
@@ -151,14 +152,46 @@ export class ArtworkLoader {
   }
 }
 
-async function fetchArtwork(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Artwork HTTP ${response.status}`);
-  const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > maxArtworkBytes) throw new Error("Artwork is too large");
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length > maxArtworkBytes) throw new Error("Artwork is too large");
-  return loadImage(bytes);
+/**
+ * The app serves a file's own artwork on loopback, which is fetched as it
+ * is. Any other artwork is at an address a media page chose, and was only
+ * checked when the track was added, so it and its redirects go through the
+ * app's public network proxy, which refuses private addresses at each hop.
+ */
+export async function fetchArtwork(
+  url: string,
+  proxy?: string,
+  maxBytes = maxArtworkBytes,
+) {
+  const { protocol, hostname } = new URL(url);
+  const own = protocol === "http:" && hostname === "127.0.0.1";
+  if (!own && protocol !== "http:" && protocol !== "https:")
+    throw new Error("Artwork is not on the web");
+  if (!own && !proxy) throw new Error("Remote artwork needs the network proxy");
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(10_000),
+    ...(own ? { redirect: "error" as const } : { proxy }),
+  });
+  const reader = response.body?.getReader();
+  try {
+    if (!response.ok) throw new Error(`Artwork HTTP ${response.status}`);
+    const length = Number(response.headers.get("content-length") ?? 0);
+    if (length > maxBytes) throw new Error("Artwork is too large");
+    // Read in pieces, so a body with no length, or more than it said, is
+    // dropped at the limit rather than held whole.
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    while (reader) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > maxBytes) throw new Error("Artwork is too large");
+      chunks.push(value);
+    }
+    return await loadImage(Buffer.concat(chunks, size));
+  } finally {
+    void reader?.cancel().catch(() => {});
+  }
 }
 
 export type VideoCardOptions = {
@@ -271,17 +304,22 @@ export class VideoCard {
    * Starts the track change: the cover, title and lyrics leave while the
    * backdrop stays. The artwork starts loading now, ahead of setTrack().
    */
-  beginChange(artworkUrl?: string) {
+  beginChange(artworkUrl?: string, artworkProxy?: string) {
     const now = this.seconds();
     this.leave(now);
     // The last track's artwork, if still loading, must not land on this one.
     this.artworkRequest++;
     this.track = { title: "", artist: "", pending: true, enteredAt: now };
-    if (artworkUrl) void this.artwork.get(artworkUrl);
+    if (artworkUrl) void this.artwork.get(artworkUrl, artworkProxy);
     this.stageDirty = true;
   }
 
-  setTrack(title: string, artist: string, artworkUrl?: string) {
+  setTrack(
+    title: string,
+    artist: string,
+    artworkUrl?: string,
+    artworkProxy?: string,
+  ) {
     const now = this.seconds();
     this.leave(now);
     const track: Track = {
@@ -300,7 +338,7 @@ export class VideoCard {
       return;
     }
     void this.artwork
-      .get(artworkUrl)
+      .get(artworkUrl, artworkProxy)
       .then((image) => {
         if (request === this.artworkRequest) this.showArtwork(image);
       })

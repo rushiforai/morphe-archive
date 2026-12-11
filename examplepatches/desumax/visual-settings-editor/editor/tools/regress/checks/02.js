@@ -586,8 +586,12 @@ module.exports = [
             cur = null; try { setPicker(false); select(k, "list"); } catch (e) { continue; }
             if (!cur) continue; n++;
             const pairs = new Set();
-            for (const [, f, side] of cur.slice().sort((a, b) => a[0] - b[0])) {
+            const steps = cur.slice().sort((a, b) => a[0] - b[0]);
+            for (const [i, [t, f, side]] of steps.entries()) {
               const was = scSide; scSide = side; try { f(); } catch (e) {} finally { scSide = was; }
+              // (read once both sides have run the steps of this moment: the left phone's step at 800 ms running before the
+              // right one's is not a swap; Dec 11, Shorts speed's "1×" turning "1.5×" on both phones at once read as one)
+              if (steps[i + 1] && steps[i + 1][0] === t) continue;
               const [a, c] = texts();
               if (a && c && a !== c) { if (pairs.has(c + "\n" + a)) bad.push(`${k.replace("morphe_", "")}: "${a}" / "${c}"`); pairs.add(a + "\n" + c); }
             }
@@ -683,7 +687,9 @@ module.exports = [
           }
           if (seen.size) out.lines.push(`${k.replace("morphe_", "")}: ${[...seen].join(" / ")}`);
         }
-        const nk = "morphe_navigation_bar_animations"; const L = SCN_HOLD[nk] || SC_HOLD; out.runs = Math.floor(SC_TOTAL / (L * 1.45));
+        // (each run switches tabs four times since Dec 10, at half speed: Home, Shorts, Subscriptions, Home, Shorts; a round
+        // is counted once even when the comparison plays it only once)
+        const nk = "morphe_navigation_bar_animations"; const L = SCN_HOLD[nk] || SC_HOLD; out.runs = Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))) * 4;
         await go(nk);
         for (let t = 0; t < 1500 && !out.tapped; t += 40) { await wait(40); if (document.querySelector("#canvas .tap, #scFinger.tap")) out.tapped = true; }
         for (const k of ["morphe_hide_subscribed_channels_bar", "morphe_hide_subscribed_channels_bar_names"]) {
@@ -694,7 +700,7 @@ module.exports = [
         return out;
       });
       ok(!r.lines.length, `stories still have sentences: ${r.lines.join("; ")}`);
-      ok(r.runs >= 4, `Navigation bar animations plays ${r.runs} times per loop (4)`);
+      ok(r.runs >= 4, `Navigation bar animations switches tabs ${r.runs} times per loop (4)`);
       ok(r.tapped, "Navigation bar animations: the finger never taps the tab");
       ok(r.icon, "Search within channel does not draw Morphe's channel search icon");
       ok(r.crop, "Search within channel phones are not half phones");

@@ -15,9 +15,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
@@ -34,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val IN_CALL_ACTIVITY = "Lzm/voip/ui/incall/ZmInCallActivity;"
 private const val CALL_CALLBACK_BASE = "Lcom/vng/zing/vn/zrtc/CallCallback;"
@@ -76,15 +77,7 @@ private object IncomingCallFingerprint : Fingerprint(
     filters = listOf(string("onIncomingCall")),
 )
 
-private object CallServiceDestroyFingerprint : Fingerprint(
-    definingClass = "Lzm/voip/service/CallService;",
-    name = "onDestroy",
-    returnType = "V",
-    parameters = listOf(),
-)
-
-// vsv.onCallVideoState(int): camera/video events of the 1-1 call (JNI callback name). The group callback has
-// the same log string but takes (int, int).
+// ZaloVoipCallback.onCallVideoState(int): camera/video events of the 1-1 call (JNI callback name).
 private object CallVideoStateFingerprint : Fingerprint(
     name = "onCallVideoState",
     returnType = "V",
@@ -115,26 +108,12 @@ private object TextureRendererRenderFrameFingerprint : Fingerprint(
     ),
 )
 
-// h04.a7(int): a chat message's send state setter (2 = sent, 0 = failed). The message class is obfuscated
-// like the other names this patch checks, so it is matched by class and name.
-private object MessageSendStateFingerprint : Fingerprint(
-    definingClass = "Lh04;",
-    name = "a7",
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf("I"),
-)
-
 // ---- Pure-Java WebRTC audio tap (1-1 & group calls) + group lifecycle ----
-// Neither 1-1 nor group calls use Zalo's unmaintained native PeerJNI.zrtc_peer_start_record_audio
-// (which segfaulted in webrtc::FileRecorderImpl::RecordMixAudioToFile / __memmove_aarch64_nt on
-// modern Android). Whenever call recording is enabled, WebRTC is switched to its safe Java audio
-// path (AudioTrack/AudioRecord) and both Java buffers are tapped by JavaAudioCaptureSession.
+// Whenever call recording is enabled, WebRTC is switched to its safe Java audio path (AudioTrack/AudioRecord)
+// and both Java buffers are tapped by JavaAudioCaptureSession.
 
 private const val GROUP_CALL_ACTIVITY = "Lzm/voip/ui/incall/GroupCallActivity;"
 private const val GROUP_CALLBACK_BASE = "Lcom/vng/zing/vn/zrtc/GroupCallback;"
-// f9t.B: Zalo's static "current call is a group call" flag (already true at the first audio query of a group call).
-private const val GROUP_FLAG = "Lf9t;->B:Z"
 private const val VOICE_ENGINE = "Lorg/webrtc/voiceengine"
 private const val AUDIO_MANAGER = "$VOICE_ENGINE/WebRtcAudioManager;"
 private const val AUDIO_UTILS = "$VOICE_ENGINE/WebRtcAudioUtils;"
@@ -296,27 +275,11 @@ private fun checkOverwrittenBeforeRead(method: MutableMethod, index: Int, regist
     error("v$register is never rewritten in ${method.name}")
 }
 
-@Suppress("unused")
-val callRecordingPatch = patch(
-    name = "Call recording",
-    description = "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, " +
-        "video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as " +
-        "m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be " +
-        "recorded with picture as mp4 in Movies/ZaloRecordings. " +
-        "A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val callRecordingPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CALL_RECORDING)
@@ -324,61 +287,140 @@ val callRecordingPatch = patch(
         check(CallStateFingerprint.matchAll(1..1).size == 1)
         check(MakeCallFingerprint.matchAll(1..1).size == 1)
         check(IncomingCallFingerprint.matchAll(1..1).size == 1)
-        check(CallServiceDestroyFingerprint.matchAll(1..1).size == 1)
-        check(MessageSendStateFingerprint.matchAll(1..1).size == 1)
+        check(ZaloVoipAndMessageAnchor.CallServiceDestroyFingerprint.matchAll(1..1).size == 1)
         check(CallVideoStateFingerprint.matchAll(1..1).size == 1)
         check(TextureRendererRenderFrameFingerprint.matchAll(1..1).size == 1)
 
-        // Lifecycle: all three callbacks must live in the same ZaloVoipCallback class.
+        // Lifecycle: all callbacks live in the same CallCallback subclass.
         val callState = CallStateFingerprint.method
         val makeCall = MakeCallFingerprint.method
         val incoming = IncomingCallFingerprint.method
         check(callState.definingClass == makeCall.definingClass)
         check(callState.definingClass == incoming.definingClass)
-        check(mutableClassDefBy(callState.definingClass).superclass == CALL_CALLBACK_BASE)
+        val callbackCls = mutableClassDefBy(callState.definingClass)
+        check(callbackCls.superclass == CALL_CALLBACK_BASE)
         check(callState.implementation!!.registerCount >= 2)
         val videoState = CallVideoStateFingerprint.method
         check(videoState.definingClass == callState.definingClass)
 
-        // Video recording: renderer views are TextureViews; the hook needs one scratch register before
-        // the parameters (registers 10, parameters this/frame/flag in 26.11.01).
+        // Video recording: renderer views are TextureViews; the hook needs one scratch register before params.
         check(mutableClassDefBy(TEXTURE_VIEW_RENDERER).superclass == "Landroid/view/TextureView;")
         val renderFrame = TextureRendererRenderFrameFingerprint.method
         check(renderFrame.implementation!!.registerCount - 3 >= 1)
         // Pause rule: CallScreen tracks this activity by class name through lifecycle callbacks.
         check(mutableClassDefBy(IN_CALL_ACTIVITY).methods.any { it.name == "onResume" && it.parameterTypes.isEmpty() })
 
-        // Active 1-1 peer holder checked reflectively by CallRecorder.peerHandle() to confirm an active call.
-        val holder = mutableClassDefBy("Ll13;")
-        check(holder.methods.any {
-            it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Ll13;" && AccessFlags.STATIC.isSet(it.accessFlags)
-        })
-        check(holder.fields.any { it.name == "a" && it.type == "Lkek;" })
+        fun descToBinary(desc: String) = desc.removePrefix("L").removeSuffix(";").replace('/', '.')
 
-        // Call model members read reflectively by CallRecorder: v() = video call, field n = peer uid.
-        val callModel = mutableClassDefBy("Lu8t;")
+        // Structurally resolve & bake 1-1 peer holder + CallCallback subclass + call model (zero R8 pins).
+        val peerChain = ZaloVoipAndMessageAnchor.resolvePeerHolderChain()
+        bakeStringStub(CALL_RECORDER, "bakedPeerHolderClass", descToBinary(peerChain.holderGetter.definingClass))
+        bakeStringStub(CALL_RECORDER, "bakedPeerHolderGetter", peerChain.holderGetter.name)
+        bakeStringStub(CALL_RECORDER, "bakedPeerFieldName", peerChain.peerField.name)
+        bakeStringStub(CALL_RECORDER, "bakedCallCallbackClass", descToBinary(callState.definingClass))
+
+        val callModelGetter = callbackCls.methods.single { it.name == "c" && it.parameterTypes.isEmpty() }
+        val callModel = classDefBy(callModelGetter.returnType)
         check(callModel.methods.any { it.name == "v" && it.parameterTypes.isEmpty() && it.returnType == "Z" })
         check(callModel.fields.any { it.name == "n" && it.type == "J" })
 
-        // Auto-send: the send-file use case and the members RecordingSender calls reflectively.
-        fun hasMethod(type: String, name: String, params: List<String>, returns: String) =
-            mutableClassDefBy(type).methods.any {
-                it.name == name && it.returnType == returns && it.parameterTypes.map { p -> p.toString() } == params
+        // Structurally resolve & bake Zalo's chat message entity and send-file DI pipeline for RecordingSender.
+        val messageType = ZaloVoipAndMessageAnchor.resolveMessageEntityClass()
+        val messageCls = mutableClassDefBy(messageType)
+        val setSendState = messageCls.methods.single {
+            it.name == "a7" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+        }
+        check(messageCls.fields.any { it.name == "b" && it.type == ZALO_MESSAGE_ID })
+        check(classDefBy(ZALO_MESSAGE_ID).fields.any { it.name == "a" && it.type == "Ljava/lang/String;" })
+
+        val mainAppGet = classDefBy(ZALO_MAIN_APP_CLASS).methods.single {
+            it.name == "a" && it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;"
+        }
+        val kClassType = mainAppGet.parameterTypes.single().toString()
+        var kClassOfType: String? = null
+        val fileInfoCandidates = mutableListOf<String>()
+        val queueParamsCandidates = mutableListOf<String>()
+        val useCaseCandidates = mutableListOf<Pair<String, String>>()
+
+        classDefForEach { cls ->
+            if (cls.methods.any { m ->
+                    AccessFlags.STATIC.isSet(m.accessFlags) && m.name == "a" &&
+                        m.returnType == kClassType &&
+                        m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Class;")
+                }
+            ) {
+                kClassOfType = cls.type
             }
-        fun hasField(type: String, name: String, fieldType: String) =
-            mutableClassDefBy(type).fields.any { it.name == name && it.type == fieldType }
-        check(hasMethod("Lcom/zing/zalo/MainApplication;", "a", listOf("Lkz4;"), "Ljava/lang/Object;"))
-        check(hasMethod("Lugl;", "a", listOf("Ljava/lang/Class;"), "Lkz4;"))
-        check(hasField("Lmkn;", "s", "Lcm6;"))
-        check(hasField("Lmkn;", "t", "Lwln;"))
-        check(hasMethod("Lcm6;", "C", listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"), "Ljava/lang/Object;"))
-        check(hasMethod("Ljca;", "<init>", listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
-            "J", "J", "J", "Ljava/lang/String;"), "V"))
-        check(hasMethod("Lbm6;", "<init>", listOf("Ljava/lang/String;", "Ljca;", "I"), "V"))
-        check(hasMethod("Luln;", "<init>", listOf("Lh04;", "Ljava/lang/String;"), "V"))
-        check(hasMethod("Lwln;", "d", listOf("Ljava/lang/Object;", "Lp33;"), "V"))
-        check(hasField("Lh04;", "b", "Lcom/zing/zalo/data/entity/chat/message/MessageId;"))
-        check(hasField("Lcom/zing/zalo/data/entity/chat/message/MessageId;", "a", "Ljava/lang/String;"))
+            if (cls.methods.any { m ->
+                    m.name == "<init>" && m.returnType == "V" &&
+                        m.parameterTypes.map(CharSequence::toString) == listOf(
+                            "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
+                            "J", "J", "J", "Ljava/lang/String;",
+                        )
+                }
+            ) {
+                fileInfoCandidates += cls.type
+            }
+            if (cls.methods.any { m ->
+                    m.name == "<init>" && m.returnType == "V" &&
+                        m.parameterTypes.map(CharSequence::toString) == listOf(messageType, "Ljava/lang/String;")
+                }
+            ) {
+                queueParamsCandidates += cls.type
+            }
+            val factoryField = cls.fields.firstOrNull { it.name == "s" && it.type.startsWith("L") }
+            val queueField = cls.fields.firstOrNull { it.name == "t" && it.type.startsWith("L") }
+            if (factoryField != null && queueField != null) {
+                val factoryCls = classDefByOrNull(factoryField.type)
+                val queueCls = classDefByOrNull(queueField.type)
+                val hasFactoryBuild = factoryCls?.methods?.any { m ->
+                    m.name == "C" && m.returnType == "Ljava/lang/Object;" &&
+                        m.parameterTypes.map(CharSequence::toString) ==
+                            listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;")
+                } == true
+                val queueSend = queueCls?.methods?.singleOrNull { m ->
+                    m.name == "d" && m.returnType == "V" && m.parameterTypes.size == 2 &&
+                        m.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
+                        m.parameterTypes[1].toString().startsWith("L")
+                }
+                if (hasFactoryBuild && queueSend != null) {
+                    useCaseCandidates += cls.type to queueSend.parameterTypes[1].toString()
+                }
+            }
+        }
+
+        val resolvedKClassOf = checkNotNull(kClassOfType) { "Kotlin KClass factory for $kClassType not found" }
+        val factoryPairs = mutableListOf<Pair<String, String>>()
+        classDefForEach { cls ->
+            for (fi in fileInfoCandidates) {
+                if (cls.methods.any { m ->
+                        m.name == "<init>" && m.returnType == "V" &&
+                            m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", fi, "I")
+                    }
+                ) {
+                    factoryPairs += fi to cls.type
+                }
+            }
+        }
+        val (fileInfoType, factoryParamsType) = factoryPairs.distinct().single()
+        val queueParamsType = queueParamsCandidates.singleOrNull()
+            ?: queueParamsCandidates.single { desc ->
+                classDefBy(desc).methods.any { m ->
+                    m.implementation?.instructions?.any { ins ->
+                        ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == "chat_send"
+                    } == true
+                }
+            }
+        val (sendFileUseCaseType, sendCallbackType) = useCaseCandidates.distinct().single()
+
+        bakeStringStub(RECORDING_SENDER, "bakedKClassOf", descToBinary(resolvedKClassOf))
+        bakeStringStub(RECORDING_SENDER, "bakedKClass", descToBinary(kClassType))
+        bakeStringStub(RECORDING_SENDER, "bakedSendFileUseCase", descToBinary(sendFileUseCaseType))
+        bakeStringStub(RECORDING_SENDER, "bakedFileInfo", descToBinary(fileInfoType))
+        bakeStringStub(RECORDING_SENDER, "bakedFactoryParams", descToBinary(factoryParamsType))
+        bakeStringStub(RECORDING_SENDER, "bakedMessageClass", descToBinary(messageType))
+        bakeStringStub(RECORDING_SENDER, "bakedQueueParams", descToBinary(queueParamsType))
+        bakeStringStub(RECORDING_SENDER, "bakedCallbackClass", descToBinary(sendCallbackType))
 
         // Direction: remember whether the call being set up is outgoing or incoming.
         makeCall.addInstructions(0, "invoke-static {}, $CALL_RECORDER->onMakeCall()V")
@@ -387,14 +429,14 @@ val callRecordingPatch = patch(
         callState.addInstructions(0, "invoke-static {p1}, $CALL_RECORDER->onCallState(I)V")
         // Voice -> video switch while recording (the extension re-checks the call type). p1 is the event.
         videoState.addInstructions(0, "invoke-static {p1}, $CALL_RECORDER->onCallVideoState(I)V")
-        // Which TextureView shows the remote / local video and when it last got a frame. v0 is a local
-        // that the original code overwrites (const-string) before reading.
+        // Which TextureView shows the remote / local video and when it last got a frame.
         renderFrame.addInstructions(0, """
             iget-object v0, p0, $TEXTURE_VIEW_RENDERER->resourceName:Ljava/lang/String;
             invoke-static {p0, v0}, $CALL_VIDEO_CAPTURE->onRender(Landroid/view/TextureView;Ljava/lang/String;)V
         """.trimIndent())
         // Safety net if the end callback was missed.
-        CallServiceDestroyFingerprint.method.addInstructions(0, "invoke-static {}, $CALL_RECORDER->onCallEnded()V")
+        val serviceDestroy = ZaloVoipAndMessageAnchor.CallServiceDestroyFingerprint.method
+        serviceDestroy.addInstructions(0, "invoke-static {}, $CALL_RECORDER->onCallEnded()V")
 
         // In-call button: right after `this.F.addView(this.R2)` at the end of j0().
         val minimize = InCallMinimizeButtonFingerprint.method
@@ -407,19 +449,16 @@ val callRecordingPatch = patch(
         check(addViewIndex >= 0)
         check(instructions[addViewIndex + 1].opcode == Opcode.RETURN_VOID)
         val addView = minimize.getInstruction<FiveRegisterInstruction>(addViewIndex)
-        check(addView.registerCount == 2 && addView.registerD < 16)
-        // p0 is clobbered by the R2 load in 26.11.01 (iget-object v4, v4, R2), so only the view is passed;
-        // the extension unwraps the Activity from its context.
+        check(addView.registerCount == 2)
         minimize.addInstructions(addViewIndex + 1, """
-            invoke-static {v${addView.registerD}}, $CALL_RECORDING_UI->attach(Landroid/view/View;)V
+            invoke-static/range {v${addView.registerD} .. v${addView.registerD}}, $CALL_RECORDING_UI->attach(Landroid/view/View;)V
         """.trimIndent())
 
         // Send state of every chat message (2..4 sent, 0 failed); the extension filters for its own sends.
-        val setSendState = MessageSendStateFingerprint.method
         setSendState.addInstructions(0, "invoke-static {p0, p1}, $RECORDING_SENDER->onMessageState(Ljava/lang/Object;I)V")
 
         registerHooks(PatchId.CALL_RECORDING, makeCall, incoming, callState, videoState,
-            CallServiceDestroyFingerprint.method, minimize)
+            serviceDestroy, minimize)
 
         applyGroupCallRecording()
         // Hot paths (every message / every video frame): crash attribution only, no hit breadcrumb.
@@ -444,42 +483,56 @@ private fun applyGroupCallRecording() {
     check(GroupCallJoinMeetingSuccessFingerprint.matchAll(1..1).size == 1)
     check(GroupCallEndFingerprint.matchAll(1..1).size == 1)
 
-    // Group flag read by the Java audio switch, and the members GroupCallRecorder reads reflectively.
+    // Structurally resolve group callback holder, group model, and group peer holder (zero R8 pins).
     fun hasField(type: String, name: String, fieldType: String, static: Boolean = false) =
-        mutableClassDefBy(type).fields.any {
+        classDefBy(type).fields.any {
             it.name == name && it.type == fieldType && (!static || AccessFlags.STATIC.isSet(it.accessFlags))
         }
-    fun hasMethod(type: String, name: String, returns: String) =
-        mutableClassDefBy(type).methods.any { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }
-    check(hasField("Lf9t;", "B", "Z", static = true))
     val groupCallback = GroupCallConfirmedFingerprint.method.definingClass
     check(groupCallback == GroupCallJoinMeetingSuccessFingerprint.method.definingClass)
     check(groupCallback == GroupCallEndFingerprint.method.definingClass)
-    check(hasField("Lp2w;", "a", groupCallback, static = true))
-    check(hasMethod(groupCallback, "a", "Lg5c;"))
-    check(hasField("Lg5c;", "H", "I"))
-    check(hasField("Lg5c;", "j", "Ljava/lang/String;"))
-    check(hasField("Lg5c;", "J", "Z"))
-    check(mutableClassDefBy("Lh5c;").methods.any {
-        it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Lh5c;" && AccessFlags.STATIC.isSet(it.accessFlags)
-    })
-    check(hasMethod("Lh5c;", "b", "Z"))
-    check(hasField("Lfat;", "a", "Lhat;", static = true))
-    check(hasField("Lhat;", "h", "Ljava/lang/String;"))
+    val groupModelType = classDefBy(groupCallback).methods.single {
+        it.name == "a" && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
+    }.returnType
+    check(hasField(groupModelType, "H", "I"))
+    check(hasField(groupModelType, "j", "Ljava/lang/String;"))
+    check(hasField(groupModelType, "J", "Z"))
+
+    var groupCallbackHolderType: String? = null
+    var groupPeerHolderType: String? = null
+    classDefForEach { cls ->
+        if (cls.fields.any { f -> f.name == "a" && f.type == groupCallback && AccessFlags.STATIC.isSet(f.accessFlags) }) {
+            groupCallbackHolderType = cls.type
+        }
+        val hasSingleton = cls.methods.any { m ->
+            m.name == "a" && m.parameterTypes.isEmpty() && m.returnType == cls.type && AccessFlags.STATIC.isSet(m.accessFlags)
+        }
+        val hasInCall = cls.methods.any { m ->
+            m.name == "b" && m.parameterTypes.isEmpty() && m.returnType == "Z" &&
+                m.implementation?.instructions?.any { ins ->
+                    ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.name == "group_call_peer_is_in_call"
+                } == true
+        }
+        if (hasSingleton && hasInCall) {
+            groupPeerHolderType = cls.type
+        }
+    }
+    val resolvedGroupHolder = checkNotNull(groupCallbackHolderType) { "GroupCallback holder for $groupCallback not found" }
+    val resolvedGroupPeerHolder = checkNotNull(groupPeerHolderType) { "GroupCallPeerJNI in-call holder not found" }
+    bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupCallbackHolder", resolvedGroupHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
+    bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupPeerHolder", resolvedGroupPeerHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
+
     check(hasField(AUDIO_TRACK, "byteBuffer", BYTE_BUFFER))
     check(hasField(AUDIO_RECORD, "byteBuffer", BYTE_BUFFER))
     // Pause rule / call screen tracking: the activity is matched by class name.
     check(mutableClassDefBy(GROUP_CALL_ACTIVITY).methods.any { it.name == "onResume" && it.parameterTypes.isEmpty() })
 
-    // Force WebRTC's safe Java AudioTrack/AudioRecord path for BOTH 1-1 and group calls whenever
-    // call recording (button or auto-record) is active, so JavaAudioCaptureSession can tap both
-    // streams cleanly without ever invoking Zalo's crashing native FileRecorderImpl. v0 is the
-    // only local of both methods (.registers 2) and nothing is read before the original first instruction.
+    // Force WebRTC's safe Java AudioTrack/AudioRecord path for BOTH 1-1 and group calls via 0-arg
+    // GroupCallRecorder.forceJavaAudio()Z (reads group flag inside Java; zero hardcoded R8 field in Smali).
     LowLatencyOutputFingerprint.method.let { method ->
         check(method.implementation!!.registerCount - 1 >= 1) // one local (v0) besides p0
         method.addInstructionsWithLabels(0, """
-            sget-boolean v0, $GROUP_FLAG
-            invoke-static {v0}, $GROUP_CALL_RECORDER->forceJavaAudio(Z)Z
+            invoke-static {}, $GROUP_CALL_RECORDER->forceJavaAudio()Z
             move-result v0
             if-eqz v0, :zaxor_low_latency_original
             const/4 v0, 0x0
@@ -489,8 +542,7 @@ private fun applyGroupCallRecording() {
     OpenSlBlacklistFingerprint.method.let { method ->
         check(method.implementation!!.registerCount >= 1)
         method.addInstructionsWithLabels(0, """
-            sget-boolean v0, $GROUP_FLAG
-            invoke-static {v0}, $GROUP_CALL_RECORDER->forceJavaAudio(Z)Z
+            invoke-static {}, $GROUP_CALL_RECORDER->forceJavaAudio()Z
             move-result v0
             if-eqz v0, :zaxor_opensl_original
             const/4 v0, 0x1

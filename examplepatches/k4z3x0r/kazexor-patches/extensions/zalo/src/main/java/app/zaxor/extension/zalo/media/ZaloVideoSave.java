@@ -30,6 +30,7 @@ import java.util.Locale;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /**
  * "Tải video về máy" / "Download video" item for the Zalo Video (short video tab) action sheet; saves the video to Movies/Zalo.
@@ -42,8 +43,12 @@ public final class ZaloVideoSave {
     private static final int ITEM_TYPE = 9001;
     private static final String CONTENT = "com.zing.zalo.shortvideo.domain.entity.content.Content";
     private static final String VIDEO = "com.zing.zalo.shortvideo.domain.entity.content.Video";
-    private static final String ITEM = "yr7"; // obfuscated action-sheet row model, pinned (checked by the patch)
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** Baked at patch time from VideoActionBottomSheet's click parameter descriptor. */
+    private static String bakedItemClassName() {
+        return "yr7";
+    }
 
     private static Integer downloadIconRes() {
         Context context = ZaloEnv.appContext(Patch.SAVE_MEDIA);
@@ -64,7 +69,11 @@ public final class ZaloVideoSave {
                 explainMissing(sheet);
                 return;
             }
-            Class<?> itemClass = Class.forName(ITEM, false, sheet.getClass().getClassLoader());
+            Class<?> itemClass = ZaloReflectCache.findClass(sheet.getClass().getClassLoader(), bakedItemClassName());
+            if (itemClass == null) {
+                ZaxorLog.w(Patch.SAVE_MEDIA, TAG, "item class not found");
+                return;
+            }
             for (Constructor<?> constructor : itemClass.getDeclaredConstructors()) {
                 Class<?>[] types = constructor.getParameterTypes();
                 if (types.length == 6 && types[0] == int.class && types[1] == String.class
@@ -83,10 +92,9 @@ public final class ZaloVideoSave {
     /** x2() hook: returns true when the click was ours (the original handler must be skipped). */
     public static boolean onItemClick(Object sheet, Object item) {
         try {
-            if (item == null || !ITEM.equals(item.getClass().getName())) return false;
-            Field type = item.getClass().getDeclaredField("a");
-            type.setAccessible(true);
-            if (type.getInt(item) != ITEM_TYPE) return false;
+            if (item == null || !bakedItemClassName().equals(item.getClass().getName())) return false;
+            Field type = ZaloReflectCache.findField(item.getClass(), "a");
+            if (type == null || type.getInt(item) != ITEM_TYPE) return false;
             Object video = findVideoSafe(sheet);
             String mp4 = videoMp4(video);
             String hls = mp4 == null ? videoHls(video) : null;
@@ -167,8 +175,8 @@ public final class ZaloVideoSave {
                 ZaxorLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, content null -> keep Zinstant sheet");
                 return false;
             }
-            Class<?> videoClass = Class.forName(VIDEO, false, content.getClass().getClassLoader());
-            if (!videoClass.isInstance(content)) {
+            Class<?> videoClass = ZaloReflectCache.findClass(content.getClass().getClassLoader(), VIDEO);
+            if (videoClass == null || !videoClass.isInstance(content)) {
                 ZaxorLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, content " + content.getClass().getName()
                     + " is not a Video -> keep Zinstant sheet");
                 return false;
@@ -224,24 +232,15 @@ public final class ZaloVideoSave {
 
     /** sheet.Q1: the action handler that holds the Content. */
     private static Object findHandler(Object sheet) throws ReflectiveOperationException {
-        for (Class<?> c = sheet.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                Field field = c.getDeclaredField("Q1");
-                field.setAccessible(true);
-                Object handler = field.get(sheet);
-                if (handler != null) return handler;
-            } catch (NoSuchFieldException notHere) {
-                // Expected while walking up the hierarchy; logcat only.
-                ZaxorLog.d(Patch.SAVE_MEDIA, TAG, "Q1 not declared on " + c.getName() + ", trying superclass");
-            }
-        }
-        return null;
+        Field field = ZaloReflectCache.findField(sheet.getClass(), "Q1");
+        return field == null ? null : field.get(sheet);
     }
 
     /** sheet.Q1 (action handler) holds the Content; found by type so renamed fields do not matter. */
     private static Object findVideo(Object sheet) throws ReflectiveOperationException {
-        Class<?> contentClass = Class.forName(CONTENT, false, sheet.getClass().getClassLoader());
-        Class<?> videoClass = Class.forName(VIDEO, false, sheet.getClass().getClassLoader());
+        Class<?> contentClass = ZaloReflectCache.findClass(sheet.getClass().getClassLoader(), CONTENT);
+        Class<?> videoClass = ZaloReflectCache.findClass(sheet.getClass().getClassLoader(), VIDEO);
+        if (contentClass == null || videoClass == null) return null;
         Object handler = findHandler(sheet);
         if (handler == null) return null;
         for (Class<?> c = handler.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {

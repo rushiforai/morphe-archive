@@ -308,7 +308,7 @@ val gboardWisprFlowPatch = gboardPublicResourcePatch(
     featureId = "wispr_flow",
     name = "Wispr Flow",
     description = "Start Wispr Flow from Gboard's toolbar and use its native dictation controls. " +
-        "Requires Android 14+ and the companion LSPosed bridge scoped to Wispr Flow 2.8.5, 2.8.7, or 2.8.8.",
+        "Requires Android 14+ and the companion LSPosed bridge scoped to Wispr Flow 2.8.5, 2.8.7, 2.8.8, or 2.9.0.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

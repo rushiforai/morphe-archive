@@ -15,7 +15,7 @@ class CustomQuickReactionsPatchTest {
     @Test
     @Suppress("UNCHECKED_CAST")
     fun `patch metadata, defaults, options, and emoji validator are configured properly`() {
-        assertEquals("Custom quick reactions", customQuickReactionsPatch.name)
+        assertEquals(null, customQuickReactionsPatch.name)
         assertTrue(customQuickReactionsPatch.default)
         assertEquals("com.locket.Locket", customQuickReactionsPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in customQuickReactionsPatch.dependencies)

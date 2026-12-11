@@ -11,9 +11,9 @@ internal const val TITANIUM_PACKAGE_NAME = "io.github.jqssun.helium"
  * .github/workflows/compat-check.yml appends new versions through a pull request.
  */
 internal val TITANIUM_VERSIONS = listOf(
-    "158.0.8127.42",
     "158.0.8127.92",
     "158.0.8127.107",
+    "159.0.8154.58",
 )
 
 internal fun titaniumCompatibility() = Compatibility(

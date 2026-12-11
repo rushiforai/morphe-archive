@@ -20,6 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /**
  * Shared coordinator for Zaxor items appended to Zalo's conversation long-press menu
@@ -77,7 +78,9 @@ public final class ConversationMenuRegistry {
             Field clickedField = findField(menuView.getClass(), "I1");
             Object clicked = clickedField.get(menuView);
             if (clicked == null) return false;
-            Object idObj = clicked.getClass().getMethod("getId").invoke(clicked);
+            Method getId = ZaloReflectCache.findPublicMethod(clicked.getClass(), "getId");
+            if (getId == null) return false;
+            Object idObj = getId.invoke(clicked);
             if (!(idObj instanceof Integer)) return false;
             int itemId = (Integer) idObj;
 
@@ -105,14 +108,19 @@ public final class ConversationMenuRegistry {
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public static Object createItem(Object menuView, int itemId, Drawable icon, String title) throws Exception {
         ClassLoader cl = menuView.getClass().getClassLoader();
-        Class<?> itemCls = cl.loadClass("hnj");
-        Class<?> typeCls = cl.loadClass("knj");
-        Class<?> badgeCls = cl.loadClass("v91");
+        Class<?> itemCls = ZaloReflectCache.findClass(cl, "hnj");
+        Class<?> typeCls = ZaloReflectCache.findClass(cl, "knj");
+        Class<?> badgeCls = ZaloReflectCache.findClass(cl, "v91");
+        if (itemCls == null || typeCls == null || badgeCls == null) {
+            throw new ClassNotFoundException("Missing Zalo popover menu model classes (hnj/knj/v91)");
+        }
         Object normalType = Enum.valueOf((Class<Enum>) typeCls, "NORMAL");
-        Constructor<?> ctor = itemCls.getDeclaredConstructor(
-            int.class, Drawable.class, String.class, boolean.class, badgeCls, typeCls, int.class
+        Constructor<?> ctor = ZaloReflectCache.findConstructor(
+            itemCls, int.class, Drawable.class, String.class, boolean.class, badgeCls, typeCls, int.class
         );
-        ctor.setAccessible(true);
+        if (ctor == null) {
+            throw new NoSuchMethodException("hnj.<init>(int, Drawable, String, boolean, v91, knj, int)");
+        }
         return ctor.newInstance(itemId, icon, title, true, null, normalType, 0);
     }
 
@@ -259,24 +267,14 @@ public final class ConversationMenuRegistry {
     }
 
     private static Method findMethod(Class<?> cls, String name, Class<?>... params) throws NoSuchMethodException {
-        for (Class<?> cur = cls; cur != null; cur = cur.getSuperclass()) {
-            try {
-                Method m = cur.getDeclaredMethod(name, params);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) { }
-        }
-        throw new NoSuchMethodException(cls.getName() + "." + name);
+        Method m = ZaloReflectCache.findMethod(cls, name, params);
+        if (m == null) throw new NoSuchMethodException(cls.getName() + "." + name);
+        return m;
     }
 
     private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {
-        for (Class<?> cur = cls; cur != null; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) { }
-        }
-        throw new NoSuchFieldException(cls.getName() + "." + name);
+        Field f = ZaloReflectCache.findField(cls, name);
+        if (f == null) throw new NoSuchFieldException(cls.getName() + "." + name);
+        return f;
     }
 }

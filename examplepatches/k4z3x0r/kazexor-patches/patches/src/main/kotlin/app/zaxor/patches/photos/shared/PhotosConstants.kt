@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Canonical Photos X0R constants & 39 Feature IDs
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Canonical Photos X0R constants & 38 Feature IDs
 
 package app.zaxor.patches.photos.shared
 
@@ -39,6 +39,7 @@ internal object PhotosConstants {
     const val HOOKS_CLASS = "Lapp/zaxor/extension/photos/PhotosHooks;"
     const val WINDOW_CONTROLLER_CLASS = "Lapp/zaxor/extension/photos/PhotosWindowController;"
     const val SETTINGS_ACTIVITY_NAME = "app.zaxor.extension.photos.PhotosSettingsActivity"
+    const val CLEAN_SHARE_PROVIDER_NAME = "app.zaxor.extension.photos.PhotosCleanShareProvider"
 
     const val CATEGORY_SETTINGS = "Settings"
     const val CATEGORY_CLEAN_AI = "Clean, AI & Promos"
@@ -50,7 +51,7 @@ internal object PhotosConstants {
     val COMPATIBILITY_PHOTOS = Compatibility(
         name = "Google Photos",
         packageName = PACKAGE_NAME,
-        description = "Customize Google Photos with Photos X0R (59 non-root patches, Aurora X0R v4.0 · 222 languages + 26 variants, 17 RTL): Hide AI/Gemini/Ask Photos, Hide Google One/Storage/Memories/Print promos, Remove Telemetry, Only DCIM/Camera counts as Camera, DCIM Backup Control, Independent Media Scanner, Local Duplicate Hash Inspector, AMOLED Pure Black, Grayscale Monochrome Viewing, Custom UI Font Scale, Viewer Brightness Boost, Viewer Orientation Lock, Viewer Double-Back Guard, EXIF HUD, Pre-Share EXIF Privacy Audit Badge, Video Loudness Normalizer, Viewing Session Timer & Eye-Rest Guard, 120Hz with Thermal/Battery Governor, OLED Night & Viewer Comfort Dimmer, WCAG AA High-Contrast Date Headers, Low-Memory Thumbnail Trim Guard, Lossless EXIF/GPS Scrubber, Offline Photo Notes & Journal Vaults, .nomedia Cache Shield, Per-App Proxy Router, Headphone Auto-Pause, Metered Backup Reminder, Share Link Sanitizer, Biometric/PIN App Lock, Recents Shield, MicroG-RE Support, and Side-by-Side Clone.",
+        description = "Customize Google Photos with Photos X0R (19 focused, zero-bloat non-root patches, 38 live in-app controls, 18 Flagship Studios, Aurora X0R v4.0 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + Live 4K Backup & MicroG Health Monitor, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Motion Photo MP4 Extractor & Ultra HDR Gainmap Lab, Storage Hygiene & Android 11+ System Trash (3-zone SHA-256 Duplicates, Offline dHash Similar/Blur Detector, Heavy Videos, Old Screenshots), Batch EXIF Date Fixer & Film Frame Studio, Portable AES-256-GCM Encrypted Vault (.kxv), HEIC->JPEG Converter & Lossless Hardware Video Trimmer, Timeline Filter v2 (Blocklist + Allowlist + Live MediaStore Discovery), MX Viewer Gestures, Video Speed/Hold-2x/Loop/Grid Autoplay Guard, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,
         formFactor = FormFactor.MOBILE,
@@ -74,73 +75,56 @@ internal object PhotosConstants {
 }
 
 internal object PhotosFeatureId {
-    // Clean, AI & Promos (5)
+    // Clean, AI, Promos & Navigation (7)
     const val HIDE_AI_TOOLS = "hide_ai_tools"
     const val HIDE_STORAGE_PROMOS = "hide_storage_promos"
     const val HIDE_MEMORIES_NAGS = "hide_memories_nags"
+    const val HIDE_MEMORIES_CAROUSEL = "hide_memories_carousel"
     const val HIDE_PRINT_SHOP_OFFERS = "hide_print_shop_offers"
+    const val CUSTOMIZE_BOTTOM_NAV = "customize_bottom_nav"
     const val REMOVE_TELEMETRY = "remove_telemetry"
-    const val AUTO_DOWNLOAD_AI_MODELS = "auto_download_ai_models"
-    const val RESTORE_MADE_FOR_YOU = "restore_made_for_you"
 
-    // Camera & Local Media (7)
+    // Camera, DCIM & Local Media (9)
     const val ONLY_REAL_CAMERA_DCIM = "only_real_camera_dcim"
     const val ENABLE_DCIM_BACKUP_CONTROL = "enable_dcim_backup_control"
     const val FIX_DCIM_CLASSIFICATION = "fix_dcim_classification"
     const val INDEPENDENT_MEDIA_SCANNER = "independent_media_scanner"
     const val LIFT_200MB_MEDIA_CAP = "lift_200mb_media_cap"
-    const val UPLOAD_PHOTOS_ONLY = "upload_photos_only"
+    const val SMART_VIDEO_BACKUP_CAP = "smart_video_backup_cap"
+    const val SMART_POWER_NETWORK_BACKUP = "smart_power_network_backup"
     const val TIMELINE_FOLDER_FILTER = "timeline_folder_filter"
+    const val STORAGE_HYGIENE_CLEANER = "storage_hygiene_cleaner"
 
-    // Viewer & Display (17)
+    // Viewer, Display, Gestures & Video (12)
     const val AMOLED_DARK_THEME = "amoled_dark_theme"
-    const val VIEWER_MAX_BRIGHTNESS = "viewer_max_brightness"
-    const val KEEP_SCREEN_ON_VIEWER = "keep_screen_on_viewer"
     const val HIGH_REFRESH_RATE = "high_refresh_rate"
+    const val KEEP_SCREEN_ON_VIEWER = "keep_screen_on_viewer"
+    const val VIEWER_MAX_BRIGHTNESS = "viewer_max_brightness"
     const val OLED_NIGHT_DIMMER = "oled_night_dimmer"
-    const val DISABLE_HAPTICS = "disable_haptics"
-    const val FLOATING_TAB_BAR = "floating_tab_bar"
-    const val STORY_FONTS_MEMORY_CAROUSEL = "story_fonts_memory_carousel"
-    const val EXYNOS_VIDEO_COMPAT = "exynos_video_compat"
-    const val VIEWER_DOUBLE_BACK_GUARD = "viewer_double_back_guard"
-    const val MONOCHROME_VIEWING_MODE = "monochrome_viewing_mode"
-    const val VIEWER_ORIENTATION_LOCK = "viewer_orientation_lock"
-    const val EXIF_HUD_INSPECTOR = "exif_hud_inspector"
-    const val VIDEO_LOUDNESS_NORMALIZER = "video_loudness_normalizer"
-    const val CUSTOM_UI_FONT_SCALE = "custom_ui_font_scale"
-    const val VIEWING_SESSION_TIMER = "viewing_session_timer"
-    const val VIEWER_SESSION_TIMER = "viewer_session_timer"
+    const val DISABLE_ULTRA_HDR_BOOST = "disable_ultra_hdr_boost"
+    const val HIDE_CONFIRM_CAST_BUTTON = "hide_confirm_cast_button"
+    const val DOUBLE_BACK_EXIT = "double_back_exit"
+    const val VIEWER_SWIPE_GESTURES = "viewer_swipe_gestures"
+    const val LIVE_EXIF_HUD = "live_exif_hud"
+    const val VIDEO_PLAYBACK_CONTROLS = "video_playback_controls"
+    const val DISABLE_GRID_VIDEO_AUTOPLAY = "disable_grid_video_autoplay"
 
-    // Privacy & Security (9)
-    const val BIOMETRIC_APP_LOCK = "biometric_app_lock"
-    const val PRIVACY_RECENTS_SHIELD = "privacy_recents_shield"
+    // Privacy, Security & Clean Share (7)
+    const val AUTO_SCRUB_EXIF_ON_SHARE = "auto_scrub_exif_on_share"
     const val EXIF_PRIVACY_SCRUBBER = "exif_privacy_scrubber"
     const val SANITIZE_SHARED_LINKS = "sanitize_shared_links"
-    const val DOUBLE_BACK_EXIT = "double_back_exit"
+    const val BIOMETRIC_APP_LOCK = "biometric_app_lock"
+    const val PRIVACY_RECENTS_SHIELD = "privacy_recents_shield"
+    const val SAFE_DELETE_CLOUD_GUARD = "safe_delete_cloud_guard"
     const val CACHE_DIAGNOSTICS_CLEANER = "cache_diagnostics_cleaner"
-    const val LOCAL_PHOTO_NOTES_VAULT = "local_photo_notes_vault"
-    const val NOMEDIA_FOLDER_SHIELD = "nomedia_folder_shield"
-    const val PHOTO_JOURNAL_VAULT = "photo_journal_vault"
 
-    // MicroG & System (14)
+    // MicroG & System (8)
     const val FLOATING_SETTINGS_PILL = "floating_settings_pill"
-    const val FIX_SELECTED_ACCOUNT = "fix_selected_account"
+    const val CRASH_HANDLER_LOGS = "crash_handler_logs"
+    const val DEVICE_PROFILE_SPOOF = "device_profile_spoof"
     const val GMSCORE_SUPPORT = "gmscore_support"
+    const val FIX_SELECTED_ACCOUNT = "fix_selected_account"
     const val CHANGE_PACKAGE_NAME = "change_package_name"
     const val CUSTOM_APP_NAME = "custom_app_name"
     const val DISABLE_PLAY_AUTO_UPDATES = "disable_play_auto_updates"
-    const val CRASH_HANDLER_LOGS = "crash_handler_logs"
-    const val PHOTOS_TOOLKIT = "photos_toolkit"
-    const val PHENOTYPE_FLAG_MANAGER = "phenotype_flag_manager"
-    const val HEADPHONE_AUTOPAUSE = "headphone_autopause"
-    const val METERED_BACKUP_REMINDER = "metered_backup_reminder"
-    const val THERMAL_BATTERY_GOVERNOR = "thermal_battery_governor"
-    const val PER_APP_PROXY_ROUTER = "per_app_proxy_router"
-
-    // Wave V Original Non-Root Innovations (5)
-    const val PHOTOS_DUPLICATE_HASH_SCANNER = "photos_duplicate_hash_scanner"
-    const val PHOTOS_EXIF_PRIVACY_PREVIEW = "photos_exif_privacy_preview"
-    const val PHOTOS_OLED_VIEWER_DIMMER = "photos_oled_viewer_dimmer"
-    const val PHOTOS_HIGH_CONTRAST_DATES = "photos_high_contrast_dates"
-    const val PHOTOS_THUMBNAIL_MEM_GUARD = "photos_thumbnail_mem_guard"
 }

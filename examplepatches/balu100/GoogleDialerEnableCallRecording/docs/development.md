@@ -6,7 +6,7 @@
 |---|---|
 | `patches/src/main/kotlin/local/dialer/callrecording/` | Registered patch and target-validation helpers |
 | `patches/src/main/kotlin/util/PatchListGenerator.kt` | Official-template patch catalog generator |
-| `patches/src/test/kotlin/` | Gate validation tests and local APK verification |
+| `patches/src/test/kotlin/` | DroidGuard handler tests and local APK verification |
 | `.github/workflows/release.yml` | Official-template release automation |
 | `.github/scripts/generate_patches_readme.py` | Generated README patch section |
 | `tools/Build.ps1` | Windows build against checksum-verified official source releases |
@@ -24,7 +24,7 @@ The tested toolchain uses Morphe Patcher `1.15.1`, Morphe Gradle plugin `1.3.4`,
 
 The helper downloads official tagged sources, checks their archive SHA-256 values and stores dependencies under `.tooling/`. It requires network access and a suitable JDK, but no GitHub token. Outputs are `patches/build/libs/patches-<version>.mpp` and `dist/local-google-phone-patches-<version>.mpp`.
 
-To run all local tests, patch the APK copy and perform D8 validation, provide `GooglePhone-241-base.apk` in the repository root and run:
+To run all local tests, patch the APK copy and perform D8 validation, provide `GooglePhone-248-base.apk` in the repository root and run:
 
 ```powershell
 .\tools\Build.ps1
@@ -40,7 +40,7 @@ The standard upstream package build is also available with the [Morphe developme
 
 ## Tests without the original APK
 
-GitHub does not receive the original APK. Seven APK-dependent tests use JUnit assumptions to skip when the fixture is absent; the two independent target-selection tests still run. With the private fixture, all nine tests passed. Full APK and audio verification remain separate checks.
+The DroidGuard handler tests use JUnit assumptions to skip when the private 248 APK fixture is absent. Executing the full verification requires that APK.
 
 ## Release workflow
 

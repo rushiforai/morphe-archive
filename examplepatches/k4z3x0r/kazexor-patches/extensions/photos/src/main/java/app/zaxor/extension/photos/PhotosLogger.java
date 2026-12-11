@@ -62,6 +62,7 @@ public final class PhotosLogger {
             SharedPreferences sp = (app != null ? app : context).getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE);
             crashPrefs = sp;
             safeModeActive = sp.getBoolean(KEY_SAFE_MODE, false);
+            PhotosDeviceProfileEngine.invalidateCache();
             long lastMs = sp.getLong(KEY_LAST_CRASH_MS, 0L);
             if (!safeModeActive && lastMs > 0L && (System.currentTimeMillis() - lastMs) > CRASH_WINDOW_MS) {
                 sp.edit().putInt(KEY_CRASH_COUNT, 0).apply();
@@ -108,6 +109,7 @@ public final class PhotosLogger {
                 .putString(KEY_LAST_STACK, cleanStack)
                 .commit();
         safeModeActive = trip || safeModeActive;
+        PhotosDeviceProfileEngine.invalidateCache();
     }
 
     public static boolean isSafeModeActive() {
@@ -116,6 +118,7 @@ public final class PhotosLogger {
 
     public static void clearSafeMode() {
         safeModeActive = false;
+        PhotosDeviceProfileEngine.invalidateCache();
         SharedPreferences sp = crashPrefs;
         if (sp != null) {
             sp.edit().putBoolean(KEY_SAFE_MODE, false).putInt(KEY_CRASH_COUNT, 0).apply();
@@ -182,7 +185,8 @@ public final class PhotosLogger {
                 .append(" | Active: ").append(PhotosSettings.getActiveFeatureCount())
                 .append(" | SafeMode: ").append(safeModeActive)
                 .append(" | MasterPause: ").append(PhotosSettings.isMasterPaused()).append('\n');
-        sb.append("Hook hits: ").append(PhotosHooks.formatHitSummary()).append("\n\n");
+        sb.append("Hook hits: ").append(PhotosHooks.formatHitSummary()).append('\n');
+        sb.append(PhotosDeviceProfileEngine.formatDiagnosticLine()).append("\n\n");
         synchronized (RING) {
             for (String line : RING) {
                 sb.append(line).append('\n');

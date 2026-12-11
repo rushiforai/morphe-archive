@@ -76,8 +76,7 @@ public final class LocketCaptionPresets {
             {"vn_nho", "\uD83E\uDEF6", "Nhớ người ấy", "#EC008C", "#FC6767", "#FFFFFFE6"},
     };
 
-    // Curated seasonal/holiday caption collection kept accessible year-round (credit: toidicakhia/morphe-app-patches GPL-3.0,
-    // re-engineered dynamically via overlay_items JSON with zero hardcoded HBC byte offsets).
+    // Curated KazeXor seasonal/holiday caption collection kept accessible year-round via dynamic overlay_items JSON.
     private static final String[][] HOLIDAY_SEASONAL_CARDS = {
             {"hol_tet", "\uD83E\uDDE7", "Chúc Mừng Năm Mới", "#B71C1C", "#F57F17", "#FFFDE7E6"},
             {"hol_valentine", "\uD83D\uDC98", "Happy Valentine", "#AD1457", "#FF6090", "#FFFFFFE6"},

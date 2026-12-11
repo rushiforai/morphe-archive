@@ -13,6 +13,7 @@
 | **Chặn tài khoản OA** | Nhấn giữ OA bất kỳ để chặn nhanh, quản lý từng OA hoặc bật chế độ ẩn tất cả OA (trừ ngoại lệ) |
 | **Ẩn Media Box & Business Box** | Ẩn Media Box và Business Box khỏi danh sách Tin nhắn |
 | **Ẩn các tab thanh dưới** | Ẩn tab Danh bạ, Khám phá và Nhật ký |
+| **Ẩn mục tab Cá nhân** | Ẩn zBusiness, zCloud và mục/thẻ quảng bá zStyle trong tab Cá nhân (giữ nguyên Cloud của tôi) |
 | **Ẩn Zalo Video & thẻ gợi ý** | Tắt tab/tự mở Zalo Video và thu gọn thẻ video/gợi ý OA trên Bảng tin |
 | **Chặn quảng cáo & telemetry** | Tắt tải quảng cáo, thẻ tài trợ, Crashlytics/analytics/QoS và chặn hơn 45 tên miền quảng cáo |
 | **Vượt kiểm tra chữ ký gốc** | Cho phép cài APK đã ký lại mà không bị thoát do kiểm tra toàn vẹn |
@@ -38,6 +39,7 @@ https://github.com/segfawlt/morphe-patches-zalo
 | `Block Official Accounts` | On | Cho phép chặn từng Official Account qua menu nhấn giữ hoặc trong Tùy chỉnh Zalo, kèm tùy chọn ẩn tất cả OA trừ ngoại lệ. |
 | `Hide Media Box & Business Box` | On | Cho phép ẩn Media Box và Business Box trong Tin nhắn với nút bật/tắt trực tiếp. |
 | `Hide bottom bar tabs` | On | Cho phép ẩn các tab Danh bạ, Khám phá và Nhật ký ở thanh điều hướng dưới cùng. |
+| `Hide Me tab promo items` | On | Cho phép ẩn zBusiness, zCloud và zStyle trong tab Cá nhân. |
 | `Hide Zalo Video and Newsfeed cards` | On | Vô hiệu hóa tab/tự động mở Zalo Video và thu gọn các thẻ gợi ý OA/video trên Bảng tin. |
 
 <!-- PATCHES_END -->
@@ -48,8 +50,8 @@ Bạn có thể dùng bộ patch này **độc lập** (giữ nguyên mặc đ�
 
 | Trường hợp | Patch nên giữ | Patch nên bỏ chọn |
 | --- | --- | --- |
-| **Độc lập (`26.11.01`–`26.11.02`)** | Cả 9 patch | Không có |
-| **Kết hợp với `Nezumi-2711`** | `Zalo Tweaks settings`, `Remove ads and telemetry`, `Block Official Accounts`, `Hide zStyle OA`, `Hide bottom bar tabs`, `Hide Zalo Video and Newsfeed cards`, và tùy chọn `Hide my Seen status` | `Bypass native signature check`, `Hide Media Box & Business Box` (và bỏ `Hide my Seen status` / `Hide OA accounts in Messages` bên Nezumi nếu dùng patch tương ứng của bộ này) |
+| **Độc lập (`26.11.01`–`26.11.02`)** | Cả 10 patch | Không có |
+| **Kết hợp với `Nezumi-2711`** | `Zalo Tweaks settings`, `Remove ads and telemetry`, `Block Official Accounts`, `Hide zStyle OA`, `Hide Media Box & Business Box`, `Hide bottom bar tabs`, `Hide Me tab promo items`, `Hide Zalo Video and Newsfeed cards`, và tùy chọn `Hide my Seen status` | `Bypass native signature check` (và tắt `Hide Media Box in Messages`, `Hide Business Box in Messages`, `Hide OA accounts in Messages`, `Hide my Seen status` tương ứng bên Nezumi để dùng nút bật/tắt ngay trong Tùy chỉnh Zalo) |
 
 Không có patch nào phụ thuộc vào `Bypass native signature check`, nên việc bỏ chọn nó khi dùng chế độ kết hợp hoạt động hoàn toàn bình thường.
 

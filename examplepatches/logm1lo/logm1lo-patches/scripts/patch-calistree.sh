@@ -65,6 +65,17 @@ tables = {
         0x1d78f80: ("410080d2", "c0c20091"),  # CustomExerciseFlowIsBlocked -> false
         0x1d78f84: ("b1881e94", "12000014"),  # CustomExerciseFlowIsBlocked branch to LeaveFrame
     },
+    # 6.1.7: same engine (Dart 3.13.7), larger build, gates relocated (hasReachedPlanLimit +1 insn).
+    "6.1.7": {
+        0x185f230: ("e00302aa", "c0820091"),  # updateState value -> true
+        0x185f238: ("a2031ff8", "a0031ff8"),  # updateState store true into state slot
+        0x186317c: ("207040b8", "c0820091"),  # LocalPreferences.hasProAccess -> true
+        0x1863180: ("00801c8b", "13000014"),  # hasProAccess branch to LeaveFrame
+        0x1a40204: ("403f40f9", "c0c20091"),  # hasReachedPlanLimit -> false
+        0x1a40208: ("009052f9", "1b000014"),  # hasReachedPlanLimit branch to LeaveFrame
+        0x1e14404: ("410080d2", "c0c20091"),  # CustomExerciseFlowIsBlocked -> false
+        0x1e14408: ("5a201e94", "12000014"),  # CustomExerciseFlowIsBlocked branch to LeaveFrame
+    },
 }
 matched = None
 for ver, table in tables.items():

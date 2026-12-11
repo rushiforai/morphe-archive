@@ -74,12 +74,33 @@ export function shorten(text: string, length: number) {
   return `${kept.replace(/[\s\p{P}]+$/u, "")}${ellipsis}`;
 }
 
+/** The longest title, artist or album kept from a page or a file's tags. */
+export const maxNameLength = 300;
+
+/**
+ * A name from a page, an extractor or a file's tags, cut to `length`
+ * characters. A longer one is past what Slack's blocks and the plugin
+ * channel hold, and the title patterns here take quadratic time on it.
+ */
+export function clampName(text: string, length = maxNameLength) {
+  if (text.length <= length) return text;
+  // Whole code points, so no half of a surrogate pair is left at the cut.
+  const characters = [...text.slice(0, length * 2)];
+  if (characters.length <= length && text.length <= length * 2) return text;
+  return `${characters
+    .slice(0, length - 1)
+    .join("")
+    .trimEnd()}${ellipsis}`;
+}
+
 /**
  * A video's title tidied for showing: trailing hashtags and a trailing
  * "| Channel" that repeats the channel go, and runs of whitespace collapse.
  * Everything else, emoji included, is the title.
  */
 export function cleanVideoTitle(title: string, channel?: string) {
+  title = clampName(title);
+  channel = channel === undefined ? undefined : clampName(channel);
   let cleaned = title.replace(/\s+/g, " ").trim();
   // Hashtags at the end: "Clip #shorts #fyp".
   cleaned = cleaned.replace(/(?:\s*#[\p{L}\p{N}_]+)+$/u, "").trim();
@@ -300,6 +321,7 @@ function fold(value: string) {
 
 /** A song's title without versions and features: "Song (Remastered)". */
 export function coreTitle(title: string) {
+  title = clampName(title);
   const core = title
     .replace(/\s*[([].*?[)\]]/g, "")
     .replace(/\s+-\s+.*$/, "")
@@ -429,7 +451,7 @@ function searchedVideo(renderer: Record<string, unknown>) {
   return {
     videoId,
     title: cleanVideoTitle(title, channel),
-    channel: channel || "Unknown channel",
+    channel: clampName(channel) || "Unknown channel",
     duration: parseClock(length),
     thumbnail:
       typeof thumbnail === "string"
@@ -547,7 +569,7 @@ function lockupVideo(lockup: Record<string, unknown>) {
   return {
     videoId,
     title: cleanVideoTitle(title, channel),
-    channel: channel || "Unknown channel",
+    channel: clampName(channel) || "Unknown channel",
     duration,
     thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
   } satisfies SearchedVideo;

@@ -32,12 +32,7 @@ private val ALLOWED_WIDGET_FRAMES = setOf("none", "gold_glow", "neon_cyber", "po
  * Mechanism: Replaces `locket_image_view` on the home-screen widget with latest or rotating
  * VIP/Favorites photos framed in Gold Glow, Neon Cyber, or Polaroid borders, plus live preview studio.
  */
-@Suppress("unused")
-val vipWidgetStudioPatch = patch(
-    name = "VIP home widget, slideshow & frames",
-    description = "Pin VIP or Favorite photos onto the home-screen widget with rotating slideshow and Gold Glow, Neon Cyber or Polaroid frames. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val vipWidgetStudioPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

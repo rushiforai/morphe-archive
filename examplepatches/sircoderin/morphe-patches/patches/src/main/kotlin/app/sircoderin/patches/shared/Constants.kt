@@ -42,6 +42,8 @@ object Constants {
         appIconColor = 0x1DB954,
         targets = listOf(
             // Added automatically when a new release appeared (not hand-tested).
+            AppTarget(version = "9.2.8.2987"),
+            // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "9.2.8.2982"),
             // Verified on device: 9.2.8 moved Home's restore into its own helper; the scroll patch hooks that instead.
             AppTarget(version = "9.2.8.2978"),

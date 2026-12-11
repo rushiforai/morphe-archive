@@ -1,5 +1,5 @@
 # M3-Redesign
-_this is built completely by AI, no human has ever typed or read any line of code_
+_this is built completely by AI, no human has ever wrote or read any line of code_
 
 A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **Instagram**, built for the [Morphe](https://github.com/MorpheApp/morphe-patches) patcher ecosystem (and designed to work cleanly alongside [HushGram](https://github.com/SysAdminDoc/HushGram) on Instagram).
 

@@ -15,14 +15,14 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Resilient multi-tier voice provider manager supporting:
- * - Deepgram Aura-2 (first-class primary OR automatic backup with selectable ES/EN voices)
- * - Google Gemini TTS (expressive Style V4.1 primary OR automatic backup)
- * - OpenAI-compatible / Kokoro custom TTS endpoints
- * - Android on-device offline TTS fallback
+ * Resilient multi-tier voice provider manager supporting ALL studio voice engines:
+ * - Google Gemini TTS (2.5 Flash/Pro & 3.1/3.8 Flash with dynamic mood-adaptive vocal direction)
+ * - ElevenLabs (Flash v2.5 / Multilingual v2, raw PCM 24kHz, mood-adaptive voice_settings)
+ * - Deepgram Aura-2 (ultra-low latency with ES/EN code-switching voices: Celeste, Aquila, Diana, Javier)
+ * - OpenAI Audio Speech / Custom TTS (`gpt-4o-mini-tts` with dynamic `instructions` + native `speed`)
+ * - Android Neural / Offline TTS (warm reusable instance, preferring Google Neural voices)
  *
- * Guarantees that any non-cancelled failure (400/401/403/404/408/429/5xx/network/missing key)
- * seamlessly cascades to the next configured backup provider without ever interrupting music.
+ * Guarantees seamless multi-tier cloud & local fallback without ever interrupting music playback.
  */
 public final class VoiceProviderManager {
 
@@ -37,67 +37,141 @@ public final class VoiceProviderManager {
         appContext = context;
     }
 
+    void shutdown() {
+        androidClient.shutdown();
+    }
+
     public GeminiTtsClient.TtsResult synthesize(String spokenText, String language, BooleanSupplier isCancelled) {
-        if (isCancelled != null && isCancelled.getAsBoolean()) {
+        return synthesize(
+                spokenText,
+                language,
+                DjSettings.getSessionMood(),
+                DjSettings.getEnergyLevel(),
+                false,
+                isCancelled
+        );
+    }
+
+    public GeminiTtsClient.TtsResult synthesize(
+            String spokenText,
+            String language,
+            DjSettings.Mood mood,
+            int energyLevel,
+            boolean isMidSong,
+            BooleanSupplier isCancelled
+    ) {
+        if (isCancelledNow(isCancelled)) {
             return GeminiTtsClient.TtsResult.fail(0, "Cancelado", 0);
         }
-        DjSettings.VoiceProvider provider = DjSettings.getVoiceProvider();
-        if (provider == DjSettings.VoiceProvider.ANDROID_LOCAL) {
-            return androidClient.synthesize(appContext, spokenText, language, isCancelled);
+        String cleaned = cleanTextForTts(spokenText);
+        if (cleaned.isEmpty()) {
+            return GeminiTtsClient.TtsResult.fail(0, "Guión vacío", 0);
         }
 
-        if (provider == DjSettings.VoiceProvider.DEEPGRAM) {
-            GeminiTtsClient.TtsResult primary = synthesizeDeepgram(spokenText, language, isCancelled);
-            if (primary.ok || isCancelledNow(isCancelled)) return primary;
+        DjSettings.VoiceProvider primary = DjSettings.getVoiceProvider();
+        if (primary == DjSettings.VoiceProvider.ANDROID_LOCAL) {
+            return androidClient.synthesize(appContext, cleaned, language, isCancelled);
+        }
 
-            if (DjSettings.isCloudVoiceFallbackEnabled() && DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY)) {
-                GeminiTtsClient.TtsResult geminiBackup = geminiClient.synthesize(
-                        DjSecurity.getApiKeyInternal(), spokenText, DjSettings.getStyleInstructionsV41(),
-                        DjSettings.getGeminiVoiceName(), isCancelled);
-                if (geminiBackup.ok) {
-                    DjDiagnostics.logEvent("Deepgram falló (" + primary.errorMessage + ") · respaldo Gemini usado");
-                    return geminiBackup.asFallback("Gemini");
+        GeminiTtsClient.TtsResult first = synthesizeForProvider(primary, cleaned, language, mood, energyLevel, isMidSong, isCancelled);
+        if (first.ok || isCancelledNow(isCancelled)) return first;
+
+        // Multi-tier cloud fallback across any other configured provider with an API key
+        if (DjSettings.isCloudVoiceFallbackEnabled()) {
+            DjSettings.VoiceProvider[] backupOrder = new DjSettings.VoiceProvider[] {
+                    DjSettings.VoiceProvider.ELEVENLABS,
+                    DjSettings.VoiceProvider.GOOGLE_GEMINI,
+                    DjSettings.VoiceProvider.DEEPGRAM,
+                    DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS
+            };
+            for (DjSettings.VoiceProvider backup : backupOrder) {
+                if (backup == primary || isCancelledNow(isCancelled)) continue;
+                if (!hasCredentialsFor(backup)) continue;
+                GeminiTtsClient.TtsResult backupRes = synthesizeForProvider(
+                        backup, cleaned, language, mood, energyLevel, isMidSong, isCancelled);
+                if (backupRes.ok) {
+                    String backupName = shortProviderName(backup);
+                    DjDiagnostics.logEvent(shortProviderName(primary) + " falló (" + first.errorMessage
+                            + ") · respaldo " + backupName + " usado");
+                    return backupRes.asFallback(backupName);
                 }
-                primary = GeminiTtsClient.TtsResult.fail(
-                        geminiBackup.httpCode != 0 ? geminiBackup.httpCode : primary.httpCode,
-                        "Deepgram: " + primary.errorMessage + " · Gemini: " + geminiBackup.errorMessage,
-                        primary.latencyMs + geminiBackup.latencyMs);
-            }
-            return tryLocalFallback(primary, spokenText, language, isCancelled);
-        }
-
-        if (provider == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
-            GeminiTtsClient.TtsResult primary = geminiClient.synthesize(
-                    DjSecurity.getApiKeyInternal(), spokenText, DjSettings.getStyleInstructionsV41(),
-                    DjSettings.getGeminiVoiceName(), isCancelled);
-            if (primary.ok || isCancelledNow(isCancelled)) return primary;
-
-            if (DjSettings.isCloudVoiceFallbackEnabled() && DjSecurity.hasSecret(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY)) {
-                GeminiTtsClient.TtsResult dgRes = withDeepgramFallback(primary,
-                        () -> synthesizeDeepgram(spokenText, language, isCancelled), isCancelled);
-                if (dgRes.ok) {
-                    DjDiagnostics.logEvent("Gemini falló (" + primary.errorMessage + ") · respaldo Deepgram usado");
-                    return dgRes;
-                }
-                primary = dgRes;
-            }
-            return tryLocalFallback(primary, spokenText, language, isCancelled);
-        }
-
-        // Custom OpenAI / Kokoro TTS endpoint
-        GeminiTtsClient.TtsResult result = synthesizeOpenAiCompatible(
-                DjSecurity.getSecretInternal(DjSecurity.SLOT_CUSTOM_VOICE_KEY),
-                spokenText, DjSettings.getVoiceName(), isCancelled);
-        if (result.ok || isCancelledNow(isCancelled)) return result;
-
-        if (DjSettings.isCloudVoiceFallbackEnabled() && DjSecurity.hasSecret(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY)) {
-            GeminiTtsClient.TtsResult dgBackup = synthesizeDeepgram(spokenText, language, isCancelled);
-            if (dgBackup.ok) {
-                DjDiagnostics.logEvent("TTS personalizado falló · respaldo Deepgram usado");
-                return dgBackup.asFallback("Deepgram");
+                first = GeminiTtsClient.TtsResult.fail(
+                        backupRes.httpCode != 0 ? backupRes.httpCode : first.httpCode,
+                        shortProviderName(primary) + ": " + first.errorMessage
+                                + " · " + shortProviderName(backup) + ": " + backupRes.errorMessage,
+                        first.latencyMs + backupRes.latencyMs);
             }
         }
-        return tryLocalFallback(result, spokenText, language, isCancelled);
+        return tryLocalFallback(first, cleaned, language, isCancelled);
+    }
+
+    private GeminiTtsClient.TtsResult synthesizeForProvider(
+            DjSettings.VoiceProvider provider,
+            String cleanedText,
+            String language,
+            DjSettings.Mood mood,
+            int energyLevel,
+            boolean isMidSong,
+            BooleanSupplier isCancelled
+    ) {
+        switch (provider) {
+            case ELEVENLABS:
+                return synthesizeElevenLabs(cleanedText, mood, energyLevel, isCancelled);
+            case DEEPGRAM:
+                return synthesizeDeepgram(cleanedText, language, isCancelled);
+            case GOOGLE_GEMINI: {
+                String dynamicStyle = DjPersonalityEngine.resolveDynamicStyleInstructions(
+                        mood, energyLevel, language, isMidSong);
+                return geminiClient.synthesize(
+                        DjSecurity.getApiKeyInternal(),
+                        cleanedText,
+                        dynamicStyle,
+                        DjSettings.getGeminiVoiceName(),
+                        isCancelled
+                );
+            }
+            case OPENAI_COMPATIBLE_TTS:
+                return synthesizeOpenAiCompatible(
+                        DjSecurity.getSecretInternal(DjSecurity.SLOT_CUSTOM_VOICE_KEY),
+                        cleanedText,
+                        DjSettings.getVoiceName(),
+                        mood,
+                        energyLevel,
+                        language,
+                        isMidSong,
+                        isCancelled
+                );
+            case ANDROID_LOCAL:
+            default:
+                return androidClient.synthesize(appContext, cleanedText, language, isCancelled);
+        }
+    }
+
+    private static boolean hasCredentialsFor(DjSettings.VoiceProvider provider) {
+        switch (provider) {
+            case ELEVENLABS:
+                return DjSecurity.hasSecret(DjSecurity.SLOT_ELEVENLABS_VOICE_KEY);
+            case GOOGLE_GEMINI:
+                return DjSecurity.hasSecret(DjSecurity.SLOT_VOICE_KEY);
+            case DEEPGRAM:
+                return DjSecurity.hasSecret(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY);
+            case OPENAI_COMPATIBLE_TTS:
+                return DjSecurity.hasSecret(DjSecurity.SLOT_CUSTOM_VOICE_KEY)
+                        || !DjSettings.getVoiceEndpoint().isEmpty();
+            default:
+                return false;
+        }
+    }
+
+    private static String shortProviderName(DjSettings.VoiceProvider p) {
+        switch (p) {
+            case ELEVENLABS: return "ElevenLabs";
+            case GOOGLE_GEMINI: return "Gemini";
+            case DEEPGRAM: return "Deepgram";
+            case OPENAI_COMPATIBLE_TTS: return "OpenAI TTS";
+            case ANDROID_LOCAL: return "Android";
+            default: return "Voz";
+        }
     }
 
     private GeminiTtsClient.TtsResult tryLocalFallback(
@@ -118,7 +192,7 @@ public final class VoiceProviderManager {
     }
 
     /**
-     * Cascades to Deepgram on ANY non-cancelled Gemini failure (400/401/403/404/408/429/5xx/network/empty key).
+     * Cascades to Deepgram on ANY non-cancelled Gemini failure (preserved for compatibility).
      */
     static GeminiTtsClient.TtsResult withDeepgramFallback(
             GeminiTtsClient.TtsResult gemini, Supplier<GeminiTtsClient.TtsResult> deepgram,
@@ -131,6 +205,108 @@ public final class VoiceProviderManager {
                 backup.httpCode != 0 ? backup.httpCode : gemini.httpCode,
                 "Gemini: " + gemini.errorMessage + " · Deepgram: " + backup.errorMessage,
                 gemini.latencyMs + backup.latencyMs);
+    }
+
+    /**
+     * Synthesizes ultra-natural speech with ElevenLabs (`pcm_24000` raw S16LE 24kHz)
+     * using mood-adaptive `voice_settings` and native `speed` control.
+     */
+    public GeminiTtsClient.TtsResult synthesizeElevenLabs(
+            String text,
+            DjSettings.Mood mood,
+            int energyLevel,
+            BooleanSupplier cancelled
+    ) {
+        String key = DjSecurity.getSecretInternal(DjSecurity.SLOT_ELEVENLABS_VOICE_KEY);
+        if (key == null || key.trim().isEmpty()) {
+            return GeminiTtsClient.TtsResult.fail(401, "Falta la clave API de ElevenLabs", 0);
+        }
+        String spoken = cleanTextForTts(text);
+        if (spoken.isEmpty()) {
+            return GeminiTtsClient.TtsResult.fail(0, "Guión vacío", 0);
+        }
+        try {
+            String voiceId = sanitizeElevenLabsVoiceId(DjSettings.getElevenLabsVoiceId());
+            String modelId = DjSettings.getElevenLabsModelId();
+            JSONObject payload = buildElevenLabsPayload(spoken, modelId, mood, energyLevel, DjSettings.getVoiceSpeed());
+            String url = elevenLabsUrl(voiceId);
+
+            GeminiTtsClient.TtsResult first = requestAudio(
+                    url, "xi-api-key", key.trim(), payload, "ElevenLabs",
+                    "audio/l16;rate=24000", true, cancelled);
+            if (first.ok || isCancelledNow(cancelled)) return first;
+
+            // If user entered a custom voice/model that returned 400/404, retry with default Flash v2.5 + George
+            if ((first.httpCode == 400 || first.httpCode == 404)
+                    && (!DjSettings.DEFAULT_ELEVENLABS_VOICE.equals(voiceId)
+                    || !DjSettings.DEFAULT_ELEVENLABS_MODEL.equals(modelId))) {
+                JSONObject fallbackPayload = buildElevenLabsPayload(
+                        spoken, DjSettings.DEFAULT_ELEVENLABS_MODEL, mood, energyLevel, DjSettings.getVoiceSpeed());
+                GeminiTtsClient.TtsResult second = requestAudio(
+                        elevenLabsUrl(DjSettings.DEFAULT_ELEVENLABS_VOICE),
+                        "xi-api-key", key.trim(), fallbackPayload, "ElevenLabs",
+                        "audio/l16;rate=24000", true, cancelled);
+                if (second.ok) return second;
+            }
+            if (first.httpCode >= 500 || first.httpCode == 408) {
+                try { Thread.sleep(450L); } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return GeminiTtsClient.TtsResult.fail(0, "Cancelado", first.latencyMs);
+                }
+                if (!isCancelledNow(cancelled)) {
+                    return requestAudio(url, "xi-api-key", key.trim(), payload, "ElevenLabs",
+                            "audio/l16;rate=24000", true, cancelled);
+                }
+            }
+            return first;
+        } catch (Exception e) {
+            return GeminiTtsClient.TtsResult.fail(0, "No se pudo preparar solicitud ElevenLabs", 0);
+        }
+    }
+
+    static String sanitizeElevenLabsVoiceId(String raw) {
+        if (raw != null && raw.trim().matches("[A-Za-z0-9_\\-]{8,48}")) {
+            return raw.trim();
+        }
+        return DjSettings.DEFAULT_ELEVENLABS_VOICE;
+    }
+
+    static String elevenLabsUrl(String voiceId) {
+        return "https://api.elevenlabs.io/v1/text-to-speech/" + sanitizeElevenLabsVoiceId(voiceId)
+                + "?output_format=pcm_24000";
+    }
+
+    static JSONObject buildElevenLabsPayload(
+            String spokenText,
+            String modelId,
+            DjSettings.Mood mood,
+            int energyLevel,
+            float requestedSpeed
+    ) throws Exception {
+        double stability = DjSettings.getElevenLabsStabilityPercent() / 100.0;
+        double style = DjSettings.getElevenLabsStylePercent() / 100.0;
+        DjSettings.Mood eff = mood != null ? mood : DjSettings.Mood.AUTO;
+        if (eff == DjSettings.Mood.PARTY || eff == DjSettings.Mood.WORKOUT || energyLevel >= 80) {
+            stability = Math.max(0.32, stability - 0.08);
+            style = Math.min(0.65, style + 0.14);
+        } else if (eff == DjSettings.Mood.RELAX || eff == DjSettings.Mood.NIGHT || eff == DjSettings.Mood.FOCUS) {
+            stability = Math.min(0.75, stability + 0.14);
+            style = Math.max(0.12, style - 0.14);
+        }
+        double clampedSpeed = Math.max(0.75, Math.min(1.20, requestedSpeed));
+
+        JSONObject voiceSettings = new JSONObject()
+                .put("stability", round2(stability))
+                .put("similarity_boost", 0.78)
+                .put("style", round2(style))
+                .put("use_speaker_boost", true)
+                .put("speed", round2(clampedSpeed));
+
+        return new JSONObject()
+                .put("text", spokenText)
+                .put("model_id", (modelId == null || modelId.trim().isEmpty())
+                        ? DjSettings.DEFAULT_ELEVENLABS_MODEL : modelId.trim())
+                .put("voice_settings", voiceSettings);
     }
 
     public GeminiTtsClient.TtsResult synthesizeDeepgram(String text, String language, BooleanSupplier cancelled) {
@@ -148,7 +324,6 @@ public final class VoiceProviderManager {
             GeminiTtsClient.TtsResult first = requestWav(url, "Token " + key.trim(), payload, "Deepgram", cancelled);
             if (first.ok || isCancelledNow(cancelled)) return first;
 
-            // If user selected a voice model that returned 400/404, retry once with known-good default Aura-2 voice
             if (first.httpCode == 400 || first.httpCode == 404) {
                 String fallbackUrl = deepgramUrlForModel(defaultDeepgramVoice(language));
                 if (!fallbackUrl.equals(url)) {
@@ -157,7 +332,6 @@ public final class VoiceProviderManager {
                     if (second.ok) return second;
                 }
             }
-            // Retry once on transient 5xx / 408
             if (first.httpCode >= 500 || first.httpCode == 408) {
                 try { Thread.sleep(450L); } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -173,13 +347,24 @@ public final class VoiceProviderManager {
         }
     }
 
+    /**
+     * Cleans scripts for natural spoken TTS delivery:
+     * removes inline tags, markdown, URLs, YouTube metadata junk like `(Official Audio)`,
+     * and normalizes punctuation so every TTS engine breathes naturally.
+     */
     static String cleanTextForTts(String text) {
         if (text == null) return "";
-        return text
+        String s = text
                 .replaceAll("<[^>]{1,80}>", " ")
-                .replaceAll("\\*+", "")
+                .replaceAll("https?://\\S+", " ")
+                .replaceAll("(?i)\\s*[(\\[](?:official\\s+(?:music\\s+)?(?:video|audio|visualizer|lyric\\s+video)|video\\s+oficial|audio\\s+oficial|lyric\\s+video|visualizer|remastered(?:\\s+\\d{4})?|hd|4k|explicit|clean\\s+version|album\\s+version)[)\\]]", "")
+                .replaceAll("[*_#`~]+", "")
+                .replace("...", ", ")
+                .replace("…", ", ")
+                .replaceAll("\\s+([,.;!?])", "$1")
                 .replaceAll("\\s+", " ")
                 .trim();
+        return s;
     }
 
     static String defaultDeepgramVoice(String language) {
@@ -206,6 +391,13 @@ public final class VoiceProviderManager {
         if (provider == DjSettings.VoiceProvider.GOOGLE_GEMINI) {
             return geminiClient.validateApiKey(DjSecurity.getApiKeyInternal());
         }
+        if (provider == DjSettings.VoiceProvider.ELEVENLABS) {
+            GeminiTtsClient.TtsResult probe = synthesizeElevenLabs(
+                    "PatchLab DJ listo en cabina.", DjSettings.getSessionMood(), DjSettings.getEnergyLevel(), () -> false);
+            return new GeminiTtsClient.ValidationResult(probe.ok, probe.httpCode, probe.latencyMs,
+                    probe.ok ? "ElevenLabs OK (" + DjSettings.getElevenLabsModelId()
+                            + " · " + probe.latencyMs + " ms)" : probe.errorMessage);
+        }
         if (provider == DjSettings.VoiceProvider.DEEPGRAM) {
             GeminiTtsClient.TtsResult probe = synthesizeDeepgram("PatchLab DJ listo.", language, () -> false);
             return new GeminiTtsClient.ValidationResult(probe.ok, probe.httpCode, probe.latencyMs,
@@ -214,31 +406,79 @@ public final class VoiceProviderManager {
         }
         GeminiTtsClient.TtsResult probe = provider == DjSettings.VoiceProvider.ANDROID_LOCAL
                 ? androidClient.synthesize(appContext, "PatchLab DJ", language, () -> false)
-                : synthesizeOpenAiCompatible(DjSecurity.getSecretInternal(DjSecurity.SLOT_CUSTOM_VOICE_KEY),
-                        "PatchLab DJ", DjSettings.getVoiceName(), () -> false);
+                : synthesizeOpenAiCompatible(
+                        DjSecurity.getSecretInternal(DjSecurity.SLOT_CUSTOM_VOICE_KEY),
+                        "PatchLab DJ listo.",
+                        DjSettings.getVoiceName(),
+                        DjSettings.getSessionMood(),
+                        DjSettings.getEnergyLevel(),
+                        language,
+                        false,
+                        () -> false);
         return new GeminiTtsClient.ValidationResult(probe.ok, probe.httpCode, probe.latencyMs,
                 probe.ok ? "Voz disponible (" + probe.latencyMs + " ms)" : probe.errorMessage);
+    }
+
+    static JSONObject buildOpenAiTtsPayload(
+            String model,
+            String voiceName,
+            String spokenText,
+            String instructions,
+            float requestedSpeed
+    ) throws Exception {
+        String effModel = (model == null || model.trim().isEmpty()) ? DjSettings.DEFAULT_OPENAI_TTS_MODEL : model.trim();
+        String effVoice = (voiceName == null || voiceName.trim().isEmpty()) ? DjSettings.DEFAULT_OPENAI_VOICE : voiceName.trim();
+        double speed = Math.max(0.5, Math.min(2.0, requestedSpeed));
+
+        JSONObject payload = new JSONObject()
+                .put("model", effModel)
+                .put("voice", effVoice)
+                .put("input", cleanTextForTts(spokenText))
+                .put("response_format", "wav")
+                .put("speed", round2(speed));
+
+        if (supportsOpenAiInstructions(effModel) && instructions != null && !instructions.trim().isEmpty()) {
+            payload.put("instructions", instructions.trim());
+        }
+        return payload;
+    }
+
+    static boolean supportsOpenAiInstructions(String model) {
+        if (model == null) return false;
+        String lower = model.toLowerCase(Locale.ROOT);
+        return lower.contains("gpt-4o-mini-tts") || lower.contains("4o-audio") || lower.contains("instruct");
     }
 
     private GeminiTtsClient.TtsResult synthesizeOpenAiCompatible(
             String apiKey,
             String spokenText,
             String voiceName,
+            DjSettings.Mood mood,
+            int energyLevel,
+            String language,
+            boolean isMidSong,
             BooleanSupplier isCancelled
     ) {
         String endpoint = DjSettings.getVoiceEndpoint();
+        if (endpoint == null || endpoint.trim().isEmpty()) {
+            endpoint = DjSettings.DEFAULT_OPENAI_TTS_ENDPOINT;
+        }
         String urlErr = DjSecurity.validateEndpointUrl(endpoint, DjSettings.isAllowLocalHttp());
         if (urlErr != null) {
             return GeminiTtsClient.TtsResult.fail(0, "Endpoint TTS bloqueado: " + urlErr, 0);
         }
         try {
-            JSONObject payload = new JSONObject()
-                    .put("model", DjSettings.getTtsModel())
-                    .put("voice", voiceName)
-                    .put("input", cleanTextForTts(spokenText))
-                    .put("response_format", "wav");
-            String auth = apiKey == null || apiKey.trim().isEmpty() ? "" : "Bearer " + apiKey.trim();
-            return requestWav(endpoint, auth, payload, "TTS", isCancelled);
+            String instructions = DjPersonalityEngine.resolveShortVoiceDirection(mood, energyLevel, language, isMidSong);
+            JSONObject payload = buildOpenAiTtsPayload(
+                    DjSettings.getTtsModel(),
+                    voiceName,
+                    spokenText,
+                    instructions,
+                    DjSettings.getVoiceSpeed()
+            );
+            String auth = (apiKey == null || apiKey.trim().isEmpty()) ? "" : "Bearer " + apiKey.trim();
+            return requestAudio(endpoint, "Authorization", auth, payload, "OpenAI TTS",
+                    "audio/wav", true, isCancelled);
         } catch (Exception e) {
             return GeminiTtsClient.TtsResult.fail(0, "No se pudo preparar la solicitud de voz", 0);
         }
@@ -246,6 +486,20 @@ public final class VoiceProviderManager {
 
     static GeminiTtsClient.TtsResult requestWav(String endpoint, String authorization, JSONObject payload,
                                                 String provider, BooleanSupplier isCancelled) {
+        return requestAudio(endpoint, "Authorization", authorization, payload, provider,
+                "audio/wav", false, isCancelled);
+    }
+
+    static GeminiTtsClient.TtsResult requestAudio(
+            String endpoint,
+            String authHeaderName,
+            String authHeaderValue,
+            JSONObject payload,
+            String provider,
+            String defaultRawMime,
+            boolean nativeSpeedApplied,
+            BooleanSupplier isCancelled
+    ) {
         long start = System.currentTimeMillis();
         HttpURLConnection conn = null;
         try {
@@ -259,8 +513,11 @@ public final class VoiceProviderManager {
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            conn.setRequestProperty("Accept", "audio/wav, audio/l16, */*");
-            if (!authorization.isEmpty()) conn.setRequestProperty("Authorization", authorization);
+            conn.setRequestProperty("Accept", "audio/wav, audio/pcm, audio/l16, */*");
+            if (authHeaderName != null && !authHeaderName.isEmpty()
+                    && authHeaderValue != null && !authHeaderValue.isEmpty()) {
+                conn.setRequestProperty(authHeaderName, authHeaderValue);
+            }
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
             }
@@ -279,12 +536,18 @@ public final class VoiceProviderManager {
                 }
                 String contentType = conn.getContentType();
                 if (DjAudioEngine.isWav(audio)) {
-                    return GeminiTtsClient.TtsResult.success(audio, "audio/wav", elapsed);
+                    return GeminiTtsClient.TtsResult.success(audio, "audio/wav", elapsed, nativeSpeedApplied);
                 }
-                if (contentType != null && contentType.toLowerCase(Locale.ROOT).contains("pcm")) {
-                    return GeminiTtsClient.TtsResult.success(audio, "audio/l16;rate=24000", elapsed);
+                boolean looksRawPcm = (defaultRawMime != null && defaultRawMime.toLowerCase(Locale.ROOT).contains("l16"))
+                        || (contentType != null && (contentType.toLowerCase(Locale.ROOT).contains("pcm")
+                        || contentType.toLowerCase(Locale.ROOT).contains("l16")
+                        || contentType.toLowerCase(Locale.ROOT).contains("octet-stream")));
+                if (looksRawPcm) {
+                    String mime = (defaultRawMime != null && !defaultRawMime.isEmpty())
+                            ? defaultRawMime : "audio/l16;rate=24000";
+                    return GeminiTtsClient.TtsResult.success(audio, mime, elapsed, nativeSpeedApplied);
                 }
-                return GeminiTtsClient.TtsResult.fail(code, provider + " no devolvió audio WAV válido", elapsed);
+                return GeminiTtsClient.TtsResult.fail(code, provider + " no devolvió audio WAV/PCM válido", elapsed);
             }
             String errDetail = readErrorDetail(conn.getErrorStream());
             return GeminiTtsClient.TtsResult.fail(code, classifyHttpError(provider, code, errDetail), elapsed);
@@ -313,6 +576,11 @@ public final class VoiceProviderManager {
             String body = new String(raw, StandardCharsets.UTF_8).trim();
             if (body.startsWith("{")) {
                 JSONObject o = new JSONObject(body);
+                JSONObject detailObj = o.optJSONObject("detail");
+                if (detailObj != null) {
+                    String dm = detailObj.optString("message", "");
+                    if (!dm.isEmpty()) return dm.length() > 90 ? dm.substring(0, 90) : dm;
+                }
                 String msg = o.optString("err_msg", o.optString("message", o.optString("error", "")));
                 if (!msg.isEmpty()) return msg.length() > 90 ? msg.substring(0, 90) : msg;
             }
@@ -320,6 +588,10 @@ public final class VoiceProviderManager {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
     }
 
     private static boolean isCancelledNow(BooleanSupplier isCancelled) {

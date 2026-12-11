@@ -2,11 +2,8 @@ package local.dialer.callrecording
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -22,30 +19,6 @@ internal const val DROIDGUARD_SERVICE = "com.google.android.gms.droidguard.inter
 internal const val BROKER_SERVICE = "com.google.android.gms.common.internal.IGmsServiceBroker"
 internal const val VERIFICATION_DENIED = "PackageVerificationRslt: not allowed:"
 internal const val DROIDGUARD_REJECTION_LOG = "Rejected DroidGuard connection; reporting DEVELOPER_ERROR"
-
-/** Report an unavailable service through its existing failure callback; never fabricate a successful token. */
-@Suppress("unused")
-val droidGuardConnectionPatch = bytecodePatch(
-    name = "Handle rejected DroidGuard connection",
-    description = "Report a rejected DroidGuard broker connection as DEVELOPER_ERROR instead of crashing a renamed clone. Device testing required.",
-    default = false,
-) {
-    compatibleWith(
-        *listOf("com.google.android.dialer", "com.google.android.dialer.morphe").map { packageName ->
-            Compatibility(name = if (packageName.endsWith(".morphe")) "Google Phone (Morphe clone)" else "Google Phone",
-                packageName = packageName,
-                targets = listOf(AppTarget("241.0.991235506", versionCode = 20129558,
-                    description = "Experimental DroidGuard connection failure handling; not a call-audio permission fix.")))
-        }.toTypedArray(),
-    )
-    execute {
-        if (packageMetadata.packageName !in setOf("com.google.android.dialer", "com.google.android.dialer.morphe") ||
-            packageMetadata.versionName != "241.0.991235506" || packageMetadata.versionCode != "20129558") {
-            throw PatchException("DroidGuard: this repair requires the inspected Google Phone 241 APK")
-        }
-        handleDroidGuardRejection()
-    }
-}
 
 internal fun BytecodePatchContext.handleDroidGuardRejection() {
     val target = Fingerprint(returnType = "V", filters = listOf(string(BROKER_SERVICE)),

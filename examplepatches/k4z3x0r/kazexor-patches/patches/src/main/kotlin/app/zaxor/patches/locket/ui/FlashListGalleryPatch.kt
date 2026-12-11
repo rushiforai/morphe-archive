@@ -26,12 +26,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * Forces `androidGalleryFlashListEnabled` on so Locket's History / Gallery grid uses FlashList
  * view recycling for smoother high-refresh-rate scrolling across large photo archives.
  */
-@Suppress("unused")
-val flashListGalleryPatch = patch(
-    name = "FlashList fast gallery",
-    description = "Enables Locket's high-performance FlashList gallery grid recycler for smoother 120Hz scrolling in History. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val flashListGalleryPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_GOLD_APPEARANCE)
 

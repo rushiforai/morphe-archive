@@ -21,36 +21,17 @@ def copy_tree(source, destination):
     shutil.copytree(source, destination, dirs_exist_ok=True)
 
 
-def stage(work, nuvio, stremio, version):
+def stage(work, nuvio, version):
     work.mkdir(parents=True)
     for filename in ("gradlew", "gradlew.bat", "settings.gradle.kts", "gradle.properties"):
-        shutil.copy2(stremio / filename, work / filename)
-    copy_tree(stremio / "gradle", work / "gradle")
+        shutil.copy2(nuvio / filename, work / filename)
+    copy_tree(nuvio / "gradle", work / "gradle")
+    copy_tree(nuvio / "patches/src/main", work / "patches/src/main")
+    shutil.copy2(nuvio / "patches/build.gradle.kts", work / "patches/build.gradle.kts")
+    copy_tree(nuvio / "extensions/extension", work / "extensions/extension")
     properties = work / "gradle.properties"
     content = re.sub(r"(?m)^version\s*=.*$", f"version={version}", properties.read_text(encoding="utf-8"))
-    publisher = (
-        "\nmorpheBundleName=Liongalahad TV Morphe Patches\n"
-        "morpheBundleDescription=Morphe patches for NuvioTV and Stremio on Android TV\n"
-        f"morpheBundleSource=https://github.com/{SOURCE_REPOSITORY}\n"
-    )
-    properties.write_text(content + publisher, encoding="utf-8")
-
-    patches = work / "patches"
-    copy_tree(stremio / "patches/src/main", patches / "src/main")
-    copy_tree(nuvio / "patches/src/main/kotlin/io", patches / "src/main/kotlin/io")
-    shutil.copy2(stremio / "patches/build.gradle.kts", patches / "build.gradle.kts")
-
-    for module in sorted((stremio / "patches").iterdir()):
-        if (module / "patch.json").is_file():
-            for folder in ("morphe/src/main", "src"):
-                if (module / folder).is_dir():
-                    copy_tree(module / folder, patches / module.name / folder)
-
-    for name, source in (("nuviotv", nuvio), ("stremio", stremio)):
-        extension = source / "extensions/extension"
-        destination = work / "extensions" / name
-        copy_tree(extension / "src/main", destination / "src/main")
-        shutil.copy2(extension / "build.gradle.kts", destination / "build.gradle.kts")
+    properties.write_text(content, encoding="utf-8")
 
 
 def verify(work, version, sources):
@@ -85,14 +66,7 @@ def verify(work, version, sources):
         if any(patch[key] != original[key] for key in ("default", "options")):
             raise ValueError(f"Defaults or options changed for {package} / {patch['name']}")
         compatibility = patch["compatiblePackages"][0]
-        if package == sources["stremio"]["package"]:
-            reference = original["compatiblePackages"][0]
-            expected_codes = source["version_codes"]
-            actual_codes = {target["version"]: target["versionCodes"] for target in compatibility["targets"]}
-            if (actual_codes != expected_codes or any(target["isExperimental"] for target in compatibility["targets"])
-                    or any(compatibility[key] != reference[key] for key in ("signatures", "apkFileType", "name"))):
-                raise ValueError(f"Stremio compatibility changed unexpectedly for {patch['name']}")
-        elif patch["compatiblePackages"] != original["compatiblePackages"]:
+        if patch["compatiblePackages"] != original["compatiblePackages"]:
             raise ValueError(f"NuvioTV compatibility changed unexpectedly for {patch['name']}")
         versions = " and ".join(target["version"] for target in reversed(compatibility["targets"]))
         app_targets[package] = f"{compatibility['name']} {versions}"
@@ -109,7 +83,7 @@ def verify(work, version, sources):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build a single Android Morphe source for NuvioTV and Stremio")
+    parser = argparse.ArgumentParser(description="Build a single Android Morphe source for NuvioTV")
     parser.add_argument("--version", required=True)
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--stage-only", action="store_true")
@@ -124,14 +98,8 @@ def main():
         catalogue = json.loads((trees[app] / "patches-list.json").read_text(encoding="utf-8"))["patches"]
         source["patch_list"] = [patch for patch in catalogue
                                 if [target["packageName"] for target in patch["compatiblePackages"]] == [source["package"]]]
-    stremio = sources["stremio"]
-    stremio["version_codes"] = {}
-    assets = json.loads((trees["stremio"] / "checksums.json").read_text(encoding="utf-8"))["assets"]
-    for asset in assets.values():
-        stremio["version_codes"].setdefault(asset["version"], {})[asset["abi"].upper().replace("-", "_")] = asset["versionCode"]
-
     if not args.verify_only:
-        stage(args.work, trees["nuviotv"], trees["stremio"], args.version)
+        stage(args.work, trees["nuviotv"], args.version)
         if args.stage_only:
             return
         wrapper = ["cmd", "/c", "gradlew.bat"] if os.name == "nt" else ["sh", "./gradlew"]

@@ -1,3 +1,15 @@
+## [0.2.2](https://github.com/dusk-beep/morphe-patch/compare/v0.2.1...v0.2.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* match the erased GeckoResult return type of the exception listener ([92d0b15](https://github.com/dusk-beep/morphe-patch/commit/92d0b157c2948ee352e094b2e7b4c3446bb76574))
+
+## [0.2.1](https://github.com/dusk-beep/morphe-patch/compare/v0.2.0...v0.2.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* keep matching Firefox 162, which obfuscates mozilla-components with R8 ([c0bdf35](https://github.com/dusk-beep/morphe-patch/commit/c0bdf35b9bcc7eef73f3f14002954c5f6c35639c))
+
 ## [0.2.0](https://github.com/dusk-beep/morphe-patch/compare/v0.1.5...v0.2.0) (2026-11-30)
 
 ### ✨ New Features

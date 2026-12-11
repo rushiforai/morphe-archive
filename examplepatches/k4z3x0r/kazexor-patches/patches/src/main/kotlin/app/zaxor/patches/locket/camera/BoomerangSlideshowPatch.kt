@@ -30,12 +30,7 @@ internal val VALID_REEL_MOTION_STYLES = setOf("ken_burns", "crossfade", "polaroi
  * hardware H.264 `MediaCodec` + `MediaMuxer` encoder for 2–5 photo Ken Burns / Crossfade Reels
  * and smooth Forward-Reverse Video Boomerang loops exported under 10 MiB to `Movies/Locket`.
  */
-@Suppress("unused")
-val boomerangSlideshowPatch = patch(
-    name = "Boomerang & Photo-to-Video Reel Studio",
-    description = "Adds Studio #26 with pure Android hardware H.264 encoding for 2–5 photo Ken Burns/Crossfade MP4 Reels and smooth Forward-Reverse Video Boomerang loops saved to Movies/Locket. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val boomerangSlideshowPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

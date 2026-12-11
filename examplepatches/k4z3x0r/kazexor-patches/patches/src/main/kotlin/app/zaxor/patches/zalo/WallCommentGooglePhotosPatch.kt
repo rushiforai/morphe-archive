@@ -14,9 +14,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -108,28 +105,11 @@ private fun hookD8SafeVoidExits(
     method.addInstructions(0, entrySmali)
 }
 
-@Suppress("unused")
-val wallCommentGooglePhotosPatch = patch(
-    name = "Wall comment Google Photos picker",
-    description = "Adds a high-contrast, theme-adaptive Google Photos / Android System Photo Picker button " +
-        "next to the default gallery icon when commenting on Wall & Personal Profile posts and when " +
-        "creating new Wall posts (Issue #20).",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(
-            AppTarget(version = "26.12.01", minSdk = 32),
-            AppTarget(version = null, minSdk = 26, isExperimental = true),
-        ),
-    ))
+internal val wallCommentGooglePhotosPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.WALL_COMMENT_GOOGLE_PHOTOS_PICKER)

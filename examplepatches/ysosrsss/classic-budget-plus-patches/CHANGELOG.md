@@ -4,6 +4,152 @@ For the full feature list and the menu paths, see the [user guide](docs/USER_GUI
 
 Releases before v1.0.0 are in the [early history](docs/EARLY_HISTORY.md).
 
+## [1.0.6](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6) (2026-12-10)
+
+Stable release of everything in the v1.0.6 pre-releases (dev.1 to dev.9), plus one fix found in final testing. **Update recommended** if you use the optional **Sync: Koofr, WebDAV and Syncthing folder** patch: it removes deleted transactions that came back on another phone and fixes old sync conflicts that kept the yellow warning on.
+
+### Features
+
+- **App shortcuts.** A long press on the app icon offers **To review**, **From bank** and **New transaction**. Each one opens the budget first (and asks for the passcode, if you use one), then that screen. A shortcut is shown only when you use that feature, as in the menu on the left. New patch **App shortcuts**, on by default.
+- **To review knows what is already in YNAB.** A notification whose payment is already in the budget (same account, same amount, dated from a day before to three days after) no longer waits to be added a second time. An entry imported from the bank closes it by itself; an entry made by hand is suggested with **Already in YNAB?**. The count in the Plus menu also drops right after a bank import.
+- **Recently skipped notifications.** When a notification that looks like a payment is not added to **To review**, Plus keeps why (no matching rule, muted title, or no amount found). See **To review → Tools → Notification diagnostics**.
+- **Enable Banking review** (EU only, preview): bank and YNAB side by side for each transaction, a balance check card per account, **Always a transfer?** rules for payments between your own accounts, remembering the payee from a matched entry, and a deleted import is asked about instead of hidden.
+- **Payee right in the rule creator**, and **To review** shows the YNAB payee that **Add expense** will use.
+- **Settings backup** now also includes payee assignments, notification profiles and account masks.
+- **More sync conflicts can be settled** by choosing one whole version: splits whose parts changed and transfers whose accounts, date or cleared state changed.
+- **One look for the Plus screens**: the same cards, rows and buttons, teal title bars with the app logo, and the same background in the gray dark style.
+
+### Bug Fixes
+
+- **Deleted transactions that came back ("ghosts")** with the optional **Sync: Koofr, WebDAV and Syncthing folder** patch in Plus up to 1.0.4. This version accepts such deletions and cleans up the old ones once per budget, including split lines. Nothing is sent to other devices.
+- **Old sync conflicts no longer keep the yellow warning on** once a later sync settled them; a conflict whose transaction was edited again later is shown apart for comparison only.
+- **Android 6.** **Notification profiles**, choosing an app for a new profile, the sync conflict review and the Enable Banking review no longer close with an error on Android 6.0.
+- **Settings → Licenses** no longer closes the app, and two crashes of the original app (the split keypad, the account list opening without a budget) are fixed by the new **Original app crash fixes** patch.
+- **Enable Banking:** no needless adjustment offer when YNAB already has the card holds; after **Always** in **Always a transfer?**, the other lines the rule turns into transfers are no longer ticked, so **Save all ready** still saves the lines you completed by hand.
+- With **Budget amounts from the phone** turned off, the Plus menu no longer shows **Budgeting** (tapping it closed the app). Editing bank match rules no longer loses the shop-name rule.
+
+### Notes
+
+Checked with all patches on: on an Android 14 emulator, the **Always a transfer?** dialog through the bank review, an update in place from 1.0.5 on a copy of a real budget, the app shortcuts, and random UI input (monkey); on an Android 6.0 emulator, a fresh install opening the Plus screens. The pre-releases were also used daily on a real phone with a real budget. The full list per pre-release is in the [changelog](https://github.com/ysosrsss/classic-budget-plus-patches/blob/main/CHANGELOG.md).
+
+## [1.0.6-dev.9](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.9) (2026-12-10)
+
+### Features
+
+- **App shortcuts.** A long press on the app icon offers **To review**, **From bank** and **New transaction**. Each one opens the budget first (and asks for the passcode, if you use one), then that screen; **Back** returns to the budget. Drag a shortcut onto the home screen to keep it as its own icon.
+- The shortcuts follow the menu on the left: **To review** is there when the app has notification access or something is waiting, **From bank** once a bank is connected (it starts a download, like the menu row). **New transaction** is always there. The labels follow the budget's language.
+- New patch **App shortcuts**, on by default.
+
+### Notes
+
+Checked on an Android 14 emulator with all patches on and a test budget opened through Folder sync: which shortcuts appear without and with notification access and a connected bank, To review after a cold start (the budget loads first), Back to the budget, the Add Transaction form, the bank review, the icons after an update in place, and no crash. The launcher decides where its menu opens; the order of the shortcuts stays the same.
+
+Includes everything in [v1.0.6-dev.8](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.8) and earlier dev builds.
+
+## [1.0.6-dev.8](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.8) (2026-12-10)
+
+### Features
+
+- **"Always a transfer" for an account pair.** After you make a new transfer by hand in the bank review (**Enable Banking**), Plus offers **Always a transfer?**. Saying yes keeps a rule for that pair of accounts and direction, so the next payment between them is prepared as a transfer by itself. When the other side of the transfer is waiting on the other account, the review asks you to save that one first instead of making a second transfer. Rules are listed under **Transfer rules** in the bank review, where a tap removes one, and are part of the settings backup.
+- **Recently skipped notifications.** When a notification that looks like a payment is not added to **To review**, Plus now keeps why: the title and the reason (no matching rule, muted title, or no amount found). The last twelve are shown under **Recently skipped** in **To review → Tools → Notification diagnostics**, and **Check recent notifications** (also under **Tools**) reports new, already known and skipped notifications with the reason.
+- **To review count drops after a bank import.** Notifications already covered by an entry imported from the bank close by themselves right after the import and when the app comes back to the front, so the count in the Plus menu is right without opening **To review** first.
+- **More sync conflicts can be settled.** A split whose parts were added or removed on one device, and a transfer whose accounts, date or cleared state changed (or which one device turned into an ordinary expense), can now be settled by choosing one whole version. The review card lists each version in full.
+
+### Bug Fixes
+
+- **Settings → Licenses** no longer closes the app (it did since the Android 14 patch).
+- Two crashes of the original app are fixed by the new **Original app crash fixes** patch: the split keypad, and the account list opening without a budget.
+- A saved sync conflict whose transaction was later edited again on another device no longer keeps the yellow warning on; it is shown apart under **Changed since the conflict**, for comparison only. A conflict whose transaction was deleted later is settled.
+
+### Notes
+
+Checked on an Android 14 emulator with all patches on: transfer rules inside the app (the pair saved as one transfer, the other leg held back), the skip and transfer checks, the To review count after a bank import, conflict screens on real saved conflicts, and random UI input (monkey) on ten seeds without a crash.
+
+Includes everything in [v1.0.6-dev.7](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.7) and earlier dev builds.
+
+## [1.0.6-dev.7](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.7) (2026-12-08)
+
+### Features
+
+- **To review knows what is already in YNAB.** A notification whose payment is already in the budget no longer waits to be added a second time. Plus looks on the account the notification is assigned to (**Account and payee…**) for an entry with the same amount, dated from a day before to three days after the notification. Each entry counts for one notification only, so two payments of the same amount are not hidden by one entry.
+- An entry imported from the bank (**Enable Banking**) closes the notification by itself; it moves to **History** marked **In YNAB**.
+- An entry made by hand is only suggested: the card shows **Already in YNAB?** with the payee and the date, and **That's it** closes it. **Add expense** on such a card asks first (**That's it**, **Add anyway** or **Cancel**) instead of opening an empty form.
+
+### Notes
+
+Checked on an Android 14 emulator with all patches on: a bank entry closed its notification, a hand entry from the day before was suggested and **That's it** closed it, two notifications of the same amount with one entry left one card, the same amount on another account and an amount not in the budget stayed as before, and nothing was added to the budget.
+
+Includes everything in [v1.0.6-dev.6](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.6) and earlier dev builds.
+
+## [1.0.6-dev.6](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.6) (2026-12-08)
+
+### Bug Fixes
+
+- **Old sync conflicts no longer keep the yellow warning on.** A phone that had kept a deleted transaction alive before v1.0.6-dev.2 saved that as a conflict. Later syncs deleted the transaction, but the saved conflict stayed: the budget showed the yellow **Different versions of a transaction** warning and **Sync conflicts** showed the transaction as still there on this phone. Plus now checks each saved conflict against the transaction as it is now. When a later sync settled it (the transaction is deleted, as the other device wanted, or now has the other device's version), it is no longer shown or counted. The saved versions stay on the phone.
+
+### Notes
+
+Checked on an Android 14 emulator with the real conflict store and a copy of that case: v1.0.6-dev.5 still counts the settled conflicts, this version does not, and conflicts that are still open are counted as before. The app updates in place and opens the budget.
+
+Includes everything in [v1.0.6-dev.5](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.5) and earlier dev builds.
+
+## [1.0.6-dev.5](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.5) (2026-12-08)
+
+### Features
+
+- **Settings backup now includes payee assignments, notification profiles and account masks.** **Plus settings → Settings backup → Export settings…** also saves the notification and bank name → YNAB payee assignments, the notification profiles with their switches, and the notification account → YNAB account assignments. Enable Banking connections, notification examples and the list of recognized notifications are not saved. On import, the payee assignments from the file replace the current ones; profiles and account assignments from the file are added or updated, and the others stay. Checked on an Android 14 emulator: export, change, import, and a damaged file rejected without changes.
+- **To review shows the YNAB payee.** When a name from the notification is assigned to a YNAB payee, the card in **To review** shows that payee (the one **Add expense** will use), with the name from the notification below it.
+- **Enable Banking review: bank and YNAB side by side.** Tapping a transaction in the review shows a table instead of a block of text: date, amount, name, category and status from the bank next to the YNAB entry, with differences highlighted, why it matched, and one short sentence on what saving does. **Save** shows a short list (name, amount, date) instead of a paragraph per transaction.
+- **Remember the payee from a match.** When a bank transaction matches an entry whose payee differs from the bank's name (for example an entry made from a notification), Plus offers to remember the bank's name for that payee, so the next payment without a notification gets it too. It is offered only for a real name of the other party, not for a payment type or a reference number, and not for transfers. The suggested text skips the owner company before a shop name (“JMP S.A. BIEDRONKA 3415” → “BIEDRONKA”).
+- **Enable Banking review is easier to read.** The balance check is a card per account: the verdict on top (✓ matches, or the difference), YNAB and bank amounts in a table, and the reasons (entries still waiting, holds at the bank) in small print below. The three filters are one even bar with the counts. **+ payee** and **+ category** sit on one line.
+- **A deleted import is asked about, not hidden.** If a bank transaction was imported before and its entry was later deleted in YNAB, it no longer disappears silently as already imported. It goes to **To decide** as deleted in YNAB, with **Add again** (with the old payee and category) or **Keep deleted**. Keep deleted is remembered, so a removed duplicate does not come back.
+- **Shop names from card payments, per bank.** A notification profile can now say what to remove from a description used as the shop name (`remittancePayeeStrip` in `bankMatch`). For PKO this removes the country code that the bank glues to the shop (“…FILIA-MOLDAWSKAPL” → “…FILIA-MOLDAWSKA”). Older versions reject a profile with this field, so the catalog will get it only after this version is out.
+- **One look for the Plus screens.** **Notification profiles**, **Plus settings**, **Sync status**, **Diagnostics** and **Enable Banking** use the same cards, rows with › and status labels (On, Off), and buttons: the main action filled, the others outlined. Their title bars are teal with the app logo, like the original screens. In the gray dark style every Plus screen has the same background, with cards one step lighter; the black (OLED) style stays black.
+
+### Bug Fixes
+
+- **Editing bank rules lost the shop-name rule.** Saving **Bank match rules** of a profile removed `remittancePayeeStrip`. The dialog now has a field for it.
+- **Budgeting tile without its patch.** With **Budget amounts from the phone** turned off in Morphe, the Plus menu still showed **Budgeting**, and tapping it closed the app. The menu and **Sync status** now show only screens the installed build has.
+
+### Notes
+
+Checked on an Android 14 emulator: payee rules, the remember choice, notification and bank profile contracts (including the shop-name rule) and the bank import contracts with this bundle. Plus a smoke test on a real phone (Android 16) with a copy of a real budget in a local folder: budget, accounts, register, reports, search, scheduled transactions, payee rules, Plus settings, sync status and a saved transaction; then the Enable Banking review with a real bank connection (filters, details, deleted import asked again) and the Plus screens in the light, gray and black dark styles.
+
+## [1.0.6-dev.4](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.4) (2026-12-07)
+
+### Features
+
+- **Payee right in the rule creator.** After **Save rule** in **Learn from a notification**, Plus asks which YNAB payee the name from the notification should become. The name comes already shortened, without the company form, the address and store numbers (for example “MOBILE-TRAFFIC-DATA SP. Z O. O. UL. …” → “MOBILE-TRAFFIC-DATA”). Choose the payee or skip. It is the same assignment as in **Notification profiles → Accounts and payees**, so it also applies to the bank import. Checked on an Android 14 emulator: the next notification opens **Add expense** with the chosen payee.
+
+### Bug Fixes
+
+- **Enable Banking offered a needless adjustment.** When YNAB already had the card holds and matched the bank's available balance exactly, the balance check still compared with the booked balance and offered **Adjust to the bank** for the amount of the holds. It now shows the balance as matching. The adjustment confirmation is no longer partly in Polish in the English interface.
+
+## [1.0.6-dev.3](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.3) (2026-12-07)
+
+### Bug Fixes
+
+- **Sync could stop after dev.2.** If the phone had not yet downloaded a deletion when dev.2 cleaned it up, the next sync stopped at that file and stayed stopped. The cleanup now only uses deletions the phone has already downloaded; newer ones are applied as they arrive. A phone where dev.2 stopped the sync starts syncing again after this update.
+- **Split transactions in the cleanup.** dev.2 deleted the deleted split itself but left its lines, so the category amounts stayed wrong. The lines are now deleted with it, and lines left by dev.2 are removed. The cleanup runs once more after this update.
+
+### Notes
+
+**Use this instead of dev.2.**
+
+Checked on an Android 14 emulator against Dropbox: a normal and a split ghost cleaned up, an entry changed on another device left alone, a deletion applied while the phone was behind, sync resumed after dev.2, balances and categories correct.
+
+## [1.0.6-dev.2](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.2) (2026-12-07)
+
+### Bug Fixes
+
+- **Deleted transactions that came back ("ghosts").** Plus up to 1.0.4 with the optional **Sync: Koofr, WebDAV and Syncthing folder** patch exported deletions that other Android phones ignored, so a transaction deleted on one phone stayed on another. This version accepts such a deletion when it arrives. It also cleans up the old ones by itself: once per budget, after the next budget scan (the **Reading budget files…** notification), it deletes on this phone the transactions that the same device had already deleted, and recalculates the account and category balances. Nothing is sent to other devices, because they already have these transactions deleted. A transaction last changed on a different device is never touched. Checked on an Android 14 emulator against Dropbox: 1.0.5 kept such a deletion, dev.2 removed it after the update and applied new ones as they arrived.
+
+## [1.0.6-dev.1](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6-dev.1) (2026-12-07)
+
+### Bug Fixes
+
+- **Android 6.** On Android 6.0, **Notification profiles**, choosing an app for a new profile, the sync conflict review and the Enable Banking review closed with an error. They now open and work as on newer Android. Checked on an Android 6.0 and an Android 14 emulator.
+
 ## [1.0.5](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.5) (2026-12-06)
 
 ### Features

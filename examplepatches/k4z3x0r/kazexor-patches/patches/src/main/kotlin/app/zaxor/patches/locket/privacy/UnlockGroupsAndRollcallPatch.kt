@@ -32,12 +32,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * - `androidRollcallEnabled()` & `androidRollcallNotificationsV2Enabled()` -> `true`
  * - `androidPrivacyChoicesSettingEnabled()` & `androidUploadFailureNotificationEnabled()` -> `true`
  */
-@Suppress("unused")
-val unlockGroupsAndRollcallPatch = patch(
-    name = "Unlock Groups chat, creation & Rollcall",
-    description = "Unlocks Locket Group Chat & Group Creation (groups_feature_mode=enabled), raises the client group member cap, and enables Weekly Rollcall, Privacy Choices settings, and upload-failure alerts. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val unlockGroupsAndRollcallPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0",
+  "version": "2.0.2",
   "patches": [
     {
       "name": "Clean sharing links",
@@ -32,6 +32,52 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Custom emoji font",
+      "description": "Draws the emoji of Gboard's emoji picker with an emoji font file from your device, for example a color emoji font converted for Android. Only Gboard's own emoji change; other apps keep the system emoji, and Emoji Kitchen stickers stay as they are.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.8.3.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fontPath",
+          "title": "Emoji font file",
+          "description": "Full path of a color emoji .ttf, .otf or .ttc file on this device, for example /storage/emulated/0/Download/AppleColorEmoji-Android.ttf. It must be in a format Android can draw (CBDT/CBLC or COLR), not Apple's sbix .ttc. The patcher needs permission to read the file.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Hide Home and Browse ads",

@@ -413,9 +413,29 @@ public final class CustomizationActivity extends Activity {
             Switch mobileMap = new Switch(this);
             mobileMap.setChecked(MobileSpeedCameras.onMap(this));
             View mobileMapRow = toggleRow("Show traps on map",
-                    "Display speed-limit pins on the map and load new regions automatically as you pan",
+                    "Display speed trap pins on the map and load new regions automatically as you pan",
                     mobileMap);
             body.addView(mobileMapRow);
+
+            LinearLayout renderModeRow = rowBase("Map marker rendering",
+                    MobileSpeedCameras.RENDER_MODE_LABELS[MobileSpeedCameras.renderMode(this)]);
+            TextView renderModeSub = (TextView) ((LinearLayout) renderModeRow.getChildAt(0)).getChildAt(1);
+            renderModeRow.setOnClickListener(v -> choose("Map marker rendering", MobileSpeedCameras.RENDER_MODE_LABELS,
+                    MobileSpeedCameras.renderMode(this), which -> {
+                        MobileSpeedCameras.setRenderMode(this, which);
+                        renderModeSub.setText(MobileSpeedCameras.RENDER_MODE_LABELS[which]);
+                    }));
+            body.addView(renderModeRow);
+
+            LinearLayout markerSizeRow = rowBase("Marker size & labels",
+                    MobileSpeedCameras.MARKER_SIZE_LABELS[MobileSpeedCameras.markerSize(this)]);
+            TextView markerSizeSub = (TextView) ((LinearLayout) markerSizeRow.getChildAt(0)).getChildAt(1);
+            markerSizeRow.setOnClickListener(v -> choose("Marker size & labels", MobileSpeedCameras.MARKER_SIZE_LABELS,
+                    MobileSpeedCameras.markerSize(this), which -> {
+                        MobileSpeedCameras.setMarkerSize(this, which);
+                        markerSizeSub.setText(MobileSpeedCameras.MARKER_SIZE_LABELS[which]);
+                    }));
+            body.addView(markerSizeRow);
 
             Switch mobileMapBtn = new Switch(this);
             mobileMapBtn.setChecked(MobileSpeedCameras.mapButton(this));
@@ -545,6 +565,8 @@ public final class CustomizationActivity extends Activity {
             final Runnable syncEnabled = () -> {
                 boolean on = mobileApi.isChecked();
                 setRowEnabled(mobileMapRow, mobileMap, on);
+                setRowEnabled(renderModeRow, null, on);
+                setRowEnabled(markerSizeRow, null, on);
                 setRowEnabled(mobileMapBtnRow, mobileMapBtn, on);
                 setRowEnabled(mobileNavRow, mobileNav, on);
                 setRowEnabled(soundRow, null, on);

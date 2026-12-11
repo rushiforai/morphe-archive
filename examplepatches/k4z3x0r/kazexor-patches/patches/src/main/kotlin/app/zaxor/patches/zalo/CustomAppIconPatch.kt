@@ -13,9 +13,6 @@ import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.colorOption
 import app.morphe.patcher.patch.document
@@ -54,15 +51,6 @@ private val bundledPresets = listOf(
     "stealth" to "Stealth",
 )
 private val bundledLayers = listOf("background", "foreground", "monochrome")
-
-private val appIconCompatibility = Compatibility(
-    name = "Zalo",
-    packageName = "com.zing.zalo",
-    description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-)
 
 private val customForegroundOption = imageOption(
     key = "customForeground",
@@ -161,15 +149,13 @@ private class CustomImages(
 
 @Suppress("unused")
 val customAppIconPatch = patch(
-    name = "Custom app icon",
-    description = "Adds 9 launcher icon presets (Original, Nature, Glitch, Pixel, AMOLED Black, Cyberpunk Neon, Gold VIP, " +
-        "Minimal White, Stealth Notes, and an optional Custom icon from your own images) switchable live in Zaxor Settings. " +
-        "The splash screen and Zalo notifications follow the selected icon.",
+    name = "Adaptive Launcher Icon Studio",
+    description = "[10 Presets] • 9 Built-In Adaptive Launcher Icons (Original, Nature, Glitch, Pixel, AMOLED Black, Cyberpunk Neon, Gold VIP, Minimal White, Stealth Notes) + Custom User Icon Import • Live switching in Aurora v5.0 Hub with synced splash & notification icons",
     default = true,
 ) {
-    compatibleWith(appIconCompatibility)
+    compatibleWith(ZALO_COMPATIBILITY)
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
     customForegroundOption()
     customMonochromeOption()
     customNotificationOption()

@@ -42,6 +42,7 @@ internal fun focusNavigationToggle(
     description = "Hide selected competitive and promotional navigation tabs",
     category = CATEGORY_INTERFACE,
     defaultEnabled = true,
+    requiresReload = true,
     subOptions = listOf(
         AkiraSubOptionSpec(
             key = AkiraRuntime.SUBKEY_FOCUS_NAV_CLASH,

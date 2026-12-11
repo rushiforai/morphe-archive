@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/RyuuseiAkira/w3s-patches/compare/v1.3.0...v1.4.0) (2026-12-10)
+
+### ✨ New Features
+
+* add Wave 5 live TopBar reactivity, Settings import validation, Code syntax theme, and map/onboarding upgrades ([f49f932](https://github.com/RyuuseiAkira/w3s-patches/commit/f49f9323da2fb8f895b11e26be3a1b25a118c5da))
+
 ## [1.3.0](https://github.com/RyuuseiAkira/w3s-patches/compare/v1.2.2...v1.3.0) (2026-12-10)
 
 ### ✨ New Features

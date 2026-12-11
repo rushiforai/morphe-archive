@@ -91,8 +91,30 @@ public final class LiquidGlassNav {
 
     static final String TAG_SEARCH_GLASS = "zaxor_search_glass";
     static final String TAG_BLUE_DOCK = "zaxor_blue_dock";
-    private static final ColorFilter BLACK_SEARCH_ICON =
-        new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN);
+    static final int LIGHT_GLASS_BASE_COLOR = 0xFFEEF5FF;
+    static final int DARK_GLASS_BASE_COLOR = 0xFF172030;
+    static final int LIGHT_HEADER_INK = 0xFF0E1B30;
+    static final int LIGHT_HEADER_HINT = 0xFF4A607D;
+    private static volatile int cachedAccentFilterColor = Integer.MIN_VALUE;
+    private static volatile ColorFilter cachedAccentFilter;
+
+    static int withAlpha(int argb, int alpha) {
+        return ((alpha & 0xFF) << 24) | (argb & 0x00FFFFFF);
+    }
+
+    static int resolveAccentColor(boolean dark) {
+        return ZaloUi.accentColor(dark);
+    }
+
+    static ColorFilter accentIconFilter(boolean dark) {
+        int color = resolveAccentColor(dark);
+        ColorFilter cur = cachedAccentFilter;
+        if (cur != null && cachedAccentFilterColor == color) return cur;
+        ColorFilter next = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+        cachedAccentFilterColor = color;
+        cachedAccentFilter = next;
+        return next;
+    }
 
     /** Wrapped screens, keyed by their MainTabFrameLayout root. */
     private static final Map<View, Screen> SCREENS = new WeakHashMap<>();
@@ -120,19 +142,19 @@ public final class LiquidGlassNav {
     private static void applyHeaderLook(LiquidGlassView view, GlassConfig config) {
         Context context = view.getContext();
         boolean dark = ZaloUi.isDarkMode(context, view);
+        int accent = resolveAccentColor(dark);
         applyLook(view, context, config, dark);
+        view.setBackdropBaseColor(dark ? DARK_GLASS_BASE_COLOR : LIGHT_GLASS_BASE_COLOR);
         if (ChatScreenGlass.isSoftBlurEnabled(context)) return;
 
         view.setLensHairline(true);
-        view.setBackdropBaseColor(dark ? 0xFF202124 : Color.WHITE);
         if (TAG_SEARCH_GLASS.equals(view.getTag())) {
-            view.setBackdropBaseColor(Color.TRANSPARENT);
             GradientDrawable rim = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                dark ? new int[] { 0x1EFFFFFF, 0x06FFFFFF, 0x0EFFFFFF }
-                     : new int[] { 0x38FFFFFF, 0x08FFFFFF, 0x16FFFFFF });
+                dark ? new int[] { withAlpha(accent, 0x2A), withAlpha(accent, 0x0A), withAlpha(accent, 0x1A) }
+                     : new int[] { 0x52FFFFFF, withAlpha(accent, 0x0C), withAlpha(accent, 0x1C) });
             rim.setCornerRadius((dp(view, 36) + 4) / 2f);
-            rim.setStroke(Math.max(1, dp(view, 1)), dark ? 0x62FFFFFF : 0x5225374D);
+            rim.setStroke(Math.max(1, dp(view, 1)), withAlpha(accent, dark ? 0x7A : 0x56));
             view.setForeground(rim);
         }
     }
@@ -161,10 +183,10 @@ public final class LiquidGlassNav {
     public static void styleSurface(LiquidGlassView view, Context context, boolean dark, boolean softBlur) {
         if (view == null || context == null) return;
         try {
+            GlassConfig config = GlassConfig.fromPrefs(context);
             if (softBlur) {
-                applySoftBlur(view, dark);
+                applySoftBlurLook(view, context, config, dark);
             } else {
-                GlassConfig config = GlassConfig.fromPrefs(context);
                 applyLook(view, context, config, dark);
                 applyThemeEdge(view, dark);
             }
@@ -348,9 +370,14 @@ public final class LiquidGlassNav {
     /** Blur, lens, saturation, press effect and tint from {@code config}; switches cleanly into Soft Blur. */
     static void applyLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         if (ChatScreenGlass.isSoftBlurEnabled(themed)) {
-            applySoftBlur(view, dark);
+            applySoftBlurLook(view, themed, config, dark);
             return;
         }
+        applyPrismLook(view, themed, config, dark);
+    }
+
+    /** Applies full prismatic refraction look regardless of Soft Blur (used by live Customize preview). */
+    static void applyPrismLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         view.setBlurOnly(false);
         view.setPressEffect(config.press);
         view.setAdaptiveLens(false);
@@ -361,16 +388,26 @@ public final class LiquidGlassNav {
         applyTint(view, themed, config, dark);
     }
 
+    /** Soft Blur look that preserves user-configured blur, tint translucency, and press feedback. */
+    static void applySoftBlurLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
+        view.setBlurOnly(true);
+        view.setPressEffect(config.press);
+        view.setAdaptiveLens(false);
+        view.setLensHairline(false);
+        view.setForeground(null);
+        float softBlurDp = Math.max(config.blurDp, 4f);
+        view.setBlurRadius(dpf(view, softBlurDp));
+        view.setLens(0f, 0f, LENS_FALLOFF, 0f);
+        view.setSaturation(115f);
+        view.setSpecular(0f);
+        applyTint(view, themed, config, dark);
+    }
+
     /** Applies dock-specific styling, including Soft Blur elevated pill polish when enabled. */
     private static void applyDockLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
         applyLook(view, themed, config, dark);
         if (ChatScreenGlass.isSoftBlurEnabled(themed)) {
-            view.setTints(
-                dark ? 0xE52A2D33 : 0xE8E7EAEE,
-                dark ? 0xFF2C2F35 : 0xFFE9ECF0,
-                dark ? 0x66FFFFFF : 0x554A5665
-            );
-            view.setElevation(dark ? 0f : dp(view, 5));
+            view.setElevation(dark ? 0f : dp(view, LIGHT_ELEVATION_DP));
             if (!dark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 view.setOutlineAmbientShadowColor(0x2D19283A);
                 view.setOutlineSpotShadowColor(0x5019283A);
@@ -457,7 +494,8 @@ public final class LiquidGlassNav {
             glass.setTag(TAG_SEARCH_GLASS);
             glass.setCornerRadius(pillHeight / 2f);
             glass.setBackdropSource(pager);
-            glass.setSampleBelowSource(true);
+            glass.setSampleBelowSource(false);
+            glass.setSampleNearestSourceEdge(false);
             glass.setDynamicBackground(true);
             glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
@@ -477,21 +515,23 @@ public final class LiquidGlassNav {
             }
 
             boolean dark = ZaloUi.isDarkMode(context, actionBar);
-            tintSearchControls(actionBar, dark ? 0xFFF3F7FD : Color.BLACK);
+            tintSearchControls(actionBar, resolveAccentColor(dark),
+                dark ? 0xFFEAF2FF : LIGHT_HEADER_INK,
+                dark ? 0xFFB8CCE6 : LIGHT_HEADER_HINT);
             registerHeader(glass);
 
             final SearchButtonGlass groupGlass = new SearchButtonGlass(
-                actionBar, pager, "action_bar_group_tab_btn", "action_bar_group_call_btn");
+                actionBar, pager, false, "action_bar_group_tab_btn", "action_bar_group_call_btn");
             final SearchButtonGlass qrGlass = new SearchButtonGlass(
-                actionBar, pager, "action_bar_qrcode");
+                actionBar, pager, false, "action_bar_qrcode");
             final SearchButtonGlass addGlass = new SearchButtonGlass(
-                actionBar, pager, "action_bar_plus_btn", "action_bar_add_friend_btn", "action_bar_new_chat_btn");
+                actionBar, pager, true, "action_bar_plus_btn", "action_bar_add_friend_btn", "action_bar_new_chat_btn");
             final SearchButtonGlass settingsGlass = new SearchButtonGlass(
-                actionBar, pager, "action_bar_setting_btn");
+                actionBar, pager, false, "action_bar_setting_btn");
             final SearchButtonGlass discoveryPostGlass = new SearchButtonGlass(
-                actionBar, pager, "action_bar_new_post_btn");
+                actionBar, pager, true, "action_bar_new_post_btn");
             final SearchButtonGlass discoveryNotificationGlass = new SearchButtonGlass(
-                actionBar, pager, "imgButtonNewNotificationList");
+                actionBar, pager, false, "imgButtonNewNotificationList");
             final SearchButtonGlass[] allButtons = new SearchButtonGlass[] {
                 groupGlass, qrGlass, addGlass, settingsGlass, discoveryPostGlass, discoveryNotificationGlass
             };
@@ -545,8 +585,10 @@ public final class LiquidGlassNav {
                 if (hostBar.hasWindowFocus()) {
                     applySearchStatusBar(hostBar);
                 }
-                if (!ZaloUi.isDarkMode(search.getContext(), search)) {
-                    ensureDarkSearchIcons(hostBar);
+                boolean isDark = ZaloUi.isDarkMode(search.getContext(), search);
+                ensureAccentSearchIcons(hostBar, isDark);
+                if (!isDark) {
+                    ensureDarkSearchText(search);
                 }
                 return true;
             };
@@ -589,35 +631,81 @@ public final class LiquidGlassNav {
     }
 
     static void ensureDarkSearchIcons(View view) {
-        if (view == null) return;
+        ensureAccentSearchIcons(view, false);
+    }
+
+    static void ensureAccentSearchIcons(View view, boolean dark) {
+        if (view == null || view instanceof LiquidGlassView) return;
+        ColorFilter filter = accentIconFilter(dark);
         if (view instanceof ImageView) {
-            ImageView iv = (ImageView) view;
-            if (iv.getColorFilter() != BLACK_SEARCH_ICON) {
-                iv.setColorFilter(BLACK_SEARCH_ICON);
+            if (!isProtectedBadgeOrAvatar(view)) {
+                ImageView iv = (ImageView) view;
+                if (iv.getColorFilter() != filter) {
+                    iv.setColorFilter(filter);
+                }
             }
         }
         if (view instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                ensureDarkSearchIcons(vg.getChildAt(i));
+                ensureAccentSearchIcons(vg.getChildAt(i), dark);
             }
         }
     }
 
-    private static void tintSearchControls(View view, int color) {
-        if (view == null) return;
-        if (view instanceof ImageView) {
-            ((ImageView) view).setColorFilter(color);
+    private static boolean isProtectedBadgeOrAvatar(View view) {
+        int id = view.getId();
+        if (id != View.NO_ID) {
+            try {
+                String entry = view.getResources().getResourceEntryName(id);
+                if (entry != null) {
+                    String lower = entry.toLowerCase(java.util.Locale.ROOT);
+                    if (lower.contains("badge") || lower.contains("dot")
+                            || lower.contains("avatar") || lower.contains("unread")) {
+                        return true;
+                    }
+                }
+            } catch (RuntimeException ignored) { }
         }
+        int w = view.getWidth();
+        int h = view.getHeight();
+        int maxDotPx = dp(view, 12);
+        return w > 0 && h > 0 && w <= maxDotPx && h <= maxDotPx;
+    }
+
+    static void ensureDarkSearchText(View view) {
+        if (view == null || view instanceof LiquidGlassView) return;
         if (view instanceof TextView) {
             TextView tv = (TextView) view;
-            tv.setTextColor(color);
-            tv.setHintTextColor(color);
+            if (tv.getCurrentTextColor() != LIGHT_HEADER_INK) {
+                tv.setTextColor(LIGHT_HEADER_INK);
+            }
+            if (tv.getCurrentHintTextColor() != LIGHT_HEADER_HINT) {
+                tv.setHintTextColor(LIGHT_HEADER_HINT);
+            }
         }
         if (view instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                tintSearchControls(vg.getChildAt(i), color);
+                ensureDarkSearchText(vg.getChildAt(i));
+            }
+        }
+    }
+
+    private static void tintSearchControls(View view, int iconColor, int textColor, int hintColor) {
+        if (view == null || view instanceof LiquidGlassView) return;
+        if (view instanceof ImageView) {
+            ((ImageView) view).setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
+        }
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            tv.setTextColor(textColor);
+            tv.setHintTextColor(hintColor);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                tintSearchControls(vg.getChildAt(i), iconColor, textColor, hintColor);
             }
         }
     }
@@ -629,6 +717,7 @@ public final class LiquidGlassNav {
     private static final class SearchButtonGlass {
         private final ViewGroup host;
         private final View pager;
+        private final boolean accentEmphasis;
         private final int[] ids;
         private final int[] hostPosition = new int[2];
         private final int[] buttonPosition = new int[2];
@@ -636,9 +725,10 @@ public final class LiquidGlassNav {
         private View styledButton;
         private Drawable originalForeground;
 
-        SearchButtonGlass(ViewGroup host, View pager, String... idNames) {
+        SearchButtonGlass(ViewGroup host, View pager, boolean accentEmphasis, String... idNames) {
             this.host = host;
             this.pager = pager;
+            this.accentEmphasis = accentEmphasis;
             this.ids = new int[idNames.length];
             for (int i = 0; i < idNames.length; i++) {
                 this.ids[i] = id(host, idNames[i]);
@@ -669,12 +759,21 @@ public final class LiquidGlassNav {
                 originalForeground = button != null ? button.getForeground() : null;
                 if (button != null) {
                     boolean dark = ZaloUi.isDarkMode(button.getContext(), button);
-                    GradientDrawable ring = new GradientDrawable(
-                        GradientDrawable.Orientation.TOP_BOTTOM,
-                        dark ? new int[] { 0x22FFFFFF, 0x04FFFFFF, 0x10FFFFFF }
-                             : new int[] { 0x3CFFFFFF, 0x06FFFFFF, 0x18FFFFFF });
+                    int accent = resolveAccentColor(dark);
+                    int[] colors;
+                    if (accentEmphasis) {
+                        colors = dark
+                            ? new int[] { withAlpha(accent, 0x3C), withAlpha(accent, 0x1C), withAlpha(accent, 0x2C) }
+                            : new int[] { withAlpha(accent, 0x24), withAlpha(accent, 0x10), withAlpha(accent, 0x1C) };
+                    } else {
+                        colors = dark
+                            ? new int[] { withAlpha(accent, 0x26), withAlpha(accent, 0x08), withAlpha(accent, 0x16) }
+                            : new int[] { 0x52FFFFFF, withAlpha(accent, 0x0C), withAlpha(accent, 0x18) };
+                    }
+                    GradientDrawable ring = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
                     ring.setShape(GradientDrawable.OVAL);
-                    ring.setStroke(Math.max(1, dp(button, 1)), dark ? 0x94FFFFFF : 0x70354C66);
+                    ring.setStroke(Math.max(1, dp(button, 1)),
+                        withAlpha(accent, accentEmphasis ? (dark ? 0xA8 : 0x80) : (dark ? 0x84 : 0x5C)));
                     LayerDrawable layer = new LayerDrawable(new Drawable[] { ring });
                     layer.setLayerSize(0, diameter, diameter);
                     layer.setLayerGravity(0, Gravity.CENTER);
@@ -703,7 +802,8 @@ public final class LiquidGlassNav {
                 circle = new LiquidGlassView(host.getContext());
                 circle.setCornerRadius(diameter / 2f);
                 circle.setBackdropSource(pager);
-                circle.setSampleBelowSource(true);
+                circle.setSampleBelowSource(false);
+                circle.setSampleNearestSourceEdge(false);
                 circle.setDynamicBackground(true);
                 circle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 host.addView(circle, 0, new FrameLayout.LayoutParams(
@@ -805,7 +905,7 @@ public final class LiquidGlassNav {
             this.tab = tab;
             this.pager = pager;
             Resources res = frame.getResources();
-            int dimen = res.getIdentifier("height_tab_main", "dimen", frame.getContext().getPackageName());
+            int dimen = resId(res, frame.getContext(), "height_tab_main", "dimen");
             ViewGroup.LayoutParams params = tab.getLayoutParams();
             // height_tab_main is exactly what onMeasure subtracts; the XML height is the same dimen.
             nativeBarHeight = dimen != 0 ? res.getDimensionPixelSize(dimen)
@@ -1079,7 +1179,7 @@ public final class LiquidGlassNav {
     private static void applyTint(LiquidGlassView view, Context context, GlassConfig config, boolean dark) {
         int color = 0;
         boolean resolved = false;
-        int attr = context.getResources().getIdentifier("BottomNav", "attr", context.getPackageName());
+        int attr = resId(context.getResources(), context, "BottomNav", "attr");
         if (attr != 0) {
             TypedValue value = new TypedValue();
             if (context.getTheme().resolveAttribute(attr, value, true)) {
@@ -1101,7 +1201,10 @@ public final class LiquidGlassNav {
         }
         int lensAlpha = config.tintAlpha(dark);
         int glassAlpha = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? lensAlpha : FLAT_TINT_ALPHA;
-        int hairline = dark ? 0x26FFFFFF : 0x14000000;
+        int accent = resolveAccentColor(dark);
+        int hairline = TAG_BLUE_DOCK.equals(view.getTag())
+            ? withAlpha(accent, dark ? 0x4C : 0x36)
+            : withAlpha(accent, dark ? 0x38 : 0x28);
         view.setTints((glassAlpha << 24) | rgb, (FLAT_TINT_ALPHA << 24) | rgb, hairline);
         if (Color.alpha(color) == 0) {
             ZaxorLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "?BottomNav resolved to a transparent colour");
@@ -1158,7 +1261,16 @@ public final class LiquidGlassNav {
 
     private static int id(View view, String name) {
         Context context = view.getContext();
-        return context.getResources().getIdentifier(name, "id", context.getPackageName());
+        return resId(context.getResources(), context, name, "id");
+    }
+
+    private static int resId(Resources res, Context context, String name, String defType) {
+        String pkg = context.getPackageName();
+        int id = res.getIdentifier(name, defType, pkg);
+        if (id == 0 && !"com.zing.zalo".equals(pkg)) {
+            id = res.getIdentifier(name, defType, "com.zing.zalo");
+        }
+        return id;
     }
 
     static int dp(View view, int value) {

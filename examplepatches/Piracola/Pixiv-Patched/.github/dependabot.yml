@@ -17,6 +17,10 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
+      # semantic-release 26 cannot be installed until gradle-semantic-release-plugin widens its
+      # peer range past ^24 || ^25: npm rejects the tree and the release workflow fails there.
+      - dependency-name: "semantic-release"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: gradle
     labels: []

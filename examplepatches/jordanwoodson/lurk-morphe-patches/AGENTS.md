@@ -35,4 +35,5 @@ Reuse builds with `bin/patch <app> --no-build --install=emulator-5580`. After `-
 Save prepared emulator states with `bin/emu save NAME`. Restore them with `bin/emu load NAME` or `bin/emu start NAME`. Restart the emulator if QEMU grows beyond about 10 GB.
 
 Use a separate worktree and emulator port for parallel work. Prefer a stored x86_64 or universal APK for emulator installs.
+The real phone is a development phone that every agent shares: read `~/projects/android/AGENTS.md` and take it with `android-phone lease` before installing on it.
 The [Kick notes](docs/kick.md#development) cover ARM translation. See the [development guide](docs/development.md) for commands, version bumps and releases.

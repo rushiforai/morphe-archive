@@ -444,6 +444,46 @@ public final class DjConsoleSheet {
         nextRow.addView(toPlayerBtn);
         nowCard.addView(nextRow);
 
+        // Quick horizontal Mix Steering strip wired directly to FeedbackLearningEngine
+        android.widget.HorizontalScrollView steerScroll = new android.widget.HorizontalScrollView(ctx);
+        steerScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams ssLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ssLp.topMargin = (int) (10 * dp);
+        steerScroll.setLayoutParams(ssLp);
+
+        LinearLayout steerRow = new LinearLayout(ctx);
+        steerRow.setOrientation(LinearLayout.HORIZONTAL);
+        FeedbackLearningEngine.Action[] steerActions = {
+                FeedbackLearningEngine.Action.MORE_LIKE_THIS,
+                FeedbackLearningEngine.Action.SOMETHING_DIFFERENT,
+                FeedbackLearningEngine.Action.MORE_ENERGY,
+                FeedbackLearningEngine.Action.LESS_ENERGY,
+                FeedbackLearningEngine.Action.AVOID_ARTIST
+        };
+        String[] steerLabels = { "Más así", "Cambiar vibra", "+ Energía", "- Energía", "Evitar artista" };
+        for (int i = 0; i < steerActions.length; i++) {
+            final FeedbackLearningEngine.Action act = steerActions[i];
+            TextView pill = makeText(ctx, steerLabels[i], 11, 0xFFCBD5E1, true);
+            pill.setPadding((int) (10 * dp), (int) (6 * dp), (int) (10 * dp), (int) (6 * dp));
+            styleRounded(pill, SURFACE_CONTROL, 0x16FFFFFF, 999f * dp, dp);
+            pill.setClickable(true);
+            pill.setFocusable(true);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) plp.leftMargin = (int) (6 * dp);
+            pill.setLayoutParams(plp);
+            pill.setOnClickListener(v -> {
+                String res = core.applyFeedback(act);
+                if (res != null && !res.isEmpty()) {
+                    Toast.makeText(ctx, res, Toast.LENGTH_SHORT).show();
+                }
+            });
+            steerRow.addView(pill);
+        }
+        steerScroll.addView(steerRow);
+        nowCard.addView(steerScroll);
+
         body.addView(nowCard);
 
         // ---- CARD 3: LEFT-ALIGNED ACCORDION "VOLÚMENES DE LA MEZCLA" ----
@@ -526,21 +566,24 @@ public final class DjConsoleSheet {
                 if (fromUser) DjSettings.setMusicDuckPercent(pct);
             }
         });
-        // Slider 3: Velocidad de locución (0.85x .. 1.35x)
+        volBody.addView(duckSeek);
+
+        // Slider 3: Velocidad de locución (0.85x .. 1.30x; 1.00x = natural)
+        final boolean[] draggingSpeed = { false };
         LinearLayout sLblRow = new LinearLayout(ctx);
         sLblRow.setOrientation(LinearLayout.HORIZONTAL);
         sLblRow.setPadding(0, (int) (12 * dp), 0, (int) (4 * dp));
-        TextView sName = makeText(ctx, "Velocidad de locución", 12, 0xFFCBD5E1, false);
+        TextView sName = makeText(ctx, "Velocidad de locución (1.00x natural)", 12, 0xFFCBD5E1, false);
         sName.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView sValTv = makeText(ctx, String.format(Locale.US, "%.2fx", DjSettings.getVoiceSpeed()), 12, MINT, true);
         sLblRow.addView(sName);
         sLblRow.addView(sValTv);
         volBody.addView(sLblRow);
 
-        final SeekBar speedSeek = makeMintSeekBar(ctx, 50, Math.max(0, DjSettings.getVoiceSpeedPercent() - 85));
+        final SeekBar speedSeek = makeMintSeekBar(ctx, 45, Math.max(0, Math.min(45, DjSettings.getVoiceSpeedPercent() - 85)));
         speedSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onStartTrackingTouch(SeekBar s) {}
-            @Override public void onStopTrackingTouch(SeekBar s) {}
+            @Override public void onStartTrackingTouch(SeekBar s) { draggingSpeed[0] = true; }
+            @Override public void onStopTrackingTouch(SeekBar s) { draggingSpeed[0] = false; }
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 int pct = 85 + p;
                 sValTv.setText(String.format(Locale.US, "%.2fx", pct / 100.0f));
@@ -548,6 +591,24 @@ public final class DjConsoleSheet {
             }
         });
         volBody.addView(speedSeek);
+
+        // Smooth track transition toggle inside Mixer accordion
+        LinearLayout fadeRow = new LinearLayout(ctx);
+        fadeRow.setOrientation(LinearLayout.HORIZONTAL);
+        fadeRow.setGravity(Gravity.CENTER_VERTICAL);
+        fadeRow.setPadding(0, (int) (12 * dp), 0, (int) (4 * dp));
+        LinearLayout fadeTextCol = new LinearLayout(ctx);
+        fadeTextCol.setOrientation(LinearLayout.VERTICAL);
+        fadeTextCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        fadeTextCol.addView(makeText(ctx, "Transición suave entre pistas", 12, TEXT_PRIMARY, true));
+        fadeTextCol.addView(makeText(ctx, "Fade-out y fade-in progresivos al cambiar de tema", 11, 0xBF94A3B8, false));
+        fadeRow.addView(fadeTextCol);
+        final Switch smoothFadeSw = new Switch(ctx);
+        smoothFadeSw.setChecked(DjSettings.isSmoothTrackFadesEnabled());
+        styleMintSwitch(smoothFadeSw);
+        smoothFadeSw.setOnCheckedChangeListener((b, checked) -> DjSettings.setSmoothTrackFadesEnabled(checked));
+        fadeRow.addView(smoothFadeSw);
+        volBody.addView(fadeRow);
 
         // Quick selector: Estilo de intervención en cabina
         LinearLayout styleRow = new LinearLayout(ctx);
@@ -588,6 +649,28 @@ public final class DjConsoleSheet {
         });
         styleRow.addView(stylePick);
         volBody.addView(styleRow);
+
+        // Quick live mix preview button right in the Mixer accordion
+        TextView testMixBtn = makeText(ctx, "Probar mezcla en vivo", 12, MINT, true);
+        testMixBtn.setGravity(Gravity.CENTER);
+        testMixBtn.setPadding((int) (12 * dp), (int) (9 * dp), (int) (12 * dp), (int) (9 * dp));
+        styleRounded(testMixBtn, MINT_SOFT, MINT_BORDER, 10f * dp, dp);
+        testMixBtn.setClickable(true);
+        testMixBtn.setFocusable(true);
+        LinearLayout.LayoutParams tmLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tmLp.topMargin = (int) (12 * dp);
+        testMixBtn.setLayoutParams(tmLp);
+        testMixBtn.setOnClickListener(v -> {
+            testMixBtn.setEnabled(false);
+            testMixBtn.setText("Probando mezcla…");
+            core.testOfflineDuckingMixAsync((ok, msg) -> main.post(() -> {
+                testMixBtn.setEnabled(true);
+                testMixBtn.setText("Probar mezcla en vivo");
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
+            }));
+        });
+        volBody.addView(testMixBtn);
         volCard.addView(volBody);
 
         volHeader.setOnClickListener(v -> {
@@ -807,6 +890,12 @@ public final class DjConsoleSheet {
                 int dpct = DjSettings.getMusicDuckPercent();
                 dPctTv.setText(dpct + "%");
                 if (duckSeek.getProgress() != Math.max(0, dpct - 10)) duckSeek.setProgress(Math.max(0, dpct - 10));
+            }
+            if (!draggingSpeed[0]) {
+                int spct = DjSettings.getVoiceSpeedPercent();
+                sValTv.setText(String.format(Locale.US, "%.2fx", spct / 100.0f));
+                int spProg = Math.max(0, Math.min(45, spct - 85));
+                if (speedSeek.getProgress() != spProg) speedSeek.setProgress(spProg);
             }
 
             // 7. Bottom action hierarchy
@@ -1046,8 +1135,8 @@ public final class DjConsoleSheet {
         switch (st) {
             case RADIO_FM: return "Radio FM";
             case CLUB_DROP: return "Club / Drop";
-            case VINTAGE_RADIO: return "Radio Retro";
-            case CLEAN_DUCK: return "Clásico";
+            case VINTAGE_RADIO: return "Vinilo Retro";
+            case CLEAN_DUCK: return "Cabina limpia";
             default: return "Radio FM";
         }
     }

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` for **[v1.13.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.13.0)** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **24 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
+> Generated from `patches-list.json` for **[v1.14.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.14.0)** (`main`)&nbsp;&nbsp;&middot;&nbsp;&nbsp;**68 patches** across **25 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;back to [README](README.md)
 
 ---
 
@@ -12,7 +12,7 @@
 
 **Supported versions:**
 
-| 3.1.6896.1 |
+| 3.1.6988 |
 | :---: |
 
 | Patch | Details |
@@ -334,6 +334,27 @@
 |---|---|
 | <a id="the-catapult-free-coins"></a>[**Free coins**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult/FreeCoinsPatch.kt) | Makes the real-money coin packs (1,000 / 5,000 / 15,000 / 100,000) free: tapping a pack credits the coins locally without opening the Play billing flow. Pinned to the analyzed v1.4.1 build. |
 | <a id="the-catapult-remove-ads"></a>[**Remove ads**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult/RemoveAdsPatch.kt) | Removes interstitial and banner ads by blocking their load/show calls in the MAX plugin bridge, granting the local effect of the paid remove-ads purchase. Rewarded ads are untouched. |
+
+---
+
+## The Catapult 2 (com.byv.TheCatapult2)
+
+<img src="https://publicmetadata.co.uk/com.byv.TheCatapult2" width="48" height="48" align="top" alt="">
+
+**Status:** 📦 One-off / As-is&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Play Store](https://play.google.com/store/apps/details?id=com.byv.TheCatapult2)
+
+**Supported versions:**
+
+| 8.3.7 |
+| :---: |
+
+| Patch | Details |
+|---|---|
+| <a id="the-catapult-2-free-gems"></a>[**Free gems**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult2/FreeGemsPatch.kt) | Makes paid gem packs free: tapping a pack credits the gems locally without opening Play billing. Rewarded ad bonus untouched. |
+| <a id="the-catapult-2-free-specials"></a>[**Free specials**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult2/FreeSpecialsPatch.kt) | Makes the paid special items free: tapping a special grants it locally without opening the Play billing flow or spending gems. |
+| <a id="the-catapult-2-instant-ad-rewards"></a>[**Instant ad rewards**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult2/InstantAdRewardsPatch.kt) | Claims rewarded ad bonuses instantly without watching the ad. Loading of rewarded ads is unchanged. |
+| <a id="the-catapult-2-remove-ads"></a>[**Remove ads**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult2/RemoveAdsPatch.kt) | Removes interstitial and banner ads, granting the local effect of the paid remove-ads purchase. Rewarded ads are untouched. |
+| <a id="the-catapult-2-unlock-vip"></a>[**Unlock VIP**](patches/src/main/kotlin/app/rimixyz/patches/thecatapult2/UnlockVipPatch.kt) | Grants paid VIP benefits for free, including double coins, the daily VIP chest, the Premium wheel segment, and ad-free play. |
 
 ---
 

@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.extension.textshortcuts;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipboardManager;
@@ -64,7 +65,7 @@ public final class GboardTextShortcutsSettingsFeature
     @Override
     public void onVisible(GboardPatchesSettingsContract.FeatureHost host) {
         if (GboardTextShortcutsRuntime.consumePendingQuickAddDialog()) {
-            showEditorDialog(host, null);
+            showEditorDialog(host, null, true);
         }
     }
 
@@ -184,6 +185,13 @@ public final class GboardTextShortcutsSettingsFeature
     private static void showEditorDialog(
             GboardPatchesSettingsContract.FeatureHost host,
             GboardTextShortcutsSettings.Entry existing) {
+        showEditorDialog(host, existing, false);
+    }
+
+    private static void showEditorDialog(
+            GboardPatchesSettingsContract.FeatureHost host,
+            GboardTextShortcutsSettings.Entry existing,
+            boolean finishOnDismiss) {
         Context ctx = host.getContext();
         GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
             LinearLayout container = new LinearLayout(ctx);
@@ -282,6 +290,12 @@ public final class GboardTextShortcutsSettingsFeature
             dialog.setOnDismissListener(d -> {
                 if (onDismiss != null) {
                     onDismiss.run();
+                }
+                if (finishOnDismiss
+                        && ctx instanceof Activity activity
+                        && !activity.isFinishing()
+                        && !activity.isDestroyed()) {
+                    activity.finish();
                 }
             });
             Window win = dialog.getWindow();

@@ -38,9 +38,9 @@ import app.zaxor.patches.locket.shared.guardVoidEarly
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
 import app.zaxor.patches.locket.shared.setOrAppendMetaData
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 private const val FIREBASE_ANALYTICS_CLASS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
 private const val RN_CRASHLYTICS_INIT_PROVIDER_CLASS =
@@ -203,19 +203,14 @@ internal val MANIFEST_TRACKING_META_DATA: List<Pair<String, String>> = listOf(
     "firebase_sessions_enabled" to "false",
 )
 
-@Suppress("unused")
-val disableTrackingPatch = patch(
-    name = "Disable tracking and analytics",
-    description = "Disables AppsFlyer, Amplitude, Sentry crash/tracing, Firebase Analytics/Performance/Crashlytics/Sessions, and native telemetry. [Toggle in Settings: Live (native dispatchers & Promise hooks; manifest flags stay disabled)]",
-    default = true,
-) {
+internal val disableTrackingPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.DISABLE_TRACKING)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.DISABLE_TRACKING)
 
         val earlyReturnUndefined = byteArrayOf(
             HbcOpcodes.OP_LOAD_CONST_UNDEFINED,
@@ -225,7 +220,7 @@ val disableTrackingPatch = patch(
         )
 
         queueBundleMutations(
-            "Disable tracking and analytics",
+            "Block telemetry & analytics SDKs",
             HermesMutation.RemoteConfigReturnConst(
                 functionName = "androidReadopsAmplitudeLogging",
                 getterMethodName = "getBoolean",

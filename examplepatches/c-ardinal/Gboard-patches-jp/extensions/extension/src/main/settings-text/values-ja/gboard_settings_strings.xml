@@ -1263,7 +1263,7 @@
     <string name="gboard_patches_extended_dictionary_language_title">%1$s（拡張）</string>
     <string name="gboard_patches_extended_dictionary_section_title">単語リスト</string>
     <string name="gboard_patches_extended_dictionary_import_title">単語リストをインポート</string>
-    <string name="gboard_patches_extended_dictionary_import_summary">Gboard 辞書ファイル（.txt または .zip）、最大 %1$d 語</string>
+    <string name="gboard_patches_extended_dictionary_import_summary">Gboard 辞書ファイル（.txt または .zip）。複数ファイルの同時選択による一括インポートに対応、合計最大 %1$d 語</string>
     <string name="gboard_patches_extended_dictionary_remove_title">インポートした単語を削除</string>
     <string name="gboard_patches_extended_dictionary_remove_summary">この機能で追加した単語のみ削除します</string>
     <string name="gboard_patches_extended_dictionary_remove_confirm_title">インポートした単語を削除しますか？</string>
@@ -1275,6 +1275,9 @@
     <string name="gboard_patches_extended_dictionary_progress_remaining">残り約 %1$d 秒</string>
     <string name="gboard_patches_extended_dictionary_progress_cancelling">キャンセルしています…</string>
     <string name="gboard_patches_extended_dictionary_import_cancelled">インポートをキャンセルしました。単語は追加されていません。</string>
+    <string name="gboard_patches_extended_dictionary_import_cancelled_partial">インポートを中止しました。中止前に追加済みの %1$d 語は保持しています。同一ファイルを再度インポートすると未追加の単語のみ追加します。</string>
+    <string name="gboard_patches_extended_dictionary_import_partial_kept">失敗前に追加済みの %1$d 語は保持しています。</string>
+    <string name="gboard_patches_extended_dictionary_error_in_file">%1$s: %2$s</string>
     <string name="gboard_patches_extended_dictionary_status_unreadable">インポートした単語の一覧を読み込めません。</string>
     <string name="gboard_patches_extended_dictionary_import_done">%1$d 語をインポートしました。既存の %2$d 語をスキップし、%3$d 語は失敗しました。</string>
     <string name="gboard_patches_extended_dictionary_import_skipped_reading">%1$d 行をスキップしました: Mozc が受け付けない読みです</string>
@@ -1303,9 +1306,21 @@
     <string name="gboard_patches_extended_dictionary_error_columns">%1$d 行目の列数が正しくありません。</string>
     <string name="gboard_patches_extended_dictionary_error_language_tag">%1$d 行目の言語タグが無効です。</string>
     <string name="gboard_patches_extended_dictionary_error_too_long">%1$d 行目に %2$d 文字を超える列があります。</string>
-    <string name="gboard_patches_extended_dictionary_error_too_many_lines">ファイルの行数が %1$d 行を超えています。</string>
+    <string name="gboard_patches_extended_dictionary_error_too_many_lines">選択したファイルの行数が合計 %1$d 行を超過しています。</string>
     <string name="gboard_patches_extended_dictionary_error_line_too_long">%1$d 行目が %2$d 文字を超えています。</string>
-    <string name="gboard_patches_extended_dictionary_error_input_too_large">展開後のファイルサイズが %1$d MB を超えています。</string>
-    <string name="gboard_patches_extended_dictionary_error_too_many">ファイルの単語数が %1$d 語を超えています。</string>
+    <string name="gboard_patches_extended_dictionary_error_input_too_large">選択したファイルの展開後サイズが合計 %1$d MB を超過しています。</string>
+    <string name="gboard_patches_extended_dictionary_error_too_many">選択したファイルの単語数が合計 %1$d 語を超過しています。</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">ファイルを読み込めませんでした。</string>
+    <string name="gboard_patches_japanese_conversion_title">日本語変換</string>
+    <string name="gboard_patches_japanese_conversion_summary">ライブ変換と Zenz による文脈を考慮した候補の並べ替え</string>
+    <string name="gboard_patches_japanese_conversion_reset">リセット</string>
+    <string name="gboard_patches_japanese_conversion_live_section">ライブ変換</string>
+    <string name="gboard_patches_japanese_conversion_live_title">ライブ変換</string>
+    <string name="gboard_patches_japanese_conversion_live_summary">入力が止まると、読みを第一候補で変換して表示します。Enter で確定し、続けて入力すると読みの入力に戻ります。</string>
+    <string name="gboard_patches_japanese_conversion_delay_title">変換までの待ち時間</string>
+    <string name="gboard_patches_japanese_conversion_delay_summary">入力が止まってから読みを変換するまでの時間</string>
+    <string name="gboard_patches_japanese_conversion_delay_value">%1$d ミリ秒</string>
+    <string name="gboard_patches_japanese_conversion_zenz_section">Zenz（端末内 AI）</string>
+    <string name="gboard_patches_japanese_conversion_zenz_title">文脈で候補を並べ替える</string>
+    <string name="gboard_patches_japanese_conversion_zenz_summary">カーソルより前の文章を使い、同梱の Zenz モデルで上位の候補を採点して、明らかに良い候補を先頭に移します。処理はこの端末内だけで行い、初回はモデルの読み込みに時間がかかります。</string>
 </resources>

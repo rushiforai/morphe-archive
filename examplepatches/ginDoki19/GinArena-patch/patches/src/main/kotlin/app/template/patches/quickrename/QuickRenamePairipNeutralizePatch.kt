@@ -51,9 +51,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 @Suppress("unused")
 val quickRenamePairipNeutralizePatch = bytecodePatch(
     name = "Neutralize Quick Rename Pairip license check",
-    description = "No-ops the Pairip Play licence check and kills every exit path " +
-        "(paywall/error doors, System.exit action, 30-scheduled shutdown) so the " +
-        "re-signed build boots and runs. Mirrors the audited community PairIP bypass.",
+    description = "Bypasses the local Pairip license check and related shutdown paths on re-signed builds.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_QUICKRENAME)

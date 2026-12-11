@@ -11,7 +11,6 @@
 
 package app.zaxor.patches.netflix.playback
 
-import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PLAYBACK
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -19,13 +18,9 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.ensureApplicationOnCreateHooked
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
+import app.morphe.patcher.patch.patch
 
-@Suppress("unused")
-val highContrastSubtitleBoxPatch = bytecodePatch(
-    name = "High-contrast WCAG AA subtitle backdrop enhancer",
-    description = "Enhances subtitle overlay legibility with a high-contrast WCAG AA/AAA scrim backdrop without touching Widevine L1 video surfaces and restores original subtitle styling cleanly when OFF. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val highContrastSubtitleBoxPatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

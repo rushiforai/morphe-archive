@@ -40,7 +40,7 @@ val unlockProPatch = bytecodePatch(
         CommunityHeaderFingerprint.apply {
             val index = method.instructions.indexOfFirst {
                 it is Instruction22c && it.opcode == Opcode.IGET_BOOLEAN &&
-                    it.reference.toString() == "Ldh0;->c:Z"
+                    it.reference.toString() == "Lch0;->c:Z"
             }
             if (index < 0) throw PatchException("Premium access flag not found in the community header")
             val register = (method.instructions[index] as Instruction22c).registerA

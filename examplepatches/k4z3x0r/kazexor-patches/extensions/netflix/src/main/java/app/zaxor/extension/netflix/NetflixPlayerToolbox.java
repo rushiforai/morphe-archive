@@ -9,6 +9,7 @@
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPlayerToolbox.java
 package app.zaxor.extension.netflix;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -275,12 +276,10 @@ public final class NetflixPlayerToolbox {
         }
         String name = seekMethodName;
         if (name != null && !name.isEmpty()) {
-            try {
-                Method m = cls.getDeclaredMethod(name, long.class);
-                m.setAccessible(true);
+            Method m = AuroraReflectCache.findMethod(cls, name, long.class);
+            if (m != null) {
                 cachedSeekMethod = m;
                 return m;
-            } catch (Throwable ignored) {
             }
         }
         return null;
@@ -785,9 +784,9 @@ public final class NetflixPlayerToolbox {
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || NetflixAppLock.isLocked()) {
             return;
         }
-        final AlertDialog[] holder = new AlertDialog[1];
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
         final ScrollView scroll = new ScrollView(activity);
-        scroll.setBackgroundColor(0xFF121212);
+        scroll.setBackgroundColor(0x00000000);
         final LinearLayout container = new LinearLayout(activity);
         container.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(activity, 14);
@@ -887,6 +886,44 @@ public final class NetflixPlayerToolbox {
                         };
                     }
                     addChipRow(activity, container, spLabels, spActions);
+                }
+
+                // 1d. Language Learning Slow Replay (-3s @ 0.75x), Quote Study Lab & Per-Title Memory
+                if (NetflixSettings.isApplied(NetflixPatchFeature.PLAYER_AB_LOOP)) {
+                    addSectionTitle(activity, container,
+                            NetflixI18n.t("Học ngoại ngữ & Nhớ cấu hình phim", "Study Lab & Per-Title Memory"));
+                    boolean slowOn = NetflixQuoteStudyLab.isSlowReplayActive();
+                    addChipRow(activity, container,
+                            new String[]{
+                                    slowOn ? NetflixI18n.t("▶ Trả tốc độ gốc", "▶ Normal Speed")
+                                            : NetflixI18n.t("🐢 Nghe chậm -3s (0.75x)", "🐢 Slow -3s (0.75x)"),
+                                    NetflixI18n.t("📚 Câu thoại (" + NetflixQuoteStudyLab.loadAll(activity).size() + ")",
+                                            "📚 Quotes (" + NetflixQuoteStudyLab.loadAll(activity).size() + ")"),
+                                    NetflixI18n.t("🎬 Cấu hình phim", "🎬 Show Profile")
+                            },
+                            new Runnable[]{
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            NetflixQuoteStudyLab.toggleSlowReplay(activity);
+                                            rebuildRef[0].run();
+                                        }
+                                    },
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            dismissActiveDialog();
+                                            NetflixQuoteStudyLab.openStudyDeck(activity, currentPosMs, true);
+                                        }
+                                    },
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            dismissActiveDialog();
+                                            NetflixPerTitleMemory.openProfilesSheet(activity, null);
+                                        }
+                                    }
+                            });
                 }
 
                 // 2. Audio Boost & Night DRC
@@ -1061,23 +1098,28 @@ public final class NetflixPlayerToolbox {
         };
 
         rebuildRef[0].run();
-        AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-                .setView(scroll)
-                .setNegativeButton(NetflixI18n.t("Đóng", "Close"), null)
-                .create();
+        app.zaxor.aurora.AuroraConfig acfg = app.zaxor.aurora.AuroraConfig.load(activity);
+        app.zaxor.aurora.AuroraTokens.BrandSpec nBrand = new app.zaxor.aurora.AuroraTokens.BrandSpec(
+                "Netflix X0R", "Aurora X0R v5.0", BuildConfig.BUNDLE_VERSION, "",
+                0xFFE50914, 0xFFF43F5E, 0xFFF59E0B, "https://github.com/K4Z3X0R/kazexor-patches", new String[0]);
+        app.zaxor.aurora.AuroraTokens.AuroraPalette apal = app.zaxor.aurora.AuroraTokens.resolve(activity, true, acfg, nBrand);
+        android.app.Dialog dialog = app.zaxor.aurora.AuroraComponents.createGlassBottomSheet(activity, apal, acfg,
+                NetflixI18n.t("Hộp Công Cụ X0R", "X0R Quick Toolbox"),
+                NetflixI18n.t("A-B Loop • Bookmark • Âm thanh • Màn hình", "A-B Loop • Bookmarks • Audio • Screen"),
+                scroll, null);
         holder[0] = dialog;
         activeToolboxDialog = new java.lang.ref.WeakReference<>(dialog);
         NetflixAppLock.secureAndTrackDialog(dialog);
         dialog.show();
     }
 
-    private static volatile java.lang.ref.WeakReference<AlertDialog> activeToolboxDialog;
+    private static volatile java.lang.ref.WeakReference<android.app.Dialog> activeToolboxDialog;
 
     /** Dismisses any open player toolbox dialog (invoked when App Lock engages). */
     public static void dismissActiveDialog() {
-        java.lang.ref.WeakReference<AlertDialog> ref = activeToolboxDialog;
+        java.lang.ref.WeakReference<android.app.Dialog> ref = activeToolboxDialog;
         activeToolboxDialog = null;
-        AlertDialog d = ref != null ? ref.get() : null;
+        android.app.Dialog d = ref != null ? ref.get() : null;
         if (d != null && d.isShowing()) {
             try {
                 d.dismiss();
@@ -1091,6 +1133,7 @@ public final class NetflixPlayerToolbox {
         if (sec > 0) {
             pendingWatchSeconds = 0;
             NetflixSettings.addWatchSeconds(sec);
+            NetflixBingeAnalytics.recordWatchSeconds(NetflixSettings.getAppContext(), sec);
         }
     }
 

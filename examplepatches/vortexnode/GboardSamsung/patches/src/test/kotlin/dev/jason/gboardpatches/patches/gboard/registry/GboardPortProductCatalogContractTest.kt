@@ -9,13 +9,16 @@ import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvan
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.disablegifsstickers.gboardDisableGifsStickersFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
@@ -155,7 +158,7 @@ class GboardPortProductCatalogContractTest {
                 }
         }.toSet()
 
-        assertEquals(212, authoritativeKeys.size)
+        assertEquals(221, authoritativeKeys.size)
         assertEquals(authoritativeKeys, requiredKeys)
         assertEquals(
             authoritativeKinds,
@@ -174,18 +177,18 @@ class GboardPortProductCatalogContractTest {
                 .map { contribution -> feature["feature_id"].asString to contribution }
         }.sortedBy { (_, contribution) -> contribution["order"].asInt }
 
-        assertEquals(12, flagContributions.size)
+        assertEquals(15, flagContributions.size)
         assertEquals(
             listOf(
                 5, 10, 20, 30, 40, 200, 300,
-                500, 900, 1000, 1300, 1400,
+                500, 800, 900, 1000, 1050, 1300, 1400, 1700,
             ),
             flagContributions.map { (_, contribution) -> contribution["order"].asInt },
         )
         val runtimeCalls = flagContributions.map { (_, contribution) ->
             contribution.getAsJsonArray("runtime_calls").first().asString
         }
-        assertEquals(12, runtimeCalls.distinct().size)
+        assertEquals(15, runtimeCalls.distinct().size)
         assertFalse("FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE" in runtimeCalls)
         flagContributions.forEach { (featureId, contribution) ->
             assertEquals(
@@ -325,9 +328,9 @@ class GboardPortProductCatalogContractTest {
         val byFeatureId = features().associateBy { feature -> feature["feature_id"].asString }
         val registrations = GboardPublishedPatchCatalog.morpheRegistrations
 
-        assertEquals(4, SOFT_KEY_FEATURE_CONTRACTS.size)
+        assertEquals(5, SOFT_KEY_FEATURE_CONTRACTS.size)
         assertEquals(
-            4,
+            6,
             features().sumOf { feature ->
                 feature.getAsJsonArray("contributions").count { contribution ->
                     contribution.asJsonObject["anchor_family_id"].asString == "soft_key_bind"
@@ -583,13 +586,16 @@ class GboardPortProductCatalogContractTest {
             "custom_theme" to "version-sensitive",
             "custom_symbols" to "version-sensitive",
             "developer_options" to "version-sensitive",
+            "disable_gifs_stickers" to "version-sensitive",
             "disable_play_store_updates" to "generic",
             "editing_access_points" to "version-sensitive",
             "emojis_stickers_gifs_tab_order" to "version-sensitive",
             "enable_inline_autofill_suggestions" to "version-sensitive",
+            "enable_ocr_scan_text" to "version-sensitive",
             "enable_split_keyboard" to "version-sensitive",
             "floating_web_search" to "version-sensitive",
             "frosted_glass" to "version-sensitive",
+            "g_logo_on_spacebar" to "version-sensitive",
             "grammar_checker" to "version-sensitive",
             "incognito_mode_toggle" to "version-sensitive",
             "inline_suggestions" to "version-sensitive",
@@ -607,6 +613,7 @@ class GboardPortProductCatalogContractTest {
             "typing_stats" to "version-neutral-extension",
             "autofill_toolbar_button" to "version-neutral-extension",
             "whatsapp_enter_key" to "version-neutral-extension",
+            "second_toolbar_row" to "version-sensitive",
             "settings_homepage_override" to "version-sensitive",
             "simple_calculator" to "version-sensitive",
             "swipe_down_to_dismiss_keyboard" to "version-sensitive",
@@ -672,6 +679,16 @@ class GboardPortProductCatalogContractTest {
                     "GboardCloseProactiveSuggestionsFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
+                "disable_gifs_stickers",
+                GboardFlagFamilyFeature.DISABLE_GIFS_STICKERS,
+                gboardDisableGifsStickersFlagValuePatch,
+                "gboardDisableGifsStickersFlagValuePatch",
+                FEATURE_ROOT + "disablegifsstickers/" +
+                    "GboardDisableGifsStickersFlagValuePatch.kt",
+                FEATURE_ROOT + "disablegifsstickers/" +
+                    "GboardDisableGifsStickersFeatureMarkerPatch.kt",
+            ),
+            FlagFeatureContract(
                 "enable_inline_autofill_suggestions",
                 GboardFlagFamilyFeature.DEVICE_INTELLIGENCE,
                 gboardDeviceIntelligenceFlagValuePatch,
@@ -704,6 +721,14 @@ class GboardPortProductCatalogContractTest {
                 FEATURE_ROOT + "featureflags/GboardKeyShapeSelectionFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
+                "enable_ocr_scan_text",
+                GboardFlagFamilyFeature.ENABLE_OCR_SCAN_TEXT,
+                gboardOcrFlagValuePatch,
+                "gboardOcrFlagValuePatch",
+                FEATURE_ROOT + "ocr/GboardOcrFlagValuePatch.kt",
+                FEATURE_ROOT + "ocr/GboardOcrFeatureMarkerPatch.kt",
+            ),
+            FlagFeatureContract(
                 "use_bluetooth_microphone",
                 GboardFlagFamilyFeature.USE_BLUETOOTH_MICROPHONE,
                 gboardBluetoothMicrophoneFlagValuePatch,
@@ -713,6 +738,13 @@ class GboardPortProductCatalogContractTest {
             ),
         )
         val SOFT_KEY_FEATURE_CONTRACTS = listOf(
+            SoftKeyFeatureContract(
+                "g_logo_on_spacebar",
+                GboardSoftKeyFamilyFeature.SPACEBAR_LOGO,
+                gboardSpacebarLogoSoftKeyPatch,
+                "gboardSpacebarLogoSoftKeyPatch",
+                FEATURE_ROOT + "spacebarlogo/GboardSpacebarLogoSoftKeyPatch.kt",
+            ),
             SoftKeyFeatureContract(
                 "custom_symbols",
                 GboardSoftKeyFamilyFeature.CUSTOM_SYMBOLS,

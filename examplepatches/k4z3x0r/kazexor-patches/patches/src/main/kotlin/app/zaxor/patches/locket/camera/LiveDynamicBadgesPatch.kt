@@ -30,12 +30,7 @@ private val ALLOWED_BADGE_POSITIONS = setOf("top_right", "top_left", "bottom_lef
  * Now-Playing Music pills onto captured snapshots inside `LocketPhotoProcessor` so both iOS and
  * Android friends view them cleanly without server support.
  */
-@Suppress("unused")
-val liveDynamicBadgesPatch = patch(
-    name = "Live photo badges (Battery, Love Counter & Music)",
-    description = "Burns glassmorphic live phone Battery %, Love/Anniversary day counter (D+), and Mini Music pills directly onto captured photos with an interactive Live Badges Studio. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val liveDynamicBadgesPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

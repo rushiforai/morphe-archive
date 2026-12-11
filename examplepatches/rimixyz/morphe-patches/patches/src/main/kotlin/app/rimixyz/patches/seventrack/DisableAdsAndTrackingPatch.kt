@@ -113,8 +113,6 @@ val disableAdsAndTrackingPatch = patch(
         InterstitialAdLoadFingerprint.noOpVoid()
         AdManagerInterstitialAdLoadFingerprint.noOpVoid()
         AppOpenAdLoadFingerprint.noOpVoid()
-        AppOpenAdLoadWithOrientationFingerprint.noOpVoid()
-        AppOpenAdLoadAdManagerFingerprint.noOpVoid()
         RewardedAdLoadFingerprint.noOpVoid()
         RewardedAdLoadAdManagerFingerprint.noOpVoid()
         RewardedInterstitialAdLoadFingerprint.noOpVoid()

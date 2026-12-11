@@ -25,11 +25,19 @@ final class ModReport {
     private static final int[] PRESETS = {30, 40, 50, 60, 70, 80, 90, 100, 120};
     /** The wrong-speed picker for Waze in mph (US/UK limits). */
     static final int[] PRESETS_MPH ={15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80};
+    static final int END_SPEED_MIN = 10;
+    static final int END_SPEED_MAX = 100;
+    static final int END_SPEED_STEP = 10;
+    static final String END_SPEED_KEY = "gw_mod:end_speed:";
+    static final String END_SPEED_RESOURCE = "mod_report_end_speed_";
+    static final String END_SPEED_UNKNOWN = END_SPEED_KEY + "unknown";
+    static final String END_SPEED_ICON = END_SPEED_RESOURCE + "unknown";
+    private static final String END_SPEED_TITLE = "report.end_speed_limit";
     private static final long SUBMISSION_DELAY_MS = 10000L;
     /** The sheet closes itself after this long without a touch so it never hides the map for long. */
     private static final long IDLE_CLOSE_MS = 15000L;
-    /** wz_pins name for the wrong-speed tile; a drawn "?" limit sign stands in when it is missing. */
-    private static final String UNKNOWN_LIMIT_ICON = "unknown_restrict";
+    /** Generated wrong-speed icon shared with the native and Android Auto grids. */
+    private static final String UNKNOWN_LIMIT_ICON = "mod_report_icon_wrong_speed";
     private static long lastInteractionMs;
     private static Runnable idleClose;
 
@@ -99,6 +107,21 @@ final class ModReport {
     /** Submit a leaf selected inside Waze's native report UI without opening our HUD sheet. */
     static boolean submitNativeItem(String key) {
         if (key == null) return false;
+        if (key.startsWith(END_SPEED_KEY)) {
+            if (Units.imperial()) return false;
+            if (key.equals(END_SPEED_UNKNOWN)) {
+                Gateway.reportIssue(END_SPEED_TITLE, endSpeedComment(0));
+                return true;
+            }
+            try {
+                int speed = Integer.parseInt(key.substring(END_SPEED_KEY.length()));
+                if (speed < END_SPEED_MIN || speed > END_SPEED_MAX || speed % END_SPEED_STEP != 0) return false;
+                Gateway.reportIssue(END_SPEED_TITLE, endSpeedComment(speed));
+                return true;
+            } catch (NumberFormatException invalid) {
+                return false;
+            }
+        }
         if (key.startsWith("gw_mod:speed:")) {
             try {
                 int speed = Integer.parseInt(key.substring("gw_mod:speed:".length()));
@@ -381,6 +404,7 @@ final class ModReport {
         panels.setOrientation(LinearLayout.VERTICAL);
         panels.addView(buildMainPanel(c, d, scrim, sheet));
         panels.addView(buildSpeedPanel(c, d, scrim, sheet));
+        if (!Units.imperial()) panels.addView(buildEndSpeedPanel(c, d, scrim, sheet));
         panels.addView(buildListPanel(c, d, scrim, sheet, "panel_turn", I18n.tr("report.no_turn_u_turn"), I18n.tr("report.choose_the_type_of_prohibition_sign"), TURNS));
         panels.addView(buildListPanel(c, d, scrim, sheet, "panel_turn_removed", I18n.tr("report.end_of_turn_ban"), I18n.tr("report.choose_the_type_of_end_of"), TURNS_REMOVED));
         panels.addView(buildListPanel(c, d, scrim, sheet, "panel_camera", I18n.tr("report.missing_camera"), I18n.tr("report.choose_the_camera_type"), CAMERAS));
@@ -427,6 +451,10 @@ final class ModReport {
         tiles.add(issueTile(c, d, UNKNOWN_LIMIT_ICON, I18n.tr("report.wrong_speed_limit"), new View.OnClickListener() {
             @Override public void onClick(View v) { showSpeed(sheet); }
         }));
+        if (!Units.imperial()) {
+            tiles.add(issueTile(c, d, END_SPEED_ICON, I18n.tr(END_SPEED_TITLE),
+                    v -> show(sheet, "panel_end_speed")));
+        }
         // no-turn -> opens the turn-restriction sub-menu
         tiles.add(issueTile(c, d, "no_left_turn", I18n.tr("report.no_turn_u_turn"), new View.OnClickListener() {
             @Override public void onClick(View v) { showTurn(sheet); }
@@ -496,6 +524,14 @@ final class ModReport {
         }
     }
 
+    private static android.graphics.Bitmap reportIcon(Context context, String icon) {
+        if (UNKNOWN_LIMIT_ICON.equals(icon) || icon.startsWith(END_SPEED_RESOURCE)) {
+            int id = Gateway.modResourceId(context, icon, "drawable");
+            return id == 0 ? null : android.graphics.BitmapFactory.decodeResource(context.getResources(), id);
+        }
+        return Signs.pin(context, icon);
+    }
+
     /** One large tappable tile: big icon (a wz_pins image, or emoji fallback) over a two-line label. */
     private static View issueTile(Context c, float d, String icon, String label, final View.OnClickListener onTap) {
         LinearLayout tile = new LinearLayout(c);
@@ -510,7 +546,7 @@ final class ModReport {
         tile.setClickable(true);
 
         int isz = (int) (58 * d);
-        android.graphics.Bitmap bm = Signs.pin(c, icon);   // wz_pins asset, or null -> emoji fallback
+        android.graphics.Bitmap bm = reportIcon(c, icon);
         if (bm == null && UNKNOWN_LIMIT_ICON.equals(icon)) bm = unknownLimitSign(isz);
         LinearLayout.LayoutParams icp = new LinearLayout.LayoutParams(isz, isz);
         if (bm != null) {
@@ -582,6 +618,37 @@ final class ModReport {
 
         p.addView(closeBtn(c, d, scrim, sheet));
         return p;
+    }
+
+    private static String endSpeedComment(int speed) {
+        return speed > 0 ? I18n.reportComment("comment.end_speed_limit_0", speed)
+                : I18n.reportComment("comment.end_speed_limit_unknown");
+    }
+
+    private static LinearLayout buildEndSpeedPanel(Context c, float d, FrameLayout scrim, LinearLayout sheet) {
+        LinearLayout panel = new LinearLayout(c);
+        panel.setTag("panel_end_speed");
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setVisibility(View.GONE);
+        panel.addView(backHeader(c, d, sheet, I18n.tr(END_SPEED_TITLE), I18n.tr("report.choose_the_ended_speed")));
+        java.util.List<View> tiles = new java.util.ArrayList<>();
+        for (int speed = END_SPEED_MIN; speed <= END_SPEED_MAX; speed += END_SPEED_STEP) {
+            tiles.add(endSpeedTile(c, d, scrim, sheet, speed));
+        }
+        tiles.add(endSpeedTile(c, d, scrim, sheet, 0));
+        addTileGrid(panel, c, d, tiles);
+        panel.addView(closeBtn(c, d, scrim, sheet));
+        return panel;
+    }
+
+    private static View endSpeedTile(Context context, float density, FrameLayout scrim, LinearLayout sheet, int speed) {
+        String icon = speed > 0 ? END_SPEED_RESOURCE + speed : END_SPEED_ICON;
+        String label = speed > 0 ? I18n.f("report.0_km_h", speed) : I18n.tr("report.end_speed_unknown");
+        return issueTile(context, density, icon, label, view -> {
+            String comment = endSpeedComment(speed);
+            showConfirmation(context, density, scrim, sheet, icon, -1, comment,
+                    () -> Gateway.reportIssue(END_SPEED_TITLE, comment));
+        });
     }
 
     // ---------------- generic sub-menu panel: back header + a list of direct-submit issue rows ----------------
@@ -798,7 +865,7 @@ final class ModReport {
 
         FrameLayout iconHolder = (FrameLayout) iconView;
         iconHolder.removeAllViews();
-        android.graphics.Bitmap bitmap = speed > 0 ? Signs.limit(c, speed) : Signs.pin(c, icon);
+        android.graphics.Bitmap bitmap = speed > 0 ? Signs.limit(c, speed) : reportIcon(c, icon);
         if (bitmap != null) {
             ImageView image = new ImageView(c);
             image.setImageBitmap(bitmap);

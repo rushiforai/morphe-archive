@@ -11,9 +11,6 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -27,23 +24,11 @@ private object AboutViewCreateFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val restoreDevToolsMenuPatch = patch(
-    name = "Restore Dev Tools menu",
-    description = "Opt-in toggle in Zaxor Settings (Debugging) that unhides and wires functional Dev Tools inside Settings > About Zalo.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val restoreDevToolsMenuPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.RESTORE_DEV_TOOLS_MENU)

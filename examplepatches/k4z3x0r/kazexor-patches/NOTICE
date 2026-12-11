@@ -90,8 +90,8 @@ Framework & Shared Infrastructure:
   Copyright © 1991-2026 Unicode, Inc.: ISO 639/BCP 47 language, script &
   territory metadata for the 222-language Patch Settings localization engine)
 - QWEA0/Liquid-Glass-Android (https://github.com/QWEA0/Liquid-Glass-Android, MIT,
-  Copyright (c) 2025-2026 pandadog: portions of Zalo Liquid Glass navigation bar
-  extensions; full MIT notice retained in derived files)
+  Copyright (c) 2025-2026 pandadog: historical reference; replaced in active code by
+  KazeXor clean-room PrismBackdropSampler / PrismOpticsRenderer / FrostedGlassSurface)
 - Original KazeXor modules & shared-ui Aurora X0R v4.0:
   K4Z3X0R/kazexor-patches (https://github.com/k4z3x0r/kazexor-patches, GPL-3.0)
 
@@ -122,16 +122,15 @@ Locket Widget (com.locket.Locket):
   biometric lock, friend feed mute, bulk save, chat export, default start tab,
   viewfinder drawer & RC explorer; @ee5b2ef4)
 - toidicakhia/morphe-app-patches (https://github.com/toidicakhia/morphe-app-patches, GPL-3.0:
-  Firebase X-Android-Cert spoofing, mic toggle & RECORD_AUDIO bridge, username
-  display, caption presets, FHD_4_3 photo cap, SSL pinning, upload size debug,
-  locket.cam celebrity lookup, Play Integrity username search fallback, Keep
-  deleted Lockets, custom font, Gold palette, email sign-in, zoom overlay &
-  picker concepts, seasonal captions; @34a226fd)
+  historical community reference; overlapping KazeXor source files re-architected clean-room
+  and Section-19-excluded patches permanently removed)
 
 Netflix (com.netflix.mediaclient):
 - semicoloncolonel/mobile-morphe-patches (https://github.com/semicoloncolonel/mobile-morphe-patches,
-  GPL-3.0: non-root tamper bypass libnfkill.so, hidden_genres.tsv, player controls,
-  rotation/still-watching/background/PiP, cellular bitrate cap, per-app proxy)
+  GPL-3.0: historical community reference; legacy libnfkill.so, hidden_genres.tsv, and Kotlin/Java
+  hooks permanently replaced in active code by clean-room KazeXor native/kxguard/ -> libkxguard.so,
+  NetflixPolicyBinder, NetflixGenreCatalog / kazexor_genre_catalog.json, NetflixAutoSkipper &
+  NetflixRotationLock)
 - ajstrick81/morphe-androidtv-patches (https://github.com/ajstrick81/morphe-androidtv-patches,
   GPL-3.0: network fingerprint minimization research)
 
@@ -141,7 +140,8 @@ Google Photos (com.google.android.apps.photos):
 - bearinmindcat/morphe-patches (https://github.com/bearinmindcat/morphe-patches, GPL-3.0)
 - lokesh-sparrow/loki-patches (https://github.com/lokesh-sparrow/loki-patches, GPL-3.0)
 - RookieEnough/De-Vanced, rushiforai/morphe-patches, hmy0901/GPhotos-MediaScanner (GPL-3.0)
-  (Pixel hardware/storage entitlement spoofing permanently removed.)
+  (Legacy copied Pixel spoofing code permanently removed; optional clean-room
+  PhotosDeviceProfileEngine implemented independently by KazeXor Patches.)
 
 ========================================================================
 Historical Attributions — Removed Applications (v1.93.0, v1.95.0, v1.96.0)

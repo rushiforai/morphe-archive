@@ -1,3 +1,191 @@
+## [1.106.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.0...v1.106.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **maps:** restore API identity headers, Play Services checks, and complete MicroG-RE bridge ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84), [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)) ([e13a740](https://github.com/k4z3x0r/kazexor-patches/commit/e13a740d5e8f0debbe4943b610007aaa5c8ce222))
+
+## [1.106.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.106.0...v1.106.1-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **maps:** restore API identity headers, Play Services checks, and complete MicroG-RE bridge ([#84](https://github.com/k4z3x0r/kazexor-patches/issues/84), [#85](https://github.com/k4z3x0r/kazexor-patches/issues/85)) ([e13a740](https://github.com/k4z3x0r/kazexor-patches/commit/e13a740d5e8f0debbe4943b610007aaa5c8ce222))
+
+## [1.106.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0...v1.106.0) (2026-12-11)
+
+### ✨ New Features
+
+* **zalo:** auto-enable Anti-Recall & History Vault on install, add scannable VietQR PNG cards & inline VN money calculator ([ed75fb2](https://github.com/k4z3x0r/kazexor-patches/commit/ed75fb2efca864194881ee1f9526f37d7714097d))
+
+## [1.106.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0...v1.106.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **zalo:** auto-enable Anti-Recall & History Vault on install, add scannable VietQR PNG cards & inline VN money calculator ([ed75fb2](https://github.com/k4z3x0r/kazexor-patches/commit/ed75fb2efca864194881ee1f9526f37d7714097d))
+
+## [1.105.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0) (2026-12-11)
+
+### ✨ New Features
+
+* fix Photos MicroG MDD (0 MB), Zalo [#75](https://github.com/k4z3x0r/kazexor-patches/issues/75)/[#77](https://github.com/k4z3x0r/kazexor-patches/issues/77)/[#78](https://github.com/k4z3x0r/kazexor-patches/issues/78) & recalled vault, Locket gallery upload, and clean-room Maps ([6e502c2](https://github.com/k4z3x0r/kazexor-patches/commit/6e502c2f1a997bbed33a97a76725134fcc32253a)), closes [#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)
+* **maps:** add 5 original clean-room Apex engines and expand to 23 Flagship Suites ([411fc47](https://github.com/k4z3x0r/kazexor-patches/commit/411fc4739d457200e7c38da2e024aee25638bb8b))
+
+## [1.105.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.105.0-dev.1...v1.105.0-dev.2) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** add 5 original clean-room Apex engines and expand to 23 Flagship Suites ([411fc47](https://github.com/k4z3x0r/kazexor-patches/commit/411fc4739d457200e7c38da2e024aee25638bb8b))
+
+## [1.105.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.104.0...v1.105.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* fix Photos MicroG MDD (0 MB), Zalo [#75](https://github.com/k4z3x0r/kazexor-patches/issues/75)/[#77](https://github.com/k4z3x0r/kazexor-patches/issues/77)/[#78](https://github.com/k4z3x0r/kazexor-patches/issues/78) & recalled vault, Locket gallery upload, and clean-room Maps ([6e502c2](https://github.com/k4z3x0r/kazexor-patches/commit/6e502c2f1a997bbed33a97a76725134fcc32253a)), closes [#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)
+
+## [1.104.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.103.0...v1.104.0) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** add 6 clean-room Maps Pro engines and expand to 20 flagship suites ([e09b03d](https://github.com/k4z3x0r/kazexor-patches/commit/e09b03d2a2ef1a9ade6efa028798712d2e76e2d2))
+
+## [1.104.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.103.0...v1.104.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** add 6 clean-room Maps Pro engines and expand to 20 flagship suites ([e09b03d](https://github.com/k4z3x0r/kazexor-patches/commit/e09b03d2a2ef1a9ade6efa028798712d2e76e2d2))
+
+## [1.103.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.102.0...v1.103.0) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** re-architect 100% clean-room Google Maps X0R (16 flagship suites, Aurora v5.1 & Android 18 guard) ([7311ee3](https://github.com/k4z3x0r/kazexor-patches/commit/7311ee3f962fe6ba74acb204f39c3dcc10698fa7))
+
+## [1.103.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.102.0...v1.103.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **maps:** re-architect 100% clean-room Google Maps X0R (16 flagship suites, Aurora v5.1 & Android 18 guard) ([7311ee3](https://github.com/k4z3x0r/kazexor-patches/commit/7311ee3f962fe6ba74acb204f39c3dcc10698fa7))
+
+## [1.102.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.101.1...v1.102.0) (2026-12-11)
+
+### ✨ New Features
+
+* Aurora X0R v5.1 core and everyday user-demand studios across all 4 apps ([2740688](https://github.com/k4z3x0r/kazexor-patches/commit/2740688d0f1fee797543eb409601564b641be249))
+
+## [1.102.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.101.1...v1.102.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* Aurora X0R v5.1 core and everyday user-demand studios across all 4 apps ([2740688](https://github.com/k4z3x0r/kazexor-patches/commit/2740688d0f1fee797543eb409601564b641be249))
+
+## [1.101.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.101.0...v1.101.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **catalog:** format all 71 flagship suite descriptions with [N Features] bullet breakdown ([fe5643e](https://github.com/k4z3x0r/kazexor-patches/commit/fe5643e6c38bc7936985cffc064d1fcb1ae09a33))
+
+## [1.101.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.101.0...v1.101.1-dev.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **catalog:** format all 71 flagship suite descriptions with [N Features] bullet breakdown ([fe5643e](https://github.com/k4z3x0r/kazexor-patches/commit/fe5643e6c38bc7936985cffc064d1fcb1ae09a33))
+
+## [1.101.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.100.0...v1.101.0) (2026-12-11)
+
+### ✨ New Features
+
+* consolidate 4-app portfolio to 71 flagship suites, Aurora X0R v5.0 Spatial Glass, 3 Pro Weapons & 8 Zalo VN studios ([7c3ba67](https://github.com/k4z3x0r/kazexor-patches/commit/7c3ba67b326ab9a076ae29a896f8b8ce63c1c799))
+
+## [1.101.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.100.0...v1.101.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* consolidate 4-app portfolio to 71 flagship suites, Aurora X0R v5.0 Spatial Glass, 3 Pro Weapons & 8 Zalo VN studios ([7c3ba67](https://github.com/k4z3x0r/kazexor-patches/commit/7c3ba67b326ab9a076ae29a896f8b8ce63c1c799))
+
+## [1.100.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.99.1...v1.100.0) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** add Zalo Blue Liquid Glass accents, align dock notification badges, and redesign Focus Reader capsule with vector icons ([d0a1d67](https://github.com/k4z3x0r/kazexor-patches/commit/d0a1d67abdfdeb18307850f913f646434783f9d3))
+
+## [1.100.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.99.1...v1.100.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **zalo:** add Zalo Blue Liquid Glass accents, align dock notification badges, and redesign Focus Reader capsule with vector icons ([d0a1d67](https://github.com/k4z3x0r/kazexor-patches/commit/d0a1d67abdfdeb18307850f913f646434783f9d3))
+
+## [1.99.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.99.0...v1.99.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **photos:** auto-bootstrap MicroG-RE Phenotype flag sync and clarify runtime boundaries ([#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)) ([1411440](https://github.com/k4z3x0r/kazexor-patches/commit/1411440c700e04e2f88a76727508a554f64f9f73))
+* **zalo:** fix Light Mode glass contrast, non-overlapping backdrop ghosting, chat header/composer overlap, and InboxFilter row clearance ([792c2df](https://github.com/k4z3x0r/kazexor-patches/commit/792c2df8b4d63ed7adbb86109ed11bd901148e38))
+
+## [1.99.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.99.1-dev.1...v1.99.1-dev.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **zalo:** fix Light Mode glass contrast, non-overlapping backdrop ghosting, chat header/composer overlap, and InboxFilter row clearance ([792c2df](https://github.com/k4z3x0r/kazexor-patches/commit/792c2df8b4d63ed7adbb86109ed11bd901148e38))
+
+## [1.99.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.99.0...v1.99.1-dev.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **photos:** auto-bootstrap MicroG-RE Phenotype flag sync and clarify runtime boundaries ([#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)) ([1411440](https://github.com/k4z3x0r/kazexor-patches/commit/1411440c700e04e2f88a76727508a554f64f9f73))
+
+## [1.99.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.98.0...v1.99.0) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio,zalo:** fix ChatAvatarCometPatch register crash, unify LocketPolicyKernel/AuroraReflectCache, and eliminate all 121 patch-name collisions ([24ebad4](https://github.com/k4z3x0r/kazexor-patches/commit/24ebad41cdbe6e484310b71b06a233eddc440bbe))
+
+## [1.99.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.98.0...v1.99.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **portfolio,zalo:** fix ChatAvatarCometPatch register crash, unify LocketPolicyKernel/AuroraReflectCache, and eliminate all 121 patch-name collisions ([24ebad4](https://github.com/k4z3x0r/kazexor-patches/commit/24ebad41cdbe6e484310b71b06a233eddc440bbe))
+
+## [1.98.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.97.0...v1.98.0) (2026-12-10)
+
+### ✨ New Features
+
+* **netflix:** replace libnfkill.so with clean-room W^X BTI/PAC libkxguard.so & PatchCatalogExporter ([0e73cd3](https://github.com/k4z3x0r/kazexor-patches/commit/0e73cd3496cdcf0f50bb5ec28a6443f05e5624de))
+
+## [1.98.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.97.0...v1.98.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **netflix:** replace libnfkill.so with clean-room W^X BTI/PAC libkxguard.so & PatchCatalogExporter ([0e73cd3](https://github.com/k4z3x0r/kazexor-patches/commit/0e73cd3496cdcf0f50bb5ec28a6443f05e5624de))
+
+## [1.97.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.97.0-dev.2...v1.97.0-dev.3) (2026-12-10)
+
+### ✨ New Features
+
+* **netflix:** replace libnfkill.so with clean-room W^X BTI/PAC libkxguard.so & PatchCatalogExporter ([0e73cd3](https://github.com/k4z3x0r/kazexor-patches/commit/0e73cd3496cdcf0f50bb5ec28a6443f05e5624de))
+
+## [1.97.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.96.0...v1.97.0) (2026-12-10)
+
+### ✨ New Features
+
+* **photos:** add clean-room generation-isolated Pixel device profile engine ([#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)) ([63adc21](https://github.com/k4z3x0r/kazexor-patches/commit/63adc21c4e8f3e7c4bb2a5273150a1f1eb45a12c))
+* **photos:** default Pixel device profile to Auto 4K XL & enable 10 GiB 4K cap ([2ea56e8](https://github.com/k4z3x0r/kazexor-patches/commit/2ea56e89d17933cc80ebb61dbe8483a8733ce6c7))
+
+### 🔧 Improvements
+
+* **photos:** prune 21 bloat patches (55->34) & harden 4K upload/120Hz smoothness ([cd327dc](https://github.com/k4z3x0r/kazexor-patches/commit/cd327dcd827f9370dd7be5fc7f262598c51a1678))
+
+## [1.97.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.97.0-dev.1...v1.97.0-dev.2) (2026-12-10)
+
+### 🔧 Improvements
+
+* **photos:** prune 21 bloat patches (55->34) & harden 4K upload/120Hz smoothness ([cd327dc](https://github.com/k4z3x0r/kazexor-patches/commit/cd327dcd827f9370dd7be5fc7f262598c51a1678))
+
+## [1.97.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.96.0...v1.97.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **photos:** add clean-room generation-isolated Pixel device profile engine ([#66](https://github.com/k4z3x0r/kazexor-patches/issues/66)) ([63adc21](https://github.com/k4z3x0r/kazexor-patches/commit/63adc21c4e8f3e7c4bb2a5273150a1f1eb45a12c))
+* **photos:** default Pixel device profile to Auto 4K XL & enable 10 GiB 4K cap ([2ea56e8](https://github.com/k4z3x0r/kazexor-patches/commit/2ea56e89d17933cc80ebb61dbe8483a8733ce6c7))
+
 ## [1.96.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.95.0...v1.96.0) (2026-12-10)
 
 ### ✨ New Features

@@ -28,10 +28,7 @@ import app.zaxor.patches.netflix.appearance.storageArtworkCleanerPatch
 import app.zaxor.patches.netflix.appearance.unlockCatalogLanguagesPatch
 import app.zaxor.patches.netflix.appearance.watchTimeGuardPatch
 import app.zaxor.patches.netflix.appearance.watchlistNotesPatch
-import app.zaxor.patches.netflix.appearance.bingeSessionBreakGuardPatch
 import app.zaxor.patches.netflix.appearance.thermalPlaybackGovernorPatch
-import app.zaxor.patches.netflix.appearance.localWatchNotesVaultPatch
-import app.zaxor.patches.netflix.playback.nightDialogueLevelerPatch
 import app.zaxor.patches.netflix.playback.highContrastSubtitleBoxPatch
 import app.zaxor.patches.netflix.playback.audioChannelBalancePatch
 import app.zaxor.patches.netflix.playback.audioVolumeBoostPatch
@@ -156,12 +153,9 @@ class NetflixExtensionSyncTest {
         grayscaleBrowseModePatch,
         customBrowseFontScalePatch,
         storageArtworkCleanerPatch,
-        // Wave V Original Non-Root Innovations (5)
-        nightDialogueLevelerPatch,
-        bingeSessionBreakGuardPatch,
+        // Wave V Original Non-Root Innovations (2 distinct; Night DRC, Binge Timer & Timecode Vault unified into canonical owners)
         highContrastSubtitleBoxPatch,
         thermalPlaybackGovernorPatch,
-        localWatchNotesVaultPatch,
     )
 
     private fun resolveRepoRoot(): File {
@@ -173,16 +167,48 @@ class NetflixExtensionSyncTest {
         return File(System.getProperty("user.dir")).canonicalFile
     }
 
+    private val optInPatches = setOf(
+        customAppNamePatch,
+        disablePlayStoreUpdatesPatch,
+    )
+
+    private val flagshipSuites = listOf(
+        netflixCoreHubSuitePatch,
+        netflixAdFreeHomeSuitePatch,
+        netflixCodecsHdrSuitePatch,
+        netflixSmartSkipBingeSuitePatch,
+        netflixPlayerToolboxSuitePatch,
+        netflixProGesturesZoomSuitePatch,
+        netflixProAudioSuitePatch,
+        netflixSubtitlesLanguageSuitePatch,
+        netflixOledCinemaSuitePatch,
+        netflixHiddenCategoriesSuitePatch,
+        netflixPrivacySecuritySuitePatch,
+        networkProxyPatch,
+        customAppNamePatch,
+        disablePlayStoreUpdatesPatch,
+    )
+
     @Test
-    fun `all 74 Netflix patches have unique names and target com_netflix_mediaclient`() {
-        assertEquals(74, allPatches.size)
-        val names = allPatches.mapNotNull { it.name }
-        assertEquals(allPatches.size, names.size)
-        assertEquals(allPatches.size, names.toSet().size)
-        allPatches.forEach { p ->
+    fun `all 14 Netflix flagship suites and 71 internal modules have valid defaults and target com_netflix_mediaclient`() {
+        assertEquals(71, allPatches.size)
+        assertEquals(14, flagshipSuites.size)
+        val names = flagshipSuites.mapNotNull { it.name }
+        assertEquals(flagshipSuites.size, names.size)
+        assertEquals(flagshipSuites.size, names.toSet().size)
+        flagshipSuites.forEach { p ->
             assertTrue(!p.description.isNullOrBlank(), "Missing description for ${p.name}")
+            if (p in optInPatches) {
+                assertTrue(!p.default, "Opt-in packaging patch ${p.name} must default to OFF.")
+            } else {
+                assertTrue(p.default, "Live-toggleable/core Netflix flagship suite ${p.name} must default to ON in Recommended.")
+            }
             val compat = p.compatibility?.singleOrNull()
             assertEquals(NetflixConstants.PACKAGE_NAME, compat?.packageName, "${p.name} missing compatibility for Netflix")
+        }
+        allPatches.forEach { p ->
+            val compat = p.compatibility?.singleOrNull()
+            assertEquals(NetflixConstants.PACKAGE_NAME, compat?.packageName, "Internal module missing compatibility for Netflix")
         }
     }
 
@@ -257,13 +283,10 @@ class NetflixExtensionSyncTest {
             NetflixFeatureId.GRAYSCALE_BROWSE_MODE,
             NetflixFeatureId.CUSTOM_BROWSE_FONT_SCALE,
             NetflixFeatureId.STORAGE_ARTWORK_CLEANER,
-            NetflixFeatureId.NF_NIGHT_DIALOGUE_LEVELER,
-            NetflixFeatureId.NF_BINGE_SESSION_BREAK_GUARD,
             NetflixFeatureId.NF_HIGH_CONTRAST_SUBTITLE_BOX,
             NetflixFeatureId.NF_THERMAL_PLAYBACK_GOVERNOR,
-            NetflixFeatureId.NF_LOCAL_WATCH_NOTES_VAULT,
         )
-        assertEquals(73, kotlinIds.size)
+        assertEquals(70, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java")
@@ -303,6 +326,7 @@ class NetflixExtensionSyncTest {
             "NetflixRuntime.java",
             "NetflixSettingsDialog.java",
             "NetflixSettingsActivity.java",
+            "NetflixGenreCatalog.java",
             "HiddenCategoriesActivity.java",
             "SurpriseMeActivity.java",
         )
@@ -424,8 +448,33 @@ class NetflixExtensionSyncTest {
             assertTrue(runtimeText.contains(methodName), "NetflixRuntime missing $methodName")
         }
 
-        assertNotNullResource("/netflix/hidden_genres.tsv")
-        assertNotNullResource("/netflix/native/arm64-v8a/libnfkill.so")
+        assertNotNullResource("/netflix/kazexor_genre_catalog.json")
+        assertNotNullResource("/netflix/native/arm64-v8a/libkxguard.so")
+        assertTrue(
+            NetflixExtensionSyncTest::class.java.getResourceAsStream("/netflix/native/arm64-v8a/libnfkill.so") == null,
+            "Legacy third-party libnfkill.so must not remain bundled",
+        )
+
+        val soBytes = NetflixExtensionSyncTest::class.java
+            .getResourceAsStream("/netflix/native/arm64-v8a/libkxguard.so")!!
+            .use { it.readBytes() }
+        assertTrue(soBytes.size > 4096, "libkxguard.so unexpectedly small")
+        assertEquals(0x7f.toByte(), soBytes[0], "ELF magic[0]")
+        assertEquals('E'.code.toByte(), soBytes[1], "ELF magic[1]")
+        assertEquals('L'.code.toByte(), soBytes[2], "ELF magic[2]")
+        assertEquals('F'.code.toByte(), soBytes[3], "ELF magic[3]")
+        assertEquals(2.toByte(), soBytes[4], "ELF64 class")
+        val eMachine = (soBytes[18].toInt() and 0xff) or ((soBytes[19].toInt() and 0xff) shl 8)
+        assertEquals(183, eMachine, "EM_AARCH64 required")
+        val soAscii = String(soBytes, Charsets.ISO_8859_1)
+        assertTrue("JNI_OnLoad" in soAscii && "kxguard_get_stats" in soAscii, "Missing KazeXorGuard exports")
+        assertTrue("And64InlineHook" !in soAscii && "A64HookFunction" !in soAscii && "NFKill" !in soAscii, "Legacy hook strings must not appear in libkxguard.so")
+
+        val catalogJson = NetflixExtensionSyncTest::class.java
+            .getResourceAsStream("/netflix/kazexor_genre_catalog.json")!!
+            .bufferedReader().use { it.readText() }
+        assertTrue(catalogJson.contains("\"kazexor-netflix-genres-v1\""), "Catalog schema missing")
+        assertTrue(Regex("\"id\":\\s*\"\\d+\"").findAll(catalogJson).count() >= 200, "Catalog should contain >=200 genres")
 
         val forbiddenPolicyTokens = listOf(
             "bypassSslPinningPatch",

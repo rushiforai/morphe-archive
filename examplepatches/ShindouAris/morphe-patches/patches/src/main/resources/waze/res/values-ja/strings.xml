@@ -53,4 +53,6 @@
   <string name="mod_report_speed_mph_70">70 mph</string>
   <string name="mod_report_speed_mph_75">75 mph</string>
   <string name="mod_report_speed_mph_80">80 mph</string>
+  <string name="mod_report_end_speed">速度制限の終わり</string>
+  <string name="mod_report_end_speed_unknown">速度不明</string>
 </resources>

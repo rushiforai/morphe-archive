@@ -27,6 +27,8 @@ public final class PatchLabIcons {
         private final String name;
         private final int sizePx;
         private final Paint paint;
+        private final RectF tmpRect = new RectF();
+        private final Path tmpPath = new Path();
 
         VectorDrawable(String name, int color, int sizePx) {
             this.name = name;
@@ -70,7 +72,8 @@ public final class PatchLabIcons {
                     drawTriangle(c, 10f, 8.5f, 15.8f, 12f, 10f, 15.5f);
                     break;
                 case "video":
-                    c.drawRoundRect(new RectF(3f, 5f, 21f, 19f), 3f, 3f, paint);
+                    tmpRect.set(3f, 5f, 21f, 19f);
+                    c.drawRoundRect(tmpRect, 3f, 3f, paint);
                     drawTriangle(c, 10f, 9f, 15f, 12f, 10f, 15f);
                     break;
                 case "download":
@@ -82,12 +85,14 @@ public final class PatchLabIcons {
                     c.drawLine(18.5f, 18.5f, 18.5f, 15.5f, paint);
                     break;
                 case "quality":
-                    c.drawRoundRect(new RectF(3f, 5f, 21f, 19f), 2.5f, 2.5f, paint);
+                    tmpRect.set(3f, 5f, 21f, 19f);
+                    c.drawRoundRect(tmpRect, 2.5f, 2.5f, paint);
                     c.drawLine(7f, 9.5f, 7f, 14.5f, paint);
                     c.drawLine(11f, 9.5f, 11f, 14.5f, paint);
                     c.drawLine(7f, 12f, 11f, 12f, paint);
                     c.drawLine(14.5f, 9.5f, 14.5f, 14.5f, paint);
-                    c.drawArc(new RectF(13f, 9.5f, 18f, 14.5f), -90f, 180f, false, paint);
+                    tmpRect.set(13f, 9.5f, 18f, 14.5f);
+                    c.drawArc(tmpRect, -90f, 180f, false, paint);
                     break;
                 case "audio":
                     c.drawLine(5f, 19f, 5f, 11f, paint);
@@ -101,81 +106,88 @@ public final class PatchLabIcons {
                     c.drawCircle(19f, 8f, 1.8f, paint);
                     break;
                 case "perf":
-                    c.drawArc(new RectF(3.5f, 4.5f, 20.5f, 21.5f), 150f, 240f, false, paint);
+                    tmpRect.set(3.5f, 4.5f, 20.5f, 21.5f);
+                    c.drawArc(tmpRect, 150f, 240f, false, paint);
                     c.drawLine(12f, 13f, 16.5f, 8.5f, paint);
                     c.drawCircle(12f, 13f, 1.5f, paint);
                     break;
                 case "network":
-                    c.drawArc(new RectF(3f, 6f, 21f, 24f), 225f, 90f, false, paint);
-                    c.drawArc(new RectF(6.5f, 9.5f, 17.5f, 20.5f), 225f, 90f, false, paint);
+                    tmpRect.set(3f, 6f, 21f, 24f);
+                    c.drawArc(tmpRect, 225f, 90f, false, paint);
+                    tmpRect.set(6.5f, 9.5f, 17.5f, 20.5f);
+                    c.drawArc(tmpRect, 225f, 90f, false, paint);
                     c.drawCircle(12f, 17.5f, 1.2f, paint);
                     break;
                 case "filter":
-                    Path fp = new Path();
-                    fp.moveTo(3.5f, 4.5f);
-                    fp.lineTo(20.5f, 4.5f);
-                    fp.lineTo(14f, 12f);
-                    fp.lineTo(14f, 19f);
-                    fp.lineTo(10f, 20.5f);
-                    fp.lineTo(10f, 12f);
-                    fp.close();
-                    c.drawPath(fp, paint);
+                    tmpPath.rewind();
+                    tmpPath.moveTo(3.5f, 4.5f);
+                    tmpPath.lineTo(20.5f, 4.5f);
+                    tmpPath.lineTo(14f, 12f);
+                    tmpPath.lineTo(14f, 19f);
+                    tmpPath.lineTo(10f, 20.5f);
+                    tmpPath.lineTo(10f, 12f);
+                    tmpPath.close();
+                    c.drawPath(tmpPath, paint);
                     break;
                 case "shorts":
-                    c.drawRoundRect(new RectF(6.5f, 3.5f, 17.5f, 20.5f), 4f, 4f, paint);
+                    tmpRect.set(6.5f, 3.5f, 17.5f, 20.5f);
+                    c.drawRoundRect(tmpRect, 4f, 4f, paint);
                     drawTriangle(c, 10.2f, 9.2f, 14.8f, 12f, 10.2f, 14.8f);
                     break;
                 case "thumbs":
-                    Path tp = new Path();
-                    tp.moveTo(7f, 10f);
-                    tp.lineTo(7f, 19f);
-                    tp.lineTo(3.5f, 19f);
-                    tp.lineTo(3.5f, 10f);
-                    tp.close();
-                    c.drawPath(tp, paint);
-                    Path tb = new Path();
-                    tb.moveTo(7f, 10f);
-                    tb.lineTo(11f, 4.5f);
-                    tb.lineTo(13.5f, 5.5f);
-                    tb.lineTo(12.5f, 10f);
-                    tb.lineTo(19.5f, 10f);
-                    tb.lineTo(18f, 19f);
-                    tb.lineTo(7f, 19f);
-                    c.drawPath(tb, paint);
+                    tmpPath.rewind();
+                    tmpPath.moveTo(7f, 10f);
+                    tmpPath.lineTo(7f, 19f);
+                    tmpPath.lineTo(3.5f, 19f);
+                    tmpPath.lineTo(3.5f, 10f);
+                    tmpPath.close();
+                    c.drawPath(tmpPath, paint);
+                    tmpPath.rewind();
+                    tmpPath.moveTo(7f, 10f);
+                    tmpPath.lineTo(11f, 4.5f);
+                    tmpPath.lineTo(13.5f, 5.5f);
+                    tmpPath.lineTo(12.5f, 10f);
+                    tmpPath.lineTo(19.5f, 10f);
+                    tmpPath.lineTo(18f, 19f);
+                    tmpPath.lineTo(7f, 19f);
+                    c.drawPath(tmpPath, paint);
                     break;
                 case "sponsor":
-                    Path sp = new Path();
-                    sp.moveTo(12f, 3f);
-                    sp.lineTo(19.5f, 6.2f);
-                    sp.lineTo(19.5f, 12.2f);
-                    sp.cubicTo(19.5f, 16.5f, 16.2f, 19.8f, 12f, 21f);
-                    sp.cubicTo(7.8f, 19.8f, 4.5f, 16.5f, 4.5f, 12.2f);
-                    sp.lineTo(4.5f, 6.2f);
-                    sp.close();
-                    c.drawPath(sp, paint);
+                    tmpPath.rewind();
+                    tmpPath.moveTo(12f, 3f);
+                    tmpPath.lineTo(19.5f, 6.2f);
+                    tmpPath.lineTo(19.5f, 12.2f);
+                    tmpPath.cubicTo(19.5f, 16.5f, 16.2f, 19.8f, 12f, 21f);
+                    tmpPath.cubicTo(7.8f, 19.8f, 4.5f, 16.5f, 4.5f, 12.2f);
+                    tmpPath.lineTo(4.5f, 6.2f);
+                    tmpPath.close();
+                    c.drawPath(tmpPath, paint);
                     c.drawLine(9f, 12f, 11.2f, 14.2f, paint);
                     c.drawLine(11.2f, 14.2f, 15.5f, 9.8f, paint);
                     break;
                 case "ai":
-                    Path ap = new Path();
-                    ap.moveTo(12f, 3.5f);
-                    ap.lineTo(14.3f, 9.7f);
-                    ap.lineTo(20.5f, 12f);
-                    ap.lineTo(14.3f, 14.3f);
-                    ap.lineTo(12f, 20.5f);
-                    ap.lineTo(9.7f, 14.3f);
-                    ap.lineTo(3.5f, 12f);
-                    ap.lineTo(9.7f, 9.7f);
-                    ap.close();
-                    c.drawPath(ap, paint);
+                    tmpPath.rewind();
+                    tmpPath.moveTo(12f, 3.5f);
+                    tmpPath.lineTo(14.3f, 9.7f);
+                    tmpPath.lineTo(20.5f, 12f);
+                    tmpPath.lineTo(14.3f, 14.3f);
+                    tmpPath.lineTo(12f, 20.5f);
+                    tmpPath.lineTo(9.7f, 14.3f);
+                    tmpPath.lineTo(3.5f, 12f);
+                    tmpPath.lineTo(9.7f, 9.7f);
+                    tmpPath.close();
+                    c.drawPath(tmpPath, paint);
                     break;
                 case "privacy":
-                    c.drawRoundRect(new RectF(5f, 10.5f, 19f, 20.5f), 2.2f, 2.2f, paint);
-                    c.drawArc(new RectF(8f, 4.5f, 16f, 14.5f), 180f, 180f, false, paint);
+                    tmpRect.set(5f, 10.5f, 19f, 20.5f);
+                    c.drawRoundRect(tmpRect, 2.2f, 2.2f, paint);
+                    tmpRect.set(8f, 4.5f, 16f, 14.5f);
+                    c.drawArc(tmpRect, 180f, 180f, false, paint);
                     c.drawCircle(12f, 15.5f, 1.3f, paint);
                     break;
                 case "backup":
-                    c.drawRoundRect(new RectF(4f, 4f, 20f, 20f), 2.5f, 2.5f, paint);
+                    tmpRect.set(4f, 4f, 20f, 20f);
+                    c.drawRoundRect(tmpRect, 2.5f, 2.5f, paint);
                     c.drawLine(12f, 8f, 12f, 15.5f, paint);
                     c.drawLine(9f, 12.5f, 12f, 15.5f, paint);
                     c.drawLine(15f, 12.5f, 12f, 15.5f, paint);
@@ -224,22 +236,22 @@ public final class PatchLabIcons {
         }
 
         private void drawTriangle(Canvas c, float x1, float y1, float x2, float y2, float x3, float y3) {
-            Path p = new Path();
-            p.moveTo(x1, y1);
-            p.lineTo(x2, y2);
-            p.lineTo(x3, y3);
-            p.close();
-            c.drawPath(p, paint);
+            tmpPath.rewind();
+            tmpPath.moveTo(x1, y1);
+            tmpPath.lineTo(x2, y2);
+            tmpPath.lineTo(x3, y3);
+            tmpPath.close();
+            c.drawPath(tmpPath, paint);
         }
 
         private void drawDiamond(Canvas c, float cx, float cy, float rx, float ry) {
-            Path p = new Path();
-            p.moveTo(cx, cy - ry);
-            p.lineTo(cx + rx, cy);
-            p.lineTo(cx, cy + ry);
-            p.lineTo(cx - rx, cy);
-            p.close();
-            c.drawPath(p, paint);
+            tmpPath.rewind();
+            tmpPath.moveTo(cx, cy - ry);
+            tmpPath.lineTo(cx + rx, cy);
+            tmpPath.lineTo(cx, cy + ry);
+            tmpPath.lineTo(cx - rx, cy);
+            tmpPath.close();
+            c.drawPath(tmpPath, paint);
         }
 
         @Override

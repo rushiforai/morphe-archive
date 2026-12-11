@@ -1,8 +1,7 @@
 package app.danielthemaniel.patches.defit
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -35,12 +34,13 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
  * Google Fit rather than estimated from elapsed time.
  */
 @Suppress("unused")
-val sessionDistanceNotificationPatch = patch(
+val sessionDistanceNotificationPatch = bytecodePatch(
     name = "Session Distance Notification",
     description = "Shows the total distance added during the current sync session in the persistent notification.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DEFIT)
+    dependsOn(defitExtensionPatch)
 
     execute {
         val notificationService = mutableClassDefBy(
@@ -195,8 +195,11 @@ val sessionDistanceNotificationPatch = patch(
         /*
          * public static String patch_getSessionDistanceText(Context)
          *
-         * This method is intentionally side-effect-free because it runs while
-         * the foreground notification is being built during service startup.
+         * Side-effect-free (it runs while the foreground notification is being
+         * built). The actual formatting lives in the DefitAutoStop extension so
+         * the body can read both the session distance and the auto-stop target
+         * and render "Session distance: x / y km" (or just "x km" when no target
+         * is set) without hand-written conditional string formatting in smali.
          */
         val distanceTextMethod = ImmutableMethod(
             notificationService.type,
@@ -213,38 +216,13 @@ val sessionDistanceNotificationPatch = patch(
                 AccessFlags.STATIC.value,
             null,
             null,
-            MutableMethodImplementation(10),
+            MutableMethodImplementation(2),
         ).toMutable().apply {
             addInstructions(
                 0,
                 """
-                const-string v0, "defit_patch_notification"
-                const/4 v1, 0x0
-                invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+                invoke-static {p0}, Lapp/danielthemaniel/patches/defit/extension/DefitAutoStop;->notificationText(Landroid/content/Context;)Ljava/lang/String;
                 move-result-object v0
-
-                const-string v1, "session_distance_m"
-                const/4 v2, 0x0
-                invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getFloat(Ljava/lang/String;F)F
-                move-result v0
-
-                const v1, 0x447a0000
-                div-float/2addr v0, v1
-
-                const-string v1, "Session distance: %.2f km"
-
-                const/4 v2, 0x1
-                new-array v2, v2, [Ljava/lang/Object;
-
-                invoke-static {v0}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
-                move-result-object v0
-
-                const/4 v3, 0x0
-                aput-object v0, v2, v3
-
-                invoke-static {v1, v2}, Ljava/lang/String;->format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
-                move-result-object v0
-
                 return-object v0
                 """.trimIndent()
             )

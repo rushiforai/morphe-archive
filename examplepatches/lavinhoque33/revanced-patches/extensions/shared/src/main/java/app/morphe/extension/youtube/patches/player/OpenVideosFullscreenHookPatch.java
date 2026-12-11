@@ -4,6 +4,8 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavinhoque33, 2026-12-11.
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -17,6 +19,7 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.utils.VideoUtils;
 
 @SuppressWarnings("unused")
@@ -36,6 +39,33 @@ public class OpenVideosFullscreenHookPatch {
     public interface FullscreenInterface {
         void patch_exitFullscreen();
         void patch_enterFullscreen();
+    }
+
+    private static final int MINIMIZED_START_TIMEOUT_MILLISECONDS = 10_000;
+
+    @Nullable
+    private static volatile String videoToKeepMinimized;
+
+    /**
+     * A video that is opened on purpose in the miniplayer, such as the restored session, is not opened fullscreen
+     * by the setting, once.
+     *
+     * @param videoId The video to keep minimized, or null to forget it.
+     */
+    public static void keepVideoMinimized(@Nullable String videoId) {
+        videoToKeepMinimized = videoId;
+
+        // The fullscreen hooks may be absent, so nothing may consume the request.
+        if (videoId != null) {
+            Utils.runOnMainThreadDelayed(() -> {
+                if (videoId.equals(videoToKeepMinimized)) videoToKeepMinimized = null;
+            }, MINIMIZED_START_TIMEOUT_MILLISECONDS);
+        }
+    }
+
+    private static boolean keepCurrentVideoMinimized() {
+        final String keep = videoToKeepMinimized;
+        return keep != null && keep.equals(VideoInformation.getVideoId());
     }
 
     private static volatile WeakReference<FullscreenInterface> fullscreenInterfaceRef = new WeakReference<>(null);
@@ -76,6 +106,8 @@ public class OpenVideosFullscreenHookPatch {
      * Returns negated value.
      */
     public static boolean doNotOpenVideoFullscreenPortrait(boolean original) {
+        if (keepCurrentVideoMinimized()) return true;
+
         Boolean openFullscreen = openNextVideoFullscreen;
         if (openFullscreen != null) {
             openNextVideoFullscreen = null;
@@ -153,8 +185,16 @@ public class OpenVideosFullscreenHookPatch {
      */
     public static void playerStatusChanged(Enum<?> status) {
         try {
-            if (!shouldEnterFullscreen) return;
             if (status == null || !"VIDEO_PLAYING".equals(status.name())) return;
+
+            if (keepCurrentVideoMinimized()) {
+                shouldEnterFullscreen = false;
+                videoToKeepMinimized = null;
+                return;
+            }
+            videoToKeepMinimized = null;
+
+            if (!shouldEnterFullscreen) return;
 
             if (PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN) {
                 shouldEnterFullscreen = false;

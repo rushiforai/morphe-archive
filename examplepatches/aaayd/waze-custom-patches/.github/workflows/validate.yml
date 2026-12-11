@@ -26,6 +26,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - run: python -m pip install -r ci/requirements.txt
       - name: Test original and renamed DEX plus behavioral rejection cases
         run: python ci/runtime_regression.py

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,7 +48,7 @@ final class YouTubeMusic {
 
     static List<OnlineTrack> search(String query) throws IOException, ExtractionException {
         var search = ServiceList.YouTube.getSearchExtractor(query,
-                List.of(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "");
+                Collections.singletonList(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "");
         search.fetchPage();
         Set<String> audioTracks = new HashSet<>();
         try {

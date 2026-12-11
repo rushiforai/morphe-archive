@@ -11,8 +11,10 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -214,8 +216,12 @@ public final class LocketCameraHardwarePro {
             return cached.length == 2 ? cached : null;
         }
         try {
-            Method minM = controllerClass.getMethod("getMinZoom");
-            Method maxM = controllerClass.getMethod("getMaxZoom");
+            Method minM = AuroraReflectCache.findPublicMethod(controllerClass, "getMinZoom");
+            Method maxM = AuroraReflectCache.findPublicMethod(controllerClass, "getMaxZoom");
+            if (minM == null || maxM == null) {
+                ZOOM_BOUNDS_METHODS.put(controllerClass, new Method[0]);
+                return null;
+            }
             Method[] resolved = new Method[]{minM, maxM};
             ZOOM_BOUNDS_METHODS.put(controllerClass, resolved);
             return resolved;
@@ -275,12 +281,21 @@ public final class LocketCameraHardwarePro {
             }
 
             ClassLoader cl = controller.getClass().getClassLoader();
-            Class<?> cfgClass = Class.forName(CONFIG_CLASS, false, cl);
-            Constructor<?> ctor = cfgClass.getConstructor(Boolean.class, Boolean.class, Boolean.class);
+            Class<?> cfgClass = AuroraReflectCache.findClass(cl, CONFIG_CLASS);
+            if (cfgClass == null) {
+                return false;
+            }
+            Constructor<?> ctor = AuroraReflectCache.findConstructor(cfgClass, Boolean.class, Boolean.class, Boolean.class);
+            if (ctor == null) {
+                return false;
+            }
             // VisionCamera 5 CameraControllerConfiguration constructor order:
             // (enableLowLightBoost, enableSmoothAutoFocus, enableDistortionCorrection) — verify via getters if needed.
             Object cfg = buildControllerConfiguration(cfgClass, ctor, lowLight, smoothAf, distortion);
-            Method configure = controller.getClass().getMethod("configure", cfgClass);
+            Method configure = AuroraReflectCache.findPublicMethod(controller.getClass(), "configure", cfgClass);
+            if (configure == null) {
+                return false;
+            }
             configure.invoke(controller, cfg);
             LocketPatchesLogger.info("CameraHardwarePro",
                     "Applied CameraControllerConfiguration (lowLight=" + lowLight
@@ -320,9 +335,12 @@ public final class LocketCameraHardwarePro {
     ) throws Exception {
         // Test candidate parameter mapping by inspecting getters on a probe instance.
         Object probe = ctor.newInstance(Boolean.TRUE, Boolean.FALSE, Boolean.FALSE);
-        Method gLow = cfgClass.getMethod("getEnableLowLightBoost");
-        Method gSmooth = cfgClass.getMethod("getEnableSmoothAutoFocus");
-        Method gDist = cfgClass.getMethod("getEnableDistortionCorrection");
+        Method gLow = AuroraReflectCache.findPublicMethod(cfgClass, "getEnableLowLightBoost");
+        Method gSmooth = AuroraReflectCache.findPublicMethod(cfgClass, "getEnableSmoothAutoFocus");
+        Method gDist = AuroraReflectCache.findPublicMethod(cfgClass, "getEnableDistortionCorrection");
+        if (gLow == null || gSmooth == null || gDist == null) {
+            throw new NoSuchMethodException("Missing CameraControllerConfiguration getters");
+        }
 
         Boolean[] args = new Boolean[3];
         if (Boolean.TRUE.equals(gLow.invoke(probe))) {
@@ -385,18 +403,24 @@ public final class LocketCameraHardwarePro {
         try {
             if (smoothAnimation && isMainLooperThread()) {
                 try {
-                    Method anim = controller.getClass().getMethod("startZoomAnimation", double.class, double.class);
-                    anim.invoke(controller, clamped, DEFAULT_ZOOM_ANIM_DURATION_MS);
-                    cachedCurrentZoom = clamped;
-                    lastZoomCommandUptimeMs = System.currentTimeMillis();
-                    LocketPatchesLogger.info("ZoomPicker", "Animated zoom -> " + formatZoomFactor(clamped)
-                            + " (bounds=" + formatZoomFactor(cachedMinZoom) + ".." + formatZoomFactor(cachedMaxZoom) + ")");
-                    return clamped;
+                    Method anim = AuroraReflectCache.findPublicMethod(
+                            controller.getClass(), "startZoomAnimation", double.class, double.class);
+                    if (anim != null) {
+                        anim.invoke(controller, clamped, DEFAULT_ZOOM_ANIM_DURATION_MS);
+                        cachedCurrentZoom = clamped;
+                        lastZoomCommandUptimeMs = System.currentTimeMillis();
+                        LocketPatchesLogger.info("ZoomPicker", "Animated zoom -> " + formatZoomFactor(clamped)
+                                + " (bounds=" + formatZoomFactor(cachedMinZoom) + ".." + formatZoomFactor(cachedMaxZoom) + ")");
+                        return clamped;
+                    }
                 } catch (Throwable ignored) {
                     // Fall through to setZoom(double).
                 }
             }
-            Method setZoom = controller.getClass().getMethod("setZoom", double.class);
+            Method setZoom = AuroraReflectCache.findPublicMethod(controller.getClass(), "setZoom", double.class);
+            if (setZoom == null) {
+                return Double.NaN;
+            }
             setZoom.invoke(controller, clamped);
             cachedCurrentZoom = clamped;
             lastZoomCommandUptimeMs = System.currentTimeMillis();
@@ -451,13 +475,16 @@ public final class LocketCameraHardwarePro {
                 double hwLevel = mapTorchPercentToHardwareLevel(
                         clampedPct, cachedMinTorchStrength, cachedMaxTorchStrength);
                 try {
-                    Method m = controller.getClass().getMethod("enableTorchWithStrength", double.class);
-                    m.invoke(controller, hwLevel);
-                    torchTestActive = true;
-                    LocketPatchesLogger.info("CameraHardwarePro",
-                            "LED torch strength set to " + clampedPct + "% (hwLevel=" + (int) hwLevel
-                                    + "/" + (int) cachedMaxTorchStrength + ")");
-                    return true;
+                    Method m = AuroraReflectCache.findPublicMethod(
+                            controller.getClass(), "enableTorchWithStrength", double.class);
+                    if (m != null) {
+                        m.invoke(controller, hwLevel);
+                        torchTestActive = true;
+                        LocketPatchesLogger.info("CameraHardwarePro",
+                                "LED torch strength set to " + clampedPct + "% (hwLevel=" + (int) hwLevel
+                                        + "/" + (int) cachedMaxTorchStrength + ")");
+                        return true;
+                    }
                 } catch (Throwable ignored) {
                     // Fall back to standard ON enum.
                 }
@@ -504,8 +531,9 @@ public final class LocketCameraHardwarePro {
                 clampedPct, cachedMinTorchStrength, cachedMaxTorchStrength);
         TORCH_INTERCEPT_REENTRANT.set(Boolean.TRUE);
         try {
-            Method m = controller.getClass().getMethod("enableTorchWithStrength", double.class);
-            Object res = m.invoke(controller, hwLevel);
+            Method m = AuroraReflectCache.findPublicMethod(
+                    controller.getClass(), "enableTorchWithStrength", double.class);
+            Object res = m != null ? m.invoke(controller, hwLevel) : null;
             if (res == null) {
                 return null;
             }
@@ -527,10 +555,15 @@ public final class LocketCameraHardwarePro {
         TORCH_INTERCEPT_REENTRANT.set(Boolean.TRUE);
         try {
             ClassLoader cl = controller.getClass().getClassLoader();
-            Class<?> enumCls = Class.forName(TORCH_MODE_CLASS, false, cl);
+            Class<?> enumCls = AuroraReflectCache.findClass(cl, TORCH_MODE_CLASS);
+            if (enumCls == null) {
+                throw new ClassNotFoundException(TORCH_MODE_CLASS);
+            }
             Object val = Enum.valueOf((Class<Enum>) enumCls, enumName);
-            Method m = controller.getClass().getMethod("setTorchMode", enumCls);
-            m.invoke(controller, val);
+            Method m = AuroraReflectCache.findPublicMethod(controller.getClass(), "setTorchMode", enumCls);
+            if (m != null) {
+                m.invoke(controller, val);
+            }
         } finally {
             TORCH_INTERCEPT_REENTRANT.remove();
         }
@@ -589,17 +622,24 @@ public final class LocketCameraHardwarePro {
             }
         } catch (Throwable ignored) {
         }
-        Method createPt = previewView.getClass().getMethod("createMeteringPoint", double.class, double.class, Double.class);
+        Method createPt = AuroraReflectCache.findPublicMethod(
+                previewView.getClass(), "createMeteringPoint", double.class, double.class, Double.class);
+        if (createPt == null) {
+            return false;
+        }
         Object meteringPoint = createPt.invoke(previewView, cxDp, cyDp, null);
         if (meteringPoint == null) {
             return false;
         }
         ClassLoader cl = controller.getClass().getClassLoader();
-        Class<?> focusOptCls = Class.forName(FOCUS_OPTIONS_CLASS, false, cl);
-        Class<?> modeCls = Class.forName(METERING_MODE_CLASS, false, cl);
-        Class<?> adaptCls = Class.forName(SCENE_ADAPTIVENESS_CLASS, false, cl);
-        Class<?> variantCls = Class.forName(VARIANT_NULL_DOUBLE_CLASS, false, cl);
-        Class<?> nullCls = Class.forName(NULL_TYPE_CLASS, false, cl);
+        Class<?> focusOptCls = AuroraReflectCache.findClass(cl, FOCUS_OPTIONS_CLASS);
+        Class<?> modeCls = AuroraReflectCache.findClass(cl, METERING_MODE_CLASS);
+        Class<?> adaptCls = AuroraReflectCache.findClass(cl, SCENE_ADAPTIVENESS_CLASS);
+        Class<?> variantCls = AuroraReflectCache.findClass(cl, VARIANT_NULL_DOUBLE_CLASS);
+        Class<?> nullCls = AuroraReflectCache.findClass(cl, NULL_TYPE_CLASS);
+        if (focusOptCls == null || modeCls == null || adaptCls == null || variantCls == null || nullCls == null) {
+            return false;
+        }
 
         Object lockedEnum = Enum.valueOf((Class<Enum>) adaptCls, "LOCKED");
         Object aeEnum = Enum.valueOf((Class<Enum>) modeCls, "AE");
@@ -607,8 +647,13 @@ public final class LocketCameraHardwarePro {
         Object modesArr = java.lang.reflect.Array.newInstance(modeCls, 2);
         java.lang.reflect.Array.set(modesArr, 0, aeEnum);
         java.lang.reflect.Array.set(modesArr, 1, afEnum);
-        Object nullSingleton = nullCls.getField("NULL").get(null);
-        Object autoResetNull = variantCls.getMethod("create", nullCls).invoke(null, nullSingleton);
+        Field nullField = AuroraReflectCache.findPublicField(nullCls, "NULL");
+        Method createVariant = AuroraReflectCache.findPublicMethod(variantCls, "create", nullCls);
+        if (nullField == null || createVariant == null) {
+            return false;
+        }
+        Object nullSingleton = nullField.get(null);
+        Object autoResetNull = createVariant.invoke(null, nullSingleton);
 
         Object focusOpts = null;
         for (Constructor<?> ctor : focusOptCls.getConstructors()) {
@@ -621,8 +666,13 @@ public final class LocketCameraHardwarePro {
         if (focusOpts == null) {
             return false;
         }
-        Class<?> mpSpecCls = Class.forName("com.margelo.nitro.camera.HybridMeteringPointSpec", false, cl);
-        Method focusTo = controller.getClass().getMethod("focusTo", mpSpecCls, focusOptCls);
+        Class<?> mpSpecCls = AuroraReflectCache.findClass(cl, "com.margelo.nitro.camera.HybridMeteringPointSpec");
+        Method focusTo = mpSpecCls != null
+                ? AuroraReflectCache.findPublicMethod(controller.getClass(), "focusTo", mpSpecCls, focusOptCls)
+                : null;
+        if (focusTo == null) {
+            return false;
+        }
         LocketCameraProController.setInternalFocusLockInFlight(true);
         try {
             focusTo.invoke(controller, meteringPoint, focusOpts);
@@ -694,29 +744,26 @@ public final class LocketCameraHardwarePro {
     }
 
     private static Object invokeZeroArg(Object target, String name) throws Exception {
-        Method m = target.getClass().getMethod(name);
+        Method m = AuroraReflectCache.findPublicMethod(target.getClass(), name);
+        if (m == null) {
+            throw new NoSuchMethodException(name);
+        }
         return m.invoke(target);
     }
 
     private static double invokeDouble(Object target, String name, double fallback) {
-        try {
-            Object v = target.getClass().getMethod(name).invoke(target);
-            if (v instanceof Number) {
-                double d = ((Number) v).doubleValue();
-                return Double.isNaN(d) || Double.isInfinite(d) ? fallback : d;
-            }
-        } catch (Throwable ignored) {
+        Object v = AuroraReflectCache.invoke(target, name);
+        if (v instanceof Number) {
+            double d = ((Number) v).doubleValue();
+            return Double.isNaN(d) || Double.isInfinite(d) ? fallback : d;
         }
         return fallback;
     }
 
     private static boolean invokeBoolean(Object target, String name, boolean fallback) {
-        try {
-            Object v = target.getClass().getMethod(name).invoke(target);
-            if (v instanceof Boolean) {
-                return (Boolean) v;
-            }
-        } catch (Throwable ignored) {
+        Object v = AuroraReflectCache.invoke(target, name);
+        if (v instanceof Boolean) {
+            return (Boolean) v;
         }
         return fallback;
     }

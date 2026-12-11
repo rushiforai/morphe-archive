@@ -2,7 +2,7 @@
 // Stories: fullscreen gestures.
 import "./sponsorblock.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { ART } from "../core.js";
+import { ART, V } from "../core.js";
 import { scen, DEV_SIZE, devBand, device, playerArea, setOrient, rotate, fitScale, inPair, MOVE_MS, setPairMs, pairSnap,
   fitDev, devScale, scStretch, turnsPhone, SCN_TURNS, situation, later, at, fingerTo, miniVideo } from "./kit.js";
 import { toast7 } from "../demos/more.js";
@@ -370,7 +370,9 @@ function pinchStory(box, mode, art) {
 }
 scen("fullscreen", "disable_fullscreen_zoom_gesture", (box, disabled) => {
   situation("Fullscreen, two fingers spread, then pinch back a little");
-  pinchStory(box, disabled ? "none" : "zoom", 6);
+  // (allowed, the pinch does what YouTube 21.36+ does: it snaps from fitted to filled, unless Restore pinch to zoom is on,
+  // which makes it follow the fingers: DisableFullscreenGesturesPatch.onPinchScale returns unless RESTORE_PINCH_TO_ZOOM)
+  pinchStory(box, disabled ? "none" : V("morphe_restore_pinch_to_zoom") ? "zoom" : "snap", 6);
   return disabled ? "Pinch does nothing: the video stays fitted" : "Pinch: the video zooms with your fingers";
 });
 

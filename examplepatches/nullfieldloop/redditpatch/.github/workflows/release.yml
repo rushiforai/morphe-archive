@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Install Android SDK platform 36 & build-tools 36.1.0
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Check tag matches project version
+        run: |
+          VERSION="$(sed -n 's/^version *= *//p' gradle.properties)"
+          LISTED="$(python3 -c 'import json; print(json.load(open("patches-list.json"))["version"])')"
+          BUNDLE="$(python3 -c 'import json; print(json.load(open("patches-bundle.json"))["version"])')"
+          if [[ "v${VERSION}" != "${GITHUB_REF_NAME}" || "${LISTED}" != "${VERSION}" || "${BUNDLE}" != "${VERSION}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} must match gradle.properties (${VERSION}), patches-list.json (${LISTED}) and patches-bundle.json (${BUNDLE})"
+            exit 1
+          fi
+      - name: Build patches and run tests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :patches:buildAndroid :patches:checkStringResources :patches:generatePatchesList :patches:test --no-daemon
+          ./gradlew :extensions:reddit:test --no-daemon
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ARGS=(--title "redditpatch ${TAG}" --notes "RIF-style Morphe patch bundle for Reddit 2026.49.0 (${TAG}). Stacks alongside MorpheApp/morphe-patches." --verify-tag)
+          if [[ "$TAG" == *-* ]]; then
+            ARGS+=(--prerelease)
+          fi
+          shopt -s extglob
+          gh release create "$TAG" patches/build/libs/patches-!(*-sources|*-javadoc).mpp patches-list.json "${ARGS[@]}"

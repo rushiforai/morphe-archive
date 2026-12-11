@@ -136,7 +136,8 @@ final class Signs {
         if (lo.contains("toll")) return pin(c, "bigpin_permanent_hazard_toll_booth");
         if (lo.contains("blocked_lane") || lo.contains("closed_lane")) return pin(c, "bigpin_blocked_lane");
         if (lo.contains("accident") || lo.contains("crash")) return pin(c, "bigpin_accident");
-        if (lo.contains("report_traffic") && !lo.contains("light")) {   // jams: 1 light/unknown .. 4 standstill
+        if (lo.equals("icon_report_light_traffic")
+                || (lo.contains("report_traffic") && !lo.contains("light"))) {   // jams: 1 light/unknown .. 4 standstill
             int level = lo.contains("standstill") ? 4 : lo.contains("heavy") ? 3 : lo.contains("moderate") ? 2 : 1;
             Bitmap jam = pin(c, "bigpin_traffic_" + level);
             if (jam != null) return jam;

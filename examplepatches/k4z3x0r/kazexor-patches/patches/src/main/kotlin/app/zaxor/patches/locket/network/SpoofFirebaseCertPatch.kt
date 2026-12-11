@@ -46,12 +46,7 @@ internal val locketCertProducerFingerprints = certProducerSpecs.map { (owner, me
  * APK signing certificate with Locket's original release SHA-1 so Firebase Installations, Remote
  * Config, App Check, and Firebase Auth continue working after Morphe re-signs the APK.
  */
-@Suppress("unused")
-val spoofFirebaseCertPatch = patch(
-    name = "Spoof Firebase signing certificate",
-    description = "Spoofs Locket's original release certificate SHA-1 for Firebase Installations, Remote Config, App Check, and Auth requests after re-signing. [Patch-time base dependency]",
-    default = true,
-) {
+internal val spoofFirebaseCertPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SETTINGS)
 

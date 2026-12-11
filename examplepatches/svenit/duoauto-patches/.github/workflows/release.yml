@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add the DuoAuto sign-in key
+        env:
+          DUOAUTO_APP_SECRET: ${{ secrets.DUOAUTO_APP_SECRET }}
+        run: |
+          [ -n "$DUOAUTO_APP_SECRET" ] || { echo "DUOAUTO_APP_SECRET is not set: Carhub sign-in stays off"; exit 0; }
+          file=extensions/extension/src/main/java/org/ungoogled/car/CarHubSecret.java
+          python3 - "$file" <<'PY'
+          import os, sys
+          path = sys.argv[1]
+          secret = os.environ["DUOAUTO_APP_SECRET"].replace("\\", "\\\\").replace('"', '\\"')
+          text = open(path).read().replace('VALUE = "";', 'VALUE = "' + secret + '";', 1)
+          open(path, "w").write(text)
+          PY
+          git update-index --assume-unchanged "$file"
+
+      # Semantic release runs its own Gradle build command.
+      # Only dev and main branch will generate a release as specified by .releaserc
+      - name: Release
+        uses: cycjimmy/semantic-release-action@v8
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+
+      - name: Attest
+        if: steps.release.outputs.new_release_published == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-path: patches/build/libs/patches-*.mpp
+
+      - name: Sync stable release to dev
+        if: github.ref == 'refs/heads/main' && steps.release.outputs.new_release_published == 'true'
+        run: |
+          git fetch origin main dev
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          sync_worktree=$(mktemp -d "$RUNNER_TEMP/morphe-dev-sync.XXXXXX")
+          git worktree add --detach "$sync_worktree" origin/dev
+          trap 'git worktree remove --force "$sync_worktree"' EXIT
+          git show origin/main:.github/scripts/sync_release_to_dev.py | (cd "$sync_worktree" && python3 - origin/main)
+          dev_tip=$(git -C "$sync_worktree" rev-parse HEAD)
+          git push origin "$dev_tip:refs/heads/dev"
+
+      # Always verify compilation when semantic-release did not publish a release.
+      # This covers non-main/dev branches, chore commits, docs commits, etc.
+      - name: Verify project compiles
+        if: steps.release.outputs.new_release_published != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid clean --no-daemon

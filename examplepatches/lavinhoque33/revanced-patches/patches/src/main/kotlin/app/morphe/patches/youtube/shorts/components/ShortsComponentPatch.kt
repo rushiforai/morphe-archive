@@ -19,6 +19,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-05.
+ * Modified by lavinhoque33, 2026-12-10.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -640,7 +641,8 @@ private val shortsCustomActionsPatch = bytecodePatch(
 
         // endregion
 
-        if (is_21_04_or_greater && !hookShortsDownloadTarget()) {
+        shortsDownloadTargetBound = is_21_04_or_greater && hookShortsDownloadTarget()
+        if (is_21_04_or_greater && !shortsDownloadTargetBound) {
             printWarn("Could not bind the active Shorts reel for downloads on this YouTube version.")
         }
 
@@ -1470,7 +1472,7 @@ val shortsComponentPatch = bytecodePatch(
         fixProtoLibraryPatch,
 
         shortsCustomActionsResourcesPatch,
-        shortsClearScreenButtonResourcePatch,
+        shortsRailButtonsResourcePatch,
 
         shortsAnimationPatch,
         shortsAutoplayPatch,
@@ -1583,9 +1585,11 @@ val shortsComponentPatch = bytecodePatch(
             printWarn("Hiding Shorts menu items is not supported on this YouTube version.")
         }
 
-        if (hookShortsClearScreenButton()) {
-            settingArray += "SETTINGS: SHORTS_CLEAR_SCREEN_BUTTON"
-        }
+        val railButtons = hookShortsRailButtons()
+        if (railButtons.clearScreen) settingArray += "SETTINGS: SHORTS_CLEAR_SCREEN_BUTTON"
+        if (railButtons.download) settingArray += "SETTINGS: SHORTS_DOWNLOAD_BUTTON"
+        if (railButtons.description) settingArray += "SETTINGS: SHORTS_DESCRIPTION_BUTTON"
+        if (railButtons.quality) settingArray += "SETTINGS: SHORTS_QUALITY_BUTTON"
 
         // region patch for hide comments button (non-litho)
 

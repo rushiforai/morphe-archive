@@ -10,6 +10,10 @@ package app.template.extension.zalo.buglog;
 public final class Hits {
     private Hits() { }
 
+    public static void autoSkinSmoothingInVideoCalls() {
+        NezumiLog.hit(Patch.AUTO_SKIN_SMOOTHING_IN_VIDEO_CALLS);
+    }
+
     public static void amoledDarkTheme() {
         NezumiLog.hit(Patch.AMOLED_DARK_THEME);
     }
@@ -164,5 +168,21 @@ public final class Hits {
 
     public static void chatFileKeeper() {
         NezumiLog.hit(Patch.CHAT_FILE_KEEPER);
+    }
+
+    public static void shareSheetPinnedChats() {
+        NezumiLog.hit(Patch.SHARE_SHEET_PINNED_CHATS);
+    }
+
+    public static void lockChats() {
+        NezumiLog.hit(Patch.LOCK_CHATS);
+    }
+
+    public static void exportChatHistory() {
+        NezumiLog.hit(Patch.EXPORT_CHAT_HISTORY);
+    }
+
+    public static void conversationFolders() {
+        NezumiLog.hit(Patch.CONVERSATION_FOLDERS);
     }
 }

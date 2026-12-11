@@ -45,8 +45,9 @@ val freeCoachingCreditsPatch = patch(
         // Loja "conectada" (evento 12005) + dispara a consulta patcheada.
         // Sem isso, o startConnection falha no APK re-assinado e o handler
         // nunca chega na consulta (verificado em emulador no patch vizinho).
-        LoadStoreFingerprint.method.addInstructions(
-            0,
+        // replaceBody(6): o snippet usa v0-v4 e o loadStore original só tem 3 registers.
+        LoadStoreFingerprint.method.replaceBody(
+            6,
             """
                 const/4 v0, 0x1
                 sput-boolean v0, Lcom/newstargames/retrobowl/GooglePlayBillingService;->m_isStoreConnected:Z
@@ -61,10 +62,10 @@ val freeCoachingCreditsPatch = patch(
                 int-to-double v3, v3
                 aput-wide v3, v1, v2
                 const/4 v4, 0x0
-                invoke-static {v0, v4, v1}, $DS_MAP;->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
+                invoke-static {v0, v4, v1}, $DS_MAP->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
                 move-result v0
                 const/16 v1, 0x42
-                invoke-static {v0, v1}, $DS_MAP;->CreateAsynEventWithDSMap(II)V
+                invoke-static {v0, v1}, $DS_MAP->CreateAsynEventWithDSMap(II)V
                 const-string v0, "inapp"
                 invoke-virtual {p0, v0}, Lcom/newstargames/retrobowl/GooglePlayBillingService;->queryPurchasesAsync(Ljava/lang/String;)V
                 return-void
@@ -91,16 +92,16 @@ val freeCoachingCreditsPatch = patch(
                 int-to-double v3, v3
                 aput-wide v3, v1, v2
                 const/4 v4, 0x0
-                invoke-static {v0, v4, v1}, $DS_MAP;->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
+                invoke-static {v0, v4, v1}, $DS_MAP->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
                 move-result v0
                 const-string v1, "response_json"
                 const-string v3, "{\"success\":true,\"purchases\":[$purchases]}"
-                invoke-static {v0, v1, v3}, $DS_MAP;->DsMapAddString(ILjava/lang/String;Ljava/lang/String;)V
+                invoke-static {v0, v1, v3}, $DS_MAP->DsMapAddString(ILjava/lang/String;Ljava/lang/String;)V
                 const-string v1, "sku_type"
                 const-string v3, "inapp"
-                invoke-static {v0, v1, v3}, $DS_MAP;->DsMapAddString(ILjava/lang/String;Ljava/lang/String;)V
+                invoke-static {v0, v1, v3}, $DS_MAP->DsMapAddString(ILjava/lang/String;Ljava/lang/String;)V
                 const/16 v1, 0x42
-                invoke-static {v0, v1}, $DS_MAP;->CreateAsynEventWithDSMap(II)V
+                invoke-static {v0, v1}, $DS_MAP->CreateAsynEventWithDSMap(II)V
             """.trimIndent(),
         )
         queryEvents.append("\nreturn-void")
@@ -134,12 +135,12 @@ val freeCoachingCreditsPatch = patch(
                 int-to-double v3, v3
                 aput-wide v3, v1, v2
                 const/4 v3, 0x0
-                invoke-static {v0, v3, v1}, $DS_MAP;->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
+                invoke-static {v0, v3, v1}, $DS_MAP->jCreateDsMap([Ljava/lang/String;[Ljava/lang/String;[D)I
                 move-result v0
                 const-string v1, "response_json"
-                invoke-static {v0, v1, v5}, $DS_MAP;->DsMapAddString(ILjava/lang/String;Ljava/lang/String;)V
+                invoke-static {v0, v1, v5}, $DS_MAP->DsMapAddString(ILjava/lang/String;Ljava/lang/String;)V
                 const/16 v1, 0x42
-                invoke-static {v0, v1}, $DS_MAP;->CreateAsynEventWithDSMap(II)V
+                invoke-static {v0, v1}, $DS_MAP->CreateAsynEventWithDSMap(II)V
                 return-void
             """.trimIndent(),
         )

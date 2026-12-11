@@ -25,7 +25,8 @@ object Constants {
         appIconColor = 0xFE9723, // DB orange
         targets = listOf(
             AppTarget(
-                version = "17.2.1",
+                version = "17.3.0",
+                versionCode = 705,
                 isExperimental = false
             )
         )

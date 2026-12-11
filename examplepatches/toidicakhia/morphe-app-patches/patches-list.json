@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.14.2",
   "patches": [
     {
       "name": "Block product ad banners",
@@ -30,6 +30,40 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass Play Integrity",
+      "description": "Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict.",
+      "default": true,
+      "category": "Network",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -171,6 +205,40 @@
       "options": []
     },
     {
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass signature check",
       "description": "Skips the signature check that closes the repacked app on startup.",
       "default": true,
@@ -195,6 +263,40 @@
               },
               "isExperimental": false,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Skips the signature check that closes the repacked app on startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -668,6 +770,40 @@
               "isExperimental": false,
               "minSdk": 33,
               "description": "Requires Android 13+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables the app's analytics agent and Firebase data collection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -1406,6 +1542,40 @@
       "options": []
     },
     {
+      "name": "Remove ads",
+      "description": "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove calendar permissions",
       "description": "Removes calendar permissions. Programme reminders will no longer work.",
       "default": false,
@@ -1611,7 +1781,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1641,7 +1811,25 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "videoSize",
+          "title": "Video size",
+          "description": "Square size used for camera and gallery videos, up to 720x720. Auto shrinks long clips so they stay under Locket's 6 MiB Storage limit; forcing 720x720 keeps the highest quality but may make long clips fail to upload.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (fit 6 MiB)": "auto",
+            "720x720": "720",
+            "576x576": "576",
+            "480x480": "480",
+            "368x368": "368",
+            "256x256": "256",
+            "176x176": "176"
+          }
+        }
+      ]
     },
     {
       "name": "Spoof Firebase signing certificate",
@@ -1712,6 +1900,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof purchase success",
+      "description": "Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

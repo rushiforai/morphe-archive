@@ -1,3 +1,26 @@
+## [1.14.0](https://github.com/ShindouAris/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-11)
+
+### ✨ New Features
+
+* **waze:** add end-of-speed-limit reports and generated signs ([4ebd2e7](https://github.com/ShindouAris/morphe-patches/commit/4ebd2e72a57adea262b4e0bfcebf877acd22f1e6))
+
+### 🐛 Bug Fixes
+
+* **waze:** close Android Auto reports and share alert selection ([49545d3](https://github.com/ShindouAris/morphe-patches/commit/49545d363b1411c545f67595f8b9752fe4862527))
+* **waze:** respect native camera alert settings ([94ffcc9](https://github.com/ShindouAris/morphe-patches/commit/94ffcc92e982f44a6b2558274a385b2cd94f5f84))
+
+## [1.13.0](https://github.com/ShindouAris/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-10)
+
+### ✨ New Features
+
+* **maps:** group alert sources and permissions in Customization ([636e6ee](https://github.com/ShindouAris/morphe-patches/commit/636e6ee7359134a909d403e5ec3f0b07b4deb26a))
+* **maps:** make Android Auto rotary controls configurable ([15f27ac](https://github.com/ShindouAris/morphe-patches/commit/15f27ace2824a01a578c0d3e7e9db47c149cbcdf))
+* **maps:** support rotary controls in Android Auto ([81c9225](https://github.com/ShindouAris/morphe-patches/commit/81c92257153754668c53ee742ce7aa8f06d33b93))
+
+### 🐛 Bug Fixes
+
+* **maps:** export five minutes of debug logs ([84fe7fe](https://github.com/ShindouAris/morphe-patches/commit/84fe7fee9ea64f7aec3de73704901e3303732418))
+
 ## [1.12.0](https://github.com/ShindouAris/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-10)
 
 ### ✨ New Features

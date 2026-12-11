@@ -19,8 +19,7 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `androidMusicCaptionSendEnabled` and `isItemEnabled` inside `useOverlays`.
@@ -28,22 +27,16 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * (`startDate`/`endDate`/`dailyStartHour`) gates while keeping client-side local component checks.
  * Constraint: Toggleable via `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val unlockOverlaysPatch = patch(
-    name = "Unlock all caption overlays",
-    description = "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val unlockOverlaysPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.UNLOCK_OVERLAYS)
-
-        queueBundleMutations(
-            "Unlock all caption overlays",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.UNLOCK_OVERLAYS,
+            label = "Enable all interactive caption overlays",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidMusicCaptionSendEnabled",
                 configKey = "android_overlay_items_enabled",

@@ -38,12 +38,7 @@ private val ALLOWED_STAMP_COLORS = setOf("amber", "gold", "white", "red", "cyan"
  * the bottom-right corner of captured camera snapshots and gallery uploads inside Locket's native
  * Bitmap pipeline. Defaults to OFF in Zaxor Locket Settings and toggles live with 4 format styles.
  */
-@Suppress("unused")
-val retroDateStampPatch = patch(
-    name = "Retro film date stamp",
-    description = "Imprints a glowing 90s film-camera date stamp ('26 12 06) in the bottom-right corner of captured and uploaded Moment photos with 4 styles. [Toggle in Settings: Live, default OFF]",
-    default = true,
-) {
+internal val retroDateStampPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

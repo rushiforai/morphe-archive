@@ -39,7 +39,7 @@
 | **Instagram** | `28` / `37` | `26` (D8) | `14/14` (100%) | Aurora X0R API 24–38 chrome/cutout/WindowMetrics/release label |
 | **SoundCloud** | `29` (opt-in `26`) / `37` | `26` (D8) | `7/7` (100%) | Fixed `LiquidGlassTabBar.onPreDraw` wasted per-frame `RenderNode` backdrop recording on API 29–32 & per-shader null gating |
 | **Threads** | `28` / `37` | `28` | `88/88` ELF (100%) | Added `ThreadsExtensionSyncTest` (non-root + `PatchFamily` <-> `SettingsStatus`/`FamilyNames` sync); Aurora X0R API 24–38 |
-| **Netflix** | `28` / `37` | `26` (D8) | `12/12` + `libnfkill.so` `4/4` `PT_LOAD` | Hardened `NetflixRotationLock.setRequestedOrientation` against translucent/large-screen `IllegalStateException` without stale `REQUESTED` map entries |
+| **Netflix** | `28` / `37` | `26` (D8) | `12/12` + `libkxguard.so` `3/3` `PT_LOAD` | Clean-room W^X 16 KB BTI/PAC `libkxguard.so` (`native/kxguard/`) + hardened `NetflixRotationLock.setRequestedOrientation` against translucent/large-screen `IllegalStateException` |
 | **Spotify** | **`24`** / `37` | `26` (D8) | `24/24` (100%) | Aurora X0R API 24–25 dark nav-bar & adaptive `PERF_PERFORMANCE` default; verified zero `QUERY_ALL_PACKAGES` |
 | **Chess.com** | `28` / `36` | `26` (D8) | `32/32` (100%) | Ported `AppTypes.primaryCtor` `isSeenMaskTwin` (1–2 masks + `SerializationConstructorMarker`); fixed API 29 PIN-only `BiometricAppLock` + API 28 enable-time backup PIN guard (100% fail-closed); hardened `NetEngine`/`BridgeBenchmark` for API 37 `ACCESS_LOCAL_NETWORK`, `sf-bridge` greeting check, `isValidToken`, `169.254.169.254` deny, and monotonic timeout |
 | **Tinder** | `32` / `36` | `26` (D8) | `17/17` (100%) | Migrated to `17.46.1` (`vc 17460123`, backward-compat `17.45.0`); Aurora X0R v2.1 API 24–38 + EN/VI/TR |

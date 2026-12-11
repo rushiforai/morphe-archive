@@ -446,14 +446,15 @@ public final class LocketBulkSaveDialog extends Dialog {
     }
 
     private void confirmClearSavedLedger(int savedCount) {
-        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(LocketI18n.tr("Đặt lại danh sách đã lưu?", "Reset saved moments ledger?"))
-                .setMessage(LocketI18n.tr(
+        app.zaxor.aurora.AuroraComponents.showGlassMessageModal(hostActivity, LocketTheme.brandSpec(hostActivity),
+                LocketI18n.tr("Đặt lại danh sách đã lưu?", "Reset saved moments ledger?"),
+                LocketI18n.tr("Tải hàng loạt DCIM/Locket", "Batch Moment Exporter"),
+                LocketI18n.tr(
                         "Xóa " + savedCount + " mã khoảnh khắc đã ghi nhận để tải lại từ đầu? Ảnh và video hiện có trong DCIM/Locket sẽ không bị xóa.",
                         "Clear " + savedCount + " recorded moment UIDs so previously saved moments can be downloaded again? Existing files in DCIM/Locket will not be deleted."
-                ))
-                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
-                .setPositiveButton(LocketI18n.tr("Đặt lại", "Reset"), (d, w) -> {
+                ),
+                false,
+                LocketI18n.tr("Đặt lại", "Reset"), () -> {
                     LocketBulkSaveManager.clearSavedLedger(hostActivity);
                     refreshActionAndCountsUi();
                     Toast.makeText(
@@ -461,8 +462,8 @@ public final class LocketBulkSaveDialog extends Dialog {
                             LocketI18n.tr("Đã đặt lại lịch sử tải hàng loạt", "Reset saved moments history"),
                             Toast.LENGTH_SHORT
                     ).show();
-                })
-                .show();
+                },
+                LocketI18n.tr("Hủy", "Cancel"), null, null, null);
     }
 
     private void renderScopeChips() {
@@ -542,18 +543,21 @@ public final class LocketBulkSaveDialog extends Dialog {
             String unit = LocketI18n.tr(" ảnh/video", n == 1 ? " moment" : " moments");
             items[i] = formatFriendDisplayLabel(uid) + " (" + n + unit + ")";
         }
-        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(LocketI18n.tr("Chọn bạn bè", "Choose friend"))
-                .setSingleChoiceItems(items, checkedIndex, (dialog, which) -> {
-                    if (which >= 0 && which < uids.size()) {
-                        selectedFriendUid = uids.get(which);
-                        updateFriendTargetChipText();
-                        refreshActionAndCountsUi();
-                    }
-                    dialog.dismiss();
-                })
-                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
-                .show();
+        java.util.List<app.zaxor.aurora.AuroraComponents.SheetAction> actions = new java.util.ArrayList<>(items.length);
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            actions.add(app.zaxor.aurora.AuroraComponents.SheetAction.choice(String.valueOf(items[i]), null, i == checkedIndex, () -> {
+                if (idx >= 0 && idx < uids.size()) {
+                    selectedFriendUid = uids.get(idx);
+                    updateFriendTargetChipText();
+                    refreshActionAndCountsUi();
+                }
+            }));
+        }
+        app.zaxor.aurora.AuroraComponents.showGlassActionSheet(hostActivity, LocketTheme.brandSpec(hostActivity),
+                LocketI18n.tr("Chọn bạn bè", "Choose friend"),
+                LocketI18n.tr("Lọc khoảnh khắc để tải về DCIM/Locket", "Filter moments to export"),
+                actions, LocketI18n.tr("Hủy", "Cancel"), null);
     }
 
     private void updateFriendTargetChipText() {

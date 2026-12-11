@@ -173,6 +173,7 @@ public final class YouTubeFullscreenFilter {
     public static void onMainActivityCreated(Activity activity) {
         removeTopBlackBarEnabled = true;
         initActivityHook(activity);
+        Logger.printDebug(() -> "RemoveTopBlackBar enabled=" + YouTubeAddonSettings.FULLSCREEN_BLACK_BAR_ENABLED.get());
     }
 
     /**
@@ -181,6 +182,7 @@ public final class YouTubeFullscreenFilter {
     public static void onHomeScrollToolbarEnabled(Activity activity) {
         homeScrollToolbarEnabled = true;
         initActivityHook(activity);
+        Logger.printDebug(() -> "ScrollAwayHomeToolbar enabled=" + YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get());
     }
 
     /**
@@ -189,6 +191,7 @@ public final class YouTubeFullscreenFilter {
     public static void onSwapProfileWithLibraryEnabled(Activity activity) {
         swapProfileWithLibraryEnabled = true;
         initActivityHook(activity);
+        Logger.printDebug(() -> "SwapProfileWithLibrary enabled=" + YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get());
     }
 
     /**
@@ -200,6 +203,7 @@ public final class YouTubeFullscreenFilter {
         if (activity != null) {
             YouTubeGlassBlurHelper.ensureGlassBlurPrefLoaded(activity);
         }
+        Logger.printDebug(() -> "GlassBlur enabled=" + YouTubeAddonSettings.GLASS_BLUR_ENABLED.get());
     }
 
     /**
@@ -209,6 +213,7 @@ public final class YouTubeFullscreenFilter {
     public static void onTransparentStatusBarEnabled(Activity activity) {
         transparentStatusBarEnabled = true;
         initActivityHook(activity);
+        Logger.printDebug(() -> "YouTubeTransparentStatusBar enabled=" + YouTubeAddonSettings.TSB_ENABLED.get());
     }
 
     /**
@@ -216,7 +221,9 @@ public final class YouTubeFullscreenFilter {
      * paint a semi-transparent gray/dark tint behind the status bar while scrolling.
      */
     public static boolean disableStatusBarScrollColor(boolean original) {
-        return (transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get())
+        return (transparentStatusBarEnabled
+                && YouTubeAddonSettings.TSB_ENABLED.get()
+                && !YouTubeTransparentStatusBarHelper.isShortsModeActive())
                 ? false
                 : original;
     }

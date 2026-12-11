@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * (`poll`), Live Flame Streak pill (`streak`), and Zodiac Star Sign card (`star_sign`) — inside
  * Locket's camera caption overlay drawer via the unified `overlayItems()` dynamic JSON bridge.
  */
-@Suppress("unused")
-val pollStreakZodiacCaptionsPatch = patch(
-    name = "Interactive Poll, Streak & Zodiac captions",
-    description = "Unlocks Locket's hidden native 2-emoji interactive Poll creator, Live Flame Streak pill, and Zodiac Star Sign caption cards inside the camera overlay drawer. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val pollStreakZodiacCaptionsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

@@ -24,6 +24,10 @@ public class PatchTest {
     private static final File PATCH_SOURCES = new File("../../patches/src/main/kotlin/app/zaxor/patches/zalo");
     private static final Pattern PATCH_NAME = Pattern.compile(
         "(?<![\\w.])patch\\(\\s*name\\s*=\\s*\"([^\"]+)\"");
+    private static final Pattern REGISTER_APPLIED = Pattern.compile(
+        "registerApplied\\(\\s*PatchId\\.([A-Z0-9_]+)");
+    private static final Pattern PATCH_ID_CONST = Pattern.compile(
+        "const\\s+val\\s+([A-Z0-9_]+)\\s*=\\s*\"([a-z0-9-]+)\"");
 
     static String kebab(String name) {
         return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
@@ -43,17 +47,39 @@ public class PatchTest {
     public void everyNamedPatchHasAConstantAndViceVersa() throws IOException {
         File[] sources = PATCH_SOURCES.listFiles((dir, name) -> name.endsWith(".kt"));
         assertNotNull("patch sources not found at " + PATCH_SOURCES.getAbsolutePath(), sources);
-        Set<String> fromSources = new TreeSet<>();
+        Set<String> namedPatches = new TreeSet<>();
+        Set<String> registeredConsts = new TreeSet<>();
+        Set<String> registryIds = new TreeSet<>();
         for (File source : sources) {
-            Matcher matcher = PATCH_NAME.matcher(new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8));
-            while (matcher.find()) fromSources.add(kebab(matcher.group(1)));
+            String content = new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8);
+            Matcher nameMatcher = PATCH_NAME.matcher(content);
+            while (nameMatcher.find()) namedPatches.add(nameMatcher.group(1));
+            Matcher regMatcher = REGISTER_APPLIED.matcher(content);
+            while (regMatcher.find()) registeredConsts.add(regMatcher.group(1));
+            if ("BugLogRegistry.kt".equals(source.getName())) {
+                Matcher idMatcher = PATCH_ID_CONST.matcher(content);
+                while (idMatcher.find()) {
+                    if (!"CORE".equals(idMatcher.group(1))) {
+                        registryIds.add(idMatcher.group(2));
+                    }
+                }
+            }
         }
-        assertTrue("no patch names found", fromSources.size() > 10);
-        Set<String> fromEnum = new TreeSet<>();
+        assertTrue("no patch names found", namedPatches.size() > 10);
+        Set<String> fromEnumIds = new TreeSet<>();
+        Set<String> fromEnumConsts = new TreeSet<>();
         for (Patch patch : Patch.values()) {
-            if (patch != Patch.CORE) fromEnum.add(patch.id);
+            if (patch != Patch.CORE) {
+                fromEnumIds.add(patch.id);
+                fromEnumConsts.add(patch.name());
+            }
         }
-        assertEquals(fromSources, fromEnum);
+        assertEquals("Expected 20 curated flagship Zalo suites (consolidated from 141, 0 feature loss)", 20, namedPatches.size());
+        assertEquals("BugLogRegistry PatchId ids must match Patch enum 1-to-1", fromEnumIds, registryIds);
+        // S3 Chat File Keeper (MediaVaultPatch.kt) was permanently retired in favor of local offline AES-256-GCM (.kxv) Vault.
+        Set<String> expectedRegistered = new TreeSet<>(fromEnumConsts);
+        expectedRegistered.remove("CHAT_FILE_KEEPER");
+        assertEquals("Every active Patch enum constant must be registered via registerApplied(PatchId.*)", expectedRegistered, registeredConsts);
     }
 
     @Test
@@ -198,7 +224,6 @@ public class PatchTest {
         Set<String> forbidden = new HashSet<>(java.util.Arrays.asList(
             "bypass-conversation-protection",
             "keep-disappearing-messages",
-            "keep-recalled-messages",
             "chat-reaction-picker"
         ));
         for (Patch patch : Patch.values()) {

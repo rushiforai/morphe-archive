@@ -5,6 +5,9 @@ import app.classicbudget.patches.shared.PlusResources.addActivity
 import app.classicbudget.patches.shared.PlusResources.addString
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -38,6 +41,29 @@ internal val captureSyncConflicts = bytecodePatch {
             move-result-object v12
             invoke-static/range {v10 .. v12}, Lorg/classicbudget/patch/ConflictStore;->captureBudget(Ljava/lang/Object;Landroid/database/sqlite/SQLiteDatabase;Ljava/lang/String;)V
         """)
+        // Before the conflict branch: a deletion written later by the device that wrote our version is
+        // not a conflict (a device knows its own earlier versions). Older Plus exported such deletions
+        // with too old a madeWithKnowledge, so other phones kept the transaction ("ghosts", see Ghosts).
+        // Inserted right after the log text (the branch to :cond_4 targets that instruction, so code placed
+        // before it would never run) and before ConflictStore.captureBudget. v10-v12 are free here; v7 holds
+        // the log text and must stay; v2 is the method's result register (return true = import).
+        // A label inside a snippet resolves to an absolute index, right only when inserting at index 0
+        // (check30: it jumped to the start of the method). The label is therefore the next original
+        // instruction, ConflictStore.captureBudget's first one inserted above.
+        val conflict = importer.getInstruction(index + 1)
+        importer.addInstructionsWithLabels(index + 1, """
+            move-object/from16 v10, p2
+            iget-object v11, p0, $CORE/backend/h${'$'}f;->b:$CORE/c/f;
+            invoke-virtual {v11}, $CORE/c/f;->c()Landroid/database/sqlite/SQLiteDatabase;
+            move-result-object v11
+            invoke-virtual/range {p3 .. p3}, $CORE/c/k;->a()Ljava/lang/String;
+            move-result-object v12
+            invoke-static/range {v10 .. v12}, Lorg/classicbudget/patch/Ghosts;->supersedes(Ljava/lang/Object;Landroid/database/sqlite/SQLiteDatabase;Ljava/lang/String;)Z
+            move-result v10
+            if-eqz v10, :cb_ghost_conflict
+            const/4 v2, 0x1
+            return v2
+        """, ExternalLabel("cb_ghost_conflict", conflict))
     }
 }
 

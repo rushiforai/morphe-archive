@@ -19,7 +19,7 @@ class VolumeZoomAndTimerPatchTest {
 
     @Test
     fun `patch declares metadata and volumeKeyAction + selfTimerSec options`() {
-        assertEquals("Volume zoom & self-timer", volumeZoomAndTimerPatch.name)
+        assertEquals(null, volumeZoomAndTimerPatch.name)
         assertEquals(Constants.CATEGORY_CAMERA_MEDIA, volumeZoomAndTimerPatch.category)
         assertTrue(volumeZoomAndTimerPatch.default)
         assertTrue("volumeKeyAction" in volumeZoomAndTimerPatch.options)

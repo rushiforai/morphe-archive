@@ -67,14 +67,14 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
     private final HorizontalScrollView customToolScroll;
 
     private View boldBtn, italicBtn, underlineBtn, strikeBtn, bulletBtn, numberBtn, bordersBtn;
-    private Button fontColorBtn, highlightBtn;
+    private Button fontSizeBtn, fontColorBtn, highlightBtn;
     private View lastNativeAnchor;
 
     // Unlimited custom pens & highlighters + Eraser / Lasso / Shapes
     private final List<PenPresets.Preset> presets;
     private final List<Button> drawPresetBtns = new ArrayList<>();
     private Button eraserBtn, lassoBtn, shapesBtn;
-    // >= 0: preset index; -1 = eraser, -2 = lasso, -3 = shapes
+    // >= 0: preset index, otherwise TOOL_ERASER / TOOL_LASSO / TOOL_SHAPES
     private int selectedDrawTool = 0;
 
     private PopupWindow activePopup;
@@ -439,11 +439,9 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         updateToolVisibility();
         toolPillCard.post(this::positionFloatingToolPill);
 
-        if (mode == MODE_DRAW && selectedDrawTool >= 0 && selectedDrawTool < presets.size()) {
+        if (mode == MODE_DRAW) {
             toolPillCard.postDelayed(() -> {
-                if (attached && activeMode == MODE_DRAW && selectedDrawTool >= 0 && selectedDrawTool < presets.size()) {
-                    activatePreset(selectedDrawTool);
-                }
+                if (attached && activeMode == MODE_DRAW) activateDrawTool();
             }, 140L);
         }
     }
@@ -480,16 +478,31 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         } catch (Throwable ignored) {}
     }
 
-    private void activatePreset(int index) {
-        if (index < 0 || index >= presets.size()) return;
-        PenPresets.Preset pr = presets.get(index);
-        BetterPageBridge.applyCustomPenStyle(pr.isHighlighter, pr.argbColor, pr.sizeIdx);
+    private static final int TOOL_ERASER = -1, TOOL_LASSO = -2, TOOL_SHAPES = -3;
+
+    private void selectDrawTool(int tool) {
+        selectedDrawTool = tool;
+        activateDrawTool();
+        refreshDrawSelection();
+    }
+
+    // Applies selectedDrawTool to the canvas; the native ink toolbar is only used for the shape picker UI.
+    private void activateDrawTool() {
+        int tool = selectedDrawTool;
+        if (tool >= 0 && tool < presets.size()) {
+            PenPresets.Preset pr = presets.get(tool);
+            BetterPageBridge.applyCustomPenStyle(pr.isHighlighter, pr.argbColor, pr.sizeIdx);
+        } else if (tool == TOOL_ERASER) {
+            BetterPageBridge.selectInputTool("eraser");
+        } else if (tool == TOOL_LASSO) {
+            BetterPageBridge.selectInputTool("lasso");
+        }
     }
 
     private void rebuildToolRow(boolean animate) {
         customToolScroll.removeAllViews();
         boldBtn = italicBtn = underlineBtn = strikeBtn = bulletBtn = numberBtn = bordersBtn = null;
-        fontColorBtn = highlightBtn = null;
+        fontSizeBtn = fontColorBtn = highlightBtn = null;
         drawPresetBtns.clear();
         eraserBtn = lassoBtn = shapesBtn = null;
 
@@ -501,7 +514,13 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
 
         if (activeMode == MODE_HOME) {
             addNativeBtn(row, "Font", "button_fontface", "ic_font_style", "Font", true);
-            addNativeBtn(row, "Size", "button_fontsize", "ic_font_size", "Size", false);
+            fontSizeBtn = makeNativeToolButton("Font size", "ic_font_size", "11", false);
+            fontSizeBtn.setMinWidth(dp(38));
+            fontSizeBtn.setOnClickListener(v -> {
+                dismissPopup();
+                activePopup = FontSizePopup.show(activity, v);
+            });
+            row.addView(fontSizeBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
             addDivider(row);
             boldBtn = addDirectTextBtn(row, "B", "Bold (Ctrl+B)", Typeface.BOLD, false, false, BetterPageBridge::toggleBold);
             italicBtn = addDirectTextBtn(row, "I", "Italic (Ctrl+I)", Typeface.ITALIC, false, false, BetterPageBridge::toggleItalic);
@@ -632,9 +651,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
                                     pillPositionDirty = true;
                                     rebuildToolRow(false);
                                     toolPillCard.post(() -> positionFloatingToolPill());
-                                    if (selectedDrawTool >= 0 && selectedDrawTool < presets.size()) {
-                                        activatePreset(selectedDrawTool);
-                                    }
+                                    activateDrawTool();
                                 }
 
                                 @Override
@@ -649,14 +666,12 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
                                     pillPositionDirty = true;
                                     rebuildToolRow(false);
                                     toolPillCard.post(() -> positionFloatingToolPill());
-                                    activatePreset(selectedDrawTool);
+                                    activateDrawTool();
                                 }
                             }
                         );
                     } else {
-                        selectedDrawTool = idx;
-                        activatePreset(idx);
-                        refreshDrawSelection();
+                        selectDrawTool(idx);
                     }
                 });
 
@@ -794,7 +809,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
                         pillPositionDirty = true;
                         rebuildToolRow(false);
                         toolPillCard.post(this::positionFloatingToolPill);
-                        activatePreset(selectedDrawTool);
+                        activateDrawTool();
                     }
                 });
             });
@@ -806,30 +821,21 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
 
             eraserBtn = makeColoredDrawBtn("Eraser", GlassIcons.Kind.ERASER_TOOL, accent);
-            eraserBtn.setOnClickListener(v -> {
-                selectedDrawTool = -1;
-                clickNative("pen_tools_eraser");
-                refreshDrawSelection();
-            });
+            eraserBtn.setOnClickListener(v -> selectDrawTool(TOOL_ERASER));
             LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(dp(36), dp(32));
             elp.setMargins(dp(2), 0, dp(2), 0);
             row.addView(eraserBtn, elp);
 
             lassoBtn = makeColoredDrawBtn("Lasso select", GlassIcons.Kind.LASSO_TOOL, accent);
-            lassoBtn.setOnClickListener(v -> {
-                selectedDrawTool = -2;
-                clickNative("pen_tools_lasso");
-                refreshDrawSelection();
-            });
+            lassoBtn.setOnClickListener(v -> selectDrawTool(TOOL_LASSO));
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(36), dp(32));
             llp.setMargins(dp(2), 0, dp(2), 0);
             row.addView(lassoBtn, llp);
 
             shapesBtn = makeColoredDrawBtn("Insert shape", GlassIcons.Kind.SHAPES_TOOL, accent);
             shapesBtn.setOnClickListener(v -> {
-                selectedDrawTool = -3;
+                selectDrawTool(TOOL_SHAPES);
                 clickNative("insert_shape_tool");
-                refreshDrawSelection();
             });
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(36), dp(32));
             slp.setMargins(dp(2), 0, dp(2), 0);
@@ -908,9 +914,9 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             int ringColor = i < presets.size() ? presets.get(i).argbColor : defaultAccent;
             styleDrawSelection(drawPresetBtns.get(i), selectedDrawTool == i, ringColor, dark, fg);
         }
-        styleDrawSelection(eraserBtn, selectedDrawTool == -1, 0xFFF5A9C7, dark, fg);
-        styleDrawSelection(lassoBtn, selectedDrawTool == -2, defaultAccent, dark, fg);
-        styleDrawSelection(shapesBtn, selectedDrawTool == -3, defaultAccent, dark, fg);
+        styleDrawSelection(eraserBtn, selectedDrawTool == TOOL_ERASER, 0xFFF5A9C7, dark, fg);
+        styleDrawSelection(lassoBtn, selectedDrawTool == TOOL_LASSO, defaultAccent, dark, fg);
+        styleDrawSelection(shapesBtn, selectedDrawTool == TOOL_SHAPES, defaultAccent, dark, fg);
     }
 
     private void styleDrawSelection(Button b, boolean selected, int ringColor, boolean dark, int fg) {
@@ -983,6 +989,23 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         applyToggleGlass(numberBtn, (flags & BetterPageBridge.FMT_NUMBER_LIST) != 0, dark, fg, dp(10));
         applyToggleGlass(bordersBtn, BetterPageBridge.isTableBordersVisible(), dark, fg, dp(10));
 
+        if (fontSizeBtn != null) {
+            String fs = BetterPageBridge.getFontSize();
+            if (fs != null && !fs.isEmpty()) {
+                fontSizeBtn.setCompoundDrawablesRelative(null, null, null, null);
+                fontSizeBtn.setText(fs);
+                fontSizeBtn.setTextColor(fg);
+            } else {
+                Drawable d = loadIcon("ic_font_size", 18);
+                if (d != null) {
+                    d.setTint(fg);
+                    fontSizeBtn.setCompoundDrawablesRelative(d, null, null, null);
+                    fontSizeBtn.setText("");
+                } else {
+                    fontSizeBtn.setText("Size");
+                }
+            }
+        }
         if (fontColorBtn != null) {
             int fc = BetterPageBridge.getFontColorArgb();
             int barColor = (fc == 0 || (dark && (fc & 0x00FFFFFF) == 0)) ? fg : (fc | 0xFF000000);
@@ -1097,14 +1120,17 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             BetterPageBridge.toggleSubscript();
             dismissPopup();
         });
+        sub.setTooltipText("Subscript (Ctrl+=)");
         Button sup = makeMoreFmtBtn("x²  Superscript", (flags & BetterPageBridge.FMT_SUPERSCRIPT) != 0, dark, fg, v -> {
             BetterPageBridge.toggleSuperscript();
             dismissPopup();
         });
+        sup.setTooltipText("Superscript (Ctrl+Shift+=)");
         Button clear = makeMoreFmtBtn("Aₓ  Clear", false, dark, fg, v -> {
             BetterPageBridge.clearFormatting();
             dismissPopup();
         });
+        clear.setTooltipText("Clear formatting (Ctrl+Shift+N)");
 
         root.addView(sub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
         addDivider(root);

@@ -262,3 +262,39 @@ test("names a listener by display name, and keeps full names for records", async
   failing = false;
   expect(await adapter.displayName("U4")).toBe("dee");
 });
+
+test("fails a connect whose socket closes before hello, and reconnects once", async () => {
+  let connections = 0;
+  const reconnected = Promise.withResolvers<void>();
+  const server = Bun.serve({
+    port: 0,
+    fetch(request, server) {
+      return server.upgrade(request) ? undefined : new Response("no");
+    },
+    websocket: {
+      open(socket) {
+        if (++connections === 1) return socket.close(1000, "bye");
+        socket.send(JSON.stringify({ type: "hello" }));
+        reconnected.resolve();
+      },
+      message() {},
+    },
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    Response.json({
+      ok: true,
+      url: `ws://localhost:${server.port}`,
+    })) as unknown as typeof fetch;
+  const adapter = new SlackAppAdapter({ xapp: "xapp-1", xoxp: "xoxp-1" });
+  try {
+    await expect(adapter.start()).rejects.toThrow("closed before hello");
+    await reconnected.promise;
+    await sleep(200);
+    expect(connections).toBe(2);
+  } finally {
+    await adapter.stop();
+    server.stop(true);
+    globalThis.fetch = originalFetch;
+  }
+}, 20_000);

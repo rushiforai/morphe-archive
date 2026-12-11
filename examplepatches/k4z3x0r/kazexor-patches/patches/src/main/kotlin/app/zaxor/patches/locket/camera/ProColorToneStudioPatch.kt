@@ -27,12 +27,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * via Vulkan-safe `setLayerPaint`, baked into `LocketPhotoProcessor` & Media3 video exports, plus
  * real-time 4-corner affine `ColorMatrix` preview of active 3D `.cube` LUTs on the viewfinder.
  */
-@Suppress("unused")
-val proColorToneStudioPatch = patch(
-    name = "Live viewfinder Pro Color Tone & LUT preview",
-    description = "Adds Studio #23 for live Temperature, Contrast, Saturation & Matte Film Fade grading on the camera viewfinder (Vulkan-safe), captured photos & videos, plus live 3D LUT viewfinder preview. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val proColorToneStudioPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

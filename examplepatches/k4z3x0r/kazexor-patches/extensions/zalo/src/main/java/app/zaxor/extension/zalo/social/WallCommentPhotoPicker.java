@@ -73,6 +73,7 @@ import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
@@ -1333,54 +1334,30 @@ public final class WallCommentPhotoPicker {
     }
 
     private static Object constructZaloMediaItem(ClassLoader classLoader, String localPath) throws Exception {
-        Class<?> mediaItemClass = Class.forName(ZALO_MEDIA_ITEM_CLASS, true, classLoader);
-        Constructor<?> ctor = mediaItemClass.getDeclaredConstructor(String.class);
-        ctor.setAccessible(true);
+        Class<?> mediaItemClass = ZaloReflectCache.findClass(classLoader, ZALO_MEDIA_ITEM_CLASS);
+        Constructor<?> ctor = ZaloReflectCache.findConstructor(mediaItemClass, String.class);
+        if (ctor == null) throw new ClassNotFoundException(ZALO_MEDIA_ITEM_CLASS);
         return ctor.newInstance(localPath);
     }
 
     private static Field findDeclaredField(Class<?> cls, String name) {
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            try {
-                return cur.getDeclaredField(name);
-            } catch (NoSuchFieldException ignored) {
-                cur = cur.getSuperclass();
-            }
-        }
-        return null;
+        return ZaloReflectCache.findField(cls, name);
     }
 
     static Method findMediaCallbackMethod(Class<?> cls, String name) {
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            for (Class<?> paramType : new Class<?>[] { ArrayList.class, List.class }) {
-                try {
-                    return cur.getDeclaredMethod(name, paramType);
-                } catch (NoSuchMethodException ignored) { }
-            }
-            cur = cur.getSuperclass();
-        }
-        for (Class<?> paramType : new Class<?>[] { ArrayList.class, List.class }) {
-            try {
-                return cls.getMethod(name, paramType);
-            } catch (NoSuchMethodException ignored) { }
-        }
-        return null;
+        Method m = ZaloReflectCache.findMethod(cls, name, ArrayList.class);
+        if (m != null) return m;
+        m = ZaloReflectCache.findMethod(cls, name, List.class);
+        if (m != null) return m;
+        m = ZaloReflectCache.findPublicMethod(cls, name, ArrayList.class);
+        if (m != null) return m;
+        return ZaloReflectCache.findPublicMethod(cls, name, List.class);
     }
 
     static Method findTwoArrayListCallbackMethod(Class<?> cls, String name) {
-        Class<?> cur = cls;
-        while (cur != null && cur != Object.class) {
-            try {
-                return cur.getDeclaredMethod(name, ArrayList.class, ArrayList.class);
-            } catch (NoSuchMethodException ignored) { }
-            try {
-                return cur.getDeclaredMethod(name, List.class, List.class);
-            } catch (NoSuchMethodException ignored) { }
-            cur = cur.getSuperclass();
-        }
-        return null;
+        Method m = ZaloReflectCache.findMethod(cls, name, ArrayList.class, ArrayList.class);
+        if (m != null) return m;
+        return ZaloReflectCache.findMethod(cls, name, List.class, List.class);
     }
 
     @SuppressWarnings("deprecation")

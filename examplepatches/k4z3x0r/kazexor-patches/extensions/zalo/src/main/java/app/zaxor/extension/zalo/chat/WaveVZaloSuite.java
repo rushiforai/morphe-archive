@@ -54,7 +54,6 @@ import java.util.regex.Pattern;
 import app.zaxor.extension.zalo.buglog.Hits;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
-import app.zaxor.extension.zalo.media.VoiceNoteTools;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
@@ -131,7 +130,6 @@ public final class WaveVZaloSuite {
     private static volatile boolean selfWritingClipboard;
     private static volatile String lastSelfWrittenCleanText;
     private static volatile long lastSelfWriteElapsedMs;
-    private static volatile float lastNonDefaultVoiceSpeed = 1.0f;
 
     private static final class SavedPinnedBannerState {
         final boolean wasClickable;
@@ -265,48 +263,7 @@ public final class WaveVZaloSuite {
         return DESTRUCTIVE_LAST_TAP.size();
     }
 
-    // ── 2. Voice Playback Speed Memory ──────────────────────────────────────
-
-    public static boolean isVoiceSpeedMemoryEnabled(Context ctx) {
-        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, true);
-    }
-
-    /**
-     * Remembers the last non-default voice speed (1.25x / 1.5x / 2.0x) and supplies it whenever
-     * a voice message player resets back to 1.0x.
-     */
-    public static float resolveRememberedVoiceSpeed(Context ctx, float requestedSpeed) {
-        if (!isVoiceSpeedMemoryEnabled(ctx)) {
-            return VoiceNoteTools.normalizeSpeed(requestedSpeed);
-        }
-        float norm = VoiceNoteTools.normalizeSpeed(requestedSpeed);
-        if (norm > 1.05f) {
-            lastNonDefaultVoiceSpeed = norm;
-            VoiceNoteTools.setPlaybackSpeed(ctx, norm);
-            Hits.voicePlaybackSpeedMemory();
-            return norm;
-        }
-        float persisted = VoiceNoteTools.playbackSpeed(ctx);
-        if (persisted > 1.05f) {
-            lastNonDefaultVoiceSpeed = persisted;
-            return persisted;
-        }
-        return lastNonDefaultVoiceSpeed > 1.05f ? lastNonDefaultVoiceSpeed : 1.0f;
-    }
-
-    public static float resolveRememberedVoiceSpeedPure(
-            boolean featureEnabled,
-            float requestedSpeed,
-            float storedSpeed
-    ) {
-        float normReq = VoiceNoteTools.normalizeSpeed(requestedSpeed);
-        if (!featureEnabled) return normReq;
-        if (normReq > 1.05f) return normReq;
-        float normStored = VoiceNoteTools.normalizeSpeed(storedSpeed);
-        return normStored > 1.05f ? normStored : 1.0f;
-    }
-
-    // ── 3. Auto-Save Chat Drafts ────────────────────────────────────────────
+    // ── 2. Auto-Save Chat Drafts ────────────────────────────────────────────
 
     public static boolean isAutoSaveDraftsEnabled(Context ctx) {
         return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_AUTO_SAVE_DRAFTS, true);
@@ -1372,6 +1329,5 @@ public final class WaveVZaloSuite {
         selfWritingClipboard = false;
         lastSelfWrittenCleanText = null;
         lastSelfWriteElapsedMs = 0L;
-        lastNonDefaultVoiceSpeed = 1.0f;
     }
 }

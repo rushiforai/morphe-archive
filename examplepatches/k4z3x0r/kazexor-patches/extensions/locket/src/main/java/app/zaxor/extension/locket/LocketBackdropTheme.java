@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Runtime controller for {@link LocketPatchFeature#AMOLED_BACKDROP_THEME}.
@@ -44,6 +46,19 @@ public final class LocketBackdropTheme {
 
     private static volatile Method resolveMethod;
     private static final WeakHashMap<View, Integer> TRACKED_VIEWS = new WeakHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ColorSetterEntry> COLOR_SETTER_CACHE =
+            new ConcurrentHashMap<>();
+
+    private static final class ColorSetterEntry {
+        static final ColorSetterEntry FALLBACK = new ColorSetterEntry(null, false);
+        final Method method;
+        final boolean primitiveInt;
+
+        ColorSetterEntry(Method method, boolean primitiveInt) {
+            this.method = method;
+            this.primitiveInt = primitiveInt;
+        }
+    }
 
     private LocketBackdropTheme() {
     }
@@ -104,12 +119,17 @@ public final class LocketBackdropTheme {
         try {
             Method resolve = resolveMethod;
             if (resolve == null) {
-                Class<?> promiseClass = Class.forName(
-                        "com.facebook.react.bridge.Promise",
-                        false,
-                        promise.getClass().getClassLoader()
+                Class<?> promiseClass = AuroraReflectCache.findClass(
+                        promise.getClass().getClassLoader(),
+                        "com.facebook.react.bridge.Promise"
                 );
-                resolve = promiseClass.getMethod("resolve", Object.class);
+                if (promiseClass == null) {
+                    return false;
+                }
+                resolve = AuroraReflectCache.findPublicMethod(promiseClass, "resolve", Object.class);
+                if (resolve == null) {
+                    return false;
+                }
                 resolveMethod = resolve;
             }
             String hex = getActiveHexColor();
@@ -187,19 +207,32 @@ public final class LocketBackdropTheme {
         }
     }
 
-    private static void applyColorToView(View view, Integer color) {
-        Class<?> cls = view.getClass();
-        try {
-            Method m = cls.getMethod("setColor", Integer.class);
-            m.invoke(view, color);
-            return;
-        } catch (Throwable ignored) {
+    private static ColorSetterEntry resolveColorSetter(Class<?> cls) {
+        ColorSetterEntry cached = COLOR_SETTER_CACHE.get(cls);
+        if (cached != null) {
+            return cached;
         }
+        ColorSetterEntry resolved = ColorSetterEntry.FALLBACK;
         try {
-            Method m = cls.getMethod("setColor", int.class);
-            m.invoke(view, color.intValue());
-            return;
+            resolved = new ColorSetterEntry(cls.getMethod("setColor", Integer.class), false);
         } catch (Throwable ignored) {
+            try {
+                resolved = new ColorSetterEntry(cls.getMethod("setColor", int.class), true);
+            } catch (Throwable ignored2) {
+            }
+        }
+        ColorSetterEntry prev = COLOR_SETTER_CACHE.putIfAbsent(cls, resolved);
+        return prev != null ? prev : resolved;
+    }
+
+    private static void applyColorToView(View view, Integer color) {
+        ColorSetterEntry entry = resolveColorSetter(view.getClass());
+        if (entry.method != null) {
+            try {
+                entry.method.invoke(view, entry.primitiveInt ? (Object) color.intValue() : color);
+                return;
+            } catch (Throwable ignored) {
+            }
         }
         try {
             view.setBackgroundColor(color.intValue());

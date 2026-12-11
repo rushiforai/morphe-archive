@@ -25,6 +25,8 @@ final class BankProfiles {
         final Set<String> blocked = new LinkedHashSet<>();
         final Set<String> remittancePayee = new LinkedHashSet<>();
         final Map<String, String> labels = new LinkedHashMap<>();
+        /** Removed from a description payee, e.g. the country code PKO glues to card payments ("…OSTROPOLPL"). */
+        final List<java.util.regex.Pattern> strip = new ArrayList<>();
 
         Policy(String bank) {
             this.bank = bank;
@@ -36,6 +38,8 @@ final class BankProfiles {
             blocked.addAll(codes(data.optString("blockedTransferCodes")));
             remittancePayee.addAll(codes(data.optString("remittancePayeeCodes")));
             labels.putAll(labels(data.optString("typeLabels")));
+            java.util.regex.Pattern pattern = stripPattern(data.optString("remittancePayeeStrip"));
+            if (pattern != null) strip.add(pattern);
             // A type confirmed as a purchase is never a transfer, whichever file listed it first.
             blocked.removeAll(purchase);
         }
@@ -99,7 +103,7 @@ final class BankProfiles {
                 if (policy.purchase.contains(upper)) row.purchase = true;
                 boolean named = row.payee != null && !row.payee.trim().isEmpty();
                 if (!named && policy.remittancePayee.contains(upper)) {
-                    String text = descriptionPayee(row);
+                    String text = cleanDescription(descriptionPayee(row), policy.strip);
                     if (!text.isEmpty()) {
                         row.payee = text;
                         row.payeeFromDescription = true;
@@ -153,6 +157,23 @@ final class BankProfiles {
             return text.length() > 60 ? text.substring(0, 60).trim() : text;
         }
         return "";
+    }
+
+    /** Null when empty or not a valid expression (the profile import rejects such files anyway). */
+    static java.util.regex.Pattern stripPattern(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try {
+            return java.util.regex.Pattern.compile(value.trim());
+        } catch (java.util.regex.PatternSyntaxException invalid) {
+            return null;
+        }
+    }
+
+    /** Applies the profile's strip expressions; a result too short to name a shop keeps the original text. */
+    static String cleanDescription(String text, List<java.util.regex.Pattern> strip) {
+        String out = text;
+        for (java.util.regex.Pattern p : strip) out = p.matcher(out).replaceAll("").replaceAll("\\s+", " ").trim();
+        return out.length() >= 3 ? out : text;
     }
 
     /** Unknown codes are shown as written by the bank, but only when they look like a code, not free text. */

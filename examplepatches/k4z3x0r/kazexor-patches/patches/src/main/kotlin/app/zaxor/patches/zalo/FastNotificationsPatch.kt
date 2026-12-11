@@ -11,9 +11,6 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
@@ -95,26 +92,11 @@ private val fastNotificationsManifestPatch = patch {
     }
 }
 
-@Suppress("unused")
-val fastNotificationsPatch = patch(
-    name = "Fast notifications",
-    description = "Accelerates Zalo push and message notifications on Non-Root Android: holds a rate-budgeted 8s " +
-        "partial WakeLock on FCM wakeup, clamps chat socket reconnect backoff to 15s max while online, adds an " +
-        "opt-in silent Keep-Alive foreground service with instant network-change reconnect, and provides 1-tap " +
-        "Doze exemption & Messages channel settings in Zaxor Settings.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val fastNotificationsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch, fastNotificationsManifestPatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.FAST_NOTIFICATIONS, selfReportedHook = true)

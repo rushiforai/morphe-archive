@@ -86,7 +86,7 @@ public final class GboardFlagGetterFastPathTest {
                 new FlagCarrier("writing_helper_supported_language_tags"), "en"));
         assertEquals(Long.valueOf(1), GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new FlagCarrier("writing_tools_v2_backend_type"), 0L));
-        assertEquals("202504090000_writing_tools_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+        assertEquals("202408051448_prod_sd_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new FlagCarrier("writing_helper_model_version"), "stock"));
         context.getSharedPreferences(GboardAiWritingToolsSettings.PREF_FILE, Context.MODE_PRIVATE).edit()
                 .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ENABLED, false).commit();
@@ -107,10 +107,13 @@ public final class GboardFlagGetterFastPathTest {
                     new FlagCarrier(name), Boolean.TRUE));
         }
         for (String name : new String[] {"writing_helper_model_version",
-                "writing_helper_voice_input_model_version", "writing_helper_text_stylization_model_version"}) {
-            assertEquals(name, "202504090000_writing_tools_config",
+                "writing_helper_voice_input_model_version"}) {
+            assertEquals(name, "202408051448_prod_sd_config",
                     GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "stock"));
         }
+        assertEquals("writing_helper_text_stylization_model_version", "composer_stylization_base",
+                GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+                        new FlagCarrier("writing_helper_text_stylization_model_version"), "stock"));
         for (String name : new String[] {"writing_helper_supported_language_tags", "llm_pc_supported_language_tags"}) {
             assertEquals(name, "*", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "en"));
         }

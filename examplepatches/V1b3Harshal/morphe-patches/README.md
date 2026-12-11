@@ -11,9 +11,9 @@ Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`).
 
 ## Supported apps
 
-| App | Package | Versions | Patch |
+| App | Package | Versions | Patches |
 | --- | --- | --- | --- |
-| VPN Gate | `com.giamping.sevpn` | `20261212`, `20261202`, `20261111` | Enable premium |
+| VPN Gate | `com.giamping.sevpn` | `20262028` | Enable premium, Remove anti-robot prompt, Mark used servers |
 
 ## Install
 
@@ -25,9 +25,11 @@ https://github.com/V1b3Harshal/morphe-patches
 
 Or use the one-tap link: <https://morphe.software/add-source?github=V1b3Harshal/morphe-patches>
 
-Then select VPN Gate, enable **Enable premium**, and patch.
+Then select VPN Gate and patch. All three patches are enabled by default.
 
-## What the patch does
+## What the patches do
+
+**Enable premium**
 
 - Removes banner, native, interstitial, app-open and rewarded ads.
 - Unlocks unlimited VPN session time.
@@ -35,13 +37,27 @@ Then select VPN Gate, enable **Enable premium**, and patch.
 - Keeps the tunnel alive after connecting on builds that validate premium
   sessions on the server.
 
-The patch does not create a purchase, order ID, or fake server response. It
-changes the app's own entitlement checks and ad calls.
+**Remove anti-robot prompt**
+
+- Skips the "Input secure num" robot check, so connecting, reloading the
+  server list, opening history, adding custom servers and filtering apps no
+  longer ask for the number.
+
+**Mark used servers**
+
+- Adds a ★ to every server you have connected to before, using the app's own
+  local history.
+- The mark survives list reloads and app restarts, and disappears when the app
+  data is cleared.
+- The app's History screen remains the full list of used servers.
+
+The patches do not create a purchase, order ID, or fake server response. They
+change the app's own entitlement checks and ad calls.
 
 ## Compatibility
 
 - Morphe Manager 2.8+ (dex bundle) and Morphe Desktop.
-- VPN Gate `20261212`, `20261202` and `20261111`.
+- VPN Gate `20262028`.
 
 When VPN Gate updates, add the new version to `SUPPORTED_VERSIONS` in
 [`Constants.kt`](patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/shared/Constants.kt)
@@ -83,6 +99,10 @@ patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/
 ├── premium/
 │   ├── EnablePremiumPatch.kt   # patch body
 │   └── Fingerprints.kt         # app methods the patch matches
+├── usability/
+│   ├── NoAntiRobotPatch.kt     # skips the number-entry robot check
+│   ├── MarkUsedServersPatch.kt # adds ★ to servers in DATA-HISTORY
+│   └── Fingerprints.kt         # app methods those patches match
 └── shared/Constants.kt         # supported versions and app metadata
 tools/                          # portable build, check and release scripts
 patches-list.json               # generated patch index

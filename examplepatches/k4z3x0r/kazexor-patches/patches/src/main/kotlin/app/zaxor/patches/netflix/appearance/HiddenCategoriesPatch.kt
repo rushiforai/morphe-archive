@@ -1,5 +1,5 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
@@ -7,9 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/HiddenCategoriesPatch.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Hidden Genres Browser & Surprise Me
-// Portions derived from semicoloncolonel/mobile-morphe-patches (GPL-3.0).
-// Modified by https://github.com/k4z3x0r/kazexor-patches
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor Genre Explorer & Surprise Me
 
 package app.zaxor.patches.netflix.appearance
 
@@ -25,16 +23,44 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.HIDDEN_CATEGORIES_ACTIV
 import app.zaxor.patches.netflix.shared.NetflixConstants.SURPRISE_ME_ACTIVITY
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-private object HiddenCategoriesResourceAnchor
+private object GenreCatalogAnchor
 
-@Suppress("unused")
-val hiddenCategoriesPatch = patch(
-    name = "Hidden categories & Surprise Me",
-    description = "Bundles Netflix's 4,799+ secret genre codes with instant search, favorites, and a Surprise Me launcher activity accessible from Netflix X0R Settings.",
-    default = true,
-) {
+private const val RESOURCE_CATALOG_PATH = "/netflix/kazexor_genre_catalog.json"
+private const val ASSET_CATALOG_PATH = "assets/kazexor_genre_catalog.json"
+
+private data class ActivityDecl(
+    val fqcn: String,
+    val label: String,
+    val theme: String,
+)
+
+private fun ensureActivitiesRegistered(manifest: Document, decls: List<ActivityDecl>) {
+    val application = manifest.getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("Netflix AndroidManifest.xml missing <application> element")
+    val existing = buildSet {
+        val nodes = application.getElementsByTagName("activity")
+        for (i in 0 until nodes.length) {
+            val name = (nodes.item(i) as? Element)?.getAttribute("android:name")
+            if (!name.isNullOrBlank()) add(name)
+        }
+    }
+    for (decl in decls) {
+        if (decl.fqcn in existing) continue
+        application.appendChild(
+            manifest.createElement("activity").apply {
+                setAttribute("android:name", decl.fqcn)
+                setAttribute("android:exported", "true")
+                setAttribute("android:label", decl.label)
+                setAttribute("android:theme", decl.theme)
+            },
+        )
+    }
+}
+
+internal val hiddenCategoriesPatch = patch {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)
@@ -43,44 +69,32 @@ val hiddenCategoriesPatch = patch(
     execute {
         markNetflixFeatureApplied(NetflixFeatureId.HIDDEN_CATEGORIES)
 
-        val tsvStream = HiddenCategoriesResourceAnchor::class.java.getResourceAsStream("/netflix/hidden_genres.tsv")
-            ?: throw PatchException("Missing bundled resource /netflix/hidden_genres.tsv")
-        val targetAsset = resourceFile("assets/netflix_hidden_genres.tsv")
-        targetAsset.parentFile?.mkdirs()
-        tsvStream.use { input ->
-            targetAsset.outputStream().use { output ->
+        val catalogStream = GenreCatalogAnchor::class.java.getResourceAsStream(RESOURCE_CATALOG_PATH)
+            ?: throw PatchException("Missing bundled resource $RESOURCE_CATALOG_PATH")
+        val assetTarget = resourceFile(ASSET_CATALOG_PATH)
+        assetTarget.parentFile?.mkdirs()
+        catalogStream.use { input ->
+            assetTarget.outputStream().use { output ->
                 input.copyTo(output)
             }
         }
 
         document("AndroidManifest.xml").use { manifest ->
-            val application = manifest.getElementsByTagName("application").item(0) as? Element
-                ?: throw PatchException("Netflix: AndroidManifest.xml missing <application> element.")
-            val activities = application.getElementsByTagName("activity")
-            val existingNames = (0 until activities.length).mapNotNull {
-                (activities.item(it) as? Element)?.getAttribute("android:name")
-            }.toSet()
-
-            if (HIDDEN_CATEGORIES_ACTIVITY !in existingNames) {
-                application.appendChild(
-                    manifest.createElement("activity").apply {
-                        setAttribute("android:name", HIDDEN_CATEGORIES_ACTIVITY)
-                        setAttribute("android:exported", "true")
-                        setAttribute("android:label", "Hidden Categories")
-                        setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
-                    },
-                )
-            }
-            if (SURPRISE_ME_ACTIVITY !in existingNames) {
-                application.appendChild(
-                    manifest.createElement("activity").apply {
-                        setAttribute("android:name", SURPRISE_ME_ACTIVITY)
-                        setAttribute("android:exported", "true")
-                        setAttribute("android:label", "Surprise Me")
-                        setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
-                    },
-                )
-            }
+            ensureActivitiesRegistered(
+                manifest,
+                listOf(
+                    ActivityDecl(
+                        fqcn = HIDDEN_CATEGORIES_ACTIVITY,
+                        label = "Genre Explorer",
+                        theme = "@android:style/Theme.Material.NoActionBar",
+                    ),
+                    ActivityDecl(
+                        fqcn = SURPRISE_ME_ACTIVITY,
+                        label = "Surprise Me",
+                        theme = "@android:style/Theme.Translucent.NoTitleBar",
+                    ),
+                ),
+            )
         }
     }
 }

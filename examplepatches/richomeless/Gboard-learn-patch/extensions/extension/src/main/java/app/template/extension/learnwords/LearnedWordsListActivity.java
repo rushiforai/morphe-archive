@@ -2,26 +2,25 @@ package app.template.extension.learnwords;
 
 import android.app.Activity;
 import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.GridView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -31,10 +30,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Shows the words Gboard learned as a plain list (one word per line, no file format around them),
- * most used first, with a search box. Opened from the "Learned words" screen.
+ * Shows the words Gboard learned as a grid of small cards (3 to 4 per row on a phone, the word and
+ * how many times it was used), most used first, with a search box. Opened from the "Learned words"
+ * screen. Display only: the learned words themselves are never changed here.
  */
 public final class LearnedWordsListActivity extends Activity {
+    /** Preferred width of one card; the grid fits as many as the screen allows (3 or 4 on a phone). */
+    private static final int CELL_WIDTH_DP = 84;
+    private static final int CELL_GAP_DP = 8;
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
@@ -99,8 +103,8 @@ public final class LearnedWordsListActivity extends Activity {
         return night ? 0xFFB5B5BC : 0xFF5F6368;
     }
 
-    private int divider() {
-        return night ? 0xFF2E2E33 : 0xFFE3E3E6;
+    private int cardColor() {
+        return night ? 0xFF2A2A30 : 0xFFF1F3F6;
     }
 
     private View buildContent() {
@@ -137,16 +141,20 @@ public final class LearnedWordsListActivity extends Activity {
                 applyFilter();
             }
         });
-        root.addView(searchView, wrap(0, 0, 0, dp(8)));
+        root.addView(searchView, wrap(0, 0, 0, dp(12)));
 
-        ListView list = new ListView(this);
-        list.setAdapter(adapter);
-        list.setDivider(new android.graphics.drawable.ColorDrawable(divider()));
-        list.setDividerHeight(1);
-        list.setVerticalScrollBarEnabled(true);
-        LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
+        GridView grid = new GridView(this);
+        grid.setAdapter(adapter);
+        grid.setNumColumns(GridView.AUTO_FIT);
+        grid.setColumnWidth(dp(CELL_WIDTH_DP));
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setHorizontalSpacing(dp(CELL_GAP_DP));
+        grid.setVerticalSpacing(dp(CELL_GAP_DP));
+        grid.setVerticalScrollBarEnabled(true);
+        grid.setSelector(new android.graphics.drawable.ColorDrawable(0x00000000));
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(list, listParams);
+        root.addView(grid, gridParams);
 
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             applyInsets(root, pad, insets);
@@ -268,6 +276,17 @@ public final class LearnedWordsListActivity extends Activity {
         }
     }
 
+    /** One small card: the word, and below it how many times it was used. */
+    private static final class Cell {
+        final TextView word;
+        final TextView times;
+
+        Cell(TextView word, TextView times) {
+            this.word = word;
+            this.times = times;
+        }
+    }
+
     private final class WordAdapter extends BaseAdapter {
         private List<Integer> items = new ArrayList<>();
 
@@ -293,24 +312,45 @@ public final class LearnedWordsListActivity extends Activity {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            TextView row;
-            if (convertView instanceof TextView) {
-                row = (TextView) convertView;
+            Cell cell;
+            View card;
+            if (convertView != null && convertView.getTag() instanceof Cell) {
+                card = convertView;
+                cell = (Cell) convertView.getTag();
             } else {
-                row = text("", 18, false, textPrimary());
-                row.setPadding(dp(4), dp(12), dp(4), dp(12));
-                row.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+                LinearLayout box = new LinearLayout(LearnedWordsListActivity.this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.setGravity(Gravity.CENTER);
+                box.setPadding(dp(6), dp(10), dp(6), dp(10));
+                GradientDrawable background = new GradientDrawable();
+                background.setColor(cardColor());
+                background.setCornerRadius(dp(12));
+                box.setBackground(background);
+
+                TextView word = text("", 16, false, textPrimary());
+                word.setGravity(Gravity.CENTER);
+                word.setMaxLines(2);
+                word.setEllipsize(TextUtils.TruncateAt.END);
+                word.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+                box.addView(word, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                TextView times = text("", 11, false, textSecondary());
+                times.setGravity(Gravity.CENTER);
+                times.setSingleLine(true);
+                LinearLayout.LayoutParams timesParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                timesParams.topMargin = dp(2);
+                box.addView(times, timesParams);
+
+                cell = new Cell(word, times);
+                box.setTag(cell);
+                card = box;
             }
             int index = items.get(position);
-            String word = words.get(index);
-            String times = "  \u00D7" + counts.get(index);
-            SpannableStringBuilder label = new SpannableStringBuilder(word + times);
-            label.setSpan(new ForegroundColorSpan(textSecondary()), word.length(),
-                    label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            label.setSpan(new RelativeSizeSpan(0.75f), word.length(), label.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            row.setText(label);
-            return row;
+            cell.word.setText(words.get(index));
+            cell.times.setText("\u00D7" + counts.get(index));
+            return card;
         }
     }
 }

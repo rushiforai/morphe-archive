@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.jpg" alt="Google Maps x Live-Blitzer — Blitzer.de, Waze, and OpenStreetMap speed camera data natively inside Google Maps" width="100%">
+</p>
+
 <h1><img width="48" src="docs/icons/pin-ungoogled.png" alt="Ungoogled Maps + Blitzer.de" align="absmiddle"> Ungoogled Maps — Live Blitzer.de Edition</h1>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)

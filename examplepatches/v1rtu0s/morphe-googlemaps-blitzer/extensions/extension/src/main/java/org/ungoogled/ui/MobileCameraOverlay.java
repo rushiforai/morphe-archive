@@ -620,9 +620,8 @@ final class MobileCameraOverlay {
 
         MobileSpeedCameras.MobileCamera wakeCam = MobileSpeedCameras.activeWatcherWakeCam();
 
-        // Always-on exact-location road markers overlay in Main Map, Watcher Mode & Directions Route Preview:
-        // keep attached and smoothly clipped between any top Directions header and any pull-up bottom sheet/list
-        // so dragging a list open hides icons behind it and dragging it closed reveals them with 0 lag.
+        // Always keep viewport auto-prefetch and native marker panning anchor active when map traps are on;
+        // only attach the 2D projected NavRoadMarkersView overlay when the user chose Overlay badges mode.
         boolean fullSheetCovered = (sheetTopY >= 0 && sheetTopY <= Math.round(decor.getHeight() * 0.14f))
                 || (sheetTopY >= 0 && topChromeBotY > 0 && sheetTopY <= topChromeBotY + Math.round(8f * dMain));
         boolean wantMainMarkers = MobileSpeedCameras.WATCHER
@@ -630,10 +629,11 @@ final class MobileCameraOverlay {
                 || (inRoutePreview && MobileSpeedCameras.NAV)
                 || wakeCam != null
                 || !MobileSpeedCameras.activeMapCameras().isEmpty();
-        if (wantMainMarkers) {
-            if (!fullSheetCovered) {
-                MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
-            }
+        if (wantMainMarkers && !fullSheetCovered) {
+            MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
+        }
+        boolean wantOverlayMarkers = wantMainMarkers && MobileSpeedCameras.useOverlayMarkers();
+        if (wantOverlayMarkers) {
             if (navRoadMarkersView != null && navRoadMarkersView.getParent() != decor) {
                 navRoadMarkersView.stopFrames();
                 detachView(navRoadMarkersView);
@@ -667,8 +667,10 @@ final class MobileCameraOverlay {
                 && !covered
                 && (now - MobileSpeedCameras.watcherWakeElapsed()) < WATCHER_GLOW_DURATION_MS;
 
-        // Refined sonar wavefront + exact-on-icon glowing pulse overlay
-        boolean needSpotlight = !inRoutePreview && !covered && !fullSheetCovered && ((spotlightOpen && now < pulseEndElapsed) || watcherGlow);
+        // Refined sonar wavefront + exact-on-icon glowing pulse overlay (Overlay mode only)
+        boolean needSpotlight = MobileSpeedCameras.useOverlayMarkers()
+                && !inRoutePreview && !covered && !fullSheetCovered
+                && ((spotlightOpen && now < pulseEndElapsed) || watcherGlow);
         if (needSpotlight) {
             if (spotlightView != null && spotlightView.getParent() != decor) {
                 spotlightView.stopFrames();
@@ -882,27 +884,39 @@ final class MobileCameraOverlay {
                 detachView(debugSimRoadView);
                 debugSimRoadView = null;
             }
-            if (navRoadMarkersView != null && navRoadMarkersView.getParent() != decor) {
-                navRoadMarkersView.stopFrames();
-                detachView(navRoadMarkersView);
-                navRoadMarkersView = null;
-                lastAppliedMarkerClipH = Integer.MIN_VALUE;
-                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
-            }
-            if (navRoadMarkersView == null) {
-                navRoadMarkersView = new NavRoadMarkersView(decor.getContext());
-                lastAppliedMarkerClipH = Integer.MIN_VALUE;
-                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
-                FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                decor.addView(navRoadMarkersView, rmp);
-            }
-            try { decor.bringChildToFront(navRoadMarkersView); } catch (Throwable ignored) {}
-            ensureSheetCoverWatch(decor, true);
+            SavedOnMap.refreshIfEmptyInNav();
             if (!(liveSheetTopScreenY >= 0 && liveSheetTopScreenY <= Math.round(dh * 0.14f))) {
                 MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
             }
-            navRoadMarkersView.syncFrames();
+            if (MobileSpeedCameras.useOverlayMarkers()) {
+                if (navRoadMarkersView != null && navRoadMarkersView.getParent() != decor) {
+                    navRoadMarkersView.stopFrames();
+                    detachView(navRoadMarkersView);
+                    navRoadMarkersView = null;
+                    lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                    lastAppliedMarkerClipTop = Integer.MIN_VALUE;
+                }
+                if (navRoadMarkersView == null) {
+                    navRoadMarkersView = new NavRoadMarkersView(decor.getContext());
+                    lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                    lastAppliedMarkerClipTop = Integer.MIN_VALUE;
+                    FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                    decor.addView(navRoadMarkersView, rmp);
+                }
+                try { decor.bringChildToFront(navRoadMarkersView); } catch (Throwable ignored) {}
+                ensureSheetCoverWatch(decor, true);
+                navRoadMarkersView.syncFrames();
+            } else {
+                if (navRoadMarkersView != null) {
+                    navRoadMarkersView.stopFrames();
+                    detachView(navRoadMarkersView);
+                    navRoadMarkersView = null;
+                    lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                    lastAppliedMarkerClipTop = Integer.MIN_VALUE;
+                }
+                stopSheetCoverWatch();
+            }
         }
 
         // Keep Shapes.navTiles cleanly accessible above the map markers
@@ -1157,23 +1171,29 @@ final class MobileCameraOverlay {
 
         float d = host.getResources().getDisplayMetrics().density;
 
-        // 1. Monochrome 1 Hz on-road speed trap pins over MinMode's B&W road map
+        // 1. Monochrome 1 Hz on-road speed trap pins over MinMode's B&W road map (Overlay mode only)
         // Inserted below gesture_detector_view (last child) so tapping anywhere still exits to full nav.
-        if (navRoadMarkersView != null && navRoadMarkersView.getParent() != host) {
+        if (MobileSpeedCameras.useOverlayMarkers()) {
+            if (navRoadMarkersView != null && navRoadMarkersView.getParent() != host) {
+                navRoadMarkersView.stopFrames();
+                detachView(navRoadMarkersView);
+                navRoadMarkersView = null;
+            }
+            if (navRoadMarkersView == null) {
+                navRoadMarkersView = new NavRoadMarkersView(host.getContext());
+                FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                int at = Math.max(0, host.getChildCount() - 1);
+                host.addView(navRoadMarkersView, at, rmp);
+            }
+            navRoadMarkersView.setClipBounds(null);
+            navRoadMarkersView.setBottomSheetTopY(-1);
+            navRoadMarkersView.syncFrames();
+        } else if (navRoadMarkersView != null) {
             navRoadMarkersView.stopFrames();
             detachView(navRoadMarkersView);
             navRoadMarkersView = null;
         }
-        if (navRoadMarkersView == null) {
-            navRoadMarkersView = new NavRoadMarkersView(host.getContext());
-            FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            int at = Math.max(0, host.getChildCount() - 1);
-            host.addView(navRoadMarkersView, at, rmp);
-        }
-        navRoadMarkersView.setClipBounds(null);
-        navRoadMarkersView.setBottomSheetTopY(-1);
-        navRoadMarkersView.syncFrames();
 
         // 2. Pure OLED monochrome 1 Hz approaching speed-trap card (shifts with BurnInLayout)
         if (activeAlertCam != null) {
@@ -2243,7 +2263,8 @@ final class MobileCameraOverlay {
     }
 
     private static float roadPinBaseRadiusDp(boolean isPrimary, boolean isNav) {
-        return isPrimary ? 13.5f : (isNav ? 10.8f : 9.8f);
+        float base = isPrimary ? 13.5f : (isNav ? 10.8f : 9.8f);
+        return base * MobileSpeedCameras.overlayMarkerScale();
     }
 
     private static float roadPinStemLenDp(boolean isPrimary, boolean isNav) {
@@ -3362,7 +3383,7 @@ final class MobileCameraOverlay {
         }
 
         private boolean isModeActive() {
-            if (!MobileSpeedCameras.ON || MobileSpeedCameras.isDebugNavActive()) return false;
+            if (!MobileSpeedCameras.ON || MobileSpeedCameras.isDebugNavActive() || !MobileSpeedCameras.useOverlayMarkers()) return false;
             if (MobileSpeedCameras.isNavigating()) return MobileSpeedCameras.NAV;
             return MobileSpeedCameras.WATCHER
                     || MobileSpeedCameras.MAP
@@ -3379,6 +3400,7 @@ final class MobileCameraOverlay {
         private int lastDrawSheetY = -1;
         private int lastDrawTopChromeY = -1;
         private int lastDrawCount = -1;
+        private int lastDrawMarkerSize = -1;
         private String lastDrawPrimaryId = "";
         private long lastVisualDirtyElapsed = 0L;
         private long lastFrameDrawElapsed = 0L;
@@ -3844,6 +3866,7 @@ final class MobileCameraOverlay {
                     || bottomSheetTopY != lastDrawSheetY
                     || topChromeBottomY != lastDrawTopChromeY
                     || cachedMarkers.size() != lastDrawCount
+                    || MobileSpeedCameras.MARKER_SIZE != lastDrawMarkerSize
                     || !primaryIdNow.equals(lastDrawPrimaryId);
             if (visualChanged) {
                 lastDrawLat = vp.lat;
@@ -3854,6 +3877,7 @@ final class MobileCameraOverlay {
                 lastDrawSheetY = bottomSheetTopY;
                 lastDrawTopChromeY = topChromeBottomY;
                 lastDrawCount = cachedMarkers.size();
+                lastDrawMarkerSize = MobileSpeedCameras.MARKER_SIZE;
                 lastDrawPrimaryId = primaryIdNow;
                 lastVisualDirtyElapsed = now;
             }
@@ -4010,13 +4034,14 @@ final class MobileCameraOverlay {
                     outerRimPaint.setAlpha(isSurroundingNav ? 34 : (dark ? 56 : 38));
                     canvas.drawCircle(bx, by, outerR, outerRimPaint);
                 }
-                badgeRing.setStrokeWidth((isPrimary ? (mono ? 3.1f : 2.9f) : (mono ? 2.4f : 2.3f)) * d * persp * scaleMul);
+                float userScale = MobileSpeedCameras.overlayMarkerScale();
+                badgeRing.setStrokeWidth((isPrimary ? (mono ? 3.1f : 2.9f) : (mono ? 2.4f : 2.3f)) * d * persp * scaleMul * userScale);
                 badgeRing.setColor(ringColor);
                 badgeRing.setAlpha(pinAlpha);
                 canvas.drawCircle(bx, by, r - badgeRing.getStrokeWidth() * 0.5f, badgeRing);
 
                 String glyph = cam.badgeGlyph;
-                float ts = (glyph.length() >= 3 ? (isPrimary ? 9.4f : 7.8f) : (isPrimary ? 11.0f : 9.2f)) * d * persp * scaleMul;
+                float ts = (glyph.length() >= 3 ? (isPrimary ? 9.4f : 7.8f) : (isPrimary ? 11.0f : 9.2f)) * d * persp * scaleMul * userScale;
                 badgeText.setColor(mono ? 0xFFFFFFFF : 0xFF1F1F1F);
                 badgeText.setAlpha(pinAlpha);
                 badgeText.setTextSize(ts);

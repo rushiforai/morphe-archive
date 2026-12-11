@@ -1,3 +1,4 @@
+import contextlib
 import io
 import json
 import sys
@@ -42,15 +43,15 @@ class DiscoveryTests(unittest.TestCase):
                 with self.assertRaises(HTTPError):
                     upstream.published_waze_releases("owner/repo")
 
-    def response(self, status, text="<p>ok</p>"):
-        result = Mock(status_code=status, text=text)
+    def response(self, status, text="<p>ok</p>", headers=None):
+        result = Mock(status_code=status, text=text, headers=headers or {})
         result.raise_for_status.side_effect = None if status < 400 else RuntimeError(f"HTTP {status}")
         return result
 
     def test_listing_retries_transient_edge_rejections(self):
         session = Mock()
         session.get.side_effect = [self.response(403), self.response(503), self.response(200)]
-        with patch.object(upstream.time, "sleep") as sleep:
+        with patch.object(upstream.time, "sleep") as sleep, contextlib.redirect_stdout(io.StringIO()):
             document = upstream.page(session, upstream.LISTING)
         self.assertEqual(document.p.text, "ok")
         self.assertEqual(session.get.call_count, 3)
@@ -59,10 +60,19 @@ class DiscoveryTests(unittest.TestCase):
     def test_listing_fails_after_retries_are_exhausted(self):
         session = Mock()
         session.get.return_value = self.response(403)
-        with patch.object(upstream.time, "sleep") as sleep, self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+        with patch.object(upstream.time, "sleep") as sleep, contextlib.redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(RuntimeError, "HTTP 403"):
             upstream.page(session, upstream.LISTING)
         self.assertEqual(session.get.call_count, len(upstream.RETRY_DELAYS) + 1)
         self.assertEqual(sleep.call_count, len(upstream.RETRY_DELAYS))
+
+    def test_listing_honours_bounded_retry_after(self):
+        session = Mock()
+        session.get.side_effect = [self.response(429, headers={"Retry-After": "300"}),
+                                   self.response(429, headers={"Retry-After": "86400"}), self.response(200)]
+        with patch.object(upstream.time, "sleep") as sleep, contextlib.redirect_stdout(io.StringIO()):
+            upstream.page(session, upstream.LISTING)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [300, upstream.MAX_RETRY_AFTER])
 
     def test_listing_does_not_retry_missing_pages(self):
         session = Mock()
@@ -99,6 +109,69 @@ class ReleaseGateTests(unittest.TestCase):
             discover.assert_not_called()
             releases.assert_not_called()
             self.assertFalse(json.loads(output.read_text())["publish"])
+
+    def test_quick_plan_uses_newest_published_original_and_never_publishes(self):
+        releases = [waze("5.29.0.0", 1030757, "1.19"), waze("5.29.4.900", 1030758, "1.19"), waze("5.28.5.0", 1030754)]
+        asset = {"name": "waze-5.29.4.900-original-arm64.apkm", "size": 101511060,
+                 "browser_download_url": "https://github.com/owner/repo/releases/download/t/waze-5.29.4.900-original-arm64.apkm"}
+        other = {"name": "waze-5.29.4.900-patched-arm64.apk", "size": 1, "browser_download_url": "https://github.com/x"}
+        with patch.object(upstream, "github_json", return_value={"assets": [other, asset]}) as api:
+            plan = upstream.quick_plan("owner/repo", releases)
+        self.assertTrue(api.call_args.args[0].endswith("/releases/tags/waze-5.29.4.900-1030758-patches-1.19"))
+        self.assertEqual((plan["version"], plan["version_code"], plan["extension"]), ("5.29.4.900", 1030758, ".apkm"))
+        self.assertEqual(plan["tag"], f"waze-5.29.4.900-1030758-patches-{upstream.BUNDLE_SERIES}")
+        self.assertEqual((plan["publish"], plan["skip"], plan["source_tag"], plan["quick"]), (False, False, "", True))
+        self.assertEqual(plan["original_url"], asset["browser_download_url"])
+
+    def test_quick_plan_requires_a_single_stored_original(self):
+        with self.assertRaisesRegex(ValueError, "published Waze release"):
+            upstream.quick_plan("owner/repo", [])
+        for assets in ([], [{"name": "waze-5.24.90.901-original-arm64.apkm"}, {"name": "waze-5.24.90.901-original-arm64.apk"}]):
+            with patch.object(upstream, "github_json", return_value={"assets": assets}), \
+                    self.assertRaisesRegex(ValueError, "no single original"):
+                upstream.quick_plan("owner/repo", [waze()])
+
+    def test_stored_original_download_is_limited_to_unpublished_quick_builds(self):
+        metadata = {"original_url": "https://github.com/owner/repo/releases/download/t/a.apkm", "original_size": 4,
+                    "publish": False, "quick": True}
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "a.apkm"
+            for changed in ({"publish": True}, {"quick": False}, {"original_url": "https://example.com/a.apkm"}):
+                with patch.object(upstream, "urlopen") as fetch, self.assertRaisesRegex(ValueError, "only used for quick"):
+                    upstream.download_original({**metadata, **changed}, destination)
+                fetch.assert_not_called()
+            with patch.object(upstream, "urlopen", return_value=io.BytesIO(b"PK\x03")), self.assertRaisesRegex(ValueError, "incomplete"):
+                upstream.download_original(metadata, destination)
+            self.assertFalse(destination.exists())
+            with patch.object(upstream, "urlopen", return_value=io.BytesIO(b"PK\x03\x04")):
+                upstream.download_original(metadata, destination)
+            self.assertEqual(destination.read_bytes(), b"PK\x03\x04")
+
+    def test_bundle_update_publishes_only_a_newer_series_for_the_newest_waze(self):
+        current = waze("5.29.4.900", 1030758, "1.19")
+        metadata = {"version": "5.29.4.900", "version_code": 1030758, "tag": "waze-5.29.4.900-1030758-patches-1.20"}
+        plan = upstream.bundle_update_plan(metadata, [waze("5.29.0.0", 1030757, "1.19"), current])
+        self.assertEqual((plan["publish"], plan["bundle_update"], plan["source_tag"]), (True, True, metadata["tag"]))
+        with self.assertRaisesRegex(ValueError, "already published"):
+            upstream.bundle_update_plan(metadata, [current, waze("5.29.4.900", 1030758, "1.20")])
+        with self.assertRaisesRegex(ValueError, "must be newer"):
+            upstream.bundle_update_plan(metadata, [current, waze("5.29.4.900", 1030758, "1.21")])
+        with self.assertRaisesRegex(ValueError, "newest published"):
+            upstream.bundle_update_plan(metadata, [current, waze("5.30.0.0", 1030760, "1.19")])
+        self.assertGreater(upstream.series("waze-1-2-patches-1.20"), upstream.series("waze-1-2-patches-1.9"))
+
+    def test_publisher_rechecks_bundle_update_before_uploading(self):
+        info = {"tag": "waze-5.29.4.900-1030758-patches-1.20", "version": "5.29.4.900", "version_code": 1030758,
+                "publish": True, "bundle_update": True}
+        with tempfile.TemporaryDirectory() as directory, patch.object(publish, "Path", side_effect=lambda p: Path(directory) / p), \
+                patch.dict(publish.os.environ, RELEASE_TAG=info["tag"], GITHUB_REPOSITORY="owner/repo"), \
+                patch.object(publish, "published_waze_releases", return_value=[waze("5.29.4.900", 1030758, "1.20")]), \
+                patch.object(publish.subprocess, "run") as run:
+            (Path(directory) / "dist/nightly").mkdir(parents=True)
+            (Path(directory) / "dist/nightly/build-info.json").write_text(json.dumps(info))
+            with self.assertRaisesRegex(ValueError, "already published"):
+                publish.main()
+        run.assert_not_called()
 
     def test_fixture_download_rechecks_identity_and_publication_flags(self):
         import build

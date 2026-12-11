@@ -6,6 +6,7 @@ import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.extendeddictionary.GboardExtendedDictionarySettingsFeature;
+import dev.jason.gboardpatches.extension.japaneseconversion.GboardJapaneseConversionSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -25,6 +26,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
                 List.of(new GboardLanFtpSettingsFeature(context),
                         new GboardSettingsHomepageSettingsFeature(),
                         new GboardExtendedDictionarySettingsFeature(context),
+                        new GboardJapaneseConversionSettingsFeature(context),
                         new GboardBackupRestoreSettingsFeature(context),
                         new GboardDeveloperOptionsSettingsFeature(context)));
     }

@@ -265,30 +265,30 @@ final class LocketDraftsDialog extends Dialog {
     }
 
     private void showDraftActions(LocketDraftsManager.DraftItem item) {
-        String[] choices = new String[]{
-                LocketI18n.tr("🎨 Mở trong Xưởng Vẽ & Làm mờ", "🎨 Open in Doodle & Blur Studio"),
-                LocketI18n.tr("💾 Xuất sang DCIM/Locket để đăng ngay", "💾 Export to DCIM/Locket"),
-                LocketI18n.tr("🗑 Xóa bản nháp này", "🗑 Delete this draft"),
-        };
-        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(item.id)
-                .setItems(choices, (dlg, which) -> {
-                    if (which == 0) {
-                        new LocketPhotoEditorDialog(hostActivity, theme, item.imageFile).show();
-                    } else if (which == 1) {
-                        try {
-                            String out = LocketDraftsManager.exportDraftToGallery(hostActivity, item);
-                            Toast.makeText(hostActivity, LocketI18n.tr("Đã lưu: " + out, "Saved: " + out), Toast.LENGTH_SHORT).show();
-                        } catch (Throwable t) {
-                            Toast.makeText(hostActivity, LocketI18n.tr("Xuất ảnh thất bại: ", "Export failed: ") + t.getMessage(), Toast.LENGTH_SHORT).show();
-                        }
-                    } else if (which == 2) {
-                        LocketDraftsManager.deleteDraft(item);
-                        reloadGrid();
-                        if (onChanged != null) onChanged.run();
+        java.util.List<app.zaxor.aurora.AuroraComponents.SheetAction> actions = new java.util.ArrayList<>();
+        actions.add(app.zaxor.aurora.AuroraComponents.SheetAction.of(
+                LocketI18n.tr("Mở trong Xưởng Vẽ & Làm mờ", "Open in Doodle & Blur Studio"),
+                () -> new LocketPhotoEditorDialog(hostActivity, theme, item.imageFile).show()));
+        actions.add(app.zaxor.aurora.AuroraComponents.SheetAction.of(
+                LocketI18n.tr("Xuất sang DCIM/Locket để đăng ngay", "Export to DCIM/Locket"),
+                () -> {
+                    try {
+                        String out = LocketDraftsManager.exportDraftToGallery(hostActivity, item);
+                        Toast.makeText(hostActivity, LocketI18n.tr("Đã lưu: " + out, "Saved: " + out), Toast.LENGTH_SHORT).show();
+                    } catch (Throwable t) {
+                        Toast.makeText(hostActivity, LocketI18n.tr("Xuất ảnh thất bại: ", "Export failed: ") + t.getMessage(), Toast.LENGTH_SHORT).show();
                     }
-                })
-                .show();
+                }));
+        actions.add(app.zaxor.aurora.AuroraComponents.SheetAction.of(
+                LocketI18n.tr("Xóa bản nháp này", "Delete this draft"),
+                () -> {
+                    LocketDraftsManager.deleteDraft(item);
+                    reloadGrid();
+                    if (onChanged != null) onChanged.run();
+                }));
+        app.zaxor.aurora.AuroraComponents.showGlassActionSheet(hostActivity, LocketTheme.brandSpec(hostActivity),
+                item.id, LocketI18n.tr("Bản nháp cục bộ", "Local Draft"), actions,
+                LocketI18n.tr("Đóng", "Close"), null);
     }
 
     private static Bitmap decodeThumb(String path, int reqPx) {

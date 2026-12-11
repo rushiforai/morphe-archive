@@ -52,9 +52,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 @Suppress("unused")
 val xodoSignatureSpoofPatch = bytecodePatch(
     name = "Spoof Xodo APK signature",
-    description = "Hooks PackageManager so every signature query observes Xodo's original " +
-        "certificate (bytecode-only replica of the mod's ApkSignatureKillerEx, no dex " +
-        "additions). Optional — the Pro unlock works without it on 11.4.0.",
+    description = "Makes Xodo signature queries return the original certificate. Optional on version 11.4.0.",
     default = false,
 ) {
     compatibleWith(Constants.COMPATIBILITY_XODO)

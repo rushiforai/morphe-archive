@@ -534,10 +534,6 @@ public final class Hits {
         ZaxorLog.hit(Patch.CONFIRM_UNFRIEND_LEAVE_GROUP);
     }
 
-    public static void voicePlaybackSpeedMemory() {
-        ZaxorLog.hit(Patch.VOICE_PLAYBACK_SPEED_MEMORY);
-    }
-
     public static void autoSaveChatDrafts() {
         ZaxorLog.hit(Patch.AUTO_SAVE_CHAT_DRAFTS);
     }
@@ -584,5 +580,9 @@ public final class Hits {
 
     public static void oledNightDimmer() {
         ZaxorLog.hit(Patch.OLED_NIGHT_DIMMER);
+    }
+
+    public static void recalledMessageVault() {
+        ZaxorLog.hit(Patch.RECALLED_MESSAGE_VAULT);
     }
 }

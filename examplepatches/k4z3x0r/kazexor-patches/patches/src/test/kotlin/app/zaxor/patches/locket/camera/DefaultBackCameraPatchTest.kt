@@ -17,11 +17,11 @@ import kotlin.test.assertTrue
 class DefaultBackCameraPatchTest {
     @Test
     fun `patch metadata matches expected defaults`() {
-        assertEquals("Default back camera", defaultBackCameraPatch.name)
+        assertEquals(null, defaultBackCameraPatch.name)
         assertTrue(defaultBackCameraPatch.default)
         assertEquals(1, defaultBackCameraPatch.compatibility?.size)
         assertEquals("com.locket.Locket", defaultBackCameraPatch.compatibility?.single()?.packageName)
-        assertTrue(defaultBackCameraPatch.description?.contains("Restart") == true)
+        assertEquals(null, defaultBackCameraPatch.description)
     }
 
     @Test

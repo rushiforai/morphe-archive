@@ -22,12 +22,7 @@ import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.ensureHomeRowsFiltered
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 
-@Suppress("unused")
-val declutterHomeFeedPatch = patch(
-    name = "Declutter Home feed rows",
-    description = "Selectively hides promo Billboard, Coming Soon / Trailers / Reminders, Top 10, and Clips / Trending rows from the Home feed. [Toggle in Settings: Live (pull-to-refresh)]",
-    default = false,
-) {
+internal val declutterHomeFeedPatch = patch {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

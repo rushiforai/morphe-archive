@@ -65,10 +65,7 @@ private fun Method.alreadyReturnsValid(statusType: String): Boolean {
 
 val adGuardMiniUnlockPatch = bytecodePatch(
     name = "Unlock AdGuard Mini Premium",
-    description = "Unlocks the paid features by forging the locally-built license models " +
-        "into a valid lifetime Premium subscription. No purchase screens, no upsell, " +
-        "no license-expiration notifications. Filtering, DNS protection and billing " +
-        "are left untouched.",
+    description = "Unlocks local Premium features and suppresses license and upgrade prompts.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_ADGUARD_MINI)

@@ -64,6 +64,7 @@ public final class GboardJapaneseQwertyGlideSpacing {
 
     /** Called at SimpleJapaneseIme.p entry while the runtime injects its own PLAIN_TEXT event. */
     public static void observeIme(Object ime, Object event) {
+        GboardJapaneseRomajiGlide.observeIme(ime);
         Delivery delivery = DELIVERY.get();
         if (delivery == null || ime == null || event == null) {
             return;

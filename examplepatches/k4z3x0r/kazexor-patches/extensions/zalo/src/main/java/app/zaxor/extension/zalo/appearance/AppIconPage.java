@@ -55,7 +55,7 @@ public final class AppIconPage {
         }
     }
 
-    private static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
+    public static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
         Dialog page = ZaloUi.page(context, vietnamese ? "Biểu tượng ứng dụng" : "App icon", darkMode);
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");
         int count = CustomIcon.count();

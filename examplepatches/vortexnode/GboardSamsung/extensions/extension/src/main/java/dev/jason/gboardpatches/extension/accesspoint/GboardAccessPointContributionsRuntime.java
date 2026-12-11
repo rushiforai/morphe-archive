@@ -15,7 +15,9 @@ import java.util.WeakHashMap;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarLanguageNavigator;
 
+import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersRuntime;
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
+import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarToggleAccessPointContribution;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsAccessPointContribution;
 import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsAccessPointContribution;
@@ -27,6 +29,12 @@ public final class GboardAccessPointContributionsRuntime {
     private static final Map<Object, WeakReference<Context>> CONTROLLERS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static volatile String lastLocalizedTag = null;
+    private static volatile WeakReference<Object> activeControllerRef;
+
+    public static Object activeController() {
+        WeakReference<Object> ref = activeControllerRef;
+        return ref != null ? ref.get() : null;
+    }
 
     private GboardAccessPointContributionsRuntime() {
     }
@@ -82,10 +90,28 @@ public final class GboardAccessPointContributionsRuntime {
         } catch (Throwable failure) {
             logFailure("Autofill toolbar catalog contribution failed", failure);
         }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_SECOND_TOOLBAR)) {
+                result = GboardSecondToolbarToggleAccessPointContribution.INSTANCE
+                        .extendOrderCatalog(context, result);
+            }
+        } catch (Throwable failure) {
+            logFailure("Second Toolbar catalog contribution failed", failure);
+        }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_DISABLE_GIFS_STICKERS)) {
+                result = GboardDisableGifsStickersRuntime.filterOrderCatalog(context, result);
+            }
+        } catch (Throwable failure) {
+            logFailure("Disable GIFs & Stickers catalog filter failed", failure);
+        }
         return result;
     }
 
     public static void afterControllerCreated(Object controller, Context context) {
+        if (controller != null) {
+            activeControllerRef = new WeakReference<>(controller);
+        }
         if (controller != null && context != null) {
             CONTROLLERS.put(controller, new WeakReference<>(context));
             String tag = GboardSpacebarLanguageNavigator.resolveCurrentLanguageTag(context);
@@ -143,6 +169,14 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Autofill toolbar controller contribution failed", failure);
+        }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_SECOND_TOOLBAR)) {
+                GboardSecondToolbarToggleAccessPointContribution.INSTANCE.register(
+                        controller, context);
+            }
+        } catch (Throwable failure) {
+            logFailure("Second Toolbar controller contribution failed", failure);
         }
     }
 

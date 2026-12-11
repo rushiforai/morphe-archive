@@ -147,6 +147,7 @@ public final class YouTubeTabletWatchLayout {
         }
         currentActivityRef = new WeakReference<>(activity);
         registerLifecycleOnce(activity);
+        Logger.printDebug(() -> "TabletWatchLayout enabled=" + YouTubeAddonSettings.TABLET_WATCH_ENABLED.get());
     }
 
     /**

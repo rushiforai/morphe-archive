@@ -10,9 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
-import java.text.Normalizer;
-import java.util.Locale;
 import org.json.JSONArray;
+import oto.catalog.TrackText;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -96,14 +95,14 @@ public final class OnlineMetadata {
     }
 
     private static String selectLyrics(JSONArray results, OnlineTrack track, String artist) {
-        String titleKey = key(track.title);
-        String artistKey = key(artist);
+        String titleKey = TrackText.key(track.title);
+        String artistKey = TrackText.key(artist);
         String chosen = "";
         double best = Double.POSITIVE_INFINITY;
         for (int i = 0; i < results.length(); i++) {
             JSONObject row = results.optJSONObject(i);
-            if (row == null || row.optBoolean("instrumental") || !titleKey.equals(key(row.optString("trackName")))
-                    || !artistKey.equals(key(row.optString("artistName")))) continue;
+            if (row == null || row.optBoolean("instrumental") || !titleKey.equals(TrackText.key(row.optString("trackName")))
+                    || !artistKey.equals(TrackText.key(row.optString("artistName")))) continue;
             double delta = Math.abs(row.optDouble("duration") - track.seconds);
             if (!(delta <= 4)) continue;
             String synced = row.isNull("syncedLyrics") ? "" : row.optString("syncedLyrics");
@@ -134,11 +133,6 @@ public final class OnlineMetadata {
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("User-Agent", AGENT);
         return connection;
-    }
-
-    private static String key(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT)
-                .replaceAll("\\p{M}+", "").replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
     private static final class Lyrics {

@@ -78,12 +78,7 @@ private object CrexifyBindFingerprint : Fingerprint(
 @Suppress("unused")
 val pinCategoriesPatch = bytecodePatch(
     name = "Pin favourite categories to the top",
-    description = "Long-press a category to pin it to the top of the Category list. " +
-        "Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move " +
-        "several in one go, Move to top, Move left and Move right one place, and Move up and Move " +
-        "down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one " +
-        "place at a time. The order you choose is the order you get, and it survives a restart. " +
-        "Nothing moves until you pin something.",
+    description = "Long-press categories to pin, reorder or unpin them. Your order is saved.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CREXIFY_TV)

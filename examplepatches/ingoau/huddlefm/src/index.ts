@@ -18,6 +18,8 @@ import {
 import {
   canvasBody,
   canvasStamped,
+  canvasTopChannels,
+  publicTopChannels,
   type ActiveCanvasSession,
 } from "./canvas.ts";
 import { CompanionChannels } from "./companion-channels.ts";
@@ -106,13 +108,35 @@ process.on("uncaughtExceptionMonitor", (err) => {
   log.fatal({ event: "uncaught_exception", err }, "Uncaught exception");
   flushLogs();
 });
+// Bun exits on a rejection nothing handles, which would take every huddle
+// down for one session's stray failure. A listener keeps the process up.
+process.on("unhandledRejection", (reason) => {
+  log.error(
+    { event: "unhandled_rejection", err: reason },
+    "Unhandled promise rejection",
+  );
+});
+
+/** Runs work nothing waits for; its failure is logged, not left unhandled. */
+function background(
+  task: string,
+  work: Promise<unknown>,
+  context: Record<string, unknown> = {},
+) {
+  void work.catch((err) =>
+    log.error(
+      { event: "background_task_failed", task, ...context, err },
+      "Background task failed",
+    ),
+  );
+}
 const startupAt = Date.now();
 log.info(
   { event: "startup_started", bunVersion: Bun.version },
   "HuddleFM startup started",
 );
 const config = loadConfig();
-for (const warning of config.rolePermissions.warnings)
+for (const warning of [...config.warnings, ...config.rolePermissions.warnings])
   log.warn({ event: "config_warning" }, warning);
 await startAnalytics(
   config.posthogApiKey,
@@ -288,6 +312,15 @@ const wrapped = config.wrapped
       slack: slackApp,
       botUserId: () => botUserId,
       excludedUserIds: config.excludedUserIds,
+      // Artwork and avatars are only fetched through the catalog's public
+      // network proxy, which is up once the catalog is.
+      proxy: () => {
+        try {
+          return catalog.streamProxy;
+        } catch {
+          return undefined;
+        }
+      },
     })
   : undefined;
 const wrappedCleanup =
@@ -326,6 +359,10 @@ const userSettings = new UserSettings({
       for (const coordinator of activeCoordinators())
         coordinator.keepSessionScrobbling(userId);
     },
+    addedForgotten: (userId) => {
+      for (const coordinator of activeCoordinators())
+        coordinator.forgetAdded(userId);
+    },
     channelBlocked: async (channelId, userId) => {
       await Promise.all(
         [...runtimes.values()]
@@ -354,6 +391,9 @@ const restoreFailures = new Map<string, number>();
 const maxRestoreAttempts = 4;
 const restoring = new Set<string>();
 const restoreWork = new Set<Promise<void>>();
+// Opening picks still being made, which shutdown stops and waits for so
+// their downloads clean up before the catalog closes.
+const openings = new Set<OpeningPick>();
 const endCleanupTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const migratingControls = new Set<string>();
 let botUserId = "";
@@ -401,7 +441,15 @@ function updateCanvas(final = false) {
   log.debug({ event: "canvas_update_started" }, "Updating Slack Canvas");
   canvasUpdate = Promise.all([canvasIntegrations(), canvasActiveSessions()])
     .then(async ([integrations, active]) => {
-      const body = canvasBody(store.canvasStats(), store.usageStats(), {
+      // More channels than are listed, to fill the list after the private
+      // ones are dropped.
+      const stats = store.canvasStats(canvasTopChannels * 5);
+      stats.topChannels = config.canvasSections.includes("top-channels")
+        ? await publicTopChannels(stats.topChannels, (channelId) =>
+            slackHuddle.isPublicChannel(channelId),
+          )
+        : [];
+      const body = canvasBody(stats, store.usageStats(), {
         active,
         integrations,
         sections: config.canvasSections,
@@ -849,7 +897,14 @@ async function migrateControls(runtime: Runtime) {
       },
       "Could not migrate huddle controls channel",
     );
-    await coordinator.endFromSlack();
+    await coordinator
+      .endFromSlack()
+      .catch((err) =>
+        log.error(
+          { event: "controls_channel_session_end_failed", oldChannelId, err },
+          "Could not end the session after losing its controls channel",
+        ),
+      );
   } finally {
     migratingControls.delete(runtime.sourceChannelId);
   }
@@ -1253,12 +1308,15 @@ async function joinHuddle(
       },
       restored ? "Restoring huddle session" : "Joining huddle",
     );
-    if (!restored && !config.excludedUserIds.has(inviterUserId))
-      opening = pickOpening(
+    if (!restored && !config.excludedUserIds.has(inviterUserId)) {
+      const pick = pickOpening(
         { tracks: catalog, recommendations, store, botUserId },
         channelId,
         [inviterUserId],
       );
+      openings.add((opening = pick));
+      void pick.pick.finally(() => openings.delete(pick));
+    }
     captureAnalytics("huddle.join_started", {
       distinctId: inviterUserId,
       sessionId: restored?.id,
@@ -1482,7 +1540,9 @@ async function joinHuddle(
       // The media host stopped while the session was starting.
       if (runtime.hostLost) {
         runtime.hostLost = false;
-        void mediaHostLost(runtime);
+        background("media_host_lost", mediaHostLost(runtime), {
+          sessionId: coordinator.id,
+        });
       }
       store.setSessionParticipants(
         coordinator.id,
@@ -1544,18 +1604,19 @@ async function joinHuddle(
     return { sessionId: coordinator.id, huddleId: joined.huddleId };
   } catch (err) {
     opening?.abort();
-    if (companionChannelId) {
+    if (companionChannelId)
       companions.abortSetup(companionChannelId, preparedParticipantIds);
-      // A restore keeps its saved session, and its controls, for the next
-      // attempt; giving up on it ends them.
-      if (runtime?.coordinator && !restored) {
+    // A restore keeps its saved session, and its controls, for the next
+    // attempt; giving up on it ends them. A new session that failed to start
+    // must not stay active in the store, to be counted or restored later.
+    if (runtime?.coordinator && !restored) {
+      if (companionChannelId)
         companions.endSession(
           runtime.coordinator.id,
           companionChannelId,
           runtime.coordinator.participantIds(),
         );
-        store.expireSession(runtime.coordinator.id);
-      }
+      store.expireSession(runtime.coordinator.id);
     }
     log.error(
       {
@@ -1602,7 +1663,9 @@ function huddleRejoiner(sessionId: string): HuddleRejoiner {
     retired: () => {
       rejoinBudget.forget(sessionId);
       companions.retireSession(sessionId);
-      void removeMediaFiles(sessionId);
+      background("remove_media_files", removeMediaFiles(sessionId), {
+        sessionId,
+      });
     },
     join: async (attempt) => {
       if (shuttingDown) throw new RejoinCancelled("HuddleFM is shutting down");
@@ -1872,7 +1935,10 @@ async function mediaHostLost(runtime: Runtime) {
   if (!saved) return;
   restoreFailures.delete(saved.id);
   pendingRestores.set(saved.id, saved);
-  restoreTimer ??= setInterval(() => void retryRestores(), 5_000);
+  restoreTimer ??= setInterval(
+    () => background("retry_restores", retryRestores()),
+    5_000,
+  );
 }
 
 async function retryRestores() {
@@ -1966,7 +2032,10 @@ function scheduleEndCleanup(sessionId: string) {
   endCleanupTimers.set(
     sessionId,
     setTimeout(
-      () => void cleanupEndedSession(sessionId),
+      () =>
+        background("cleanup_ended_session", cleanupEndedSession(sessionId), {
+          sessionId,
+        }),
       Math.max(0, session.resumeUntil - Date.now()),
     ),
   );
@@ -1983,7 +2052,13 @@ async function cleanupEndedSession(sessionId: string) {
   if (restoring.has(sessionId)) {
     endCleanupTimers.set(
       sessionId,
-      setTimeout(() => void cleanupEndedSession(sessionId), 1_000),
+      setTimeout(
+        () =>
+          background("cleanup_ended_session", cleanupEndedSession(sessionId), {
+            sessionId,
+          }),
+        1_000,
+      ),
     );
     return;
   }
@@ -2674,7 +2749,9 @@ function createMediaSession(current: () => Runtime | undefined) {
 /** Handles an event from a runtime's media backend, whichever it is. */
 function handleMediaMessage(runtime: Runtime, message: MediaMessage) {
   if (message.type === "media_host_lost") {
-    void mediaHostLost(runtime);
+    background("media_host_lost", mediaHostLost(runtime), {
+      sessionId: runtime.coordinator?.id,
+    });
     return;
   }
   if (runtime.held) {
@@ -3127,7 +3204,10 @@ for (const session of store.restorableSessions())
 for (const session of saved.sessions) pendingRestores.set(session.id, session);
 await retryRestores();
 if (pendingRestores.size)
-  restoreTimer ??= setInterval(() => void retryRestores(), 5_000);
+  restoreTimer ??= setInterval(
+    () => background("retry_restores", retryRestores()),
+    5_000,
+  );
 log.info(
   {
     event: "ready",
@@ -3147,14 +3227,18 @@ captureAnalytics("app.ready", {
 });
 
 const shutdownTimeoutMs = 30_000;
+let shutdownSignalAt = 0;
 const shutdown = async () => {
   if (shuttingDown) {
+    // A signal sent to the process group arrives twice at once, directly and
+    // forwarded by `bun run`; only a later one is someone asking again.
+    if (Date.now() - shutdownSignalAt < 2_000) return;
     log.warn({ event: "shutdown_forced" }, "Forcing exit on repeated signal");
     flushLogs();
     process.exit(1);
   }
   shuttingDown = true;
-  const startedAt = Date.now();
+  const startedAt = (shutdownSignalAt = Date.now());
   log.info(
     { event: "shutdown_started", activeSessions: runtimes.size },
     "Shutdown started",
@@ -3254,6 +3338,11 @@ async function shutdownSteps() {
   );
   slackHuddle.stop();
   userSettings.close();
+  for (const opening of openings) opening.abort();
+  await Promise.race([
+    Promise.all([...openings].map((opening) => opening.pick)),
+    Bun.sleep(5_000),
+  ]);
   log.debug({ event: "shutdown_catalog" }, "Closing media catalog");
   await catalog.close();
   log.debug({ event: "shutdown_scrobbling" }, "Stopping scrobbling");

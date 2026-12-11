@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-22.
+ * Modified by lavinhoque33, 2026-12-10.
  */
 package app.morphe.patches.youtube.shorts.components
 
@@ -159,6 +160,12 @@ private fun ClassDef.reelEndpointGetter(endpoint: String, extension: FieldRefere
                 it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>() == extension
             } == true
     }
+
+/**
+ * If the Shorts reel that is open can be read from the app, so a download acts on the Short that is open.
+ * It is set by the patch that hooks it, before the patches that depend on it run.
+ */
+internal var shortsDownloadTargetBound = false
 
 internal fun BytecodePatchContext.hookShortsDownloadTarget(): Boolean {
     // Modern Shorts must not fall back to IDs observed in prefetched Litho or player responses.

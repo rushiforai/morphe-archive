@@ -18,6 +18,7 @@ public final class GlobalSearchHome {
     private static final ExecutorService DISPLAY_IO=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"Haiagaru-search-view");t.setDaemon(true);return t;});
     private static final Map<String,Runnable> REFRESHED=new HashMap<>();
     private static final Map<Activity,String> DISPLAY_QUERY=new WeakHashMap<>();
+    private static final Map<Object,String> LEGACY_GLOBAL_QUERY=new WeakHashMap<>();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final ThreadLocal<Boolean> BYPASS=new ThreadLocal<>();
     private static final ThreadLocal<Object> OVERRIDE=new ThreadLocal<>();
@@ -206,11 +207,13 @@ public final class GlobalSearchHome {
     public static boolean click(Object fragment,Object row){
         if(Boolean.TRUE.equals(BYPASS.get()))return false;
         if(HomeThreadOrder.toggleCategory(fragment,row))return true;
-        Activity a=Haiagaru.toolbarActivity(fragment);if(!enabled(a))return false;
+        Activity a=Haiagaru.toolbarActivity(fragment);if(a==null)return false;
         try{
             Type t=type(a);if(!t.row.isInstance(row))return false;
-            String kind=((Enum<?>)t.enumField.get(row)).name();if(!"FF2CH".equals(kind)){DISPLAYED.remove(a);DISPLAY_QUERY.remove(a);return false;}
+            String kind=((Enum<?>)t.enumField.get(row)).name();if(!"FF2CH".equals(kind)){LEGACY_GLOBAL_QUERY.remove(fragment);DISPLAYED.remove(a);DISPLAY_QUERY.remove(a);return false;}
             String query=(String)t.queryField.get(row);
+            if (searchHome226(fragment)) LEGACY_GLOBAL_QUERY.put(fragment,query);
+            if(!enabled(a))return false;
             Action action=ACTIONS.get(row);
             if(action!=null&&action.id!=null){show(a,fragment,action.id);return true;}
             GlobalTitleSearchService.Job running=GlobalTitleSearchService.running(query);
@@ -220,6 +223,29 @@ public final class GlobalSearchHome {
             else start(a,fragment,query);
             return true;
         }catch(Exception error){android.util.Log.w("HaiagaruSearch","Cannot start background search",error);return false;}
+    }
+
+    private static boolean searchHome226(Object fragment) {
+        return "jp.syoboi.a2chMate.fragment.HomeFragment".equals(fragment.getClass().getName());
+    }
+
+    static boolean refreshVisibleSearch(Object fragment, int action) {
+        if (action != 5 || fragment == null || !searchHome226(fragment)) return false;
+        String query = LEGACY_GLOBAL_QUERY.get(fragment);
+        if (query == null || query.isEmpty()) return false;
+        Activity activity = Haiagaru.toolbarActivity(fragment);
+        if (activity == null) return false;
+        try {
+            if (!query.equals(filterText(homeToolbar(fragment, activity)))) {
+                LEGACY_GLOBAL_QUERY.remove(fragment);
+                return false;
+            }
+            nativeOpen(fragment, query);
+            return true;
+        } catch (Exception error) {
+            android.util.Log.w("HaiagaruSearch", "Cannot refresh current search", error);
+            return false;
+        }
     }
     private static void start(Activity a,Object fragment,String query){
         // Ask once from the user action; denied permission never silently claims completion delivery.
@@ -303,7 +329,9 @@ public final class GlobalSearchHome {
         Activity a=Haiagaru.toolbarActivity(fragment);Type type=type(a);Object row=type.make("全板から「"+query+"」を検索",query,"FF2CH");
         BYPASS.set(true);OVERRIDE.set(row);
         try{
-            filter(homeToolbar(fragment,a),query);
+            View toolbar = homeToolbar(fragment,a);
+            if (!query.equals(filterText(toolbar))) filter(toolbar,query);
+            if (searchHome226(fragment)) LEGACY_GLOBAL_QUERY.put(fragment,query);
             if(fragment.getClass().getName().equals("jp.syoboi.a2chMate.ui.home.HomeFragment")){
                 Method dispatch=fragment.getClass().getDeclaredMethod("d",type.row.getSuperclass());dispatch.setAccessible(true);dispatch.invoke(fragment,row);
             }else{

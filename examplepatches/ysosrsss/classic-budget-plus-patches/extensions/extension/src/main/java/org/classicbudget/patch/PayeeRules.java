@@ -44,6 +44,32 @@ public final class PayeeRules {
         return normalize(pattern).length() >= MIN_PATTERN && payee != null && !payee.trim().isEmpty() && payee.trim().length() <= 240;
     }
 
+    /**
+     * A suggested pattern for a name read from a notification or the bank: the name without the company form,
+     * the address and store numbers, which change between shops of the same chain
+     * ("MOBILE-TRAFFIC-DATA SP. Z O. O. UL. DRUŻBICKIEGO 11" → "MOBILE-TRAFFIC-DATA", "BIEDRONKA 1234 WARSZAWA" →
+     * "BIEDRONKA", "JMP S.A. BIEDRONKA 3415" → "BIEDRONKA"). The person can still edit it; a too short result falls
+     * back to the whole name.
+     */
+    public static String suggest(String name) {
+        if (name == null) return "";
+        String whole = name.replaceAll("\\s+", " ").trim();
+        // An owner company before the shop name ("JMP S.A. BIEDRONKA 3415"): the shop name is what stays the same.
+        java.util.regex.Matcher owner = java.util.regex.Pattern.compile(
+            "(?iu)^[^\\d,]{2,30}?\\s(sp\\.?\\s*z\\s*o\\.?\\s*o\\.?|sp\\.\\s*k\\.?|sp\\.\\s*j\\.?|s\\.\\s*a\\.?)\\s+(?!ul\\.|al\\.)(?=\\p{L}{3,}(\\s|$))").matcher(whole);
+        if (owner.find()) {
+            String shop = suggest(whole.substring(owner.end()));
+            if (normalize(shop).length() >= MIN_PATTERN) return shop;
+        }
+        String cut = whole;
+        java.util.regex.Matcher end = java.util.regex.Pattern.compile(
+            "(?iu)(\\s+|,|^)(sp\\.?\\s*z\\s*o\\.?\\s*o\\.?|sp\\.\\s*k\\.?|sp\\.\\s*j\\.?|s\\.\\s*a\\.?(\\s|$)|spółka|sklep nr|ul\\.|al\\.|\\S*\\d)").matcher(whole);
+        if (end.find() && end.start() > 0) cut = whole.substring(0, end.start());
+        cut = cut.replaceAll("[\\s,.;:/*-]+$", "").trim();
+        if (cut.length() > 40) cut = cut.substring(0, 40).trim();
+        return normalize(cut).length() >= MIN_PATTERN ? cut : whole;
+    }
+
     /** The longest matching pattern wins, so a specific rule beats a general one. Null = no rule. */
     public static Rule find(String bankName, List<Rule> rules) {
         String name = normalize(bankName);

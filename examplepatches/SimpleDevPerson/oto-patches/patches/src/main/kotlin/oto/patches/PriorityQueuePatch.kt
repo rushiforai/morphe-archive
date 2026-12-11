@@ -53,9 +53,18 @@ val priorityQueuePatch = patch(
     default = false,
 ) {
     compatibleWith(otoTarget)
+    dependsOn(coverSliding)
     extendWith("extensions/queue.mpe")
     execute {
         verifyTarget()
+        val occurrence = "$ROW->getUniqueId()J"
+        for (adapter in listOf("Laۖ;", "Lc̑;")) {
+            val artworkId = method("identificatore stabile della pagina del player", adapter, "a̅(I)J", occurrence)
+            artworkId.addInstructions(artworkId.reference("posizione dell'identificatore della pagina", occurrence) + 2, """
+                invoke-static {v0, v1}, Loto/queue/QueueOrder;->coverOccurrenceId(J)J
+                move-result-wide v0
+            """)
+        }
         method("opzioni Audio per la riproduzione automatica", "Lօֹ;", "a̧()Ljava/util/List;",
             "title_audio", "eyebrow_replay_gain", "pref_fade_in_fade_out_duration")
         val settings = method("pagina Audio per la riproduzione automatica", SUB_SETTINGS,

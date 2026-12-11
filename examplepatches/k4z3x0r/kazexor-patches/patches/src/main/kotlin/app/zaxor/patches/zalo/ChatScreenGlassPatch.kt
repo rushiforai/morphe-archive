@@ -11,9 +11,6 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -36,23 +33,11 @@ private object SearchGlobalV3CreateViewFingerprint : Fingerprint(
     returnType = "Landroid/view/View;",
 )
 
-@Suppress("unused")
-val chatScreenGlassPatch = patch(
-    name = "Chat screen glass",
-    description = "Full Liquid Glass & Soft Blur engine for Chat header/composer, Global Search bar, Main top bar, and Glass dialogs plus pulsing Unread Glow halo on dock tabs, while preserving all native buttons.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val chatScreenGlassPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch, liquidGlassNavigationBarPatch)
-    extendWith("extensions/zalo.mpe")
+    dependsOn(nativeSignaturePatch, liquidGlassNavigationBarPatch, customChatTextColorPatch)
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CHAT_SCREEN_GLASS)

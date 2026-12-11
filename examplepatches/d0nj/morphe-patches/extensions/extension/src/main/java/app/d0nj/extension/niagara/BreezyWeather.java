@@ -89,7 +89,7 @@ public final class BreezyWeather {
             if (result != null) {
                 return result;
             }
-            android.util.Log.e("BreezyWeather", "fetch attempt " + attempt + " failed");
+            android.util.Log.e("BreezyWeather", "fetch attempt " + attempt + " failed: " + lastFailureReason);
             if (attempt < 3) {
                 try {
                     Thread.sleep(1_500L);

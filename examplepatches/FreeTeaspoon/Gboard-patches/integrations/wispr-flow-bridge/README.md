@@ -1,8 +1,8 @@
 # Wispr Flow keyboard bridge
 
 An experimental LSPosed companion for the Gboard **Wispr Flow** patch. It supports the
-Wispr Flow Android app versions **2.8.5**, **2.8.7**, and **2.8.8**, with patched Gboard
-**18.8.3**. Use bridge **0.3.2** with the current Gboard patch bundle.
+Wispr Flow Android app versions **2.8.5**, **2.8.7**, **2.8.8**, and **2.9.0**, with patched Gboard
+**18.8.3**. Use bridge **0.3.3** with the current Gboard patch bundle.
 
 The Gboard menu button can be tapped in the menu or held and dragged to the toolbar.
 Tap it to enable keyboard mode and start dictation. Gboard shows its native Advanced

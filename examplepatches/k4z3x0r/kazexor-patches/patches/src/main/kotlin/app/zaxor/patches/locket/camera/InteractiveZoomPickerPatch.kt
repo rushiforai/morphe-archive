@@ -28,12 +28,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * camera viewfinder that drives VisionCamera 5's native `startZoomAnimation` / `setZoom` hardware
  * controller smoothly without repeated pill cycling.
  */
-@Suppress("unused")
-val interactiveZoomPickerPatch = patch(
-    name = "Camera zoom quick picker bar",
-    description = "Adds a floating 1-tap focal-length bar (0.5× / 1× / 2× / 3× / 5×) over the camera viewfinder with smooth VisionCamera 5 hardware zoom transitions. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val interactiveZoomPickerPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

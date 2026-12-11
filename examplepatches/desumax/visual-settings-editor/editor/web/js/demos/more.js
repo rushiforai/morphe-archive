@@ -90,7 +90,8 @@ function toast7(dev, text, top = "78%") {
   dev.insertAdjacentHTML("beforeend", `<div class="toastin t7" style="top:${top}">${text}</div>`); keepPillIn(dev.lastElementChild); /* fitted at once, not a frame later */
 }
 // a sheet in a scenario phone dims what it opens over, like the player menu sheets in the preview
-function sheet7(dev, rows) { dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);animation:ghostin .25s var(--ease);z-index:5"></div><div class="sh7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;font-size:7.5px;animation:sheetup .25s var(--ease);z-index:5">${rows}</div>`); }
+// (the sheet's one column never grows past the phone: a long line ending in "…" shortens instead, animcheck overrun)
+function sheet7(dev, rows) { dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);animation:ghostin .25s var(--ease);z-index:5"></div><div class="sh7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:7.5px;animation:sheetup .25s var(--ease);z-index:5">${rows}</div>`); }
 // A dialog in a story phone: one box for all of them, sized so a title and three buttons fit a phone 92px wide
 // (Search comments' dialog ran out of the phone's right side). One column that may not grow past
 // the box, so nothing in it pushes the box wider than the phone.
@@ -244,7 +245,8 @@ scen("description", "copy_select_text", (box, on) => {
   box.innerHTML = device("port", pageRows(`<b style="font-size:8px">Description</b><span class="d7" style="line-height:1.35">${txt.replace(/class="w[78]"/g, "")}</span>${bar7(90)}${bar7(70)}`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(200, () => holdAt(f, W * .45, H * .13));
-  if (!on) { at(900, () => { f.classList.remove("hold", "show"); toast7(dev, "Nothing to select"); }); return "Hold the description: nothing to select (stock)"; }
+  // (stock: the hold does nothing and nothing says so: no message of Morphe's or YouTube's)
+  if (!on) { at(900, () => { f.classList.remove("hold", "show"); }); return "Hold the description: nothing to select (stock)"; }
   at(800, () => {
     f.classList.remove("hold", "show");
     dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="position:absolute;left:8%;right:8%;top:22%;background:#282828;border-radius:7px;padding:7px;display:grid;gap:5px;font-size:6.5px;color:#ddd;z-index:6;animation:dlgin7 .25s var(--ease)"><b style="font-size:8px;color:#fff">Select text</b><span style="line-height:1.4">${txt}</span><div style="display:flex;justify-content:flex-end;gap:8px;font-weight:600;color:#3ea6ff"><span>Cancel</span><span class="all7">Copy all</span></div></div>`);
@@ -332,7 +334,15 @@ SCENES.dearrow = () => {
   const card = ([k, where], i) => {
     const on = !!V("morphe_" + k);
     const t = on ? (casual && i % 2 ? "I built a tiny cabin in Norway (original title kept)" : "Building a 12 m² cabin from reclaimed pine in two weeks") : "I BUILT a TINY CABIN in the FOREST?! 😱 (insane)";
-    return C(k, `<div style="display:flex;gap:10px;padding:8px 12px;align-items:flex-start"><div style="width:132px;flex:none;position:relative">${thumb(on ? 3 : 0, "border-radius:8px")}${on ? `<span class="dur" style="left:4px;right:auto">still · ${entryLabel("morphe_dearrow_thumbnail_stills_time", V("morphe_dearrow_thumbnail_stills_time"))}</span>` : ""}</div>
+    // the thumbnail follows the place's own Thumbnails setting (DeArrowPatch.ThumbnailOption): Original keeps YouTube's,
+    // DeArrow takes the crowd-sourced one (the video here has one, so DeArrow & Still captures shows it too), Still captures
+    // shows a frame taken from the video at the time Extract video frame from names
+    const tk = "dearrow_thumbnail_" + k.slice("dearrow_titles_".length), to = String(V("morphe_" + tk) ?? "ORIGINAL"), da = /^DEARROW/.test(to), still = to === "STILL_IMAGES";
+    // (one video: YouTube's thumbnail carries the clickbait words, DeArrow's is the same picture clean, a still is a
+    // closer frame of it)
+    const pic = still ? `<div style="border-radius:8px;overflow:hidden">${thumb(0, "transform:scale(1.6);transform-origin:62% 70%")}</div>` : thumb(0, "border-radius:8px;position:relative", da ? "" : `<span style="position:absolute;left:6px;top:5px;font:900 13px/1 Roboto,sans-serif;color:#ffeb3b;text-shadow:0 1px 2px #000,0 0 6px #e53935">INSANE?!</span>`);
+    const tag = da ? `<span class="dur" style="left:4px;right:auto;background:#1e88e5">DeArrow</span>` : still ? `<span class="dur" style="left:4px;right:auto">still · ${entryLabel("morphe_dearrow_thumbnail_stills_time", V("morphe_dearrow_thumbnail_stills_time"))}</span>` : "";
+    return C(k, `<div style="display:flex;gap:10px;padding:8px 12px;align-items:flex-start">${C(tk, `<div style="width:132px;flex:none;position:relative">${pic}${tag}</div>`, { blk: 1 })}
       <div style="min-width:0"><div class="t2" style="font-size:10.5px;margin-bottom:2px">${where}</div><div class="t1" style="font-size:13px;line-height:1.3">${on && icon ? C("dearrow_titles_icon", `<span style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:4px;background:#1e88e5;margin-right:4px;vertical-align:1px;font-size:9px;line-height:1">DA</span>`, { tag: "span" }) : ""}${esc(t)}</div><div class="t2">Fjord & Timber · 1.2M views</div></div></div>`, { blk: 1 });
   };
   return `<div class="inner-scroll" style="background:#0f0f0f;max-height:350px;overflow-y:auto;padding:4px 0">
@@ -342,6 +352,7 @@ SCENES.dearrow = () => {
 };
 def("dearrow", "vis", "dearrow_titles_icon dearrow_vote_button");
 def("dearrow", "style", "dearrow_titles_home dearrow_titles_subscription dearrow_titles_search dearrow_titles_player dearrow_titles_library dearrow_casual_mode dearrow_thumbnail_stills_time");
+def("dearrow", "style", "dearrow_thumbnail_home dearrow_thumbnail_subscription dearrow_thumbnail_search dearrow_thumbnail_player dearrow_thumbnail_library");
 // Playback: the player shows what its defaults lead to (speed, quality, HDR, codec), with the
 // speed list of the custom speed menu under it.
 SCENE_SEL.playback = (k, prev) => k === "morphe_video_delay" || prev === "morphe_video_delay"; // its button shows while it is selected

@@ -315,6 +315,19 @@ public final class InstagramSavedTabFilter {
         }
     }
 
+    private static final class MorpheLoggerBridge {
+        static void debug(@NonNull String message) {
+            app.morphe.extension.shared.Logger.printDebug(() -> message);
+        }
+    }
+
+    static void logDebug(@NonNull String message) {
+        try {
+            MorpheLoggerBridge.debug(message);
+        } catch (LinkageError | RuntimeException ignored) {
+        }
+    }
+
     /**
      * Secondary entry point called from {@code InstagramMainActivity.onCreate(Bundle)}.
      */
@@ -323,6 +336,7 @@ public final class InstagramSavedTabFilter {
         try {
             install(activity.getApplicationContext());
             attachToActivity(activity);
+            logDebug("InstagramSavedTab ready activity=" + activity.getClass().getSimpleName());
         } catch (Throwable ignored) {
         }
     }
@@ -341,6 +355,7 @@ public final class InstagramSavedTabFilter {
             PreferenceCategory target = InstagramSavedTabSettings.findOrCreateTabBarCategory(screen, context);
             if (target == null) return;
             InstagramSavedTabSettings.addPreferencesToCategory(target, context);
+            logDebug("InstagramSavedTab registered HushGram TabBar preferences");
         } catch (Throwable ignored) {
         }
     }

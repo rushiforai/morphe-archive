@@ -1,3 +1,32 @@
+## [1.7.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.6.0...v1.7.0) (2026-12-10)
+
+### ✨ New Features
+
+* **batteryguru:** support 2.5.1.3 and add onboarding/redirect patches ([3a11ddb](https://github.com/NotknownnA/KnownnPatches/commit/3a11ddb2469c64b65007df650dfc3558a6381b80))
+* release Battery Guru 2.5.1.3 patches ([59e2707](https://github.com/NotknownnA/KnownnPatches/commit/59e2707e794d68e0993ddd2d550e647ec178b0fe))
+
+### 🐛 Bug Fixes
+
+* **batteryguru:** remove duplicate smali type terminators ([05e949c](https://github.com/NotknownnA/KnownnPatches/commit/05e949c964436bb141fa3474426663adad4a87ac))
+
+## [1.7.0-dev.3](https://github.com/NotknownnA/KnownnPatches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **batteryguru:** remove duplicate smali type terminators ([05e949c](https://github.com/NotknownnA/KnownnPatches/commit/05e949c964436bb141fa3474426663adad4a87ac))
+
+## [1.7.0-dev.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-10)
+
+## [1.7.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-10)
+
+### ✨ New Features
+
+* **batteryguru:** support 2.5.1.3 and add onboarding/redirect patches ([3a11ddb](https://github.com/NotknownnA/KnownnPatches/commit/3a11ddb2469c64b65007df650dfc3558a6381b80))
+
+### 🐛 Bug Fixes
+
+* **accuweather:** keep 21.2.1 target and guard WebView hook ([ea35469](https://github.com/NotknownnA/KnownnPatches/commit/ea354695502ecfb55214d284bdb7c38c5046abe9))
+
 ## [1.6.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.5.0...v1.6.0) (2026-12-08)
 
 ### ✨ New Features

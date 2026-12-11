@@ -170,7 +170,6 @@ internal object PatchId {
     const val CHAT_FOCUS_READER = "chat-focus-reader"
     const val WALL_COMMENT_GOOGLE_PHOTOS_PICKER = "wall-comment-google-photos-picker"
     const val CONFIRM_UNFRIEND_LEAVE_GROUP = "confirm-unfriend-leave-group"
-    const val VOICE_PLAYBACK_SPEED_MEMORY = "voice-playback-speed-memory"
     const val AUTO_SAVE_CHAT_DRAFTS = "auto-save-chat-drafts"
     const val CLEAN_TEXT_QUICK_COPY = "clean-text-quick-copy"
     const val QUICK_JUMP_PINNED_MESSAGES = "quick-jump-pinned-messages"
@@ -183,6 +182,7 @@ internal object PatchId {
     const val CHAT_ENTITY_EXTRACTOR = "chat-entity-extractor"
     const val ON_DEVICE_IMAGE_OCR = "on-device-image-ocr"
     const val OLED_NIGHT_DIMMER = "oled-night-dimmer"
+    const val RECALLED_MESSAGE_VAULT = "recalled-message-vault"
 }
 
 private class BugLogRegistry {

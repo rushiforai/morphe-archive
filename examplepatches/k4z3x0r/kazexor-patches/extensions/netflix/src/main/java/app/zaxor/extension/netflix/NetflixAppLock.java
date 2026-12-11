@@ -35,6 +35,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.zaxor.aurora.AuroraBackGuard;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -599,48 +601,29 @@ public final class NetflixAppLock {
     private static void registerPredictiveBackGuard(final Activity activity) {
         if (Build.VERSION.SDK_INT < 33 || activity == null) return;
         if (BACK_INVOKED_CALLBACKS.containsKey(activity)) return;
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
-            if (dispatcher == null) return;
-            final WeakReference<Activity> hostRef = new WeakReference<>(activity);
-            Object cb = java.lang.reflect.Proxy.newProxyInstance(
-                    cbClass.getClassLoader(),
-                    new Class<?>[]{cbClass},
-                    (proxy, method, args) -> {
-                        String name = method.getName();
-                        if ("onBackInvoked".equals(name)) {
-                            Activity a = hostRef.get();
-                            if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-                                try {
-                                    a.moveTaskToBack(true);
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                            return null;
+        final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+        Object cb = AuroraBackGuard.registerPredictiveBack(
+                activity,
+                AuroraBackGuard.PRIORITY_OVERLAY,
+                "NetflixAppLockBackGuard",
+                () -> {
+                    Activity a = hostRef.get();
+                    if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                        try {
+                            a.moveTaskToBack(true);
+                        } catch (Throwable ignored) {
                         }
-                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
-                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
-                        if ("toString".equals(name)) return "NetflixAppLockBackGuard";
-                        return null;
-                    });
-            dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass)
-                    .invoke(dispatcher, 1000000, cb);
+                    }
+                });
+        if (cb != null) {
             BACK_INVOKED_CALLBACKS.put(activity, cb);
-        } catch (Throwable ignored) {}
+        }
     }
 
     private static void unregisterPredictiveBackGuard(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT < 33) return;
         Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
-        if (cb == null) return;
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
-            if (dispatcher != null) {
-                dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass).invoke(dispatcher, cb);
-            }
-        } catch (Throwable ignored) {}
+        AuroraBackGuard.unregisterPredictiveBack(activity, cb);
     }
 
     private static void removeAllVeils() {

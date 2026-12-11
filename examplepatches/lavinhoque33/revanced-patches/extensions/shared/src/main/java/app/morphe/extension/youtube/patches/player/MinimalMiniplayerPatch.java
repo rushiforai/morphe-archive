@@ -8,7 +8,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavinhoque33, 2026-12-10, 2026-12-11
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -65,7 +65,10 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.general.NavigationButtonsPatch;
 import app.morphe.extension.youtube.patches.originaltitles.RestoreOriginalTitlesPatch;
+import app.morphe.extension.youtube.patches.player.session.PlaybackSessionPatch;
+import app.morphe.extension.youtube.patches.player.session.RestoredMiniplayerLabel;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.LoadedVideoMetadata;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
 import app.morphe.extension.youtube.shared.VideoInformation;
@@ -215,10 +218,11 @@ public final class MinimalMiniplayerPatch {
 
     /**
      * In the event that a short would be opened and overwrites the video and channel
-     * names, these fields will save the name of the currently open video.
+     * names, these fields will save the name and id of the video that plays in the bar.
      */
     private static String previousVideoTitle = "";
     private static String previousChannelTitle = "";
+    private static String previousVideoId = "";
 
     private static boolean listenersInstalled;
     private static boolean playing;
@@ -287,12 +291,19 @@ public final class MinimalMiniplayerPatch {
     private static final float MAX_SLIDE_PROGRESS = 0.95f;
 
     /**
-     * The title last set to the title view. The view can show another text, as its title is
-     * replaced by {@link RestoreOriginalTitlesPatch} if enabled (original or DeArrow title),
-     * so it is set only when it changes.
+     * The title last written to the title view. The view can show another text, as its title is
+     * replaced by {@link RestoreOriginalTitlesPatch} if enabled (original or DeArrow title), and
+     * writing the title again would be replaced again, so it is written when it changes, and again
+     * only if the view was emptied since.
      */
     @Nullable
     private static String shownTitle;
+
+    /**
+     * The video {@link #shownTitle} was written for.
+     */
+    @Nullable
+    private static String shownVideoId;
 
     /**
      * Injection point.
@@ -329,16 +340,14 @@ public final class MinimalMiniplayerPatch {
             barDrawsOverPlayer = false;
             originalBarBackground = null;
             slideContent.forget();
+            contentAlpha = 1f;
+            morphFadeFrom = 0f;
             slideClipped = false;
             slideOriginalBackground = null;
             expandedPlayerHeight = 0;
 
-            TextView title = Utils.getChildViewByResourceName(controlsLayout, "floaty_title");
-            titleRef = new WeakReference<>(title);
-            shownTitle = null;
-            if (title != null && HIDE_TITLE) {
-                title.setVisibility(View.GONE);
-            }
+            bindTitleView(Utils.getChildViewByResourceName(controlsLayout, "floaty_title"));
+            TextView title = titleRef.get();
 
             TextView subtitle = Utils.getChildViewByResourceName(controlsLayout, "floaty_subtitle_text");
             subtitleRef = new WeakReference<>(subtitle);
@@ -419,11 +428,13 @@ public final class MinimalMiniplayerPatch {
     /**
      * Injection point.
      * <p>
-     * YouTube hides the bar container once it has faded it out, while the player slides with the contents of the
-     * bar and with the glass or the fill of the bar drawn as its background.
+     * YouTube hides the bar container whenever the state it follows has faded it out, which it checks on every
+     * measure. The player slides with the contents of the bar and with the glass or the fill of the bar drawn as its
+     * background, and rests as the bar with them, whatever that state is.
      */
     public static boolean showBarContainer(View view, boolean show) {
-        return show || (SLIDE_CONTENT && (slideClipped || slideContent.isShown()) && view == barContainerRef.get());
+        return show || (SLIDE_CONTENT && view == barContainerRef.get()
+                && (inBarMode() || slideClipped || slideContent.isShown()));
     }
 
     /**
@@ -1424,6 +1435,9 @@ public final class MinimalMiniplayerPatch {
      * The box is taken from the shape the player currently has.
      */
     private static void updateVideoClip() {
+        settleBar();
+        keepTitleShown();
+
         View watchPlayer = watchPlayer();
         if (watchPlayer == null) return;
 
@@ -1495,6 +1509,31 @@ public final class MinimalMiniplayerPatch {
     }
 
     /**
+     * YouTube puts the player back in the layout of the watch page, such as when another video starts, which
+     * leaves it after the bar. The player then covers the bar, and the video alone fills the bar bounds without
+     * its glass, controls or title. The order that was set is only as good as the last time it was checked.
+     */
+    private static void keepBarOverPlayer() {
+        View barContainer = barContainerRef.get();
+        View player = watchPlayer();
+        if (barContainer == null || player == null || !(barContainer.getParent() instanceof ViewGroup parent)) return;
+
+        View playerChild = player;
+        while (playerChild != null && playerChild.getParent() != parent) {
+            playerChild = playerChild.getParent() instanceof View next ? next : null;
+        }
+        if (playerChild == null) return;
+
+        if (isBarBehindPlayer(parent.indexOfChild(barContainer), parent.indexOfChild(playerChild))) {
+            parent.bringChildToFront(barContainer);
+        }
+    }
+
+    static boolean isBarBehindPlayer(int barIndex, int playerIndex) {
+        return barIndex >= 0 && playerIndex >= 0 && barIndex < playerIndex;
+    }
+
+    /**
      * Type 2 draws the bar on the video, and the player holds a {@code SurfaceView} that punches
      * a hole through whatever was drawn before it, so the bar has to come after the player in the
      * watch layout. Elevation is no use, this layout draws its children through its own
@@ -1504,7 +1543,10 @@ public final class MinimalMiniplayerPatch {
      * a bar left in front swallows the taps that should reach the expanded player.
      */
     private static void setBarDrawsOverPlayer(boolean over) {
-        if (barDrawsOverPlayer == over) return;
+        if (barDrawsOverPlayer == over) {
+            if (over) keepBarOverPlayer();
+            return;
+        }
 
         View barContainer = barContainerRef.get();
         if (barContainer != null && barContainer.getParent() instanceof ViewGroup parent) {
@@ -1746,6 +1788,19 @@ public final class MinimalMiniplayerPatch {
         return watchPlayer;
     }
 
+    /**
+     * Once the player rests as the bar, its contents are shown. Every tick and bounds change checks this, as what
+     * hides them is written by YouTube and by the end of a drag, neither of which reports back.
+     */
+    private static void settleBar() {
+        if (!SLIDE_CONTENT || morphing || !barShapeApplied || slideContent.isShown()
+                || PlayerType.getCurrent() != PlayerType.WATCH_WHILE_MINIMIZED) return;
+
+        if (slideContent.settleAsBar(controlsRef.get(), barContainerRef.get())) {
+            contentAlpha = 1f;
+        }
+    }
+
     private static void showControls(boolean show) {
         ViewGroup controls = controlsRef.get();
         if (controls == null) return;
@@ -1758,22 +1813,97 @@ public final class MinimalMiniplayerPatch {
         updatePlayPauseIcon(false);
     }
 
+    /**
+     * Injection point of the restored session, when it starts or stops waiting to be played.
+     */
+    public static void refreshRestoredState() {
+        if (ENABLED) refreshContents();
+    }
+
     private static void updateText() {
-        if (!ShortsPlayerState.getCurrent().isOpen()) {
-            previousVideoTitle = VideoInformation.getVideoTitle();
-            previousChannelTitle = VideoInformation.getChannelName();
+        // The id of the video that is loaded is known before the title, unlike the id of the opened video.
+        final String playingVideoId = VideoInformation.getStartingOrPlayingVideoId();
+        LoadedVideoMetadata.Entry playing = MinimalTitleText.metadataOfBarVideo(
+                ShortsPlayerState.getCurrent().isOpen(), playingVideoId, VideoInformation.getLoadedMetadata());
+        if (playing != null) {
+            previousVideoTitle = RestoreOriginalTitlesPatch.getTitle(playingVideoId, playing.title);
+            previousChannelTitle = playing.channelName;
+            previousVideoId = playingVideoId;
         }
 
-        TextView titleView = titleRef.get();
-        if (titleView != null && !previousVideoTitle.equals(shownTitle)) {
-            shownTitle = previousVideoTitle;
-            setText(titleView, previousVideoTitle);
+        TextView titleView = titleView();
+        if (titleView != null) {
+            showTitle(titleView);
         }
 
         TextView subtitle = subtitleRef.get();
-        if (setText(subtitle, previousChannelTitle)) {
+        // A restored session that was not played says so in front of its channel.
+        final String subtitleText = PlaybackSessionPatch.isRestoredAwaitingPlayback()
+                ? RestoredMiniplayerLabel.subtitle(RestoredMiniplayerLabel.resumeLabel(), previousChannelTitle)
+                : previousChannelTitle;
+        if (setText(subtitle, subtitleText)) {
             subtitle.setVisibility(View.VISIBLE);
         }
+    }
+
+    /**
+     * YouTube empties the title view while it switches to the next video, and a video that ends while the bar
+     * rests is followed by the next one without the bar being opened, so nothing else writes the title again.
+     * Checked with every refresh of the bar, it takes no allocation unless the title has to be written.
+     */
+    private static void keepTitleShown() {
+        if (PlayerType.getCurrent() != PlayerType.WATCH_WHILE_MINIMIZED || !ShortsPlayerState.getCurrent().isClosed()) {
+            return;
+        }
+
+        TextView titleView = titleView();
+        if (titleView != null) {
+            showTitle(titleView);
+        }
+    }
+
+    private static void showTitle(TextView titleView) {
+        if (MinimalTitleText.needsWrite(
+                previousVideoTitle, previousVideoId, shownTitle, shownVideoId, titleView.getText())) {
+            shownTitle = previousVideoTitle;
+            shownVideoId = previousVideoId;
+            RestoreOriginalTitlesPatch.setTitleOfVideo(titleView, previousVideoId, previousVideoTitle);
+        }
+
+        final int visibility = titleView.getVisibility();
+        final int wantedVisibility = MinimalTitleText.visibilityFor(HIDE_TITLE, previousVideoTitle, visibility);
+        if (wantedVisibility != visibility) {
+            titleView.setVisibility(wantedVisibility);
+        }
+    }
+
+    private static void bindTitleView(@Nullable TextView titleView) {
+        titleRef = new WeakReference<>(titleView);
+        shownTitle = null;
+        shownVideoId = null;
+        if (titleView != null && HIDE_TITLE) {
+            titleView.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * The title view of the bar. If YouTube inflated the controls again without telling, the view that was
+     * bound is not on screen any more, and the one that is takes its place.
+     */
+    @Nullable
+    private static TextView titleView() {
+        TextView titleView = titleRef.get();
+        if (titleView == null || titleView.isAttachedToWindow()) return titleView;
+
+        ViewGroup controls = controlsRef.get();
+        if (controls == null || !controls.isAttachedToWindow()) return titleView;
+
+        TextView current = Utils.getChildViewByResourceName(controls, "floaty_title");
+        if (current == null || current == titleView) return titleView;
+
+        bindTitleView(current);
+
+        return current;
     }
 
     private static boolean setText(TextView view, String text) {
@@ -1794,8 +1924,11 @@ public final class MinimalMiniplayerPatch {
         ImageView playPause = playPauseRef.get();
         if (playPause == null) return;
 
+        // A restored session that was not played waits for play, whatever the app reports for its player.
+        final boolean showPause = playing && !PlaybackSessionPatch.isRestoredAwaitingPlayback();
+
         // A style icon has no morph animation, and the app one would draw its own icons instead.
-        Drawable styled = PlayerIcons.styledDrawable(playing ? PlayPauseIcons.PAUSE : PlayPauseIcons.PLAY);
+        Drawable styled = PlayerIcons.styledDrawable(showPause ? PlayPauseIcons.PAUSE : PlayPauseIcons.PLAY);
         if (styled != null) {
             playPause.setImageDrawable(styled);
             return;
@@ -1803,7 +1936,7 @@ public final class MinimalMiniplayerPatch {
 
         if (morph && startIconMorph(playPause)) return;
 
-        if (playing) {
+        if (showPause) {
             setIcon(playPause, "yt_fill_experimental_pause_vd_theme_24",
                     "yt_fill_pause_vd_theme_24");
         } else {

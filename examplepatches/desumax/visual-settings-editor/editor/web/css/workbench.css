@@ -229,6 +229,8 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .lk7.go .lkh.l .lkc { left: 0; }
 .lk7.go .lkh.r .lkc { right: 0; }
 .lk7.go * { animation-duration: 560ms; animation-fill-mode: both; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+.lk7.go.back * { animation-direction: reverse; } /* locking again: the opening played backwards (list-glide.js relockFx) */
+.row.relock .lk7:not(.go) { visibility: hidden; } /* (the resting cover it closes into, until the doors have met) */
 /* Doors: the shackle swings open and stays on the left door, the lock cracks down the middle, and its halves
    slide out to both ends with the grey. As they part, each door casts a shadow on the control behind and
    shows a lit inner edge, and a shade over the control lifts, so the doors read as in front of it.

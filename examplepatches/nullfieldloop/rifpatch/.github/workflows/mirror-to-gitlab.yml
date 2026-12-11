@@ -1,0 +1,47 @@
+name: Mirror to GitLab
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "**"
+  delete: # tag deletions; branch deletions are skipped below
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-to-gitlab
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    # Only main and tags are mirrored: GitHub is where branches and PRs live. Dependabot-triggered
+    # runs don't receive repository secrets, so skip them too.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'delete' || github.event.ref_type == 'tag')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror main and tags to GitLab
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # SSH deploy key with write access to gitlab.com/nullfieldloop/rifpatch only.
+          GITLAB_DEPLOY_KEY: ${{ secrets.GITLAB_DEPLOY_KEY }}
+          # gitlab.com ED25519 host key (fingerprint SHA256:eUXGGm1YGsMAS7vkcx6JOJdOGHPem5gQp4taiCfCLB8,
+          # published at https://docs.gitlab.com/user/gitlab_com/#ssh-host-keys-fingerprints).
+          GITLAB_KNOWN_HOSTS: "gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf"
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$GITLAB_DEPLOY_KEY" > ~/.ssh/gitlab_deploy_key
+          chmod 600 ~/.ssh/gitlab_deploy_key
+          printf '%s\n' "$GITLAB_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/gitlab_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo.git
+          cd repo.git
+          git push --prune git@gitlab.com:nullfieldloop/rifpatch.git \
+            "+refs/heads/main:refs/heads/main" \
+            "+refs/tags/*:refs/tags/*"

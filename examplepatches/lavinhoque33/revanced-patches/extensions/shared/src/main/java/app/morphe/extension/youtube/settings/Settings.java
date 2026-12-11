@@ -446,6 +446,21 @@ public class Settings extends SharedYouTubeSettings {
             new SliderConfig(0, 1_440, 1, " min", true),
             parentsAny(HIDE_VIDEOS_BY_DURATION_HOME, HIDE_VIDEOS_BY_DURATION_SEARCH, HIDE_VIDEOS_BY_DURATION_SUBSCRIPTIONS));
 
+    public static final BooleanSetting HIDE_WATCHED_VIDEOS = new BooleanSetting("morphe_hide_watched_videos", FALSE);
+    public static final BooleanSetting UNWATCHED_VIDEOS_BUTTON = new BooleanSetting("morphe_unwatched_videos_button", FALSE, true);
+    public static final BooleanSetting UNWATCHED_VIDEOS_HOME = new BooleanSetting("morphe_unwatched_videos_home", TRUE,
+            parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
+    public static final BooleanSetting UNWATCHED_VIDEOS_SUBSCRIPTIONS = new BooleanSetting("morphe_unwatched_videos_subscriptions", TRUE,
+            parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
+    public static final BooleanSetting UNWATCHED_VIDEOS_SEARCH = new BooleanSetting("morphe_unwatched_videos_search", TRUE,
+            parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
+    public static final BooleanSetting UNWATCHED_VIDEOS_CHANNELS = new BooleanSetting("morphe_unwatched_videos_channels", TRUE,
+            parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
+    /** Videos watched to this percentage or more are hidden. */
+    public static final IntegerSetting WATCHED_VIDEO_PERCENTAGE = new IntegerSetting("morphe_watched_video_percentage", 90,
+            new SliderConfig(1, 100, 1, "%"),
+            parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
+
 
     // PreferenceScreen: General
     /** Precompiled presets work on Android 8+, while arbitrary colors require Android 11+. */
@@ -864,6 +879,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting ENHANCED_AMBIENT_MODE_DIM_DURATION = new IntegerSetting(
             "morphe_enhanced_ambient_mode_dim_duration", 3, new SliderConfig(0, 10, 1, "s"),
             parentsAll(ENHANCED_AMBIENT_MODE, ENHANCED_AMBIENT_MODE_DIM_WHILE_SCROLLING));
+    public static final BooleanSetting INTERFACE_AMBIENT_COLORS =
+            new BooleanSetting("morphe_interface_ambient_colors", FALSE, true);
     public static final BooleanSetting DISABLE_AMBIENT_MODE = new BooleanSetting(
             "revanced_disable_ambient_mode", FALSE, true, parentInverted(ENHANCED_AMBIENT_MODE));
     public static final BooleanSetting BYPASS_AMBIENT_MODE_RESTRICTIONS = new BooleanSetting(
@@ -977,6 +994,8 @@ public class Settings extends SharedYouTubeSettings {
 
     // PreferenceScreen: Player - Miniplayer
     public static final BooleanSetting DISABLE_RESUMING_MINIPLAYER = new BooleanSetting("revanced_disable_resuming_miniplayer", FALSE, true);
+    public static final BooleanSetting MINIPLAYER_RESTORE_SESSION = new BooleanSetting(
+            "revanced_miniplayer_restore_session", FALSE, true);
     public static final EnumSetting<MiniplayerType> MINIPLAYER_TYPE = new EnumSetting<>("revanced_miniplayer_type",
             IS_21_29_OR_GREATER ? MiniplayerType.MODERN_4 : MiniplayerType.DEFAULT, true);
     public static final BooleanSetting MINIPLAYER_GLASS = new BooleanSetting(
@@ -1098,6 +1117,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final EnumSetting<IconType> OVERLAY_BUTTONS_ICON_TYPE = new EnumSetting<>("revanced_overlay_buttons_icon_type", IconType.ROUNDED, true);
     public static final EnumSetting<BottomMargin> OVERLAY_BUTTONS_BOTTOM_MARGIN = new EnumSetting<>("revanced_overlay_buttons_margin", BottomMargin.DEFAULT, true, new PlayerControlsPatch.OldPlayerButtonsAvailability());
     public static final BooleanSetting OVERLAY_BUTTONS_WIDER_SPACE = new BooleanSetting("revanced_overlay_buttons_wider_space", FALSE, true);
+    public static final StringSetting OVERLAY_BUTTONS_ORDER = new StringSetting("revanced_overlay_buttons_order", "");
     public static final BooleanSetting OVERLAY_BUTTONS_CHANGE_TOP = new BooleanSetting("revanced_overlay_buttons_change_top", TRUE, true, new PlayerControlsPatch.OldPlayerButtonsAvailability());
 
     public static final StringSetting OVERLAY_BUTTON_WHITELIST_SPONSORBLOCK = new StringSetting("revanced_overlay_button_whitelist_sponsorblock", "", true);
@@ -1267,6 +1287,9 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_SHORTS_SHARE_BUTTON = new BooleanSetting("revanced_hide_shorts_share_button", FALSE);
     public static final BooleanSetting HIDE_SHORTS_SOUND_BUTTON = new BooleanSetting("revanced_hide_shorts_sound_button", FALSE);
     public static final BooleanSetting SHORTS_CLEAR_SCREEN_BUTTON = new BooleanSetting("revanced_shorts_clear_screen_button", FALSE, true);
+    public static final BooleanSetting SHORTS_DOWNLOAD_BUTTON = new BooleanSetting("revanced_shorts_download_button", FALSE, true);
+    public static final BooleanSetting SHORTS_DESCRIPTION_BUTTON = new BooleanSetting("revanced_shorts_description_button", FALSE, true);
+    public static final BooleanSetting SHORTS_QUALITY_BUTTON = new BooleanSetting("revanced_shorts_quality_button", FALSE, true);
 
     // PreferenceScreen: Shorts - Shorts player components - Menu items
     public static final BooleanSetting HIDE_SHORTS_MENU_REPORT = new BooleanSetting("revanced_hide_shorts_menu_report", FALSE);
@@ -1570,6 +1593,9 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting GOOGLE_VOT_TRANSLATION_SERVICE = new StringSetting("morphe_vot_translation_service", "google", parent(GOOGLE_VOT_ENABLED));
     public static final StringSetting GOOGLE_VOT_OPENROUTER_API_KEY = new StringSetting("morphe_vot_openrouter_api_key", "", new GoogleVoiceOverTranslationPatch.OpenRouterServiceAvailability());
     public static final StringSetting GOOGLE_VOT_OPENROUTER_MODEL = new StringSetting("morphe_vot_openrouter_model", "mistralai/mistral-nemo", new GoogleVoiceOverTranslationPatch.OpenRouterServiceAvailability());
+    public static final StringSetting GOOGLE_VOT_CUSTOM_BASE_URL = new StringSetting("morphe_vot_custom_base_url", "", new GoogleVoiceOverTranslationPatch.CustomServiceAvailability());
+    public static final StringSetting GOOGLE_VOT_CUSTOM_API_KEY = new StringSetting("morphe_vot_custom_api_key", "", new GoogleVoiceOverTranslationPatch.CustomServiceAvailability());
+    public static final StringSetting GOOGLE_VOT_CUSTOM_MODEL = new StringSetting("morphe_vot_custom_model", "", new GoogleVoiceOverTranslationPatch.CustomServiceAvailability());
     public static final StringSetting GOOGLE_VOT_MYMEMORY_EMAIL = new StringSetting("morphe_vot_mymemory_email", "", new GoogleVoiceOverTranslationPatch.MyMemoryServiceAvailability());
     public static final BooleanSetting GOOGLE_VOT_USE_NATIVE_TTS = new BooleanSetting("morphe_vot_use_native_tts", FALSE, parent(GOOGLE_VOT_ENABLED));
     public static final BooleanSetting GOOGLE_VOT_SHOW_HTTP_ERROR_DIALOG = new BooleanSetting("morphe_vot_show_http_error_dialog", TRUE);

@@ -1,0 +1,88 @@
+{
+  "schema": "kazexor-application-registry-v1",
+  "generated_utc": "2026-12-10T20:36:48Z",
+  "bundle_version": "1.99.0",
+  "active_application_count": 4,
+  "active_patch_count": 378,
+  "removed_historical_application_count": 45,
+  "applications": [
+    {
+      "app_name": "Zalo",
+      "package_name": "com.zing.zalo",
+      "declared_version": "26.12.01",
+      "patch_count": 141,
+      "extension_module": "extensions/zalo",
+      "mpe_artifact": "extensions/zalo.mpe",
+      "policy_kernel": "ZaloPolicyKernel + ZaloAckPacketPolicy",
+      "hardcoded_r8_pins": 0,
+      "upstream_modified_files": 0,
+      "morphe_validate_status": "PASS",
+      "physical_device_status": "PASS_ISOLATED_CLONE_131_PATCHES",
+      "distribution_eligibility": "ELIGIBLE"
+    },
+    {
+      "app_name": "Locket Widget",
+      "package_name": "com.locket.Locket",
+      "declared_version": "1.247.3",
+      "patch_count": 132,
+      "extension_module": "extensions/locket",
+      "mpe_artifact": "extensions/locket.mpe",
+      "policy_kernel": "LocketPolicyKernel + Wave9HermesRewriter",
+      "hardcoded_r8_pins": 0,
+      "upstream_modified_files": 0,
+      "morphe_validate_status": "PASS",
+      "physical_device_status": "SIGNED_DEXDUMP_VERIFIED_NON_CLONE_INSTALL_SKIPPED_TO_PROTECT_STOCK",
+      "distribution_eligibility": "ELIGIBLE"
+    },
+    {
+      "app_name": "Netflix",
+      "package_name": "com.netflix.mediaclient",
+      "declared_version": "9.95.0 build 3 74836",
+      "patch_count": 71,
+      "extension_module": "extensions/netflix",
+      "mpe_artifact": "extensions/netflix.mpe",
+      "native_library": "patches/src/main/resources/netflix/native/arm64-v8a/libkxguard.so (built clean-room from native/kxguard/)",
+      "policy_kernel": "NetflixPolicyBinder + NetflixGenreCatalog",
+      "hardcoded_r8_pins": 0,
+      "upstream_modified_files": 0,
+      "morphe_validate_status": "PASS",
+      "physical_device_status": "LIBKXGUARD_ARM64_SELF_TEST_PASS_APK_SIGNED_DEXDUMP_VERIFIED",
+      "distribution_eligibility": "ELIGIBLE"
+    },
+    {
+      "app_name": "Google Photos",
+      "package_name": "com.google.android.apps.photos",
+      "declared_version": "8.3.0.1035852144",
+      "patch_count": 34,
+      "extension_module": "extensions/photos",
+      "mpe_artifact": "extensions/photos.mpe",
+      "policy_kernel": "PhotosPatchKernel + PhotosDeviceProfileEngine + PhotosTimelineSqlRewriter",
+      "hardcoded_r8_pins": 0,
+      "upstream_modified_files": 0,
+      "morphe_validate_status": "PASS",
+      "physical_device_status": "PASS_ISOLATED_CLONE_23_PATCHES_MICROG_PHENOTYPE_AUTOBOOTSTRAP",
+      "distribution_eligibility": "ELIGIBLE"
+    }
+  ],
+  "removed_applications_summary": {
+    "v1.96.0_overlapping_suites_removed": [
+      "CapCut",
+      "Chess.com",
+      "Discord",
+      "Duolingo",
+      "Facebook",
+      "Facebook Lite",
+      "Gmail",
+      "Google Maps",
+      "Instagram",
+      "Messenger",
+      "SoundCloud",
+      "Spotify",
+      "Threads",
+      "TikTok",
+      "Tinder"
+    ],
+    "v1.93.0_and_v1.95.0_removed_count": 30,
+    "reintroduction_policy": "PERMANENTLY_EXCLUDED_UNLESS_INDEPENDENT_CLEAN_ROOM_VALUE_ESTABLISHED"
+  }
+}

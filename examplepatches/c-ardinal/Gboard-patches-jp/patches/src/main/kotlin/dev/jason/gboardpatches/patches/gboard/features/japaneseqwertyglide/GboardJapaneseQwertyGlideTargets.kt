@@ -66,6 +66,28 @@ internal object GboardJapaneseQwertyGlideTargets {
         parameterTypes = listOf("Lmli;", "Z", "Landroid/view/inputmethod/EditorInfo;"),
         returnType = "Ljava/lang/String;",
     )
+    const val SIMPLE_JAPANESE_IME = "Lcom/google/android/apps/inputmethod/libs/mozc/ime/SimpleJapaneseIme;"
+    const val JAPANESE_PRIME_KEYBOARD =
+        "Lcom/google/android/apps/inputmethod/libs/japanese/keyboard/JapanesePrimeKeyboard;"
+    const val CANDIDATE_VIEW_SET = "Lhob;->b(Ljava/util/List;Lozm;Z)V"
+    const val IME_SESSION_EXECUTOR_FIELD = "$SIMPLE_JAPANESE_IME->b:Limz;"
+    const val SESSION_EXECUTOR_PREPARE = "Limz;->j()V"
+
+    /** Renders the Mozc candidate list on the kana keyboard. */
+    val kanaCandidatesRender = GboardMethodTarget(
+        classType = JAPANESE_PRIME_KEYBOARD,
+        name = "c",
+        parameterTypes = listOf("Ljava/util/List;", "Lozm;", "Z"),
+        returnType = "V",
+    )
+
+    /** Selects a candidate; the stock body casts ozm.m to the Mozc candidate data. */
+    val japaneseImeSelectCandidate = GboardMethodTarget(
+        classType = SIMPLE_JAPANESE_IME,
+        name = "t",
+        parameterTypes = listOf("Lozm;", "Z"),
+        returnType = "V",
+    )
     val keyboardDeactivate = GboardMethodTarget(
         classType = KEYBOARD,
         name = "f",

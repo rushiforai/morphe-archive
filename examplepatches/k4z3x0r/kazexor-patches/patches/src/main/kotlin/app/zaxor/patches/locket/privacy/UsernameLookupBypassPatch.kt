@@ -1,5 +1,5 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
@@ -7,9 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/privacy/UsernameLookupBypassPatch.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Bypass Play Integrity for username search on non-root builds
-// Clean-room dynamic fingerprint patch inspired by toidicakhia/morphe-app-patches (GPL-3.0).
-// Modified by https://github.com/k4z3x0r/kazexor-patches
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Clean-room KazeXor Firebase callable username fallback binder
 
 package app.zaxor.patches.locket.privacy
 
@@ -29,72 +27,81 @@ import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.indexAfterSuperCall
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.mainApplicationOnCreateFingerprint
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/**
- * Dynamically fingerprints FirebaseFunctions' callable HTTP dispatcher
- * `(URL, Object, HttpsCallableContext, HttpsCallOptions) -> Task` referencing
- * `"X-Firebase-AppCheck"` and `"Authorization"` (zero hardcoded R8 class or method names).
- */
-private val firebaseFunctionsCallFingerprint = Fingerprint(
+private const val FIREBASE_FUNCTIONS_PREFIX = "Lcom/google/firebase/functions/"
+private const val GMS_TASK_TYPE = "Lcom/google/android/gms/tasks/Task;"
+private const val HEADER_APP_CHECK = "X-Firebase-AppCheck"
+private const val HEADER_AUTH = "Authorization"
+
+private val callableHttpDispatcherFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Lcom/google/android/gms/tasks/Task;",
-    strings = listOf("X-Firebase-AppCheck", "Authorization"),
+    returnType = GMS_TASK_TYPE,
+    strings = listOf(HEADER_APP_CHECK, HEADER_AUTH),
     custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/google/firebase/functions/") &&
+        classDef.type.startsWith(FIREBASE_FUNCTIONS_PREFIX) &&
             method.parameterTypes.size == 4 &&
             method.parameterTypes[0].toString() == "Ljava/net/URL;" &&
             method.parameterTypes[1].toString() == "Ljava/lang/Object;"
     },
 )
 
-/**
- * Attachment: FirebaseFunctions callable dispatcher (`(URL, Object, Context, Options) -> Task`).
- * Mechanism: When App Check is unavailable on a re-signed non-root APK, intercepts
- * `/getUserByUsername` and resolves `@username -> uid -> fetchUserV2` via `LocketUsernameLookup`,
- * wrapping the response in the dynamically discovered `HttpsCallableResult` class.
- */
-@Suppress("unused")
-val usernameLookupBypassPatch = patch(
-    name = "Bypass Play Integrity for username search",
-    description = "Fixes @username friend search on non-root patched APKs without Play Integrity by resolving via locket.cam & fetchUserV2 when App Check is unavailable. [Toggle in Settings: Live]",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_FEED_PRIVACY)
+private data class CallableContextTokens(
+    val contextType: String,
+    val appCheckGetterName: String,
+    val authGetterName: String,
+)
 
-    dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
+private object CallableContextInspector {
 
-    execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.USERNAME_LOOKUP_BYPASS)
+    fun inspect(insns: List<Instruction>, contextType: String): CallableContextTokens {
+        val appCheck = resolveStringGetterForHeader(insns, contextType, HEADER_APP_CHECK)
+            ?: throw PatchException("Missing App Check token getter on $contextType.")
+        val auth = resolveStringGetterForHeader(insns, contextType, HEADER_AUTH)
+            ?: throw PatchException("Missing Authorization token getter on $contextType.")
+        return CallableContextTokens(contextType, appCheck, auth)
+    }
 
-        val callMethod = firebaseFunctionsCallFingerprint.method
-        if (callMethod.localRegisterCount() < 1) {
-            throw PatchException(
-                "${callMethod.definingClass}->${callMethod.name} requires >= 1 local register for UsernameLookupBypass.",
-            )
+    private fun resolveStringGetterForHeader(
+        insns: List<Instruction>,
+        ownerType: String,
+        headerName: String,
+    ): String? {
+        val anchor = insns.indexOfFirst { ins ->
+            ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == headerName
         }
-        val contextClassType = callMethod.parameterTypes[2].toString()
+        if (anchor < 0) return null
 
-        // 1. Dynamically discover which methods on `HttpsCallableContext` supply App Check & Auth tokens
-        //    by inspecting the exact getter called immediately before `"X-Firebase-AppCheck"` and `"Authorization"`.
-        val insns = callMethod.instructions
-        val appCheckGetter = findContextGetterNearString(insns, contextClassType, "X-Firebase-AppCheck")
-            ?: throw PatchException("Could not locate App Check token getter on $contextClassType.")
-        val authGetter = findContextGetterNearString(insns, contextClassType, "Authorization")
-            ?: throw PatchException("Could not locate Auth token getter on $contextClassType.")
+        val backwardWindow = (anchor downTo (anchor - 14).coerceAtLeast(0))
+        val forwardWindow = (anchor..(anchor + 6).coerceAtMost(insns.lastIndex))
+        return scanWindow(insns, ownerType, backwardWindow)
+            ?: scanWindow(insns, ownerType, forwardWindow)
+    }
 
-        // 2. Dynamically discover the `HttpsCallableResult` wrapper class (e.g. `LCd/s;`) constructed
-        //    inside `com/google/firebase/functions/` with `<init>(Ljava/lang/Object;)V`.
-        val candidateResultTypes = LinkedHashSet<String>()
-        classDefForEach { classDef ->
-            if (!classDef.type.startsWith("Lcom/google/firebase/functions/")) return@classDefForEach
-            for (m in classDef.methods) {
+    private fun scanWindow(insns: List<Instruction>, ownerType: String, indices: IntProgression): String? {
+        for (idx in indices) {
+            val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (ref.definingClass == ownerType &&
+                ref.parameterTypes.isEmpty() &&
+                ref.returnType == "Ljava/lang/String;"
+            ) {
+                return ref.name
+            }
+        }
+        return null
+    }
+
+    fun resolveCallableResultJavaClassName(): String {
+        val candidates = LinkedHashSet<String>()
+        classDefForEach { cls ->
+            if (!cls.type.startsWith(FIREBASE_FUNCTIONS_PREFIX)) return@classDefForEach
+            for (m in cls.methods) {
                 val impl = m.implementation ?: continue
                 for (ins in impl.instructions) {
                     if (ins.opcode != Opcode.INVOKE_DIRECT) continue
@@ -104,111 +111,96 @@ val usernameLookupBypassPatch = patch(
                         ref.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
                         !ref.definingClass.startsWith("Ljava/") &&
                         !ref.definingClass.startsWith("Landroid/") &&
-                        !ref.definingClass.startsWith("Lcom/google/firebase/functions/")
+                        !ref.definingClass.startsWith(FIREBASE_FUNCTIONS_PREFIX)
                     ) {
-                        candidateResultTypes.add(ref.definingClass)
+                        candidates += ref.definingClass
                     }
                 }
             }
         }
-        val resultWrapperType = candidateResultTypes.firstOrNull { type ->
+        val descriptor = candidates.firstOrNull { type ->
             val cls = runCatching { mutableClassDefBy(type) }.getOrNull() ?: return@firstOrNull false
-            val hasObjGetter = cls.methods.any { m ->
-                m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/Object;"
-            }
-            val hasObjField = cls.fields.any { f -> f.type == "Ljava/lang/Object;" }
-            hasObjGetter && hasObjField
-        } ?: throw PatchException(
-            "Could not locate Firebase HttpsCallableResult wrapper class (candidates=$candidateResultTypes).",
-        )
+            cls.fields.any { it.type == "Ljava/lang/Object;" } &&
+                cls.methods.any { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" }
+        } ?: throw PatchException("Unable to resolve HttpsCallableResult wrapper type (candidates=$candidates).")
 
-        val resultJavaClassName = resultWrapperType.substring(1, resultWrapperType.length - 1).replace('/', '.')
+        return descriptor.removePrefix("L").removeSuffix(";").replace('/', '.')
+    }
+
+    fun buildInterceptorSmali(tokens: CallableContextTokens, localCount: Int): String {
+        val p3Absolute = localCount + 3
+        if (p3Absolute <= 15) {
+            return """
+                invoke-virtual {p3}, ${tokens.contextType}->${tokens.appCheckGetterName}()Ljava/lang/String;
+                move-result-object v0
+                invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+                move-result v0
+                if-eqz v0, :cond_kazexor_username_stock
+                invoke-virtual {p3}, ${tokens.contextType}->${tokens.authGetterName}()Ljava/lang/String;
+                move-result-object v0
+                invoke-static {p1, p2, v0}, $LOCKET_USERNAME_LOOKUP_CLASS->lookup(Ljava/net/URL;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :cond_kazexor_username_stock
+                check-cast v0, $GMS_TASK_TYPE
+                return-object v0
+                :cond_kazexor_username_stock
+            """.trimIndent()
+        }
+        if (localCount < 3) {
+            throw PatchException("Callable dispatcher needs >= 3 local registers when p3=$p3Absolute > 15.")
+        }
+        return """
+            invoke-virtual/range { p3 .. p3 }, ${tokens.contextType}->${tokens.appCheckGetterName}()Ljava/lang/String;
+            move-result-object v0
+            invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+            move-result v0
+            if-eqz v0, :cond_kazexor_username_stock
+            invoke-virtual/range { p3 .. p3 }, ${tokens.contextType}->${tokens.authGetterName}()Ljava/lang/String;
+            move-result-object v0
+            move-object/from16 v1, p1
+            move-object/from16 v2, p2
+            invoke-static {v1, v2, v0}, $LOCKET_USERNAME_LOOKUP_CLASS->lookup(Ljava/net/URL;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+            move-result-object v0
+            if-eqz v0, :cond_kazexor_username_stock
+            check-cast v0, $GMS_TASK_TYPE
+            return-object v0
+            :cond_kazexor_username_stock
+        """.trimIndent()
+    }
+}
+
+internal val usernameLookupBypassPatch = patch {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_PRIVACY)
+
+    dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
+
+    execute {
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.USERNAME_LOOKUP_BYPASS)
+
+        val dispatcher = callableHttpDispatcherFingerprint.method
+        val locals = dispatcher.localRegisterCount()
+        if (locals < 1) {
+            throw PatchException(
+                "${dispatcher.definingClass}->${dispatcher.name} requires >= 1 local register for UsernameLookupBypass.",
+            )
+        }
+
+        val tokens = CallableContextInspector.inspect(
+            insns = dispatcher.instructions,
+            contextType = dispatcher.parameterTypes[2].toString(),
+        )
+        val resultJavaName = CallableContextInspector.resolveCallableResultJavaClassName()
+
         val appOnCreate = mainApplicationOnCreateFingerprint.method
         appOnCreate.addInstructions(
             appOnCreate.indexAfterSuperCall("onCreate"),
             """
-                const-string v0, "$resultJavaClassName"
+                const-string v0, "$resultJavaName"
                 invoke-static {v0}, $LOCKET_USERNAME_LOOKUP_CLASS->configureResultClass(Ljava/lang/String;)V
             """.trimIndent(),
         )
 
-        // 3. Hook callable dispatcher: when App Check token is empty, delegate /getUserByUsername to fallback.
-        val locals = callMethod.localRegisterCount()
-        if (locals < 1) {
-            throw PatchException("FirebaseFunctions callable dispatcher requires >= 1 local register.")
-        }
-        val p3Raw = locals + 3
-        val hookSmali = if (p3Raw <= 15) {
-            """
-                invoke-virtual {p3}, $contextClassType->$appCheckGetter()Ljava/lang/String;
-                move-result-object v0
-                invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
-                move-result v0
-                if-eqz v0, :cond_zaxor_username_stock
-                invoke-virtual {p3}, $contextClassType->$authGetter()Ljava/lang/String;
-                move-result-object v0
-                invoke-static {p1, p2, v0}, $LOCKET_USERNAME_LOOKUP_CLASS->lookup(Ljava/net/URL;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
-                move-result-object v0
-                if-eqz v0, :cond_zaxor_username_stock
-                check-cast v0, Lcom/google/android/gms/tasks/Task;
-                return-object v0
-                :cond_zaxor_username_stock
-            """.trimIndent()
-        } else {
-            if (locals < 3) {
-                throw PatchException("FirebaseFunctions callable dispatcher requires >= 3 local registers when p3=$p3Raw > 15.")
-            }
-            """
-                invoke-virtual/range { p3 .. p3 }, $contextClassType->$appCheckGetter()Ljava/lang/String;
-                move-result-object v0
-                invoke-static {v0}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
-                move-result v0
-                if-eqz v0, :cond_zaxor_username_stock
-                invoke-virtual/range { p3 .. p3 }, $contextClassType->$authGetter()Ljava/lang/String;
-                move-result-object v0
-                move-object/from16 v1, p1
-                move-object/from16 v2, p2
-                invoke-static {v1, v2, v0}, $LOCKET_USERNAME_LOOKUP_CLASS->lookup(Ljava/net/URL;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
-                move-result-object v0
-                if-eqz v0, :cond_zaxor_username_stock
-                check-cast v0, Lcom/google/android/gms/tasks/Task;
-                return-object v0
-                :cond_zaxor_username_stock
-            """.trimIndent()
-        }
-        callMethod.addInstructions(0, hookSmali)
+        dispatcher.addInstructions(0, CallableContextInspector.buildInterceptorSmali(tokens, locals))
     }
-}
-
-private fun findContextGetterNearString(
-    insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
-    contextClassType: String,
-    headerLiteral: String,
-): String? {
-    val strIdx = insns.indexOfFirst { ins ->
-        ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == headerLiteral
-    }
-    if (strIdx < 0) return null
-    val start = (strIdx - 14).coerceAtLeast(0)
-    val end = (strIdx + 6).coerceAtMost(insns.size - 1)
-    // Prefer the closest context getter before the header literal; fall back to forward window if reordered.
-    for (i in strIdx downTo start) {
-        val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        if (ref.definingClass == contextClassType &&
-            ref.parameterTypes.isEmpty() &&
-            ref.returnType == "Ljava/lang/String;"
-        ) {
-            return ref.name
-        }
-    }
-    for (i in strIdx..end) {
-        val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        if (ref.definingClass == contextClassType &&
-            ref.parameterTypes.isEmpty() &&
-            ref.returnType == "Ljava/lang/String;"
-        ) {
-            return ref.name
-        }
-    }
-    return null
 }

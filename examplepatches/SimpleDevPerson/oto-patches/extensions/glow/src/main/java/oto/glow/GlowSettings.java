@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -24,6 +25,7 @@ public final class GlowSettings {
     private static final int ROW_TITLE = 0x7f0a03c5;
     private static final int ROW_SUMMARY = 0x7f0a03c2;
     private static final int ROW_TOGGLE = 0x7f0a03c3;
+    private static final int PREFERENCE_TAG = 0x7f0a065b;
 
     private GlowSettings() {}
 
@@ -36,6 +38,7 @@ public final class GlowSettings {
 
     public static void addSection(LinearLayout page, Object fragment) {
         if (!NOW_PLAYING_SETTINGS.equals(fragment.getClass().getName())) return;
+        protectVolumePreference(page);
         Context context = page.getContext();
         LayoutInflater inflater = LayoutInflater.from(context);
         TextView heading = (TextView) inflater.inflate(SETTINGS_HEADING, page, false);
@@ -65,6 +68,19 @@ public final class GlowSettings {
 
         addToggle(inflater, group, WAVE, "Barra di avanzamento ondulata", "Anima la parte già riprodotta mentre il brano suona");
         addToggle(inflater, group, ROUNDED_ICONS, "Icone arrotondate", "Usa icone arrotondate per i comandi e i preferiti del tema Glow");
+    }
+
+    private static void protectVolumePreference(View view) {
+        if ("pref_show_volume_bar".equals(view.getTag(PREFERENCE_TAG))) {
+            View toggle = view.findViewById(ROW_TOGGLE);
+            // Oto loads the persisted preference through its settings observer.
+            if (toggle instanceof CompoundButton) toggle.setSaveFromParentEnabled(false);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) protectVolumePreference(group.getChildAt(i));
+        }
     }
 
     private static void addToggle(LayoutInflater inflater, LinearLayout group, String key, String title, String summary) {

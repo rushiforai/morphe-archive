@@ -16,9 +16,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -69,23 +66,10 @@ private object MainTabResumeFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val customizeNavigationTabsPatch = patch(
-    name = "Customize navigation tabs",
-    description = "Hide and reorder the tabs of Zalo's main navigation bar in Zaxor Settings. " +
-        "The first tab opens when Zalo starts.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val customizeNavigationTabsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CUSTOMIZE_NAVIGATION_TABS)

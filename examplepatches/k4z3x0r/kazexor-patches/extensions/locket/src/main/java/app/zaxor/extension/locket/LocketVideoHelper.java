@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.media.MediaExtractor;
@@ -214,7 +215,10 @@ public final class LocketVideoHelper {
             ClassLoader cl = stockSpeedProvider != null
                     ? stockSpeedProvider.getClass().getClassLoader()
                     : LocketVideoHelper.class.getClassLoader();
-            Class<?> iface = Class.forName(ifaceName, false, cl);
+            Class<?> iface = AuroraReflectCache.findClass(cl, ifaceName);
+            if (iface == null) {
+                return stockSpeedProvider;
+            }
             Object proxy = createSpeedProviderProxy(iface, getSpeedName, nextChangeName, speed);
             LocketPatchesLogger.info("Video", "Applied Media3 EditedMediaItem.speedProvider (" + speed + "x)");
             return proxy;
@@ -561,10 +565,17 @@ public final class LocketVideoHelper {
             ClassLoader cl = stockVideoEffects.isEmpty()
                     ? LocketVideoHelper.class.getClassLoader()
                     : stockVideoEffects.get(0).getClass().getClassLoader();
-            Class<?> bmpOverlayCls = Class.forName(bmpOverlayClsName, false, cl);
-            Method createStatic = bmpOverlayCls.getMethod(factoryMethod, Bitmap.class);
-            Class<?> overlayEffectCls = Class.forName(overlayClsName, false, cl);
-            Constructor<?> ctor = overlayEffectCls.getConstructor(List.class);
+            Class<?> bmpOverlayCls = AuroraReflectCache.findClass(cl, bmpOverlayClsName);
+            Method createStatic = bmpOverlayCls != null
+                    ? AuroraReflectCache.findPublicMethod(bmpOverlayCls, factoryMethod, Bitmap.class)
+                    : null;
+            Class<?> overlayEffectCls = AuroraReflectCache.findClass(cl, overlayClsName);
+            Constructor<?> ctor = overlayEffectCls != null
+                    ? AuroraReflectCache.findConstructor(overlayEffectCls, List.class)
+                    : null;
+            if (createStatic == null || ctor == null) {
+                return stockVideoEffects;
+            }
 
             stampBmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(stampBmp);
@@ -1010,8 +1021,13 @@ public final class LocketVideoHelper {
         ClassLoader loader = promise.getClass().getClassLoader();
         Method createMap = createMapMethod;
         if (createMap == null) {
-            Class<?> argumentsClass = Class.forName("com.facebook.react.bridge.Arguments", false, loader);
-            createMap = argumentsClass.getMethod("createMap");
+            Class<?> argumentsClass = AuroraReflectCache.findClass(loader, "com.facebook.react.bridge.Arguments");
+            createMap = argumentsClass != null
+                    ? AuroraReflectCache.findPublicMethod(argumentsClass, "createMap")
+                    : null;
+            if (createMap == null) {
+                return false;
+            }
             createMapMethod = createMap;
         }
         Object map = createMap.invoke(null);
@@ -1021,9 +1037,16 @@ public final class LocketVideoHelper {
         Method putString = putStringMethod;
         Method putDouble = putDoubleMethod;
         if (putString == null || putDouble == null) {
-            Class<?> mapClass = Class.forName("com.facebook.react.bridge.WritableMap", false, loader);
-            putString = mapClass.getMethod("putString", String.class, String.class);
-            putDouble = mapClass.getMethod("putDouble", String.class, double.class);
+            Class<?> mapClass = AuroraReflectCache.findClass(loader, "com.facebook.react.bridge.WritableMap");
+            putString = mapClass != null
+                    ? AuroraReflectCache.findPublicMethod(mapClass, "putString", String.class, String.class)
+                    : null;
+            putDouble = mapClass != null
+                    ? AuroraReflectCache.findPublicMethod(mapClass, "putDouble", String.class, double.class)
+                    : null;
+            if (putString == null || putDouble == null) {
+                return false;
+            }
             putStringMethod = putString;
             putDoubleMethod = putDouble;
         }
@@ -1032,8 +1055,13 @@ public final class LocketVideoHelper {
 
         Method resolve = resolveMethod;
         if (resolve == null) {
-            Class<?> promiseClass = Class.forName("com.facebook.react.bridge.Promise", false, loader);
-            resolve = promiseClass.getMethod("resolve", Object.class);
+            Class<?> promiseClass = AuroraReflectCache.findClass(loader, "com.facebook.react.bridge.Promise");
+            resolve = promiseClass != null
+                    ? AuroraReflectCache.findPublicMethod(promiseClass, "resolve", Object.class)
+                    : null;
+            if (resolve == null) {
+                return false;
+            }
             resolveMethod = resolve;
         }
         resolve.invoke(promise, map);

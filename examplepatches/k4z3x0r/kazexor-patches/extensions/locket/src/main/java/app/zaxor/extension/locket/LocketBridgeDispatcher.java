@@ -54,6 +54,7 @@ public final class LocketBridgeDispatcher {
     public static final String TAG_MOMENTS = "locket:moments:";
     public static final String TAG_CHAT = "locket:chat:";
     public static final String TAG_GROUP_UNREAD = "locket:unread:";
+    public static final String TAG_GALLERY = "locket:gallery:";
 
     private static final String PREF_GROUP_GHOST_UNREAD_JSON = "lp_group_ghost_unread_json";
     private static final int MAX_PERSISTED_GROUP_UNREAD = 100;
@@ -231,6 +232,13 @@ public final class LocketBridgeDispatcher {
             if (LocketPatchesSettings.isApplied(LocketPatchFeature.CHAT_GHOST_MODE)
                     && LocketPatchesSettings.isActive(LocketPatchFeature.CHAT_GHOST_MODE)) {
                 handleGroupGhostUnreadPayload(raw.substring(TAG_GROUP_UNREAD.length()));
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_GALLERY)) {
+            String action = raw.substring(TAG_GALLERY.length()).trim();
+            if (LocketGalleryPhotoUploader.BRIDGE_ACTION_PICK.equals(action)) {
+                LocketGalleryPhotoUploader.onFlashButtonGallerySignal();
             }
             return true;
         }

@@ -29,6 +29,17 @@ chat's header. A channel's profile keeps its buttons. Follow was checked signed 
 only exist for a followed channel and are covered by `bin/test-twitch-channel-buttons`, which runs Twitch's own
 button states.
 
+**Audio button in picture-in-picture** puts a headphones button beside pause or play in the native player's
+picture-in-picture window. It closes the window and the stream keeps playing as audio with Twitch's playback
+notification, the way leaving the app does with picture-in-picture off. Opening Twitch again shows the stream in
+the theatre. Until then Twitch's "Continue Playing Audio in the Background" counts as Always, so the audio also
+keeps going if that choice is Never or headphones only. The window's own close button still stops the stream.
+Twitch shows no buttons in the window behind a mature-content warning, so this one is missing there too. Turned on
+during a stream, it appears with the next pause and play or the next stream. Checked signed out on Android 16 in
+the emulator: five presses on two live channels (two in a row without restarting Twitch) and one while paused.
+Not checked in the React Native theatre, which needs an account and has a picture-in-picture window of its own
+without the button.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
@@ -61,6 +72,6 @@ If you created the account with Google, set a password on Twitch’s website fir
 ## Development
 
 Native patches match Android bytecode. Home and parts of chat also use a Hermes v99 React Native bundle.
-Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.3.0 emulator.
+Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.4.0 emulator.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch) · [Tests](../tests/twitch) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/twitch.md)

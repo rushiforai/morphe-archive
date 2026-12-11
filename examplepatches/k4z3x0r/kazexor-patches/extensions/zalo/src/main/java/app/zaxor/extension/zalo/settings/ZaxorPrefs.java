@@ -99,8 +99,10 @@ public final class ZaxorPrefs {
     public static final String CALL_RECORDING_AUTO_SEND = "call_recording_auto_send";
     /** With auto-send: delete the saved recording once Zalo confirms the send; default off. */
     public static final String CALL_RECORDING_DELETE_AFTER_SEND = "call_recording_delete_after_send";
-    /** Popup with the processing progress of a finished call recording; default on. Off = the old toasts. */
+    /** Popup with the processing progress of a finished call recording; default on. Off = silent unless {@link #CALL_RECORDING_POST_TOAST} is enabled. */
     public static final String CALL_RECORDING_PROGRESS = "call_recording_progress";
+    /** Show small post-recording / status Android toasts when {@link #CALL_RECORDING_PROGRESS} is off; default off (fully silent). */
+    public static final String CALL_RECORDING_POST_TOAST = "call_recording_post_toast";
     /** SAF tree URI of the chosen recordings folder; absent or empty means Music/ZaloRecordings. */
     public static final String CALL_RECORDING_FOLDER = "call_recording_folder";
     /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */
@@ -170,6 +172,8 @@ public final class ZaxorPrefs {
     public static final String INBOX_FILTER_SHOW_COUNTS = "inbox_filter_show_counts";
     /** Apply Liquid Glass lens/blur styling to the Inbox filter bar when Liquid Glass is active; default on. */
     public static final String INBOX_FILTER_GLASS = "inbox_filter_glass";
+    /** Swipe left/right on the Messages conversation list to switch inbox filter tabs instead of bottom dock tabs; default on. */
+    public static final String INBOX_FILTER_SWIPE_TABS = "inbox_filter_swipe_tabs";
     /** Comma-separated visible built-in Inbox filter modes (or "NONE"); default "PRIORITY,OTHER". */
     public static final String INBOX_FILTER_VISIBLE_MODES = "inbox_filter_visible_modes";
     /** Enable local custom Chat Tags ("Tem chat") in filter tabs, long-press menu, and chat list; default on. */
@@ -409,6 +413,10 @@ public final class ZaxorPrefs {
     public static final String AUTO_REPLY_COOLDOWN_MIN = "auto_reply_cooldown_min";
     /** Customizable Smart Auto-Reply away message template. */
     public static final String AUTO_REPLY_MESSAGE = "auto_reply_message";
+    /** Context-aware Auto-Reply profile id (0=Custom, 1=Driving, 2=After Work, 3=Meeting, 4=Weekend). */
+    public static final String AUTO_REPLY_PROFILE = "zaxor_auto_reply_profile";
+    /** Link Smart Auto-Reply with Work Quiet Schedule &amp; skip VIP contacts automatically. */
+    public static final String AUTO_REPLY_LINK_QUIET = "zaxor_auto_reply_link_quiet";
     /** Enable Offline Chat History Exporter in Chat Info & conversation menu; default on. */
     public static final String OFFLINE_CHAT_EXPORTER = "offline_chat_exporter";
     /** Per-account prefix storing conversation IDs guarded by Confirm Send Guard. */
@@ -435,6 +443,8 @@ public final class ZaxorPrefs {
     public static final String CHAT_FOCUS_HIDE_HEADER = "chat_focus_hide_header";
     /** Child of {@link #CHAT_FOCUS_READER}: show quick jump up/down buttons alongside Focus Reader; default on. */
     public static final String CHAT_QUICK_JUMP = "chat_quick_jump";
+    /** Persisted vertical drag offset (dp) of the floating Focus Reader capsule from its default resting position. */
+    public static final String CHAT_FOCUS_OFFSET_Y_DP = "chat_focus_offset_y_dp";
     /** Show Google Photos / system photo picker button next to gallery in Wall/Timeline comments; default on. */
     public static final String WALL_COMMENT_GOOGLE_PHOTOS = "wall_comment_google_photos";
     /** Wave V: Require two-tap confirmation before unfriend, leave group, or chat wipe; default on. */
@@ -457,6 +467,8 @@ public final class ZaxorPrefs {
     public static final String WAVE_V_HIGH_CONTRAST_TIMESTAMPS = "wave_v_high_contrast_timestamps";
     /** Wave V: Clamp floating Mini Chat coordinates inside display bounds after rotation; default on. */
     public static final String WAVE_V_MINICHAT_BOUNDS_GUARD = "wave_v_minichat_bounds_guard";
+    /** Restore Zalo's legacy floating Mini Chat heads instead of native Android 11+ Bubbles; default on (restart to switch). */
+    public static final String USE_LEGACY_MINI_CHAT = "use_legacy_mini_chat";
     /** Phishing & Punycode link guard master toggle; default on. */
     public static final String PHISHING_LINK_GUARD = "phishing_link_guard";
     /** Child of {@link #PHISHING_LINK_GUARD}: resolve shortened URLs via SSRF-hardened HEAD-only check; default on. */
@@ -475,6 +487,23 @@ public final class ZaxorPrefs {
     public static final String OLED_DIMMER_WARMTH = "oled_dimmer_warmth";
     /** Optional auto-night schedule (22:00-06:00) for OLED night dimmer; default off. */
     public static final String OLED_DIMMER_AUTO_NIGHT = "oled_dimmer_auto_night";
+    /** Owner-authorized live-toggleable local recalled-message keeper & vault master toggle; default on. */
+    public static final String RECALLED_MESSAGE_VAULT = "recalled_message_vault";
+    /** Child of {@link #RECALLED_MESSAGE_VAULT}: show highlighted 'Đã thu hồi' capsule badge in chat bubbles; default on. */
+    public static final String RECALLED_MESSAGE_BADGE = "recalled_message_badge";
+    /** Child of {@link #RECALLED_MESSAGE_VAULT}: save recalled message snapshots to local searchable vault; default on. */
+    public static final String RECALLED_MESSAGE_VAULT_LOG = "recalled_message_vault_log";
+    /** Inline Vietnamese money & math calculator pill inside chat input bar (=150k*3+30k); default on. */
+    public static final String INLINE_CHAT_CALC = "inline_chat_calc";
+    /** Device-local default VietQR bank label & account number (strictly excluded from SettingsBackup). */
+    public static final String VIETQR_DEFAULT_BANK = "zaxor_vietqr_default_bank";
+    public static final String VIETQR_DEFAULT_ACCOUNT = "zaxor_vietqr_default_account";
+    /** Work-Hours Quiet Schedule & VIP Bypass JSON configuration; default off. */
+    public static final String WORK_QUIET_SCHEDULE_JSON = "zaxor_work_quiet_schedule_json";
+    /** Local offline AES-256-GCM (.kxv) Vault PBKDF2 salt & PIN verifier hashes (zero plaintext PIN stored). */
+    public static final String LOCAL_KXV_PIN_SALT = "zaxor_kxv_pin_salt";
+    public static final String LOCAL_KXV_PIN_HASH = "zaxor_kxv_pin_hash";
+    public static final String LOCAL_KXV_DECOY_HASH = "zaxor_kxv_decoy_hash";
     /** Global Master Pause: temporarily pauses non-security Zalo X0R tweaks (Biometric Lock stays immune). */
     public static final String MASTER_PAUSE = "zaxor_master_pause";
     /** In-app UI language override for Zalo X0R: "" (Auto), "vi" (Tiếng Việt), "tr" (Türkçe), or "en" (English). */
@@ -522,6 +551,9 @@ public final class ZaxorPrefs {
         } catch (Throwable ignored) { }
         try {
             app.zaxor.extension.zalo.navigation.ChatScreenGlass.refreshAll(context);
+        } catch (Throwable ignored) { }
+        try {
+            app.zaxor.extension.zalo.messages.ZaloWorkQuietSchedule.invalidateCache();
         } catch (Throwable ignored) { }
         try {
             app.zaxor.extension.zalo.messages.InboxFilter.refreshGlassTheme(context);

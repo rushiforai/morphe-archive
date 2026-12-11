@@ -24,4 +24,22 @@ object Constants {
             )
         )
     )
+
+    val COMPATIBILITY_GBOARD = Compatibility(
+        name = "Gboard",
+        packageName = "com.google.android.inputmethod.latin",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x4888F4,
+        targets = listOf(
+            // The leanback (Android TV) build of Gboard. It shares the
+            // phone build's package name, but only this variant
+            // contains the TV keyboard UI; the phone build has no TV
+            // interface at all. Pinning the exact leanback
+            // versionName steers Morphe Manager's APK guidance to
+            // this variant instead of the phone build.
+            AppTarget(
+                version = "14.5.08.646428777-tv_release-arm64-v8a"
+            )
+        )
+    )
 }

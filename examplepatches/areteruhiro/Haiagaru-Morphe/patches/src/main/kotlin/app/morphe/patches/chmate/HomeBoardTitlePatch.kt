@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -28,32 +29,36 @@ internal fun BytecodePatchContext.patchBoardTitleFromSubject() {
     }
     check(readSettings > 0 && body[readSettings - 1].opcode == Opcode.RETURN_VOID)
     check(htmlTitle > readSettings && body[htmlTitle + 1].opcode == Opcode.MOVE_RESULT_OBJECT)
+    val join = (htmlTitle + 2 until body.size).first { body[it].opcode == Opcode.IF_NEZ }
     val guarded = MutableMethod(ImmutableMethod(owner.type, "haiagaruDiscoverBoardTitle",
         original.parameters + ImmutableMethodParameter("Lo/showCloseButton;", emptySet(), null),
         original.returnType, original.accessFlags, original.annotations, original.hiddenApiRestrictions,
         ImmutableMethodImplementation(16, body, base.tryBlocks, base.debugItems)))
-    // HTML is a fallback. A matching subject entry identifies a thread title.
-    guarded.addInstructionsWithLabels(htmlTitle + 2, """
-        invoke-static {v1, p4}, $validate
+    val writeTitle = guarded.implementation!!.instructions.last {
+        (it as? ReferenceInstruction)?.reference.toString() == "Lo/BatchResult;->b:Landroid/content/Context;"
+    }
+    // Both SETTING.TXT and HTML meet here. Preserve their branch target on the
+    // first new instruction, and read the entries from the subject wrapper.
+    guarded.replaceInstruction(join, "iget-object v3, p4, Lo/showCloseButton;->c:Ljava/util/List;")
+    guarded.addInstructionsWithLabels(join + 1, """
+        invoke-static {v1, v3}, $validate
         move-result v3
         if-eqz v3, :valid_html_title
-        if-nez v14, :keep_existing_title
         iget-object v1, p2, Ljp/syoboi/a2chMate/client/BBSUrlInfo;->c:Lo/zzbvt;
         invoke-interface {v1}, Lo/zzbvt;->getValue()Ljava/lang/Object;
         move-result-object v1
         check-cast v1, Ljp/syoboi/a2chMate/client/BoardID;
         iget-object v1, v1, Ljp/syoboi/a2chMate/client/BoardID;->d:Ljava/lang/String;
-        goto :valid_html_title
-        :keep_existing_title
-        return-void
         :valid_html_title
+        if-nez v14, :write_title
         nop
-    """.trimIndent())
+    """.trimIndent(), ExternalLabel("write_title", writeTitle))
     // The native fast return keeps already named boards. Reopen only a name
     // that exactly matches one of the threads freshly downloaded for this board.
     guarded.replaceInstruction(readSettings - 1, "iget-object v1, v14, Lo/KeJGNk;->h:Ljava/lang/String;")
     guarded.addInstructionsWithLabels(readSettings, """
-        invoke-static {v1, p4}, $validate
+        iget-object v3, p4, Lo/showCloseButton;->c:Ljava/util/List;
+        invoke-static {v1, v3}, $validate
         move-result v3
         if-nez v3, :refresh_board_title
         return-void

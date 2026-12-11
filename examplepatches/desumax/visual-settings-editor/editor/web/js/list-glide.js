@@ -3,6 +3,7 @@
 import "./list-render.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
+import { isMove } from "./motion.js";
 import { section, selected, LS, parentsOk } from "./core.js";
 import { sectionOf } from "./stories/members.js";
 import { listQuiet } from "./list.js";
@@ -103,6 +104,15 @@ let glideStyle = (() => { try { const v = localStorage.getItem(LS + "-glide"); r
 function setGlideStyle(v) { glideStyle = v; try { localStorage.setItem(LS + "-glide", v); } catch { /* storage unavailable */ } }
 // smoothstep on 0..1, clamped
 const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+// Option pills on two different lines of a card ("selecting option pills in settings cards that have multiple lines is
+// still very broken", Max, Dec 10): a drop pouring from one line to another crossed the gap and the other pills' words as a
+// loose blob, and the new fill only began 140 ms later. Between lines the old fill shrinks away where it is while the new
+// one grows in its own pill at once: blob 0 is the new fill (it lands), blob 1 the old one (it goes).
+const SWAP_MOTION = { goo: 0, end: 300, draw: (f, t, d) => {
+  const p = Math.min(1, d / 300), q = smooth01(p / .6), r = smooth01(p);
+  return [{ x: t.x + t.w * (1 - r) * .2, y: t.y + t.h * (1 - r) * .2, w: t.w * (.6 + .4 * r), h: t.h * (.6 + .4 * r), o: r },
+    { x: f.x + f.w * q * .2, y: f.y + f.h * q * .2, w: f.w * (1 - .4 * q), h: f.h * (1 - .4 * q), o: 1 - q }];
+} };
 const GLIDE_REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 // a damped spring from 0 to 1 after t ms: [position, speed] (k stiffness, z damping ratio)
 function gSpring(t, k, z) {
@@ -340,7 +350,7 @@ function glideRun(box, f, t, o) {
   // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press)
   if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
-  const M = GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
+  const M = o.motion || GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
   // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: too fast)
   const STEP = 1000 / 60, frames = [], pace = box.closest("#list, #dlgBox") ? TOGGLE_PACE : 1;
   for (let d = 0; d < M.end / pace; d += STEP) frames.push(M.draw(f, t, d * pace));
@@ -379,9 +389,9 @@ function glideRun(box, f, t, o) {
     if (W < 1 || H < 1) continue;
     const css = `width:${W}px;height:${H}px;border-radius:${Math.max(0, Math.min(rr ?? R, W / 2, H / 2))}px`;
     const kf = frames.map(fr => { const b = at(fr), w = Math.max(0, b.w), h = Math.max(0, b.h); return { transform: `translate(${b.x}px,${b.y}px) scale(${w / W},${h / H})`, opacity: b.o ?? 1 }; });
-    const e = document.createElement("i"); e.style.cssText = css; e.style.backgroundColor = o.bg; layer.appendChild(e);
+    const e = document.createElement("i"); e.style.cssText = css; e.style.backgroundColor = (o.blobBg && o.blobBg[i]) || o.bg; layer.appendChild(e);
     anims.push(e.animate(kf, { duration: last * STEP, easing: "linear", fill: "forwards" }));
-    if (twin) {
+    if (twin && !o.blobBg) {
       const e2 = document.createElement("i"); e2.style.cssText = css; e2.style.backgroundColor = o.fromBg; layer.appendChild(e2);
       anims.push(e2.animate(kf.map((k, j) => ({ ...k, opacity: k.opacity * Math.max(0, 1 - j / mid) })), { duration: last * STEP, easing: "linear", fill: "forwards" }));
     }
@@ -491,10 +501,11 @@ function toggleGlide(x, was, now, put) {
 }
 // The thumb moves by its own transition while the glide hides it, and the springy one outlasts the glide (the top
 // bar's Original/Morphe: 560 ms under a 467 ms glide), so it was still swinging past its place when it showed
-// again: once the colour has landed the thumb is put where it rests.
+// again: once the colour has landed the thumb is put where it rests (whatever moves it: the Morphe design's switch knob
+// slides by left and width, and only its transform was finished)
 function thumbSettle(x) {
   const th = x.matches(".lt7") && x.querySelector(":scope > i");
-  x.getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSTransition) || a.transitionProperty !== "transform") return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
+  x.getAnimations({ subtree: true }).forEach(a => { if (!isMove(a)) return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
 }
 // A glass switch's thumb travels as a lens (the glass switch showed no effect): the thumb itself moves
 // (no glide copy), swells past the track as it goes, turns clear so the track shows through it, lifted and ringed
@@ -558,7 +569,9 @@ function optGlide() {
   const cs = getComputedStyle(on), t = gRect(on, box);
   // nothing was picked before: the colour grows out of the tapped pill
   const from = f.bg ? f : { x: t.x + t.w * .3, y: t.y + t.h * .25, w: t.w * .4, h: t.h * .5 };
-  glideRun(box, from, t, { bg: settledBg(on), fromBg: f.bg, rim: settledRim(on), paint: settledPaint(on), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: 1, to: on, done: () => {
+  const lines = f.bg && Math.abs((f.y + f.h / 2) - (t.y + t.h / 2)) > Math.min(f.h, t.h) / 2; // (the old pill is on another line)
+  glideRun(box, from, t, { bg: settledBg(on), fromBg: f.bg, rim: settledRim(on), paint: settledPaint(on), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: 1, to: on,
+    ...(lines ? { motion: SWAP_MOTION, blobBg: [settledBg(on), f.bg] } : {}), done: () => {
     // hand back to the pill without its background transition flashing it on the last frame
     on.style.transitionProperty = "transform"; requestAnimationFrame(() => { on.style.transitionProperty = ""; }); } });
 }
@@ -703,6 +716,22 @@ function unlockPlan(row, out) {
     return null;
   };
 }
+// Locking again (Max, Dec 10: "an unlock animation but not relock animation, which should ... be the same animation in
+// reverse, once conditions no longer comply"): a card whose parent stops allowing it plays the opening backwards, the
+// doors sliding in from both ends and meeting, the lock closing its shackle (glass.css / workbench.css .lk7.go.back),
+// with the same glass bend run backwards. The locked cover it closes into waits hidden until the doors have met.
+// A card still opening is left to unlockPlan (its badge fades from where it is); one out of sight simply locks.
+// (seen: the caller has already found it on screen, among its reads)
+function relockFx(row, seen = false) {
+  const k = row.dataset.row, host = lockHost(row);
+  if (!host || !row.isConnected || (!seen && offScreen(row))) return false;
+  const t0 = unlocking.get(k); if (t0 !== undefined && performance.now() - t0 < ULK_MS) return false;
+  row.classList.add("relock"); // (its resting cover hidden meanwhile, workbench.css; a copy of the card taken now is cleaned by stripUnlock)
+  host.querySelectorAll(":scope > .lk7.go").forEach(e => e.remove());
+  const u = lockOpening(host); u.classList.add("back"); lockLens(host, u, 0, true);
+  setTimeout(() => { lockClosed(host, u); row.classList.remove("relock"); }, ULK_MS);
+  return true;
+}
 // settings whose card must play its opening wherever it is (the one a popup was opened for)
 const ulkMust = new Set();
 // a row wholly outside the list's visible part (with a little margin)
@@ -726,11 +755,11 @@ function carryUnlocks(list) {
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
   pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, ulkMust, carryUnlocks };
+  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, offScreen, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  smooth01: () => smooth01, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
-  TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
+  smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
+  gLerp: () => gLerp, TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
   gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
   GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
   settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,
@@ -746,8 +775,8 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
   syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
   ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, ulkMust: () => ulkMust, offScreen: () => offScreen,
-  carryUnlocks: () => carryUnlocks },
+  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
+  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -762,4 +791,4 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
   foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
   unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
-  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  relockFx: v => (relockFx = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

@@ -98,9 +98,9 @@ public final class QueueRuntime {
     @SuppressWarnings("unchecked")
     private static List<String> genres(Object row) {
         Object track = song(row);
-        List<String> genres = (List<String>) invoke(track, "getGenres");
+        List<String> genres = (List<String>) read(RowModel.GENRES, track);
         return genres == null || genres.isEmpty()
-                ? Collections.singletonList((String) invoke(track, "getGenre")) : genres;
+                ? Collections.singletonList((String) read(RowModel.GENRE, track)) : genres;
     }
 
     public static void start(Object state) {
@@ -116,7 +116,11 @@ public final class QueueRuntime {
             marked.put(row, tagged);
             original.set(i, tagged);
         }
-        for (int i = 0; i < playing.size(); i++) playing.set(i, marked.get(playing.get(i)));
+        for (int i = 0; i < playing.size(); i++) {
+            Object row = playing.get(i);
+            Object tagged = marked.computeIfAbsent(row, value -> withId(value, id(value) | QueueOrder.SHUFFLE));
+            playing.set(i, tagged);
+        }
         prepared = -1;
         handoff.set(-1);
     }
@@ -407,7 +411,7 @@ public final class QueueRuntime {
     }
 
     public static long storeId(Object row) {
-        return QueueOrder.storeTrackId((long) invoke(song(row), "getId"), id(row));
+        return QueueOrder.storeTrackId((long) read(RowModel.TRACK_ID, song(row)), id(row));
     }
 
     public static ArrayList<Object> restore(List<? extends Number> stored, Map<?, ?> songs, AtomicLong sequence) {
@@ -483,21 +487,46 @@ public final class QueueRuntime {
         return index < 0 || index >= list.size() ? -1 : id(list.get(index));
     }
 
-    private static long id(Object row) { return (long) invoke(row, "getUniqueId"); }
+    private static long id(Object row) { return (long) read(RowModel.ROW_ID, row); }
 
-    private static Object song(Object row) { return invoke(row, "getSong"); }
+    private static Object song(Object row) { return read(RowModel.SONG, row); }
 
     private static Object withId(Object row, long id) { return newRow(song(row), id); }
 
     private static Object newRow(Object song, long id) {
         try {
-            ClassLoader loader = QueueRuntime.class.getClassLoader();
-            Class<?> type = Class.forName("com.piyush.music.models.Song", false, loader);
-            Class<?> row = Class.forName("com.piyush.music.models.QueueSong", false, loader);
-            Constructor<?> constructor = row.getConstructor(type, long.class);
-            return constructor.newInstance(song, id);
+            return RowModel.CONSTRUCTOR.newInstance(song, id);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("QueueSong constructor", error);
+        }
+    }
+
+    private static Object read(Method method, Object target) {
+        try {
+            return method.invoke(target);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Queue method " + method.getName(), error);
+        }
+    }
+
+    private static final class RowModel {
+        static final Constructor<?> CONSTRUCTOR;
+        static final Method ROW_ID, SONG, TRACK_ID, GENRES, GENRE;
+
+        static {
+            try {
+                ClassLoader loader = QueueRuntime.class.getClassLoader();
+                Class<?> track = Class.forName("com.piyush.music.models.Song", false, loader);
+                Class<?> row = Class.forName("com.piyush.music.models.QueueSong", false, loader);
+                CONSTRUCTOR = row.getConstructor(track, long.class);
+                ROW_ID = row.getMethod("getUniqueId");
+                SONG = row.getMethod("getSong");
+                TRACK_ID = track.getMethod("getId");
+                GENRES = track.getMethod("getGenres");
+                GENRE = track.getMethod("getGenre");
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Modelli della coda di Oto Music", error);
+            }
         }
     }
 

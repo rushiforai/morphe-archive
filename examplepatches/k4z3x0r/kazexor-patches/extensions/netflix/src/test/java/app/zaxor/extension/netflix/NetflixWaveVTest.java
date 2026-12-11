@@ -24,11 +24,11 @@ public final class NetflixWaveVTest {
     public void setUp() {
         NetflixSettings.clearTestState();
         NetflixWaveVController.resetForTesting();
-        NetflixSettings.markApplied(NetflixPatchFeature.NF_NIGHT_DIALOGUE_LEVELER.id);
-        NetflixSettings.markApplied(NetflixPatchFeature.NF_BINGE_SESSION_BREAK_GUARD.id);
+        NetflixSettings.markApplied(NetflixPatchFeature.AUDIO_VOLUME_BOOST.id);
+        NetflixSettings.markApplied(NetflixPatchFeature.WATCH_TIME_GUARD.id);
         NetflixSettings.markApplied(NetflixPatchFeature.NF_HIGH_CONTRAST_SUBTITLE_BOX.id);
         NetflixSettings.markApplied(NetflixPatchFeature.NF_THERMAL_PLAYBACK_GOVERNOR.id);
-        NetflixSettings.markApplied(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT.id);
+        NetflixSettings.markApplied(NetflixPatchFeature.WATCHLIST_NOTES.id);
     }
 
     @After
@@ -39,21 +39,22 @@ public final class NetflixWaveVTest {
 
     @Test
     public void nightDialogueLeveler_activatesNightDrcWhenOnAndYieldsWhenOff() {
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_NIGHT_DIALOGUE_LEVELER, false);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, false);
+        NetflixSettings.setAudioDspPreset(NetflixAudioDsp.PRESET_NIGHT_DRC);
         assertEquals(NetflixAudioDsp.PRESET_OFF, NetflixWaveVController.resolveNightDialoguePreset(NetflixAudioDsp.PRESET_OFF));
         assertEquals(NetflixAudioDsp.PRESET_OFF, NetflixAudioDsp.getEffectiveDspPreset());
 
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_NIGHT_DIALOGUE_LEVELER, true);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUDIO_VOLUME_BOOST, true);
         assertEquals(NetflixAudioDsp.PRESET_NIGHT_DRC, NetflixWaveVController.resolveNightDialoguePreset(NetflixAudioDsp.PRESET_OFF));
         assertEquals(NetflixAudioDsp.PRESET_NIGHT_DRC, NetflixAudioDsp.getEffectiveDspPreset());
     }
 
     @Test
     public void bingeSessionBreakGuard_triggersAtLimitWithCooldownAndOffSuppresses() {
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_BINGE_SESSION_BREAK_GUARD, false);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCH_TIME_GUARD, false);
         assertFalse(NetflixWaveVController.isEyeBreakDue(60 * 60_000L, 45, 5_000_000L, 0L));
 
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_BINGE_SESSION_BREAK_GUARD, true);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCH_TIME_GUARD, true);
         assertFalse(NetflixWaveVController.isEyeBreakDue(44 * 60_000L, 45, 5_000_000L, 0L));
         assertTrue(NetflixWaveVController.isEyeBreakDue(45 * 60_000L, 45, 5_000_000L, 0L));
         assertFalse(NetflixWaveVController.isEyeBreakDue(50 * 60_000L, 45, 5_100_000L, 5_000_000L));
@@ -93,11 +94,11 @@ public final class NetflixWaveVTest {
         assertEquals("05:12", NetflixWaveVController.formatTimecode(312_000L));
         assertEquals("01:02:05", NetflixWaveVController.formatTimecode(3_725_000L));
 
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT, false);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCHLIST_NOTES, false);
         assertTrue(NetflixWaveVController.addWatchNote(Collections.emptyList(), "Dark", "S1E1", 60_000L, "Clue", 1000L).isEmpty());
         assertEquals("", NetflixWaveVController.exportWatchNotesJson(Collections.emptyList()));
 
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT, true);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCHLIST_NOTES, true);
         List<NetflixWaveVController.WatchTimecodeNote> notes = NetflixWaveVController.addWatchNote(
                 Collections.emptyList(), "Dark\u202E", "S1E1", 312_000L, "Cave\u0007 map clue", 1000L);
         assertEquals(1, notes.size());
@@ -122,13 +123,13 @@ public final class NetflixWaveVTest {
         NetflixWaveVController.initWatchNotesPrefsForTesting(vaultPrefs);
 
         // OFF blocks save/load/import cleanly
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT, false);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCHLIST_NOTES, false);
         assertTrue(NetflixWaveVController.saveWatchNote("Dark", "S1E1", 60_000L, "Blocked while OFF").isEmpty());
         assertTrue(NetflixWaveVController.loadWatchNotes().isEmpty());
         assertEquals(-1, NetflixWaveVController.importWatchNotesJson("{\"schema\":\"zaxor-nf-watch-notes-v1\",\"notes\":[]}"));
 
         // ON persists to SharedPreferences and survives reload
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT, true);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCHLIST_NOTES, true);
         List<NetflixWaveVController.WatchTimecodeNote> saved = NetflixWaveVController.saveWatchNote(
                 "Severance", "S2E1", 754_000L, "Hallway scene detail");
         assertEquals(1, saved.size());
@@ -152,9 +153,9 @@ public final class NetflixWaveVTest {
         assertEquals(1, NetflixWaveVController.loadWatchNotes().size());
 
         // Toggle OFF hides persisted notes without deleting them
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT, false);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCHLIST_NOTES, false);
         assertTrue(NetflixWaveVController.loadWatchNotes().isEmpty());
-        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT, true);
+        NetflixSettings.setFeatureEnabled(NetflixPatchFeature.WATCHLIST_NOTES, true);
         assertEquals(1, NetflixWaveVController.loadWatchNotes().size());
     }
 

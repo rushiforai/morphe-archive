@@ -36,9 +36,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.zaxor.aurora.AuroraBackGuard;
+
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -374,29 +374,13 @@ public final class LocketPanicShield {
         if (BACK_INVOKED_CALLBACKS.containsKey(activity)) {
             return;
         }
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
-            if (dispatcher == null) {
-                return;
-            }
-            Object callback = Proxy.newProxyInstance(
-                    cbClass.getClassLoader(),
-                    new Class<?>[]{cbClass},
-                    (proxy, method, args) -> {
-                        String name = method.getName();
-                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
-                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
-                        if ("toString".equals(name)) return "LocketPanicBackGuard";
-                        return null;
-                    }
-            );
-            Method reg = dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass);
-            // PRIORITY_OVERLAY (1000000) keeps predictive back from dismissing the veil on API 33-35.
-            reg.invoke(dispatcher, 1000000, callback);
+        Object callback = AuroraBackGuard.registerPredictiveBack(
+                activity,
+                AuroraBackGuard.PRIORITY_OVERLAY,
+                "LocketPanicBackGuard",
+                () -> {});
+        if (callback != null) {
             BACK_INVOKED_CALLBACKS.put(activity, callback);
-        } catch (Throwable ignored) {
-            // Fall back to OnKeyListener on older/custom ROMs.
         }
     }
 
@@ -405,18 +389,7 @@ public final class LocketPanicShield {
             return;
         }
         Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
-        if (cb == null) {
-            return;
-        }
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
-            if (dispatcher != null) {
-                Method unreg = dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass);
-                unreg.invoke(dispatcher, cb);
-            }
-        } catch (Throwable ignored) {
-        }
+        AuroraBackGuard.unregisterPredictiveBack(activity, cb);
     }
 
     private static void requestUnlock(Activity activity) {

@@ -8,6 +8,7 @@ import app.xfilter.patches.shared.Constants.COMPATIBILITY_X
 
 private const val EXTENSION_PACKAGE = "app.xfilter.extension"
 private const val POST_FILTER = "Lapp/xfilter/extension/PostFilter;"
+private const val RESPONSE_FILTER = "Lapp/xfilter/extension/ResponseFilter;"
 
 /**
  * Jackson's JsonFactory.createParser(InputStream), obfuscated to
@@ -18,6 +19,16 @@ internal object JsonParserFromStreamFingerprint : Fingerprint(
     definingClass = "Lcom/fasterxml/jackson/core/",
     returnType = "Lcom/fasterxml/jackson/core/",
     parameters = listOf("Ljava/io/InputStream;"),
+)
+
+/**
+ * OkHttpClient(Builder), in NewX (12.48.1), which has no Jackson. OkHttp keeps its names there, and
+ * every client is built through this constructor, including the one Apollo sends GraphQL with.
+ */
+internal object OkHttpClientFingerprint : Fingerprint(
+    definingClass = "Lokhttp3/OkHttpClient;",
+    name = "<init>",
+    parameters = listOf("Lokhttp3/OkHttpClient\$Builder;"),
 )
 
 @Suppress("unused")
@@ -31,13 +42,21 @@ val postFilterPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        JsonParserFromStreamFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static { p1 }, $POST_FILTER->filter(Ljava/io/InputStream;)Ljava/io/InputStream;
-                move-result-object p1
-            """,
-        )
+        val jacksonParser = JsonParserFromStreamFingerprint.methodOrNull
+        if (jacksonParser != null) {
+            jacksonParser.addInstructions(
+                0,
+                """
+                    invoke-static { p1 }, $POST_FILTER->filter(Ljava/io/InputStream;)Ljava/io/InputStream;
+                    move-result-object p1
+                """,
+            )
+        } else {
+            OkHttpClientFingerprint.method.addInstructions(
+                0,
+                "invoke-static { p1 }, $RESPONSE_FILTER->install(Lokhttp3/OkHttpClient\$Builder;)V",
+            )
+        }
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             manifest.elements("application").single().appendChild("activity") {

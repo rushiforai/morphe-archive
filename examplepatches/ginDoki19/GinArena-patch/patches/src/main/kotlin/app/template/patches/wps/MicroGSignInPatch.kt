@@ -271,8 +271,7 @@ private fun MutableClass.forceBody(method: MutableMethod, body: String, label: S
 
 internal val wpsMicroGSignInPatch = bytecodePatch(
     name = "Google sign-in via MicroG RE",
-    description = "Makes Google sign-in work on a re-signed WPS by signing in as the original app. Needs MicroG RE " +
-        "installed with a Google account added. WPS account login is unaffected.",
+    description = "Enables Google sign-in on re-signed WPS using MicroG RE. A Google account is required.",
     // Off by default on purpose: on a device with real Google Play Services this
     // routing would break sign-in. The crash-hardening below is independent of the
     // default and applies whenever the patch is selected.

@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class ExactTimestampsPatchTest {
     @Test
     fun `patch metadata, defaults, options, and dependencies are configured properly`() {
-        assertEquals("Exact timestamps", exactTimestampsPatch.name)
+        assertEquals(null, exactTimestampsPatch.name)
         assertTrue(exactTimestampsPatch.default)
         assertEquals("com.locket.Locket", exactTimestampsPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in exactTimestampsPatch.dependencies)

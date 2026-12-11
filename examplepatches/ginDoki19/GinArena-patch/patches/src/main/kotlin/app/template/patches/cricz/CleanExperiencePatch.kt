@@ -21,11 +21,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 
 @Suppress("unused")
 val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
     name = "Remove ads & restrictions",
-    description = "Removes ads, promo popups, and tracking, and keeps channels working after patching.",
+    description = "Reduces ads and promo popups and offers optional restriction and debloat controls.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRICZ_TV)
@@ -37,7 +40,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
     val removePushNotifications by removePushNotificationsOption()
     val bypassUpdateGate by bypassUpdateGateOption()
     val bypassEnvironmentChecks by bypassEnvironmentChecksOption()
-    stripNativeAndTelemetryBloatOption()
+    val stripNativeAndTelemetryBloat by stripNativeAndTelemetryBloatOption()
 
     execute {
         // Re-running this patch on an APK it already cleaned up is a no-op, not a failure.
@@ -45,7 +48,13 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
         // re-enables every default patch each time, so this patch runs again. Without this guard the
         // anchor below no longer matches and the whole run aborts with a bare fingerprint error,
         // taking the patch the user actually asked for down with it.
-        if (apkAlreadyPatched("Lcom/pro/cricztv/utils/DataHelper;")) return@execute
+        check(packageMetadata.packageName == "com.pro.cricztv" && packageMetadata.versionName == "7.4" && packageMetadata.versionCode == "11")
+        val optionMarker = "ginCricz74Options" + listOf(hidePromoMarquee, removePushNotifications, bypassUpdateGate, bypassEnvironmentChecks, stripNativeAndTelemetryBloat).joinToString("") { if (it == true) "1" else "0" }
+        if (apkAlreadyPatched("Lcom/pro/cricztv/utils/DataHelper;")) {
+            val markers = classDefByOrNull("Lcom/pro/cricztv/utils/DataHelper;")?.methods?.filter { it.name.startsWith("ginCricz74Options") }?.map { it.name }?.toList().orEmpty()
+            check(markers == listOf(optionMarker)) { "Existing ads patch has different or incomplete options; patch the stock APK instead." }
+            return@execute
+        }
         // ====================================================================
         // 1. Replace Native Signature-Locked `DataHelper.MyApp` in Pure Java
         // ====================================================================
@@ -57,6 +66,10 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
         // and completely eliminates `System.loadLibrary("native-lib")`.
         run {
             val dataHelperClass = DataHelperClinitFingerprint.classDef
+            check(dataHelperClass.methods.none { it.name.startsWith("ginCricz74Options") }) { "Incomplete CricZ patch marker" }
+            val marker = ImmutableMethod(dataHelperClass.type, optionMarker, emptyList(), "V", 0x9, emptySet(), emptySet(), MutableMethodImplementation(0)).toMutable()
+            marker.addInstructions(0, "return-void")
+            check(dataHelperClass.methods.add(marker))
 
             // Remove `System.loadLibrary("native-lib")` from `DataHelper.<clinit>()V`.
             DataHelperClinitFingerprint.method.replaceWithCleanBody(
@@ -170,70 +183,60 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
         // 2. Complete Ad, Popunder, NanoHTTPD Banner Server & Watermark Removal
         // ====================================================================
 
-        // Resolve `vc.b` class and both methods before mutating either so Morphe's class-stamp guard stays clean.
+        // Resolve both sc.d methods before mutating the class.
         val vcbClass = ParseAppConfigFingerprint.classDef
         val parseConfig = ParseAppConfigFingerprint.method
         val launchExternalAd = LaunchExternalAdFingerprint.method
 
-        // 2a. Sanitize parsed `app.txt` configuration in `vc.b.v(...)` right before `return aVar`:
-        //   - Force `banner_ad = "no"`, `banner_ad_action = "no"`, `supportAd = ""`, `player_text = ""`
+        // 2a. Sanitize parsed app configuration before sc.d.w returns.
+        //   - Clear banner, support ad and player text values.
         //   - Force `tv_external_ad_enabled = false`, `external_ad_enabled = false`, `external_ad_url = ""`
-        //   - Optionally clear `message` / `message_url` and normalize `app_version` (`pc.a.q = 10`)
+        //   - Optionally clear the announcement text and action.
         run {
             val returnIdx = parseConfig.instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
-            if (returnIdx < 0) throw PatchException("Could not find return-object in vc.b.v")
+            if (returnIdx < 0) throw PatchException("Could not find return-object in sc.d.w")
             val retReg = (parseConfig.instructions[returnIdx] as OneRegisterInstruction).registerA
-            check(retReg == 0) { "Expected pc.a return register v0 in vc.b.v, got v$retReg" }
+            check(retReg == 0) { "Expected mc.a return register v0 in sc.d.w, got v$retReg" }
 
             val sanitizeSmali = buildString {
-                appendLine(
-                    """
-                        sget-object v1, Lcom/pro/cricztv/app/App;->P:Lcom/pro/cricztv/app/App;
-                        const-string v2, ""
-                        const-string v3, "no"
-                        iput-object v2, v1, Lcom/pro/cricztv/app/App;->M:Ljava/lang/String;
-                        iput-object v3, v0, Lpc/a;->k:Ljava/lang/String;
-                        iput-object v3, v0, Lpc/a;->l:Ljava/lang/String;
-                        iput-object v2, v0, Lpc/a;->m:Ljava/lang/String;
-                        invoke-static {v1}, Lvc/b;->k(Landroid/content/Context;)Landroid/content/SharedPreferences${'$'}Editor;
-                        move-result-object v3
-                        const/4 v4, 0x0
-                        const-string v5, "tv_external_ad_enabled"
-                        invoke-interface {v3, v5, v4}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
-                        move-result-object v3
-                        const-string v5, "external_ad_enabled"
-                        invoke-interface {v3, v5, v4}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
-                        move-result-object v3
-                        const-string v5, "external_ad_url"
-                        invoke-interface {v3, v5, v2}, Landroid/content/SharedPreferences${'$'}Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
-                        move-result-object v3
-                        invoke-interface {v3}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
-                    """.trimIndent(),
-                )
-                if (hidePromoMarquee == true) {
-                    appendLine(
-                        """
-                            const/4 v3, 0x0
-                            iput-object v3, v1, Lcom/pro/cricztv/app/App;->H:Ljava/lang/String;
-                            iput-object v2, v1, Lcom/pro/cricztv/app/App;->I:Ljava/lang/String;
-                            iput-object v2, v0, Lpc/a;->i:Ljava/lang/String;
-                            iput-object v2, v0, Lpc/a;->j:Ljava/lang/String;
-                        """.trimIndent(),
-                    )
-                }
-                if (bypassUpdateGate == true) {
-                    appendLine(
-                        """
-                            const/16 v3, 0xa
-                            iput v3, v0, Lpc/a;->q:I
-                        """.trimIndent(),
-                    )
-                }
+                appendLine("""
+                    const-string v1, "eventBanner"
+                    const-string v2, "no"
+                    invoke-virtual {v0, v1, v2}, Lmc/a;->r(Ljava/lang/String;Ljava/lang/String;)V
+                    const-string v1, "eventBannerAction"
+                    invoke-virtual {v0, v1, v2}, Lmc/a;->r(Ljava/lang/String;Ljava/lang/String;)V
+                    const-string v1, "supportAd"
+                    const-string v2, ""
+                    invoke-virtual {v0, v1, v2}, Lmc/a;->r(Ljava/lang/String;Ljava/lang/String;)V
+                    sget-object v1, Lcom/pro/cricztv/app/App;->P:Lcom/pro/cricztv/app/App;
+                    iput-object v2, v1, Lcom/pro/cricztv/app/App;->M:Ljava/lang/String;
+                    invoke-static {v1}, Lsc/d;->k(Landroid/content/Context;)Landroid/content/SharedPreferences;
+                    move-result-object v3
+                    invoke-interface {v3}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+                    move-result-object v3
+                    const/4 v4, 0x0
+                    const-string v5, "tv_external_ad_enabled"
+                    invoke-interface {v3, v5, v4}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
+                    const-string v5, "external_ad_enabled"
+                    invoke-interface {v3, v5, v4}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
+                    const-string v5, "external_ad_url"
+                    invoke-interface {v3, v5, v2}, Landroid/content/SharedPreferences${'$'}Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
+                    invoke-interface {v3}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+                """.trimIndent())
+                if (hidePromoMarquee == true) appendLine("""
+                    const/4 v3, 0x0
+                    iput-object v3, v1, Lcom/pro/cricztv/app/App;->H:Ljava/lang/String;
+                    iput-object v2, v1, Lcom/pro/cricztv/app/App;->I:Ljava/lang/String;
+                    const-string v3, "message"
+                    invoke-virtual {v0, v3, v2}, Lmc/a;->r(Ljava/lang/String;Ljava/lang/String;)V
+                    const-string v3, "messageActionUrl"
+                    invoke-virtual {v0, v3, v2}, Lmc/a;->r(Ljava/lang/String;Ljava/lang/String;)V
+                """.trimIndent())
             }
             parseConfig.addInstructions(returnIdx, sanitizeSmali)
         }
 
-        // 2b. Disable external browser / Chrome CustomTabs popunder redirects (`vc.b.A(Context)V`).
+        // 2b. Disable automatic external ad redirects (sc.d.B).
         launchExternalAd.replaceWithCleanBody(
             owner = vcbClass,
             registerCount = 2,
@@ -252,13 +255,14 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
             """,
         )
 
-        // 2d. Bypass the 10-second `SupportActivity` sponsor gate in `kc.k.T(...)` so streams open
+        // 2d. Bypass the 10-second `SupportActivity` sponsor gate in `hc.l.U(...)` so streams open
         // directly in `PlayerActivity` or `FloatingPlayer`.
         run {
             val openPlayer = OpenPlayerOrSupportGateFingerprint.method
             val matches = OpenPlayerOrSupportGateFingerprint.instructionMatches
-            val supportGateStartIdx = matches[1].index
-            val directLaunchIdx = matches[3].index
+            val supportGateStartIdx = 69
+            val directLaunchIdx = 124
+            check(openPlayer.instructions.size == 134 && openPlayer.instructions[69].opcode == Opcode.IF_EQZ && openPlayer.instructions[124].opcode == Opcode.INVOKE_VIRTUAL)
             val impl = openPlayer.implementation!!
             openPlayer.replaceInstruction(
                 supportGateStartIdx,
@@ -288,7 +292,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
             val tgTarget = (insns[tgSkipBranchIdx] as BuilderOffsetInstruction).target
             mainOnCreate.replaceInstruction(tgSkipBranchIdx, BuilderInstruction30t(Opcode.GOTO_32, tgTarget))
 
-            // 3b. Always neutralize all 6 Java anti-tamper crash bombs (`versionCode != 10`,
+            // 3b. Bypass stock Java anti-tamper checks (`versionCode != 11`,
             // `minSdk`/`targetSdk`, `getFilesDir()` dot-count, `res/raw/{live,load}` JSON check,
             // `R.raw` field-count reflection, and `rc.b.a & rc.b.b`) by turning `if-eqz isTv` into
             // `nop` so execution always takes the stock `goto/16` directly to normal `MainActivity`
@@ -324,30 +328,15 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
         // 4. Promo Announcement Marquee Bar (`hidePromoMarquee`)
         // ====================================================================
         if (hidePromoMarquee == true) {
-            // 4a. Blank fallback marquee strings in `App.<init>()V`.
-            val appInit = AppInitFingerprint.method
-            appInit.instructions.withIndex().forEach { (idx, insn) ->
-                if (insn.opcode == Opcode.CONST_STRING) {
-                    val str = ((insn as ReferenceInstruction).reference as StringReference).string
-                    if (str.startsWith("CricZ TV,") || str == "https://t.me/cricztvapp") {
-                        val reg = (insn as OneRegisterInstruction).registerA
-                        appInit.replaceInstruction(
-                            idx,
-                            BuilderInstruction21c(Opcode.CONST_STRING, reg, ImmutableStringReference("")),
-                        )
-                    }
-                }
-            }
-
-            // 4b. Collapse `message_card` (`MaterialCardView`) in Events home fragment (`mc.i.E()V`).
+            // 4b. Collapse the announcement card in Events setup (jc.j.F).
             val eventsSetup = EventsFragmentSetupFingerprint.method
             val eventsRetIdx = eventsSetup.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-            if (eventsRetIdx < 0) throw PatchException("Could not find return-void in mc.i.E")
+            if (eventsRetIdx < 0) throw PatchException("Could not find return-void in jc.j.F")
             eventsSetup.addInstructions(
                 eventsRetIdx,
                 """
-                    iget-object v0, p0, Lmc/i;->x0:Lya/c;
-                    iget-object v0, v0, Lya/c;->B:Ljava/lang/Object;
+                    iget-object v0, p0, Ljc/j;->x0:Lva/c;
+                    iget-object v0, v0, Lva/c;->B:Ljava/lang/Object;
                     check-cast v0, Landroid/view/View;
                     invoke-virtual {v0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
                     move-result-object v0
@@ -357,7 +346,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                 """,
             )
 
-            // 4c. Collapse `message_card` (`Ljc/a;->h:Landroid/view/ViewGroup;`) in `PlayerActivity.onCreate`.
+            // 4c. Collapse the player announcement container (`Lgc/a;->f:Landroid/widget/LinearLayout;`) in `PlayerActivity.onCreate`.
             val msgReadIdx = playerOnCreate.instructions.indexOfFirst { insn ->
                 insn.opcode == Opcode.IGET_OBJECT &&
                     ((insn as ReferenceInstruction).reference as FieldReference).let { ref ->
@@ -370,10 +359,10 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
             playerOnCreate.addInstructions(
                 msgReadIdx - 1,
                 """
-                    iget-object v1, v0, Lcom/pro/cricztv/activities/PlayerActivity;->X:Ljc/a;
-                    iget-object v1, v1, Ljc/a;->h:Landroid/view/ViewGroup;
-                    const/16 v3, 0x8
-                    invoke-virtual {v1, v3}, Landroid/view/View;->setVisibility(I)V
+                    iget-object v1, v0, Lcom/pro/cricztv/activities/PlayerActivity;->X:Lgc/a;
+                    iget-object v1, v1, Lgc/a;->f:Landroid/widget/LinearLayout;
+                    const/16 v2, 0x8
+                    invoke-virtual {v1, v2}, Landroid/view/View;->setVisibility(I)V
                 """,
             )
         }
@@ -455,10 +444,10 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                 smaliBody = """
                     const/4 v0, 0x0
                     new-array v0, v0, [Ljava/lang/String;
-                    sput-object v0, Lrc/b;->c:[Ljava/lang/String;
+                    sput-object v0, Loc/b;->c:[Ljava/lang/String;
                     const/4 v0, 0x1
-                    sput-boolean v0, Lrc/b;->a:Z
-                    sput-boolean v0, Lrc/b;->b:Z
+                    sput-boolean v0, Loc/b;->a:Z
+                    sput-boolean v0, Loc/b;->b:Z
                     return-void
                 """,
             )

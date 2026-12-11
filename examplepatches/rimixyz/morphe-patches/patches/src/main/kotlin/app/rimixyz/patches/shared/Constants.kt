@@ -11,11 +11,12 @@ object Constants {
     val COMPATIBILITY_17TRACK = Compatibility(
         name = "17TRACK",
         packageName = "yqtrack.app",
-        apkFileType = ApkFileType.APK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x1878F3,
         targets = listOf(
-            // Version analyzed and confirmed by reverse engineering of the APK.
-            AppTarget(version = "3.1.6896.1")
+            // Analyzed APKS: SHA-256 ed1cafb92155ebb5a62601add5605e6b25e1ae09d8d33c0db6af7938707f6a7f.
+            // base.apk:      ee689e63c4d471638940df10c32ead6b4f8500a8f07f2b27d03eed54b598b7c6.
+            AppTarget(version = "3.1.6988", versionCode = 10488)
         )
     )
 
@@ -278,6 +279,22 @@ object Constants {
             // APKS analisado: SHA-256 FDF05645D38FCF0F02348256ED50957FBC76320F77E5061474341FBFC6E855AC.
             // base.apk:          D4AF79CA118CB973BEBBB9519C33E483E85549845530FD0E647E1352210902C3.
             AppTarget(version = "1.4.1", versionCode = 41, minSdk = 24)
+        )
+    )
+
+    val COMPATIBILITY_THECATAPULT2 = Compatibility(
+        name = "The Catapult 2",
+        packageName = "com.byv.TheCatapult2",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x6D4C41,
+        signatures = setOf(
+            // SHA-256 of the v2/v3 signing certificate from the analyzed base.apk (Source Stamp excluded).
+            "19df75299a935db7e0a17c255d20511a7e2bc493e0006d5e55fda4a28678ad78"
+        ),
+        targets = listOf(
+            // Analyzed APKS: SHA-256 635060EEC5D6FB3F92ADA06B3275DD47647F45DF84FD7B998314D091A40A4A9B.
+            // base.apk:      81367F4660215A6D3CB49470F80896B0700DAE12DC76D1B72870E699C2F21537.
+            AppTarget(version = "8.3.7", versionCode = 247, minSdk = 24)
         )
     )
 

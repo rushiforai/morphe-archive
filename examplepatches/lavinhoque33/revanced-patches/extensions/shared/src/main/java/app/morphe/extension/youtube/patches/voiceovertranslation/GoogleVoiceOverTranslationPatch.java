@@ -8,6 +8,8 @@
  * - COOLak (https://github.com/COOLak)
  * - kondratjev (https://github.com/kondratjev)
  *
+ * Modified by lavinhoque33, 2026-12-10
+ *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  */
 
@@ -16,6 +18,7 @@ package app.morphe.extension.youtube.patches.voiceovertranslation;
 import static app.morphe.extension.shared.utils.StringRef.str;
 import static app.morphe.extension.shared.settings.BaseSettings.DEBUG;
 import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_MY_MEMORY;
+import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_CUSTOM;
 import static app.morphe.extension.youtube.patches.voiceovertranslation.TranscriptTranslator.TRANSLATION_SERVICE_OPENROUTER;
 
 import android.app.Activity;
@@ -85,7 +88,8 @@ public class GoogleVoiceOverTranslationPatch {
     private static void showExportWarningIfNeeded(@Nullable Activity activity) {
         Utils.verifyOnMainThread();
         if (activity == null) return;
-        if (Settings.GOOGLE_VOT_OPENROUTER_API_KEY.get().trim().isEmpty()) return;
+        if (Settings.GOOGLE_VOT_OPENROUTER_API_KEY.get().trim().isEmpty()
+                && Settings.GOOGLE_VOT_CUSTOM_API_KEY.get().trim().isEmpty()) return;
         if (Settings.GOOGLE_VOT_HIDE_EXPORT_WARNING.get()) return;
         Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
                 activity,
@@ -125,6 +129,21 @@ public class GoogleVoiceOverTranslationPatch {
             return List.of(Settings.GOOGLE_VOT_TRANSLATION_SERVICE);
         }
     }
+
+    public static class CustomServiceAvailability implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return Settings.GOOGLE_VOT_TRANSLATION_SERVICE.get().equals(TRANSLATION_SERVICE_CUSTOM);
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            return List.of(Settings.GOOGLE_VOT_TRANSLATION_SERVICE);
+        }
+    }
+
+    // Long server error messages would fill the screen as a toast.
+    private static final int CUSTOM_ERROR_DETAIL_MAX_CHARS = 150;
 
     // Tick-over-tick time jump above this triggers seek handling.
     private static final long SEEK_JUMP_THRESHOLD_MS = 2_900;
@@ -1132,6 +1151,18 @@ public class GoogleVoiceOverTranslationPatch {
         } else {
             Utils.showToastLong(str("morphe_vot_openrouter_error", httpCode));
         }
+    }
+
+    static void notifyCustomProviderError(int httpCode, String errorBody) {
+        if (httpErrorDialogShownThisVideo) return;
+        httpErrorDialogShownThisVideo = true;
+
+        String detail = OpenAiChatProtocol.parseErrorMessage(errorBody);
+        if (detail.length() > CUSTOM_ERROR_DETAIL_MAX_CHARS) {
+            detail = detail.substring(0, CUSTOM_ERROR_DETAIL_MAX_CHARS) + "…";
+        }
+        String message = str("morphe_vot_custom_error", httpCode);
+        Utils.showToastLong(detail.isEmpty() ? message : message + ": " + detail);
     }
 
     private static void showOpenRouterCreditsDialog(Activity activity) {

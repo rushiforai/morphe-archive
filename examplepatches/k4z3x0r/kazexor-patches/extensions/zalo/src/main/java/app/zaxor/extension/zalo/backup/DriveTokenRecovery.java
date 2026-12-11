@@ -8,6 +8,8 @@
  */
 package app.zaxor.extension.zalo.backup;
 
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+
 import android.accounts.Account;
 import android.app.ActivityManager;
 import android.app.Notification;
@@ -136,9 +138,9 @@ public final class DriveTokenRecovery {
                 String owner = googleAuthUtilClass();
                 String name = googleAuthGetTokenMethod();
                 if (owner == null || name == null) throw new ClassNotFoundException("GoogleAuthUtil not baked by the patch");
-                method = Class.forName(owner, false, DriveTokenRecovery.class.getClassLoader())
-                    .getDeclaredMethod(name, types);
-                method.setAccessible(true);
+                Class<?> authCls = ZaloReflectCache.findClass(DriveTokenRecovery.class.getClassLoader(), owner);
+                method = authCls != null ? ZaloReflectCache.findMethod(authCls, name, types) : null;
+                if (method == null) throw new NoSuchMethodException(owner + "." + name);
             } catch (ReflectiveOperationException | RuntimeException failure) {
                 ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "GoogleAuthUtil getToken not found", failure);
                 throw failure;
@@ -338,10 +340,9 @@ public final class DriveTokenRecovery {
                 String owner = googleAuthUtilClass();
                 String name = googleAuthPathMethod();
                 if (owner == null || name == null || context == null) return "unknown";
-                method = Class.forName(owner, false, DriveTokenRecovery.class.getClassLoader())
-                    .getDeclaredMethod(name, Context.class);
-                if (!Modifier.isStatic(method.getModifiers()) || method.getReturnType() != boolean.class) return "unknown";
-                method.setAccessible(true);
+                Class<?> authCls = ZaloReflectCache.findClass(DriveTokenRecovery.class.getClassLoader(), owner);
+                method = authCls != null ? ZaloReflectCache.findMethod(authCls, name, Context.class) : null;
+                if (method == null || !Modifier.isStatic(method.getModifiers()) || method.getReturnType() != boolean.class) return "unknown";
                 gmsPathMethod = method;
             }
             return Boolean.TRUE.equals(method.invoke(null, context)) ? "gms-api" : "legacy-bind";
@@ -537,9 +538,9 @@ public final class DriveTokenRecovery {
         if (email == null) return null;
         String resultToken = stringField(result);
         if (resultToken != null && !resultToken.isEmpty()) token = resultToken;
-        Constructor<?> constructor = request.getClass()
-            .getDeclaredConstructor(String.class, int.class, String.class, boolean.class);
-        constructor.setAccessible(true);
+        Constructor<?> constructor = ZaloReflectCache.findConstructor(
+            request.getClass(), String.class, int.class, String.class, boolean.class);
+        if (constructor == null) return null;
         return constructor.newInstance(token == null ? "" : token, failedState, email, true);
     }
 

@@ -1,0 +1,30 @@
+﻿{
+  "app": "Google Maps",
+  "packageName": "com.google.android.apps.maps",
+  "targetVersion": "26.49.00.1032234246",
+  "targetVersionCode": 1068916962,
+  "architecture": "100% Clean-Room KazeXor Maps X0R (modified_by=0)",
+  "suiteCount": 19,
+  "defaultOnCount": 15,
+  "optInCount": 4,
+  "activeMarkersCount": 53,
+  "deadMarkersCount": 0,
+  "updatedAt": "2026-12-11",
+  "milestones": [
+    {
+      "id": "MAPS-PHASE-0",
+      "title": "Clean-room rewrite MapsVietmapWidget* (modified_by=0) and purge 23 dead ZaxorMapsPrefs markers",
+      "status": "DONE"
+    },
+    {
+      "id": "MAPS-PHASE-1",
+      "title": "Distill Tier-1 clean-room essence into 3 new Flagship Suites (Local Places Vault, Offline OSM Speed Camera/ALPR Radar, OLED Power-Saver/Media Strip/Region+Proxy)",
+      "status": "DONE"
+    },
+    {
+      "id": "MAPS-PHASE-3",
+      "title": "Tier-2 Stock-APK structural R&D & morphe-cli --validate",
+      "status": "BLOCKED_NO_STOCK_APK"
+    }
+  ]
+}

@@ -9,7 +9,8 @@
 #   start            boot; restores the quickboot state saved by the last stop, else cold-boots
 #   start NAME       boot into snapshot NAME; changes are thrown away at stop (NAME stays pristine)
 #   save NAME        snapshot the running state (overwrites NAME)
-#   load NAME        jump the running emulator back to NAME without restarting it
+#   load NAME        jump the running emulator back to NAME without restarting it (it restarts when NAME
+#                    was saved on another renderer)
 #   restart          stop + start: releases the host renderer's memory, keeps the state
 #   wipe             delete the AVD (apps, data, snapshots) and create it again
 #   --fold           the foldable instead of the phone: AVD "morphe-fold" on port 5590 (other ports:
@@ -18,6 +19,8 @@
 #                    rotation), closed (0, the cover screen), or an angle; without one, print the state
 #   rotate           turn the device: 0 is its natural orientation, 90 turns it a quarter left (on the
 #                    foldable that lays the hinge across the screen: with posture half, tabletop)
+#   EMU_GPU=host|swangle_indirect  the renderer for start: by default the GPU (host) when it can be used,
+#                    else swangle on the CPU. A snapshot always starts on the renderer it was saved with.
 source "$(dirname "$0")/lib/common.sh"
 
 export ANDROID_AVD_HOME="$WORK/avd"
@@ -49,10 +52,22 @@ EMULATOR="$ANDROID_HOME/emulator/emulator"
 AVD_DIR="$ANDROID_AVD_HOME/$AVD.avd"
 LOG="$ANDROID_AVD_HOME/$AVD.log"
 SELF=("$0" --port "$PORT" ${FOLD:+--fold})
+case "${EMU_GPU:-}" in ""|host|swangle_indirect) ;; *) die "EMU_GPU takes host or swangle_indirect, not '$EMU_GPU'" ;; esac
 
-# Hardware profile. Rendering is SwiftShader on the CPU (the host has no X server, which the
-# emulator needs to use the GPU), so every pixel costs CPU time: 720x1600 at 280 dpi is a third of the
-# Pixel 7's 1080x2400 and still a normal phone layout. The host has cores and memory to spare.
+# Rendering. -gpu host draws on the host's GPU (16 ms a frame), which the emulator only reaches through
+# an X server: on this headless host xorg-headless.service runs one without a screen on display :99,
+# its cookie readable by the wheel group. Without it -gpu host fails ("Failed to open display") and
+# leaves QEMU hanging, so then it is swangle_indirect, ANGLE on SwiftShader's Vulkan on the CPU (not
+# swiftshader_indirect: the legacy SwiftShader GL renderer makes heap memory executable, which SELinux
+# denies on Fedora (execheap) and QEMU segfaults).
+# A snapshot only loads into the renderer that saved it. The emulator records that one in the
+# snapshot's hardware.ini (hw.gpu.mode; swangle_indirect shows as swiftshader), and start NAME and
+# load NAME use it.
+X_DISPLAY=:99
+X_AUTHORITY=/run/xorg-headless/Xauthority
+
+# Hardware profile. 720x1600 at 280 dpi is a third of the Pixel 7's 1080x2400 and still a normal phone
+# layout (chosen when SwiftShader drew every pixel on the CPU). The host has cores and memory to spare.
 # Changing a value here makes the AVD's snapshots unloadable; start deletes them and cold-boots.
 PROFILE=(hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.cpu.ncore=8 hw.ramSize=6144 hw.keyboard=yes)
 # The foldable is the SDK's Pixel 10 Pro Fold (2076x2152 at 390 dpi inside, the hinge down the middle)
@@ -73,6 +88,35 @@ qemu_pid() {
 has_snapshot() { [[ -f "$AVD_DIR/snapshots/$1/snapshot.pb" ]]; }
 need_running() { running || die "$ANDROID_SERIAL is not running (bin/emu start)"; }
 emu() { adb -s "$ANDROID_SERIAL" emu "$@"; }
+
+# Why the GPU can't be used now; nothing when it can. It needs the X server to answer (a socket left
+# by one that died doesn't), its cookie, and the NVIDIA driver to load (after a driver update it
+# doesn't until a reboot) with room for the emulator's graphics memory (up to 1.2 GB for the foldable).
+gpu_blocker() {
+    local sock="/tmp/.X11-unix/X${X_DISPLAY#:}" vram
+    if [[ ! -S "$sock" || ! -r "$X_AUTHORITY" ]]; then
+        echo "no X server on $X_DISPLAY with a readable $X_AUTHORITY"
+    elif ! python3 -I -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(sys.argv[1])' "$sock" 2>/dev/null; then
+        echo "the X server on $X_DISPLAY does not answer"
+    elif command -v nvidia-smi >/dev/null; then
+        if ! vram="$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null)"; then
+            echo "the NVIDIA driver does not load (updated without a reboot?)"
+        elif vram="${vram%%$'\n'*}" && [[ "$vram" =~ ^[0-9]+$ ]] && (( vram < 1500 )); then
+            echo "only $vram MiB of GPU memory is free"
+        fi
+    fi
+}
+# The renderer (a -gpu value) an emulator ini records: a snapshot's hardware.ini, or the AVD's
+# hardware-qemu.ini, which the emulator writes at every start. Anything but host is swangle_indirect:
+# bin/emu used nothing else before the GPU.
+ini_gpu() {
+    case "$(sed -n 's/^hw\.gpu\.mode *= *//p' "$1" 2>/dev/null)" in
+        host) echo host ;;
+        *) echo swangle_indirect ;;
+    esac
+}
+snapshot_gpu() { ini_gpu "$AVD_DIR/snapshots/$1/hardware.ini"; }
+running_gpu() { ini_gpu "$AVD_DIR/hardware-qemu.ini"; }
 
 # The display's rotation in degrees, and turning the device to one. Through the emulated accelerometer
 # with auto-rotate on, the way a hand turns a device: a foldable keeps its own rotation lock per posture
@@ -125,6 +169,11 @@ wait_boot() {
     local pid="$1" t0=$SECONDS
     until [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
         kill -0 "$pid" 2>/dev/null || die "emulator exited; see $LOG"
+        # A GPU renderer that can't open its X display leaves QEMU hanging instead of exiting.
+        if grep -q "Failed to open display" "$LOG" 2>/dev/null; then
+            kill -9 "$pid" 2>/dev/null || true
+            die "the emulator could not open the X display $X_DISPLAY for the GPU (stopped it; see $LOG). EMU_GPU=swangle_indirect renders on the CPU"
+        fi
         (( SECONDS - t0 < 300 )) || die "no boot after 300 s; see $LOG"
         sleep 1
     done
@@ -145,23 +194,35 @@ case "$cmd" in
         [[ -d "$AVD_DIR" ]] || create_avd
         configure_avd
         if running; then note "already running as $ANDROID_SERIAL"; exit; fi
-        # swangle (ANGLE on SwiftShader's Vulkan), not swiftshader_indirect: the legacy SwiftShader GL
-        # renderer makes heap memory executable, which SELinux denies on Fedora (execheap) and QEMU segfaults.
-        args=(-avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -gpu swangle_indirect)
+        why="$(gpu_blocker)"
+        gpu="${EMU_GPU:-host}"
+        [[ -n "${EMU_GPU:-}" || -z "$why" ]] || gpu=swangle_indirect
+        args=(-avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim)
         if [[ -n "$snapshot" ]]; then
             has_snapshot "$snapshot" || die "no snapshot '$snapshot' for $AVD (bin/emu snapshots)"
+            saved="$(snapshot_gpu "$snapshot")"
+            [[ "$saved" == "$gpu" ]] || note "snapshot $snapshot was saved on $saved: starting on that renderer, not $gpu, so that it loads"
+            gpu="$saved"
             args+=(-snapshot "$snapshot" -no-snapshot-save)
+        elif has_snapshot default_boot && [[ "$(snapshot_gpu default_boot)" != "$gpu" ]]; then
+            note "the state saved by the last stop is on $(snapshot_gpu default_boot), which $gpu can't load: cold-booting (installed apps and data stay)"
+            args+=(-no-snapshot-load)
         fi
+        [[ "$gpu" != host || -z "$why" ]] ||
+            die "the GPU can't be used now: $why${snapshot:+ (and snapshot $snapshot only loads on it)}"
+        args+=(-gpu "$gpu")
+        genv=()
+        [[ "$gpu" != host ]] || genv=(DISPLAY="$X_DISPLAY" XAUTHORITY="$X_AUTHORITY")
         # The host renderer keeps graphics memory for every app process that is killed (~400 MB per
         # force-stop and relaunch of a video app). The cap (Linux with systemd only) ends the emulator
         # instead of the host running out of memory; `status` shows the size, `restart` releases it.
         cap=()
         command -v systemd-run >/dev/null && cap=(systemd-run --user --scope --quiet -p MemoryMax=16G -p MemorySwapMax=0)
-        nohup "${cap[@]}" "$EMULATOR" "${args[@]}" >"$LOG" 2>&1 &
-        note "booting $ANDROID_SERIAL${snapshot:+ from snapshot $snapshot} (log: $LOG)"
+        nohup "${cap[@]}" env "${genv[@]}" "$EMULATOR" "${args[@]}" >"$LOG" 2>&1 &
+        note "booting $ANDROID_SERIAL${snapshot:+ from snapshot $snapshot} on $gpu${why:+ (not the GPU: $why)} (log: $LOG)"
         wait_boot $!
         [[ "$AVD" != morphe ]] && note "point the test scripts at it: export ANDROID_SERIAL=$ANDROID_SERIAL"
-        [[ -z "$snapshot" ]] && note "install with: bin/patch <app> --install=$ANDROID_SERIAL"
+        [[ -n "$snapshot" ]] || note "install with: bin/patch <app> --install=$ANDROID_SERIAL"
         ;;
     stop)
         running || { echo "not running"; exit; }
@@ -177,6 +238,9 @@ case "$cmd" in
             (( SECONDS - t0 < 120 )) || die "emulator did not exit in 120 s"
             sleep 1
         done
+        # adb lists the device as offline for a moment after QEMU is gone, and a start right after this
+        # one (restart, load) would take it for running.
+        for _ in 1 2 3 4 5 6 7 8 9 10; do running || break; sleep 1; done
         note "stopped ($kept) in $(( SECONDS - t0 )) s"
         ;;
     restart)
@@ -186,7 +250,7 @@ case "$cmd" in
     status)
         running || { echo "$ANDROID_SERIAL not running"; exit; }
         pid="$(qemu_pid)"
-        [[ -n "$pid" ]] && note "$ANDROID_SERIAL: QEMU uses $(( $(ps -o rss= -p "$pid") / 1024 )) MB; restart it above ~10 GB"
+        [[ -n "$pid" ]] && note "$ANDROID_SERIAL on $(running_gpu): QEMU uses $(( $(ps -o rss= -p "$pid") / 1024 )) MB; restart it above ~10 GB"
         emu avd snapshot list 2>/dev/null | sed '/^OK$/d'
         ;;
     serial) echo "$ANDROID_SERIAL" ;;
@@ -196,12 +260,20 @@ case "$cmd" in
         t0=$SECONDS
         emu avd snapshot save "$name" | grep -v '^OK$' || true
         has_snapshot "$name" || die "snapshot '$name' was not written; see bin/emu status"
-        note "saved snapshot $name in $(( SECONDS - t0 )) s; boot into it with: bin/emu start $name"
+        note "saved snapshot $name on $(snapshot_gpu "$name") in $(( SECONDS - t0 )) s; boot into it with: bin/emu start $name"
         ;;
     load)
         name="${1:?usage: bin/emu load NAME}"
         need_running
         has_snapshot "$name" || die "no snapshot '$name' (bin/emu snapshots)"
+        saved="$(snapshot_gpu "$name")" cur="$(running_gpu)"
+        if [[ "$saved" != "$cur" ]]; then
+            [[ "$saved" != host ]] || why="$(gpu_blocker)"
+            [[ -z "${why:-}" ]] || die "snapshot $name only loads on the GPU, which can't be used now: $why"
+            note "snapshot $name was saved on $saved and $ANDROID_SERIAL runs on $cur: restarting it into $name on $saved (as with start $name, changes are dropped at stop)"
+            "${SELF[@]}" stop
+            EMU_GPU="$saved" exec "${SELF[@]}" start "$name"
+        fi
         t0=$SECONDS
         emu avd snapshot load "$name" | grep -v '^OK$' || true
         adb -s "$ANDROID_SERIAL" wait-for-device

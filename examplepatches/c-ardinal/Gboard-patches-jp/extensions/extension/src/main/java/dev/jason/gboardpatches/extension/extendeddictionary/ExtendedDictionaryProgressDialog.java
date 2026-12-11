@@ -72,10 +72,17 @@ final class ExtendedDictionaryProgressDialog {
         Job(int titleResId, boolean cancellable, String kind,
                 java.util.List<PhasedEta.Phase> plan,
                 java.util.Map<PhasedEta.Phase, Double> knownRates) {
+            this(titleResId, cancellable, kind, plan, knownRates, false);
+        }
+
+        /** rounds: the job runs its phases once per batch (see PhasedEta). */
+        Job(int titleResId, boolean cancellable, String kind,
+                java.util.List<PhasedEta.Phase> plan,
+                java.util.Map<PhasedEta.Phase, Double> knownRates, boolean rounds) {
             this.titleResId = titleResId;
             this.cancellable = cancellable;
             this.kind = kind;
-            this.eta = new PhasedEta(plan, knownRates);
+            this.eta = new PhasedEta(plan, knownRates, rounds);
         }
 
         void onProgress(int done, int total) {

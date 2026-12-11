@@ -61,6 +61,7 @@ public final class EmbeddedHistoryInsets {
         Activity host=activity(view.getContext());
         if(host==null||!HOME.equals(host.getClass().getName()))return;
         attached.put(view,Boolean.TRUE);
+        LocalCartStrip.attachHistory(host,view);
         InsetLayout layout=new InsetLayout(view);
         view.addOnAttachStateChangeListener(layout);
         if(view.isAttachedToWindow())layout.onViewAttachedToWindow(view);

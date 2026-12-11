@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.content.Context;
 
 import java.io.File;
@@ -157,13 +158,21 @@ public final class LocketCacheManager {
         try {
             Context app = context.getApplicationContext();
             Context target = app != null ? app : context;
-            Class<?> glideClass = Class.forName("com.bumptech.glide.Glide");
-            Method getMethod = glideClass.getMethod("get", Context.class);
+            Class<?> glideClass = AuroraReflectCache.findClass("com.bumptech.glide.Glide");
+            if (glideClass == null) {
+                return false;
+            }
+            Method getMethod = AuroraReflectCache.findPublicMethod(glideClass, "get", Context.class);
+            if (getMethod == null) {
+                return false;
+            }
             Object glide = getMethod.invoke(null, target);
             if (glide != null) {
-                Method clearDisk = glideClass.getMethod("clearDiskCache");
-                clearDisk.invoke(glide);
-                return true;
+                Method clearDisk = AuroraReflectCache.findPublicMethod(glideClass, "clearDiskCache");
+                if (clearDisk != null) {
+                    clearDisk.invoke(glide);
+                    return true;
+                }
             }
         } catch (Throwable ignored) {
             // Glide unavailable or renamed; fall back to direct cache deletion.

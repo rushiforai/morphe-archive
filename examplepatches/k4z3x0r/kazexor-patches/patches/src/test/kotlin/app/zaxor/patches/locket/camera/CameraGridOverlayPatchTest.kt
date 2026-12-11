@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class CameraGridOverlayPatchTest {
     @Test
     fun `patch metadata, defaults, options, and dependencies are configured properly`() {
-        assertEquals("Camera grid overlay", cameraGridOverlayPatch.name)
+        assertEquals(null, cameraGridOverlayPatch.name)
         assertTrue(cameraGridOverlayPatch.default)
         assertEquals("com.locket.Locket", cameraGridOverlayPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in cameraGridOverlayPatch.dependencies)

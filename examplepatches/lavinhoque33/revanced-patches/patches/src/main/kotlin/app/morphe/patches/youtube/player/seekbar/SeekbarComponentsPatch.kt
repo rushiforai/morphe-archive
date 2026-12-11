@@ -5,7 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-11-20, 2026-12-01 and 2026-12-04.
+ * Modified by lavinhoque33, 2026-11-20, 2026-12-01, 2026-12-04 and 2026-12-11.
  */
 
 package app.morphe.patches.youtube.player.seekbar
@@ -125,12 +125,22 @@ val seekbarComponentsPatch = bytecodePatch(
             printWarn("\"Disable swipe-up precise seeking\" is not supported: native gesture or guide hook not found.")
         }
 
-        if (installTimeBarEntryPointButtons()) {
-            settingArray += "SETTINGS: HIDE_TIME_BAR_ENTRY_POINT_BUTTONS"
+        val timeBarEntryPointButtons = installTimeBarEntryPointButtons()
+
+        if (timeBarEntryPointButtons.chapters) {
+            settingArray += "SETTINGS: HIDE_CHAPTERS_BUTTON"
         } else {
             printWarn(
-                "\"Hide Chapters button\" and \"Hide 'In this video' button\" are not supported: " +
-                    "the button visibility of the time bar was not found."
+                "\"Hide Chapters button\" is not supported: the chapter title visibility of the time bar was not found."
+            )
+        }
+
+        if (timeBarEntryPointButtons.inThisVideo) {
+            settingArray += "SETTINGS: HIDE_IN_THIS_VIDEO_BUTTON"
+        } else {
+            printWarn(
+                "\"Hide 'In this video' button\" is not supported: " +
+                    "the \"In this video\" visibility of the time bar was not found."
             )
         }
 

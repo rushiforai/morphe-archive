@@ -33,6 +33,7 @@ val onlineMusicPatch = patch(
     default = false,
 ) {
     compatibleWith(otoTarget)
+    dependsOn(catalogExtension)
     extendWith("extensions/online.mpe")
     execute {
         verifyTarget()

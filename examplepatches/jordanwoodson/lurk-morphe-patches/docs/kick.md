@@ -73,6 +73,6 @@ A change to Kick’s chat page can affect chat patches even when the APK version
 Use the x86_64 split on the workspace emulator. With an ARM-only build, SoLoader can fail at startup.
 For that test install, extract its original ARM libraries into the app’s native-library directory so Android’s translation layer can load them.
 
-The 40.35.8 checks covered patching, hooks, player probes and signed-out startup. Signed-in screens were last checked on 40.35.4.
+The 40.35.9 checks covered patching, hooks, Hermes/module checks, probes and signed-out startup. Signed-in screens were last checked on 40.35.4.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/kick) · [Tests](../tests/kick) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/kick.md)

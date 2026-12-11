@@ -2,12 +2,13 @@ package io.github.jordanwoodson.patches.twitch.account
 
 import app.morphe.patcher.Fingerprint
 
-// The Eppo "loggedOutExperiment": its variant names live in the static initializer of the class whose
-// boolean getter decides between the main UI and the login screen for a signed-out user.
-internal object LoggedOutExperimentFingerprint : Fingerprint(
-    name = "<clinit>",
-    returnType = "V",
-    strings = listOf("variant1", "variant7", "no_nudges"),
+// The account store's auth-token reader; its class also declares the signed-in getter checked by the
+// intent router and the main screen's navigation controller (the Android-Logged-Out-Smart-Nudges-R4
+// experiment was removed in 32.4.0).
+internal object AccountAuthTokenFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("authToken_v2"),
 )
 
 // The intent router's step from a launch or link to a screen: it writes the destination into the extras, then

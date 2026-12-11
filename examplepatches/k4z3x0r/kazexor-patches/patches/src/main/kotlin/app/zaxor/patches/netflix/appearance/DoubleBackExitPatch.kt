@@ -30,12 +30,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PLAYER_ACTIVITY_DESC = "Lcom/netflix/mediaclient/ui/player/PlayerActivity;"
 
-@Suppress("unused")
-val doubleBackExitPatch = patch(
-    name = "Double-Back to exit",
-    description = "Prevents accidental app exits from Netflix's root screen by requiring a second Back press within 2 seconds, without interfering with fragment/player Back or Android 13+ Predictive Back. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val doubleBackExitPatch = patch {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

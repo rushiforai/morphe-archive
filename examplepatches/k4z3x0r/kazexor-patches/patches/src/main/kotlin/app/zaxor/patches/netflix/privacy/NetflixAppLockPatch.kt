@@ -11,10 +11,9 @@
 
 package app.zaxor.patches.netflix.privacy
 
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.intOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -23,23 +22,6 @@ import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import org.w3c.dom.Element
-
-private val netflixAppLockManifestPatch = resourcePatch {
-    execute {
-        document("AndroidManifest.xml").use { doc ->
-            val manifest = doc.documentElement
-            val perms = manifest.getElementsByTagName("uses-permission")
-            val exists = (0 until perms.length).any { i ->
-                (perms.item(i) as? Element)?.getAttribute("android:name") == "android.permission.USE_BIOMETRIC"
-            }
-            if (!exists) {
-                val perm = doc.createElement("uses-permission")
-                perm.setAttribute("android:name", "android.permission.USE_BIOMETRIC")
-                manifest.appendChild(perm)
-            }
-        }
-    }
-}
 
 private val appLockTimeoutOption = intOption(
     key = "appLockTimeoutSec",
@@ -55,19 +37,27 @@ private val appLockTimeoutOption = intOption(
     required = true,
 ) { it in 0..3600 }
 
-@Suppress("unused")
-val netflixAppLockPatch = bytecodePatch(
-    name = "Biometric & PIN app lock",
-    description = "Protects Netflix with Android BiometricPrompt / Device PIN authentication after leaving the app (100% non-root, API 28+). [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val netflixAppLockPatch = patch {
     category(CATEGORY_PRIVACY)
     compatibleWith(COMPATIBILITY_NETFLIX)
-    dependsOn(netflixSettingsMenuPatch, netflixAppLockManifestPatch)
+    dependsOn(netflixSettingsMenuPatch)
     extendWith(EXTENSION_FILE)
     appLockTimeoutOption()
 
     execute {
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            val perms = manifest.getElementsByTagName("uses-permission")
+            val exists = (0 until perms.length).any { i ->
+                (perms.item(i) as? Element)?.getAttribute("android:name") == "android.permission.USE_BIOMETRIC"
+            }
+            if (!exists) {
+                val perm = doc.createElement("uses-permission")
+                perm.setAttribute("android:name", "android.permission.USE_BIOMETRIC")
+                manifest.appendChild(perm)
+            }
+        }
+
         markNetflixFeatureApplied(NetflixFeatureId.APP_LOCK)
         applyNetflixDefault("nf_app_lock_timeout_sec", (appLockTimeoutOption.value ?: 60).toString())
     }

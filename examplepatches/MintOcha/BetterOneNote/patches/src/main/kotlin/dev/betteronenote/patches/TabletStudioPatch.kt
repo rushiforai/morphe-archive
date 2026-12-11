@@ -311,7 +311,7 @@ private fun BytecodePatchContext.hookFormattingCallbacks() {
     }
     onTextFmt?.addInstructions(
         0,
-        "invoke-static/range {p3 .. p5}, $BRIDGE_CLASS->onTextFormattingFlags(III)V",
+        "invoke-static/range {p2 .. p5}, $BRIDGE_CLASS->onTextFormattingFlags(Ljava/lang/String;III)V",
     )
 
     canvasTextFormatFingerprint.methodOrNull?.addInstructions(

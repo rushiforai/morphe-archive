@@ -34,12 +34,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * Mechanism: Guards each getter behind its own `RNFBConfigModule` flag with independent runtime
  * sub-toggles in Settings (and a master toggle disabling all 4 cleanly when switched OFF).
  */
-@Suppress("unused")
-val nativeUxPolishPackPatch = patch(
-    name = "Native UI Polish & Hidden UX Flags",
-    description = "Enables smooth Catch Up skeleton dismissal, smart username suggestions, native festive Year of the Horse icon & suppresses repetitive QR discovery tooltips with independent Settings toggles. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val nativeUxPolishPackPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

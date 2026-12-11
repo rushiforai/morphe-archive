@@ -44,6 +44,8 @@ import app.template.extension.zalo.messages.OfficialAccounts;
 import app.template.extension.zalo.navigation.NavigationTabs;
 import app.template.extension.zalo.navigation.NavigationTabsPage;
 import app.template.extension.zalo.navigation.LiquidGlassDialog;
+import app.template.extension.zalo.folders.Folders;
+import app.template.extension.zalo.folders.FoldersPage;
 import app.template.extension.zalo.navigation.LiquidGlassNav;
 import app.template.extension.zalo.shared.Browser;
 import app.template.extension.zalo.shared.ZaloEnv;
@@ -51,6 +53,7 @@ import app.template.extension.zalo.sound.CustomSounds;
 import app.template.extension.zalo.ui.ZaloForm;
 import app.template.extension.zalo.ui.ZaloUi;
 import app.template.extension.zalo.update.UpdateChecker;
+import app.template.extension.zalo.lock.LockedChatsSettings;
 import app.template.extension.zalo.vault.ZVaultSettings;
 
 /** The Nezumi's Settings entry row and the full-screen settings page it opens. */
@@ -112,6 +115,12 @@ public final class NezumiSettingsPage {
     static final int FEATURE_BACKUP_FREQUENCY = 1 << 26;
 
     static final int FEATURE_NOTIFICATION_KEYWORD_FILTER = 1 << 27;
+
+    static final int FEATURE_LOCKED_CHATS = 1 << 28;
+
+    static final int FEATURE_CONVERSATION_FOLDERS = 1 << 29;
+
+    static final int FEATURE_AUTO_SKIN_FILTER = 1 << 30;
 
     static void attach(View root, View anchor, int feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
@@ -324,8 +333,30 @@ public final class NezumiSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_ADS, checked).apply());
         }
         if ((features & (FEATURE_MEDIA_BOX | FEATURE_BUSINESS_BOX | FEATURE_OA_MESSAGES | FEATURE_MESSAGE_ADS
-                | FEATURE_MUTE_MENTION_ALL | FEATURE_NOTIFICATION_KEYWORD_FILTER)) != 0) {
+                | FEATURE_MUTE_MENTION_ALL | FEATURE_NOTIFICATION_KEYWORD_FILTER | FEATURE_CONVERSATION_FOLDERS)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Hội thoại" : "Conversation", darkMode);
+        }
+        if ((features & FEATURE_CONVERSATION_FOLDERS) != 0) {
+            try {
+                String foldersLabel = vietnamese ? "Thư mục hội thoại" : "Conversation folders";
+                String foldersNote = vietnamese ? "Thanh tab trên đầu danh sách tin nhắn" : "Tab bar above the Messages list";
+                LinearLayout foldersGroup = ZaloUi.linkedRows(list, context, darkMode);
+                View[] manageItem = { null };
+                View folders = ZaloUi.toggleRow(foldersGroup, context, foldersLabel, "tag_horizontal",
+                    prefs.getBoolean(NezumiPrefs.CONVERSATION_FOLDERS, true), darkMode, (button, checked) -> {
+                    if (manageItem[0] != null) ZaloUi.setChildRowVisible(list, manageItem[0], checked, true);
+                    if (prefs.getBoolean(NezumiPrefs.CONVERSATION_FOLDERS, true) == checked) return;
+                    prefs.edit().putBoolean(NezumiPrefs.CONVERSATION_FOLDERS, checked).apply();
+                    Folders.resetChatLabels();
+                    liquidGlassChanged[0] = true;
+                });
+                ZaloUi.setRowNote(ZaloUi.rowTitle(folders), foldersLabel, foldersNote, darkMode);
+                manageItem[0] = FoldersPage.settingsRow(context, darkMode, vietnamese);
+                foldersGroup.addView(manageItem[0]);
+                manageItem[0].setVisibility(prefs.getBoolean(NezumiPrefs.CONVERSATION_FOLDERS, true) ? View.VISIBLE : View.GONE);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.CONVERSATION_FOLDERS, "NezumiSettingsPage", "conversation folders rows failed", failure);
+            }
         }
         if ((features & FEATURE_MEDIA_BOX) != 0) {
             ZaloUi.toggleRow(list, context, mediaBoxLabel, "photo", prefs.getBoolean(NezumiPrefs.HIDE_MEDIA_BOX, false), darkMode,
@@ -423,7 +454,7 @@ public final class NezumiSettingsPage {
             addSoundRows(list, context, CustomSounds.RINGTONE, "call",
                 vietnamese ? "Nhạc chuông cuộc gọi" : "Incoming-call ringtone", darkMode, vietnamese);
         }
-        if ((features & (FEATURE_CALL_RECORDING | FEATURE_CALL_BACKGROUND)) != 0) {
+        if ((features & (FEATURE_CALL_RECORDING | FEATURE_CALL_BACKGROUND | FEATURE_AUTO_SKIN_FILTER)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Cuộc gọi" : "Calls", darkMode);
         }
         if ((features & FEATURE_CALL_BACKGROUND) != 0) {
@@ -434,6 +465,14 @@ public final class NezumiSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.TRUE_BLACK_CALL_SCREEN, checked).apply());
             ZaloUi.setRowNote(ZaloUi.rowTitle(callBackground), callBackgroundLabel, callBackgroundNote, darkMode);
         }
+        if ((features & FEATURE_AUTO_SKIN_FILTER) != 0) {
+            String skinLabel = vietnamese ? "Tự bật Mịn da khi gọi video" : "Auto skin smoothing in video calls";
+            String skinNote = vietnamese ? "Chỉ hoạt động khi Zalo hỗ trợ Mịn da trên máy" : "Only where Zalo offers skin smoothing";
+            View skinFilter = ZaloUi.toggleRow(list, context, skinLabel, "face_filter",
+                prefs.getBoolean(NezumiPrefs.AUTO_SKIN_FILTER, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.AUTO_SKIN_FILTER, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(skinFilter), skinLabel, skinNote, darkMode);
+        }
         if ((features & FEATURE_CALL_RECORDING) != 0) addCallRecordingRows(list, context, prefs, darkMode, vietnamese);
         if ((features & FEATURE_BACKUP_FREQUENCY) != 0) {
             try {
@@ -443,6 +482,7 @@ public final class NezumiSettingsPage {
             }
         }
         if ((features & FEATURE_ZVAULT) != 0) ZVaultSettings.addRows(list, context, darkMode, vietnamese);
+        if ((features & FEATURE_LOCKED_CHATS) != 0) LockedChatsSettings.addRows(list, context, darkMode, vietnamese);
         // Always present with the page, not gated by a feature bit.
         try {
             addUpdateRows(list, context, darkMode, vietnamese);
@@ -697,16 +737,25 @@ public final class NezumiSettingsPage {
 
         boolean videoRecord = prefs.getBoolean(NezumiPrefs.CALL_RECORDING_VIDEO, true);
         LinearLayout videoGroup = ZaloUi.linkedRows(list, context, darkMode);
-        View[] qualityItem = { null };
+        View[] videoChildren = { null, null }; // remote-only, quality
         String videoLabel = vietnamese ? "Ghi hình video call" : "Record video of video calls";
         View videoRow = ZaloUi.toggleRow(videoGroup, context, videoLabel, "video", videoRecord, darkMode,
             (button, checked) -> {
                 prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING_VIDEO, checked).apply();
-                if (qualityItem[0] != null) ZaloUi.setChildRowVisible(list, qualityItem[0], checked, true);
+                for (View child : videoChildren) {
+                    if (child != null) ZaloUi.setChildRowVisible(list, child, checked, true);
+                }
             });
         ZaloUi.setRowNote(ZaloUi.rowTitle(videoRow), videoLabel, vietnamese
             ? "Lưu mp4 có hình và tiếng, chỉ ghi khi đang mở màn hình cuộc gọi. Có thể gây giật lag trên máy yếu. Tắt để chỉ ghi âm"
             : "Saves an mp4 with picture and sound, only while the call screen is open. May lag on weak phones. Off records audio only", darkMode);
+        String remoteOnlyLabel = vietnamese ? "Chỉ ghi hình người bên kia" : "Record only the other person";
+        videoChildren[0] = ZaloUi.toggleRow(videoGroup, context, remoteOnlyLabel, "hide",
+            prefs.getBoolean(NezumiPrefs.CALL_RECORDING_REMOTE_ONLY, false), darkMode,
+            (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING_REMOTE_ONLY, checked).apply());
+        ZaloUi.setRowNote(ZaloUi.rowTitle(videoChildren[0]), remoteOnlyLabel, vietnamese
+            ? "Ẩn khung camera của bạn trong video ghi lại. Áp dụng từ lần ghi sau"
+            : "Leaves your own camera out of the recorded video. Applies from the next recording", darkMode);
         String qualityTitle = vietnamese ? "Chất lượng video" : "Video quality";
         View quality = ZaloUi.row(context, qualityTitle, ZaloUi.zdsIcon(context, "setting", darkMode), true, darkMode, null);
         TextView qualityLabel = ZaloUi.rowTitle(quality);
@@ -718,9 +767,9 @@ public final class NezumiSettingsPage {
         };
         quality.setOnClickListener(view -> VideoQualityDialog.show(context, darkMode, vietnamese, updateQuality));
         videoGroup.addView(quality);
-        qualityItem[0] = quality;
+        videoChildren[1] = quality;
         updateQuality.run();
-        quality.setVisibility(videoRecord ? View.VISIBLE : View.GONE);
+        for (View child : videoChildren) child.setVisibility(videoRecord ? View.VISIBLE : View.GONE);
         options.add(videoGroup);
 
         boolean autoSend = prefs.getBoolean(NezumiPrefs.CALL_RECORDING_AUTO_SEND, false);

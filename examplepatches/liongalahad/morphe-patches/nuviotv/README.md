@@ -1,6 +1,6 @@
 # NuvioTV Morphe Patches
 
-NuvioTV development and releases are part of the [combined Morphe patches project](../README.md). Run the local development commands below from this directory.
+NuvioTV development and releases are part of the [Morphe patches project](../README.md). Run the local development commands below from this directory.
 
 Five Morphe patches for the official **NuvioTV 1.1.1** full Android TV app (`com.nuvio.tv`, version code 1081). Patch compatibility is pinned to this stable app release. Use the official universal APK or the APK for your device's ABI.
 

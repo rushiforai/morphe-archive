@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * unlocks 4 dynamic Android launcher app-icon shortcuts (Quick Camera, History, Chat, Locket X0R)
  * with direct deep-link tab routing.
  */
-@Suppress("unused")
-val quickSettingsTileAndShortcutsPatch = patch(
-    name = "Quick Settings tile & launcher shortcuts",
-    description = "Registers a non-root Android Quick Settings 'Locket Snap' tile in the status shade and 4 app-icon long-press shortcuts (Quick Camera, History, Chat, Locket Settings). [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val quickSettingsTileAndShortcutsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

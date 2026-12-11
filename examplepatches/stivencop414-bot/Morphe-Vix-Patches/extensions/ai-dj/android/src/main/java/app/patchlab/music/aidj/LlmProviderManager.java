@@ -76,7 +76,35 @@ public final class LlmProviderManager {
         LlmProviderConfig config = DjSettings.getBrainPrimaryConfig();
         LlmResult result = complete(config, DjSecurity.resolveBrainApiKey(config, false),
                 systemPrompt, userPrompt, expectJson, isCancelled);
-        if (result.ok) ResourceCostManager.recordBrainUsage(result.promptTokens, result.completionTokens);
+        if (result.ok) {
+            ResourceCostManager.recordBrainUsage(result.promptTokens, result.completionTokens);
+            return result;
+        }
+        if (isCancelled != null && isCancelled.getAsBoolean()) {
+            return result;
+        }
+        // Automatically cascade to configured Brain Fallback provider if enabled!
+        if (DjSettings.isBrainFallbackEnabled()) {
+            LlmProviderConfig fallback = DjSettings.getBrainFallbackConfig();
+            String fbKey = DjSecurity.resolveBrainApiKey(fallback, true);
+            if (fallback != null && fallback.modelId != null && !fallback.modelId.trim().isEmpty()
+                    && (!fallback.requiresApiKey || (fbKey != null && !fbKey.trim().isEmpty()))) {
+                LlmResult fbRes = complete(fallback, fbKey, systemPrompt, userPrompt, expectJson, isCancelled);
+                if (fbRes.ok) {
+                    ResourceCostManager.recordBrainUsage(fbRes.promptTokens, fbRes.completionTokens);
+                    DjDiagnostics.logEvent("Cerebro primario falló (" + result.errorMessage
+                            + ") · respaldo " + fallback.name + " usado");
+                    return new LlmResult(true, fbRes.text, fbRes.httpCode, fbRes.latencyMs,
+                            fbRes.promptTokens, fbRes.completionTokens, fallback.name + " (respaldo)", "");
+                }
+                return LlmResult.fail(
+                        fbRes.httpCode != 0 ? fbRes.httpCode : result.httpCode,
+                        result.latencyMs + fbRes.latencyMs,
+                        config.name + " -> " + fallback.name,
+                        result.errorMessage + " · Respaldo: " + fbRes.errorMessage
+                );
+            }
+        }
         return result;
     }
 

@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Context;
@@ -1582,25 +1583,27 @@ public final class LocketChatExporter {
                 if (cl == null) {
                     cl = LocketChatExporter.class.getClassLoader();
                 }
-                Class<?> fpClass = Class.forName("androidx.core.content.FileProvider", false, cl);
-                try {
-                    Method exact = fpClass.getMethod("getUriForFile", Context.class, String.class, File.class);
-                    exact.setAccessible(true);
-                    cachedGetUriForFileMethod = exact;
-                } catch (NoSuchMethodException obfuscated) {
-                    for (Method m : fpClass.getDeclaredMethods()) {
-                        int mods = m.getModifiers();
-                        if (!Modifier.isStatic(mods) || m.getReturnType() != Uri.class) {
-                            continue;
-                        }
-                        Class<?>[] params = m.getParameterTypes();
-                        if (params.length == 3
-                                && params[0] == Context.class
-                                && params[1] == String.class
-                                && params[2] == File.class) {
-                            m.setAccessible(true);
-                            cachedGetUriForFileMethod = m;
-                            break;
+                Class<?> fpClass = AuroraReflectCache.findClass(cl, "androidx.core.content.FileProvider");
+                if (fpClass != null) {
+                    Method exact = AuroraReflectCache.findPublicMethod(
+                            fpClass, "getUriForFile", Context.class, String.class, File.class);
+                    if (exact != null) {
+                        cachedGetUriForFileMethod = exact;
+                    } else {
+                        for (Method m : fpClass.getDeclaredMethods()) {
+                            int mods = m.getModifiers();
+                            if (!Modifier.isStatic(mods) || m.getReturnType() != Uri.class) {
+                                continue;
+                            }
+                            Class<?>[] params = m.getParameterTypes();
+                            if (params.length == 3
+                                    && params[0] == Context.class
+                                    && params[1] == String.class
+                                    && params[2] == File.class) {
+                                m.setAccessible(true);
+                                cachedGetUriForFileMethod = m;
+                                break;
+                            }
                         }
                     }
                 }

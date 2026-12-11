@@ -104,6 +104,53 @@ export function parseVideoLimits(env: Record<string, string | undefined>) {
   };
 }
 
+// A longer timer overflows and fires at once.
+const longestTimerMs = 2_147_483_647;
+
+/**
+ * The port, playback limits and leave timers, with anything worth telling
+ * whoever runs the bot. A value out of range keeps its default rather than
+ * becoming 0 or NaN, which would end every session as it starts.
+ */
+export function parseLimits(env: Record<string, string | undefined>) {
+  const warnings: string[] = [];
+  const whole = (
+    name: string,
+    fallback: number,
+    minimum: number,
+    maximum?: number,
+  ) => {
+    const parsed = parseWholeNumber(env[name], fallback, minimum, maximum);
+    const text = optionalText(env[name]);
+    if (text && Number(text) !== parsed)
+      warnings.push(
+        `${name} must be a whole number ${maximum === undefined ? `of at least ${minimum}` : `from ${minimum} to ${maximum}`}; using ${fallback} instead`,
+      );
+    return parsed;
+  };
+  const volume = () => {
+    const text = optionalText(env.INITIAL_VOLUME);
+    if (!text) return 0.35;
+    const parsed = Number(text);
+    if (parsed >= 0 && parsed <= 1) return parsed;
+    warnings.push(
+      "INITIAL_VOLUME must be a fraction from 0 to 1; using 0.35 instead",
+    );
+    return 0.35;
+  };
+  return {
+    port: whole("PORT", 3_210, 1, 65_535),
+    queueLimit: whole("QUEUE_LIMIT", 50, 1),
+    durationSeconds: whole("TRACK_DURATION_LIMIT_SECONDS", 1_200, 1),
+    downloadBytes: whole("TRACK_DOWNLOAD_LIMIT_BYTES", 100_000_000, 1),
+    initialVolume: volume(),
+    aloneMs: whole("ALONE_TIMEOUT_MS", 120_000, 1_000, longestTimerMs),
+    idleMs: whole("IDLE_TIMEOUT_MS", 600_000, 1_000, longestTimerMs),
+    pausedMs: whole("PAUSED_TIMEOUT_MS", 600_000, 1_000, longestTimerMs),
+    warnings,
+  };
+}
+
 export type WrappedR2Config = {
   endpoint: string;
   bucket: string;
@@ -202,26 +249,22 @@ export function loadConfig() {
     optionalText(process.env.SLACK_ENTERPRISE_XOXC) ??
     optionalText(process.env.SLACK_XOXC);
   if (!xoxc) throw new Error("Missing SLACK_XOXC or SLACK_ENTERPRISE_XOXC");
+  const { warnings, ...limits } = parseLimits(process.env);
 
   return {
+    ...limits,
+    warnings,
     workspaceUrl: process.env.SLACK_WORKSPACE_URL!,
     xoxp: process.env.SLACK_XOXP!,
     xapp: process.env.SLACK_XAPP!,
     xoxc,
     xoxd: process.env.SLACK_XOXD!,
     teamId: process.env.SLACK_TEAM_ID,
-    port: Number(process.env.PORT ?? 3210),
     bindAddress: process.env.BIND_ADDRESS ?? "127.0.0.1",
     // Where a media host's sockets are, when the media runs in its own
     // container: see src/media-host/.
     mediaHostDir: optionalText(process.env.MEDIA_HOST_DIR),
     mediaRegion: process.env.CHIME_MEDIA_REGION ?? "ap-southeast-2",
-    queueLimit: Number(process.env.QUEUE_LIMIT ?? 50),
-    durationSeconds: Number(process.env.TRACK_DURATION_LIMIT_SECONDS ?? 1_200),
-    downloadBytes: Number(
-      process.env.TRACK_DOWNLOAD_LIMIT_BYTES ?? 100_000_000,
-    ),
-    initialVolume: Number(process.env.INITIAL_VOLUME ?? 0.35),
     duckingMode: parseDuckingMode(process.env.DUCKING_MODE),
     lyricsOffsetMs: parseWholeNumber(
       process.env.LYRICS_OFFSET_MS,
@@ -249,9 +292,6 @@ export function loadConfig() {
     // The image sets this; empty turns proof-of-origin tokens off.
     potServerHome: optionalText(process.env.BGUTIL_SERVER_HOME),
     youtubeCookiesFile: optionalText(process.env.YOUTUBE_COOKIES_FILE),
-    aloneMs: Number(process.env.ALONE_TIMEOUT_MS ?? 120_000),
-    idleMs: Number(process.env.IDLE_TIMEOUT_MS ?? 600_000),
-    pausedMs: Number(process.env.PAUSED_TIMEOUT_MS ?? 600_000),
     warningMs: 120_000,
     managerUserId: process.env.MANAGER_USER_ID,
     rolePermissions: parseRolePermissions(process.env),

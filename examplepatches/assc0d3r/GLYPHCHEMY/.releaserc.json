@@ -26,13 +26,6 @@
       {}
     ],
     [
-      "@semantic-release/exec",
-      {
-        "verifyConditionsCmd": "npm ci",
-        "prepareCmd": "next_release_version=<%= nextRelease.version %> ./scripts/semantic-release-prepare.mjs"
-      }
-    ],
-    [
       "@semantic-release/git",
       {
         "assets": [
@@ -48,6 +41,12 @@
     [
       "@semantic-release/github",
       {
+        "assets": [
+          { "path": "dist/patches-*.mpp", "name": "patches-${nextRelease.version}.mpp" },
+          { "path": "dist/gboard-backspace-haptics.jar", "name": "gboard-backspace-haptics.jar" },
+          { "path": "patches-bundle.json", "name": "patches-bundle.json" },
+          { "path": "patches-list.json", "name": "patches-list.json" }
+        ],
         "successComment": false,
         "assignees": [],
         "labels": []

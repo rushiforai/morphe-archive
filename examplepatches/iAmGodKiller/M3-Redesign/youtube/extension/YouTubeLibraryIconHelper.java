@@ -154,8 +154,8 @@ final class YouTubeLibraryIconHelper {
                 Logger.printDebug(() -> "Failed updating You tab selected state: " + e.getMessage());
             }
         }
-        if ((YouTubeFullscreenFilter.homeScrollToolbarEnabled
-                || YouTubeFullscreenFilter.transparentStatusBarEnabled) && isSelected) {
+        if (isSelected && (YouTubeFullscreenFilter.homeScrollToolbarEnabled
+                || (YouTubeFullscreenFilter.transparentStatusBarEnabled && !shortsTabSelected))) {
             try {
                 YouTubeFullscreenFilter.scheduleTabSync();
             } catch (RuntimeException e) {
@@ -247,8 +247,7 @@ final class YouTubeLibraryIconHelper {
             }
         }
         if (tabView != null) {
-            CharSequence cd = tabView.getContentDescription();
-            if (cd != null && cd.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+            if (hasShortsTextOrDescription(tabView, 0)) {
                 return true;
             }
             if (YouTubeFullscreenFilter.tabLabelTextId != 0) {
@@ -258,6 +257,31 @@ final class YouTubeLibraryIconHelper {
                     if (t != null && t.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
                         return true;
                     }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasShortsTextOrDescription(View node, int depth) {
+        if (node == null || depth > 3) {
+            return false;
+        }
+        CharSequence cd = node.getContentDescription();
+        if (cd != null && cd.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+            return true;
+        }
+        if (node instanceof TextView) {
+            CharSequence t = ((TextView) node).getText();
+            if (t != null && t.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+                return true;
+            }
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (hasShortsTextOrDescription(vg.getChildAt(i), depth + 1)) {
+                    return true;
                 }
             }
         }

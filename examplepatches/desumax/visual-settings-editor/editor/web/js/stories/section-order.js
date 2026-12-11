@@ -9,14 +9,14 @@ import { SCENES } from "../scenes/shared.js";
 import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
   setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
   toldInside, setLiveRedraw, scCollect, setScCollect, startCollected } from "./kit.js";
-import { entriesFor } from "./version.js";
+import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage } from "../list-menu.js";
 import { sameVal } from "../list-controls.js";
 
 // ------------------------------------------------------------------ section order with the new ones
 {
-  const order = ["player", "endscreen", "seekbar", "fullscreen", "flyout", "captions", "sponsorblock", "playback", "behaviour", "watch", "description", "ambient", "comments", "danmaku", "miniplayer", "feed", "channel", "explore", "shorts", "nav", "ads", "look", "ghost", "snackbar", "dearrow", "misc"];
+  const order = ["player", "endscreen", "seekbar", "fullscreen", "flyout", "captions", "sponsorblock", "playback", "behaviour", "watch", "description", "ambient", "comments", "danmaku", "miniplayer", "feed", "channel", "explore", "shorts", "nav", "ads", "look", "ghost", "snackbar", "discord", "dearrow", "misc", "new"];
   const all = [...SECTIONS]; SECTIONS.length = 0;
   order.forEach(id => { const s = all.find(x => x.id === id); if (s) SECTIONS.push(s); });
 }
@@ -52,9 +52,11 @@ const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_play
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
-const DUO_OTHER = { morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
+const DUO_OTHER = { morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
   // far apart until the slider is moved (seekbar stories need "more difference on the comparison")
-  morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25 };
+  morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25,
+  // free text: the default label against another one (both phones drew "Watch on YouTube")
+  morphe_discord_rpc_button_label: "Watch with me" };
 const DUO_UNIT = { morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
 const duoShown = (k, v) => { const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
@@ -68,7 +70,8 @@ const DUO_LABEL = {
 // a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
 // shows it: the whole name was cut off over the phone, Spoof app version target)
 const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
-  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : "")); };
+  // (a text of one's own in a list that ends with Custom, Discord's First line: "Custom", as its pill, not the raw placeholders)
+  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || (TEMPLATE_CUSTOM.has(k) ? "Custom" : duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""))); };
 // The room every label of a list setting keeps beside its phone: the default choice's label, which every pair
 // shows under its left phone. Each label keeps that room, unseen (preview.css span[data-sz]), so the pair is drawn
 // at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters: "the second loop changes the
@@ -127,6 +130,11 @@ function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
   liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
 }
+// How many times a story plays in one comparison round. A round fits as many as leave each its body at least
+// 1.45 times; a story too long for two that way still plays twice when two fit at its own pace (Dec 11, Max:
+// Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
+// at one run a 3.8 s story was stretched to its cap and then stood still for the rest of the 11 s round).
+const loopRuns = L => { const n = Math.floor(SC_TOTAL / (L * 1.45)); return n >= 2 ? n : Math.max(1, Math.floor(SC_TOTAL / (L + 400))); };
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
@@ -147,7 +155,7 @@ function playScenario(k, prevValue) {
   // the phones that no other comparison has (Player popup panels)
   canvas.querySelector(".cap").remove();
   canvas.classList.add("nocap");
-  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))));
+  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
   // A list setting with several choices, on its default (tapping the card or its value, or picking the
@@ -235,7 +243,8 @@ expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askO
   duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
   liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
   LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
-  playScenario: () => playScenario, scClose: () => scClose, stopScenario: () => stopScenario },
+  loopRuns: () => loopRuns, playScenario: () => playScenario, scClose: () => scClose,
+  stopScenario: () => stopScenario },
   { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
   scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),
   liveScenario: v => (liveScenario = v), playScenario: v => (playScenario = v), scClose: v => (scClose = v),

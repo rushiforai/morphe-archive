@@ -11,11 +11,15 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_YOURLIFE
 import app.rimixyz.patches.shared.verifyTarget
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -250,6 +254,81 @@ private fun diamondSuccessInstructions(
         Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
         ImmutableMethodReference("Le6/o;", "b", emptyList(), "V"),
     ),
+    // Renda permanente local: perm_income_s/l somam em playerPermaIncome
+    // (classes/z.l) — no fluxo real esse campo vem do sync do servidor
+    // (Z6/j.m) e é a fonte do resumo mensal (z.r) e do "You have +$X/month"
+    // da linha. Sem isso o contador sobe (preço escala) mas a renda fica $0.
+    // Branchless: amount = 500*eq(perm_income_s) + 1200*eq(perm_income_l);
+    // registradores: v3=activity (salva em v5), v4=sessão (preservada p/ D.g).
+    BuilderInstruction12x(Opcode.MOVE_OBJECT, 5, 3),
+    BuilderInstruction22c(
+        Opcode.IGET_OBJECT, 6, 4,
+        ImmutableFieldReference(
+            "Lcom/holandastudios/yourlife/ui/store/D;", "a",
+            "Ljava/lang/String;",
+        ),
+    ),
+    BuilderInstruction21c(
+        Opcode.CONST_STRING, 7,
+        ImmutableStringReference("perm_income_s"),
+    ),
+    BuilderInstruction35c(
+        Opcode.INVOKE_VIRTUAL, 2, 6, 7, 0, 0, 0,
+        ImmutableMethodReference(
+            "Ljava/lang/String;", "equals",
+            listOf("Ljava/lang/Object;"),
+            "Z",
+        ),
+    ),
+    BuilderInstruction11x(Opcode.MOVE_RESULT, 0),
+    BuilderInstruction21s(Opcode.CONST_16, 1, 500),
+    BuilderInstruction23x(Opcode.MUL_INT, 0, 0, 1),
+    BuilderInstruction22c(
+        Opcode.IGET_OBJECT, 6, 4,
+        ImmutableFieldReference(
+            "Lcom/holandastudios/yourlife/ui/store/D;", "a",
+            "Ljava/lang/String;",
+        ),
+    ),
+    BuilderInstruction21c(
+        Opcode.CONST_STRING, 7,
+        ImmutableStringReference("perm_income_l"),
+    ),
+    BuilderInstruction35c(
+        Opcode.INVOKE_VIRTUAL, 2, 6, 7, 0, 0, 0,
+        ImmutableMethodReference(
+            "Ljava/lang/String;", "equals",
+            listOf("Ljava/lang/Object;"),
+            "Z",
+        ),
+    ),
+    BuilderInstruction11x(Opcode.MOVE_RESULT, 1),
+    BuilderInstruction21s(Opcode.CONST_16, 2, 1200),
+    BuilderInstruction23x(Opcode.MUL_INT, 1, 1, 2),
+    BuilderInstruction23x(Opcode.ADD_INT, 0, 0, 1),
+    BuilderInstruction12x(Opcode.INT_TO_LONG, 6, 0),
+    BuilderInstruction35c(
+        Opcode.INVOKE_STATIC, 1, 5, 0, 0, 0, 0,
+        ImmutableMethodReference(
+            "Lcom/holandastudios/yourlife/classes/z;", "m",
+            listOf("Landroid/content/Context;"),
+            "Lcom/holandastudios/yourlife/classes/z;",
+        ),
+    ),
+    BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+    BuilderInstruction22c(
+        Opcode.IGET_WIDE, 0, 2,
+        ImmutableFieldReference(
+            "Lcom/holandastudios/yourlife/classes/z;", "l", "J",
+        ),
+    ),
+    BuilderInstruction23x(Opcode.ADD_LONG, 0, 0, 6),
+    BuilderInstruction22c(
+        Opcode.IPUT_WIDE, 0, 2,
+        ImmutableFieldReference(
+            "Lcom/holandastudios/yourlife/classes/z;", "l", "J",
+        ),
+    ),
     BuilderInstruction22c(
         Opcode.IGET_OBJECT, 0, 4,
         ImmutableFieldReference(
@@ -267,6 +346,76 @@ private fun diamondSuccessInstructions(
     ),
 )
 
+// Sucesso local do funil de gasto com diamantes do servidor (z5/f.j,
+// "spendDiamonds"): em vez da Cloud Function, chama o callback real com
+// sucesso e o mapa {diamonds: saldo atual} — mesmo formato que o adapter
+// z5/c entrega no sucesso (c(null, map, true)). Os callbacks consumidores
+// (V3/a modo 2 via P.run — aqui o P.run nem chega a chamar, pois substitui
+// a chamada por nop —, O5/d do resgate de hospital e R5/d do resgate de
+// falência) sincronizam o saldo via z.b a partir desse mapa (sem débito,
+// como no restante do patch) e seguem seu fluxo de sucesso.
+// registerCount=8: v4=context, v5=itemId, v6=tag, v7=callback (parâmetros).
+private fun spendDiamondsLocalInstructions() = listOf<com.android.tools.smali.dexlib2.builder.BuilderInstruction>(
+    BuilderInstruction35c(
+        Opcode.INVOKE_STATIC, 1, 4, 0, 0, 0, 0,
+        ImmutableMethodReference(
+            "Lcom/holandastudios/yourlife/classes/z;", "m",
+            listOf("Landroid/content/Context;"),
+            "Lcom/holandastudios/yourlife/classes/z;",
+        ),
+    ),
+    BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+    BuilderInstruction22c(
+        Opcode.IGET_WIDE, 0, 0,
+        ImmutableFieldReference(
+            "Lcom/holandastudios/yourlife/classes/z;", "i", "J",
+        ),
+    ),
+    BuilderInstruction35c(
+        Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0,
+        ImmutableMethodReference(
+            "Ljava/lang/Long;", "valueOf",
+            listOf("J"),
+            "Ljava/lang/Long;",
+        ),
+    ),
+    BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+    BuilderInstruction21c(
+        Opcode.NEW_INSTANCE, 3,
+        ImmutableTypeReference("Ljava/util/HashMap;"),
+    ),
+    BuilderInstruction35c(
+        Opcode.INVOKE_DIRECT, 1, 3, 0, 0, 0, 0,
+        ImmutableMethodReference(
+            "Ljava/util/HashMap;", "<init>", emptyList(), "V",
+        ),
+    ),
+    BuilderInstruction21c(
+        Opcode.CONST_STRING, 0,
+        ImmutableStringReference("diamonds"),
+    ),
+    BuilderInstruction35c(
+        Opcode.INVOKE_VIRTUAL, 3, 3, 0, 2, 0, 0,
+        ImmutableMethodReference(
+            "Ljava/util/HashMap;", "put",
+            listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+            "Ljava/lang/Object;",
+        ),
+    ),
+    BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+    BuilderInstruction11n(Opcode.CONST_4, 0, 0),
+    BuilderInstruction11n(Opcode.CONST_4, 1, 1),
+    BuilderInstruction35c(
+        Opcode.INVOKE_INTERFACE, 4, 7, 0, 3, 1, 0,
+        ImmutableMethodReference(
+            "Lz5/e;", "c",
+            listOf("Ljava/lang/String;", "Ljava/util/Map;", "Z"),
+            "V",
+        ),
+    ),
+    BuilderInstruction10x(Opcode.RETURN_VOID),
+)
+
 /**
  * Loja inteira de graça (v1.1.3):
  * 1. Play (dinheiro real): todos os botões da GameStoreFragment passam por
@@ -280,7 +429,15 @@ private fun diamondSuccessInstructions(
  *    com saldo, chama o servidor (`z5/f.j`, callback `V3/a` modo 2). O
  *    patch força a comparação para "suficiente" e troca a chamada ao
  *    servidor pelo ramo de sucesso local (sincroniza saldo sem débito,
- *    registra o item e roda o Runnable da sessão).
+ *    registra o item e roda o Runnable da sessão). Itens perm_income_s/l
+ *    também creditam playerPermaIncome (classes/z.l) localmente — no fluxo
+ *    real esse campo só é escrito pelo sync do servidor (Z6/j.m).
+ * 3. Gasto com diamantes fora da loja (resgate de hospital, resgate de
+ *    falência): os únicos chamadores de `z5/f.j` além do P.run são
+ *    `E5/e` (callback O5/d) e `business/m` (callback R5/d). O corpo de
+ *    `z5/f.j` vira sucesso local imediato — callback real com
+ *    {diamonds: saldo atual} —, então esses fluxos completam sem
+ *    conta/servidor, como a loja.
  *
  * Limites conhecidos:
  * - sem conta (patch Remove login), o servidor da loja de diamantes não
@@ -310,6 +467,13 @@ val freeStoreInYourLifePatch = patch(
         StoreBuyFingerprint.method.replaceBodyWithInstructions(
             registerCount = 10,
             newInstructions = storeBuyInstructions(),
+        )
+
+        // Gasto com diamantes fora da loja (hospital, resgate de falência):
+        // o funil único do servidor vira sucesso local com o saldo atual.
+        SpendDiamondsFingerprint.method.replaceBodyWithInstructions(
+            registerCount = 8,
+            newInstructions = spendDiamondsLocalInstructions(),
         )
 
         val diamondBuy = DiamondBuyFingerprint.method

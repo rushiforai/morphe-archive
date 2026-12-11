@@ -240,11 +240,40 @@ public class ValidatePatchSelection {
             runtimeApi(classes, nativeType, "isLoggedInNTV", "Z", false);
         }
     }
+    static void musicHooks(Map<String, ClassDef> classes, boolean music) {
+        String type = "Llocal/wazemaps/music/PatchedYouTubeMusic;";
+        require(classes.containsKey(type) == music, "YouTube Music extension selection mismatch");
+        var refresh = only(methods(classes).stream().filter(m -> AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getParameterTypes().isEmpty() &&
+            m.getReturnType().equals("V") && strings(m).stream().anyMatch(s -> s.startsWith("updateAppList:"))).toList(), "audio partner refresh");
+        var icon = only(methods(classes).stream().filter(m -> m.getDefiningClass().equals(refresh.getDefiningClass()) &&
+            AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().equals("Ljava/lang/String;") &&
+            m.getParameterTypes().toString().equals("[Landroid/content/res/Resources;, Ljava/lang/String;]") &&
+            strings(m).stream().anyMatch(s -> s.contains(".png"))).toList(), "audio partner icon URL");
+        List<Instruction> code = new ArrayList<>();
+        refresh.getImplementation().getInstructions().forEach(code::add);
+        int hooks = 0;
+        for (int i = 0; i < code.size(); i++) if (calls(code.get(i), type, "onConfigurationLoaded")) {
+            require(i >= 2 && code.get(i - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && code.get(i) instanceof RegisterRangeInstruction &&
+                ((RegisterRangeInstruction) code.get(i)).getStartRegister() == ((OneRegisterInstruction) code.get(i - 1)).getRegisterA(),
+                "YouTube Music hook must receive the freshly loaded partner configuration");
+            var load = (MethodReference) ((ReferenceInstruction) code.get(i - 2)).getReference();
+            require(load.getDefiningClass().equals("Lcom/waze/NativeManager;") && load.getReturnType().equals(refresh.getDefiningClass()),
+                "YouTube Music hook does not follow the native partner configuration load");
+            hooks++;
+        }
+        var first = icon.getImplementation().getInstructions().iterator().next();
+        boolean iconHook = calls(first, type, "iconPackage");
+        require(hooks == (music ? 1 : 0) && iconHook == music, "YouTube Music hook selection mismatch");
+        if (music) require(first instanceof RegisterRangeInstruction &&
+            ((RegisterRangeInstruction) first).getStartRegister() == icon.getImplementation().getRegisterCount() - 1,
+            "YouTube Music icon hook does not receive the package name");
+    }
+
     public static void main(String[] args) throws Exception {
         File apk = new File(args[0]);
         boolean themes = Boolean.parseBoolean(args[1]), icons = Boolean.parseBoolean(args[2]), auto = Boolean.parseBoolean(args[3]), alerts = Boolean.parseBoolean(args[4]);
-        int originalCode = Integer.parseInt(args[6]);
-        boolean camera = Boolean.parseBoolean(args[5]);
+        boolean camera = Boolean.parseBoolean(args[5]), music = Boolean.parseBoolean(args[6]);
+        int originalCode = Integer.parseInt(args[7]);
         String prefix = "Llocal/wazemaps/themes/";
         Map<String, ClassDef> classes = new HashMap<>();
         var dex = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
@@ -379,6 +408,7 @@ public class ValidatePatchSelection {
                 require(bindings == 1, "Expected one native config identifier binding");
             }
         }
+        musicHooks(classes, music);
         if (themes || icons || alerts || camera || auto) runtimeBindings(classes, alerts || camera || auto, alerts || camera, auto);
         if (themes) bindings(classes, prefix + "ThemeSelector;", true, true);
         if (icons) bindings(classes, prefix + "IconPack;", true, true);
@@ -418,6 +448,6 @@ public class ValidatePatchSelection {
             var query = named(manifest.getManifestElement().getElement("queries"), "package", "local.waze.aainstaller");
             require((query != null) == auto, "Companion query selection mismatch");
         }
-        System.out.println("PASS actual APK: themes=" + themes + ", icons=" + icons + ", Android Auto=" + auto + ", alerts=" + alerts + ", camera sound=" + camera + "; isolated classes, assets, permissions, components, startup and settings hooks");
+        System.out.println("PASS actual APK: themes=" + themes + ", icons=" + icons + ", Android Auto=" + auto + ", alerts=" + alerts + ", camera sound=" + camera + ", YouTube Music=" + music + "; isolated classes, assets, permissions, components, startup and settings hooks");
     }
 }

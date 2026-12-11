@@ -56,6 +56,7 @@ public final class BetterPageBridge {
     private static volatile int textFormatFlags = 0;
     private static volatile int fontColorArgb = 0; // 0 = automatic
     private static volatile int highlightColorArgb = 0; // 0 = none
+    private static volatile String fontSize = null;
     private static volatile int syncState = SYNC_OK;
     private static volatile boolean hasUnsyncedEdits = false;
     private static volatile boolean dirtyDuringSync = false;
@@ -94,6 +95,7 @@ public final class BetterPageBridge {
     public static int getTextFormatFlags() { return textFormatFlags; }
     public static int getFontColorArgb() { return fontColorArgb; }
     public static int getHighlightColorArgb() { return highlightColorArgb; }
+    public static String getFontSize() { return fontSize; }
     public static int getSyncState() { return syncState; }
 
     public static boolean hasPageViewModel() {
@@ -221,6 +223,9 @@ public final class BetterPageBridge {
                 case KeyEvent.KEYCODE_R:
                     if (fire) alignRight();
                     return true;
+                case KeyEvent.KEYCODE_EQUALS:
+                    if (fire) toggleSubscript();
+                    return true;
                 default:
                     return false;
             }
@@ -231,6 +236,10 @@ public final class BetterPageBridge {
                     return true;
                 case KeyEvent.KEYCODE_N:
                     if (fire) clearFormatting();
+                    return true;
+                case KeyEvent.KEYCODE_EQUALS:
+                case KeyEvent.KEYCODE_PLUS:
+                    if (fire) toggleSuperscript();
                     return true;
                 default:
                     return false;
@@ -243,30 +252,53 @@ public final class BetterPageBridge {
     private static final float[] HL_WIDTHS = {5.6692915f, 11.338583f, 14.173228f, 19.84252f, 28.346457f};
     private static final float[] HL_HEIGHTS = {1.1055118f, 1.984252f, 2.777953f, 3.8834646f, 5.555906f};
 
+    private static final String HOST_CLASS = "com.microsoft.office.onenote.ui.canvas.views.ONMAirspacePageHostWindow";
+    private static final String TOOL_ENUM_CLASS = "com.microsoft.office.onenote.ui.canvas.widgets.IONMInkToolbarHandler$InputToolType";
+
+    private static Object attachedCanvasHost(ClassLoader cl) throws ReflectiveOperationException {
+        Object host = Class.forName(HOST_CLASS, false, cl).getMethod("getActiveCanvasView").invoke(null);
+        if (host instanceof View && !((View) host).isAttachedToWindow()) return null;
+        return host;
+    }
+
+    private static ClassLoader appClassLoader(Object vm) {
+        return vm != null ? vm.getClass().getClassLoader() : BetterPageBridge.class.getClassLoader();
+    }
+
+    /**
+     * Single source of truth for the active ink tool ("stylus", "eraser", "lasso").
+     * Drives the page view model and canvas host directly, the same way OneNote's own
+     * toolbar connector does, so it never depends on the native toolbar's remembered selection
+     * (which ignores taps on the tool it believes is already selected).
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static boolean applyCustomPenStyle(boolean isHighlighter, int argbColor, int sizeIdx) {
+    public static boolean selectInputTool(String toolName) {
         Object vm = activePageViewModel.get();
+        if (vm == null) return false;
+        try {
+            ClassLoader cl = appClassLoader(vm);
+            Object host = attachedCanvasHost(cl);
+            if (host == null) return false;
+            Class<?> toolEnum = Class.forName(TOOL_ENUM_CLASS, false, cl);
+            Object tool = Enum.valueOf((Class<Enum>) toolEnum, toolName);
+            vm.getClass().getMethod("enterInkMode").invoke(vm);
+            vm.getClass().getMethod("setInputToolType", toolEnum).invoke(vm, tool);
+            host.getClass().getMethod("setUIInkInputToolType", toolEnum).invoke(host, tool);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "selectInputTool(" + toolName + ") failed", t);
+            return false;
+        }
+    }
+
+    public static boolean applyCustomPenStyle(boolean isHighlighter, int argbColor, int sizeIdx) {
         int idx = Math.max(0, Math.min(4, sizeIdx));
         try {
-            ClassLoader cl = vm != null ? vm.getClass().getClassLoader() : BetterPageBridge.class.getClassLoader();
-            Class<?> hostCls = Class.forName("com.microsoft.office.onenote.ui.canvas.views.ONMAirspacePageHostWindow", false, cl);
-            Object host = hostCls.getMethod("getActiveCanvasView").invoke(null);
+            ClassLoader cl = appClassLoader(activePageViewModel.get());
+            Class<?> hostCls = Class.forName(HOST_CLASS, false, cl);
+            Object host = attachedCanvasHost(cl);
             if (host == null) return false;
-            if (host instanceof View && !((View) host).isAttachedToWindow()) return false;
-
-            // Ensure ink mode and stylus input tool are active without clicking native pen_1
-            // (which opens OneNote's native customize popup when pen_1 is already selected).
-            if (vm != null) {
-                try {
-                    Class<?> toolEnum = Class.forName("com.microsoft.office.onenote.ui.canvas.widgets.IONMInkToolbarHandler$InputToolType", false, cl);
-                    Object stylus = Enum.valueOf((Class<Enum>) toolEnum, "stylus");
-                    vm.getClass().getMethod("enterInkMode").invoke(vm);
-                    vm.getClass().getMethod("setInputToolType", toolEnum).invoke(vm, stylus);
-                    hostCls.getMethod("setUIInkInputToolType", toolEnum).invoke(host, stylus);
-                } catch (Throwable t) {
-                    Log.w(TAG, "applyCustomPenStyle tool switch failed", t);
-                }
-            }
+            selectInputTool("stylus");
 
             Method getHandle = hostCls.getMethod("getCanvasObjectHandle");
             Object handleObj = getHandle.invoke(host);
@@ -309,6 +341,8 @@ public final class BetterPageBridge {
             if (textProps != null) {
                 fontColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getFontColor", NATIVE_NO_COLOR));
                 highlightColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getHighlightColor", NATIVE_NO_COLOR));
+                String fs = invokeString(textProps, "getFontSize");
+                if (fs != null && !fs.isEmpty()) fontSize = fs;
             }
             // Native JNI may pass a non-null default ONMTableFormatProperties even outside tables;
             // OneNote's own presenter strictly checks the FORMATTYPE_TABLE (0x1) bit.
@@ -332,7 +366,8 @@ public final class BetterPageBridge {
     }
 
     // Hooked from ONMPageViewCallbacks.onTextFormattingChanged(String, String, int, int, int, int)
-    public static void onTextFormattingFlags(int flags, int nativeFontColor, int nativeHighlightColor) {
+    public static void onTextFormattingFlags(String size, int flags, int nativeFontColor, int nativeHighlightColor) {
+        if (size != null && !size.isEmpty()) fontSize = size;
         textFormatFlags = flags;
         fontColorArgb = nativeToAndroidArgb(nativeFontColor);
         highlightColorArgb = nativeToAndroidArgb(nativeHighlightColor);
@@ -346,6 +381,8 @@ public final class BetterPageBridge {
             textFormatFlags = invokeInt(textProps, "getFormatFlags", 0);
             fontColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getFontColor", NATIVE_NO_COLOR));
             highlightColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getHighlightColor", NATIVE_NO_COLOR));
+            String fs = invokeString(textProps, "getFontSize");
+            if (fs != null && !fs.isEmpty()) fontSize = fs;
             notifyListeners();
         } catch (Throwable ignored) {}
     }
@@ -464,9 +501,37 @@ public final class BetterPageBridge {
         notifyListeners();
     }
 
-    public static void toggleSubscript() { callEditVoid("toggleSubscript"); }
-    public static void toggleSuperscript() { callEditVoid("toggleSuperscript"); }
-    public static void clearFormatting() { callEditVoid("clearFormatting"); }
+    public static void toggleSubscript() {
+        callEditVoid("toggleSubscript");
+        boolean next = (textFormatFlags & FMT_SUBSCRIPT) == 0;
+        textFormatFlags = next
+            ? ((textFormatFlags | FMT_SUBSCRIPT) & ~FMT_SUPERSCRIPT)
+            : (textFormatFlags & ~FMT_SUBSCRIPT);
+        notifyListeners();
+    }
+
+    public static void toggleSuperscript() {
+        callEditVoid("toggleSuperscript");
+        boolean next = (textFormatFlags & FMT_SUPERSCRIPT) == 0;
+        textFormatFlags = next
+            ? ((textFormatFlags | FMT_SUPERSCRIPT) & ~FMT_SUBSCRIPT)
+            : (textFormatFlags & ~FMT_SUPERSCRIPT);
+        notifyListeners();
+    }
+
+    public static void clearFormatting() {
+        int flags = textFormatFlags;
+        callEditVoid("clearFormatting");
+        // OneNote's native clearFormatting leaves subscript/superscript active; clear them explicitly.
+        if ((flags & FMT_SUBSCRIPT) != 0) {
+            callVoid("toggleSubscript");
+        }
+        if ((flags & FMT_SUPERSCRIPT) != 0) {
+            callVoid("toggleSuperscript");
+        }
+        textFormatFlags &= ~(FMT_BOLD | FMT_ITALIC | FMT_UNDERLINE | FMT_STRIKETHROUGH | FMT_SUBSCRIPT | FMT_SUPERSCRIPT);
+        notifyListeners();
+    }
     public static void alignLeft() { callEditVoid("alignLeft"); }
     public static void alignCenter() { callEditVoid("alignCenter"); }
     public static void alignRight() { callEditVoid("alignRight"); }
@@ -483,6 +548,20 @@ public final class BetterPageBridge {
     public static void enterInkMode() { callVoid("enterInkMode"); }
     public static void exitInkMode() { callVoid("exitInkMode"); }
     public static void sharePageAsPlainText() { callVoid("sharePageAsPlainText"); }
+
+    // Points, in the same string form as OneNote's size list (e.g. "10.5").
+    public static void setFontSize(String points) {
+        Object vm = activePageViewModel.get();
+        if (vm == null || points == null) return;
+        try {
+            vm.getClass().getMethod("setFontSize", String.class).invoke(vm, points);
+            fontSize = points;
+            onLocalEdit();
+            notifyListeners();
+        } catch (Throwable t) {
+            Log.w(TAG, "setFontSize failed", t);
+        }
+    }
 
     public static void newPage() {
         Object vm = activePageViewModel.get();
@@ -532,6 +611,15 @@ public final class BetterPageBridge {
 
     private static Object invokeObj(Object target, String name) throws Exception {
         return target.getClass().getMethod(name).invoke(target);
+    }
+
+    private static String invokeString(Object target, String name) {
+        try {
+            Object v = target.getClass().getMethod(name).invoke(target);
+            return v instanceof String ? (String) v : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static int invokeInt(Object target, String name, int fallback) {

@@ -88,6 +88,11 @@ final class WebEditorDialog extends Dialog {
      * (deprecated ones it migrates, tokens, internal state), and those stay out of the editor.
      */
     private final java.util.Set<String> editable = new java.util.HashSet<>();
+    /** The settings Morphe's caption editor writes (CaptionAppearanceEditor; catalogue captionEditor). */
+    static final java.util.regex.Pattern CAPTION_EDITOR_KEY = java.util.regex.Pattern.compile(
+            "morphe_(caption_(scale|width_native_percent|width_mode|position|style_profile)"
+                    + "|bilingual_(caption_(scale|width|width_mode|position|style_profile|independent|gap)"
+                    + "|secondary_caption_(style|scale)|primary_below))");
     private final long openedAt = SystemClock.uptimeMillis();
     /** The settings list behind the editor, hidden until the editor closes so it never flashes. */
     @Nullable private View hiddenList;
@@ -268,6 +273,13 @@ final class WebEditorDialog extends Dialog {
             if (m.has("morphe_settings_menu_filter")) {
                 editable.add("morphe_settings_menu_filter_strings");
                 editable.add("morphe_settings_menu_filter_discovered");
+            }
+            // Customize captions: the editor draws Morphe's caption editor itself (list-captions.js) and saves the settings
+            // Morphe's CaptionAppearanceEditor saves (size, width, position, styles, bilingual layout), which have no rows.
+            if (m.has("morphe_caption_appearance_editor")) {
+                for (Setting<?> setting : Setting.allLoadedSettings()) {
+                    if (CAPTION_EDITOR_KEY.matcher(setting.key).matches()) editable.add(setting.key);
+                }
             }
             // Navigation and Toolbar buttons order: the editor draws its own dialog (list.js orderDialog) from the
             // buttons Morphe saw in the bar, with the ids and labels the phone has.
@@ -514,9 +526,20 @@ final class WebEditorDialog extends Dialog {
                 }
                 bridge.save(activity, key, value, () -> {
                     if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
+                    if (CAPTION_EDITOR_KEY.matcher(key).matches()) captionsChanged();
                     pushAvailability();
                 });
             });
+        }
+
+        /** The caption look changed: the captions on screen take it at once, as after Morphe's own editor closes. */
+        private void captionsChanged() {
+            try {
+                Class.forName("app.morphe.extension.youtube.patches.captions.CaptionViewportPatch")
+                        .getMethod("onAppearanceChanged").invoke(null);
+            } catch (Throwable ignored) {
+                // an older Morphe without the caption editor
+            }
         }
 
         /** The page's background colour (#rrggbb): the window behind the page takes it, so coming in and leaving show no other colour. */

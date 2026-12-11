@@ -38,12 +38,7 @@ private val ALLOWED_DUAL_BORDERS = setOf("gold_glow", "white", "polaroid", "dark
  * auto-composites rounded PiP inset before upload) plus an interactive Dual-Cam Studio for
  * composing any two Gallery photos with Gold Glow, White, Polaroid, or Matte Dark borders.
  */
-@Suppress("unused")
-val dualCameraPipPatch = patch(
-    name = "Dual-Camera PiP mode (BeReal style)",
-    description = "Adds a BeReal-style 2-shot Front+Back Dual-Cam PiP capture pipeline (with viewfinder Dual toggle) and an interactive 2-photo Dual-Cam Studio supporting 4 corners, 4 border styles, and 1080×1080 export. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val dualCameraPipPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

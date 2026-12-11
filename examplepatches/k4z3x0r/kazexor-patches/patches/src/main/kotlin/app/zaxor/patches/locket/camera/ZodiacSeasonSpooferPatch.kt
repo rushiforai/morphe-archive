@@ -44,12 +44,7 @@ private val ALLOWED_ZODIAC_SIGNS = setOf(
  * Overrides `getStarSignSeason()`'s computed `month * 100 + day` value via a compact Hermes
  * trampoline so users can display any of the 12 native Locket Star Sign caption cards all year.
  */
-@Suppress("unused")
-val zodiacSeasonSpooferPatch = patch(
-    name = "12-Zodiac Star Sign spoofer",
-    description = "Lets you switch Locket's native Star Sign caption card to any of the 12 Zodiac signs all year round (instead of being locked to the current calendar month). [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val zodiacSeasonSpooferPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

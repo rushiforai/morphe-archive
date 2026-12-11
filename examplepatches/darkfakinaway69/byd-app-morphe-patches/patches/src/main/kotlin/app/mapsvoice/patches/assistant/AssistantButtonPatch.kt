@@ -6,7 +6,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.string
@@ -31,10 +30,7 @@ import java.util.logging.Logger
 // - Maps draws that button in Gemini's look (its own Gemini logo and listening animation) when its Gemini check
 //   finds Gemini's car screen (26.10: gzi.e(), naming RobinActivity and Robin2025Activity). The check first asks
 //   AssistantButton.geminiButton(): true while the assistant app is installed, so Maps shows its real Gemini button.
-// - Option "Extra floating button": also the round Gemini button above the zoom buttons from earlier versions
-//   (a starter, AssistantButton, a content provider Android creates when Maps starts).
 
-private const val EXTENSION = "app.mapsvoice.extension.assistant"
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/assistant/AssistantButton;"
 private const val ASSISTANT_APP = "com.overlay.byd.destroyer.assistant"
 private const val COMPONENT_NAME = "Landroid/content/ComponentName;"
@@ -66,14 +62,6 @@ internal object AssistantOpenFingerprint : Fingerprint(
     ),
 )
 
-private val floatingButtonOption = booleanOption(
-    key = "floatingButton",
-    default = false,
-    title = "Extra floating button",
-    description = "Also add the round Gemini button above Maps' zoom buttons (from earlier versions of this patch). " +
-        "Maps' own assistant button opens the BYD Destroyer Assistant either way.",
-)
-
 @Suppress("unused")
 val assistantButtonPatch = patch(
     name = "Assistant button",
@@ -82,19 +70,9 @@ val assistantButtonPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
-    floatingButtonOption()
 
     execute {
         resourceXml("AndroidManifest.xml").use { manifest ->
-            val packageName = manifest.root.attribute("package") ?: ""
-            if (floatingButtonOption.value == true) {
-                val application = manifest.elements("application").first()
-                application.appendChild("provider") {
-                    setAttribute("android:name", "$EXTENSION.AssistantButton")
-                    setAttribute("android:authorities", "$packageName.mapsvoice.assistantbutton")
-                    setAttribute("android:exported", "false")
-                }
-            }
             // Android 11+ shows an app only the packages it declares: Maps must see the assistant app.
             val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
             val declared = queries.elements("package").any { it.attribute("android:name") == ASSISTANT_APP }

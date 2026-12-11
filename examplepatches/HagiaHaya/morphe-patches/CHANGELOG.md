@@ -1,3 +1,40 @@
+## [1.5.1](https://github.com/HagiaHaya/morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-10)
+
+### 🚀 Updated App Support
+
+* **Happy Color:** Re-derive Unlimited hints signature for 2.24.2 ([1daed9b](https://github.com/HagiaHaya/morphe-patches/commit/1daed9b663e454657a35135c59b4c554170383cc)), closes [#0x20](https://github.com/HagiaHaya/morphe-patches/issues/0x20)
+* **Happy Color:** Support version 2.24.2 ([e54fb34](https://github.com/HagiaHaya/morphe-patches/commit/e54fb34700656d36dfc803b6796d9447fdc1be89))
+* **Jakdojade:** Support version 7.3.11 ([1310f7b](https://github.com/HagiaHaya/morphe-patches/commit/1310f7b06c28840b7b81c75a838df320b55b92c6))
+* **Slack:** Support version 26.12.20.0 ([b218384](https://github.com/HagiaHaya/morphe-patches/commit/b218384e7eb47316e987c5eb9a8be1445a74c880))
+
+## [1.5.1-dev.1](https://github.com/HagiaHaya/morphe-patches/compare/v1.5.0...v1.5.1-dev.1) (2026-12-10)
+
+### 🚀 Updated App Support
+
+* **Happy Color:** Re-derive Unlimited hints signature for 2.24.2 ([1daed9b](https://github.com/HagiaHaya/morphe-patches/commit/1daed9b663e454657a35135c59b4c554170383cc)), closes [#0x20](https://github.com/HagiaHaya/morphe-patches/issues/0x20)
+* **Happy Color:** Support version 2.24.2 ([e54fb34](https://github.com/HagiaHaya/morphe-patches/commit/e54fb34700656d36dfc803b6796d9447fdc1be89))
+* **Jakdojade:** Support version 7.3.11 ([1310f7b](https://github.com/HagiaHaya/morphe-patches/commit/1310f7b06c28840b7b81c75a838df320b55b92c6))
+* **Slack:** Support version 26.12.20.0 ([b218384](https://github.com/HagiaHaya/morphe-patches/commit/b218384e7eb47316e987c5eb9a8be1445a74c880))
+
+## [1.5.0-dev.24](https://github.com/HagiaHaya/morphe-patches/compare/v1.5.0-dev.23...v1.5.0-dev.24) (2026-12-10)
+
+### 🚀 Updated App Support
+
+* **Happy Color:** Re-derive Unlimited hints signature for 2.24.2 ([1daed9b](https://github.com/HagiaHaya/morphe-patches/commit/1daed9b663e454657a35135c59b4c554170383cc)), closes [#0x20](https://github.com/HagiaHaya/morphe-patches/issues/0x20)
+* **Happy Color:** Support version 2.24.2 ([e54fb34](https://github.com/HagiaHaya/morphe-patches/commit/e54fb34700656d36dfc803b6796d9447fdc1be89))
+
+## [1.5.0-dev.23](https://github.com/HagiaHaya/morphe-patches/compare/v1.5.0-dev.22...v1.5.0-dev.23) (2026-12-09)
+
+### 🚀 Updated App Support
+
+* **Slack:** Support version 26.12.20.0 ([b218384](https://github.com/HagiaHaya/morphe-patches/commit/b218384e7eb47316e987c5eb9a8be1445a74c880))
+
+## [1.5.0-dev.22](https://github.com/HagiaHaya/morphe-patches/compare/v1.5.0-dev.21...v1.5.0-dev.22) (2026-12-09)
+
+### 🚀 Updated App Support
+
+* **Jakdojade:** Support version 7.3.11 ([1310f7b](https://github.com/HagiaHaya/morphe-patches/commit/1310f7b06c28840b7b81c75a838df320b55b92c6))
+
 ## [1.5.0](https://github.com/HagiaHaya/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-04)
 
 ### 🐛 Bug Fixes

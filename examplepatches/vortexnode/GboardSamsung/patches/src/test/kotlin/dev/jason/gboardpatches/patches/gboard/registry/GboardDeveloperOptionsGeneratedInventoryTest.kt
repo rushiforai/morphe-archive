@@ -58,6 +58,7 @@ class GboardDeveloperOptionsGeneratedInventoryTest {
             "Frosted Glass",
             "Top Toolbar Item Count",
             "Close Proactive Suggestions",
+            "Disable GIFs & Stickers",
             "Custom Theme",
             "Custom Symbols",
             "Developer options",

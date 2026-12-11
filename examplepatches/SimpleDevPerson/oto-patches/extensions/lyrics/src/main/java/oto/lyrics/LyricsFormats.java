@@ -12,6 +12,9 @@ final class LyricsFormats {
     private static final Pattern YRC = Pattern.compile("^\\[(\\d+),(\\d+)](.*)$");
     private static final Pattern YRC_WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)");
     private static final Pattern TTML = Pattern.compile("<(?:[\\w.-]+:)?tt(?:\\s|>)");
+    private static final Pattern PARAGRAPH = Pattern.compile("<(?:[\\w.-]+:)?p(?:\\s|>)");
+    private static final Pattern ERROR_TEXT = Pattern.compile(
+            "(?is)(not found|no lyrics.*|instrumental|unauthorized|forbidden|service unavailable|error[: ].*)");
 
     static final class Word {
         final long start;
@@ -45,10 +48,10 @@ final class LyricsFormats {
         if (text.startsWith("<")) {
             String lower = text.toLowerCase(Locale.ROOT);
             return TTML.matcher(text).find() && !lower.contains("<!doctype") && !lower.contains("<!entity")
-                    && Pattern.compile("<(?:[\\w.-]+:)?p(?:\\s|>)").matcher(text).find() ? text : "";
+                    && PARAGRAPH.matcher(text).find() ? text : "";
         }
         if (text.isEmpty() || text.equals("[]") || text.equalsIgnoreCase("null") || text.startsWith("{")
-                || text.matches("(?is)(not found|no lyrics.*|instrumental|unauthorized|forbidden|service unavailable|error[: ].*)")) return "";
+                || ERROR_TEXT.matcher(text).matches()) return "";
         if (!WORD.matcher(text).find()) return text;
         List<Line> lines = new ArrayList<>();
         for (String part : text.split("\\R")) {

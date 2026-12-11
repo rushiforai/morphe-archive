@@ -88,19 +88,23 @@ public final class NetflixWaveVController {
     private NetflixWaveVController() {
     }
 
-    // ---- 1. Night-Mode Dynamic Audio Range Leveler ----
+    // ---- 1. Night-Mode Dynamic Audio Range Leveler (consolidated under AUDIO_VOLUME_BOOST) ----
 
     public static String resolveNightDialoguePreset(String basePreset) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_NIGHT_DIALOGUE_LEVELER)) {
-            return basePreset != null ? basePreset : NetflixAudioDsp.PRESET_OFF;
+        if (basePreset != null && !NetflixAudioDsp.PRESET_OFF.equals(basePreset)) {
+            return basePreset;
         }
-        return NetflixAudioDsp.PRESET_NIGHT_DRC;
+        if (NetflixSettings.isActive(NetflixPatchFeature.AUDIO_VOLUME_BOOST)
+                && NetflixAudioDsp.PRESET_NIGHT_DRC.equals(NetflixSettings.getAudioDspPreset())) {
+            return NetflixAudioDsp.PRESET_NIGHT_DRC;
+        }
+        return NetflixAudioDsp.PRESET_OFF;
     }
 
-    // ---- 2. Binge-Watch Session Timer & Eye-Break Notice ----
+    // ---- 2. Binge-Watch Session Timer & Eye-Break Notice (consolidated under WATCH_TIME_GUARD) ----
 
     public static boolean isEyeBreakDue(long continuousWatchMs, int limitMinutes, long nowMs, long lastNoticeMs) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_BINGE_SESSION_BREAK_GUARD)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCH_TIME_GUARD)) {
             return false;
         }
         int clamped = Math.max(15, Math.min(180, limitMinutes));
@@ -111,7 +115,7 @@ public final class NetflixWaveVController {
     public static void onPlayerResumed(Activity activity) {
         if (activity == null) return;
         applyHighContrastSubtitleOverlay(activity);
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_BINGE_SESSION_BREAK_GUARD)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCH_TIME_GUARD)) {
             playerStartElapsedMs = 0L;
             accumulatedPlayerMs = 0L;
             return;
@@ -120,14 +124,16 @@ public final class NetflixWaveVController {
         if (playerStartElapsedMs <= 0L) {
             playerStartElapsedMs = now;
         } else {
+            int configuredLimit = NetflixSettings.getWatchGuardMinutes();
+            int limitMin = configuredLimit > 0 ? configuredLimit : DEFAULT_BINGE_LIMIT_MIN;
             long total = accumulatedPlayerMs + Math.max(0L, now - playerStartElapsedMs);
-            if (isEyeBreakDue(total, DEFAULT_BINGE_LIMIT_MIN, now, lastBreakNoticeElapsedMs)) {
+            if (isEyeBreakDue(total, limitMin, now, lastBreakNoticeElapsedMs)) {
                 lastBreakNoticeElapsedMs = now;
                 try {
                     Toast.makeText(activity,
                             NetflixI18n.t(
-                                    "Bạn đã xem phim liên tục " + DEFAULT_BINGE_LIMIT_MIN + " phút — hãy thư giãn mắt vài phút nhé!",
-                                    "You have been watching for " + DEFAULT_BINGE_LIMIT_MIN + " min — take a quick eye break!"),
+                                    "Bạn đã xem phim liên tục " + limitMin + " phút — hãy thư giãn mắt vài phút nhé!",
+                                    "You have been watching for " + limitMin + " min — take a quick eye break!"),
                             Toast.LENGTH_LONG).show();
                 } catch (Throwable ignored) {
                 }
@@ -338,7 +344,7 @@ public final class NetflixWaveVController {
             String noteText,
             long nowMs
     ) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)) {
             return current != null ? current : Collections.emptyList();
         }
         String cleanTitle = sanitizeNote(showTitle, 80);
@@ -356,7 +362,7 @@ public final class NetflixWaveVController {
     }
 
     public static String exportWatchNotesJson(List<WatchTimecodeNote> notes) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)) {
             return "";
         }
         try {
@@ -443,7 +449,7 @@ public final class NetflixWaveVController {
     }
 
     public static synchronized List<WatchTimecodeNote> loadWatchNotes() {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)) {
             return Collections.emptyList();
         }
         return parseWatchNotesJson(readWatchNotesRaw());
@@ -455,7 +461,7 @@ public final class NetflixWaveVController {
             long timecodeMs,
             String noteText
     ) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)) {
             return Collections.emptyList();
         }
         List<WatchTimecodeNote> current = loadWatchNotes();
@@ -471,7 +477,7 @@ public final class NetflixWaveVController {
     }
 
     public static synchronized boolean removeWatchNote(long id) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)) {
             return false;
         }
         List<WatchTimecodeNote> items = new ArrayList<>(loadWatchNotes());
@@ -489,7 +495,7 @@ public final class NetflixWaveVController {
     }
 
     public static synchronized int importWatchNotesJson(String json) {
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)
                 || json == null || json.trim().isEmpty()) {
             return -1;
         }
@@ -521,11 +527,11 @@ public final class NetflixWaveVController {
 
     public static AlertDialog openWatchNotesVaultDialog(final Activity activity, final Runnable onUpdated) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
-        if (!NetflixSettings.isActive(NetflixPatchFeature.NF_LOCAL_WATCH_NOTES_VAULT)) {
+        if (!NetflixSettings.isActive(NetflixPatchFeature.WATCHLIST_NOTES)) {
             Toast.makeText(activity,
                     NetflixI18n.t(
-                            "Hãy bật tính năng 'Sổ ghi chú timecode tập phim ngoại tuyến' trước.",
-                            "Enable 'Offline episode timecode watch-notes vault' first."),
+                            "Hãy bật tính năng 'Sổ tay phim & Ghi chú tập đang xem' trước.",
+                            "Enable 'Local watchlist, episode & timecode notes' first."),
                     Toast.LENGTH_SHORT).show();
             return null;
         }

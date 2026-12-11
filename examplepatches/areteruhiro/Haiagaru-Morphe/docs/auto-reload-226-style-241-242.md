@@ -17,8 +17,12 @@
 - Stop on leaving the tab, pausing/destroying its view, or losing foreground focus.
   No background service or separate network client is introduced.
 
-The original 226 ringtone/TTS preferences are not ported in this change.
-191 / 226 behavior and deprecated 243 are not changed.
+242 dev の自動リロードでは、更新前の末尾で見えていたレスと画面上の位置を覚えます。
+更新後はその位置に戻してから、新着が少数で画面内に収まる場合もスクロール処理を再開します。
+スクロールできる範囲はスレ画面のレイアウトに従います。
+
+- **自動リロードで新着があったら通知音を鳴らす**（初期オフ）を有効にすると、端末の通知音を鳴らします。
+- **自動リロードの新着時にスクロールしない**（初期オフ）を有効にすると、新着があっても現在位置を保ち、自動更新を続けます。
 
 ## Implementation
 
@@ -77,7 +81,7 @@ assumed an accepted network reload and a delivered completion event.
 The follow-up calls the native client `b(true)` directly, handles its Boolean
 acceptance result, and checks ChMate's own loading StateFlow before every request.
 If completion events are absent, the native idle state releases the wait, with
-adapter count comparison for new responses. It never bypasses an active client
+the latest response number on 242 when available, with the displayed count as a fallback. It never bypasses an active client
 or cancels a request just to meet the configured interval.
 
 The v2 APK was installed over the existing 242 package on Mi Note 10, keeping

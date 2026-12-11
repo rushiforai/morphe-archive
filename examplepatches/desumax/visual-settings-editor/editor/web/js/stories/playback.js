@@ -3,11 +3,11 @@
 import "./screens-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { P, ART, AV, V } from "../core.js";
-import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, fingerTo, tapF,
-  miniVideo } from "./kit.js";
-import { keepPillIn, devContent, turnTo } from "./fullscreen.js";
+import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, KEEP, fingerTo,
+  tapF, miniVideo } from "./kit.js";
+import { keepPillIn, flash7, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
-import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
+import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, player7,
   chat7 } from "./kit-more.js";
 import { ghostQuick7 } from "./screens-icons.js";
@@ -117,7 +117,8 @@ scen("playback", "do_not_remember_loop_video", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   const bar = dev.querySelector(".lb7"), mid = dev.querySelector(".le7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
-  at(850, () => { f.classList.remove("show"); const v = dev.querySelector(".pg7 > div"); v.style.background = ART[2]; v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(.4,0,.2,1)" }); const l = dev.querySelector(".lp7"); if (on) l.style.background = "rgba(0,0,0,.5)"; toast7(dev, on ? "Loop is off again" : "Still looping", "80%"); });
+  at(850, () => { f.classList.remove("show"); const v = dev.querySelector(".pg7 > div"); v.style.background = ART[2]; v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(.4,0,.2,1)" }); const l = dev.querySelector(".lp7"); if (on) { l.style.background = "rgba(0,0,0,.5)"; flash7(l); } });
+  // (no message: resetLoopButton only saves the loop as off and redraws the button's icon; the snackbar is the button tap's)
   // the next video plays to its end (the engine's weak check; only the pills told the sides apart): Off
   // loops it, back to the start with the loop sign; On lets it end, the replay button over the last frame
   at(900, () => run("100%", 1000));
@@ -177,7 +178,24 @@ hidePage("description", "hide_ask_gemini_button", "", panel7("Ask about this vid
   ${tgt7(`<div style="display:flex;gap:3px;align-items:center;justify-content:center;padding:2px;border-radius:6px;border:1px solid #444">${ico7("spark", 6)}Ask Gemini</div>`)}`));
 hidePage("captions", "hide_sync_button", "", panel7("Transcript", ["0:12 · Today we start the roof", "0:31 · First the rafters go up", "0:48 · Then the boards, one by one", "1:05 · Time for the shingles"].map((t, n) => `<div style="color:${n === 1 ? "#fff" : "#aaa"}">${t}</div>`).join("") + tgt7(`<div style="justify-self:center;padding:2px 6px;border-radius:8px;background:#f1f1f1;color:#0f0f0f;width:max-content;margin:0 auto">Sync to video time</div>`)));
 hidePage("comments", "hide_subscribers_community_guidelines", "Before posting in a channel's community", top7("Fjord & Timber", ["more"]) + tgt7(`<div style="padding:3px;border-radius:3px;background:#1b1b1b;font-size:6px">Please follow the community guidelines · Got it</div>`) + cmt7(2, "Love the roof!"));
-hidePage("seekbar", "hide_tap_and_hold_gradient", "Holding the video for 2× speed", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="tgt7 fade7" style="position:absolute;left:0;right:0;top:0;bottom:60%;background:linear-gradient(rgba(0,0,0,.75),transparent)"></div><div class="toastin" style="top:6px;z-index:2">2× ▶▶</div>`, { dev: "land", raw: true });
+// Hide tap and hold gradient (HideLayoutComponentsPatch, ShowControlsOnRelatedPanelDrag): while holding for 2x in fullscreen,
+// sliding the finger up drags the "More videos" panel, which brings the player controls' top and bottom gradients in (the
+// controls stay hidden). On returns before that: the slide shows no gradient. A plain hold shows none either way.
+// A bright daytime video, so the dark gradients stand out (Dec 11, Max: "the gradient is not very visible").
+const ART_DAY = "radial-gradient(circle at 78% 26%,#fff6c8 0 7%,rgba(255,246,200,0) 8%),linear-gradient(180deg,#8fcfff 0%,#d9f0ff 48%,#f4f9e8 58%,#a9d98a 62%,#6fb85a 100%)";
+SCN_HOLD.morphe_hide_tap_and_hold_gradient = 3000;
+scen("seekbar", "hide_tap_and_hold_gradient", (box, on) => {
+  situation("Holding for 2×, then sliding up");
+  const g = (side) => `<div class="hg7" style="position:absolute;left:0;right:0;${side}:0;height:38%;background:linear-gradient(${side === "top" ? "rgba(0,0,0,.75),transparent" : "transparent,rgba(0,0,0,.75)"});opacity:0;transition:opacity .25s"></div>`;
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART_DAY}"></div>${g("top")}${g("bottom")}`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP);
+  at(400, () => holdAt(f, W * .55, H * .8)); // (the hand stays clear of the 2x pill at the top)
+  at(800, () => dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:6px;z-index:2">2× ▶▶</div>`));
+  at(1300, () => { fingerTo(f, W * .55, H * .5, 500); if (!on) dev.querySelectorAll(".hg7").forEach(e => { e.style.opacity = 1; }); });
+  at(2300, () => { f.classList.remove("hold", "show"); dev.querySelector(".toastin")?.remove(); dev.querySelectorAll(".hg7").forEach(e => { e.style.opacity = 0; }); });
+  return "";
+});
 // Morphe (OnTheGoSheet): the player menu's On-the-go opens Morphe's own panel right under the video:
 // a handle, "On-the-go" and ✕, the thumbnail, title and channel, a time bar, big previous / −10 /
 // play-pause / +10 / next buttons, then audio mode (headset) and speed. Audio mode slides the panel up
@@ -485,7 +503,7 @@ scen("player", "ghost_play_player_button", (box, on) => {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { watch7, ghostIco7 };
-expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7: () => dlMenu7, LC_MSGS: () => LC_MSGS,
-  cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage, STILL_AT: () => STILL_AT,
-  ghostOff7: () => ghostOff7, ghostIco7: () => ghostIco7 },
+expose({ watch7: () => watch7, panel7: () => panel7, ART_DAY: () => ART_DAY, seek7: () => seek7, dlMenu7: () => dlMenu7,
+  LC_MSGS: () => LC_MSGS, cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage,
+  STILL_AT: () => STILL_AT, ghostOff7: () => ghostOff7, ghostIco7: () => ghostIco7 },
   { lcChat: v => (lcChat = v) });

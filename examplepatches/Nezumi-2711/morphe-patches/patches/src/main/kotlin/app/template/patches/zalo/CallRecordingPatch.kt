@@ -292,7 +292,7 @@ val callRecordingPatch = patch(
     description = "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, " +
         "video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as " +
         "m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be " +
-        "recorded with picture as mp4 in Movies/ZaloRecordings. " +
+        "recorded with picture as mp4 in Movies/ZaloRecordings, optionally without your own camera. " +
         "A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
     default = true,
 ) {
@@ -444,6 +444,16 @@ private fun applyGroupCallRecording() {
     fun hasMethod(type: String, name: String, returns: String) =
         mutableClassDefBy(type).methods.any { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }
     check(hasField("Lens;", "B", "Z", static = true))
+    // Option "Chỉ ghi hình người bên kia": GroupVideoScene finds the own tile by its ViewHolder's uid.
+    check(mutableClassDefBy("Landroidx/recyclerview/widget/RecyclerView;").methods.any {
+        it.name == "o0" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/view/View;") &&
+            it.returnType == "Landroidx/recyclerview/widget/o;"
+    })
+    check(mutableClassDefBy("Lbis;").superclass == "Landroidx/recyclerview/widget/o;")
+    check(hasField("Lbis;", "K", "Ludl;"))
+    check(hasField("Ludl;", "a", "I"))
+    check(hasField("Ltdl;", "m", "I", static = true))
     val groupCallback = GroupCallConfirmedFingerprint.method.definingClass
     check(groupCallback == GroupCallJoinMeetingSuccessFingerprint.method.definingClass)
     check(groupCallback == GroupCallEndFingerprint.method.definingClass)

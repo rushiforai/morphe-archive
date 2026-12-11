@@ -39,11 +39,25 @@ internal object HbcTestFixtures {
     ): ByteArray {
         val storage = ByteArrayOutputStream()
         val smallStrings = ByteArray(strings.size * 4)
+        val overflowEntries = ArrayList<Pair<Int, Int>>()
         for ((idx, value) in strings.withIndex()) {
-            val encoded = value.toByteArray(StandardCharsets.ISO_8859_1)
+            val isUtf16 = value.any { it.code > 0xff }
+            val encoded = if (isUtf16) {
+                value.toByteArray(StandardCharsets.UTF_16LE)
+            } else {
+                value.toByteArray(StandardCharsets.ISO_8859_1)
+            }
+            val codeUnits = value.length
             val off = storage.size()
             storage.write(encoded)
-            val entry = (off shl 1) or (encoded.size shl 24)
+            val utf16Bit = if (isUtf16) 1 else 0
+            val entry = if (codeUnits < 0xff && off <= 0x7fffff) {
+                utf16Bit or (off shl 1) or (codeUnits shl 24)
+            } else {
+                val ovfIdx = overflowEntries.size
+                overflowEntries.add(off to codeUnits)
+                utf16Bit or (ovfIdx shl 1) or (0xff shl 24)
+            }
             writeI32Le(smallStrings, idx * 4, entry)
         }
         val storageBytes = storage.toByteArray()
@@ -73,7 +87,7 @@ internal object HbcTestFixtures {
         val identOff = align4(kindOff + stringKinds.size * 4)
         val smallStrOff = align4(identOff + identifierHashes.size * 4)
         val ovfStrOff = align4(smallStrOff + smallStrings.size)
-        val storageOff = align4(ovfStrOff)
+        val storageOff = align4(ovfStrOff + overflowEntries.size * 8)
         var cursor = align4(storageOff + storageBytes.size)
 
         val largeHeaderOffsets = IntArray(functions.size) { -1 }
@@ -103,6 +117,7 @@ internal object HbcTestFixtures {
         writeI32Le(out, 0x2c, stringKinds.size)
         writeI32Le(out, 0x30, identifierHashes.size)
         writeI32Le(out, 0x34, strings.size)
+        writeI32Le(out, 0x38, overflowEntries.size)
         writeI32Le(out, 0x3c, storageBytes.size)
         if (includeDebugTrailer) {
             writeI32Le(out, 0x68, dbgOff)
@@ -111,6 +126,10 @@ internal object HbcTestFixtures {
         for ((i, k) in stringKinds.withIndex()) writeI32Le(out, kindOff + i * 4, k)
         for ((i, h) in identifierHashes.withIndex()) writeI32Le(out, identOff + i * 4, h)
         System.arraycopy(smallStrings, 0, out, smallStrOff, smallStrings.size)
+        for ((i, pair) in overflowEntries.withIndex()) {
+            writeI32Le(out, ovfStrOff + i * 8, pair.first)
+            writeI32Le(out, ovfStrOff + i * 8 + 4, pair.second)
+        }
         System.arraycopy(storageBytes, 0, out, storageOff, storageBytes.size)
 
         for ((idx, fn) in functions.withIndex()) {

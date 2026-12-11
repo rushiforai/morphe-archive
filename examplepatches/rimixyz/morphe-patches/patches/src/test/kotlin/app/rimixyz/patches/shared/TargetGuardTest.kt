@@ -72,11 +72,18 @@ class TargetGuardTest {
 
     @Test
     fun `accepts any versionCode when compatibility target does not pin versionCode`() {
+        val unpinnedCompat = Compatibility(
+            name = "Unpinned App",
+            packageName = "com.example.unpinned",
+            apkFileType = ApkFileType.APKS,
+            targets = listOf(AppTarget(version = "3.1.6988")),
+        )
+
         assertDoesNotThrow {
             verifyTargetMetadata(
-                compatibility = Constants.COMPATIBILITY_17TRACK,
-                packageName = "yqtrack.app",
-                versionName = "3.1.6896.1",
+                compatibility = unpinnedCompat,
+                packageName = "com.example.unpinned",
+                versionName = "3.1.6988",
                 versionCode = "123456",
             )
         }

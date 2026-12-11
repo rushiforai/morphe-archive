@@ -72,8 +72,10 @@ public final class AdvancedPlayerController {
     private static volatile String videoCodec = "—";
     private static volatile int droppedFrames = 0;
 
-    // Pending seek request executed cleanly on the next LocalDirector progress tick
+    // Pending seek & playback speed requests executed cleanly on the next LocalDirector progress tick
     private static volatile long pendingSeekMs = -1L;
+    private static volatile float pendingPlaybackSpeed = -1f;
+    private static volatile long lastLoopSeekElapsedMs = 0L;
 
     // A-B Loop markers
     private static volatile String abVideoId = null;
@@ -120,6 +122,11 @@ public final class AdvancedPlayerController {
             // Notify RYD engine immediately on every video change!
             RydEngine.onVideoChanged(videoId);
             sleepTriggeredForVideo = false;
+            lastLoopSeekElapsedMs = 0L;
+            float prefSpeed = getPreferredPlaybackSpeed();
+            if (Math.abs(prefSpeed - 1.0f) > 0.01f) {
+                pendingPlaybackSpeed = prefSpeed;
+            }
             // Reset A-B markers when switching videos
             if (abVideoId != null && !abVideoId.equals(videoId)) {
                 abStartMs = -1L;
@@ -166,6 +173,18 @@ public final class AdvancedPlayerController {
                 && abStartMs >= 0L && abEndMs > abStartMs + 500L
                 && posMs >= abEndMs) {
             return abStartMs;
+        }
+
+        // 3b. Whole-video Loop fallback (when SponsorBlock patch is not handling checkLoopMs)
+        if (!PatchLabPrefs.isPatchInstalled("sponsorblock")
+                && PatchLabPrefs.isLoopVideo()
+                && durMs > 3000L
+                && posMs >= durMs - 900L) {
+            long nowLoop = SystemClock.elapsedRealtime();
+            if (nowLoop - lastLoopSeekElapsedMs >= 2500L) {
+                lastLoopSeekElapsedMs = nowLoop;
+                return 0L;
+            }
         }
 
         // 4. Sleep Timer check
@@ -266,7 +285,22 @@ public final class AdvancedPlayerController {
     }
 
     public static void setPreferredPlaybackSpeed(float speed) {
-        PatchLabPrefs.setFloat("player_custom_speed", Math.max(0.25f, Math.min(4.0f, speed)));
+        float clamped = Math.max(0.25f, Math.min(4.0f, speed));
+        PatchLabPrefs.setFloat("player_custom_speed", clamped);
+        pendingPlaybackSpeed = clamped;
+    }
+
+    /**
+     * Called from LocalDirector.broadcastCurrentProgress hook.
+     * Returns > 0f when a custom playback speed should be applied via LocalDirector.setPlaybackRate(float),
+     * or -1f when no update is pending.
+     */
+    public static float consumePendingPlaybackSpeed() {
+        float s = pendingPlaybackSpeed;
+        if (s <= 0f) return -1f;
+        pendingPlaybackSpeed = -1f;
+        if (!PatchLabPrefs.isPlayerMasterEnabled()) return -1f;
+        return Math.max(0.25f, Math.min(4.0f, s));
     }
 
     // ---- Bookmarks persisted per videoId ----
@@ -545,19 +579,25 @@ public final class AdvancedPlayerController {
                     root.addView(tv, lp);
                     statsOverlayRef = new WeakReference<TextView>(tv);
                 }
-                long bufAheadSec = Math.max(0L, (bufferedPosMs - currentPosMs) / 1000L);
-                String text = String.format(Locale.US,
-                        "Video: %s | Res: %s | FPS: %s\nBitrate: %s | Codec: %s\nBuffer: %ds | Dropped: %d | Net: %s",
-                        activeVideoId != null ? activeVideoId : "—",
-                        videoResolution,
-                        videoFps > 0f ? String.format(Locale.US, "%.0f", videoFps) : "—",
-                        videoBitrateKbps > 0 ? (videoBitrateKbps + " kbps") : "—",
-                        videoCodec,
-                        bufAheadSec,
-                        droppedFrames,
-                        PerformanceEngine.getConnectionLabel()
-                );
-                tv.setText(text);
+                Runtime rt = Runtime.getRuntime();
+                long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
+                long maxMb = rt.maxMemory() / (1024L * 1024L);
+                StringBuilder sb = new StringBuilder(140);
+                sb.append("ID: ").append(activeVideoId != null ? activeVideoId : "—")
+                        .append(" | ").append(formatTime(currentPosMs))
+                        .append('/').append(formatTime(durationMs))
+                        .append(String.format(Locale.US, " | %.2fx", getPreferredPlaybackSpeed()));
+                sb.append("\nRAM: ").append(usedMb).append('/').append(maxMb)
+                        .append(" MB | Net: ").append(PerformanceEngine.getConnectionLabel());
+                RydEngine.VoteData vd = RydEngine.getCurrentVoteData();
+                if (vd != null && vd.available && vd.dislikes >= 0) {
+                    sb.append("\nRYD: +").append(RydEngine.formatCount(vd.likes, false))
+                            .append(" / -").append(RydEngine.formatCount(vd.dislikes, false));
+                }
+                if (abStartMs >= 0L && abEndMs > abStartMs) {
+                    sb.append("\nA-B: ").append(formatTime(abStartMs)).append("→").append(formatTime(abEndMs));
+                }
+                tv.setText(sb.toString());
             }
         });
     }

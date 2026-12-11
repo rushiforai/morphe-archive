@@ -1,4 +1,4 @@
-"""Portable, fail-closed eight-patch release builder. Requires JDK 21 + Android SDK 36."""
+"""Portable, fail-closed nine-patch release builder. Requires JDK 21 + Android SDK 36."""
 import argparse
 import hashlib
 import json
@@ -21,7 +21,8 @@ DESKTOP_HASH = "36e20d7a18f655fb5829ae50aadd61217e2208536c0741df5f7799300f758f56
 COMPANION_HASH = "e5d442454418efd4ff438b3ed3f6bfa5a3aee78f52616625cb25ce0ec8855b48"
 WAZE_CERT = "03637f6c5d8f604e6fdb79a6ffbfa578de4e318f8da22fc6106665247f8807d7"
 OPTIONS = {"Selectable map themes", "Detailed report icons at normal sizes",
-           "Rank badge selector", "Unlock driver moods", "Android Auto setup", "Selectable report icon packs", "Android Auto police alert distance", "Speed camera sound below speed limit"}
+           "Rank badge selector", "Unlock driver moods", "Android Auto setup", "Selectable report icon packs", "Android Auto police alert distance", "Speed camera sound below speed limit",
+           "Patched YouTube Music support"}
 
 
 def sha(path):
@@ -70,6 +71,20 @@ def run(*args, capture=False):
             print(error.stdout, end="" if error.stdout.endswith("\n") else "\n", flush=True)
         raise
     return result.stdout or ""
+
+
+def gradle(*args, attempts=3):
+    """Maven Central and the plugin portal rate-limit shared runners; retry dependency resolution."""
+    command = [str(ROOT / "gradlew.bat")] if os.name == "nt" else ["bash", str(ROOT / "gradlew")]
+    for attempt in range(1, attempts + 1):
+        try:
+            return run(*command, *args, "--no-daemon", "--console=plain")
+        except subprocess.CalledProcessError:
+            if attempt == attempts:
+                raise
+            delay = 30 * 3 ** (attempt - 1)
+            print(f"Gradle failed (attempt {attempt}/{attempts}); retrying in {delay}s", flush=True)
+            time.sleep(delay)
 
 
 def inspect_apk(apk, aapt, signer):
@@ -123,12 +138,16 @@ def main():
     parser.add_argument("--input", type=Path)
     parser.add_argument("--keystore", type=Path, required=True)
     parser.add_argument("--alias", default="Morphe")
+    parser.add_argument("--quick", action="store_true",
+                        help="Test build of the input version only; skips the compatibility matrix and never publishes")
     args = parser.parse_args()
     os.chdir(ROOT)
     metadata = json.loads(Path(args.metadata).read_text())
     version = metadata["version"]
     if not re.fullmatch(r"\d+(\.\d+){3}", version) or not isinstance(metadata["version_code"], int):
         raise ValueError("Invalid upstream version metadata")
+    if args.quick and metadata.get("publish") is not False and not metadata.get("bundle_update"):
+        raise ValueError("Quick builds only publish explicit bundle updates")
     source = (args.input or Path(metadata["input"])).resolve()
     if not args.keystore.is_file():
         raise ValueError("Persistent release keystore is required")
@@ -175,7 +194,7 @@ def main():
     if sha(companion) != COMPANION_HASH:
         raise ValueError("Unexpected companion installer")
     extensions = {}
-    for folder, dex_name in [("theme-extension", "theme-selector.dex"), ("badge-extension", "badge-selector.dex"), ("aa-extension", "aa-installer.dex"), ("icon-extension", "icon-pack.dex"), ("alert-extension", "alert-distance.dex"), ("camera-extension", "camera-sound.dex")]:
+    for folder, dex_name in [("theme-extension", "theme-selector.dex"), ("badge-extension", "badge-selector.dex"), ("aa-extension", "aa-installer.dex"), ("icon-extension", "icon-pack.dex"), ("alert-extension", "alert-distance.dex"), ("camera-extension", "camera-sound.dex"), ("music-extension", "youtube-music.dex")]:
         classes = work / folder / "classes"
         dex = work / folder / "dex"
         classes.mkdir(parents=True)
@@ -190,15 +209,16 @@ def main():
     settings_classes = work / "settings-tests"
     settings_classes.mkdir()
     settings_cp = os.pathsep.join([str(android)] + [str(work / (name + ".jar"))
-        for name in ["theme-extension", "icon-extension", "aa-extension", "alert-extension", "camera-extension", "badge-extension"]])
-    run(javac, "-cp", settings_cp, "-d", settings_classes, *sorted((ROOT / "ci/settings-fixtures").rglob("*.java")), *sorted((ROOT / "ci/alert-fixtures").rglob("*.java")))
+        for name in ["theme-extension", "icon-extension", "aa-extension", "alert-extension", "camera-extension", "badge-extension", "music-extension"]])
+    run(javac, "-cp", settings_cp, "-d", settings_classes, *sorted((ROOT / "ci/settings-fixtures").rglob("*.java")), *sorted((ROOT / "ci/alert-fixtures").rglob("*.java")), *sorted((ROOT / "ci/music-fixtures").rglob("*.java")))
     run(java, "-cp", os.pathsep.join([str(settings_classes), settings_cp]), "ValidateSettingsRows")
     run(java, "-cp", os.pathsep.join([str(settings_classes), settings_cp]), "ValidateBadgeResources")
     run(java, "-cp", os.pathsep.join([str(settings_classes), settings_cp]), "ValidateIconFallback")
     run(java, "-cp", os.pathsep.join([str(settings_classes), settings_cp]), "local.wazemaps.alerts.ValidateAlertDistance")
     run(java, "-cp", os.pathsep.join([str(settings_classes), settings_cp]), "local.wazemaps.alerts.ValidateCameraSound")
+    run(java, "-cp", os.pathsep.join([str(settings_classes), settings_cp]), "local.wazemaps.music.ValidateYouTubeMusic")
     fixture_inputs = []
-    for fixture in json.loads((ROOT / "ci/compatibility_fixtures.json").read_text()):
+    for fixture in [] if args.quick else json.loads((ROOT / "ci/compatibility_fixtures.json").read_text()):
         if fixture["version"] == version:
             continue
         extension = fixture.get("extension", ".apkm")
@@ -224,8 +244,7 @@ def main():
         fixture_inputs.append((fixture, fixture_source, fixture_work, fixture_report))
 
     bundle_version = f"{BUNDLE_SERIES}.{metadata['version_code']}"
-    gradle = [str(ROOT / "gradlew.bat")] if windows else ["bash", str(ROOT / "gradlew")]
-    run(*gradle, "themesJar", "--no-daemon", "--console=plain", f"-PwazeVersion={version}", f"-PbundleVersion={bundle_version}")
+    gradle("themesJar", f"-PwazeVersion={version}", f"-PbundleVersion={bundle_version}")
     patch_jar = ROOT / "build" / "libs" / f"waze-theme-selector-{bundle_version}.jar"
     patch_dex = work / "patch-dex"
     patch_dex.mkdir()
@@ -255,23 +274,25 @@ def main():
     result = json.loads(report.read_text())
     if (result.get("failedPatches") or {x["name"] for x in result.get("appliedPatches", [])} != OPTIONS
             or not result.get("patchingSteps") or any(not x["success"] for x in result["patchingSteps"])):
-        raise ValueError("All eight patches must succeed before publishing")
+        raise ValueError("All nine patches must succeed before publishing")
     run(java, "-Xmx2g", "-cp", mood_cp, "ValidateMoodBinding", unsigned, "--patched")
     run(javac, "-cp", desktop, "-d", work, ROOT / "ci/java/ValidatePatchSelection.java")
     validation_cp = os.pathsep.join([str(work), str(desktop)])
-    run(java, "-cp", validation_cp, "ValidatePatchSelection", unsigned, "true", "true", "true", "true", "true", metadata["version_code"])
-    run(os.sys.executable, ROOT / "ci/icon_compatibility_regression.py", "--input", source, "--bundle", bundle,
-        "--desktop", desktop, "--java", java, "--work", work / "icon-compatibility")
-    for name, theme, icons, auto, alerts, camera, filename in [
-            ("Selectable map themes", "true", "false", "false", "false", "false", "themes-only"),
-            ("Selectable report icon packs", "false", "true", "false", "false", "false", "icons-only"),
-            ("Android Auto setup", "false", "false", "true", "false", "false", "aa-only"),
-            ("Android Auto police alert distance", "false", "false", "false", "true", "false", "alerts-only"),
-            ("Speed camera sound below speed limit", "false", "false", "false", "false", "true", "camera-only")]:
-        subset = work / (filename + ".apk")
-        run(java, "-Xmx4g", "-jar", desktop, "patch", "--unsigned", "--bytecode-mode", "STRIP_SAFE",
-            "--striplibs", "arm64-v8a", "--exclusive", "-e", name, "-p", bundle, "-o", subset, source)
-        run(java, "-cp", validation_cp, "ValidatePatchSelection", subset, theme, icons, auto, alerts, camera, metadata["version_code"])
+    run(java, "-cp", validation_cp, "ValidatePatchSelection", unsigned, "true", "true", "true", "true", "true", "true", metadata["version_code"])
+    if not args.quick:
+        run(os.sys.executable, ROOT / "ci/icon_compatibility_regression.py", "--input", source, "--bundle", bundle,
+            "--desktop", desktop, "--java", java, "--work", work / "icon-compatibility")
+        for name, theme, icons, auto, alerts, camera, music, filename in [
+                ("Selectable map themes", "true", "false", "false", "false", "false", "false", "themes-only"),
+                ("Selectable report icon packs", "false", "true", "false", "false", "false", "false", "icons-only"),
+                ("Android Auto setup", "false", "false", "true", "false", "false", "false", "aa-only"),
+                ("Android Auto police alert distance", "false", "false", "false", "true", "false", "false", "alerts-only"),
+                ("Speed camera sound below speed limit", "false", "false", "false", "false", "true", "false", "camera-only"),
+                ("Patched YouTube Music support", "false", "false", "false", "false", "false", "true", "music-only")]:
+            subset = work / (filename + ".apk")
+            run(java, "-Xmx4g", "-jar", desktop, "patch", "--unsigned", "--bytecode-mode", "STRIP_SAFE",
+                "--striplibs", "arm64-v8a", "--exclusive", "-e", name, "-p", bundle, "-o", subset, source)
+            run(java, "-cp", validation_cp, "ValidatePatchSelection", subset, theme, icons, auto, alerts, camera, music, metadata["version_code"])
     verify_patched_apk(unsigned, native_report)
     verified_versions = [version]
     for fixture, fixture_source, fixture_work, fixture_report in fixture_inputs:
@@ -289,40 +310,41 @@ def main():
             raise ValueError("Compatibility regression failed for " + fixture["version"])
         if not applied.get("patchingSteps") or any(not step["success"] for step in applied["patchingSteps"]):
             raise ValueError("Compatibility APK reconstruction failed")
-        run(java, "-cp", validation_cp, "ValidatePatchSelection", fixture_apk, "true", "true", "true", "true", "true", fixture["version_code"])
+        run(java, "-cp", validation_cp, "ValidatePatchSelection", fixture_apk, "true", "true", "true", "true", "true", "true", fixture["version_code"])
         run(java, "-Xmx2g", "-cp", mood_cp, "ValidateMoodBinding", fixture_apk, "--patched")
         if fixture_report:
             verify_patched_apk(fixture_apk, fixture_report)
             verified_versions.append(fixture["version"])
-    # Only synthetic, unsigned test inputs bypass certificate matching. Real releases above never do.
-    run(javac, "-cp", desktop, "-d", work, ROOT / "ci/java/MutateBindingFixture.java")
-    mutation_source = ROOT / "downloads/waze-5.24.5.0-original-arm64.apkm"
-    if not mutation_source.exists() and version == "5.24.5.0":
-        mutation_source = source
-    fixture_identity = next(f for f in json.loads((ROOT / "ci/compatibility_fixtures.json").read_text()) if f["version"] == "5.24.5.0")
-    if sha(mutation_source) != fixture_identity["sha256"]:
-        raise ValueError("Obfuscation test requires the pinned original fixture")
-    for mode in ("renamed", "ambiguous"):
-        synthetic = work / f"{mode}.apkm"
-        run(java, "-Xmx4g", "-cp", validation_cp, "MutateBindingFixture", mutation_source, synthetic, mode)
-        synthetic_apk = work / f"{mode}-patched.apk"
-        synthetic_report = work / f"{mode}-patch-report.json"
-        command = [java, "-Xmx4g", "-jar", desktop, "patch", "--force", "--unsigned", "--bytecode-mode", "STRIP_SAFE",
-                   "--striplibs", "arm64-v8a", "-p", bundle, "-o", synthetic_apk, "-r", synthetic_report]
-        if mode == "renamed":
-            run(*command, synthetic)
-            applied = json.loads(synthetic_report.read_text())
-            if applied.get("failedPatches") or {x["name"] for x in applied.get("appliedPatches", [])} != OPTIONS:
-                raise ValueError("Renamed fixture did not apply all eight patches")
-            run(java, "-cp", validation_cp, "ValidatePatchSelection", synthetic_apk, "true", "true", "true", "true", "true", 1030732)
-            run(java, "-Xmx2g", "-cp", mood_cp, "ValidateMoodBinding", synthetic_apk, "--patched")
-        else:
-            result = subprocess.run([str(x) for x in command + ["--exclusive", "-e", "Selectable map themes", synthetic]],
-                                    text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            (work / "ambiguous.log").write_text(result.stdout)
-            if result.returncode == 0 or "resource preparation matched 2 candidates" not in result.stdout:
-                raise ValueError("Ambiguous resource hook was not rejected for the expected reason")
-            print("PASS: ambiguous resource hook rejected before publishing", flush=True)
+    if not args.quick:
+        # Only synthetic, unsigned test inputs bypass certificate matching. Real releases above never do.
+        run(javac, "-cp", desktop, "-d", work, ROOT / "ci/java/MutateBindingFixture.java")
+        mutation_source = ROOT / "downloads/waze-5.24.5.0-original-arm64.apkm"
+        if not mutation_source.exists() and version == "5.24.5.0":
+            mutation_source = source
+        fixture_identity = next(f for f in json.loads((ROOT / "ci/compatibility_fixtures.json").read_text()) if f["version"] == "5.24.5.0")
+        if sha(mutation_source) != fixture_identity["sha256"]:
+            raise ValueError("Obfuscation test requires the pinned original fixture")
+        for mode in ("renamed", "ambiguous"):
+            synthetic = work / f"{mode}.apkm"
+            run(java, "-Xmx4g", "-cp", validation_cp, "MutateBindingFixture", mutation_source, synthetic, mode)
+            synthetic_apk = work / f"{mode}-patched.apk"
+            synthetic_report = work / f"{mode}-patch-report.json"
+            command = [java, "-Xmx4g", "-jar", desktop, "patch", "--force", "--unsigned", "--bytecode-mode", "STRIP_SAFE",
+                       "--striplibs", "arm64-v8a", "-p", bundle, "-o", synthetic_apk, "-r", synthetic_report]
+            if mode == "renamed":
+                run(*command, synthetic)
+                applied = json.loads(synthetic_report.read_text())
+                if applied.get("failedPatches") or {x["name"] for x in applied.get("appliedPatches", [])} != OPTIONS:
+                    raise ValueError("Renamed fixture did not apply all nine patches")
+                run(java, "-cp", validation_cp, "ValidatePatchSelection", synthetic_apk, "true", "true", "true", "true", "true", "true", 1030732)
+                run(java, "-Xmx2g", "-cp", mood_cp, "ValidateMoodBinding", synthetic_apk, "--patched")
+            else:
+                result = subprocess.run([str(x) for x in command + ["--exclusive", "-e", "Selectable map themes", synthetic]],
+                                        text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                (work / "ambiguous.log").write_text(result.stdout)
+                if result.returncode == 0 or "resource preparation matched 2 candidates" not in result.stdout:
+                    raise ValueError("Ambiguous resource hook was not rejected for the expected reason")
+                print("PASS: ambiguous resource hook rejected before publishing", flush=True)
     aligned = work / "patched-aligned.apk"
     run(align, "-f", "-P", "16", "4", unsigned, aligned)
     # apksig prioritises existing local ZIP alignment hints over its page-size setting.
@@ -346,7 +368,8 @@ def main():
     shutil.copyfile(source, original)
     metadata.update(bundle_version=bundle_version, patched=identity, changes=RELEASE_NOTES, compatible_versions=verified_versions,
                     source_commit=run("git", "rev-parse", "HEAD", capture=True).strip(),
-                    validation="Semantic bytecode and native resource discovery, direct context bridges, data-flow and palette fixtures, full runtime method/base-class/field renaming and behavioral rejection tests across every pinned version, synthetic whole-APK obfuscation, native queue acceptance/rejection and runtime API bridges, ambiguity rejection, native ELF and branch validation, 2023/January seven-patch and April/July/full pinned regressions, missing/mismatched icon fallbacks and schema rejection, all 256 option combinations, independent feature APKs, signatures, package metadata, 16 KiB ZIP alignment. No device runtime test in CI.")
+                    quick=args.quick,
+                    validation="Quick build: target version only; compatibility matrix, single-patch APKs and obfuscation tests skipped." if args.quick else "Semantic bytecode and native resource discovery, direct context bridges, data-flow and palette fixtures, full runtime method/base-class/field renaming and behavioral rejection tests across every pinned version, synthetic whole-APK obfuscation, native queue acceptance/rejection and runtime API bridges, ambiguity rejection, native ELF and branch validation, 2023/January seven-patch and April/July/full pinned regressions, missing/mismatched icon fallbacks and schema rejection, all 512 option combinations, independent feature APKs, signatures, package metadata, 16 KiB ZIP alignment. No device runtime test in CI.")
     (output / "build-info.json").write_text(json.dumps(metadata, indent=2) + "\n")
     (output / "SHA256SUMS.txt").write_text("".join(f"{sha(p)}  {p.name}\n" for p in sorted(output.iterdir()) if p.is_file()))
     print(f"Release ready: {output}")

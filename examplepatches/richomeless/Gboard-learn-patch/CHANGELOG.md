@@ -1,3 +1,45 @@
+## [1.7.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.7.1...v1.7.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **mic:** restore 1.5.4 mic code, write log to hidden sdcard folder ([fa7a073](https://github.com/richomeless/Gboard-learn-patch/commit/fa7a07332dc9c99b1405128091b382b7a65dbb32))
+
+## [1.7.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.7.0...v1.7.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **mic:** restore 1.5.4 mic code, drop Mic log screen ([69d1387](https://github.com/richomeless/Gboard-learn-patch/commit/69d13870328abf9593165e235ba5644e9da6b166))
+
+## [1.7.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.6.0...v1.7.0) (2026-12-11)
+
+### ✨ New Features
+
+* **words:** show learned words as a card grid ([60345ac](https://github.com/richomeless/Gboard-learn-patch/commit/60345acf96c75c9a9a4a27729358648b3e10c68c))
+
+## [1.6.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.5.4...v1.6.0) (2026-12-11)
+
+### ✨ New Features
+
+* **mic:** add Mic log screen in Gboard settings, keep log in private file ([46ae201](https://github.com/richomeless/Gboard-learn-patch/commit/46ae2015af1c38274916647599de0e4cc5082bf0))
+
+## [1.5.4](https://github.com/richomeless/Gboard-learn-patch/compare/v1.5.3...v1.5.4) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **mic:** keep mic unblocked during Rambler voice session ([65793a6](https://github.com/richomeless/Gboard-learn-patch/commit/65793a6ab0a501849561ed3c3d9dbb0dfe70e022))
+
+## [1.5.3](https://github.com/richomeless/Gboard-learn-patch/compare/v1.5.2...v1.5.3) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* add diagnostic log for mic unblock ([94a840d](https://github.com/richomeless/Gboard-learn-patch/commit/94a840d05f9d69072cf7bc69b59146f521002e0d))
+
+## [1.5.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.5.1...v1.5.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* reliable mic unblock and reblock with Rambler ([b11e55e](https://github.com/richomeless/Gboard-learn-patch/commit/b11e55e911dc7c9762df764d9d506424976820e5))
+
 ## [1.5.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.5.0...v1.5.1) (2026-12-10)
 
 ### 🐛 Bug Fixes

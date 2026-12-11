@@ -55,7 +55,7 @@ public final class NavigationTabsPage {
         return row;
     }
 
-    private interface OnClosed {
+    public interface OnClosed {
         void run(boolean changed);
     }
 
@@ -92,10 +92,12 @@ public final class NavigationTabsPage {
         }
     }
 
-    private static void show(Context context, boolean darkMode, boolean vietnamese, OnClosed onClosed) {
+    public static void show(Context context, boolean darkMode, boolean vietnamese, OnClosed onClosed) {
         String before = NavigationTabs.snapshot(context);
         Dialog page = ZaloUi.page(context, vietnamese ? "Thanh điều hướng" : "Navigation tabs", darkMode);
-        page.setOnDismissListener(dialog -> onClosed.run(!before.equals(NavigationTabs.snapshot(context))));
+        page.setOnDismissListener(dialog -> {
+            if (onClosed != null) onClosed.run(!before.equals(NavigationTabs.snapshot(context)));
+        });
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");
 
         ZaloUi.addGroup(list, context, vietnamese ? "Các mục điều hướng" : "Tabs", darkMode);

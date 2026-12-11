@@ -24,12 +24,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * curated Vietnamese/English caption templates, kaomojis, and unlimited custom user snippets with
  * 1-tap clipboard copy.
  */
-@Suppress("unused")
-val quickCaptionTemplatesPatch = patch(
-    name = "Quick caption templates & snippets studio",
-    description = "Adds a curated bilingual caption templates, aesthetic kaomojis, and custom saved snippets studio with 1-tap clipboard copy inside Locket settings. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val quickCaptionTemplatesPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

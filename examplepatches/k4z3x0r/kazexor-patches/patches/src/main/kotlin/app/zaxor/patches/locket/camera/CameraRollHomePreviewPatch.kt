@@ -19,29 +19,22 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Enables Locket's hidden `androidCameraRollHomePreviewEnabled` Remote Config gate so the home
  * camera screen displays a live preview thumbnail of the latest photo in your Camera Roll.
  */
-@Suppress("unused")
-val cameraRollHomePreviewPatch = patch(
-    name = "Camera roll home preview",
-    description = "Unlocks the live thumbnail preview of your latest Camera Roll photo on Locket's home camera screen. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val cameraRollHomePreviewPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_ROLL_HOME_PREVIEW)
-
-        queueBundleMutations(
-            "Camera roll home preview",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.CAMERA_ROLL_HOME_PREVIEW,
+            label = "Home viewfinder gallery thumbnail",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidCameraRollHomePreviewEnabled",
                 configKey = "android_camera_roll_home_preview",

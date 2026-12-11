@@ -49,9 +49,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 @Suppress("unused")
 val quickRenameProUnlockPatch = bytecodePatch(
     name = "Unlock Quick Rename Pro",
-    description = "Forces the DataStore-backed Pro entitlement flow (pro_owned || " +
-        "reviewer_pro) to always resolve true, unlocking Smart Rename and every " +
-        "Pro-gated feature without touching the billing stack.",
+    description = "Unlocks local Pro features, including Smart Rename, without changing billing.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_QUICKRENAME)

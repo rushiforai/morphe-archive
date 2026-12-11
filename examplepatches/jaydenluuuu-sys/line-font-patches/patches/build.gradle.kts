@@ -3,7 +3,7 @@ group = "app.spicetify"
 patches {
     about {
         name = "Sidepeek Lab Patches"
-        description = "LINE custom font, and Spicetify Android patches for Spotify with Keep repeat one"
+        description = "LINE custom font, Gboard custom emoji font, and Spicetify Android patches for Spotify with Keep repeat one"
         source = "https://github.com/Sidepeekapp/line-font-patches"
         author = "Sidepeek Lab, Spicetify"
         contact = "na"

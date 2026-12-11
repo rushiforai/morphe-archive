@@ -14,33 +14,27 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.template.patches.shared.Constants.COMPATIBILITY_CRICZ_TV
 import org.w3c.dom.Element
+import app.morphe.patcher.resource.ResourceType
 
 /** Experimental: suppress Media3 automatic controller display in the main player only. */
 private val startupControllerPolicy = resourcePatch() {
     compatibleWith(COMPATIBILITY_CRICZ_TV)
     execute {
         check(packageMetadata.packageName == "com.pro.cricztv" &&
-              packageMetadata.versionName == "7.3" && packageMetadata.versionCode == "10") {
+              packageMetadata.versionName == "7.4" && packageMetadata.versionCode == "11") {
             "Unsupported app/version for playback controls patch."
         }
         val androidNs = "http://schemas.android.com/apk/res/android"
         val appNs = "http://schemas.android.com/apk/res-auto"
-        document("res/layout/activity_player.xml").use { doc ->
-            val nodes = doc.getElementsByTagName("androidx.media3.ui.PlayerView")
-            val views = (0 until nodes.length).map { nodes.item(it) as Element }.filter {
-                it.getAttributeNS(androidNs, "id") == "@id/player_view"
-            }
-            check(views.size == 1) { "Expected one main PlayerView; found ${views.size}." }
-            val view = views.single()
-            // `auto_show` is this patch's own output flag, so "already false" is the re-patch
-            // marker: a no-op rather than a refusal. Re-patching an output to add a different
-            // patch is a supported workflow, and the bundle re-runs every default patch on it.
-            // Only the layout is a genuine invariant worth refusing over.
-            check(view.getAttributeNS(appNs, "controller_layout_id") == "@layout/player_controller") {
-                "Unexpected main-player controller layout; refusing to patch."
-            }
-            if (view.getAttributeNS(appNs, "auto_show") != "true") return@use
-            view.setAttributeNS(appNs, "app:auto_show", "false")
+        val viewRefs = resRefs(Res.id(this, ResourceType.ID, "player_view"), "id", "player_view")
+        val controllerRefs = resRefs(Res.id(this, ResourceType.LAYOUT, "player_controller"), "layout", "player_controller")
+        val (doc, view) = Res.findLayout(this, Res.layoutCandidates(this), "androidx.media3.ui.PlayerView", viewRefs) {
+            matchesRef(it.getAttributeNS(appNs, "controller_layout_id"), controllerRefs)
+        } ?: error("Could not find main player layout")
+        doc.use {
+            val value = view.getAttributeNS(appNs, "auto_show")
+            check(value == "true" || value == "false") { "Unexpected auto_show" }
+            if (value == "true") view.setAttributeNS(appNs, "app:auto_show", "false")
         }
     }
 }
@@ -67,8 +61,8 @@ val hidePlaybackControlsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_CRICZ_TV)
     dependsOn(startupControllerPolicy)
     execute {
-        check(packageMetadata.packageName == "com.pro.cricztv" && packageMetadata.versionName == "7.3" &&
-              packageMetadata.versionCode == "10") { "Unsupported app/version for fullscreen controls patch." }
+        check(packageMetadata.packageName == "com.pro.cricztv" && packageMetadata.versionName == "7.4" &&
+              packageMetadata.versionCode == "11") { "Unsupported app/version for fullscreen controls patch." }
         // Read both methods by name before resolving anything: `Fingerprint.method` marks the class
         // mutable, so the "already done" guard below would repackage dex on every rerun even when it
         // answers yes. Only raw instructions are read here.
@@ -79,7 +73,7 @@ val hidePlaybackControlsPatch = bytecodePatch(
             ?: throw PatchException("Could not find PlayerView.b() to hide playback controls.")
         val hideCall = (hide.getOrNull(2) as? ReferenceInstruction)?.reference as? MethodReference
         check(hide.size == 4 && hide[0].opcode == Opcode.IGET_OBJECT && hide[1].opcode == Opcode.IF_EQZ &&
-              hide[2].opcode == Opcode.INVOKE_VIRTUAL && hideCall?.definingClass == "Lg4/r;" &&
+              hide[2].opcode == Opcode.INVOKE_VIRTUAL && hideCall?.definingClass == "Lg4/p;" &&
               hideCall.name == "g" && hideCall.returnType == "V" && hideCall.parameterTypes.isEmpty() &&
               hide[3].opcode == Opcode.RETURN_VOID) { "Unexpected PlayerView hide implementation; refusing to patch." }
         val insns = classDefByOrNull(PLAYER_ACTIVITY_TYPE)
@@ -94,11 +88,11 @@ val hidePlaybackControlsPatch = bytecodePatch(
                 r is MethodReference && r.definingClass == "Landroidx/media3/ui/PlayerView;" && r.name == "b" } }) return@execute
         // Guard passed: only now is it safe to resolve the Fingerprint, which marks the class mutable.
         val toggle = FullscreenToggle.method
-        check(toggle.implementation?.registerCount == 5 && insns.size == 71) { "Unexpected fullscreen toggle." }
+        check(toggle.implementation?.registerCount == 5 && insns.size == 67) { "Unexpected fullscreen toggle." }
         val viewLoads = insns.filter { instruction ->
             val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             instruction.opcode == Opcode.IGET_OBJECT && ref?.definingClass == "Lcom/pro/cricztv/activities/PlayerActivity;" &&
-                ref.name == "e0" && ref.type == "Landroidx/media3/ui/PlayerView;" &&
+                ref.name == "f0" && ref.type == "Landroidx/media3/ui/PlayerView;" &&
                 (instruction as? TwoRegisterInstruction)?.registerA == 0 &&
                 (instruction as? TwoRegisterInstruction)?.registerB == 4
         }
@@ -114,13 +108,13 @@ val hidePlaybackControlsPatch = bytecodePatch(
             val prev = insns[index - 1]
             val ref = (prev as? ReferenceInstruction)?.reference as? FieldReference
             prev.opcode == Opcode.IPUT_BOOLEAN && (prev as? TwoRegisterInstruction)?.registerB == 4 &&
-                ref?.definingClass == "Lcom/pro/cricztv/activities/PlayerActivity;" && ref.name == "q0" && ref.type == "Z"
+                ref?.definingClass == "Lcom/pro/cricztv/activities/PlayerActivity;" && ref.name == "s0" && ref.type == "Z"
         }) { "Unexpected fullscreen exit branches; refusing to patch." }
         // Insertion before a branch-targeted return could otherwise be skipped.
         val pcs = insns.runningFold(0) { pc, instruction -> pc + instruction.codeUnits }
         val stateRef = (insns[0] as? ReferenceInstruction)?.reference as? FieldReference
         check(insns[0].opcode == Opcode.IGET_BOOLEAN && stateRef?.definingClass == "Lcom/pro/cricztv/activities/PlayerActivity;" &&
-              stateRef.name == "q0" && stateRef.type == "Z" &&
+              stateRef.name == "s0" && stateRef.type == "Z" &&
               (insns[0] as? TwoRegisterInstruction)?.registerA == 0 &&
               (insns[0] as? TwoRegisterInstruction)?.registerB == 4 &&
               insns[3].opcode == Opcode.IF_EQZ &&
@@ -135,7 +129,7 @@ val hidePlaybackControlsPatch = bytecodePatch(
         }) { "Fullscreen return is branch-targeted; refusing to patch." }
         returns.asReversed().forEach { index ->
             toggle.addInstructions(index, """
-                iget-object v0, p0, Lcom/pro/cricztv/activities/PlayerActivity;->e0:Landroidx/media3/ui/PlayerView;
+                iget-object v0, p0, Lcom/pro/cricztv/activities/PlayerActivity;->f0:Landroidx/media3/ui/PlayerView;
                 invoke-virtual {v0}, Landroidx/media3/ui/PlayerView;->b()V
             """)
         }

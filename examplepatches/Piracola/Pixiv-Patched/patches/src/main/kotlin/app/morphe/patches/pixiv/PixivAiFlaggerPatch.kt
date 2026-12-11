@@ -10,8 +10,8 @@ val pixivAiFlaggerPatch: BytecodePatch = bytecodePatch(
     name = "Pixiv AI Work Flagger",
     description = "Identifies AI-generated works from Pixiv's illustAiType field, dims their thumbnails " +
         "with an [AI] badge or hides them, adds a warning banner and an [AI] title pill on the detail " +
-        "screen, and can auto-block AI artists or drop works whose tags match a blacklist. " +
-        "Adjustable in the Pixiv-Patched page.",
+        "screen, and can auto-block AI artists or drop works whose tags match a blacklist. Has an " +
+        "on/off switch and is adjustable in the Pixiv-Patched page.",
     default = true
 ) {
     compatibleWith(PixivConstants.PIXIV)

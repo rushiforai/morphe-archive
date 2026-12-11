@@ -6,7 +6,7 @@
   },
   {
     "name": "Voice-First Phenotype & Flags",
-    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags.",
+    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags, voice-corrections learning (on-device MuseStats cache), and misc voice flags (SBG check coalescing, Bluetooth mic setting, deactivation delay, close-proactive-suggestions).",
     "use": true
   },
   {
@@ -21,7 +21,12 @@
   },
   {
     "name": "Auto-Collapse to Voice-First Pill",
-    "description": "Automatically opens Gboard into the collapsed voice-first toolbar (mic off) whenever a normal text field opens.",
+    "description": "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed).",
+    "use": true
+  },
+  {
+    "name": "Cloud/Local Dictation Backend",
+    "description": "Adds a native Cloud/On-device selector pair to Rambler voice typing settings (stock pref_key_ad_backend_override: 1=S3 cloud, 3=MUSE_LITE on-device via AICore) and enables on-device Lite model download/offline fallback. Defaults to Cloud.",
     "use": true
   }
 ]

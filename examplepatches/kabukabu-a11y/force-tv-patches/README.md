@@ -30,11 +30,13 @@ This can only unlock a TV interface that **already exists inside the same APK** 
 
 | Patch | Target | Default | What it does |
 |---|---|---|---|
-| Force TV mode for Zangetsu | Zangetsu (any version; verified on 2.3.6) | On | Precise patch for Zangetsu: flips both of its TV checks — the `isTv` device channel used by the Dart UI, and `Globals.isAutoTv` in the built-in CloudStream plugin host. |
+| Force TV mode for Zangetsu | Zangetsu (any version; verified on 2.3.6) | On | Precise patch for Zangetsu: flips both of its TV checks — the `isTv` device channel used by the Dart UI, and `Globals.isAutoTv` in the built-in CloudStream plugin host — and hides the yellow focus box phones draw. |
+| Gboard TV | Gboard leanback (Android TV) build 14.5.08.646428777-tv_release | On | Makes the leanback build of Gboard — the only variant with the TV keyboard UI — installable and usable on phones and tablets: relaxes the required leanback feature, disables its signing-certificate check, and renames the IME to "Gboard TV". Apply to the `-tv_release` APK, not the phone build. Package name is unchanged, so combine with Morphe's Clone app patch to keep the regular Gboard alongside. |
 | Force TV mode (leanback check) | Universal | **Off** | Makes every boolean method that references a leanback feature string return true. Experimental heuristic. |
 | Force TV mode (UiModeManager check) | Universal | **Off** | Makes every boolean method that queries `UiModeManager.getCurrentModeType()` return true. Experimental heuristic. |
 | Rename app (add TV suffix) | Universal | **Off** | Appends " TV" to the app name: "Zangetsu" → "Zangetsu TV". Experimental — often has no effect. |
 | Rename app (add (TV) suffix) | Universal | **Off** | Appends " (TV)" to the app name: "Zangetsu" → "Zangetsu (TV)". Experimental — often has no effect. |
+| Hide focus highlight | Universal | **Off** | Hides the yellow-green box Android draws around the focused view on phones and tablets (real TVs turn it off). Adds `android:defaultFocusHighlightEnabled=false` to the app's themes. Use together with a Force TV patch; already included in the Zangetsu patch. |
 
 Notes on the universal patches:
 
@@ -55,6 +57,22 @@ Notes on the universal patches:
 Morphe's official patch bundle includes a universal **Clone app** patch that changes the package name of the patched app (".morphe" is appended by default), so the patched copy installs *alongside* the original instead of replacing it.
 
 Combine the two sources: apply **Clone app** (from the official Morphe Patches source) together with a TV patch from this source, and you get a separate "TV edition" of the app while the untouched original — and its data — stays exactly as it was. This is also the easiest way to test the experimental universal patches safely.
+
+## Gboard TV setup
+
+Gboard is a special case: the phone build contains **no TV keyboard UI at all** — no detection patch can unlock what is not there. The TV keyboard only exists in the separate leanback (Android TV) build, which normally refuses to install on phones. The **Gboard TV** patch removes that barrier.
+
+1. Add this patch source (see Install above) and pick **Gboard** in Morphe Manager.
+2. When Morphe guides you to obtain the original APK, make sure you get the **leanback build**: version `14.5.08.646428777-tv_release-arm64-v8a` (the version name ends in `-tv_release`). The phone build will not work — the patch fails with a clear error if applied to it.
+3. Select the **Gboard TV** patch. To keep the regular Gboard alongside, also select **Clone app** from the official Morphe Patches source; without it, the patched build replaces the regular Gboard.
+4. Patch and install.
+5. Enable the new keyboard: Android Settings → System → Keyboard → On-screen keyboard → turn on **Gboard TV**, then switch to it from the keyboard picker (or your IME switcher).
+
+Notes:
+
+- Japanese input and conversion work. Voice input, account sync and personal-dictionary sync may not, because the re-signed build is not recognized as the official Gboard.
+- The TV keyboard is designed for D-pad / remote navigation; on a touchscreen it still works, but keys are laid out for focus movement.
+- If you previously installed a different Gboard variant under the same package name, uninstall it (or clear its data) before installing the patched build, to avoid data-schema crashes.
 
 ## Compatibility
 
@@ -109,11 +127,13 @@ Android が用意している TV 判定の方法は主に2つで、多くのア�
 
 | パッチ | 対象 | デフォルト | 内容 |
 |---|---|---|---|
-| Force TV mode for Zangetsu | Zangetsu（全バージョン、検証は 2.3.6） | オン | Zangetsu 専用の精密パッチ。Dart UI が使う `isTv` デバイスチャネルと、内蔵 CloudStream プラグインホストの `Globals.isAutoTv` の両方を書き換えます。 |
+| Force TV mode for Zangetsu | Zangetsu（全バージョン、検証は 2.3.6） | オン | Zangetsu 専用の精密パッチ。Dart UI が使う `isTv` デバイスチャネルと、内蔵 CloudStream プラグインホストの `Globals.isAutoTv` の両方を書き換え、スマホで出る黄色いフォーカス枠も消します。 |
+| Gboard TV | Gboard leanback（Android TV）版 14.5.08.646428777-tv_release | オン | TV用キーボードUIを持つ唯一の variant である leanback 版 Gboard を、スマホ・タブレットで使えるようにします。leanback フィーチャーの必須指定を解除し、署名証明書チェックを無効化し、IME名を「Gboard TV」に変更。スマホ版ではなく `-tv_release` の APK に当ててください。パッケージ名はそのままなので、通常の Gboard と共存させたい場合は Morphe の Clone app パッチと併用してください。 |
 | Force TV mode (leanback check) | ユニバーサル | オン | leanback フィーチャー文字列を参照する boolean メソッドをすべて true 固定にします。実験的なヒューリスティクスです。 |
 | Force TV mode (UiModeManager check) | ユニバーサル | オン | `UiModeManager.getCurrentModeType()` を呼ぶ boolean メソッドをすべて true 固定にします。実験的なヒューリスティクスです。 |
 | Rename app (add TV suffix) | ユニバーサル | **オフ** | アプリ名の末尾に「 TV」を付けます（例：Zangetsu → Zangetsu TV）。実験的：効かないことも多いです。 |
 | Rename app (add (TV) suffix) | ユニバーサル | **オフ** | アプリ名の末尾に「 (TV)」を付けます（例：Zangetsu → Zangetsu (TV)）。実験的：効かないことも多いです。 |
+| Hide focus highlight | ユニバーサル | **オフ** | スマホやタブレットで、フォーカス中の要素に出る黄緑色の枠（Android 標準のフォーカスハイライト、実機 TV では無効）を消します。アプリのテーマに `android:defaultFocusHighlightEnabled=false` を追加。Force TV 系パッチと一緒に使ってください。Zangetsu 用パッチには組み込み済みです。 |
 
 ユニバーサルパッチの注意：
 
@@ -133,6 +153,22 @@ Android が用意している TV 判定の方法は主に2つで、多くのア�
 Morphe 公式パッチには、パッチ済みアプリのパッケージ名を変える（デフォルトでは末尾に「.morphe」が付く）ユニバーサルパッチ **Clone app** があります。
 
 公式ソースの **Clone app** と、このソースの TV パッチを一緒に適用すると、公式版とそのデータをそのまま残して、別アプリとして「TV 版」を入れられます。実験的なユニバーサルパッチを安全に試す方法としてもおすすめです。
+
+## Gboard TV の設定
+
+Gboard は特殊なケースです。スマホ版には **TV 用キーボード UI 自体が入っていない**ため、判定パッチでは引き出せません。TV 用キーボードがあるのは別ビルドの leanback（Android TV）版だけで、通常はスマホにインストールできません。**Gboard TV** パッチはその壁を取り除きます。
+
+1. このパッチソースを追加し（上記「使い方」参照）、Morphe Manager で **Gboard** を選びます。
+2. 元 APK の入手ガイドでは、**leanback 版**（バージョン `14.5.08.646428777-tv_release-arm64-v8a`、バージョン名の末尾が `-tv_release`）を取得してください。スマホ版に当てると、理由を表示してエラーで止まります。
+3. **Gboard TV** パッチを選びます。通常の Gboard と共存させたい場合は、公式 Morphe パッチの **Clone app** も一緒に選んでください。付けない場合は通常の Gboard を置き換えます。
+4. パッチしてインストールします。
+5. キーボードを有効化します：Android の設定 → システム → キーボード → 画面キーボード → **Gboard TV** をオンにして、キーボード選択（または IME 切替）で切り替えます。
+
+注意：
+
+- 日本語入力と変換は動作します。音声入力・アカウント同期・個人辞書同期は、再署名ビルドが公式 Gboard として認識されないため動かない可能性があります。
+- TV 用キーボードは十字キー／リモコン操作前提のレイアウトです。タッチでも使えますが、キーの配置はフォーカス移動向けになっています。
+- 同じパッケージ名で別の Gboard variant を入れていた場合は、データ形式の不一致によるクラッシュを避けるため、インストール前にアンインストール（またはデータ消去）してください。
 
 ## 対応状況
 

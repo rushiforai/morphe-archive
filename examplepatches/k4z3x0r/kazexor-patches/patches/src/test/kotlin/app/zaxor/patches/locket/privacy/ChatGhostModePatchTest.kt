@@ -16,13 +16,13 @@ import kotlin.test.assertTrue
 class ChatGhostModePatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Chat ghost mode", chatGhostModePatch.name)
+        assertEquals(null, chatGhostModePatch.name)
         assertTrue(chatGhostModePatch.default)
         assertEquals("com.locket.Locket", chatGhostModePatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in chatGhostModePatch.dependencies)
         assertTrue(locketSettingsMenuPatch in chatGhostModePatch.dependencies)
-        assertTrue(chatGhostModePatch.description?.contains("defaults OFF") == true)
-        assertTrue(chatGhostModePatch.description?.contains("mark-as-read") == true)
+        assertEquals(null, chatGhostModePatch.description)
+        assertEquals(null, chatGhostModePatch.description)
     }
 
     @Test

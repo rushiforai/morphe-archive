@@ -11,30 +11,25 @@
 
 package app.zaxor.patches.netflix.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_ADS
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
 import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
-import app.zaxor.patches.netflix.shared.NetflixConstants.RUNTIME_CLASS
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
+import app.zaxor.patches.netflix.shared.NetflixPolicyBinder
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val BOTTOM_TAB_INTERFACE = "Lcom/netflix/android/widgetry/widget/tabs/BottomTab;"
 
-@Suppress("unused")
-val removeNavTabsPatch = bytecodePatch(
-    name = "Remove bottom navigation tabs",
-    description = "Selectively hide Clips (Fast Laughs), New & Hot (Up Next), Search, or My Netflix tabs from the bottom bar. [Toggle in Settings: Live (restart for bar redraw)]",
-    default = false,
-) {
+internal val removeNavTabsPatch = patch {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)
@@ -108,34 +103,15 @@ val removeNavTabsPatch = bytecodePatch(
                 }?.value
             } ?: return@classDefForEach
 
-            val mutableCls = mutableClassDefBy(classDef)
-            val targetMethod = mutableCls.methods.firstOrNull {
+            val targetMethod = mutableClassDefBy(classDef).methods.firstOrNull {
                 it.name == enabledMethodName && it.parameterTypes.isEmpty() && it.returnType == "Z" && it.implementation != null
             } ?: return@classDefForEach
 
-            val impl = targetMethod.implementation!!
-            if (impl.registerCount < 2) return@classDefForEach
-            val insns = impl.instructions.toList()
-            for (i in insns.indices.reversed()) {
-                val ins = insns[i]
-                if (ins.opcode != Opcode.RETURN) continue
-                val reg = (ins as OneRegisterInstruction).registerA
-                val strReg = if (reg == 0) 1 else 0
-                val valReg = if (reg < 16) reg else 1
-                val moveBefore = if (reg < 16) "" else "move/from16 v$valReg, v$reg\n"
-                val moveAfter = if (reg < 16) "" else "\nmove/16 v$reg, v$valReg"
-                targetMethod.addInstructions(
-                    i,
-                    """
-                        $moveBefore
-                        const-string v$strReg, "$tabKey"
-                        invoke-static {v$strReg, v$valReg}, $RUNTIME_CLASS->isNavTabVisible(Ljava/lang/String;Z)Z
-                        move-result v$valReg
-                        $moveAfter
-                    """.trimIndent().replace(Regex("\n+"), "\n").trim(),
-                )
-                patchedCount++
-            }
+            patchedCount += NetflixPolicyBinder.bindTaggedBooleanReturns(
+                method = targetMethod,
+                tag = tabKey,
+                runtimeFilterMethod = "isNavTabVisible",
+            )
         }
 
         if (patchedCount == 0) {

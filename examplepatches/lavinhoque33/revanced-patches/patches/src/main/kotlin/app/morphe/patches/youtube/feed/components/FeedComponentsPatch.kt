@@ -12,7 +12,7 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-12-04, 2026-12-08.
+ * Modified by lavinhoque33, 2026-12-04, 2026-12-08, 2026-12-11.
  */
 
 package app.morphe.patches.youtube.feed.components
@@ -24,6 +24,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
@@ -40,6 +41,7 @@ import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YO
 import app.morphe.patches.youtube.utils.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.utils.extension.Constants.COMPONENTS_PATH
 import app.morphe.patches.youtube.utils.extension.Constants.FEED_CLASS_DESCRIPTOR
+import app.morphe.patches.youtube.utils.extension.Constants.PATCHES_PATH
 import app.morphe.patches.youtube.utils.extension.Constants.SUBSCRIPTIONS_RAIL_CLASS_DESCRIPTOR
 import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.youtube.utils.navigation.navigationBarHookPatch
@@ -47,6 +49,7 @@ import app.morphe.patches.youtube.utils.patch.PatchList.HIDE_FEED_COMPONENTS
 import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.utils.playservice.is_20_02_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_10_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_20_22_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_26_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_28_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_13_or_greater
@@ -59,7 +62,11 @@ import app.morphe.patches.youtube.utils.resourceid.contentPill
 import app.morphe.patches.youtube.utils.resourceid.horizontalCardList
 import app.morphe.patches.youtube.utils.resourceid.relatedChipCloudMargin
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
+import app.morphe.patches.youtube.utils.sectionlist.isSectionListHooked
+import app.morphe.patches.youtube.utils.sectionlist.sectionListHookPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
+import app.morphe.patches.youtube.utils.toolbar.hookToolBarWithImageView
+import app.morphe.patches.youtube.utils.toolbar.toolBarHookPatch
 import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.navigation.addBrowseIdHook
@@ -70,8 +77,10 @@ import app.morphe.patches.youtube.utils.navigation.browseIdHookPatch
 import app.morphe.patches.youtube.utils.navigation.planBrowseRailSeedHook
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.REGISTER_TEMPLATE_REPLACEMENT
+import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.copyResources
 import app.morphe.util.findMutableClassOrThrow
 import app.morphe.util.fingerprint.injectLiteralInstructionViewCall
 import app.morphe.util.fingerprint.matchOrThrow
@@ -110,6 +119,12 @@ private const val VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/VideoDurationFilter;"
 private const val PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/PremiumExclusiveVideoFilter;"
+private const val WATCHED_VIDEO_FILTER_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/WatchedVideoFilter;"
+private const val UNWATCHED_VIDEOS_BUTTON_CLASS_DESCRIPTOR =
+    "$PATCHES_PATH/UnwatchedVideosButton;"
+private const val UNWATCHED_CHANNEL_BUTTON_CLASS_DESCRIPTOR =
+    "$PATCHES_PATH/UnwatchedChannelButton;"
 private const val SUBSCRIPTIONS_RAIL_OWNER_HOOK =
     "$SUBSCRIPTIONS_RAIL_CLASS_DESCRIPTOR->onRailOwner(Ljava/lang/Object;Ljava/lang/String;)V"
 private const val SUBSCRIPTIONS_RAIL_WIDTH_HOOK =
@@ -359,6 +374,47 @@ private fun installSubscriptionsListCap(plan: ListCapPlan) {
     )
 }
 
+/**
+ * Hides the watched videos of the feeds and of the channel pages, which needs the videos as protocol buffers.
+ * Before YouTube 20.22 the buffer of a Litho component is the backing array of a ByteBuffer, which is
+ * not a video that can be read, so the filter is not added there.
+ */
+private fun addWatchedVideosFilter() {
+    if (!is_20_22_or_greater) {
+        printWarn(
+            "Hide watched videos is not supported before YouTube 20.22: " +
+                    "the progress of the videos cannot be read from the buffers of that version."
+        )
+        return
+    }
+
+    hookElement("$WATCHED_VIDEO_FILTER_CLASS_DESCRIPTOR->filterElement([B)[B")
+    addLithoFilter(WATCHED_VIDEO_FILTER_CLASS_DESCRIPTOR)
+
+    addPreference(arrayOf("PREFERENCE_SCREEN: FEED", "SETTINGS: UNWATCHED_VIDEOS_FILTER"))
+
+    addUnwatchedVideosToggle()
+}
+
+/**
+ * The toolbar toggle and the channel chip of the watched videos filter reload the section list of the page,
+ * so they are added only if the section list hook is available. The filter does not depend on them.
+ */
+private fun addUnwatchedVideosToggle() {
+    if (!isSectionListHooked) {
+        printWarn(
+            "Unwatched videos: the toolbar toggle and the channel chip need the section list hook, " +
+                    "which was not found. The watched videos filter works without them."
+        )
+        return
+    }
+
+    hookToolBarWithImageView("$UNWATCHED_VIDEOS_BUTTON_CLASS_DESCRIPTOR->onToolbarIcon")
+    hookElement("$UNWATCHED_CHANNEL_BUTTON_CLASS_DESCRIPTOR->onElementLoaded([B)[B")
+
+    addPreference(arrayOf("PREFERENCE_SCREEN: FEED", "SETTINGS: UNWATCHED_VIDEOS_TOGGLE"))
+}
+
 private fun skipSubscriptionsRail(reason: String) =
     printWarn("Subscriptions rail: $reason The rail keeps the stock width.")
 
@@ -378,12 +434,22 @@ val feedComponentsPatch = bytecodePatch(
         settingsPatch,
         elementProtoParserHookPatch,
         engagementPanelHookPatch,
+        sectionListHookPatch,
+        toolBarHookPatch,
         versionCheckPatch,
+        // The icon of the toolbar toggle.
+        resourcePatch {
+            execute {
+                copyResources(
+                    "unwatchedvideos",
+                    ResourceGroup("drawable", "morphe_unwatched_videos_button.xml")
+                )
+            }
+        },
     )
     execute {
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hidePageHeaderButtons([B)[B")
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hideMembersOnlyChip([B)[B")
-
 
         // region patch for hide carousel shelf, subscriptions channel section, latest videos button
 
@@ -856,6 +922,7 @@ val feedComponentsPatch = bytecodePatch(
         addLithoFilter(AISLIST_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR)
+        addWatchedVideosFilter()
 
         // region add settings
 

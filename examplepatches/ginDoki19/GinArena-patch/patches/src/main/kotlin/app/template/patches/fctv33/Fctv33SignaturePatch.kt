@@ -42,6 +42,7 @@ val fctv33SignatureCheckPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FCTV33)
+    dependsOn(fctv33UniversalManifestPatch)
 
     execute {
         val checkMethod = SignatureCheckFingerprint.method

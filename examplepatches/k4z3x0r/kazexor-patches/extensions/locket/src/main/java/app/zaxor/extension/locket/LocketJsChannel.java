@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.content.Context;
 
 import java.lang.ref.WeakReference;
@@ -131,40 +132,28 @@ public final class LocketJsChannel {
                 if (cl == null) {
                     cl = LocketJsChannel.class.getClassLoader();
                 }
-                Class<?> cArguments = Class.forName("com.facebook.react.bridge.Arguments", false, cl);
-                Class<?> cWritableMap = Class.forName("com.facebook.react.bridge.WritableMap", false, cl);
-                Class<?> cReactCtx = Class.forName("com.facebook.react.bridge.ReactContext", false, cl);
-                Class<?> cEmitter = Class.forName(
-                        "com.facebook.react.modules.core.DeviceEventManagerModule$RCTDeviceEventEmitter",
-                        false,
-                        cl
+                Class<?> cArguments = AuroraReflectCache.findClass(cl, "com.facebook.react.bridge.Arguments");
+                Class<?> cWritableMap = AuroraReflectCache.findClass(cl, "com.facebook.react.bridge.WritableMap");
+                Class<?> cReactCtx = AuroraReflectCache.findClass(cl, "com.facebook.react.bridge.ReactContext");
+                Class<?> cEmitter = AuroraReflectCache.findClass(
+                        cl,
+                        "com.facebook.react.modules.core.DeviceEventManagerModule$RCTDeviceEventEmitter"
                 );
-                mCreateMap = cArguments.getMethod("createMap");
-                mPutString = cWritableMap.getMethod("putString", String.class, String.class);
-                mPutDouble = cWritableMap.getMethod("putDouble", String.class, double.class);
-                mGetReactAppCtx = findGetReactContextMethod(volumeModule.getClass());
-                mGetJsModule = cReactCtx.getMethod("getJSModule", Class.class);
+                if (cArguments == null || cWritableMap == null || cReactCtx == null || cEmitter == null) {
+                    return;
+                }
+                mCreateMap = AuroraReflectCache.findPublicMethod(cArguments, "createMap");
+                mPutString = AuroraReflectCache.findPublicMethod(cWritableMap, "putString", String.class, String.class);
+                mPutDouble = AuroraReflectCache.findPublicMethod(cWritableMap, "putDouble", String.class, double.class);
+                mGetReactAppCtx = AuroraReflectCache.findMethod(volumeModule.getClass(), "getReactApplicationContext");
+                mGetJsModule = AuroraReflectCache.findPublicMethod(cReactCtx, "getJSModule", Class.class);
                 cDeviceEventEmitter = cEmitter;
-                mEmit = cEmitter.getMethod("emit", String.class, Object.class);
+                mEmit = AuroraReflectCache.findPublicMethod(cEmitter, "emit", String.class, Object.class);
             } catch (Exception ex) {
                 LocketPatchesLogger.warn("JsChannel", "RN DeviceEventEmitter reflection init failed: " + ex.getMessage());
             } finally {
                 reflectionInitialized = true;
             }
         }
-    }
-
-    private static Method findGetReactContextMethod(Class<?> start) {
-        Class<?> cur = start;
-        while (cur != null && cur != Object.class) {
-            try {
-                Method m = cur.getDeclaredMethod("getReactApplicationContext");
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) {
-                cur = cur.getSuperclass();
-            }
-        }
-        return null;
     }
 }

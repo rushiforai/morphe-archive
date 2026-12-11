@@ -21,8 +21,8 @@ import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `shortDateString`, `createdAtString`, `getShortDateString`, and
@@ -32,12 +32,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * optional chat toggle that forces `showsTimestamp = true` on every DM bubble.
  * Constraint: Uses only pre-existing HBC identifiers; toggleable via `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val exactTimestampsPatch = patch(
-    name = "Exact timestamps",
-    description = "Replaces fuzzy relative dates (2h, 3d, just now) with compact exact clock times & dates across History, Catch Up, and chat. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val exactTimestampsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
@@ -60,7 +55,7 @@ val exactTimestampsPatch = patch(
     )
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.EXACT_TIMESTAMPS)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.EXACT_TIMESTAMPS)
 
         val resolved24h = use24Hour ?: false
         val resolvedAlwaysChat = alwaysShowInChat ?: false
@@ -71,7 +66,7 @@ val exactTimestampsPatch = patch(
         )
 
         queueBundleMutations(
-            "Exact timestamps",
+            "Precise clock & date timestamps",
             HermesMutation.ExactTimestamps(
                 configKey = "createdAtString",
                 use24Hour = resolved24h,

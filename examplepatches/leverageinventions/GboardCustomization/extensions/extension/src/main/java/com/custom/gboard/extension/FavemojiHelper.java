@@ -4,18 +4,34 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import java.io.File;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Runtime helper for FavemojiPatch.
  * Synchronizes user-defined favorite emojis into Gboard's expression-history.db (emoji_shares)
- * in exact order and installs SQLite RAISE(IGNORE) triggers to freeze writes while enabled.
+ * in exact order, renames "Recent Emoji" to "Favorite Emoji" when active, and optionally keeps
+ * Emoji Kitchen collapsed and pinned at the top of the emoji panel.
  */
 public final class FavemojiHelper {
 
@@ -27,9 +43,41 @@ public final class FavemojiHelper {
     private static final String TRIGGER_BLOCK_UPDATE = "favemoji_block_update";
     private static final String TRIGGER_BLOCK_DELETE = "favemoji_block_delete";
 
+    private static final String RECENT_EMOJI_LABEL = "Recent Emoji";
+    private static final String FAVORITE_EMOJI_LABEL = "Favorite Emoji";
+
+    // Material AppBarLayout.LayoutParams scroll flag bitmasks.
+    private static final int APPBAR_SCROLL_FLAG_SCROLL = 0x01;
+    private static final int APPBAR_SCROLL_FLAG_ENTER_ALWAYS_MASK = 0x0C;
+    private static final int APPBAR_SCROLL_FLAG_VALID_MASK = 0x3F;
+
     private static volatile boolean startupSynced = false;
 
+    // Cached Emoji Kitchen AppBarLayout, RecyclerView rename target, and reflection handles.
+    private static WeakReference<ViewGroup> activeEmojiAppBarRef = new WeakReference<>(null);
+    private static WeakReference<ViewGroup> attachedRenameRecyclerRef = new WeakReference<>(null);
+    private static final WeakHashMap<TextView, Boolean> watchedHeaderViews =
+            new WeakHashMap<TextView, Boolean>();
+    private static Method cachedAppBarSetExpanded = null;
+    private static int cachedAppBarSetExpandedArity = 0;
+    private static boolean appBarSetExpandedSearched = false;
+    private static Field cachedScrollFlagsField = null;
+
     private FavemojiHelper() {
+    }
+
+    /**
+     * Entry point called on Gboard onStartInputView.
+     * Runs one-time startup DB sync and re-collapses Emoji Kitchen when enabled.
+     */
+    public static void onStartInputView(Context context) {
+        ensureSyncedOnStartup(context);
+        if (CustomSettingsHelper.isCollapseEmojiKitchenEnabled()) {
+            ViewGroup emojiAppBar = activeEmojiAppBarRef.get();
+            if (emojiAppBar != null && emojiAppBar.isAttachedToWindow()) {
+                onAppBarAttached(emojiAppBar);
+            }
+        }
     }
 
     /**
@@ -54,6 +102,318 @@ public final class FavemojiHelper {
             }
         }, "FavemojiStartupSync").start();
     }
+
+    /**
+     * Hooked from AppBarLayout.onAttachedToWindow().
+     * Handles both Emoji Kitchen collapse (when enabled) and dynamic "Recent Emoji" renaming
+     * (when Favemoji is active) in a single posted pass with zero cost outside the emoji panel.
+     */
+    public static void onAppBarAttached(final ViewGroup appBar) {
+        if (appBar == null) {
+            return;
+        }
+        CustomSettingsHelper.ensureInitializedFromView(appBar);
+        final boolean shouldCollapse = CustomSettingsHelper.isCollapseEmojiKitchenEnabled();
+        final boolean shouldRename = CustomSettingsHelper.isFavemojiActive();
+        if (!shouldCollapse && !shouldRename) {
+            return;
+        }
+        appBar.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!appBar.isAttachedToWindow()) {
+                    return;
+                }
+                ViewGroup emojiRecycler = findEmojiPickerRecycler(appBar);
+                if (emojiRecycler == null) {
+                    return;
+                }
+                if (shouldCollapse) {
+                    activeEmojiAppBarRef = new WeakReference<>(appBar);
+                    stripEnterAlwaysFlags(appBar);
+                    collapseAppBar(appBar);
+                }
+                if (shouldRename) {
+                    applyFavoriteEmojiTitle(emojiRecycler);
+                    ensureRenameHierarchyListener(emojiRecycler);
+                }
+            }
+        });
+    }
+
+    /**************************************************************************
+     *               EMOJI PANEL TITLE & EMOJI KITCHEN HELPERS                *
+     **************************************************************************/
+
+    private static ViewGroup findEmojiPickerRecycler(ViewGroup appBar) {
+        if (!(appBar.getParent() instanceof ViewGroup)) {
+            return null;
+        }
+        ViewGroup parent = (ViewGroup) appBar.getParent();
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View sibling = parent.getChildAt(i);
+            if (sibling instanceof ViewGroup
+                    && sibling != appBar
+                    && isVerticalScrollContainer(sibling)) {
+                String cls = sibling.getClass().getName();
+                if (cls.contains("EmojiPicker") || cls.toLowerCase(Locale.ROOT).contains("emoji")) {
+                    return (ViewGroup) sibling;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isVerticalScrollContainer(View view) {
+        if (view instanceof HorizontalScrollView) {
+            return false;
+        }
+        if (view instanceof ScrollView || view instanceof AbsListView) {
+            return true;
+        }
+        Class<?> cls = view.getClass();
+        while (cls != null && cls != ViewGroup.class && cls != View.class) {
+            if (cls.getName().contains("RecyclerView")) {
+                return true;
+            }
+            cls = cls.getSuperclass();
+        }
+        return false;
+    }
+
+    private static void applyFavoriteEmojiTitle(ViewGroup emojiRecycler) {
+        int halfWidth = emojiRecycler.getWidth() / 2;
+        for (int i = 0; i < emojiRecycler.getChildCount(); i++) {
+            View child = emojiRecycler.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            // Skip narrow emoji cells in a single integer compare; category headers span the row.
+            if (halfWidth > 0 && child.getWidth() > 0 && child.getWidth() < halfWidth) {
+                continue;
+            }
+            renameRecentHeaderInView(child);
+        }
+    }
+
+    private static void ensureRenameHierarchyListener(final ViewGroup emojiRecycler) {
+        if (attachedRenameRecyclerRef.get() == emojiRecycler) {
+            return;
+        }
+        attachedRenameRecyclerRef = new WeakReference<>(emojiRecycler);
+
+        // Catch initial async adapter layout and panel switches (Letters/GIFs/Stickers -> Emoji).
+        emojiRecycler.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(
+                    View v, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (CustomSettingsHelper.isFavemojiActive()) {
+                    applyFavoriteEmojiTitle(emojiRecycler);
+                }
+            }
+        });
+
+        // Attach watchers to newly created header ViewHolders as they enter the RecyclerView.
+        emojiRecycler.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, final View child) {
+                if (!CustomSettingsHelper.isFavemojiActive() || child == null) {
+                    return;
+                }
+                int halfWidth = emojiRecycler.getWidth() / 2;
+                if (halfWidth > 0 && child.getWidth() > 0 && child.getWidth() < halfWidth) {
+                    return;
+                }
+                renameRecentHeaderInView(child);
+                child.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (CustomSettingsHelper.isFavemojiActive()) {
+                            renameRecentHeaderInView(child);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+                // No action needed on view recycle.
+            }
+        });
+    }
+
+    private static void renameRecentHeaderInView(View view) {
+        if (view == null) {
+            return;
+        }
+        if (view instanceof TextView) {
+            final TextView tv = (TextView) view;
+            CharSequence text = tv.getText();
+            if (text != null && RECENT_EMOJI_LABEL.equals(text.toString().trim())) {
+                tv.setText(FAVORITE_EMOJI_LABEL);
+            }
+            if (!watchedHeaderViews.containsKey(tv)) {
+                watchedHeaderViews.put(tv, Boolean.TRUE);
+                tv.addTextChangedListener(new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                    }
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    }
+
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                        if (s != null
+                                && CustomSettingsHelper.isFavemojiActive()
+                                && RECENT_EMOJI_LABEL.equals(s.toString().trim())) {
+                            tv.setText(FAVORITE_EMOJI_LABEL);
+                        }
+                    }
+                });
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            int count = group.getChildCount();
+            if (count > 4) {
+                return;
+            }
+            for (int i = 0; i < count; i++) {
+                renameRecentHeaderInView(group.getChildAt(i));
+            }
+        }
+    }
+
+    private static void stripEnterAlwaysFlags(ViewGroup appBar) {
+        for (int i = 0; i < appBar.getChildCount(); i++) {
+            View child = appBar.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            ViewGroup.LayoutParams lp = child.getLayoutParams();
+            if (lp == null) {
+                continue;
+            }
+            Field scrollFlagsField = resolveScrollFlagsField(lp);
+            if (scrollFlagsField == null) {
+                continue;
+            }
+            try {
+                int flags = scrollFlagsField.getInt(lp);
+                if ((flags & APPBAR_SCROLL_FLAG_SCROLL) != 0
+                        && (flags & APPBAR_SCROLL_FLAG_ENTER_ALWAYS_MASK) != 0
+                        && (flags & ~APPBAR_SCROLL_FLAG_VALID_MASK) == 0) {
+                    scrollFlagsField.setInt(lp, flags & ~APPBAR_SCROLL_FLAG_ENTER_ALWAYS_MASK);
+                    child.setLayoutParams(lp);
+                }
+            } catch (Throwable ignored) {
+                // Ignore inaccessible or non-matching LayoutParams.
+            }
+        }
+    }
+
+    private static Field resolveScrollFlagsField(ViewGroup.LayoutParams lp) {
+        if (cachedScrollFlagsField != null
+                && cachedScrollFlagsField.getDeclaringClass().isInstance(lp)) {
+            return cachedScrollFlagsField;
+        }
+        Class<?> cls = lp.getClass();
+        while (cls != null
+                && cls != LinearLayout.LayoutParams.class
+                && cls != ViewGroup.MarginLayoutParams.class
+                && cls != ViewGroup.LayoutParams.class) {
+            for (Field field : cls.getDeclaredFields()) {
+                if (field.getType() != int.class || Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    int flags = field.getInt(lp);
+                    if ((flags & APPBAR_SCROLL_FLAG_SCROLL) != 0
+                            && (flags & ~APPBAR_SCROLL_FLAG_VALID_MASK) == 0) {
+                        cachedScrollFlagsField = field;
+                        return field;
+                    }
+                } catch (Throwable ignored) {
+                    // Continue scanning remaining int fields.
+                }
+            }
+            cls = cls.getSuperclass();
+        }
+        return null;
+    }
+
+    private static void collapseAppBar(ViewGroup appBar) {
+        Method method = resolveAppBarSetExpanded(appBar.getClass());
+        if (method == null) {
+            return;
+        }
+        try {
+            if (cachedAppBarSetExpandedArity == 3) {
+                method.invoke(appBar, Boolean.FALSE, Boolean.FALSE, Boolean.TRUE);
+            } else {
+                method.invoke(appBar, Boolean.FALSE, Boolean.FALSE);
+            }
+        } catch (Throwable ignored) {
+            // Ignore invocation failures on unexpected Material versions.
+        }
+    }
+
+    private static Method resolveAppBarSetExpanded(Class<?> appBarClass) {
+        if (appBarSetExpandedSearched) {
+            return cachedAppBarSetExpanded;
+        }
+        appBarSetExpandedSearched = true;
+
+        Class<?> cls = appBarClass;
+        while (cls != null && cls != ViewGroup.class && cls != View.class) {
+            if (cls.getName().endsWith(".AppBarLayout")) {
+                Method twoArg = null;
+                Method threeArg = null;
+                for (Method m : cls.getDeclaredMethods()) {
+                    if (m.getReturnType() != void.class || Modifier.isStatic(m.getModifiers())) {
+                        continue;
+                    }
+                    Class<?>[] params = m.getParameterTypes();
+                    if (params.length == 3
+                            && params[0] == boolean.class
+                            && params[1] == boolean.class
+                            && params[2] == boolean.class) {
+                        threeArg = m;
+                    } else if (params.length == 2
+                            && params[0] == boolean.class
+                            && params[1] == boolean.class) {
+                        if ("setExpanded".equals(m.getName()) || twoArg == null) {
+                            twoArg = m;
+                        }
+                    }
+                }
+                if (threeArg != null) {
+                    threeArg.setAccessible(true);
+                    cachedAppBarSetExpanded = threeArg;
+                    cachedAppBarSetExpandedArity = 3;
+                    return threeArg;
+                }
+                if (twoArg != null) {
+                    twoArg.setAccessible(true);
+                    cachedAppBarSetExpanded = twoArg;
+                    cachedAppBarSetExpandedArity = 2;
+                    return twoArg;
+                }
+                break;
+            }
+            cls = cls.getSuperclass();
+        }
+        return null;
+    }
+
+    /**************************************************************************
+     *                     SQLITE FAVORITES SYNCHRONIZATION                   *
+     **************************************************************************/
 
     /**
      * Synchronizes favorite emojis and SQLite RAISE(IGNORE) triggers on emoji_shares.

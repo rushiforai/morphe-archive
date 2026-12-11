@@ -12,12 +12,12 @@ import kotlin.test.assertTrue
 class FasterCameraShutterPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Faster camera shutter", fasterCameraShutterPatch.name)
+        assertEquals(null, fasterCameraShutterPatch.name)
         assertTrue(fasterCameraShutterPatch.default)
         assertEquals(1, fasterCameraShutterPatch.compatibility?.size)
         assertEquals("com.locket.Locket", fasterCameraShutterPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in fasterCameraShutterPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in fasterCameraShutterPatch.dependencies)
-        assertTrue(fasterCameraShutterPatch.description?.lowercase()?.contains("quality") == true)
+        assertEquals(null, fasterCameraShutterPatch.description)
     }
 }

@@ -153,17 +153,63 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
         aligned_apk = os.path.join(workdir, 'aligned.apk')
         signed_apk = os.path.join(workdir, 'signed.apk')
         run_apk_tool([zipalign, '-P', '16', '-f', '4', source_apk, aligned_apk], 'APK alignment')
-        run_apk_tool([
-            apksigner, 'sign',
-            '--ks', keystore_path,
-            '--ks-pass', 'pass:pixelboard',
-            '--key-pass', 'pass:pixelboard',
-            '--ks-key-alias', 'pixelboard',
-            '--v2-signing-enabled', 'true',
-            '--v3-signing-enabled', 'true',
-            '--out', signed_apk,
-            aligned_apk,
-        ], 'APK signing')
+        ks_alias = os.environ.get('PIXELBOARD_KEYSTORE_ALIAS', 'pixelboard')
+        ks_pass_arg = (
+            'env:PIXELBOARD_KEYSTORE_PASSWORD'
+            if 'PIXELBOARD_KEYSTORE_PASSWORD' in os.environ
+            else 'pass:pixelboard'
+        )
+        key_pass_arg = (
+            'env:PIXELBOARD_KEY_PASSWORD'
+            if 'PIXELBOARD_KEY_PASSWORD' in os.environ
+            else ks_pass_arg
+        )
+        lineage_path = os.environ.get('PIXELBOARD_LINEAGE_PATH', '')
+        legacy_ks_path = os.environ.get('PIXELBOARD_LEGACY_KEYSTORE_PATH', '')
+        if lineage_path and legacy_ks_path and os.path.isfile(lineage_path) and os.path.isfile(legacy_ks_path):
+            legacy_alias = os.environ.get('PIXELBOARD_LEGACY_KEYSTORE_ALIAS', 'pixelboard')
+            legacy_ks_pass = (
+                'env:PIXELBOARD_LEGACY_KEYSTORE_PASSWORD'
+                if 'PIXELBOARD_LEGACY_KEYSTORE_PASSWORD' in os.environ
+                else 'pass:pixelboard'
+            )
+            legacy_key_pass = (
+                'env:PIXELBOARD_LEGACY_KEY_PASSWORD'
+                if 'PIXELBOARD_LEGACY_KEY_PASSWORD' in os.environ
+                else legacy_ks_pass
+            )
+            rotation_min_sdk = os.environ.get('PIXELBOARD_ROTATION_MIN_SDK', '28')
+            sign_cmd = [
+                apksigner, 'sign',
+                '--ks', legacy_ks_path,
+                '--ks-pass', legacy_ks_pass,
+                '--key-pass', legacy_key_pass,
+                '--ks-key-alias', legacy_alias,
+                '--next-signer',
+                '--ks', keystore_path,
+                '--ks-pass', ks_pass_arg,
+                '--key-pass', key_pass_arg,
+                '--ks-key-alias', ks_alias,
+                '--lineage', lineage_path,
+                '--rotation-min-sdk-version', rotation_min_sdk,
+                '--v2-signing-enabled', 'true',
+                '--v3-signing-enabled', 'true',
+                '--out', signed_apk,
+                aligned_apk,
+            ]
+        else:
+            sign_cmd = [
+                apksigner, 'sign',
+                '--ks', keystore_path,
+                '--ks-pass', ks_pass_arg,
+                '--key-pass', key_pass_arg,
+                '--ks-key-alias', ks_alias,
+                '--v2-signing-enabled', 'true',
+                '--v3-signing-enabled', 'true',
+                '--out', signed_apk,
+                aligned_apk,
+            ]
+        run_apk_tool(sign_cmd, 'APK signing')
         run_apk_tool([zipalign, '-c', '-P', '16', '4', signed_apk], 'APK alignment verification')
         # API 24 is the first release that can verify a v2 signature.
         run_apk_tool([apksigner, 'verify', '--min-sdk-version', '24', signed_apk], 'APK signature verification')

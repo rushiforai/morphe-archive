@@ -1,5 +1,7 @@
 package app.morphe.extension.chmate;
 
+import java.util.List;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -221,6 +223,26 @@ public final class NativeToolTabs {
         }catch(NoSuchFieldException ignored){}
         throw new NoSuchFieldException(owner.getClass().getName()+"."+name);
     }
+    /** Read the selected page without changing either pane. */
+    static Object selectedPage(Activity activity, boolean home) throws Exception {
+        String version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+        boolean old = version.contains("191"), middle = version.contains("226");
+        List<?> pages;
+        int index;
+        if (old) {
+            Object pane = tabField(activity, home ? "k" : "I");
+            pages = (List<?>) tabField(tabField(pane, "d"), "a");
+            index = (Integer) tabField(tabField(pane, "e"), "a");
+        } else {
+            Object pane = Array.get(tabField(activity, middle ? "r" : "w"), home ? 0 : 1);
+            Object model = tabField(pane, middle ? "a" : "e");
+            Object state = tabCall(tabField(model, middle ? "d" : "e"), middle ? "c" : "d", new Class<?>[0]);
+            pages = (List<?>) tabField(state, middle ? "b" : "a");
+            index = (Integer) tabField(state, middle ? "a" : "b");
+        }
+        return index >= 0 && index < pages.size() ? pages.get(index) : null;
+    }
+
     /** Snapshot both panes without selecting, creating or closing a page. */
     static java.util.List<?> openPages(Activity activity)throws Exception{
         if(!tablet(activity))throw new IllegalArgumentException("タブレット表示で使用してください");

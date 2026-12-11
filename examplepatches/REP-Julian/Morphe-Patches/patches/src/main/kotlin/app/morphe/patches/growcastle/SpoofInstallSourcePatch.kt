@@ -19,7 +19,7 @@ val spoofInstallSourcePatch = bytecodePatch(
     name = "Spoof install source",
     description = "Spoofs PackageManager and InstallSourceInfo installer getters to return com.android.vending (Google Play Store).",
 ) {
-    compatibleWith("com.raongames.growcastle"("1.51.10"))
+    compatibleWith("com.raongames.growcastle"("1.51.11"))
 
     execute {
         classDefForEach { classDef ->

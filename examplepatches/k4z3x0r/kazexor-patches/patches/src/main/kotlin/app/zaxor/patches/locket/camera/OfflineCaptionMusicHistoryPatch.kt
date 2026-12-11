@@ -19,12 +19,7 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 
-@Suppress("unused")
-val offlineCaptionMusicHistoryPatch = patch(
-    name = "Offline caption & music history",
-    description = "Maintains a bounded on-device history of recently used captions and Now Playing song tags for instant offline reuse with zero cloud upload. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val offlineCaptionMusicHistoryPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

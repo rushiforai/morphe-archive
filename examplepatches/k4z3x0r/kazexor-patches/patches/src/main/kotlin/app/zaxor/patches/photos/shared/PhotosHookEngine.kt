@@ -56,6 +56,8 @@ internal class PhotosRunState {
     var dcimCameraHooked = false
     var cloneTargetPkg = PACKAGE_NAME
     val cloneRenamedMap = linkedMapOf<String, String>()
+    var cloneAltPkgClass: String? = null
+    var cloneAltPkgMethod: String? = null
     var publicIds: Map<Pair<String, String>, Int>? = null
     val appliedFeatures = mutableSetOf<String>()
     val appliedDefaults = mutableSetOf<String>()

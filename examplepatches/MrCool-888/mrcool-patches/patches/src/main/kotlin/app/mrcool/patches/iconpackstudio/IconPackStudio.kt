@@ -7,5 +7,5 @@ internal val iconPackStudio = Compatibility(
     name = "Icon Pack Studio",
     packageName = "ginlemon.iconpackstudio",
     appIconColor = 0xF4287D,
-    targets = listOf(AppTarget("2.5 build 005"))
+    targets = listOf(AppTarget("2.5 build 007 Unrestricted"))
 )

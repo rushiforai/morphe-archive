@@ -1,0 +1,26 @@
+# Gradle & Build outputs
+.gradle/
+build/
+**/build/
+local.properties
+*.hprof
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local test fixtures, cached Morphe CLI/Manager binaries, and build outputs
+test/apks/
+test/.cache/
+test/output/
+
+# Never commit APKs, patch bundles, or signing keystores
+*.apk
+*.apkm
+*.xapk
+*.mpp
+*.p12
+*.jks
+*.keystore

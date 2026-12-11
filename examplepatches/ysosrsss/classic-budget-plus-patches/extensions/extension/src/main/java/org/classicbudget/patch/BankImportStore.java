@@ -130,7 +130,10 @@ final class BankImportStore {
     String budgetName() {
         String name = folder.replace('\\', '/');
         int slash = name.lastIndexOf('/');
-        return slash >= 0 && slash < name.length() - 1 ? name.substring(slash + 1) : (name.isEmpty() ? key : name);
+        String last = slash >= 0 && slash < name.length() - 1 ? name.substring(slash + 1) : (name.isEmpty() ? key : name);
+        // Shown to the person: the folder without YNAB 4's "~1234ABCD.ynab4" suffix, as Reports shows it.
+        int tilde = last.indexOf('~');
+        return tilde > 0 ? last.substring(0, tilde) : last.replace(".ynab4", "");
     }
 
     List<Account> accounts() {

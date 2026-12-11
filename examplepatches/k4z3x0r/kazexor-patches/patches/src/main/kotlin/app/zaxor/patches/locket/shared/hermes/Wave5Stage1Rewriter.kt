@@ -1804,7 +1804,7 @@ internal object Wave5Stage1Rewriter {
      * Emits a fail-safe JS->Native bridge call:
      * `VolumeKeyModule.addListener(parts[0] + parts[1] + ...)` via `__turboModuleProxy` / `nativeModuleProxy`.
      */
-    private fun emitVolumeBridgeSignal(
+    internal fun emitVolumeBridgeSignal(
         asm: HbcAssembler,
         doc: HbcDocument,
         stringIds: Map<String, Int>,

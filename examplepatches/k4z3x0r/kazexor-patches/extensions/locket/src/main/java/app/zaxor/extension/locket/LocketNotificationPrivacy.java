@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.content.Context;
@@ -170,13 +171,7 @@ public final class LocketNotificationPrivacy {
             original.bigContentView = null;
             original.headsUpContentView = null;
             original.largeIcon = null;
-            try {
-                java.lang.reflect.Field largeIconField = Notification.class.getDeclaredField("mLargeIcon");
-                largeIconField.setAccessible(true);
-                largeIconField.set(original, null);
-            } catch (Throwable ignored) {
-                // Hidden field may be blocked on newer API levels; extras + legacy largeIcon already cleared.
-            }
+            AuroraReflectCache.writeField(original, "mLargeIcon", null);
         } catch (Throwable ignored) {
             // Keep minimal fail-closed state.
         }

@@ -36,12 +36,7 @@ private val ALLOWED_FIT_STYLES = setOf(
  * or landscape (`16:9` / `4:3`) gallery uploads and composes the full uncropped photo inside a `1:1`
  * square over a smooth Gaussian-blurred backdrop or classic white/black Polaroid frame.
  */
-@Suppress("unused")
-val noCropGalleryFitPatch = patch(
-    name = "No-Crop gallery blur fit & Polaroid",
-    description = "Keeps full portrait/landscape gallery photos uncropped inside a 1:1 Gaussian-blurred background or white/black Polaroid frame instead of slicing them square. [Toggle in Settings: Live, default OFF]",
-    default = true,
-) {
+internal val noCropGalleryFitPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

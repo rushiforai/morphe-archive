@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_VULCAN
 import app.polishapps.patches.shared.Constants.VULCAN_26_08_00
 import app.polishapps.patches.shared.Constants.VULCAN_26_09_00
+import app.polishapps.patches.shared.Constants.VULCAN_26_09_01
 import app.polishapps.patches.shared.targetsFor
 import app.polishapps.patches.vulcan.containsSnapshotBuildId
 import app.polishapps.patches.vulcan.expectBytes
@@ -44,36 +45,17 @@ private data class DartTelemetryTargets(
     val snapshotBuildId: String,
     /** `ldur x2, [fp, #-0x18]` in `FirebaseAnalytics.setAnalyticsCollectionEnabled`. */
     val analyticsSetter: Long,
-    /** `add x2, NULL, #0x20` in `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`. */
-    val crashlyticsSetter: Long,
+    /**
+     * Turns the Crashlytics consent call off. Up to 26.09.00 the wrapper passes `add x2, NULL, #0x20`
+     * (true) to `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`, which becomes false. In 26.09.01
+     * the compiler no longer materialises the argument, so the call is skipped and the wrapper returns null.
+     */
+    val crashlyticsEdits: List<CodeEdit>,
     val trackerSkipBranch: Long,
     /** The `b.ne` found at [trackerSkipBranch]. */
     val trackerSkipIfDisabled: ByteArray,
     /** The same jump, unconditional. */
     val trackerAlwaysSkip: ByteArray,
-)
-
-private val dartTargetsByVersion = mapOf(
-    VULCAN_26_08_00 to DartTelemetryTargets(
-        libPath = "lib/arm64-v8a/libapp.so",
-        snapshotBuildId = "46f40cc6f5777dd7a3243151dd563afa",
-        analyticsSetter = 0x00877948,
-        crashlyticsSetter = 0x00879fa0,
-        trackerSkipBranch = 0x008b2a74,
-        // `b.ne 0x8b2b14` replaced by `b 0x8b2b14`.
-        trackerSkipIfDisabled = byteArrayOf(0x01, 0x05, 0x00, 0x54),
-        trackerAlwaysSkip = byteArrayOf(0x28, 0x00, 0x00, 0x14),
-    ),
-    VULCAN_26_09_00 to DartTelemetryTargets(
-        libPath = "lib/arm64-v8a/libapp.so",
-        snapshotBuildId = "dea2acbd149dea29c7d8f3b4f6039d4c",
-        analyticsSetter = 0x008be5b0,
-        crashlyticsSetter = 0x008c0c38,
-        trackerSkipBranch = 0x009da4c0,
-        // `b.ne 0x9da564` replaced by `b 0x9da564`.
-        trackerSkipIfDisabled = byteArrayOf(0x21, 0x05, 0x00, 0x54),
-        trackerAlwaysSkip = byteArrayOf(0x29, 0x00, 0x00, 0x14),
-    ),
 )
 
 private val ANALYTICS_SETTER_ARGUMENT = byteArrayOf(
@@ -84,6 +66,57 @@ private val CRASHLYTICS_SETTER_TRUE = byteArrayOf(
 )
 private val DART_FALSE_INTO_X2 = byteArrayOf(
     0xc2.toByte(), 0xc2.toByte(), 0x00, 0x91.toByte(),
+)
+
+/** `mov x1, x0`, the receiver argument of the Crashlytics consent call in 26.09.01. */
+private val MOV_X1_X0 = byteArrayOf(0xe1.toByte(), 0x03, 0x00, 0xaa.toByte())
+
+/** `bl` to the Crashlytics consent wrapper, as found at [DartTelemetryTargets.crashlyticsEdits]. */
+private val BL_CRASHLYTICS_WRAPPER = byteArrayOf(0x06, 0x00, 0x00, 0x94.toByte())
+
+/** `mov x0, x22`, the Dart `null` as the function result. */
+private val MOV_X0_NULL = byteArrayOf(0xe0.toByte(), 0x03, 0x16, 0xaa.toByte())
+
+/** `nop`. */
+private val NOP = byteArrayOf(0x1f, 0x20, 0x03, 0xd5.toByte())
+
+/** One instruction rewritten in `libapp.so`. */
+private class CodeEdit(val address: Long, val expected: ByteArray, val replacement: ByteArray)
+
+private val dartTargetsByVersion = mapOf(
+    VULCAN_26_08_00 to DartTelemetryTargets(
+        libPath = "lib/arm64-v8a/libapp.so",
+        snapshotBuildId = "46f40cc6f5777dd7a3243151dd563afa",
+        analyticsSetter = 0x00877948,
+        crashlyticsEdits = listOf(CodeEdit(0x00879fa0, CRASHLYTICS_SETTER_TRUE, DART_FALSE_INTO_X2)),
+        trackerSkipBranch = 0x008b2a74,
+        // `b.ne 0x8b2b14` replaced by `b 0x8b2b14`.
+        trackerSkipIfDisabled = byteArrayOf(0x01, 0x05, 0x00, 0x54),
+        trackerAlwaysSkip = byteArrayOf(0x28, 0x00, 0x00, 0x14),
+    ),
+    VULCAN_26_09_00 to DartTelemetryTargets(
+        libPath = "lib/arm64-v8a/libapp.so",
+        snapshotBuildId = "dea2acbd149dea29c7d8f3b4f6039d4c",
+        analyticsSetter = 0x008be5b0,
+        crashlyticsEdits = listOf(CodeEdit(0x008c0c38, CRASHLYTICS_SETTER_TRUE, DART_FALSE_INTO_X2)),
+        trackerSkipBranch = 0x009da4c0,
+        // `b.ne 0x9da564` replaced by `b 0x9da564`.
+        trackerSkipIfDisabled = byteArrayOf(0x21, 0x05, 0x00, 0x54),
+        trackerAlwaysSkip = byteArrayOf(0x29, 0x00, 0x00, 0x14),
+    ),
+    VULCAN_26_09_01 to DartTelemetryTargets(
+        libPath = "lib/arm64-v8a/libapp.so",
+        snapshotBuildId = "7937c376ff2f181c921ad22829b5fa4c",
+        analyticsSetter = 0x008cecec,
+        crashlyticsEdits = listOf(
+            CodeEdit(0x008d12f0, MOV_X1_X0, MOV_X0_NULL),
+            CodeEdit(0x008d12f4, BL_CRASHLYTICS_WRAPPER, NOP),
+        ),
+        trackerSkipBranch = 0x009165d0,
+        // `b.ne 0x916674` replaced by `b 0x916674`.
+        trackerSkipIfDisabled = byteArrayOf(0x21, 0x05, 0x00, 0x54),
+        trackerAlwaysSkip = byteArrayOf(0x29, 0x00, 0x00, 0x14),
+    ),
 )
 
 @Suppress("unused")
@@ -127,9 +160,11 @@ val blockTelemetryPatch = resourcePatch(
         bytes.expectBytes(analyticsOffset, ANALYTICS_SETTER_ARGUMENT, "analytics consent argument")
         DART_FALSE_INTO_X2.copyInto(bytes, analyticsOffset)
 
-        val crashlyticsOffset = bytes.textFileOffset(targets.crashlyticsSetter).toInt()
-        bytes.expectBytes(crashlyticsOffset, CRASHLYTICS_SETTER_TRUE, "Crashlytics consent argument")
-        DART_FALSE_INTO_X2.copyInto(bytes, crashlyticsOffset)
+        targets.crashlyticsEdits.forEach { edit ->
+            val offset = bytes.textFileOffset(edit.address).toInt()
+            bytes.expectBytes(offset, edit.expected, "Crashlytics consent call")
+            edit.replacement.copyInto(bytes, offset)
+        }
 
         val trackerOffset = bytes.textFileOffset(targets.trackerSkipBranch).toInt()
         bytes.expectBytes(trackerOffset, targets.trackerSkipIfDisabled, "Tracker.traversal analytics branch")

@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/balu100/GoogleDialerEnableCallRecording/compare/v1.2.0...v1.2.1) (2026-12-11)
+
+The current bundle contains one patch, **Clone Google Phone and enable call recording (248 test)**. Use the original Google Phone `248.0.1022333004` ARM64 APK, version code `20264708`. Refresh the existing patch source in Morphe to get v1.2.1. This release removes the older patch options that could be selected for the wrong APK.
+
+> [!CAUTION]
+> **Two-sided call recording currently fails on my POCO X8 Pro Max.** HyperOS denies the clone access to `VOICE_CALL` (`missing perms for source 4`). The patch applies the clone and enables the Record button. [Android documentation](https://developer.android.com/reference/android/media/MediaRecorder.AudioSource#VOICE_CALL)
+
 ## [1.2.0](https://github.com/balu100/GoogleDialerEnableCallRecording/compare/v1.1.0...v1.2.0) (2026-12-08)
 
 ### Google Phone 248 support

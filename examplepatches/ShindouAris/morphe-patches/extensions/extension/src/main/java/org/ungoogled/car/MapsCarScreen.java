@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,10 +23,19 @@ import androidx.car.app.SurfaceCallback;
 import androidx.car.app.SurfaceContainer;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
+import androidx.car.app.model.CarColor;
+import androidx.car.app.model.CarIcon;
+import androidx.car.app.model.ItemList;
+import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
+import androidx.car.app.model.Toggle;
 import androidx.car.app.navigation.model.NavigationTemplate;
+import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+
+import org.ungoogled.ui.Vi;
 
 /**
  * A navigation template whose Surface shows Maps' own car UI: the Surface goes to Maps' car projection
@@ -46,6 +56,7 @@ final class MapsCarScreen extends Screen {
     private final OverspeedBorder overspeedBorder;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean hasSurface;
+    private boolean showRotaryControls;
 
     /** Refreshes overlay placement when Maps adds, moves or removes a card. */
     private final Runnable watchPanels = new Runnable() {
@@ -102,7 +113,7 @@ final class MapsCarScreen extends Screen {
         guidance = new MapsCarNavigation(context, maps::stopNavigation);
         overspeedBorder = new OverspeedBorder(maps::redraw);
         settings = new OverlaySettings(context, this::onOverlaySettingsChanged);
-        maps.oledMode(settings.oledMode);
+        showRotaryControls = OverlaySettings.rotaryControls(context, defaultRotaryControls());
         overlay = new WazeOverlay(context.getAssets(), settings);
         maps.overlay((canvas, area, safe, density) -> {
             overspeedBorder.draw(canvas, area);
@@ -173,6 +184,31 @@ final class MapsCarScreen extends Screen {
 
     void carConfigurationChanged() {
         maps.carConfigurationChanged();
+        updateRotaryControls();
+    }
+
+    boolean rotaryControlsEnabled() {
+        return showRotaryControls;
+    }
+
+    void setRotaryControlsEnabled(boolean enabled) {
+        OverlaySettings.setRotaryControls(getCarContext(), enabled, defaultRotaryControls());
+    }
+
+    private boolean defaultRotaryControls() {
+        Configuration configuration = getCarContext().getResources().getConfiguration();
+        return configuration.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH
+                || (configuration.touchscreen == Configuration.TOUCHSCREEN_UNDEFINED
+                        && (configuration.navigation == Configuration.NAVIGATION_DPAD
+                                || configuration.navigation == Configuration.NAVIGATION_WHEEL));
+    }
+
+    private void updateRotaryControls() {
+        boolean enabled = OverlaySettings.rotaryControls(getCarContext(), defaultRotaryControls());
+        if (showRotaryControls == enabled) return;
+        showRotaryControls = enabled;
+        if (!enabled) maps.panModeChanged(false);
+        invalidate();
     }
 
     void navigate(Intent destination) {
@@ -189,7 +225,7 @@ final class MapsCarScreen extends Screen {
     }
 
     private void onOverlaySettingsChanged() {
-        maps.oledMode(settings.oledMode);
+        updateRotaryControls();
         updateOverspeedBorder();
         maps.redraw();
     }
@@ -233,11 +269,81 @@ final class MapsCarScreen extends Screen {
     @NonNull
     @Override
     public Template onGetTemplate() {
-        // The overlay is set on the phone (Customization > Android Auto), and changes there show at once.
-        return new NavigationTemplate.Builder()
-                // The template needs an action strip; no map action strip, so the host adds no buttons of its own
-                // over Maps' (it has its own zoom and recentre).
-                .setActionStrip(new ActionStrip.Builder().addAction(Action.PAN).build())
+        ActionStrip.Builder actions = new ActionStrip.Builder();
+        if (showRotaryControls || defaultRotaryControls()) {
+            // Keep an entry to turn the controls back on when the head unit cannot tap Maps' settings.
+            actions.addAction(new Action.Builder()
+                    .setIcon(icon("gs_settings_vd_theme_24", android.R.drawable.ic_menu_preferences))
+                    .setOnClickListener(() -> getScreenManager().push(new Controls(getCarContext()))).build());
+        } else {
+            actions.addAction(Action.PAN);
+        }
+        if (!showRotaryControls) {
+            return new NavigationTemplate.Builder().setActionStrip(actions.build()).build();
+        }
+        actions
+                .addAction(new Action.Builder().setIcon(icon("gs_search_vd_theme_24", android.R.drawable.ic_menu_search))
+                        .setOnClickListener(maps::openSearch).build());
+        ActionStrip mapActions = new ActionStrip.Builder()
+                .addAction(new Action.Builder(Action.PAN)
+                        .setIcon(icon("car_only_ic_pan", android.R.drawable.ic_menu_directions)).build())
+                .addAction(new Action.Builder().setIcon(icon("traffic_widget_icon_zoom_in", android.R.drawable.ic_menu_add))
+                        .setOnClickListener(() -> maps.zoom(true)).build())
+                .addAction(new Action.Builder().setIcon(icon("traffic_widget_icon_zoom_out", android.R.drawable.ic_menu_zoom))
+                        .setOnClickListener(() -> maps.zoom(false)).build())
                 .build();
+        return new NavigationTemplate.Builder()
+                .setActionStrip(actions.build())
+                .setMapActionStrip(mapActions)
+                .setPanModeListener(maps::panModeChanged)
+                .build();
+    }
+
+    private CarIcon icon(String name, int fallback) {
+        CarContext context = getCarContext();
+        int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+        return new CarIcon.Builder(IconCompat.createWithResource(context, id == 0 ? fallback : id))
+                .setTint(CarColor.DEFAULT).build();
+    }
+
+    private final class Controls extends Screen {
+        Controls(CarContext context) {
+            super(context);
+        }
+
+        @NonNull
+        @Override
+        public Template onGetTemplate() {
+            ItemList.Builder items = new ItemList.Builder()
+                    .addItem(new Row.Builder().setTitle(Vi.t("Rotary controls"))
+                            .setToggle(new Toggle.Builder(value -> {
+                                setRotaryControlsEnabled(value);
+                                finish();
+                            }).setChecked(showRotaryControls).build()).build());
+            if (showRotaryControls) {
+                items.addItem(row("Search map", maps::openSearch));
+                if (maps.hasControl("recenter_button")) {
+                    items.addItem(row("Recenter map", () -> maps.activateControl("recenter_button")));
+                }
+                String start = maps.hasControl("prenav_route_overview_navigate_button")
+                        ? "prenav_route_overview_navigate_button" : "start_navigation_action_button";
+                if (maps.hasControl(start)) {
+                    items.addItem(row("Start navigation", () -> maps.activateControl(start)));
+                } else if (guidance.isActive()) {
+                    items.addItem(row("Stop navigation", maps::stopNavigation));
+                }
+                items.addItem(new Row.Builder().setTitle(CarVehicle.title())
+                        .setOnClickListener(CarVehicle.openSettings()::run).build());
+            }
+            return new ListTemplate.Builder().setTitle(Vi.t("Map controls"))
+                    .setHeaderAction(Action.BACK).setSingleList(items.build()).build();
+        }
+
+        private Row row(String title, Runnable action) {
+            return new Row.Builder().setTitle(Vi.t(title)).setOnClickListener(() -> {
+                finish();
+                action.run();
+            }).build();
+        }
     }
 }

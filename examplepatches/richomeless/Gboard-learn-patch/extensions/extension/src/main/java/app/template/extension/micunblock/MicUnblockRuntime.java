@@ -8,9 +8,16 @@ import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.Date;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import rikka.shizuku.Shizuku;
 
@@ -19,11 +26,29 @@ import rikka.shizuku.Shizuku;
  * starts and blocks it again when it ends, by running {@code cmd sensor_privacy enable|disable}
  * through Shizuku.
  *
- * Called from two hooks added by the patch: the handler of Gboard's voice key (onVoiceKey) and the
- * "dictating state changed" callback (onDictating). Never throws into Gboard.
+ * Two kinds of voice typing are handled:
+ * - Standard: hooks in the voice key handler (onVoiceKey) and the "dictating state changed"
+ *   callback (onDictating).
+ * - Rambler (agentic dictation): it skips those hooks, but logs what it does, and Gboard can read
+ *   its own log lines, so a logcat watcher reports them (see start()). Rambler's lifecycle is:
+ *   onActivate -> (often an onDeactivate a second later, while the keyboard type switches) ->
+ *   onVoiceStart -> onListeningStop / abortVoiceSession / onVoiceStop. The "deactivate" in the
+ *   middle does NOT mean dictation is over, so the real session is tracked from onVoiceStart to
+ *   onVoiceStop, and a deactivation only starts a grace period (AGENTIC_GRACE_MS) during which
+ *   the microphone stays unblocked so the voice session that follows is not cut off.
+ *
+ * Each mode has its own flag, and one small tick loop (running only while something is active or
+ * the microphone is still unblocked) decides what the microphone should be. That way one mode
+ * ending can never block the microphone in the middle of the other one, a missed event is
+ * corrected by the next tick, and a failed command is retried. Never throws into Gboard.
+ *
+ * Diagnostic log: everything that happens (events, decisions, Shizuku results, Rambler's own log
+ * lines) is kept in a small in-memory ring and written, a few seconds after the last change, to
+ * /sdcard/.gboard-mic/mic-log.txt (a hidden folder) through Shizuku, so it can be opened and pasted.
  */
 public final class MicUnblockRuntime {
     private static final String TAG = "MicUnblock";
+    private static final String AGENTIC_TAG = "AgenticDictationExtension";
 
     /** Key code of Gboard's voice typing key (LAUNCH_VOICE_IME) and of STOP_VOICE_IME. */
     private static final int KEY_LAUNCH_VOICE = -10042;
@@ -33,131 +58,135 @@ public final class MicUnblockRuntime {
     private static final long LAUNCH_TIMEOUT_MS = 20_000L;
     /** Wait a little after dictation ends so a quick restart does not flip the toggle twice. */
     private static final long REBLOCK_DELAY_MS = 1_500L;
+    /** Safety net: a Rambler session whose "stop" line was missed is dropped after this. */
+    private static final long AGENTIC_MAX_MS = 10 * 60_000L;
+    /**
+     * After Rambler logs "onDeactivate" the microphone is kept unblocked for this long: Rambler
+     * deactivates itself while the keyboard type switches, right before onVoiceStart arrives.
+     */
+    private static final long AGENTIC_GRACE_MS = 8_000L;
+
+    private static final long TICK_MS = 1_000L;
+    private static final long TICK_SLOW_MS = 10_000L;
+    /** Stop retrying failed commands after this many in a row (the next keyboard event retries). */
+    private static final int MAX_FAILS = 30;
+
+    private static final long WATCHER_CHECK_MS = 30_000L;
+    private static final long WATCHER_REPLY_MS = 3_000L;
 
     private static final int PERMISSION_REQUEST_CODE = 4217;
+
+    private static final int UNBLOCKED = 0;
+    private static final int BLOCKED = 1;
+    /** Nothing was changed by us (or the last unblock failed), so the microphone is left alone. */
+    private static final int UNKNOWN = -1;
+
+    /** Hidden folder (the leading dot) on the sdcard, so the log never shows up in Downloads. */
+    private static final String LOG_DIR = "/sdcard/.gboard-mic";
+    private static final String LOG_FILE = LOG_DIR + "/mic-log.txt";
+    /** Where older versions put the log: removed whenever the new one is written. */
+    private static final String OLD_LOG_FILE = "/sdcard/Download/gboard-mic-log.txt";
+    private static final int LOG_MAX_LINES = 700;
+    private static final int LOG_MAX_LINE_CHARS = 220;
+    private static final long LOG_FLUSH_DELAY_MS = 3_000L;
+    private static final long LOG_RETRY_DELAY_MS = 15_000L;
+    private static final int LOG_MAX_RETRIES = 20;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     // One thread, so unblock / block commands always run in the order they were requested.
     private static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
+    // Separate thread for the log file, so writing it never delays an unblock.
+    private static final ExecutorService LOG_EXEC = Executors.newSingleThreadExecutor();
 
+    private static final ArrayDeque<String> LOG_LINES = new ArrayDeque<>();
+    private static final SimpleDateFormat LOG_TIME = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
+    private static final AtomicBoolean flushScheduled = new AtomicBoolean(false);
+    private static int flushRetries; // LOG_EXEC thread only
+
+    // Standard voice typing.
     private static volatile boolean dictating;
-    private static volatile boolean micUnblocked;
     private static volatile boolean launchPending;
-    /** True between "Rambler (agentic dictation) activated" and "deactivated" log lines. */
+    private static volatile long launchDeadline;
+    // Rambler (set from its log lines).
     private static volatile boolean adActive;
-    private static boolean watcherStarted;
+    private static volatile long adSince;
+    /** A Rambler voice session is running (onVoiceStart seen, onVoiceStop not yet). */
+    private static volatile boolean adVoice;
+    private static volatile long adVoiceSince;
+    /** Keep the microphone unblocked until this time (after a Rambler deactivation). */
+    private static volatile long adHoldUntil;
+
+    /** What we last asked the microphone toggle to be. */
+    private static volatile int target = UNKNOWN;
+    private static volatile int failStreak;
+
+    // Main thread only.
+    private static long idleSince;
+    private static long lastWatcherCheck;
+    private static boolean startedOnce;
+
+    // Log watcher.
+    private static Thread watcherThread;
+    private static volatile Process logProcess;
+    private static volatile long hbSeq;
+    private static volatile long hbSeen;
+
     private static boolean permissionAsked;
     private static boolean listenerAdded;
 
-    private static final Runnable REBLOCK = () -> {
-        if (!dictating) {
-            launchPending = false;
-            enqueue(true);
+    private static final Runnable FLUSH = () -> {
+        flushScheduled.set(false);
+        LOG_EXEC.execute(MicUnblockRuntime::writeLog);
+    };
+
+    private static final Runnable TICK = () -> {
+        try {
+            evaluate();
+        } catch (Throwable t) {
+            Log.w(TAG, "tick failed", t);
         }
+        scheduleNextTick();
     };
 
     private MicUnblockRuntime() {
     }
 
     /**
-     * Rambler (Gboard's "agentic dictation") does not go through the voice key handler or the
-     * "dictating state changed" callback that Standard voice typing uses. It does log when its
-     * extension is activated / deactivated, and Gboard can read its own log lines without any
-     * permission, so this watches them. Called (cheaply, repeatedly) from onStartInputView.
+     * Called (cheaply, repeatedly) from onStartInputView. Starts the Rambler log watcher, checks
+     * now and then that it still receives lines, and re-runs the decision loop.
      */
     public static void start() {
         try {
-            synchronized (MicUnblockRuntime.class) {
-                if (watcherStarted) {
-                    return;
-                }
-                watcherStarted = true;
+            if (!startedOnce) {
+                startedOnce = true;
+                rec("=== Gboard process started: pid=" + android.os.Process.myPid()
+                        + ", sdk=" + android.os.Build.VERSION.SDK_INT + " ===");
             }
-            Thread thread = new Thread(MicUnblockRuntime::watchLog, "MicUnblockLog");
-            thread.setDaemon(true);
-            thread.start();
+            startWatcher();
+            checkWatcher();
+            rec("keyboard shown: want=" + wanted(SystemClock.elapsedRealtime())
+                    + ", mic=" + targetName() + ", rambler=" + adActive
+                    + ", ramblerVoice=" + adVoice
+                    + ", dictating=" + dictating
+                    + ", watcherAlive=" + (watcherThread != null && watcherThread.isAlive()));
+            kick();
         } catch (Throwable t) {
             Log.w(TAG, "start failed", t);
         }
-    }
-
-    private static void watchLog() {
-        while (true) {
-            java.lang.Process process = null;
-            long pause = 2_000L;
-            try {
-                process = new ProcessBuilder(
-                        "logcat", "-T", "1", "-v", "brief", "AgenticDictationExtension:I", "*:S")
-                        .redirectErrorStream(true)
-                        .start();
-                // logcat first replays the last line of the buffer: ignore whatever arrives in the
-                // first moments so an old "onActivate" does not unblock the microphone.
-                long ignoreUntil = SystemClock.elapsedRealtime() + 1_500L;
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream()));
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    if (SystemClock.elapsedRealtime() >= ignoreUntil) {
-                        onAgenticLogLine(line);
-                    }
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "log watcher failed", t);
-                pause = 30_000L;
-            } finally {
-                if (process != null) {
-                    process.destroy();
-                }
-            }
-            try {
-                Thread.sleep(pause);
-            } catch (InterruptedException e) {
-                return;
-            }
-        }
-    }
-
-    private static void onAgenticLogLine(String line) {
-        try {
-            if (line.contains("onActivate: activating")) {
-                onAgenticActivated();
-            } else if (line.contains("onDeactivate") || line.contains("abortVoiceSession")) {
-                onAgenticDeactivated();
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "onAgenticLogLine failed", t);
-        }
-    }
-
-    private static void onAgenticActivated() {
-        MAIN.removeCallbacks(REBLOCK);
-        adActive = true;
-        dictating = true; // keeps the "never started" timeout from blocking it mid-dictation
-        launchPending = false;
-        enqueue(false);
-    }
-
-    private static void onAgenticDeactivated() {
-        // The extension also logs onDeactivate / abortVoiceSession when the keyboard just
-        // reappears, so only react to the ones that follow an activation.
-        if (!adActive) {
-            return;
-        }
-        adActive = false;
-        dictating = false;
-        scheduleReblock();
     }
 
     /** Hook in the handler of Gboard's key events: keyCode is the code of the pressed key. */
     public static void onVoiceKey(int keyCode) {
         try {
             if (keyCode == KEY_LAUNCH_VOICE) {
-                MAIN.removeCallbacks(REBLOCK);
+                rec("event: voice key (launch)");
+                launchDeadline = SystemClock.elapsedRealtime() + LAUNCH_TIMEOUT_MS;
                 launchPending = true;
-                enqueue(false);
-                MAIN.postDelayed(REBLOCK, LAUNCH_TIMEOUT_MS);
+                kick();
             } else if (keyCode == KEY_STOP_VOICE) {
-                scheduleReblock();
+                rec("event: voice key (stop)");
+                launchPending = false;
+                kick();
             }
         } catch (Throwable t) {
             Log.w(TAG, "onVoiceKey failed", t);
@@ -167,54 +196,164 @@ public final class MicUnblockRuntime {
     /** Hook in Gboard's "dictating state changed" callback. */
     public static void onDictating(boolean on) {
         try {
+            rec("event: dictating=" + on);
             dictating = on;
-            MAIN.removeCallbacks(REBLOCK);
             if (on) {
                 launchPending = false;
-                if (!micUnblocked) {
-                    enqueue(false);
-                }
-            } else {
-                scheduleReblock();
             }
+            kick();
         } catch (Throwable t) {
             Log.w(TAG, "onDictating failed", t);
         }
     }
 
-    private static void scheduleReblock() {
-        MAIN.removeCallbacks(REBLOCK);
-        MAIN.postDelayed(REBLOCK, REBLOCK_DELAY_MS);
+    private static void onAgenticActivated() {
+        rec("event: rambler activated");
+        adSince = SystemClock.elapsedRealtime();
+        adActive = true;
+        launchPending = false;
+        kick();
     }
 
-    private static void enqueue(boolean block) {
+    private static void onAgenticDeactivated() {
+        // The extension also logs its deactivation lines when the keyboard just reappears, so
+        // only react to the ones that follow an activation.
+        if (!adActive) {
+            rec("event: rambler deactivation line ignored (was not active)");
+            return;
+        }
+        // Rambler deactivates itself while the keyboard type switches, right before the voice
+        // session starts. Do not drop the microphone now: keep it for a grace period, and let
+        // onVoiceStart / onVoiceStop decide.
+        rec("event: rambler deactivated (mic kept for " + AGENTIC_GRACE_MS + " ms)");
+        adActive = false;
+        adHoldUntil = SystemClock.elapsedRealtime() + AGENTIC_GRACE_MS;
+        kick();
+    }
+
+    private static void onAgenticVoiceStart() {
+        rec("event: rambler voice start");
+        adVoiceSince = SystemClock.elapsedRealtime();
+        adVoice = true;
+        launchPending = false;
+        kick();
+    }
+
+    private static void onAgenticVoiceStop(String why) {
+        if (!adVoice) {
+            rec("event: rambler " + why + " ignored (no voice session)");
+            return;
+        }
+        rec("event: rambler voice end (" + why + ")");
+        adVoice = false;
+        adActive = false;
+        adHoldUntil = 0L;
+        kick();
+    }
+
+    private static String targetName() {
+        int t = target;
+        return t == UNBLOCKED ? "unblocked" : (t == BLOCKED ? "blocked-by-us" : "untouched");
+    }
+
+    // ---- decision loop (main thread) ----
+
+    private static boolean wanted(long now) {
+        return dictating
+                || (adActive && now - adSince < AGENTIC_MAX_MS)
+                || (adVoice && now - adVoiceSince < AGENTIC_MAX_MS)
+                || now < adHoldUntil
+                || (launchPending && now < launchDeadline);
+    }
+
+    /** Runs the decision now and keeps it running while there is something to do. */
+    private static void kick() {
+        failStreak = 0;
+        MAIN.removeCallbacks(TICK);
+        MAIN.post(TICK);
+    }
+
+    private static void scheduleNextTick() {
+        int fails = failStreak;
+        if (fails > MAX_FAILS) {
+            return;
+        }
+        if (wanted(SystemClock.elapsedRealtime()) || target == UNBLOCKED) {
+            MAIN.removeCallbacks(TICK);
+            MAIN.postDelayed(TICK, fails > 0 ? TICK_SLOW_MS : TICK_MS);
+        }
+    }
+
+    private static void evaluate() {
+        long now = SystemClock.elapsedRealtime();
+        if (wanted(now)) {
+            idleSince = 0L;
+            if (target != UNBLOCKED) {
+                rec("decision: unblock (mic=" + targetName() + ")");
+                enqueue(false);
+            }
+            return;
+        }
+        if (target != UNBLOCKED) {
+            idleSince = 0L;
+            return;
+        }
+        // Nobody needs the microphone any more: block it again after a short grace period.
+        if (idleSince == 0L) {
+            idleSince = now;
+        } else if (now - idleSince >= REBLOCK_DELAY_MS) {
+            idleSince = 0L;
+            rec("decision: block again (nobody needs the mic)");
+            enqueue(true);
+        }
+    }
+
+    private static void enqueue(final boolean block) {
+        target = block ? BLOCKED : UNBLOCKED;
         EXEC.execute(() -> {
+            boolean ok = false;
             try {
-                if (setBlocked(block)) {
-                    micUnblocked = !block;
-                }
+                ok = setBlocked(block);
             } catch (Throwable t) {
+                rec((block ? "block" : "unblock") + " threw: " + t);
                 Log.w(TAG, "command failed", t);
+            }
+            if (ok) {
+                failStreak = 0;
+            } else {
+                failStreak++;
+                // A failed block leaves the microphone unblocked, so the loop keeps trying.
+                target = block ? UNBLOCKED : UNKNOWN;
+                rec((block ? "block" : "unblock") + " FAILED (fails in a row: " + failStreak + ")");
             }
         });
     }
 
+    private static java.lang.Process shizukuProcess(String[] cmd) throws Exception {
+        // Shizuku.newProcess is private in the 13.x API, but still works through reflection.
+        Method newProcess = Shizuku.class.getDeclaredMethod(
+                "newProcess", String[].class, String[].class, String.class);
+        newProcess.setAccessible(true);
+        return (java.lang.Process) newProcess.invoke(null, cmd, null, null);
+    }
+
     /** Returns true when the command ran. Asks Shizuku for permission the first time. */
     private static boolean setBlocked(boolean block) throws Exception {
+        String what = block ? "block" : "unblock";
         if (!Shizuku.pingBinder() || Shizuku.isPreV11()) {
-            Log.w(TAG, "Shizuku is not running");
+            rec(what + ": Shizuku is not running (no binder)");
             return false;
         }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            rec(what + ": Shizuku permission not granted" + (permissionAsked ? "" : ", asking now"));
             if (!permissionAsked) {
                 permissionAsked = true;
                 if (!listenerAdded) {
                     listenerAdded = true;
                     Shizuku.addRequestPermissionResultListener((code, result) -> {
                         if (code == PERMISSION_REQUEST_CODE
-                                && result == PackageManager.PERMISSION_GRANTED
-                                && (dictating || launchPending)) {
-                            enqueue(false);
+                                && result == PackageManager.PERMISSION_GRANTED) {
+                            MAIN.post(MicUnblockRuntime::kick);
                         }
                     });
                 }
@@ -227,13 +366,207 @@ public final class MicUnblockRuntime {
                 "cmd", "sensor_privacy", block ? "enable" : "disable",
                 String.valueOf(android.os.Process.myUid() / 100000), "microphone"
         };
-        // Shizuku.newProcess is private in the 13.x API, but still works through reflection.
-        Method newProcess = Shizuku.class.getDeclaredMethod(
-                "newProcess", String[].class, String[].class, String.class);
-        newProcess.setAccessible(true);
-        java.lang.Process process = (java.lang.Process) newProcess.invoke(null, cmd, null, null);
+        long began = SystemClock.elapsedRealtime();
+        java.lang.Process process = shizukuProcess(cmd);
         int exit = process.waitFor();
-        Log.i(TAG, (block ? "block" : "unblock") + " microphone, exit=" + exit);
+        rec(what + " microphone: exit=" + exit + ", took "
+                + (SystemClock.elapsedRealtime() - began) + " ms");
         return exit == 0;
+    }
+
+    // ---- Rambler log watcher ----
+
+    private static void startWatcher() {
+        synchronized (MicUnblockRuntime.class) {
+            if (watcherThread != null && watcherThread.isAlive()) {
+                return;
+            }
+            Thread thread = new Thread(MicUnblockRuntime::watchLog, "MicUnblockLog");
+            thread.setDaemon(true);
+            watcherThread = thread;
+            // A fresh watcher needs a moment before it can echo a heartbeat.
+            lastWatcherCheck = SystemClock.elapsedRealtime();
+            rec("log watcher: starting thread");
+            thread.start();
+        }
+    }
+
+    /**
+     * Logcat can silently stop delivering lines. Now and then (only when the keyboard shows) log a
+     * heartbeat line through the same filter: if the watcher does not see it, restart logcat.
+     */
+    private static void checkWatcher() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastWatcherCheck < WATCHER_CHECK_MS) {
+            return;
+        }
+        lastWatcherCheck = now;
+        final long seq = hbSeq + 1L;
+        hbSeq = seq;
+        Log.i(TAG, "heartbeat " + seq);
+        MAIN.postDelayed(() -> {
+            if (hbSeen < seq) {
+                rec("log watcher: heartbeat " + seq + " not seen, restarting logcat");
+                Log.w(TAG, "log watcher is silent, restarting logcat");
+                Process p = logProcess;
+                if (p != null) {
+                    p.destroy();
+                }
+            } else {
+                rec("log watcher: heartbeat " + seq + " ok");
+            }
+        }, WATCHER_REPLY_MS);
+    }
+
+    private static void watchLog() {
+        while (true) {
+            Process process = null;
+            long pause = 500L;
+            long started = SystemClock.elapsedRealtime();
+            try {
+                // AgenticDictationExtension at every level (in case its lines are not Info), plus
+                // our own Info lines for the heartbeat.
+                process = new ProcessBuilder(
+                        "logcat", "-T", "1", "-v", "brief",
+                        AGENTIC_TAG + ":V", TAG + ":I", "*:S")
+                        .redirectErrorStream(true)
+                        .start();
+                logProcess = process;
+                rec("log watcher: logcat started");
+                // logcat first replays the last line of the buffer: ignore the first line when it
+                // arrives right away, so an old activation does not unblock the microphone.
+                long replayUntil = SystemClock.elapsedRealtime() + 1_000L;
+                boolean first = true;
+                BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream()));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (first) {
+                        first = false;
+                        if (SystemClock.elapsedRealtime() < replayUntil) {
+                            rec("log watcher: first line ignored (replay): " + line);
+                            continue;
+                        }
+                    }
+                    onLogLine(line);
+                }
+                rec("log watcher: logcat ended after "
+                        + (SystemClock.elapsedRealtime() - started) + " ms");
+            } catch (Throwable t) {
+                rec("log watcher failed: " + t);
+                Log.w(TAG, "log watcher failed", t);
+                pause = 30_000L;
+            } finally {
+                if (process != null) {
+                    process.destroy();
+                }
+            }
+            if (SystemClock.elapsedRealtime() - started < 5_000L) {
+                // logcat exits right away (blocked, or not available): do not spin.
+                pause = Math.max(pause, 30_000L);
+            }
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    private static void onLogLine(String line) {
+        try {
+            if (line.contains(AGENTIC_TAG)) {
+                // Rambler's own lines, as they arrive (they show what it logs on each tap).
+                rec("rambler log: " + line);
+                if (line.contains("onVoiceStart")) {
+                    onAgenticVoiceStart();
+                } else if (line.contains("onVoiceStop")) {
+                    onAgenticVoiceStop("onVoiceStop");
+                } else if (line.contains("onListeningStop")) {
+                    onAgenticVoiceStop("onListeningStop");
+                } else if (line.contains("abortVoiceSession")) {
+                    // Ends a running voice session; otherwise it is only noise.
+                    onAgenticVoiceStop("abortVoiceSession");
+                } else if (line.contains("onActivate: activating")) {
+                    onAgenticActivated();
+                } else if (line.contains("onDeactivate")) {
+                    onAgenticDeactivated();
+                }
+            } else {
+                int at = line.indexOf("heartbeat ");
+                if (at >= 0 && line.contains(TAG)) {
+                    long seq = Long.parseLong(line.substring(at + "heartbeat ".length()).trim());
+                    if (seq > hbSeen) {
+                        hbSeen = seq;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "onLogLine failed", t);
+        }
+    }
+
+    // ---- diagnostic log file ----
+
+    /**
+     * Adds one line to the in-memory ring. It is deliberately NOT sent to logcat: Rambler's own
+     * lines are copied into it, and the watcher would read them back as new activations.
+     */
+    private static void rec(String message) {
+        try {
+            String text = message;
+            if (text.length() > LOG_MAX_LINE_CHARS) {
+                text = text.substring(0, LOG_MAX_LINE_CHARS) + "...";
+            }
+            synchronized (LOG_LINES) {
+                LOG_LINES.addLast(LOG_TIME.format(new Date()) + " " + text);
+                while (LOG_LINES.size() > LOG_MAX_LINES) {
+                    LOG_LINES.removeFirst();
+                }
+            }
+            if (flushScheduled.compareAndSet(false, true)) {
+                MAIN.postDelayed(FLUSH, LOG_FLUSH_DELAY_MS);
+            }
+        } catch (Throwable ignored) {
+            // The log must never break anything.
+        }
+    }
+
+    /** Writes the ring to LOG_FILE through Shizuku (shell can write to /sdcard/Download). */
+    private static void writeLog() {
+        try {
+            if (!Shizuku.pingBinder() || Shizuku.isPreV11()
+                    || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                // Try again later; the lines stay in the ring meanwhile.
+                if (flushRetries++ < LOG_MAX_RETRIES
+                        && flushScheduled.compareAndSet(false, true)) {
+                    MAIN.postDelayed(FLUSH, LOG_RETRY_DELAY_MS);
+                }
+                return;
+            }
+            flushRetries = 0;
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("Gboard mic patch log (oldest first, last ")
+                    .append(LOG_MAX_LINES).append(" lines)\n");
+            synchronized (LOG_LINES) {
+                for (String line : LOG_LINES) {
+                    sb.append(line).append('\n');
+                }
+            }
+            byte[] data = sb.toString().getBytes(StandardCharsets.UTF_8);
+
+            java.lang.Process p = shizukuProcess(new String[]{"sh", "-c",
+                    "mkdir -p " + LOG_DIR + " && cat > " + LOG_FILE + "; rm -f " + OLD_LOG_FILE});
+            OutputStream out = p.getOutputStream();
+            out.write(data);
+            out.close();
+            int exit = p.waitFor();
+            if (exit != 0) {
+                Log.w(TAG, "writing the log file failed, exit=" + exit);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "writeLog failed", t);
+        }
     }
 }

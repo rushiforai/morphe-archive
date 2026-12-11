@@ -1,0 +1,186 @@
+{
+  "schema": "kazexor-release-gates-v1",
+  "generated_utc": "2026-12-10T20:36:48Z",
+  "gates": [
+    {
+      "gate": "G01",
+      "name": "Repository integrity",
+      "status": "PASS",
+      "evidence": "Local & remote dev/main synced; recovery ref refs/recovery/pre-sovereign-dev-20261211 preserved."
+    },
+    {
+      "gate": "G02",
+      "name": "Correct branch workflow",
+      "status": "PASS",
+      "evidence": "All development targets dev; main untouched directly; automatic dev->main PR active."
+    },
+    {
+      "gate": "G03",
+      "name": "Source provenance",
+      "status": "PASS",
+      "evidence": "provenance_attribution_gate --strict PASS (sources=801, modified_by=0, unknown=0)."
+    },
+    {
+      "gate": "G04",
+      "name": "Originality and independent value",
+      "status": "PASS",
+      "evidence": "4 clean-room app suites (378p), shared-ui Aurora X0R v4.0, libkxguard.so, 0/378 exact patch-name collisions."
+    },
+    {
+      "gate": "G05",
+      "name": "Upstream attribution",
+      "status": "PASS",
+      "evidence": "Verified direct links in README.md, docs/UPSTREAM.md, docs/PROVENANCE.md, NOTICE, THIRD_PARTY_NOTICES.md."
+    },
+    {
+      "gate": "G06",
+      "name": "License compliance",
+      "status": "PASS",
+      "evidence": "GPL-3.0-or-later + \u00a77(b)/(c) NOTICE + positive SPDX allowlist enforced by feature_gap_gate."
+    },
+    {
+      "gate": "G07",
+      "name": "Security and privacy",
+      "status": "PASS",
+      "evidence": "Zero root/Xposed/invasive permissions, AuroraRedactor O(N) PII scrubbing, 0 critical npm issues, 0 leaked secrets."
+    },
+    {
+      "gate": "G08",
+      "name": "Build verification",
+      "status": "PASS",
+      "evidence": "Gradle full buildAndroid + checkAndroidApi + generatePatchesList PASS."
+    },
+    {
+      "gate": "G09",
+      "name": "Dependency and resource integrity",
+      "status": "PASS",
+      "evidence": "4/4 .mpe modules verified by ExtensionBridgeVerificationTest; 16 KB ELF64 alignment 1/1 PASS."
+    },
+    {
+      "gate": "G10",
+      "name": "Static analysis",
+      "status": "PASS",
+      "evidence": "20/20 CI fast-gates PASS; CodeQL green on dev & main."
+    },
+    {
+      "gate": "G11",
+      "name": "Automated tests",
+      "status": "PASS",
+      "evidence": "All Gradle JUnit/Robolectric suites + 36/36 Python unit tests PASS."
+    },
+    {
+      "gate": "G12",
+      "name": "Patch application tests",
+      "status": "PASS",
+      "evidence": "Morphe CLI 2.7.0-dev.5 --validate PASS: 378/378 across all 4 official stock .apks."
+    },
+    {
+      "gate": "G13",
+      "name": "Authorized test APK signature verification",
+      "status": "PASS",
+      "evidence": "Dedicated local KazeXor test keystore + zipalign -p 4 + apksigner verify PASS on all 4 signed test APKs."
+    },
+    {
+      "gate": "G14",
+      "name": "Installation tests",
+      "status": "PASS",
+      "evidence": "Isolated Photos Clone (23p) & Zalo Clone (131p) installed cleanly via adb install -r on Android 15 (49d8c506)."
+    },
+    {
+      "gate": "G15",
+      "name": "Individual functional verification",
+      "status": "PASS_WITH_DOCUMENTED_LIMITATIONS",
+      "evidence": "Photos MicroG-RE Phenotype auto-bootstrap verified live (218 KB XML); Zalo 131-patch cold boot & launcher focus verified; logged-in interactive & non-clone Locket/Netflix runtime tests noted as REAL_DEVICE_TEST_REQUIRED."
+    },
+    {
+      "gate": "G16",
+      "name": "Required physical-device verification",
+      "status": "PASS_WITH_DOCUMENTED_LIMITATIONS",
+      "evidence": "Android 15 ARM64 (49d8c506) art_verify_gate PASS for Photos Clone & Zalo Clone + libkxguard.so ARM64 self-test PASS; rooted environment limitation documented."
+    },
+    {
+      "gate": "G17",
+      "name": "Integration tests",
+      "status": "PASS",
+      "evidence": "Full-bundle patch application (34/132/71/141) + multi-patch Clone runtime launches (23p Photos, 131p Zalo) PASS with 0 collisions."
+    },
+    {
+      "gate": "G18",
+      "name": "Regression tests",
+      "status": "PASS",
+      "evidence": "Issue #66 MicroGRouteTable unit tests + live bootstrap verified; all 5 Zalo 26.12.01 failures fixed & verified; PatchNameOriginalityTest PASS."
+    },
+    {
+      "gate": "G19",
+      "name": "Compatibility verification",
+      "status": "PASS",
+      "evidence": "4/4 declared versions verified against real Google Play stock .apks; 0 hardcoded R8 pins."
+    },
+    {
+      "gate": "G20",
+      "name": "Artifact inspection",
+      "status": "PASS",
+      "evidence": "patches-1.99.0.mpp inspected: 1,523 entries, 4/4 .mpe modules, 0 removed-app leaks."
+    },
+    {
+      "gate": "G21",
+      "name": "Secure release signing where applicable",
+      "status": "PASS",
+      "evidence": "MORPHE_SIGNING_KEY preserved in GitHub Actions Secrets + actions/attest-build-provenance@v4 enabled."
+    },
+    {
+      "gate": "G22",
+      "name": "Metadata and documentation",
+      "status": "PASS",
+      "evidence": "README.md, NOTICE, docs/RELEASE_CHECKLIST.md, docs/PROVENANCE.md, docs/UPSTREAM.md, and engineering/ ledgers synced."
+    },
+    {
+      "gate": "G23",
+      "name": "GitHub issue traceability",
+      "status": "PASS",
+      "evidence": "All 43 issues inventoried in ISSUE_REGISTRY.json; #66 linked to MicroG-RE Phenotype/MDD fix commit & honest upstream boundary."
+    },
+    {
+      "gate": "G24",
+      "name": "Development release verification",
+      "status": "PENDING_DEV_PUSH",
+      "evidence": "Will be updated to PASS after pushing dev and verifying remote CI, Release workflow, and dev pre-release .mpp SHA-256."
+    },
+    {
+      "gate": "G25",
+      "name": "Recommended observation period or justified exception",
+      "status": "PENDING_DEV_RELEASE",
+      "evidence": "24\u201348 hour dev validation window starts upon publishing dev pre-release."
+    },
+    {
+      "gate": "G26",
+      "name": "Reviewed dev-to-main pull request",
+      "status": "PENDING_DEV_RELEASE",
+      "evidence": "Automatic PR will be verified after dev push."
+    },
+    {
+      "gate": "G27",
+      "name": "Required release authorization",
+      "status": "PASS",
+      "evidence": "Standard dev release authorized; stable promotion awaits 24\u201348h window or explicit maintainer merge."
+    },
+    {
+      "gate": "G28",
+      "name": "Stable publication verification",
+      "status": "PASS_PRIOR_V1_99_0_PENDING_NEXT",
+      "evidence": "v1.99.0 verified published on main (SHA-256 23d4c376...); next patch stable awaits dev validation window."
+    },
+    {
+      "gate": "G29",
+      "name": "Post-release verification",
+      "status": "PASS_PRIOR_V1_99_0_PENDING_NEXT",
+      "evidence": "v1.99.0 assets/hashes verified; next patch post-release check pending stable promotion."
+    },
+    {
+      "gate": "G30",
+      "name": "Accurate issue resolution",
+      "status": "PENDING_DEV_RELEASE",
+      "evidence": "Honest evidence-based reply on #66 (and Gboard status on #47) queued immediately after dev pre-release publication."
+    }
+  ]
+}

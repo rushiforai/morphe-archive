@@ -21,10 +21,8 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 internal val VALID_VIDEO_AUTOPLAY_MODES = setOf("always", "wifi_only", "off")
 
@@ -42,12 +40,7 @@ internal val VALID_VIDEO_AUTOPLAY_MODES = setOf("always", "wifi_only", "off")
  * Constraint: Reads `RNFBConfigModule` (`videoPlaybackEnabled`, `autoPlay`, `VOLUME_MUTED`, `cellular`)
  * on mount (`Restart` to apply setting changes); live Wi-Fi/cellular switches update `globalThis.cellular`.
  */
-@Suppress("unused")
-val videoPlaybackControlPatch = patch(
-    name = "Video autoplay & data saver",
-    description = "Controls video moment autoplay (Always, Wi-Fi / unmetered only, or Tap to play), gates cellular video prefetching until tapped, and optionally starts videos muted with tap-to-unmute. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val videoPlaybackControlPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -83,12 +76,13 @@ val videoPlaybackControlPatch = patch(
         }
         val resolvedMuted = startMuted ?: false
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.VIDEO_PLAYBACK_CONTROL)
-        applyPatchDefaultInMainApplication(PatchOptionId.VIDEO_AUTOPLAY_MODE, resolvedMode)
-        applyPatchDefaultInMainApplication(PatchOptionId.VIDEO_START_MUTED, resolvedMuted.toString())
-
-        queueBundleMutations(
-            "Video autoplay & data saver",
+        LocketPolicyKernel.bindHermesMultiOptionPolicy(
+            featureId = PatchFeatureId.VIDEO_PLAYBACK_CONTROL,
+            defaults = listOf(
+                PatchOptionId.VIDEO_AUTOPLAY_MODE to resolvedMode,
+                PatchOptionId.VIDEO_START_MUTED to resolvedMuted.toString(),
+            ),
+            label = "Adaptive video autoplay & bandwidth saver",
             HermesMutation.CommandChannel,
             HermesMutation.VideoPlaybackControl(
                 configKey = "videoPlaybackEnabled",

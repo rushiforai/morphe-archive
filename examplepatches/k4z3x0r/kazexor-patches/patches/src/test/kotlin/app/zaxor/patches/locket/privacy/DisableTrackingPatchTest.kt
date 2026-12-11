@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class DisableTrackingPatchTest {
     @Test
     fun `patch metadata, compatibility, and spoof dependency are configured properly`() {
-        assertEquals("Disable tracking and analytics", disableTrackingPatch.name)
+        assertEquals(null, disableTrackingPatch.name)
         assertTrue(disableTrackingPatch.default)
         assertEquals(1, disableTrackingPatch.compatibility?.size)
         val compat = disableTrackingPatch.compatibility?.single()

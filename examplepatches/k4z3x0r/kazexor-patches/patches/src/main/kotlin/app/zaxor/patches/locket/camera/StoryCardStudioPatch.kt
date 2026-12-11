@@ -35,12 +35,7 @@ private val ALLOWED_STORY_THEMES = setOf(
  * users can render and share watermark-free Instagram / TikTok / Threads Story cards from any
  * Locket draft or gallery photo across 5 handcrafted themes.
  */
-@Suppress("unused")
-val storyCardStudioPatch = patch(
-    name = "Instagram & TikTok Story Card Studio",
-    description = "Adds an interactive 9:16 (1080×1920) Story Card Studio to export or share watermark-free Locket moments across 5 themes (Frosted Glass, AMOLED Midnight, Polaroid Story, Leica Editorial, Neon Accent). [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val storyCardStudioPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

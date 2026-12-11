@@ -16,9 +16,6 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -27,10 +24,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-private const val PEER_JNI = "Lcom/vng/zing/vn/zrtc/PeerJNI;"
 
 // Call-audio helper singleton (26.11.01: ts2). e()V is the only method in the app holding both log
 // strings; its class is the helper the in-call "speaker" menu entry calls.
@@ -71,18 +65,6 @@ private object HasRouteFingerprint : Fingerprint(
     filters = listOf(newInstance("Ljava/util/ArrayList;"), methodCall(name = "contains")),
 )
 
-// VoipSession establish (26.11.01: wos.j(Z)V). The group session has the same log string but no
-// parameter and no zrtc_peer_set_call_state call.
-private object EstablishCallFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "V",
-    parameters = listOf("Z"),
-    filters = listOf(
-        string("Change to CONFIRMED to establish call"),
-        methodCall(definingClass = PEER_JNI, name = "zrtc_peer_set_call_state"),
-    ),
-)
-
 // Zalo's own audio handling for the 1-1 switch to video (26.11.01: qms.D2()V): earpiece -> speaker,
 // then stat 40010. The only other method with 40010 (the speaker toggle) is not static.
 private object SwitchToVideoAudioFingerprint : Fingerprint(
@@ -97,40 +79,25 @@ private object SwitchToVideoAudioFingerprint : Fingerprint(
     ),
 )
 
-private object VideoCallServiceDestroyFingerprint : Fingerprint(
-    definingClass = "Lzm/voip/service/CallService;",
-    name = "onDestroy",
-    returnType = "V",
-    parameters = listOf(),
-)
-
 private fun Method.reference() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 @Suppress("unused")
 val fixVideoCallVolumePatch = patch(
-    name = "Fix video call volume",
-    description = "Fixes very low incoming voice volume on video calls by re-applying the speaker route " +
-        "after the call connects. Only enable this if your video calls are too quiet on speaker.",
+    name = "Video Call Speaker Volume Fix",
+    description = "[Opt-In] • Hardware workaround re-applying speaker audio routing after video call connect for devices with low speaker volume",
     default = false,
 ) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.FIX_VIDEO_CALL_VOLUME)
         check(CallAudioHelperFingerprint.matchAll(1..1).size == 1)
-        check(EstablishCallFingerprint.matchAll(1..1).size == 1)
+        check(ZaloVoipAndMessageAnchor.EstablishCallFingerprint.matchAll(1..1).size == 1)
         check(SwitchToVideoAudioFingerprint.matchAll(1..1).size == 1)
-        check(VideoCallServiceDestroyFingerprint.matchAll(1..1).size == 1)
+        check(ZaloVoipAndMessageAnchor.CallServiceDestroyFingerprint.matchAll(1..1).size == 1)
 
         // --- Resolve the obfuscated call-audio helper, its companion getter and the route enum. ---
         val helperClass = CallAudioHelperFingerprint.originalClassDef
@@ -168,33 +135,10 @@ val fixVideoCallVolumePatch = patch(
         }
 
         // --- Hooks. ---
-        val establish = EstablishCallFingerprint.method
-        val setCallStateIndex = EstablishCallFingerprint.instructionMatches[1].index
-        val establishCode = establish.implementation!!.instructions.toList()
-
-        // Native peer pointer, read the same way establish reads it right before zrtc_peer_set_call_state:
-        // static holder getter -> object field -> long field.
-        fun fieldBefore(opcode: Opcode, end: Int, predicate: (FieldReference) -> Boolean): Pair<Int, FieldReference> {
-            val index = (end - 1 downTo 0).first { index ->
-                val instruction = establishCode[index]
-                instruction.opcode == opcode &&
-                    predicate((instruction as ReferenceInstruction).reference as FieldReference)
-            }
-            return index to (establishCode[index] as ReferenceInstruction).reference as FieldReference
-        }
-        val (pointerIndex, pointerField) = fieldBefore(Opcode.IGET_WIDE, setCallStateIndex) { it.type == "J" }
-        val (peerIndex, peerField) = fieldBefore(Opcode.IGET_OBJECT, pointerIndex) {
-            it.type == pointerField.definingClass
-        }
-        val holderGetter = (peerIndex - 1 downTo 0).firstNotNullOf { index ->
-            val instruction = establishCode[index]
-            if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOf null
-            ((instruction as ReferenceInstruction).reference as MethodReference).takeIf {
-                it.returnType == peerField.definingClass && it.parameterTypes.isEmpty()
-            }
-        }
-        check(setCallStateIndex - pointerIndex <= 3) { "Fix video call volume: peer pointer read moved" }
-        check(classDefBy(PEER_JNI).methods.any {
+        val establish = ZaloVoipAndMessageAnchor.EstablishCallFingerprint.method
+        val setCallStateIndex = ZaloVoipAndMessageAnchor.EstablishCallFingerprint.instructionMatches[1].index
+        val (holderGetter, peerField, pointerField) = ZaloVoipAndMessageAnchor.resolvePeerHolderChain()
+        check(classDefBy(ZALO_PEER_JNI).methods.any {
             it.name == "zrtc_peer_is_in_video_call" && it.returnType == "Z" &&
                 it.parameterTypes.map { type -> type.toString() } == listOf("J")
         })
@@ -262,7 +206,7 @@ val fixVideoCallVolumePatch = patch(
         // 2. Voice -> video upgrade (also reject/fail paths; the extension re-checks video at fire time).
         switchToVideo.addInstructions(0, "invoke-static {}, $VIDEO_CALL_AUDIO_FIX->onSwitchedToVideo()V")
         // 3. Call over: cancel pending re-applies.
-        val serviceDestroy = VideoCallServiceDestroyFingerprint.method
+        val serviceDestroy = ZaloVoipAndMessageAnchor.CallServiceDestroyFingerprint.method
         serviceDestroy.addInstructions(0, "invoke-static {}, $VIDEO_CALL_AUDIO_FIX->onCallEnded()V")
 
         registerHooks(PatchId.FIX_VIDEO_CALL_VOLUME, establish, switchToVideo, serviceDestroy)

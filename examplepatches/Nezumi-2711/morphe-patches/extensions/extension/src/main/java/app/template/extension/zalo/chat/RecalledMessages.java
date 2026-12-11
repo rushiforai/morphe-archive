@@ -180,6 +180,22 @@ public final class RecalledMessages {
             + " visibleRows=" + rows.size());
     }
 
+    /** Like {@link #isIncomingRecall} without the per-call log line, for bulk readers such as the chat export. */
+    public static boolean isMarkedRecall(Object message) {
+        Context context = ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES);
+        if (context == null || message == null) return false;
+        try {
+            Set<String> keys = recallKeys(message.getClass().getField("b").get(message));
+            if (keys.isEmpty()) return false;
+            synchronized (RECALL_LOCK) {
+                return loadRecallAccount(context) != null && keys.stream().anyMatch(recalledMessages::contains);
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NezumiLog.swallowedOnce(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "recall lookup reflection failed", failure);
+            return false;
+        }
+    }
+
     public static boolean isIncomingRecall(Object message) {
         Context context = ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES);
         if (context == null || message == null) {

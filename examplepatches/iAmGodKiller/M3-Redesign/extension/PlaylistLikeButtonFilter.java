@@ -345,6 +345,7 @@ public final class PlaylistLikeButtonFilter {
                 return;
             }
             registerCommandExecutor(executor);
+            Logger.printDebug(() -> "PlaylistLikeButton CommandExecutor registered=" + executor.getClass().getSimpleName());
         } catch (Exception ex) {
             Logger.printException(() -> "onCommandExecutorCreated failure", ex);
         }
@@ -360,6 +361,7 @@ public final class PlaylistLikeButtonFilter {
                 return;
             }
             registerCompositeResolver(resolver);
+            Logger.printDebug(() -> "PlaylistLikeButton CompositeResolver registered=" + resolver.getClass().getSimpleName());
         } catch (Exception ex) {
             Logger.printException(() -> "onCompositeResolverCreated failure", ex);
         }

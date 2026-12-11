@@ -109,6 +109,8 @@ public final class BudgetIndexService extends Service {
                     });
                     finished = r.remaining == 0 && !cancel;
                     if (finished) prefs(BudgetIndexService.this).edit().putBoolean(budgetKey(budgetFolder, dataFolder), true).apply();
+                    // Deletions ignored by older versions (Ghosts): only after every file was read.
+                    if (finished) Ghosts.sweep(BudgetIndexService.this, budgetFolder, dataFolder);
                     text = PlusLang.tr("Files read now: ", "Odczytane teraz pliki: ") + r.read
                             + PlusLang.tr(", already known: ", ", znane wcześniej: ") + r.known
                             + PlusLang.tr(", budget cells: ", ", komórki budżetu: ") + r.cells;

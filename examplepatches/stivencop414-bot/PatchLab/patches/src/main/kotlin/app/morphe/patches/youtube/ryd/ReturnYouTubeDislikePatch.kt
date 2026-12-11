@@ -301,12 +301,27 @@ val returnYouTubeDislikePatch = patch(
                 }
 
                 val insnList = rnMethod.instructions.toList()
-                val updatedCountField = insnList.firstOrNull { insn ->
-                    insn.opcode == Opcode.IPUT_OBJECT &&
-                        insn.getReference<FieldReference>()?.type == "Ljava/lang/String;"
-                }?.getReference<FieldReference>()
-
+                val stringFieldsOnComponent = insnList.mapNotNull { insn ->
+                    if (insn.opcode == Opcode.IPUT_OBJECT) {
+                        insn.getReference<FieldReference>()?.takeIf { it.type == "Ljava/lang/String;" }
+                    } else null
+                }
+                val updatedCountField = stringFieldsOnComponent.firstOrNull()
                 val componentType = updatedCountField?.definingClass
+                val previousCountField = if (componentType != null) {
+                    stringFieldsOnComponent.drop(1).firstOrNull { it.definingClass == componentType }
+                } else null
+
+                val boolFieldsOnComponent = if (componentType != null) {
+                    insnList.mapNotNull { insn ->
+                        if (insn.opcode == Opcode.IPUT_BOOLEAN) {
+                            insn.getReference<FieldReference>()?.takeIf { it.definingClass == componentType }
+                        } else null
+                    }
+                } else emptyList()
+                // In RollingNumber converter (`Lalfq;->a`), 1st boolean is `shouldAnimate` and 2nd is `allowWrapTwoLines`.
+                val allowWrapField = if (boolFieldsOnComponent.size >= 2) boolFieldsOnComponent[1] else null
+
                 val comparableValueField = if (componentType != null) {
                     insnList.firstOrNull { insn ->
                         insn.opcode == Opcode.IPUT_OBJECT &&
@@ -336,6 +351,22 @@ val returnYouTubeDislikePatch = patch(
                         "iget-object v3, p1, $componentType->${comparableValueField.name}:Ljava/lang/Long;"
                     } else {
                         "const/4 v3, 0x0"
+                    }
+                    val clearPrevSmali = if (previousCountField != null) {
+                        """
+                            const-string v1, ""
+                            iput-object v1, p1, $componentType->${previousCountField.name}:Ljava/lang/String;
+                        """.trimIndent()
+                    } else {
+                        ""
+                    }
+                    val disableWrapSmali = if (allowWrapField != null) {
+                        """
+                            const/4 v1, 0x0
+                            iput-boolean v1, p1, $componentType->${allowWrapField.name}:Z
+                        """.trimIndent()
+                    } else {
+                        ""
                     }
 
                     if (rnCls.methods.none { it.name == helperName }) {
@@ -367,6 +398,8 @@ val returnYouTubeDislikePatch = patch(
                                         move-result-object v0
                                         if-eqz v0, :done
                                         iput-object v0, p1, $componentType->${updatedCountField.name}:Ljava/lang/String;
+                                        $clearPrevSmali
+                                        $disableWrapSmali
                                         goto :done
                                         :catch_all
                                         move-exception v0

@@ -8,7 +8,16 @@ commit [ea93ea28fc2e329e0bdcaa72aba888998f92ca10](https://github.com/dowjames/mo
 licensed under GPL-3.0. This project adds configurable distances, settings,
 native config application, read-back verification and automated checks.
 
-Upstream notice follows:
+## Patched YouTube Music support
+
+The idea and audio-partner approach are adapted from
+[Pilotkosinus/morphe-waze-patches](https://github.com/Pilotkosinus/morphe-waze-patches),
+commit [15c24355ccf20684d87a49605c2efd9f989de8e7](https://github.com/Pilotkosinus/morphe-waze-patches/commit/15c24355ccf20684d87a49605c2efd9f989de8e7),
+licensed under GPL-3.0. This project rewrites the hook discovery and extension
+for obfuscated Waze builds and the newer partner-list configuration, and adds
+automated checks.
+
+Upstream notice for both projects follows:
 
 Morphe NOTICE
 =============

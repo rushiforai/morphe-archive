@@ -1266,7 +1266,7 @@
     <string name="gboard_patches_extended_dictionary_language_title">%1$s（擴充）</string>
     <string name="gboard_patches_extended_dictionary_section_title">單字清單</string>
     <string name="gboard_patches_extended_dictionary_import_title">匯入單字清單</string>
-    <string name="gboard_patches_extended_dictionary_import_summary">Gboard 字典檔（.txt 或 .zip），最多 %1$d 個單字</string>
+    <string name="gboard_patches_extended_dictionary_import_summary">Gboard 字典檔（.txt 或 .zip），可一次選取多個檔案一併匯入，合計最多 %1$d 個單字</string>
     <string name="gboard_patches_extended_dictionary_remove_title">移除已匯入的單字</string>
     <string name="gboard_patches_extended_dictionary_remove_summary">只會移除由此功能加入的單字</string>
     <string name="gboard_patches_extended_dictionary_remove_confirm_title">要移除已匯入的單字嗎？</string>
@@ -1278,6 +1278,9 @@
     <string name="gboard_patches_extended_dictionary_progress_remaining">約剩 %1$d 秒</string>
     <string name="gboard_patches_extended_dictionary_progress_cancelling">正在取消…</string>
     <string name="gboard_patches_extended_dictionary_import_cancelled">已取消匯入，未加入任何單字。</string>
+    <string name="gboard_patches_extended_dictionary_import_cancelled_partial">已取消匯入。取消前已加入的 %1$d 個單字會保留，再次匯入相同檔案即可只加入其餘單字。</string>
+    <string name="gboard_patches_extended_dictionary_import_partial_kept">失敗前已加入的 %1$d 個單字會保留。</string>
+    <string name="gboard_patches_extended_dictionary_error_in_file">%1$s：%2$s</string>
     <string name="gboard_patches_extended_dictionary_status_unreadable">無法讀取已匯入單字的清單。</string>
     <string name="gboard_patches_extended_dictionary_import_done">已匯入 %1$d 個單字。略過 %2$d 個已存在，%3$d 個失敗。</string>
     <string name="gboard_patches_extended_dictionary_import_skipped_reading">已略過 %1$d 列：Mozc 不接受其讀音</string>
@@ -1306,9 +1309,21 @@
     <string name="gboard_patches_extended_dictionary_error_columns">第 %1$d 行的欄位數量不正確。</string>
     <string name="gboard_patches_extended_dictionary_error_language_tag">第 %1$d 行的語言標籤無效。</string>
     <string name="gboard_patches_extended_dictionary_error_too_long">第 %1$d 行有欄位超過 %2$d 個字元。</string>
-    <string name="gboard_patches_extended_dictionary_error_too_many_lines">檔案超過 %1$d 行。</string>
+    <string name="gboard_patches_extended_dictionary_error_too_many_lines">所選檔案合計超過 %1$d 行。</string>
     <string name="gboard_patches_extended_dictionary_error_line_too_long">第 %1$d 行超過 %2$d 個字元。</string>
-    <string name="gboard_patches_extended_dictionary_error_input_too_large">檔案解壓縮後超過 %1$d MB。</string>
-    <string name="gboard_patches_extended_dictionary_error_too_many">檔案超過 %1$d 個單字。</string>
+    <string name="gboard_patches_extended_dictionary_error_input_too_large">所選檔案解壓縮後合計超過 %1$d MB。</string>
+    <string name="gboard_patches_extended_dictionary_error_too_many">所選檔案合計超過 %1$d 個單字。</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">無法讀取檔案。</string>
+    <string name="gboard_patches_japanese_conversion_title">日文轉換</string>
+    <string name="gboard_patches_japanese_conversion_summary">即時轉換與 Zenz 依上下文重新排序候選字</string>
+    <string name="gboard_patches_japanese_conversion_reset">重設</string>
+    <string name="gboard_patches_japanese_conversion_live_section">即時轉換</string>
+    <string name="gboard_patches_japanese_conversion_live_title">即時轉換</string>
+    <string name="gboard_patches_japanese_conversion_live_summary">停止輸入時，以第一個候選字顯示轉換後的讀音。按 Enter 確定；繼續輸入則回到讀音。</string>
+    <string name="gboard_patches_japanese_conversion_delay_title">轉換前的等待時間</string>
+    <string name="gboard_patches_japanese_conversion_delay_summary">停止輸入多久後轉換讀音</string>
+    <string name="gboard_patches_japanese_conversion_delay_value">%1$d 毫秒</string>
+    <string name="gboard_patches_japanese_conversion_zenz_section">Zenz（裝置端 AI）</string>
+    <string name="gboard_patches_japanese_conversion_zenz_title">依上下文重新排序候選字</string>
+    <string name="gboard_patches_japanese_conversion_zenz_summary">使用游標前的文字，以內建的 Zenz 模型為前幾個候選字評分，並將明顯較佳者移到最前面。只在此裝置上執行；第一次使用時需載入模型。</string>
 </resources>

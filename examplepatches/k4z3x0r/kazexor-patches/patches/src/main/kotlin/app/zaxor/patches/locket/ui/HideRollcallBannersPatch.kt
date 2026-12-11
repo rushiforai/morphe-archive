@@ -19,29 +19,22 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Suppresses Locket's Rollcall promotional banners on both the Home camera screen and Profile
  * screen while keeping normal Rollcall posts accessible.
  */
-@Suppress("unused")
-val hideRollcallBannersPatch = patch(
-    name = "Hide Rollcall banners",
-    description = "Hides intrusive Rollcall promotional banners on the Home camera and Profile screens without breaking friends' Rollcall posts. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val hideRollcallBannersPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.HIDE_ROLLCALL_BANNERS)
-
-        queueBundleMutations(
-            "Hide Rollcall banners",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.HIDE_ROLLCALL_BANNERS,
+            label = "Hide Rollcall prompt banners",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidRollcallBannerHomeEnabledNow",
                 configKey = "android_rollcall_banner_config",

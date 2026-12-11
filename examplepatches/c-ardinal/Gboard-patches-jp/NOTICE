@@ -19,3 +19,71 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party components
+======================
+
+The patch bundle (.mpp) carries this file together with the license texts below as
+third-party-notices/THIRD_PARTY_NOTICES.txt, and every patched APK carries the same file
+as assets/gboard_patches/THIRD_PARTY_NOTICES.txt. The full license texts are in the
+licenses/ directory of this repository.
+
+License references:
+- Apache License 2.0: licenses/Apache-2.0.txt (https://www.apache.org/licenses/LICENSE-2.0)
+- CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+- CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+sumire-glide
+------------
+
+Japanese romaji glide decoding uses the sumire-glide inference runtime and models
+by KazumaProject (https://github.com/KazumaProject/sumire-glide).
+
+- Runtime source (third_party/sumire-glide, commit 5be30133f2342bd6913932dea4ecd010a7bdec09)
+  and model sumire_glide_v1.sgm (https://huggingface.co/KazumaNaka/sumire-glide-v1):
+  Apache License 2.0. The source files are unmodified; they are compiled together with
+  this project's own JNI bridge into libgboardpatches_sumire_glide.so. The upstream
+  project has no NOTICE file.
+- Reading language model sumire_kana_v1.slm
+  (https://huggingface.co/datasets/KazumaNaka/sumire-glide-ja-synth) by KazumaProject:
+  CC BY-SA 4.0, bundled unmodified. It is derived from Mozc, Wikipedia, NEologd, JMdict
+  and other sources listed in third_party/sumire-glide/THIRD-PARTY-NOTICES.md
+  (https://github.com/KazumaProject/sumire-glide/blob/main/THIRD-PARTY-NOTICES.md).
+
+zenz and llama.cpp
+------------------
+
+The Japanese Conversion patch bundles, as APK assets prepared by
+tools/zenz-native/build.sh:
+
+- zenz-v3.2-xsmall (ggml-model-Q5_K_M.gguf) by Miwa-Keita
+  (https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf): CC BY-SA 4.0.
+  Bundled unmodified; only the file name was changed to zenz-v3.2-xsmall-q5_k_m.gguf.
+- llama.cpp v1.1.1 (commit 1579b02545274244eb159d204218d8dfab37baf0)
+  (https://github.com/ggml-org/llama.cpp), unmodified and statically linked into
+  libgboardpatches_zenz.so: MIT License, Copyright (c) 2023-2026 The ggml authors.
+  Full text: licenses/llama.cpp-MIT.txt.
+
+QuickJS-ng
+----------
+
+The Snippets & Scripts feature bundles QuickJS-ng v0.18.0
+(https://github.com/quickjs-ng/quickjs), compiled into libgboardpatches_quickjs.so:
+MIT License, Copyright (c) 2017-2026 Fabrice Bellard, Copyright (c) 2017-2024
+Charlie Gordon, Copyright (c) 2023-2026 Ben Noordhuis, Copyright (c) 2023-2026
+Saúl Ibarra Corretgé. Full text: licenses/quickjs-ng-MIT.txt.
+
+Gson
+----
+
+The patch bundle (.mpp) includes Gson 2.14.0 by Google Inc.
+(https://github.com/google/gson), used while patching: Apache License 2.0.
+
+Zenz evaluation set
+-------------------
+
+tools/zenz-eval/cases.tsv (test data only; not bundled in the APK) is derived from
+aozorabunko-clean by GLOBIS University
+(https://huggingface.co/datasets/globis-university/aozorabunko-clean): CC BY 4.0.
+The underlying Aozora Bunko texts are in the public domain. Readings and homophone
+candidates were generated with SudachiPy and SudachiDict (Apache License 2.0).

@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class RemoveShareWatermarksPatchTest {
     @Test
     fun `patch metadata and default enabled state are configured properly`() {
-        assertEquals("Remove share watermarks", removeShareWatermarksPatch.name)
+        assertEquals(null, removeShareWatermarksPatch.name)
         assertTrue(removeShareWatermarksPatch.default)
         assertEquals(1, removeShareWatermarksPatch.compatibility?.size)
         assertEquals("com.locket.Locket", removeShareWatermarksPatch.compatibility?.single()?.packageName)

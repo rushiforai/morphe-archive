@@ -1,5 +1,8 @@
 # Technical analysis
 
+> [!NOTE]
+> Historical notes for the retired 241 patches. For the current 248 clone, see [installation and device testing](testing.md).
+
 This analysis covers Google Phone `241.0.991235506`, version code `20129558`, inspected on October 14, 2026. Obfuscated identifiers below describe that APK only; the patch does not depend on them.
 
 ## Modified method

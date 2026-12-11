@@ -1472,6 +1472,35 @@
       ]
     },
     {
+      "feature_id": "japanese_conversion",
+      "public_patch_name": "Japanese Conversion",
+      "feature_marker": "dev.jason.gboardpatches.feature.japanese_conversion",
+      "target_family_ids": [
+        "japaneseqwertyglide"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseconversion/GboardJapaneseConversionAssetsPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseconversion/GboardJapaneseConversionFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseime/GboardJapaneseImeHooksBytecodePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseqwertyglide/GboardJapaneseQwertyGlideTargets.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "japanese_conversion.bytecode",
+          "anchor_family_id": "dedicated_bytecode",
+          "phase": "dedicated",
+          "order": 110,
+          "required_bindings": [],
+          "runtime_calls": [
+            "JAPANESE_IME_HOOKS_ON_EVENT",
+            "JAPANESE_IME_HOOKS_TRANSFORM_CANDIDATES"
+          ]
+        }
+      ]
+    },
+    {
       "feature_id": "japanese_qwerty_glide",
       "public_patch_name": "Japanese QWERTY Glide",
       "feature_marker": null,
@@ -1480,6 +1509,7 @@
       ],
       "migration_scope": "version-sensitive",
       "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseime/GboardJapaneseImeHooksBytecodePatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseqwertyglide/GboardJapaneseQwertyGlideBytecodePatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/japaneseqwertyglide/GboardJapaneseQwertyGlideTargets.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
@@ -1494,11 +1524,13 @@
           "runtime_calls": [
             "JAPANESE_QWERTY_GLIDE_RUNTIME_AUGMENT_MOTION_EVENT_HANDLERS",
             "JAPANESE_QWERTY_GLIDE_RUNTIME_HANDLE_HANDLER_EVENT",
-            "JAPANESE_QWERTY_GLIDE_SPACING_OBSERVE_IME",
             "JAPANESE_QWERTY_GLIDE_SPACING_APPEND_COMMIT",
             "JAPANESE_QWERTY_GLIDE_RUNTIME_ON_INPUT_SESSION_CHANGED",
             "JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_GESTURE_READY",
-            "JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_INPUT_AREA"
+            "JAPANESE_QWERTY_GLIDE_RUNTIME_OVERRIDE_INPUT_AREA",
+            "JAPANESE_QWERTY_GLIDE_CANDIDATE_ROW_SELECT",
+            "JAPANESE_IME_HOOKS_ON_EVENT",
+            "JAPANESE_IME_HOOKS_TRANSFORM_CANDIDATES"
           ]
         }
       ]

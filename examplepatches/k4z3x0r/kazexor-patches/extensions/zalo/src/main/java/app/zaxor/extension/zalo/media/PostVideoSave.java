@@ -37,8 +37,21 @@ public final class PostVideoSave {
     private static final String TAG = "PostVideoSave";
     static final int ITEM_ID = 9001; // 0x2329, video row, unused by the sheet (native ids go up to 0x2c)
     static final int PHOTO_ITEM_ID = 9002; // 0x232a, photo row
-    private static final String ROW = "vf2";
-    private static final String ROW_FACTORY = "uf2";
+
+    /** Baked at patch time from BottomSheetMenuView's click parameter descriptor. */
+    private static String bakedRowClassName() {
+        return "vf2";
+    }
+
+    /** Baked at patch time from the Companion factory field type of the post-menu row class. */
+    private static String bakedRowFactoryClassName() {
+        return "uf2";
+    }
+
+    /** Baked at patch time from the 10-arg static row factory method on the Companion class. */
+    private static String bakedRowFactoryMethodName() {
+        return "a";
+    }
 
     /** What a row saves, captured at build time so the click needs no model lookup. */
     private static final class Entry {
@@ -227,12 +240,15 @@ public final class PostVideoSave {
     /** nc2 row through the same factory the sheet uses: mc2.a(nc2.Companion, id, icon, title, null, false, null, null, null, 0x1f0). */
     private static Object newRow(ClassLoader loader, int id, int icon, String title) {
         try {
-            Class<?> rowClass = Class.forName(ROW, false, loader);
-            Class<?> factoryClass = Class.forName(ROW_FACTORY, false, loader);
+            String rowName = bakedRowClassName();
+            String factoryName = bakedRowFactoryClassName();
+            String factoryMethod = bakedRowFactoryMethodName();
+            Class<?> rowClass = Class.forName(rowName, false, loader);
+            Class<?> factoryClass = Class.forName(factoryName, false, loader);
             Object companion = rowClass.getField("Companion").get(null);
             for (Method method : factoryClass.getDeclaredMethods()) {
                 Class<?>[] t = method.getParameterTypes();
-                if ("a".equals(method.getName()) && t.length == 10 && t[0] == factoryClass && t[1] == int.class
+                if (factoryMethod.equals(method.getName()) && t.length == 10 && t[0] == factoryClass && t[1] == int.class
                     && t[2] == int.class && t[3] == String.class && t[4] == String.class && t[5] == boolean.class
                     && t[9] == int.class && rowClass.isAssignableFrom(method.getReturnType())) {
                     method.setAccessible(true);
@@ -255,7 +271,7 @@ public final class PostVideoSave {
             if (item == null) return false;
             Entry entry = ROWS.get(item);
             if (entry == null) {
-                if (!ROW.equals(item.getClass().getName())) return false;
+                if (!bakedRowClassName().equals(item.getClass().getName())) return false;
                 int id = item.getClass().getField("a").getInt(item); // rc2.a = row id
                 if (id != ITEM_ID && id != PHOTO_ITEM_ID) return false;
                 // Our id on a row instance we did not build: refuse rather than guess (a stale list could belong to

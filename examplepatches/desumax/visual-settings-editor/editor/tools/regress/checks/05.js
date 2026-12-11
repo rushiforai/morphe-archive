@@ -294,10 +294,11 @@ module.exports = [
         return { one };
       }, k);
       // the keyboard resizes the page while the dialog rides up: it carries on from where it is seen
-      await p.evaluate(() => { dlgTypeLift($("dText")); window.__tops = []; const t0 = performance.now(); const f = () => { window.__tops.push($("dlgBox").getBoundingClientRect().top); if (performance.now() - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.evaluate(() => { dlgTypeLift($("dText")); window.__tops = []; const t0 = performance.now(); const f = () => { window.__tops.push([$("dlgBox").getBoundingClientRect().top, performance.now()]); if (performance.now() - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await sleep(120); await p.setViewportSize({ width: 412, height: 560 }); await sleep(900);
       const tops = await p.evaluate(() => window.__tops);
-      r.jump = Math.max(...tops.slice(1).map((y, i) => Math.abs(y - tops[i])));
+      // per frame of 16.7 ms: a frame the machine dropped (a loaded CI runner) is not a jump of the dialog
+      r.jump = Math.max(...tops.slice(1).map(([y, t], i) => Math.abs(y - tops[i][0]) / Math.max(1, (t - tops[i][1]) / 16.7)));
       ok(r.one.tag === "TEXTAREA", `the field is a one-line box: ${JSON.stringify(r.one)}`);
       ok(r.one.h >= r.one.sh - 1 && r.one.h > r.one.line * 1.5, `the link does not show on more lines: ${JSON.stringify(r.one)}`);
       ok(r.jump < 45, `the dialog jumped ${r.jump.toFixed(1)} px in one frame when the page was resized (the keyboard opening)`);
@@ -378,7 +379,8 @@ module.exports = [
       // when the new button flashes and when the hand taps it: the two must be well apart (or no flash), or they read as two taps
       await p.evaluate(() => {
         window.__ev = []; const t0 = performance.now(), anim = Element.prototype.animate;
-        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains("pd7")) window.__ev.push(["flash", performance.now() - t0]); return anim.apply(this, a); };
+        // (a flash's pulses only: the 160 ms ease back to rest as the finger is sent, kit-more.js calmFlash, has two keyframes)
+        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains("pd7") && Array.isArray(a[0]) && a[0].length > 2) window.__ev.push(["flash", performance.now() - t0]); return anim.apply(this, a); };
         new MutationObserver(ms => ms.forEach(m => { if (m.target.id === "scFinger" && m.target.classList.contains("tap") && !/\btap\b/.test(m.oldValue || "") && document.querySelector("#canvas .pd7")) window.__ev.push(["tap", performance.now() - t0]); }))
           .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
       });
@@ -877,6 +879,8 @@ module.exports = [
         if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const out = { src: CAT.source, since: CAT.newSince && CAT.newSince.keys.length + (CAT.newSince.reviewed || []).length }; // (new since the review, still New or approved since)
         setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200));
+        // (Dec 11: once Home's last New settings were approved, the latest reviewed ones are made New again for this check)
+        if (![...document.querySelectorAll("#list .tag.new")].some(t => !t.closest(".opt"))) { CAT.newSince.keys.push(...CAT.newSince.reviewed.filter(k => !CAT.newSince.keys.includes(k))); newOf = null; buildMembers(); renderAll(); setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200)); }
         const tags = [...document.querySelectorAll("#list .tag.new")];
         out.valTags = tags.filter(t => t.closest(".opt")).map(t => t.closest(".opt").dataset.val);
         out.rowTags = tags.filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row);
@@ -889,7 +893,13 @@ module.exports = [
         // (a new setting that has an animation of its own shows it instead: 23b9aa9)
         // (a New setting with no preview: on Home while it has one, else on Behaviour, once Home's were approved)
         const plain = () => [...document.querySelectorAll("#list .tag.new")].filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row).find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent);
-        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); } out.rowKey = rk;
+        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); }
+        // (Dec 11: every New setting has a preview now: a plain switch with none is made New for the check)
+        if (!rk) {
+          const k = [...document.querySelectorAll("#list [data-row]")].map(r => r.dataset.row).find(k => PREF[k] && !SCN[k] && !A[k] && PREF[k].type === "boolean" && parentsOk(k) && document.querySelector(`#list [data-row="${k}"] .ttl`));
+          CAT.newSince.keys.push(k); newOf = null; buildMembers(); renderAll(); await new Promise(r => setTimeout(r, 800)); rk = k;
+        }
+        out.rowKey = rk;
         document.querySelector(`#list [data-row="${rk}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 500));
         return out;
       });

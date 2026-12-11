@@ -46,6 +46,15 @@ public final class GboardSettingsText {
         return GboardSettingsTextCatalog.template(resId, normalizeLanguageTag(languageTag));
     }
 
+    public static String packagedOrDefault(Context context, int resId, String fallback) {
+        try {
+            String text = GboardSettingsTextCatalog.template(resId, resolveLanguageTag(context));
+            return text == null || text.isEmpty() ? fallback : text;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
     static String resolveStableTextForTesting(int resId, String languageTag, Object... args) {
         return resolveStableText(resId, normalizeLanguageTag(languageTag), args);
     }

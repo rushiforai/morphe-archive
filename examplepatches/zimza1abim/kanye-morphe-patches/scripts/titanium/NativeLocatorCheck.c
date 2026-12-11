@@ -1,10 +1,12 @@
 /* Host-only check: inspect an ELF as bytes; never execute target instructions.
- * Mirrors the Titanium 2.3.3 engine's FontFallbackIterator::Next locator
- * (FALLBACK_NEXT_PROLOGUE + validate_fallback_state_machine in fontism_hook.c).
+ * Mirrors the Titanium engine's FontFallbackIterator::Next locator
+ * (the 2.3.3 prologue in fontism_hook.c, then titanium_locator.h).
  * The engine accepts one or two validated images that agree on their layout. */
+#include "../../native/brave/font/titanium_locator.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -102,6 +104,17 @@ static int validate_fallback_state_machine(const uint32_t *candidate, size_t ava
     return 1;
 }
 
+/* 2.3.3 prologue first, so a Titanium 158 image keeps the field and stage it
+ * already reports. Chromium 159's Titanium build misses that prologue and is
+ * accepted by validate_titanium_stage_dispatch. */
+static int validate_titanium_fallback(const uint32_t *code, size_t bytes,
+                                      size_t *stage_offset, int *system_stage) {
+    if (matches_fallback_prologue(code) &&
+        validate_fallback_state_machine(code, bytes, stage_offset, system_stage))
+        return 1;
+    return validate_titanium_stage_dispatch(code, bytes, stage_offset, system_stage);
+}
+
 int main(int argc, char **argv) {
     if (argc != 2) return 2;
     int fd = open(argv[1], O_RDONLY);
@@ -125,10 +138,24 @@ int main(int argc, char **argv) {
         for (uint64_t i = 0; i + 512 <= size; i += 4) {
             const uint32_t *candidate = (const uint32_t *)(b + offset + i);
             size_t field = 0; int stage = 0;
-            if (!matches_fallback_prologue(candidate) ||
-                !validate_fallback_state_machine(candidate, size - i, &field, &stage)) continue;
+            if (!validate_titanium_fallback(candidate, size - i, &field, &stage)) continue;
             printf("MATCH VA=0x%llx field=%zu system=%d\n",
                    (unsigned long long)(address + i), field, stage);
+            /* Clearing the saved hint argument, or truncating the function,
+             * must reject the candidate. */
+            size_t copy_bytes = size - i < 16384 ? size - i : 16384;
+            uint32_t *mutated = malloc(copy_bytes);
+            if (!mutated) return 7;
+            memcpy(mutated, candidate, copy_bytes);
+            for (unsigned j = 2; j < 24 && j < copy_bytes / 4; ++j)
+                if ((mutated[j] & 0xffffffe0u) == 0xaa0103e0u)
+                    mutated[j] = 0xd503201f;
+            if (validate_titanium_fallback(mutated, copy_bytes, &field, &stage)) {
+                free(mutated);
+                return 8;
+            }
+            free(mutated);
+            if (validate_titanium_fallback(candidate, 64, &field, &stage)) return 9;
             if (matches == 0) { first_field = field; first_stage = stage; }
             else if (field != first_field || stage != first_stage) {
                 printf("CANDIDATES_DISAGREE\n");

@@ -677,12 +677,15 @@ static int validate_fallback_state_machine(const uint32_t *candidate,
 }
 
 #ifdef FONTISM_TITANIUM_LOCATOR
-/* Titanium keeps the original 2.3.3 locator (prologue + stage state machine);
-   Brave and Bare use fallback_locator.h. */
+#include "titanium_locator.h"
+/* Original 2.3.3 prologue locator, then the Chromium 159 stage dispatch.
+   Brave and Bare use fallback_locator.h and do not include this header. */
 static int validate_titanium_fallback(const uint32_t *code, size_t bytes,
                                       size_t *stage_offset, int *system_stage) {
-    return matches_fallback_prologue(code) &&
-           validate_fallback_state_machine(code, bytes, stage_offset, system_stage);
+    if (matches_fallback_prologue(code) &&
+        validate_fallback_state_machine(code, bytes, stage_offset, system_stage))
+        return 1;
+    return validate_titanium_stage_dispatch(code, bytes, stage_offset, system_stage);
 }
 #define validate_fallback_candidate validate_titanium_fallback
 #else

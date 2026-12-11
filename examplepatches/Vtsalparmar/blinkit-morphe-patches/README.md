@@ -10,13 +10,13 @@
 
 ## About
 
-Optional patches for Blinkit, focused on appearance, everyday usability and reducing nonessential analytics. The original app name and shopping flow are retained.
+Community patches for Blinkit, focused on everyday usability, appearance and privacy. Keep the original app name and shopping experience, with spending insights, live cart totals and customizable settings.
 
 ### Compatibility
 
 | | Supported target |
 | :-- | :-- |
-| Patch release | `0.0.3` |
+| Patch release | `0.0.4` |
 | Blinkit | `18.44.0` (build `280180440`) |
 | Package | `com.grofers.customerapp` |
 | Input | ARM64-v8a APKM |
@@ -29,8 +29,8 @@ The exact build above is device-tested and marked supported. Other versions and 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases).
 2. Open **Sources**, add `https://github.com/Vtsalparmar/blinkit-morphe-patches`, or use the **Add to Morphe** button.
 3. Select Blinkit and provide your own original **18.44.0 ARM64-v8a APKM**.
-4. Select the patches you want to use, then patch and install.
-5. Enable **In-app patch settings** to access **Profile → Patches Settings**.
+4. All 14 patches are selected by default. Deselect any you do not want, then patch and install.
+5. Open **Profile → Patches Settings** to manage available in-app controls.
 
 If a differently signed Blinkit installation is present, Android may require uninstalling it first. Back up important local data beforehand. Never install an APK from an untrusted source.
 
@@ -38,29 +38,35 @@ Alternatively, download the `.mpp` from [Releases](https://github.com/Vtsalparma
 
 ## Patches
 
-All eleven patches are opt-in.
+All 14 patches are selected by default. Change your selection in Morphe Manager or manage supported features in Patches Settings.
 
 | Appearance & navigation | |
 | :-- | :-- |
-| Custom app icon | Seasonal icons or custom colors at patch time. |
-| Complete themed app icon support | Adds missing stock monochrome icon layers. |
-| Default to system appearance | System theme on fresh installs; explicit choices retained. |
-| In-app patch settings | Icon gallery and applicable runtime controls in Profile. |
-| Fixed Order Again tab | Fixes the Order Again tab with native grocery order history and search hint. |
+| Custom app icon | Choose a launcher icon in Patches Settings. Keeps the original icon by default. |
+| Complete themed app icon support | Adds support for themed launcher icons. |
+| Default to system appearance | Follows your device theme by default and keeps your manual theme choice. |
+| In-app patch settings | Adds Patches Settings to your profile to manage supported features. |
+| Fixed Order Again tab | Shows your grocery order history in the Order Again tab. |
+| Hide District shortcut | Hides the District shortcut in the bottom navigation. |
+
+| Shopping | |
+| :-- | :-- |
+| Show live cart value | Shows the cart subtotal and an animated glow on the View cart button across the bottom tabs. Excludes checkout charges. |
+| Show spending dashboard | Adds an Insights tab to view spending, order trends and shopping habits. |
 
 | Performance & feedback | |
 | :-- | :-- |
-| Force highest refresh rate | Requests the highest supported same-resolution rate up to 120 Hz. |
-| Reduce app haptic feedback | Reduces vibration from the targeted helper. |
-| Hide app-rating dialog | Suppresses the identified rating prompt. |
-| Disable optional update reminders | Skips the optional prompt; mandatory updates remain unchanged. |
+| Force highest refresh rate | Requests the highest supported refresh rate, up to 120 Hz. |
+| Reduce app haptic feedback | Reduces vibrations from app feedback. |
+| Hide app-rating dialog | Hides the app rating prompt. |
+| Disable optional update reminders | Hides optional update reminders. Required updates are unaffected. |
 
 | Privacy | |
 | :-- | :-- |
-| Reduce nonessential analytics | Filters five specified AppsFlyer events. |
+| Reduce nonessential analytics | Reduces selected AppsFlyer analytics events. |
 | AppsFlyer advertising identifier opt-out | Requests advertising identifier opt-out from AppsFlyer. |
 
-Privacy patches do not block all tracking. Refresh rate is subject to Android and device policies. Runtime icon switching requires Android 13 or later.
+Insights replaces District while enabled. Spending insights use available order history. Privacy patches do not block all tracking. Refresh rate depends on Android and your device. Runtime icon switching requires Android 13 or later.
 
 ### Icon gallery
 
@@ -76,7 +82,7 @@ Select these designs in Patches Settings without repatching. Stock icon options 
 
 [GitHub Issues](https://github.com/Vtsalparmar/blinkit-morphe-patches/issues) — reproducible bugs.
 
-[Release notes](docs/releases/0.0.3.md) · [Testing notes](docs/device-tests.md)
+[Release notes](docs/releases/0.0.4.md) · [Testing notes](docs/device-tests.md)
 
 Include your Blinkit version, device, Android version, Morphe version and selected patches when reporting a problem. Redact private information from logs and screenshots.
 

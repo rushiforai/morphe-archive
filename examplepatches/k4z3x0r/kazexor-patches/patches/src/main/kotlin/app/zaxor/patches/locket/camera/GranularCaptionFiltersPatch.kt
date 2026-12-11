@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * Clock Time, and Decorative/Holiday caption cards inside Locket's camera overlay picker, cleanly
  * decluttering the caption tray without disabling `Unlock all caption overlays`.
  */
-@Suppress("unused")
-val granularCaptionFiltersPatch = patch(
-    name = "Granular caption overlay filters",
-    description = "Individually show or hide Music (Now Playing), Weather, Location, Star Review, Clock Time, and Decorative/Holiday caption cards in Locket's camera overlay drawer. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val granularCaptionFiltersPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

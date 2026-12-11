@@ -1,7 +1,9 @@
 package com.topgboard.voicefirst.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -10,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 val autoCollapseVoiceFirstPatch = bytecodePatch(
     name = "Auto-Collapse to Voice-First Pill",
-    description = "Automatically opens Gboard into the collapsed voice-first toolbar (mic off) whenever a normal text field opens, skipping passwords, PINs, numbers, emails, and URIs.",
+    description = "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed), skipping passwords, PINs, numbers, emails, and URIs.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
     dependsOn(voiceFirstExtensionCarrierPatch, ramblerInVoiceToolbarPatch)
@@ -138,6 +140,14 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
         }
         // aabw.y(): static ()Z that delegates to z(zyr) where z(zyr) checks zyr == null || zyr == VK_OVER_STYLUS
         val aabwIsExpanded = findAabwIsExpandedMethod(aabwClass, zyrClass.type)
+        // aabw.B(): static ()Z, true when the current accessory mode is already VOICE
+        // (retained across keyboard hide/reopen, so a reopen must schedule the hot mic
+        // without re-starting the mode).
+        val aabwIsVoice = findAabwIsMethod(aabwClass, zyrVoiceField)
+
+        // Discover adbd.ah()Ladca; on zyd's superclass chain: the keyboard-context dispatcher
+        // the hot-mic launch event is sent through (same route a real mic tap takes).
+        val ahRef = findAdcaGetterRef(zydClass)
 
         // In zyd.n(p1=aeuk, p2=editorInfo, p3=isAppInput, ...):
         // Right after `invoke-direct {v1, v2, v3}, Lzyd;->A(...)V`:
@@ -150,8 +160,7 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
             """
             invoke-static {v$editorInfoReg, v$isAppInputReg}, ${Constants.RUNTIME_CLASS}->shouldAutoCollapseForField(Landroid/view/inputmethod/EditorInfo;Z)Z
             move-result v0
-            if-eqz v0, :vf_skip_autocollapse
-            invoke-static {}, $aabwIsExpanded
+            invoke-static {v0, v$isAppInputReg}, ${Constants.RUNTIME_CLASS}->hotMicEligible(ZZ)Z
             move-result v0
             if-eqz v0, :vf_skip_autocollapse
             invoke-interface {v$aeukReg}, $aeukSupportsVoiceRef
@@ -164,11 +173,42 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
             invoke-static {v0, v$editorInfoReg, v5}, $aniqCheckRef
             move-result v0
             if-eqz v0, :vf_skip_autocollapse
+            invoke-static {}, $aabwIsExpanded
+            move-result v0
+            if-eqz v0, :vf_check_voice
             invoke-static {}, ${aabwClass.type}->${aabwStartVoice.name}()V
+            goto :vf_schedule_hotmic
+            :vf_check_voice
+            invoke-static {}, $aabwIsVoice
+            move-result v0
+            if-eqz v0, :vf_skip_autocollapse
+            :vf_schedule_hotmic
+            invoke-virtual {p0}, $ahRef
+            move-result-object v0
+            invoke-static {v0}, ${Constants.RUNTIME_CLASS}->scheduleHotMic(Ljava/lang/Object;)V
             """.trimIndent(),
             ExternalLabel("vf_skip_autocollapse", afterAInst),
         )
     }
+}
+
+context(context: BytecodePatchContext)
+private fun findAdcaGetterRef(startClass: MutableClass): String = with(context) {
+    // adbd.ah()Ladca; is the only no-arg Ladca-returning method on the superclass chain.
+    var supType = startClass.superclass
+        ?: error("${startClass.type} has no superclass for adca getter search")
+    val visited = mutableSetOf<String>()
+    while (visited.add(supType)) {
+        val supClass = mutableClassDefByOrNull(supType) ?: break
+        val getter = supClass.methods.firstOrNull { m ->
+            m.returnType == "Ladca;" && m.parameterTypes.isEmpty()
+        }
+        if (getter != null) {
+            return "$supType->${getter.name}()Ladca;"
+        }
+        supType = supClass.superclass ?: break
+    }
+    error("adca getter (ah()Ladca;) not found on superclass chain of ${startClass.type}")
 }
 
 private fun findAabwIsExpandedMethod(

@@ -23,8 +23,8 @@ import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: Caption limit getter closures (`MULTILINE_MAX_LINES`, `MULTILINE_MAX_CHARS`, `MAX_CHARS`).
@@ -32,12 +32,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * configured higher caps when active and stock limits (`4` / `200` / `36`) when disabled.
  * Constraint: Options validated within UI-safe bounds; toggleable via `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val unlimitedCaptionsPatch = patch(
-    name = "Unlimited captions",
-    description = "Raises Moment caption line/character caps and displays full multi-line captions in History without 4-line truncation. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val unlimitedCaptionsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -94,7 +89,7 @@ val unlimitedCaptionsPatch = patch(
     )
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.UNLIMITED_CAPTIONS)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.UNLIMITED_CAPTIONS)
 
         val lines = maxLines ?: 12
         val multi = maxMultilineChars ?: 1000
@@ -116,7 +111,7 @@ val unlimitedCaptionsPatch = patch(
         applyPatchDefaultInMainApplication(PatchOptionId.CAPTIONS_UNCAP_HISTORY, uncapHistory.toString())
 
         queueBundleMutations(
-            "Unlimited captions",
+            "Extended multi-line caption limits",
             HermesMutation.UnlockUnlimitedCaptions(
                 configKey = "MULTILINE_MAX_CHARS",
                 maxLines = lines,

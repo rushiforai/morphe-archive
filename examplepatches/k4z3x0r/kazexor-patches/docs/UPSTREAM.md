@@ -1,7 +1,7 @@
 # Upstream Projects & Community Patch Bundles
 
 > **Scope:** Complete, URL-verified upstream attribution directory for the **4 applications** currently distributed in KazeXor Patches (`Zalo`, `Locket Widget`, `Netflix`, and `Google Photos`), separated cleanly from third-party libraries and historical removed-app attributions.  
-> **Companion Documents:** [`README.md`](../README.md#upstream-projects-and-attribution) · [`docs/PROVENANCE.md`](PROVENANCE.md) · [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) · [`NOTICE`](../NOTICE)
+> **Companion Documents:** [`README.md`](../README.md#license) · [`docs/PROVENANCE.md`](PROVENANCE.md) · [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) · [`NOTICE`](../NOTICE)
 
 All active upstream links below were verified live against GitHub on `2026-12-10`.
 
@@ -37,22 +37,22 @@ All active upstream links below were verified live against GitHub on `2026-12-10
 | Upstream Project | Repository | License | Related Patches / Reuse | KazeXor Improvements |
 | :--- | :--- | :--- | :--- | :--- |
 | **RyuuseiAkira locket-patches** | https://github.com/RyuuseiAkira/locket-patches | `GPL-3.0` | HBC v96 patch engine foundation, Gold/camera/privacy/history/widget suite, biometric lock, bulk save, chat export | Consolidated into single-pass offset-free HBC v96 session; added 22 interactive Camera/Color/LUT/Photobooth/Wrapped/Story Card studios and empirical HEVC-to-AVC upload transcoding. |
-| **toidicakhia morphe-app-patches** | https://github.com/toidicakhia/morphe-app-patches | `GPL-3.0` | Firebase cert spoofing, mic toggle, username display, caption presets, FHD_4_3 cap, Play Integrity `@username` fallback, Keep deleted Lockets, zoom picker, seasonal captions | Removed version-pinned HBC offsets; fixed `#32` Photo-Mode zoom freeze & zoom clamp; integrated into Aurora X0R v4.0 live toggles. |
+| **toidicakhia morphe-app-patches** | https://github.com/toidicakhia/morphe-app-patches | `GPL-3.0` | Prior community reference (all overlapping KazeXor source files subsequently re-architected clean-room; forbidden Keep deleted Lockets permanently purged) | Clean-room `Wave9HermesRewriter`, TTL-cached JSON-tree `LocketUsernameLookup`, WCAG-contrast `LocketAccentColorEngine`, single-pass HBC v96 session, `#32` zoom freeze fix, and Aurora X0R v4.0 live toggles. |
 
 ### Netflix (`com.netflix.mediaclient`)
 
 | Upstream Project | Repository | License | Related Patches / Reuse | KazeXor Improvements |
 | :--- | :--- | :--- | :--- | :--- |
-| **semicoloncolonel mobile-morphe-patches** | https://github.com/semicoloncolonel/mobile-morphe-patches | `GPL-3.0` | Netflix `libnfkill.so` non-root tamper bypass, `hidden_genres.tsv`, playback controls, still-watching, PiP/background, per-app proxy | Preserved Widevine L1 & verified 16 KB ELF alignment; expanded with MX-Player swipe gestures, A-B loop, WCAG subtitle backdrop, Cinema Audio DSP, thermal refresh governor, and Aurora X0R v4.0. |
+| **semicoloncolonel mobile-morphe-patches** | https://github.com/semicoloncolonel/mobile-morphe-patches | `GPL-3.0` | Prior community reference (legacy prebuilt `libnfkill.so`, `hidden_genres.tsv`, and all Kotlin/Java hooks permanently replaced by KazeXor's clean-room `native/kxguard/` -> `libkxguard.so`, `NetflixPolicyBinder`, `NetflixGenreCatalog` / `kazexor_genre_catalog.json`, `NetflixAutoSkipper`, and `NetflixRotationLock`) | Built clean-room W^X 16 KB BTI/PAC `libkxguard.so` (zero `And64InlineHook`, zero lingering `RWX` pages, Widevine L1 preserved) + MX-Player gestures, A-B loop, WCAG subtitle backdrop, Cinema Audio DSP, thermal refresh governor, and Aurora X0R v4.0. |
 | **ajstrick81 morphe-androidtv-patches** | https://github.com/ajstrick81/morphe-androidtv-patches | `GPL-3.0` | Netflix network fingerprint minimization research | Integrated into mobile privacy toggles. |
 
 ### Google Photos (`com.google.android.apps.photos`)
 
 | Upstream Project | Repository | License | Related Patches / Reuse | KazeXor Improvements |
 | :--- | :--- | :--- | :--- | :--- |
-| **Akash-Sriram Photos Bundles** | [Akash-Sriram/morphe-patches](https://github.com/Akash-Sriram/morphe-patches) · [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) | `GPL-3.0` | Google Photos `8.3.0` toolkit, Phenotype flags, v8.3 `TimelineSqlRewriter` hardening | Purged Pixel hardware/unlimited-storage spoofing (`edb3b886`); added lossless ITU-T T.81 JPEG EXIF/GPS scrubber, zero-scratch ART hooks, PBKDF2-100k App Lock, and Aurora X0R v4.0. |
+| **Akash-Sriram Photos Bundles** | [Akash-Sriram/morphe-patches](https://github.com/Akash-Sriram/morphe-patches) · [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) | `GPL-3.0` | Prior community research reference (all Kotlin/Java modules clean-room re-architected in `PhotosPatchKernel.kt`, `PhotosDeviceProfileEngine.java`, and finite-state lexical `PhotosTimelineSqlRewriter.java`) | Pruned 21 bloat/heuristic patches (`55 -> 34`); replaced legacy removed spoofing with wait-free `PhotosDeviceProfileEngine` (`Auto 4K XL` default + `Media3`/`ExoPlayer`/`WorkManager` hardware codec isolation, `#66`); built clean-room SQLite lexical tokenizer rewriter, lossless ITU-T T.81 JPEG EXIF/GPS scrubber, zero-scratch ART hooks, PBKDF2-100k App Lock, and Aurora X0R v4.0. |
 | **bearinmindcat morphe-patches** | https://github.com/bearinmindcat/morphe-patches | `GPL-3.0` | Hide AI/promos, telemetry cleanup, MicroG-RE compatibility | Unified under Aurora X0R v4.0 live switches. |
-| **lokesh-sparrow loki-patches** | https://github.com/lokesh-sparrow/loki-patches | `GPL-3.0` | Camera folder classification & side-by-side coexistence references | Excluded Pixel XL spoofing; retained non-entitlement folder & coexistence improvements. |
+| **lokesh-sparrow loki-patches** | https://github.com/lokesh-sparrow/loki-patches | `GPL-3.0` | Camera folder classification & side-by-side coexistence references | Retained non-entitlement folder & coexistence improvements; superseded legacy Pixel XL spoofing with clean-room generation-isolated `PhotosDeviceProfileEngine` (`#66`). |
 | **RookieEnough / rushiforai / hmy0901** | [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) · [rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches) · [hmy0901/GPhotos-MediaScanner](https://github.com/hmy0901/GPhotos-MediaScanner) | `GPL-3.0` | DCIM folder backup control, selected account persistence, independent media scanner | Unified into zero-scratch ART hooks and Aurora X0R v4.0 live toggles. |
 
 ---
@@ -61,7 +61,7 @@ All active upstream links below were verified live against GitHub on `2026-12-10
 
 | Project | Repository / URL | License | Usage |
 | :--- | :--- | :--- | :--- |
-| **Liquid-Glass-Android** | https://github.com/QWEA0/Liquid-Glass-Android | `MIT` | Refraction/dispersion shaders adapted in Zalo Liquid Glass navigation bar (full MIT notice retained in derived files). |
+| **Liquid-Glass-Android** *(Historical — replaced)* | https://github.com/QWEA0/Liquid-Glass-Android | `MIT` | Previously adapted in Zalo navigation chrome; permanently replaced by KazeXor's clean-room `PrismBackdropSampler`, `PrismOpticsRenderer` (`KAZEXOR_PRISM_AGSL`), and `FrostedGlassSurface`. |
 | **ClearURLs Rules** | https://github.com/ClearURLs/Rules | `LGPL-3.0` | Tracking-parameter taxonomy referenced by clean-room URL sanitizers. |
 | **Unicode CLDR** | https://www.unicode.org/license.txt | `Unicode-3.0` | ISO 639 / BCP 47 language, script, and territory metadata for the 222-language localization registry. |
 

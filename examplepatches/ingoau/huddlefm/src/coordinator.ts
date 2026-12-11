@@ -497,6 +497,32 @@ type DataChannelRun = {
 /** The most of the queue a client mod's `state` carries. */
 const pluginQueueMax = 100;
 
+// How many of an add's links are looked up at once: each is an extractor
+// process of its own.
+const addResolveConcurrency = 3;
+
+// The most blocks Slack takes in one dialog.
+const modalBlockMax = 100;
+
+// The most of a title or artist a section names, so that even escaped, with
+// the rest of its text, it stays under the 3000 characters Slack takes.
+const sectionNameMax = 200;
+
+// A long queue is more blocks than a dialog takes, and Slack would open
+// none of it: the songs that don't fit are counted in a last line instead.
+function fitQueueDialog(blocks: unknown[]) {
+  if (blocks.length <= modalBlockMax) return blocks;
+  const song = (block: unknown) =>
+    (block as { block_id?: string }).block_id?.startsWith("queue_item_");
+  let end = modalBlockMax - 1;
+  while (end && !song(blocks[end])) end--;
+  const more = blocks.slice(end).filter(song).length;
+  return [
+    ...blocks.slice(0, end),
+    context("queue_more", `…and ${songCount(more)} more`),
+  ];
+}
+
 // A song autoplay could pick, as ranked.
 type AutoplayCandidate = {
   id: string;
@@ -963,6 +989,8 @@ export class Coordinator {
   private standbyWork?: StandbyWork;
   private standbyAgain = false;
   private standbyTried?: string;
+  // How many picks autoplay or Play something is waiting on being made.
+  private standbyWaits = 0;
   private anchorEnabled = false;
   // Whether this new session took its settings from its channel's defaults.
   private channelDefaultsApplied = false;
@@ -1186,7 +1214,8 @@ export class Coordinator {
     for (const id of room.participantIds)
       if (!this.isExcluded(id)) this.participants.add(id);
     if (restored) {
-      this.state = restored.state;
+      // Saved by an end that came while the session was suspended.
+      this.state = restored.state === "suspended" ? "paused" : restored.state;
       this.playbackSeconds = restored.playbackSeconds;
       this.listenedSeconds = restored.listenedSeconds ?? 0;
       this.autoplayMode = restored.autoplay;
@@ -1395,6 +1424,9 @@ export class Coordinator {
       this.store.setTrack(entry.id, { status: "preparing", filePath: null });
     }
     this.store.activateSession(this.id, this.state);
+    // Whoever hosted the session may not be in the huddle it is restored
+    // into. They have no leave to be noticed by, so nobody could take over.
+    if (this.hostId && !this.participants.has(this.hostId)) this.dropHost();
     await this.movePlayer();
     this.audit.record("session.resumed", actorId, {
       sessionId: this.id,
@@ -2035,7 +2067,12 @@ export class Coordinator {
       reason: "auto_rejoin",
     });
     // Outside the queue: the rejoin restores the session into a new one.
-    void this.rejoin(rejoiner, close);
+    void this.rejoin(rejoiner, close).catch((error) =>
+      this.log.error(
+        { event: "auto_rejoin_crashed", ...close, err: error },
+        "Rejoining the huddle failed unexpectedly",
+      ),
+    );
   }
 
   private async rejoin(rejoiner: HuddleRejoiner, close: MediaClose) {
@@ -2453,27 +2490,59 @@ export class Coordinator {
         };
       else askHost = true;
     }
-    const resolved = await Promise.all(
-      list.map(async (reference) => {
-        // A result is known until it resolves, so a failure can name it.
-        const failure = (
-          error: string,
-          title = this.tracks.referencedTitle(reference),
-        ) => ({ reference, ...(title ? { title } : {}), error });
-        if (!allows(reference)) return failure(refused);
-        let selection: TrackMetadata | TrackMetadata[];
-        try {
-          selection = await this.resolveReference(reference);
-        } catch (error) {
-          return failure(message(error));
-        }
-        if (allows(selection)) return { reference, selection };
-        return failure(
-          refused,
-          Array.isArray(selection) ? undefined : selection.title,
-        );
-      }),
+    // What could fit once queued autoplay makes way, as it does for an add.
+    const free =
+      this.config.queueLimit -
+      this.queue.filter((entry) => !entry.automatic).length -
+      Number(Boolean(this.current));
+    if (free <= 0) return { ok: false as const, error: "The queue is full." };
+    const resolve = async (reference: string) => {
+      // A result is known until it resolves, so a failure can name it.
+      const failure = (
+        error: string,
+        title = this.tracks.referencedTitle(reference),
+      ) => ({ reference, ...(title ? { title } : {}), error });
+      if (!allows(reference)) return failure(refused);
+      let selection: TrackMetadata | TrackMetadata[];
+      try {
+        selection = await this.resolveReference(reference);
+      } catch (error) {
+        return failure(message(error));
+      }
+      if (allows(selection)) return { reference, selection };
+      return failure(
+        refused,
+        Array.isArray(selection) ? undefined : selection.title,
+      );
+    };
+    // In order, a few at a time, and only while what has been found and is
+    // being looked up could still fit: a long list of links would otherwise
+    // start an extractor each at once, for songs the queue has no room for.
+    const resolved: Awaited<ReturnType<typeof resolve>>[] = [];
+    let next = 0;
+    let found = 0;
+    let looking = 0;
+    await Promise.all(
+      Array.from(
+        { length: Math.min(addResolveConcurrency, list.length) },
+        async () => {
+          while (
+            !signal?.aborted &&
+            next < list.length &&
+            found + looking < free
+          ) {
+            const index = next++;
+            looking++;
+            const item = await resolve(list[index]!);
+            looking--;
+            resolved[index] = item;
+            if ("selection" in item) found += [item.selection].flat().length;
+          }
+        },
+      ),
     );
+    // Links never looked up, as the queue was full before their turn.
+    const unresolved = list.length - next;
     throwIfAborted(signal);
     const failed = resolved.flatMap((item) => ("error" in item ? [item] : []));
     const selections = resolved.flatMap(
@@ -2503,7 +2572,7 @@ export class Coordinator {
         throwIfAborted(signal);
         const fit = this.fitBatchToQueue(tracks);
         if ("error" in fit) {
-          this.restoreQueuedAutoplay(heldAutoplay);
+          await this.restoreQueuedAutoplay(heldAutoplay);
           return { error: fit.error };
         }
         pending = this.stageEntries(userId, fit.items);
@@ -2513,7 +2582,7 @@ export class Coordinator {
         // are queued, so an abort after this point leaves them there.
         if (awaitPreparation) throwIfAborted(signal);
         if (pending.length) void this.recommendations?.refreshUser(userId);
-        return { pending, heldAutoplay, omitted: fit.omitted };
+        return { pending, heldAutoplay, omitted: fit.omitted + unresolved };
       } catch (error) {
         for (const { entry, controller } of pending) {
           controller.abort();
@@ -2521,7 +2590,7 @@ export class Coordinator {
           this.queue = this.queue.filter((item) => item !== entry);
           this.store.removeTrack(entry.id);
         }
-        this.restoreQueuedAutoplay(heldAutoplay);
+        await this.restoreQueuedAutoplay(heldAutoplay);
         if (pending.length) {
           this.queueChanged();
           await this.render();
@@ -2652,7 +2721,7 @@ export class Coordinator {
         const held = committed.heldAutoplay;
         committed.heldAutoplay = [];
         if (!remaining.length) {
-          this.restoreQueuedAutoplay(held);
+          await this.restoreQueuedAutoplay(held);
           await this.render();
           return {
             ok: false as const,
@@ -4166,7 +4235,7 @@ export class Coordinator {
     version = this.participantsRevision,
   ) {
     return this.enqueue(
-      (): { added: string[]; removed: string[] } | undefined => {
+      async (): Promise<{ added: string[]; removed: string[] } | undefined> => {
         if (this.inactive()) return;
         // Member events apply synchronously, outside this queue, so a
         // snapshot taken before the Slack round trip can already be stale by
@@ -4185,7 +4254,16 @@ export class Coordinator {
         actual.add(this.botUserId);
         const removed = [...this.participants].filter((id) => !actual.has(id));
         const added = [...actual].filter((id) => !this.participants.has(id));
-        if (!added.length && !removed.length) return;
+        // A host who was never tracked here is in neither list, and would
+        // stay host of a huddle they are not in.
+        const hostGone =
+          this.hostId !== undefined &&
+          !this.participants.has(this.hostId) &&
+          !actual.has(this.hostId);
+        if (!added.length && !removed.length) {
+          if (hostGone) await this.hostLeft();
+          return;
+        }
         this.log.info(
           { event: "participants_reconciled", added, removed },
           "Reconciled huddle participants with Slack",
@@ -4195,13 +4273,18 @@ export class Coordinator {
         // addition is about to cancel.
         for (const userId of added) this.memberJoined(userId);
         for (const userId of removed) this.memberLeft(userId);
+        if (hostGone) await this.hostLeft();
         return { added, removed };
       },
     );
   }
 
   endFromSlack() {
-    return this.enqueue(() => this.end(this.hostId, "huddle ended"));
+    // Slack ended the huddle, which is nobody's to refuse: the host it is
+    // recorded under may not be in the huddle any more.
+    return this.enqueue(() =>
+      this.end(this.hostId, "huddle ended", { authorized: true }),
+    );
   }
 
   /**
@@ -4362,6 +4445,13 @@ export class Coordinator {
   // user a manager have to be in hand before the first one runs.
   primeManager(userId: string) {
     return this.primeRoles(userId, false);
+  }
+
+  // Whether a mention may reach the agent: anyone who can use the player,
+  // and whoever holds a role that ends the session from outside the huddle.
+  async mayUseAgent(userId: string) {
+    await this.primeRoles(userId, true);
+    return this.canUsePlayer(userId) || this.canEndFromOutside(userId);
   }
 
   // Looks up the roles that could matter to what the user is doing, together
@@ -5735,7 +5825,7 @@ export class Coordinator {
         this.store.incrementUsage("added");
       }
     });
-    return entries.map((entry) => {
+    const staged = entries.map((entry) => {
       const controller = new AbortController();
       this.preparations.set(entry.id, controller);
       this.queue.push(entry);
@@ -5746,6 +5836,8 @@ export class Coordinator {
       this.notifyTrack("queue.added", entry);
       return { entry, controller };
     });
+    this.refreshIdle();
+    return staged;
   }
 
   // Media that is removed, private, blocked, or cancelled mid-preparation is an
@@ -5917,6 +6009,8 @@ export class Coordinator {
     entry.status = "failed";
     this.queue = this.queue.filter((track) => track !== entry);
     this.queueChanged();
+    // The idle countdown starts once nothing is left to play.
+    this.refreshIdle();
     this.store.setTrack(entry.id, {
       status: "failed",
       lastingFailure: isLastingFailure(error),
@@ -6187,6 +6281,7 @@ export class Coordinator {
           ...auditTrack(entry),
         });
         this.notifyTrack("queue.added", entry, { automatic: true });
+        this.refreshIdle();
         await this.render();
         this.queueChanged();
         return { entry, controller };
@@ -6450,7 +6545,15 @@ export class Coordinator {
     const forThis = work && work.follows === context && work.mode === mode;
     if (!held && forThis) {
       work.hurry();
-      await work.done;
+      // A song is wanted now, so the session isn't idle while it is made.
+      this.standbyWaits++;
+      this.refreshIdle();
+      try {
+        await work.done;
+      } finally {
+        this.standbyWaits--;
+        this.refreshIdle();
+      }
       held = this.fittingStandby(context, mode);
     }
     this.standby = undefined;
@@ -6611,17 +6714,36 @@ export class Coordinator {
     this.cancelAutoplay();
     const automatic = this.queue.filter((track) => track.automatic);
     this.queue = this.queue.filter((track) => !track.automatic);
-    if (automatic.length) this.queueChanged();
+    if (automatic.length) {
+      this.queueChanged();
+      this.refreshIdle();
+    }
     return automatic;
   }
 
-  private restoreQueuedAutoplay(automatic: Entry[]) {
-    if (!automatic.length) return;
+  private async restoreQueuedAutoplay(automatic: Entry[]) {
+    let dropped = false;
     for (const entry of automatic) {
       if (this.queue.some((track) => track.id === entry.id)) continue;
+      // A pick whose preparation ended while it was held had its file
+      // discarded, and would wait in the queue to be prepared for good.
+      if (entry.status !== "ready" && !this.preparations.has(entry.id)) {
+        this.store.removeTrack(entry.id);
+        dropped = true;
+        continue;
+      }
       this.queue.push(entry);
     }
-    this.queueChanged();
+    if (automatic.length) this.queueChanged();
+    this.refreshIdle();
+    if (dropped) this.scheduleAutoplay();
+    // What would have played it may have found nothing while it was held.
+    if (
+      !this.current &&
+      !this.inactive() &&
+      this.queue.some((entry) => entry.status === "ready")
+    )
+      await this.startNext();
   }
 
   /**
@@ -6685,7 +6807,7 @@ export class Coordinator {
         // removed the queue entry before abort cleanup ran.
         this.store.removeTrack(entry.id);
       }
-      this.restoreQueuedAutoplay(heldAutoplay);
+      await this.restoreQueuedAutoplay(heldAutoplay);
       await this.render();
     });
   }
@@ -6711,7 +6833,10 @@ export class Coordinator {
       await this.render();
       this.sessionChanged();
       this.log.info({ event: "queue_idle" }, "No playable track in queue");
-      return this.refreshIdle();
+      this.refreshIdle();
+      // A lookup that found nothing while the last song played is tried
+      // again, rather than leaving autoplay on and the huddle silent.
+      return this.scheduleAutoplay();
     }
     // The song that was paused when the session was restored stays paused.
     const paused = next === this.resumePaused && this.state === "paused";
@@ -6895,6 +7020,9 @@ export class Coordinator {
       artist: entry.artist,
       album: entry.album,
       artwork: entry.artwork ?? localArtwork,
+      // A cover from the web is fetched through the public proxy, as the
+      // media process would otherwise reach the host's network for it.
+      ...(entry.artwork ? { artworkProxy: this.tracks.streamProxy } : {}),
       duration: entry.duration,
       sourceId: entry.sourceId,
       introSeconds: entry.introSeconds ?? 0,
@@ -8296,7 +8424,7 @@ export class Coordinator {
       title: plain("HuddleFM queue"),
       close: plain("Close"),
       blocks: this.queue.length
-        ? [
+        ? fitQueueDialog([
             ...when(
               (manages && this.shufflableCount() > 1) ||
                 this.can(userId, "clear"),
@@ -8357,7 +8485,7 @@ export class Coordinator {
               ];
               return [
                 section(
-                  `*${index + 1}. ${escape(track.title)}* — ${escape(track.artist)}\n${track.live ? "🔴 LIVE · " : ""}${addedBy(track)}`,
+                  `*${index + 1}. ${escape(shorten(track.title, sectionNameMax))}* — ${escape(shorten(track.artist, sectionNameMax))}\n${track.live ? "🔴 LIVE · " : ""}${addedBy(track)}`,
                   `queue_item_${track.id}`,
                 ),
                 ...when(
@@ -8366,7 +8494,7 @@ export class Coordinator {
                 ),
               ];
             }),
-          ]
+          ])
         : [section("The queue is empty.")],
     };
   }
@@ -8760,12 +8888,24 @@ export class Coordinator {
   // Deletes one kind of what is kept about the user, or all of it, from Your
   // data. Only ever the user's own: each kind is looked up by their ID. The
   // audit log records that it happened, never what was deleted.
+  /**
+   * The user took their name off the songs they added. The store lets go of
+   * it on those that have played, so the session does on the ones it holds,
+   * or its recap would still name them. Songs queued or playing keep it, as
+   * they do in the store.
+   */
+  forgetAdded(userId: string) {
+    for (const entry of this.history)
+      if (entry.requesterId === userId) entry.requesterId = "";
+  }
+
   private async deleteYourData(interaction: Interaction, kind: UserDataKind) {
     const { userId } = interaction;
     const { count, notice } = await deleteUserData(
       {
         store: this.store,
         ...defined({ jellyfinUi: this.jellyfinUi, wrapped: this.wrapped }),
+        forgetAdded: (userId) => this.forgetAdded(userId),
       },
       userId,
       kind,
@@ -9496,10 +9636,14 @@ export class Coordinator {
   }
 
   private async hostLeft() {
+    this.dropHost();
+    await this.render();
+  }
+
+  private dropHost() {
     const hostId = this.hostId;
     this.setHost(undefined);
     this.audit.record("host.left", hostId, { sessionId: this.id });
-    await this.render();
   }
 
   private setHost(hostId: string | undefined) {
@@ -11033,9 +11177,14 @@ export class Coordinator {
       clearTimeout(this.aloneTimer);
       this.aloneTimer = undefined;
     }
+    // A song still being prepared or picked is about to play, so the session
+    // isn't idle until nothing is left that would start.
     this.holdLeaveTimer(
       "idle",
-      () => !this.current,
+      () =>
+        !this.current &&
+        !this.standbyWaits &&
+        !this.queue.some((entry) => entry.status === "preparing"),
       this.config.idleMs,
       "Nothing is playing, so I’ll leave in 2 minutes.",
     );
@@ -11166,7 +11315,9 @@ export class Coordinator {
     this.store.endSession(
       this.id,
       {
-        state,
+        // A session ended while it waited to be resumed is restored as what
+        // it was doing before: restored as suspended, it would never play.
+        state: state === "suspended" ? (this.rejoinFrom ?? "paused") : state,
         playbackSeconds: this.playbackSeconds,
         listenedSeconds: this.listenedSeconds,
         displayMode: this.displayMode,
@@ -11226,6 +11377,13 @@ export class Coordinator {
         this.uiTs = timestamp;
         this.store.setEndMessage(this.id, timestamp, text, blocks);
       }
+    } catch (error) {
+      // The session has ended whether or not Slack takes its recap: the bot
+      // may be out of the channel by now, and callers don't wait on this.
+      this.log.error(
+        { event: "ended_recap_failed", reason, err: error },
+        "Could not post the session recap",
+      );
     } finally {
       this.sessionEnded(this.id, [...this.participants]);
       this.log.info(
@@ -11294,8 +11452,8 @@ export class Coordinator {
             `*Autoplay percentage:* ${Math.round((autoplay / songs.length) * 100)}%`,
             `*Unique artists:* ${artists.size}`,
             `*Most frequent requester:* ${topRequester ? `<@${topRequester[0]}> (${songCount(topRequester[1].length)})` : "None"}`,
-            `*Most repeated artist:* ${escape(topArtist)} (${songCount(topSongs.length)})`,
-            `*Longest song:* ${longest ? `${escape(longest.title)} · ${elapsed(longest.duration!)}` : "Unknown"}`,
+            `*Most repeated artist:* ${escape(shorten(topArtist, sectionNameMax))} (${songCount(topSongs.length)})`,
+            `*Longest song:* ${longest ? `${escape(shorten(longest.title, sectionNameMax))} · ${elapsed(longest.duration!)}` : "Unknown"}`,
             `*Average song length:* ${timed.length ? elapsed(average) : "Unknown"}`,
             this.communism
               ? "*Session host:* Nobody, it was communism mode"

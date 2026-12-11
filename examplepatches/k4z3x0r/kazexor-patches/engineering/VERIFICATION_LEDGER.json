@@ -1,0 +1,82 @@
+{
+  "schema": "kazexor-verification-ledger-v1",
+  "generated_utc": "2026-12-10T20:36:48Z",
+  "morphe_cli_jar": "morphe-desktop-2.7.0-dev.5-all.jar",
+  "morphe_cli_sha256": "129824236BA64AA1EE64109085396DA0AB6D7C15FAC45063FE8200139EE01DB6",
+  "local_built_mpp": {
+    "path": "patches/build/libs/patches-1.99.0.mpp",
+    "size_bytes": 11410933,
+    "sha256": "FA1F0E39AEEAD86464AF422B57778E988EEA6C0FA907B6271E27A454C0648380",
+    "entries": 1523,
+    "mpe_modules": [
+      "extensions/locket.mpe",
+      "extensions/netflix.mpe",
+      "extensions/photos.mpe",
+      "extensions/zalo.mpe"
+    ],
+    "removed_app_leaks": 0
+  },
+  "checks": [
+    {
+      "id": "L1-L2-GRADLE-FULL",
+      "level": "LEVEL_1_STATIC_AND_LEVEL_2_UNIT",
+      "command": ".\\gradlew.bat test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon --console=plain",
+      "result": "PASS",
+      "observed": "BUILD SUCCESSFUL in 38s (210 actionable tasks; 0 AnimalSniffer API 26 violations; ExtensionBridgeVerificationTest, PatchNameOriginalityTest, ChatAvatarCometTest, PhotosExtensionSyncTest, PatchTest PASS)",
+      "timestamp_utc": "2026-12-10T20:36:48Z"
+    },
+    {
+      "id": "L1-CI-FAST-GATES-20",
+      "level": "LEVEL_1_STATIC_SECURITY_PROVENANCE_L10N",
+      "command": "All 20 CI fast-gates from .github/workflows/ci.yml",
+      "result": "PASS",
+      "observed": "failed=0; portfolio_quality_gate prod_files=805 so_16kb=1/1 blockers=0 warnings=0; provenance_attribution_gate sources=801 modified_by=0 patches=378 errors=0 warnings=0; localization 248 locales / 17 RTL / 50,592 strings; verify_return_hooks_audit 0 unguarded HIGH-risk; feature_gap_gate 4 apps / 378 live patches / 0 blockers; 36/36 Python unit tests OK; npm_security_gate critical=0 high=2 (dev-only semantic-release warning)",
+      "timestamp_utc": "2026-12-10T20:36:48Z"
+    },
+    {
+      "id": "L3-MORPHE-VALIDATE-ALL4",
+      "level": "LEVEL_3_PATCH_APPLICATION",
+      "command": "morphe-desktop-2.7.0-dev.5-all.jar patch --validate --continue-on-error across all 4 stock .apks",
+      "result": "PASS",
+      "observed": {
+        "photos": {
+          "applied": 34,
+          "failed": 0,
+          "success": true
+        },
+        "locket": {
+          "applied": 132,
+          "failed": 0,
+          "success": true
+        },
+        "netflix": {
+          "applied": 71,
+          "failed": 0,
+          "success": true
+        },
+        "zalo": {
+          "applied": 141,
+          "failed": 0,
+          "success": true
+        }
+      },
+      "timestamp_utc": "2026-12-10T20:36:48Z"
+    },
+    {
+      "id": "L4-L5-L10-PHYSICAL-PHOTOS-CLONE",
+      "level": "LEVEL_4_5_6_9_10_SIGN_INSTALL_FUNCTIONAL_DEVICE",
+      "command": "run_physical_device_qa.py -> com.google.android.apps.photos.x0r on 49d8c506 (Android 15)",
+      "result": "PASS",
+      "observed": "applied=23/23, apksigner verify PASS, art_verify_gate PASS (compile='Success', hard_errors=0, 2150ms), PID=10175, auto-bootstrap triggered at +2501ms -> MicroG-RE PhenotypeService synced 218,169 B phenotype.xml, fatals=0",
+      "timestamp_utc": "2026-12-10T20:36:48Z"
+    },
+    {
+      "id": "L4-L5-L10-PHYSICAL-ZALO-CLONE",
+      "level": "LEVEL_4_5_8_9_10_SIGN_INSTALL_INTEGRATION_DEVICE",
+      "command": "run_physical_device_qa.py -> com.zing.zalo.clone on 49d8c506 (Android 15)",
+      "result": "PASS",
+      "observed": "applied=131/131, apksigner verify PASS, art_verify_gate PASS (compile='Success', hard_errors=0, 2171ms), PID=12173, window focus com.zing.zalo.clone/com.zing.zalo.zaxor.icon.Original, fatals=0, temp clone uninstalled cleanly",
+      "timestamp_utc": "2026-12-10T20:36:48Z"
+    }
+  ]
+}

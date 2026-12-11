@@ -14,8 +14,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
  * Locates the purchase-item holder by the three products it defines.
- * Icon Pack Studio 2.5 builds 003 and 005 are R8-obfuscated, so the former
- * IPSPurchaseRepository class name is not present in the DEX.
+ * Icon Pack Studio 2.5 builds 003, 005, and 007 are R8-obfuscated, so the
+ * former IPSPurchaseRepository class name is not present in the DEX.
  */
 internal object PurchaseItemsCtorFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
@@ -39,7 +39,7 @@ internal object CheckProFingerprint : Fingerprint(
  * resource id it loads for the "Get Pro" pill.
  */
 internal object CommunityHeaderFingerprint : Fingerprint(
-    filters = listOf(literal(0x7f0800cd))
+    filters = listOf(literal(0x7f0800ce))
 )
 
 /** The pack details state, located by the prefix of its generated toString. */

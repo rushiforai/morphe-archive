@@ -25,6 +25,7 @@ from typing import Dict, List, Tuple
 
 REQUIRED_APPS: Dict[str, Tuple[str, ...]] = {
     "locket": ("extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchesDialog.java",),
+    "maps": ("extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java",),
     "netflix": ("extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java",),
     "photos": ("extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettingsDialog.java",),
     "zalo": ("extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java",),

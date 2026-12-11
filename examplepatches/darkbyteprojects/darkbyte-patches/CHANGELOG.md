@@ -1,3 +1,15 @@
+## [1.3.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.2.0...v1.3.0) (2026-12-10)
+
+### ✨ New Features
+
+* **Dainik Bhaskar:** Add support for `17.3.0` ([a6ad143](https://github.com/darkbyteprojects/darkbyte-patches/commit/a6ad1437fb3f6eae808d35605212617967410408))
+
+## [1.3.0-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **Dainik Bhaskar:** Add support for `17.3.0` ([a6ad143](https://github.com/darkbyteprojects/darkbyte-patches/commit/a6ad1437fb3f6eae808d35605212617967410408))
+
 ## [1.2.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.1.0...v1.2.0) (2026-12-04)
 
 ### ✨ New Features

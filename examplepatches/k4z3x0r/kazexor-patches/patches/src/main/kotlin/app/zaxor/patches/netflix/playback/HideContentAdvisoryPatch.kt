@@ -13,9 +13,9 @@ package app.zaxor.patches.netflix.playback
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PLAYBACK
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -31,12 +31,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val PLAYER_EXTRAS_TYPE = "Lcom/netflix/mediaclient/ui/player/PlayerExtras;"
 
-@Suppress("unused")
-val hideContentAdvisoryPatch = bytecodePatch(
-    name = "Hide content advisory & rating badge",
-    description = "Hides the age-rating and content advisory overlay (e.g. 16+, 18+, violence/language warning) shown in the corner when playback starts. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val hideContentAdvisoryPatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

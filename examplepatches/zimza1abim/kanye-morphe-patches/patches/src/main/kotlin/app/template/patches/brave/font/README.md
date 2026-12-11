@@ -34,9 +34,10 @@ Selected-family registration, cmap checks, styles, emoji/PUA handling,
 GSUB icon checks and missing-glyph fallback remain the 2.3.3 implementation.
 Brave and Titanium builds define `FONTISM_SELECT_HAN`, so Chinese (Han) text
 also uses the selected font when it has the glyphs; Bare keeps Han in the
-page's font. `build-arm64.sh titanium` rebuilds the Titanium engine with its
-original 2.3.3 locator; without `FONTISM_SELECT_HAN` and with version `2.3.3`
-it reproduces the original engine byte for byte.
+page's font. `build-arm64.sh titanium` rebuilds the Titanium engine with the
+2.3.3 prologue locator and the Chromium 159 stage-dispatch recognizer in
+`titanium_locator.h`. That rebuild is no longer byte-identical to the
+historical 2.3.3 engine.
 
 `fallback_locator.h` recognizes the iterator and hint arguments and the stage
 field load. Chromium 158 and earlier then need three consecutive stage

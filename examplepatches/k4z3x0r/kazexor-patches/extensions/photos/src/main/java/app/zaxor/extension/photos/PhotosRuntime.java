@@ -13,24 +13,20 @@ package app.zaxor.extension.photos;
 
 import android.app.Activity;
 import android.app.Application;
-import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
-import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
-import android.view.KeyEvent;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -56,26 +52,90 @@ public final class PhotosRuntime {
 
     public static void onApplicationCreate(Application app) {
         if (app == null || !INITIALIZED.compareAndSet(false, true)) return;
-        PhotosSettings.registerBuildMetadata();
+        PhotosSettings.ensureBuildMetadataRegistered();
         PhotosSettings.init(app);
         PhotosAppLock.init(app);
         PhotosLogger.init(app);
-        PhotosProxyRouter.applyIfConfigured();
 
         if (PhotosSettings.isFeatureActive(PhotosPatchFeature.CRASH_HANDLER_LOGS)) {
             PhotosLogger.installCrashHandler(app);
         }
 
+        String exoBridge = PhotosSettings.getBuildDefault("photos_exo_bridge");
+        if (exoBridge != null && !exoBridge.isEmpty()) {
+            String[] parts = exoBridge.split("\\|", -1);
+            if (parts.length >= 4) {
+                PhotosVideoPlaybackController.configureExoBridge(parts[0], parts[1], parts[2], parts[3]);
+            }
+        }
         registerActivityLifecycleCallbacks(app);
-        registerNoisyAudioReceiver(app);
         PhotosWaveVController.registerMemoryCallbacks(app);
         PhotosWindowController.ensureNoMediaCacheShield(app);
         registerDynamicShortcut(app);
+        scheduleMicroGPhenotypeBootstrap(app);
 
         PhotosLogger.info("Photos X0R initialized (version=" + BuildConfig.BUNDLE_VERSION
                 + ", applied=" + PhotosSettings.getAppliedCount()
                 + ", safeMode=" + PhotosLogger.isSafeModeActive()
                 + ", pkg=" + app.getPackageName() + ")");
+    }
+
+    private static final String PREF_LAST_PHENOTYPE_SYNC_MS = "photos_last_phenotype_sync_ms";
+    static final long PHENOTYPE_REFRESH_INTERVAL_MS = 24L * 60L * 60L * 1000L;
+
+    /**
+     * Pure helper for JVM unit tests & startup sync: returns {@code true} when Phenotype prefs
+     * are empty OR more than 24 hours have elapsed since our last MicroG-RE sync nudge.
+     */
+    static boolean shouldTriggerPhenotypeBootstrap(boolean prefsEmpty, long lastSyncMs, long nowMs) {
+        return shouldTriggerPhenotypeBootstrap(prefsEmpty, false, lastSyncMs, nowMs);
+    }
+
+    static boolean shouldTriggerPhenotypeBootstrap(
+            boolean prefsEmpty,
+            boolean mddGroupsEmpty,
+            long lastSyncMs,
+            long nowMs
+    ) {
+        if (prefsEmpty || mddGroupsEmpty) return true;
+        if (lastSyncMs <= 0L) return true;
+        long elapsed = nowMs - lastSyncMs;
+        return elapsed < 0L || elapsed >= PHENOTYPE_REFRESH_INTERVAL_MS;
+    }
+
+    /**
+     * When running under MicroG-RE (especially side-by-side Clone installs where MicroG-RE targets
+     * broadcasts at the spoofed package name), nudge Photos' own PhenotypeUpdateBroadcastReceiver
+     * shortly after cold start whenever the Phenotype store or MDD file-group store is empty or
+     * stale (>= 24h) so Heterodyne flags and MDD configs stay populated automatically.
+     */
+    private static void scheduleMicroGPhenotypeBootstrap(Application app) {
+        if (!PhotosSettings.isApplied(PhotosPatchFeature.GMSCORE_SUPPORT)) {
+            return;
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                boolean empty = app.getSharedPreferences("com.google.android.apps.photos.phenotype", Context.MODE_PRIVATE)
+                        .getAll().isEmpty();
+                boolean mddEmpty = app.getSharedPreferences("gms_icing_mdd_groups", Context.MODE_PRIVATE)
+                        .getAll().isEmpty();
+                android.content.SharedPreferences syncPrefs = app.getSharedPreferences(
+                        "zaxor_photos_runtime_sync", Context.MODE_PRIVATE);
+                long lastSync = syncPrefs.getLong(PREF_LAST_PHENOTYPE_SYNC_MS, 0L);
+                long now = System.currentTimeMillis();
+                if (shouldTriggerPhenotypeBootstrap(empty, mddEmpty, lastSync, now)) {
+                    Intent update = new Intent("com.google.android.gms.phenotype.UPDATE");
+                    update.setPackage(app.getPackageName());
+                    update.putExtra("com.google.android.gms.phenotype.PACKAGE_NAME", "com.google.android.apps.photos");
+                    app.sendBroadcast(update);
+                    syncPrefs.edit().putLong(PREF_LAST_PHENOTYPE_SYNC_MS, now).apply();
+                    PhotosLogger.info("Triggered MicroG-RE Phenotype flag sync bootstrap (empty=" + empty
+                            + ", mddEmpty=" + mddEmpty + ")");
+                }
+            } catch (Throwable e) {
+                PhotosLogger.warn("MicroG-RE Phenotype bootstrap broadcast failed", e);
+            }
+        }, 2500L);
     }
 
     public static void onActivityNewIntent(Activity activity, Intent intent) {
@@ -130,6 +190,15 @@ public final class PhotosRuntime {
         return topActivity.get();
     }
 
+    /** Returns true when HomeActivity main grid is foregrounded (and NOT viewing a photo/video in the embedded pager). */
+    public static boolean isHomeGridForeground() {
+        Activity top = topActivity.get();
+        if (top == null || top.isFinishing() || top.isDestroyed()) return false;
+        String name = top.getClass().getName();
+        return (name.endsWith(".HomeActivity") || name.endsWith("HomeActivity"))
+                && !PhotosWindowController.isEmbeddedPhotoViewerOpen();
+    }
+
     public static void refreshActiveWindow() {
         Activity host = lastHostActivity.get();
         if (host != null && !host.isFinishing() && !host.isDestroyed()) {
@@ -174,7 +243,6 @@ public final class PhotosRuntime {
             public void onActivityStarted(Activity activity) {
                 if (STARTED_ACTIVITIES.getAndIncrement() == 0) {
                     PhotosAppLock.onAppForegrounded();
-                    PhotosSessionGuard.onForegrounded(activity);
                 }
                 topActivity = new WeakReference<>(activity);
                 if (!(activity instanceof PhotosSettingsActivity)) {
@@ -195,6 +263,7 @@ public final class PhotosRuntime {
                 }
                 PhotosWindowController.applyToActivity(activity);
                 if (!(activity instanceof PhotosSettingsActivity)) {
+                    PhotosGeoCaptureGuardian.onAppResumed(activity);
                     PhotosAppLock.checkAndPromptIfLocked(activity);
                     if (PENDING_HUB_OPEN.compareAndSet(true, false)) {
                         new Handler(Looper.getMainLooper()).post(() -> {
@@ -221,7 +290,6 @@ public final class PhotosRuntime {
                 }
                 if (remaining == 0 && !activity.isChangingConfigurations()) {
                     PhotosAppLock.onAppBackgrounded();
-                    PhotosSessionGuard.onBackgrounded();
                 }
             }
 
@@ -241,38 +309,6 @@ public final class PhotosRuntime {
                 }
             }
         });
-    }
-
-    private static void registerNoisyAudioReceiver(Application app) {
-        try {
-            BroadcastReceiver receiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    if (intent == null || !AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
-                        return;
-                    }
-                    if (STARTED_ACTIVITIES.get() <= 0) return;
-                    if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.HEADPHONE_AUTOPAUSE)) return;
-                    try {
-                        AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-                        if (am != null && am.isMusicActive()) {
-                            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE));
-                            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE));
-                            PhotosHooks.recordHit("headphone_autopause");
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-            };
-            IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-            if (Build.VERSION.SDK_INT >= 33) {
-                app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                app.registerReceiver(receiver, filter);
-            }
-        } catch (Throwable e) {
-            PhotosLogger.warn("Headphone noisy receiver registration skipped", e);
-        }
     }
 
     private static void registerDynamicShortcut(Application app) {

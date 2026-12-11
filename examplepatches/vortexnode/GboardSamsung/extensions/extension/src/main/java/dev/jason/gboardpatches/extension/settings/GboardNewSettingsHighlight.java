@@ -36,6 +36,14 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_AUTOFILL_TOOLBAR = "autofill_toolbar_v422";
     public static final String ITEM_GITHUB_BADGE = "github_badge_v422";
     public static final String ITEM_TELEGRAM_BADGE = "telegram_badge_v422";
+    public static final String ITEM_DISABLE_GIFS_STICKERS = "disable_gifs_stickers_v424";
+    public static final String ITEM_SECOND_TOOLBAR = "second_toolbar_v424";
+    public static final String ITEM_SPACEBAR_LOGO = "spacebar_logo_v424";
+    public static final String ITEM_OCR_SCAN_TEXT = "ocr_scan_text_v424";
+    public static final String ITEM_AI_WRITING_TOOLS = "ai_writing_tools_v424";
+    public static final String ITEM_RAMBLER_AUTO_STOP = "rambler_auto_stop_v424";
+    public static final String ITEM_TEXT_SHORTCUTS_FIX = "text_shortcuts_fix_v424";
+    public static final String ITEM_FROSTED_GLASS_FIX = "frosted_glass_fix_v424";
 
     public static final class Item {
         public final String id;
@@ -136,6 +144,46 @@ public final class GboardNewSettingsHighlight {
                     ITEM_TELEGRAM_BADGE,
                     "",
                     "4.22.0",
+                    0),
+            new Item(
+                    ITEM_DISABLE_GIFS_STICKERS,
+                    "dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersSettingsFeature",
+                    "4.24.0",
+                    0),
+            new Item(
+                    ITEM_SECOND_TOOLBAR,
+                    "dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarSettingsFeature",
+                    "4.24.0",
+                    0),
+            new Item(
+                    ITEM_SPACEBAR_LOGO,
+                    "dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettingsFeature",
+                    "4.24.0",
+                    0),
+            new Item(
+                    ITEM_OCR_SCAN_TEXT,
+                    "dev.jason.gboardpatches.extension.ocr.GboardOcrSettingsFeature",
+                    "4.24.0",
+                    0),
+            new Item(
+                    ITEM_AI_WRITING_TOOLS,
+                    "dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettingsFeature",
+                    "4.24.0",
+                    0),
+            new Item(
+                    ITEM_RAMBLER_AUTO_STOP,
+                    "dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceSettingsFeature",
+                    "4.24.0",
+                    R.string.gboard_patches_advanced_voice_rambler_auto_stop_title),
+            new Item(
+                    ITEM_TEXT_SHORTCUTS_FIX,
+                    "dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettingsFeature",
+                    "4.24.0",
+                    0),
+            new Item(
+                    ITEM_FROSTED_GLASS_FIX,
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
+                    "4.24.0",
                     0)
     ));
 

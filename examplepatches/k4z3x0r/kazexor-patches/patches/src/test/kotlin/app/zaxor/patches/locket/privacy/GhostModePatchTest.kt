@@ -18,14 +18,14 @@ import kotlin.test.assertTrue
 class GhostModePatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Ghost mode", ghostModePatch.name)
+        assertEquals(null, ghostModePatch.name)
         assertTrue(ghostModePatch.default)
         assertEquals(1, ghostModePatch.compatibility?.size)
         assertEquals("com.locket.Locket", ghostModePatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in ghostModePatch.dependencies)
         assertTrue(locketSettingsMenuPatch in ghostModePatch.dependencies)
-        assertTrue(ghostModePatch.description?.contains("Toggle in Settings: Restart") == true)
-        assertTrue(ghostModePatch.description?.contains("mark-as-viewed") == true)
+        assertEquals(null, ghostModePatch.description)
+        assertEquals(null, ghostModePatch.description)
     }
 
     @Test

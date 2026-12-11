@@ -1,5 +1,6 @@
 package app.template.extension.zalo.chat;
 
+import android.os.Build;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
@@ -92,7 +93,7 @@ public final class MarkAsRead {
             }
             CharSequence label = context.getText(title);
             button.setContentDescription(label);
-            button.setTooltipText(label);
+            if (Build.VERSION.SDK_INT >= 26) button.setTooltipText(label);
             button.setTag(VIEW_TAG);
             return button;
         } catch (ReflectiveOperationException | RuntimeException error) {

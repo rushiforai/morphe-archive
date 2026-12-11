@@ -6,26 +6,21 @@
  * Any redistribution, fork, or derivative work MUST preserve this notice
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
+// patches/src/main/kotlin/app/zaxor/patches/zalo/FilterPromoNotificationsPatch.kt
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor ZaloPolicyKernel promo notification filter
+
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
-// 26.12.01: myu.k0()V maps push EXTRA_KEY_TYPE values to channel enum ryu.
-// Both the ZALO_VIDEO and SOCIAL_STORY arms load the channel into v4 then jump to `move-object v5, v4`.
 private object PromoNotificationDispatcherFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
@@ -39,24 +34,11 @@ private object PromoNotificationDispatcherFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val filterPromoNotificationsPatch = patch(
-    name = "Filter promo notifications",
-    description = "Filters Timeline, Stories, and Zalo Video push notifications while keeping message, call, " +
-        "friend-request, and birthday notifications intact. Toggleable in Zaxor Settings.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val filterPromoNotificationsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.FILTER_PROMO_NOTIFICATIONS)
@@ -84,14 +66,15 @@ val filterPromoNotificationsPatch = patch(
             gotoIndex to moveTarget.registerA
         }
 
-        // Insert from highest index downward so earlier insertions do not shift later indexes.
-        arms.sortedByDescending { it.first }.forEach { (gotoIndex, scratchReg) ->
-            method.addInstructionsWithLabels(gotoIndex, """
-                invoke-static {}, $ZAXOR_EXTRAS->isPromoNotificationsFiltered()Z
-                move-result v$scratchReg
-                if-eqz v$scratchReg, :zaxor_allow_promo
-                return-void
-            """.trimIndent(), ExternalLabel("zaxor_allow_promo", method.getInstruction(gotoIndex)))
+        arms.sortedByDescending { it.first }.forEachIndexed { armIdx, (gotoIndex, scratchReg) ->
+            ZaloPolicyKernel.bindVoidEarlyReturnAt(
+                method = method,
+                insertionIndex = gotoIndex,
+                scratchReg = scratchReg,
+                helperClass = ZAXOR_EXTRAS,
+                predicateMethod = "isPromoNotificationsFiltered",
+                labelName = "zaxor_allow_promo_$armIdx",
+            )
         }
 
         registerHooks(PatchId.FILTER_PROMO_NOTIFICATIONS, method)

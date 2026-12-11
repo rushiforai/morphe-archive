@@ -19,25 +19,18 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
-@Suppress("unused")
-val hideUpgradePromptsPatch = patch(
-    name = "Hide upgrade and invite prompts",
-    description = "Hides Gold subscription banners, feature discovery popups, settings upsells, and rewarded referral prompts. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val hideUpgradePromptsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.HIDE_UPSELLS)
-
-        queueBundleMutations(
-            "Hide upgrade and invite prompts",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.HIDE_UPSELLS,
+            label = "Hide upsell & referral banners",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidSubscribeGoldButtonEnabled",
                 configKey = "android_subscribe_gold_button_enabled",

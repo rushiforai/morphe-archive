@@ -40,7 +40,7 @@ private val changeIconFingerprint = Fingerprint(
 @Suppress("unused")
 val appIconStudioPatch = patch(
     name = "App icon studio (35 icons)",
-    description = "Adds a visual 35-icon launcher picker (Gold, 3D Pastel, Neon, Waves, Flowers, Gems & Year of the Horse) inside Settings and prevents automatic icon resets. [Toggle in Settings: Live]",
+    description = "[35 Icons] • Visual 35-Icon Launcher Picker (Gold, 3D Pastel, Neon, Waves, Flowers, Gems & Year of the Horse) live inside Settings + prevents auto icon reset",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

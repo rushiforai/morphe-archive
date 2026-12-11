@@ -69,6 +69,7 @@ import app.zaxor.extension.zalo.chat.ChatEntityExtractor;
 import app.zaxor.extension.zalo.chat.MessageMenuRegistry;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
@@ -427,33 +428,45 @@ public final class ImageOcrTool {
     private static String tryMlKitOcr(Bitmap bitmap) {
         Object recognizer = null;
         try {
-            Class<?> textRecCls = Class.forName("com.google.mlkit.vision.text.TextRecognition");
-            Class<?> optsIntf = Class.forName("com.google.mlkit.vision.text.TextRecognizerOptionsInterface");
-            Class<?> latinOptsCls = Class.forName("com.google.mlkit.vision.text.latin.TextRecognizerOptions");
-            Object defaultOpts = latinOptsCls.getField("DEFAULT_OPTIONS").get(null);
-            Method getClient = textRecCls.getMethod("getClient", optsIntf);
+            Class<?> textRecCls = ZaloReflectCache.findClass("com.google.mlkit.vision.text.TextRecognition");
+            Class<?> optsIntf = ZaloReflectCache.findClass("com.google.mlkit.vision.text.TextRecognizerOptionsInterface");
+            Class<?> latinOptsCls = ZaloReflectCache.findClass("com.google.mlkit.vision.text.latin.TextRecognizerOptions");
+            Class<?> inputImageCls = ZaloReflectCache.findClass("com.google.mlkit.vision.common.InputImage");
+            Class<?> tasksCls = ZaloReflectCache.findClass("com.google.android.gms.tasks.Tasks");
+            Class<?> taskCls = ZaloReflectCache.findClass("com.google.android.gms.tasks.Task");
+            if (textRecCls == null || optsIntf == null || latinOptsCls == null
+                    || inputImageCls == null || tasksCls == null || taskCls == null) {
+                return null;
+            }
+            Field defaultOptsField = ZaloReflectCache.findPublicField(latinOptsCls, "DEFAULT_OPTIONS");
+            Method getClient = ZaloReflectCache.findPublicMethod(textRecCls, "getClient", optsIntf);
+            Method fromBitmap = ZaloReflectCache.findPublicMethod(inputImageCls, "fromBitmap", Bitmap.class, int.class);
+            Method await = ZaloReflectCache.findPublicMethod(tasksCls, "await", taskCls, long.class, TimeUnit.class);
+            if (defaultOptsField == null || getClient == null || fromBitmap == null || await == null) return null;
+
+            Object defaultOpts = defaultOptsField.get(null);
             recognizer = getClient.invoke(null, defaultOpts);
+            if (recognizer == null) return null;
 
-            Class<?> inputImageCls = Class.forName("com.google.mlkit.vision.common.InputImage");
-            Method fromBitmap = inputImageCls.getMethod("fromBitmap", Bitmap.class, int.class);
             Object inputImage = fromBitmap.invoke(null, bitmap, 0);
-
-            Method process = recognizer.getClass().getMethod("process", inputImageCls);
+            Method process = ZaloReflectCache.findPublicMethod(recognizer.getClass(), "process", inputImageCls);
+            if (process == null) return null;
             Object task = process.invoke(recognizer, inputImage);
 
-            Class<?> tasksCls = Class.forName("com.google.android.gms.tasks.Tasks");
-            Class<?> taskCls = Class.forName("com.google.android.gms.tasks.Task");
-            Method await = tasksCls.getMethod("await", taskCls, long.class, TimeUnit.class);
             Object result = await.invoke(null, task, 12L, TimeUnit.SECONDS);
             if (result != null) {
-                Object text = result.getClass().getMethod("getText").invoke(result);
+                Method getText = ZaloReflectCache.findPublicMethod(result.getClass(), "getText");
+                Object text = getText == null ? null : getText.invoke(result);
                 if (text instanceof String) return (String) text;
             }
         } catch (Throwable ignored) {
             // ML Kit not present on classpath — fall through cleanly.
         } finally {
             if (recognizer != null) {
-                try { recognizer.getClass().getMethod("close").invoke(recognizer); } catch (Throwable ignored) { }
+                try {
+                    Method close = ZaloReflectCache.findPublicMethod(recognizer.getClass(), "close");
+                    if (close != null) close.invoke(recognizer);
+                } catch (Throwable ignored) { }
             }
         }
         return null;
@@ -463,27 +476,41 @@ public final class ImageOcrTool {
     private static String tryGmsVisionOcr(Context context, Bitmap bitmap) {
         Object detector = null;
         try {
-            Class<?> builderCls = Class.forName("com.google.android.gms.vision.text.TextRecognizer$Builder");
-            Constructor<?> ctor = builderCls.getConstructor(Context.class);
+            Class<?> builderCls = ZaloReflectCache.findClass("com.google.android.gms.vision.text.TextRecognizer$Builder");
+            Class<?> frameBuilderCls = ZaloReflectCache.findClass("com.google.android.gms.vision.Frame$Builder");
+            Class<?> frameCls = ZaloReflectCache.findClass("com.google.android.gms.vision.Frame");
+            if (builderCls == null || frameBuilderCls == null || frameCls == null) return null;
+
+            Constructor<?> ctor = ZaloReflectCache.findConstructor(builderCls, Context.class);
+            Method buildDetector = ZaloReflectCache.findPublicMethod(builderCls, "build");
+            Constructor<?> fbCtor = ZaloReflectCache.findConstructor(frameBuilderCls);
+            Method setBitmap = ZaloReflectCache.findPublicMethod(frameBuilderCls, "setBitmap", Bitmap.class);
+            Method buildFrame = ZaloReflectCache.findPublicMethod(frameBuilderCls, "build");
+            if (ctor == null || buildDetector == null || fbCtor == null || setBitmap == null || buildFrame == null) {
+                return null;
+            }
+
             Object builder = ctor.newInstance(context);
-            detector = builderCls.getMethod("build").invoke(builder);
-            Object operational = detector.getClass().getMethod("isOperational").invoke(detector);
+            detector = buildDetector.invoke(builder);
+            if (detector == null) return null;
+            Method isOp = ZaloReflectCache.findPublicMethod(detector.getClass(), "isOperational");
+            Object operational = isOp == null ? null : isOp.invoke(detector);
             if (!Boolean.TRUE.equals(operational)) return null;
 
-            Class<?> frameBuilderCls = Class.forName("com.google.android.gms.vision.Frame$Builder");
-            Object fb = frameBuilderCls.getConstructor().newInstance();
-            frameBuilderCls.getMethod("setBitmap", Bitmap.class).invoke(fb, bitmap);
-            Object frame = frameBuilderCls.getMethod("build").invoke(fb);
+            Object fb = fbCtor.newInstance();
+            setBitmap.invoke(fb, bitmap);
+            Object frame = buildFrame.invoke(fb);
 
-            Class<?> frameCls = Class.forName("com.google.android.gms.vision.Frame");
-            Object detected = detector.getClass().getMethod("detect", frameCls).invoke(detector, frame);
+            Method detect = ZaloReflectCache.findPublicMethod(detector.getClass(), "detect", frameCls);
+            Object detected = detect == null ? null : detect.invoke(detector, frame);
             if (detected instanceof SparseArray) {
                 SparseArray<?> blocks = (SparseArray<?>) detected;
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < blocks.size(); i++) {
                     Object blk = blocks.valueAt(i);
                     if (blk == null) continue;
-                    Object val = blk.getClass().getMethod("getValue").invoke(blk);
+                    Method getVal = ZaloReflectCache.findPublicMethod(blk.getClass(), "getValue");
+                    Object val = getVal == null ? null : getVal.invoke(blk);
                     if (val instanceof String && !((String) val).trim().isEmpty()) {
                         if (sb.length() > 0) sb.append('\n');
                         sb.append(((String) val).trim());
@@ -495,7 +522,10 @@ public final class ImageOcrTool {
             // GMS Vision not present on classpath — fall through cleanly.
         } finally {
             if (detector != null) {
-                try { detector.getClass().getMethod("release").invoke(detector); } catch (Throwable ignored) { }
+                try {
+                    Method release = ZaloReflectCache.findPublicMethod(detector.getClass(), "release");
+                    if (release != null) release.invoke(detector);
+                } catch (Throwable ignored) { }
             }
         }
         return null;
@@ -507,23 +537,35 @@ public final class ImageOcrTool {
             int w = bitmap.getWidth();
             int h = bitmap.getHeight();
             if (w * h > 4_200_000) return null;
+            Class<?> lumCls = ZaloReflectCache.findClass("com.google.zxing.RGBLuminanceSource");
+            Class<?> lumBase = ZaloReflectCache.findClass("com.google.zxing.LuminanceSource");
+            Class<?> binCls = ZaloReflectCache.findClass("com.google.zxing.common.HybridBinarizer");
+            Class<?> binBase = ZaloReflectCache.findClass("com.google.zxing.Binarizer");
+            Class<?> binaryBitmapCls = ZaloReflectCache.findClass("com.google.zxing.BinaryBitmap");
+            Class<?> readerCls = ZaloReflectCache.findClass("com.google.zxing.MultiFormatReader");
+            if (lumCls == null || lumBase == null || binCls == null
+                    || binBase == null || binaryBitmapCls == null || readerCls == null) {
+                return null;
+            }
+            Constructor<?> lumCtor = ZaloReflectCache.findConstructor(lumCls, int.class, int.class, int[].class);
+            Constructor<?> binCtor = ZaloReflectCache.findConstructor(binCls, lumBase);
+            Constructor<?> bbCtor = ZaloReflectCache.findConstructor(binaryBitmapCls, binBase);
+            Constructor<?> readerCtor = ZaloReflectCache.findConstructor(readerCls);
+            Method decode = ZaloReflectCache.findPublicMethod(readerCls, "decode", binaryBitmapCls);
+            if (lumCtor == null || binCtor == null || bbCtor == null || readerCtor == null || decode == null) {
+                return null;
+            }
             int[] pixels = new int[w * h];
             bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
 
-            Class<?> lumCls = Class.forName("com.google.zxing.RGBLuminanceSource");
-            Object source = lumCls.getConstructor(int.class, int.class, int[].class).newInstance(w, h, pixels);
-            Class<?> lumBase = Class.forName("com.google.zxing.LuminanceSource");
-            Class<?> binCls = Class.forName("com.google.zxing.common.HybridBinarizer");
-            Object binarizer = binCls.getConstructor(lumBase).newInstance(source);
-            Class<?> binBase = Class.forName("com.google.zxing.Binarizer");
-            Class<?> binaryBitmapCls = Class.forName("com.google.zxing.BinaryBitmap");
-            Object binaryBitmap = binaryBitmapCls.getConstructor(binBase).newInstance(binarizer);
-
-            Class<?> readerCls = Class.forName("com.google.zxing.MultiFormatReader");
-            Object reader = readerCls.getConstructor().newInstance();
-            Object res = readerCls.getMethod("decode", binaryBitmapCls).invoke(reader, binaryBitmap);
+            Object source = lumCtor.newInstance(w, h, pixels);
+            Object binarizer = binCtor.newInstance(source);
+            Object binaryBitmap = bbCtor.newInstance(binarizer);
+            Object reader = readerCtor.newInstance();
+            Object res = decode.invoke(reader, binaryBitmap);
             if (res != null) {
-                Object txt = res.getClass().getMethod("getText").invoke(res);
+                Method getText = ZaloReflectCache.findPublicMethod(res.getClass(), "getText");
+                Object txt = getText == null ? null : getText.invoke(res);
                 if (txt instanceof String) return (String) txt;
             }
         } catch (Throwable ignored) {
@@ -697,15 +739,17 @@ public final class ImageOcrTool {
             PackageInfo pkgInfo = context.getPackageManager().getPackageInfo(
                 context.getPackageName(), PackageManager.GET_PROVIDERS);
             if (pkgInfo != null && pkgInfo.providers != null) {
-                Class<?> fpCls = Class.forName("androidx.core.content.FileProvider");
-                Method getUri = fpCls.getMethod("getUriForFile", Context.class, String.class, File.class);
-                for (ProviderInfo p : pkgInfo.providers) {
-                    if (p != null && p.authority != null && p.grantUriPermissions
-                            && p.name != null && p.name.contains("FileProvider")) {
-                        try {
-                            Object res = getUri.invoke(null, context, p.authority, file);
-                            if (res instanceof Uri) return (Uri) res;
-                        } catch (Throwable ignored) { }
+                Class<?> fpCls = ZaloReflectCache.findClass("androidx.core.content.FileProvider");
+                Method getUri = ZaloReflectCache.findPublicMethod(fpCls, "getUriForFile", Context.class, String.class, File.class);
+                if (getUri != null) {
+                    for (ProviderInfo p : pkgInfo.providers) {
+                        if (p != null && p.authority != null && p.grantUriPermissions
+                                && p.name != null && p.name.contains("FileProvider")) {
+                            try {
+                                Object res = getUri.invoke(null, context, p.authority, file);
+                                if (res instanceof Uri) return (Uri) res;
+                            } catch (Throwable ignored) { }
+                        }
                     }
                 }
             }
@@ -988,23 +1032,6 @@ public final class ImageOcrTool {
     }
 
     private static Object readFieldObject(Object obj, String fieldName) {
-        if (obj == null || fieldName == null) return null;
-        try {
-            Field f = findField(obj.getClass(), fieldName);
-            return f == null ? null : f.get(obj);
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Field findField(Class<?> cls, String name) {
-        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                Field f = c.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) { }
-        }
-        return null;
+        return ZaloReflectCache.readField(obj, fieldName);
     }
 }

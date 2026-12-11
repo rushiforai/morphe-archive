@@ -286,7 +286,7 @@ public final class DainikBhaskarExtension {
             Method getVm = fragment.getClass().getMethod("j");
             getVm.setAccessible(true);
             final Object vm = getVm.invoke(fragment);
-            if (vm != null && "nub".equals(vm.getClass().getName())) {
+            if (vm != null && "osb".equals(vm.getClass().getName())) {
                 subscriptionViewModelRef = new WeakReference<>(vm);
                 pushActiveSubscriptionToViewModel(vm, null);
             }
@@ -427,7 +427,11 @@ public final class DainikBhaskarExtension {
     @SuppressLint("ResourceType")
     private static Drawable resolveSyncIcon(Context ctx) {
         try {
-            Drawable d = ctx.getResources().getDrawable(0x7f080327, ctx.getTheme());
+            int resId = ctx.getResources().getIdentifier("media3_icon_sync", "drawable", ctx.getPackageName());
+            if (resId == 0) {
+                resId = 0x7f080331;
+            }
+            Drawable d = ctx.getResources().getDrawable(resId, ctx.getTheme());
             if (d != null) {
                 return d;
             }
@@ -624,10 +628,10 @@ public final class DainikBhaskarExtension {
                 return false;
             }
             Object target = getObjectField(emitterObj, "b");
-            if (target == null || !"nub".equals(target.getClass().getName())) {
+            if (target == null || !"osb".equals(target.getClass().getName())) {
                 target = subscriptionViewModelRef != null ? subscriptionViewModelRef.get() : null;
             }
-            if (target == null || !"nub".equals(target.getClass().getName())) {
+            if (target == null || !"osb".equals(target.getClass().getName())) {
                 return false;
             }
             subscriptionViewModelRef = new WeakReference<>(target);
@@ -640,15 +644,15 @@ public final class DainikBhaskarExtension {
 
     private static void pushActiveSubscriptionToViewModel(Object target, Object emittedObj) {
         try {
-            if (target == null || !"nub".equals(target.getClass().getName())) return;
+            if (target == null || !"osb".equals(target.getClass().getName())) return;
             Object liveDataObj = getObjectField(target, "g");
             if (liveDataObj == null) return;
 
             Class<?> subDataCls = Class.forName("com.dainikbhaskar.libraries.subscriptioncommons.data.repository.SubscriptionData");
             Class<?> configEntityCls = Class.forName("com.dainikbhaskar.libraries.appcoredatabase.subscriptioncommons.SubscriptionConfigEntity");
             Class<?> userConfigCls = Class.forName("com.dainikbhaskar.libraries.appcoredatabase.subscriptioncommons.SubscribedUserConfigEntity");
-            Class<?> kubCls = Class.forName("kub");
-            Class<?> hw3Cls = Class.forName("hw3");
+            Class<?> kubCls = Class.forName("lsb");
+            Class<?> hw3Cls = Class.forName("xv3");
 
             java.util.List<String> features = new java.util.ArrayList<String>();
             features.add("Complete Ad-Free News & E-Paper Access");
@@ -729,28 +733,9 @@ public final class DainikBhaskarExtension {
         try {
             for (java.lang.reflect.Constructor<?> ctor : configEntityCls.getDeclaredConstructors()) {
                 Class<?>[] params = ctor.getParameterTypes();
-                Object[] args = new Object[params.length];
-                boolean setUserCfg = false;
-                for (int i = 0; i < params.length; i++) {
-                    Class<?> p = params[i];
-                    if (i == 0 && p == int.class) {
-                        args[i] = 0x1f;
-                    } else if (activeUserCfg != null && p.isAssignableFrom(activeUserCfg.getClass()) && !setUserCfg) {
-                        args[i] = activeUserCfg;
-                        setUserCfg = true;
-                    } else if (p == boolean.class) {
-                        args[i] = false;
-                    } else if (p == int.class) {
-                        args[i] = 0;
-                    } else if (p == long.class) {
-                        args[i] = 0L;
-                    } else {
-                        args[i] = null;
-                    }
-                }
-                if (setUserCfg) {
+                if (params.length == 4 && activeUserCfg != null && params[3].isAssignableFrom(activeUserCfg.getClass())) {
                     ctor.setAccessible(true);
-                    return ctor.newInstance(args);
+                    return ctor.newInstance(null, null, null, activeUserCfg);
                 }
             }
         } catch (Throwable ignored) {
@@ -762,28 +747,9 @@ public final class DainikBhaskarExtension {
         try {
             for (java.lang.reflect.Constructor<?> ctor : subDataCls.getDeclaredConstructors()) {
                 Class<?>[] params = ctor.getParameterTypes();
-                Object[] args = new Object[params.length];
-                boolean setConfig = false;
-                for (int i = 0; i < params.length; i++) {
-                    Class<?> p = params[i];
-                    if (i == 0 && p == int.class) {
-                        args[i] = 0x3;
-                    } else if (cfgObj != null && p.isAssignableFrom(cfgObj.getClass()) && !setConfig) {
-                        args[i] = cfgObj;
-                        setConfig = true;
-                    } else if (p == boolean.class) {
-                        args[i] = true;
-                    } else if (p == int.class) {
-                        args[i] = 0;
-                    } else if (p == long.class) {
-                        args[i] = 0L;
-                    } else {
-                        args[i] = null;
-                    }
-                }
-                if (setConfig) {
+                if (params.length == 2 && cfgObj != null && params[1].isAssignableFrom(cfgObj.getClass())) {
                     ctor.setAccessible(true);
-                    return ctor.newInstance(args);
+                    return ctor.newInstance(null, cfgObj);
                 }
             }
         } catch (Throwable ignored) {

@@ -58,6 +58,52 @@ final class MapsViews {
         return null;
     }
 
+    static View visibleControl(View root, String name) {
+        int id = controlId(root, name);
+        return id == 0 ? null : visibleControl(root, id, new Rect());
+    }
+
+    static View findControl(View root, String name) {
+        int id = controlId(root, name);
+        return id == 0 ? null : root.findViewById(id);
+    }
+
+    private static int controlId(View root, String name) {
+        return root == null ? 0 : root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
+    }
+
+    private static View visibleControl(View view, int id, Rect bounds) {
+        if (!view.isShown() || !view.getGlobalVisibleRect(bounds)) return null;
+        if (view.getId() == id && view.isEnabled()) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = visibleControl(group.getChildAt(i), id, bounds);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    /** The search button is the first clickable child of Maps' compact search bar. */
+    static View compactSearchButton(View root) {
+        View bar = visibleControl(root, "limited_maps_top_bar");
+        return bar == null ? null : firstClickableControl(bar, new Rect());
+    }
+
+    private static View firstClickableControl(View view, Rect bounds) {
+        if (!view.isShown() || !view.getGlobalVisibleRect(bounds)) return null;
+        if (view.isEnabled() && view.hasOnClickListeners()) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = firstClickableControl(group.getChildAt(i), bounds);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
     /** Rows from the native autocomplete panel behind the Android Auto keyboard. */
     static List<SearchResult> searchResults(View root, int limit) {
         if (root == null || limit <= 0) return Collections.emptyList();

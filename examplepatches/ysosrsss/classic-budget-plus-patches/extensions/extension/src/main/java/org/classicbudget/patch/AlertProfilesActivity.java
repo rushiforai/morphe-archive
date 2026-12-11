@@ -36,6 +36,7 @@ public final class AlertProfilesActivity extends Activity {
         // dialogs ("Rule saved", "Profile catalog") used the app's old Holo look.
         AddonTheme.apply(this);
         super.onCreate(state);
+        PlusUi.bar(this);
         store = AlertProfileListener.prefs(this);
         if (state != null) {
             selected = state.getString("selected","");
@@ -81,25 +82,44 @@ public final class AlertProfilesActivity extends Activity {
         selected = "";
         mapping = false;
         page(tr("Notification profiles","Profile powiadomień"));
-        action(tr("Browse the profile catalog…","Przeglądaj katalog profili…"),this::catalog);
-        action(tr("Import profile from file","Importuj profil z pliku"),() -> file(OPEN));
-        action(tr("Paste a shared profile","Wklej udostępniony profil"),this::paste);
-        action(tr("Learn from a notification…","Naucz z powiadomienia…"),() -> learnApp(null));
-        action(tr("Create a profile","Utwórz profil"),this::newProfile);
-        action(tr("Accounts and payees","Konta i płatnicy"),() -> { mapping = true; AlertMappings.show(this); });
-        action(tr("Android notification access","Dostęp do powiadomień w Androidzie"),() -> {
+        // Installed profiles first with their state, then adding a profile, then the settings (was: 7 grey buttons).
+        if (!packages().isEmpty()) {
+            list.addView(PlusUi.groupLabel(this, tr("Your profiles","Twoje profile")));
+            LinearLayout mine = PlusUi.card(this);
+            for (String pkg : packages()) {
+                try {
+                    AlertProfile profile = profile(pkg);
+                    boolean on = enabled(pkg);
+                    String status = statusText(profile).replaceFirst("^Status: ", "");
+                    PlusUi.row(mine, profile.name, profile.rules.length() + tr(" rules · ", " reguł · ") + status,
+                        on ? tr("On","Włączony") : tr("Off","Wyłączony"), on ? PlusUi.PILL_OK : PlusUi.PILL_OFF,
+                        profile.name + " · " + (on ? tr("On","Włączony") : tr("Off","Wyłączony")), () -> details(pkg));
+                } catch (JSONException e) { problem(e); }
+            }
+            list.addView(mine, PlusUi.cardParams(this));
+        }
+        list.addView(PlusUi.groupLabel(this, tr("Add a profile","Dodaj profil")));
+        LinearLayout add = PlusUi.card(this);
+        PlusUi.row(add, tr("Browse the profile catalog…","Przeglądaj katalog profili…"), tr("Ready profiles of banks","Gotowe profile banków"), null, 0, null, this::catalog);
+        PlusUi.row(add, tr("Learn from a notification…","Naucz z powiadomienia…"), tr("From an example notification","Na podstawie przykładu"), null, 0, null, () -> learnApp(null));
+        PlusUi.row(add, tr("Import profile from file","Importuj profil z pliku"), null, null, 0, null, () -> file(OPEN));
+        PlusUi.row(add, tr("Paste a shared profile","Wklej udostępniony profil"), null, null, 0, null, this::paste);
+        PlusUi.row(add, tr("Create a profile","Utwórz profil"), null, null, 0, null, this::newProfile);
+        list.addView(add, PlusUi.cardParams(this));
+        if (packages().isEmpty()) list.addView(PlusUi.small(this, tr("Import a bank profile or create one from a notification example.",
+            "Importuj profil banku albo utwórz własny na podstawie przykładu powiadomienia.")));
+        list.addView(PlusUi.groupLabel(this, tr("Settings","Ustawienia")));
+        LinearLayout settings = PlusUi.card(this);
+        PlusUi.row(settings, tr("Accounts and payees","Konta i płatnicy"), tr("Account and name assignments","Przypisania kont i nazw"), null, 0, null,
+            () -> { mapping = true; AlertMappings.show(this); });
+        boolean connected = AlertProfileListener.connected;
+        PlusUi.row(settings, tr("Android notification access","Dostęp do powiadomień w Androidzie"),
+            connected ? tr("Receiver connected","Odbiornik połączony") : tr("Receiver disconnected","Odbiornik niepołączony"),
+            connected ? tr("On","Włączony") : tr("Off","Wyłączony"), connected ? PlusUi.PILL_OK : PlusUi.PILL_WARN, null, () -> {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
             catch (RuntimeException e) { problem(e); }
         });
-        note(AlertProfileListener.connected ? tr("Receiver connected","Odbiornik połączony") : tr("Receiver disconnected","Odbiornik niepołączony"));
-        for (String pkg : packages()) {
-            try {
-                AlertProfile profile = profile(pkg);
-                action(profile.name + " · " + (enabled(pkg) ? tr("On","Włączony") : tr("Off","Wyłączony")),() -> details(pkg));
-            } catch (JSONException e) { problem(e); }
-        }
-        if (packages().isEmpty()) note(tr("Import a bank profile or create one from a notification example.",
-            "Importuj profil banku albo utwórz własny na podstawie przykładu powiadomienia."));
+        list.addView(settings, PlusUi.cardParams(this));
     }
 
     /** Pref key: an imported profile whose first reading the user has not confirmed yet (see NotificationReviewActivity). */
@@ -132,11 +152,12 @@ public final class AlertProfilesActivity extends Activity {
             selected = pkg;
             mapping = false;
             page(p.name);
-            action(tr("Back to profiles","Wróć do profili"),this::home);
-            note(pkg);
-            note(statusText(p));
-            if (store.getBoolean(CONFIRM + pkg,false)) note(tr("Waiting for confirmation: the first recognized transaction in the inbox asks whether the amount and payee are right.",
-                "Czeka na potwierdzenie: pierwsza rozpoznana operacja w „Do przejrzenia” zapyta, czy kwota i płatnik się zgadzają."));
+            // Cards like the profile list: about and switches, bank and tests, rules, then the profile itself.
+            LinearLayout about = PlusUi.card(this);
+            about.addView(PlusUi.heading(this, p.name, pkg));
+            about.addView(PlusUi.small(this, statusText(p).replaceFirst("^Status: ", "")));
+            if (store.getBoolean(CONFIRM + pkg,false)) about.addView(PlusUi.small(this, tr("Waiting for confirmation: the first recognized transaction in the inbox asks whether the amount and payee are right.",
+                "Czeka na potwierdzenie: pierwsza rozpoznana operacja w „Do przejrzenia” zapyta, czy kwota i płatnik się zgadzają.")));
             CheckBox on = new CheckBox(this);
             on.setText(tr("Read new notifications from this app","Odczytuj nowe powiadomienia tej aplikacji"));
             on.setChecked(enabled(pkg));
@@ -148,30 +169,45 @@ public final class AlertProfilesActivity extends Activity {
                 AlertProfileListener.clear(pkg);
                 details(pkg);
             });
-            list.addView(on);
             CheckBox remember = new CheckBox(this);
             remember.setText(tr("Keep recognized transactions in the inbox for 45 days","Zachowuj rozpoznane operacje w szufladzie przez 45 dni"));
             remember.setChecked(store.getBoolean("inbox/" + pkg,false));
             remember.setOnCheckedChangeListener((b,v) -> store.edit().putBoolean("inbox/" + pkg,v).apply());
-            list.addView(remember);
-            action(tr("Bank matching rules","Reguły dopasowania banku"),() -> editBank(p));
-            action(tr("Try a sample","Wypróbuj na przykładzie"),() -> test(p));
-            action(tr("Inspect received fields","Podejrzyj odebrane pola"),() -> inspect(p));
-            heading(tr("Rules","Reguły"));
+            for (CheckBox box : new CheckBox[]{on, remember}) {
+                PlusUi.line(about);
+                box.setPadding(box.getPaddingLeft(), PlusUi.dp(this, 8), PlusUi.dp(this, 8), PlusUi.dp(this, 8));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+                params.setMarginStart(PlusUi.dp(this, 8));
+                about.addView(box, params);
+            }
+            list.addView(about, PlusUi.cardParams(this));
+            LinearLayout bank = PlusUi.card(this);
+            PlusUi.row(bank, tr("Bank matching rules","Reguły dopasowania banku"), tr("Enable Banking: types, purchases, shop names","Enable Banking: typy, zakupy, nazwy sklepów"), null, 0, null, () -> editBank(p));
+            PlusUi.row(bank, tr("Try a sample","Wypróbuj na przykładzie"), null, null, 0, null, () -> test(p));
+            PlusUi.row(bank, tr("Inspect received fields","Podejrzyj odebrane pola"), null, null, 0, null, () -> inspect(p));
+            list.addView(bank, PlusUi.cardParams(this));
+            list.addView(PlusUi.groupLabel(this, tr("Rules","Reguły") + " · " + p.rules.length()));
+            LinearLayout rules = PlusUi.card(this);
             for (int i = 0; i < p.rules.length(); i++) {
                 final int idx = i;
                 JSONObject r = p.rules.getJSONObject(i);
-                action(r.getString("title") + " · " + r.getString("currency"),() -> editRule(p,idx));
+                PlusUi.row(rules, r.getString("title"), r.getString("currency"), null, 0, r.getString("title") + " · " + r.getString("currency"), () -> editRule(p,idx));
             }
-            action(tr("Add a rule from an example…","Dodaj regułę z przykładu…"),() -> learnApp(pkg));
-            action(tr("Add a rule","Dodaj regułę"),() -> editRule(p,-1));
-            action(tr("Rename profile","Zmień nazwę profilu"),() -> rename(p));
-            action(tr("Share or save the profile…","Udostępnij lub zapisz profil…"),() -> share(p));
-            action(tr("Remove profile","Usuń profil"),() -> confirm(tr("Remove profile?","Usunąć profil?"),p.name,() -> {
+            PlusUi.row(rules, tr("Add a rule from an example…","Dodaj regułę z przykładu…"), null, null, 0, null, () -> learnApp(pkg));
+            PlusUi.row(rules, tr("Add a rule","Dodaj regułę"), null, null, 0, null, () -> editRule(p,-1));
+            list.addView(rules, PlusUi.cardParams(this));
+            list.addView(PlusUi.groupLabel(this, tr("Profile","Profil")));
+            LinearLayout own = PlusUi.card(this);
+            PlusUi.row(own, tr("Rename profile","Zmień nazwę profilu"), null, null, 0, null, () -> rename(p));
+            PlusUi.row(own, tr("Share or save the profile…","Udostępnij lub zapisz profil…"), null, null, 0, null, () -> share(p));
+            PlusUi.row(own, tr("Remove profile","Usuń profil"), null, null, 0, null, () -> confirm(tr("Remove profile?","Usunąć profil?"),p.name,() -> {
                 store.edit().remove("profile/" + pkg).remove("on/" + pkg).remove("inbox/" + pkg).remove(CONFIRM + pkg).apply();
                 AlertProfileListener.clear(pkg);
                 home();
             }));
+            list.addView(own, PlusUi.cardParams(this));
+            Button back = PlusUi.button(this, tr("Back to profiles","Wróć do profili"), false, this::home);
+            list.addView(back, PlusUi.buttonParams(this));
         } catch (JSONException e) { problem(e); }
     }
 
@@ -183,7 +219,8 @@ public final class AlertProfilesActivity extends Activity {
             tr("Generic payee names (separate with |)","Ogólne nazwy płatników (oddziel |)"),
             tr("Exclude these transfer codes (separate with |)","Wyklucz te kody przelewów (oddziel |)"),
             tr("Operation type names: CODE=Name, separate with |","Nazwy typów operacji: KOD=Nazwa, oddziel |"),
-            tr("Types with the shop name in the description (separate with |)","Typy z nazwą sklepu w opisie (oddziel |)")};
+            tr("Types with the shop name in the description (separate with |)","Typy z nazwą sklepu w opisie (oddziel |)"),
+            tr("Remove from that name (regular expression)","Usuń z tej nazwy (wyrażenie regularne)")};
         EditText[] fields = new EditText[labels.length];
         for (int i = 0; i < fields.length; i++) fields[i] = field(form,labels[i],bank == null ? "" : bank.optString(AlertProfile.BANK_FIELDS[i]));
         editor(tr("Bank matching rules","Reguły dopasowania banku"),form,() -> {
@@ -447,7 +484,7 @@ public final class AlertProfilesActivity extends Activity {
             return;
         }
         List<ResolveInfo> apps = getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
-        apps.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
+        java.util.Collections.sort(apps, new ResolveInfo.DisplayNameComparator(getPackageManager())); // API 23: no List.sort
         final List<String> packages = new ArrayList<>();
         final List<String> names = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -682,7 +719,7 @@ public final class AlertProfilesActivity extends Activity {
                     "Zapisać? Kolejne powiadomienia o tym samym układzie będą rozpoznawane."))
                 .setNegativeButton(tr("Edit","Popraw"),null)
                 .setPositiveButton(tr("Save rule","Zapisz regułę"),(d,n) -> {
-                    try { learnSave(pkg,label,learned.rule); } catch (Exception e) { problem(e); }
+                    try { learnSave(pkg,label,learned.rule,payeeFromTitle[0] ? "" : h.payee); } catch (Exception e) { problem(e); }
                 }).show();
         });
     }
@@ -694,7 +731,7 @@ public final class AlertProfilesActivity extends Activity {
         return p == null ? "—" : tr("“","„") + body.substring(p.start,p.end).trim() + "”";
     }
 
-    private void learnSave(String pkg, String label, JSONObject rule) throws JSONException {
+    private void learnSave(String pkg, String label, JSONObject rule, String payee) throws JSONException {
         if (store.contains("profile/" + pkg)) {
             JSONObject copy = new JSONObject(profile(pkg).data.toString());
             JSONArray rules = copy.getJSONArray("rules");
@@ -711,6 +748,12 @@ public final class AlertProfilesActivity extends Activity {
         }
         int handled = UnknownAlerts.prune(this,profile(pkg));
         String moved = handled == 0 ? "" : tr("Recognized notifications moved to the expenses in “To review”: ","Rozpoznane powiadomienia przeniesiono do wydatków w „Do przejrzenia”: ") + handled;
+        // The name read from the example usually is not the budget payee ("MOBILE-TRAFFIC-DATA SP. Z O. O." → ZTM):
+        // ask now, while it is on screen, unless a payee rule already covers it.
+        if (payee != null && !payee.trim().isEmpty() && PayeeRules.find(payee, RuleDialog.load(this)) == null) {
+            RuleDialog.offer(this, payee.trim(), () -> offerShare(pkg,moved));
+            return;
+        }
         offerShare(pkg,moved);
     }
 
@@ -758,7 +801,7 @@ public final class AlertProfilesActivity extends Activity {
         form.addView(pick);
         pick.setOnClickListener(v -> {
             List<ResolveInfo> apps = getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
-            apps.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
+            java.util.Collections.sort(apps, new ResolveInfo.DisplayNameComparator(getPackageManager())); // API 23: no List.sort
             List<String> labels = new ArrayList<>();
             for (ResolveInfo app : apps) labels.add(app.loadLabel(getPackageManager()) + "\n" + app.activityInfo.packageName);
             new AlertDialog.Builder(this).setItems(labels.toArray(new String[0]),(d,n) -> {

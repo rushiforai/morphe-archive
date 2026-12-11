@@ -19,6 +19,7 @@ import android.widget.Toast;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -28,6 +29,7 @@ import java.util.List;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /**
  * "Mark as read" toolbar button shown in the chat screen while Hide read receipts is enabled
@@ -111,9 +113,11 @@ public final class MarkAsRead {
 
             Object presenter = fieldValue(chatView, "H1");
             Context context = container.getContext();
-            boolean show = presenter != null && ChatOptions.isReadReceiptsHidden(context)
+            Method isGroupOrHidden = presenter == null ? null : ZaloReflectCache.findPublicMethod(presenter.getClass(), "I3");
+            boolean show = presenter != null && isGroupOrHidden != null
+                && ChatOptions.isReadReceiptsHidden(context)
                 && ChatOptions.isMarkAsReadButtonShown(context)
-                && !Boolean.TRUE.equals(presenter.getClass().getMethod("I3").invoke(presenter))
+                && !Boolean.TRUE.equals(isGroupOrHidden.invoke(presenter))
                 && drawer.getVisibility() == View.VISIBLE;
             if (!show) {
                 if (button != null) container.removeView(button);
@@ -140,8 +144,9 @@ public final class MarkAsRead {
 
     private static View createButton(Context context) {
         try {
-            Constructor<?> constructor = Class.forName("com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton")
-                .getConstructor(Context.class, android.util.AttributeSet.class);
+            Class<?> btnClass = ZaloReflectCache.findClass("com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton");
+            Constructor<?> constructor = ZaloReflectCache.findConstructor(btnClass, Context.class, android.util.AttributeSet.class);
+            if (constructor == null) return null;
             View button = (View) constructor.newInstance(context, null);
             Resources resources = context.getResources();
             String pkg = context.getPackageName();
@@ -151,7 +156,8 @@ public final class MarkAsRead {
             if (title == 0) title = TITLE_FALLBACK;
             Drawable drawable = context.getDrawable(icon);
             if (drawable != null) {
-                button.getClass().getMethod("setIconDrawable", Drawable.class).invoke(button, drawable.mutate());
+                Method setIcon = ZaloReflectCache.findPublicMethod(button.getClass(), "setIconDrawable", Drawable.class);
+                if (setIcon != null) setIcon.invoke(button, drawable.mutate());
             }
             CharSequence label = context.getText(title);
             button.setContentDescription(label);
@@ -171,11 +177,16 @@ public final class MarkAsRead {
     private static void onClick(Context context, Object chatView) {
         try {
             Object presenter = fieldValue(chatView, "H1");
-            String convId = (String) presenter.getClass().getMethod("g2").invoke(presenter);
+            if (presenter == null) return;
+            Method getConvId = ZaloReflectCache.findPublicMethod(presenter.getClass(), "g2");
+            if (getConvId == null) return;
+            String convId = (String) getConvId.invoke(presenter);
             if (convId == null || convId.isEmpty()) return;
             boolean group = convId.startsWith("group_");
-            Object chat = presenter.getClass().getMethod("h2").invoke(presenter);
-            Object messages = chat == null ? null : chat.getClass().getMethod("R").invoke(chat);
+            Method getChat = ZaloReflectCache.findPublicMethod(presenter.getClass(), "h2");
+            Object chat = getChat == null ? null : getChat.invoke(presenter);
+            Method getMsgs = chat == null ? null : ZaloReflectCache.findPublicMethod(chat.getClass(), "R");
+            Object messages = getMsgs == null ? null : getMsgs.invoke(chat);
             List<?> snapshot = messages instanceof List ? (List<?>) messages : null;
             Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             Thread worker = new Thread(() -> run(appContext, convId, group, snapshot), "zaxor-mark-read");
@@ -208,14 +219,22 @@ public final class MarkAsRead {
     private static void sendSeen(String convId, boolean group, List<?> messages) throws Exception {
         Object qc = lastIncomingAck(convId, messages);
         if (qc == null) throw new IllegalStateException("No incoming message to acknowledge");
-        qc.getClass().getField("a").setInt(qc, 3);
+        Field stateField = ZaloReflectCache.findPublicField(qc.getClass(), "a");
+        if (stateField == null) throw new NoSuchFieldException("a");
+        stateField.setInt(qc, 3);
         ArrayList<Object> list = new ArrayList<>();
         list.add(qc);
-        Object manager = Class.forName("qmn").getMethod("c").invoke(null);
+        Class<?> mgrCls = ZaloReflectCache.findClass("qmn");
+        Method getMgr = ZaloReflectCache.findPublicMethod(mgrCls, "c");
+        if (getMgr == null) throw new NoSuchMethodException("qmn.c");
+        Object manager = getMgr.invoke(null);
+        Method sendJ = ZaloReflectCache.findPublicMethod(manager.getClass(), "j", ArrayList.class);
+        Method sendI = ZaloReflectCache.findPublicMethod(manager.getClass(), "i", ArrayList.class, boolean.class);
+        if (sendJ == null || sendI == null) throw new NoSuchMethodException("qmn.j/i");
         SEEN_BYPASS.set(Boolean.TRUE);
         try {
-            manager.getClass().getMethod("j", ArrayList.class).invoke(manager, list);
-            manager.getClass().getMethod("i", ArrayList.class, boolean.class).invoke(manager, list, group);
+            sendJ.invoke(manager, list);
+            sendI.invoke(manager, list, group);
         } finally {
             SEEN_BYPASS.remove();
         }
@@ -225,8 +244,11 @@ public final class MarkAsRead {
     private static Object lastIncomingAck(String convId, List<?> messages) throws Exception {
         Object tracked = null;
         try {
-            Object store = Class.forName("png").getMethod("a").invoke(null);
-            tracked = store.getClass().getMethod("t", String.class).invoke(store, convId);
+            Class<?> storeCls = ZaloReflectCache.findClass("png");
+            Method getStore = ZaloReflectCache.findPublicMethod(storeCls, "a");
+            Object store = getStore == null ? null : getStore.invoke(null);
+            Method lookup = store == null ? null : ZaloReflectCache.findPublicMethod(store.getClass(), "t", String.class);
+            if (lookup != null) tracked = lookup.invoke(store, convId);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "tracked conversation lookup unavailable (png)", failure);
         }
@@ -234,16 +256,20 @@ public final class MarkAsRead {
 
         Object latest = null;
         if (messages != null) {
-            Class<?> messageClass = Class.forName("h04");
-            Constructor<?> constructor = Class.forName("sc").getConstructor(messageClass);
-            for (int i = messages.size() - 1; i >= 0; i--) {
-                Object message = messages.get(i);
-                if (message == null || !messageClass.isInstance(message)) continue;
-                if (Boolean.TRUE.equals(messageClass.getMethod("R3").invoke(message))) continue;
-                Object candidate = constructor.newInstance(message);
-                if (isValid(candidate)) {
-                    latest = candidate;
-                    break;
+            Class<?> messageClass = ZaloReflectCache.findClass("h04");
+            Class<?> ackClass = ZaloReflectCache.findClass("sc");
+            Constructor<?> constructor = ZaloReflectCache.findConstructor(ackClass, messageClass);
+            Method isOutgoing = ZaloReflectCache.findPublicMethod(messageClass, "R3");
+            if (messageClass != null && constructor != null && isOutgoing != null) {
+                for (int i = messages.size() - 1; i >= 0; i--) {
+                    Object message = messages.get(i);
+                    if (message == null || !messageClass.isInstance(message)) continue;
+                    if (Boolean.TRUE.equals(isOutgoing.invoke(message))) continue;
+                    Object candidate = constructor.newInstance(message);
+                    if (isValid(candidate)) {
+                        latest = candidate;
+                        break;
+                    }
                 }
             }
         }
@@ -257,20 +283,30 @@ public final class MarkAsRead {
     }
 
     private static long field(Object owner, String name) throws ReflectiveOperationException {
-        return owner.getClass().getField(name).getLong(owner);
+        Field f = ZaloReflectCache.findPublicField(owner.getClass(), name);
+        if (f == null) throw new NoSuchFieldException(owner.getClass().getName() + "." + name);
+        return f.getLong(owner);
     }
 
     private static void clearLocalUnread(String convId) throws Exception {
         // MarkAsReadConversation: clears notification, manual unread flag and the local badge.
-        Object useCase = Class.forName("avj").getMethod("l0").invoke(null);
+        Class<?> ucCls = ZaloReflectCache.findClass("avj");
+        Method getUc = ZaloReflectCache.findPublicMethod(ucCls, "l0");
+        Class<?> reqCls = ZaloReflectCache.findClass("hrf");
+        Constructor<?> reqCtor = ZaloReflectCache.findConstructor(reqCls, List.class);
+        if (getUc == null || reqCtor == null) throw new ClassNotFoundException("avj/hrf");
+        Object useCase = getUc.invoke(null);
         ArrayList<String> ids = new ArrayList<>();
         ids.add(convId);
-        Object request = Class.forName("hrf").getConstructor(List.class).newInstance(ids);
-        useCase.getClass().getMethod("b0", Object.class).invoke(useCase, request);
+        Object request = reqCtor.newInstance(ids);
+        Method exec = ZaloReflectCache.findPublicMethod(useCase.getClass(), "b0", Object.class);
+        if (exec == null) throw new NoSuchMethodException("avj.b0");
+        exec.invoke(useCase, request);
     }
 
     private static Object fieldValue(Object owner, String name) throws ReflectiveOperationException {
-        Field field = owner.getClass().getField(name);
+        Field field = ZaloReflectCache.findPublicField(owner.getClass(), name);
+        if (field == null) throw new NoSuchFieldException(owner.getClass().getName() + "." + name);
         return field.get(owner);
     }
 }

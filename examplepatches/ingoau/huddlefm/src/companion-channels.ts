@@ -4,6 +4,10 @@ import type { SlackHuddleAdapter } from "./slack-huddle.ts";
 import { companionOptOutNotice, type Store } from "./store.ts";
 
 const cleanupDelayMs = 10 * 60_000;
+// A kick or delete Slack keeps refusing, such as one only admins may do, will
+// never work, and retrying it forever spends the rate limit sessions share.
+// This many tries span about half an hour, which outlasts a passing failure.
+const maxCleanupAttempts = 12;
 const log = logger.child({ component: "companion-channels" });
 
 // Why a user is added: they started the session, they joined its huddle, or
@@ -315,15 +319,23 @@ export class CompanionChannels {
           await this.remove(job);
         } catch (error) {
           const attempts = job.attempts + 1;
-          this.store.retryCompanionRemoval(
-            job.channelId,
-            job.userId,
-            job.dueAt,
-            attempts,
-            now + retryDelay(attempts),
-          );
+          const abandoned = attempts >= maxCleanupAttempts;
+          if (abandoned)
+            this.store.completeCompanionRemoval(
+              job.channelId,
+              job.userId,
+              job.dueAt,
+            );
+          else
+            this.store.retryCompanionRemoval(
+              job.channelId,
+              job.userId,
+              job.dueAt,
+              attempts,
+              now + retryDelay(attempts),
+            );
           log.warn(
-            { event: "member_cleanup_failed", ...job, err: error },
+            { event: "member_cleanup_failed", ...job, abandoned, err: error },
             "Could not remove companion channel member",
           );
         }
@@ -343,20 +355,24 @@ export class CompanionChannels {
           await this.app.delete(job.channelId, job.messageTs);
           this.store.completeSessionMessage(job.channelId, job.messageTs);
         } catch (error) {
+          const attempts = job.attempts + 1;
+          const abandoned = attempts >= maxCleanupAttempts;
           // activateSession may have cleared cleanup while delete was in flight.
           if (
             this.store.claimDueSessionMessage(job.channelId, job.messageTs, now)
           ) {
-            const attempts = job.attempts + 1;
-            this.store.retrySessionMessage(
-              job.channelId,
-              job.messageTs,
-              attempts,
-              now + retryDelay(attempts),
-            );
+            if (abandoned)
+              this.store.completeSessionMessage(job.channelId, job.messageTs);
+            else
+              this.store.retrySessionMessage(
+                job.channelId,
+                job.messageTs,
+                attempts,
+                now + retryDelay(attempts),
+              );
           }
           log.warn(
-            { event: "message_cleanup_failed", ...job, err: error },
+            { event: "message_cleanup_failed", ...job, abandoned, err: error },
             "Could not delete companion channel message",
           );
         }

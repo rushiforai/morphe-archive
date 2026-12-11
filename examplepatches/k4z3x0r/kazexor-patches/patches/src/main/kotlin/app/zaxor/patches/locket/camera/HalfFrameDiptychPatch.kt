@@ -29,12 +29,7 @@ private val ALLOWED_HALF_FRAME_STYLES = setOf("kodak_sprocket", "classic_black",
  * Adds an Olympus Pen F 35mm Half-Frame 2-in-1 Diptych camera capture pipeline (2 sequential shots
  * merged into one 17A | 18A split film frame) plus an interactive 2-photo Gallery Half-Frame Studio.
  */
-@Suppress("unused")
-val halfFrameDiptychPatch = patch(
-    name = "35mm Half-Frame Diptych camera",
-    description = "Adds an Olympus Pen F 35mm Half-Frame 2-shot split camera pipeline (17A | 18A) with Kodak sprockets, Classic Black & Minimal White frames, plus an interactive 2-photo Gallery Studio. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val halfFrameDiptychPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

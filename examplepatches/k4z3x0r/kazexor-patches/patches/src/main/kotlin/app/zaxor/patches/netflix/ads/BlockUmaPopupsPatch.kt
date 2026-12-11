@@ -12,14 +12,11 @@
 package app.zaxor.patches.netflix.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_ADS
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -27,6 +24,7 @@ import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
 import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_PREFIX
 import app.zaxor.patches.netflix.shared.NetflixConstants.RUNTIME_CLASS
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
+import app.zaxor.patches.netflix.shared.NetflixPolicyBinder
 import app.zaxor.patches.netflix.shared.applyNetflixDefault
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
 import app.zaxor.patches.netflix.shared.stringConstants
@@ -36,12 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-@Suppress("unused")
-val blockUmaPopupsPatch = bytecodePatch(
-    name = "Block UMA promo & upsell popups",
-    description = "Suppresses server-pushed UMA promo, survey, and plan-upsell dialogs/banners while preserving critical blocking account alerts unless overridden. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val blockUmaPopupsPatch = patch {
     category(CATEGORY_ADS)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)
@@ -111,15 +104,10 @@ val blockUmaPopupsPatch = bytecodePatch(
                             } == true
                     }
                     if (!postsRunnable) continue
-                    m.addInstructionsWithLabels(
-                        0,
-                        """
-                            invoke-static/range { p0 .. p0 }, $RUNTIME_CLASS->shouldBlockUmaDialog(Ljava/lang/Object;)Z
-                            move-result v0
-                            if-eqz v0, :zaxor_show_uma
-                            return-void
-                        """.trimIndent(),
-                        ExternalLabel("zaxor_show_uma", m.getInstruction(0)),
+                    NetflixPolicyBinder.bindInstanceVoidEntryGuard(
+                        method = m,
+                        runtimePredicateMethod = "shouldBlockUmaDialog",
+                        bypassLabel = "zaxor_show_uma",
                     )
                     umaDialogHooked++
                 }

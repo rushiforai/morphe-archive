@@ -1,9 +1,9 @@
 package app.morphe.patches.pixiv
 
 import app.morphe.patches.pixiv.shared.PixivConstants
+import app.morphe.patches.pixiv.shared.adGateFingerprint
 import app.morphe.patches.pixiv.shared.bannerBinderConstructorFingerprint
 import app.morphe.patches.pixiv.shared.bannerShowFingerprint
-import app.morphe.patches.pixiv.shared.interstitialLoadFingerprint
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatch
@@ -17,13 +17,31 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 val pixivAdblockerPatch: BytecodePatch = bytecodePatch(
     name = "Pixiv Adblocker",
     description = "Removes the bottom banner frame on every screen, blocks AppLovin interstitials, " +
-        "suppresses rate-this-app dialogs, and hides sponsored works in feeds and on the illustration detail screen.",
+        "suppresses rate-this-app dialogs, and keeps sponsored works out of feeds and off the " +
+        "illustration detail screen.",
     default = true
 ) {
     compatibleWith(PixivConstants.PIXIV)
     extendWith("extensions/pixiv.mpe")
 
     execute {
+        // Two classes answer "may this account be shown ads" for two different parts of the app:
+        // both read the isPremium flag and negate it, and both are obfuscated single-method twins,
+        // so every match is patched. False is the state Pixiv already ships for premium accounts;
+        // saying no keeps the ad cells out of the list itself, so the grid closes up around them,
+        // where hiding their views left an empty slot in every row they occupied.
+        val adGates = adGateFingerprint.matchAllOrNull().orEmpty()
+        check(adGates.isNotEmpty()) { "Pixiv ad gate not found" }
+        adGates.forEach { match ->
+            match.method.addInstructions(
+                0,
+                """
+                const/4 p0, 0x0
+                return p0
+                """.trimIndent()
+            )
+        }
+
         // The frame is sized from feature_advertisement_ad_frame_overlay_height (50dp) plus 8dp top
         // and bottom margin and keeps its own opaque background, so hiding only the ad views inside
         // it would leave that strip on screen. The binder's class name is obfuscated, so the
@@ -39,10 +57,11 @@ val pixivAdblockerPatch: BytecodePatch = bytecodePatch(
                 reference.parameterTypes.size == 1
         }
         check(addFrameIndex >= 0) { "banner binder constructor: addView() call not found" }
-        // The frame is added with a five-register call; anything else means the layout of that
-        // constructor changed, and guessing a register would patch in a call that fails to verify.
+        // addView(View) reads the parent and then the view, so the frame is the second slot of the
+        // call. An invoke always carries five slots whatever the real count is, and the unused ones
+        // read as zero — hooking one of those verifies as an int where a View is required.
         val addFrameCall = ctorInstructions[addFrameIndex] as? FiveRegisterInstruction
-            ?: error("banner binder constructor: addView() call is not a five-register call")
+            ?: error("banner binder constructor: addView() call is not a register call")
         val frameRegister = registerName(bannerBinderCtor, addFrameCall.registerD)
         bannerBinderCtor.addInstructions(
             addFrameIndex + 1,
@@ -50,9 +69,11 @@ val pixivAdblockerPatch: BytecodePatch = bytecodePatch(
         )
 
         // The show callback only sets the frame to VISIBLE. Returning early keeps it collapsed for
-        // the whole screen lifetime; the hider callback stays untouched.
-        val showFrameMethod = bannerShowFingerprint.method
-        showFrameMethod.addInstructions(0, "return-void")
+        // the whole screen lifetime; the hider callback stays untouched. Newer releases guard the
+        // callback with the ad gate instead, which this patch already answers false.
+        bannerShowFingerprint.matchAllOrNull().orEmpty().forEach { match ->
+            match.method.addInstructions(0, "return-void")
+        }
 
         // The frame is collapsed at construction above; hiding these views as they are built also
         // covers a screen that builds one outside that frame.
@@ -81,12 +102,15 @@ val pixivAdblockerPatch: BytecodePatch = bytecodePatch(
             }
         }
 
-        // The interstitial manager builds the MaxInterstitialAd, registers the listener, publishes
-        // the ready state and calls loadAd(). Returning before that means no interstitial exists, so
-        // none can be displayed later either. The fingerprint requires creating the ad object *and*
-        // calling loadAd in the same method, so the onAdLoaded(MaxAd) callback cannot match it.
-        val interstitialLoadMethod = interstitialLoadFingerprint.method
-        interstitialLoadMethod.addInstructions(0, "return-void")
+        // The interstitial is shut at the SDK boundary: com.applovin keeps its class and method names
+        // in every release, while Pixiv's own loader is folded into a merged lambda class whose
+        // run() also serves unrelated callbacks and cannot be returned from. Loading never starts, so
+        // nothing can be ready, and showing is blocked as well in case a cached ad survives.
+        val interstitialClass =
+            mutableClassDefByOrNull("Lcom/applovin/mediation/ads/MaxInterstitialAd;")
+        interstitialClass?.methods
+            ?.filter { it.name == "loadAd" || it.name == "showAd" }
+            ?.forEach { it.addInstructions(0, "return-void") }
 
         // RectangleAdViewHolder.show() is a bare return-void stub, so it is not listed here; injecting
         // into it would only append dead instructions after that return.

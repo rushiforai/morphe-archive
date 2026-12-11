@@ -12,6 +12,7 @@
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-10.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -875,33 +876,44 @@ val playerComponentsPatch = bytecodePatch(
 
                 getInstruction<ReferenceInstruction>(targetIndex).reference.toString()
             }
-            // 9.40: the view pager callbacks are no longer registered in MusicActivity.onStart();
-            // that code moved to a method of the miniplayer controller class (called from onStart).
-            fun Method.indexOfViewPagerGet() = indexOfFirstInstruction {
-                opcode == Opcode.IGET_OBJECT &&
-                        getReference<FieldReference>()?.toString() == viewPagerReference
+            // The view pager callbacks are registered in MusicActivity.onStart(), or (9.40) in a method of the
+            // miniplayer controller class. The same field is also read earlier in that method to add an item
+            // decoration (iget-object pager, iget int, ..., invoke-virtual addItemDecoration), which must not be
+            // mistaken for the callback registration:
+            // iget-object pager, iget-object callback, invoke-virtual registerOnPageChangeCallback.
+            fun Method.indexOfPagerGetBeforeCallbackRegistration(): Int {
+                val instructions = implementation?.instructions?.toList() ?: return -1
+
+                return instructions.indices.firstOrNull { index ->
+                    instructions[index].opcode == Opcode.IGET_OBJECT &&
+                            instructions[index].getReference<FieldReference>()?.toString() == viewPagerReference &&
+                            instructions.getOrNull(index + 1)?.opcode == Opcode.IGET_OBJECT &&
+                            instructions.getOrNull(index + 2)?.opcode == Opcode.INVOKE_VIRTUAL
+                } ?: -1
             }
 
-            val gestureMethod = if (mainActivityOnStartMethod.indexOfViewPagerGet() >= 0) {
+            val gestureMethod = if (mainActivityOnStartMethod.indexOfPagerGetBeforeCallbackRegistration() >= 0) {
                 mainActivityOnStartMethod
             } else {
                 ModernMiniPlayerConstructorFingerprint.classDef.methods.firstOrNull {
-                    it.indexOfViewPagerGet() >= 0
+                    it.indexOfPagerGetBeforeCallbackRegistration() >= 0
                 } ?: throw PatchException("Could not find view pager gesture registration method")
             }
 
             gestureMethod.apply {
-                val insertIndex = indexOfViewPagerGet()
-                val insertRegister = getInstruction<TwoRegisterInstruction>(insertIndex).registerA
-                val jumpIndex =
-                    indexOfFirstInstructionOrThrow(insertIndex, Opcode.INVOKE_VIRTUAL) + 1
+                // Insert between the pager getter and the callback getter: branches (9.40 skips the decoration
+                // through one) target the pager getter, so an insertion before it would be bypassed on that path,
+                // and the callback register is not yet loaded, so it is free to hold the setting.
+                val pagerGetIndex = indexOfPagerGetBeforeCallbackRegistration()
+                val callbackGetIndex = pagerGetIndex + 1
+                val scratchRegister = getInstruction<TwoRegisterInstruction>(callbackGetIndex).registerA
 
                 addInstructionsWithLabels(
-                    insertIndex, """
+                    callbackGetIndex, """
                         invoke-static {}, $PLAYER_CLASS_DESCRIPTOR->$methodName()Z
-                        move-result v$insertRegister
-                        if-nez v$insertRegister, :disable
-                        """, ExternalLabel("disable", getInstruction(jumpIndex))
+                        move-result v$scratchRegister
+                        if-nez v$scratchRegister, :disable
+                        """, ExternalLabel("disable", getInstruction(pagerGetIndex + 3))
                 )
             }
         }

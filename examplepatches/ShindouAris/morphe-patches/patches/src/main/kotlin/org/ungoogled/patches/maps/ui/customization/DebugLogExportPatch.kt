@@ -7,7 +7,7 @@ import org.ungoogled.patches.shared.Constants.COMPATIBILITY_MAPS
 @Suppress("unused")
 val debugLogExportPatch = bytecodePatch(
     name = "Debug log export",
-    description = "Adds a row in Customization to save the last minute of Maps logs as a ZIP file.",
+    description = "Adds a row in Customization to save the last five minutes of Maps logs as a ZIP file.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

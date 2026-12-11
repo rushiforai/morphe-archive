@@ -40,6 +40,8 @@ import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.chat.MessageMenuRegistry;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+import java.lang.ref.WeakReference;
 
 /**
  * Voice note playback speed multiplier (1.0x / 1.25x / 1.5x / 2.0x) and 1-tap voice note saver
@@ -53,6 +55,8 @@ public final class VoiceNoteTools {
     private static final long MAX_VOICE_BYTES = 50L * 1024L * 1024L;
 
     private static volatile String lastPlayedVoicePath;
+    private static volatile float lastNonDefaultVoiceSpeed = 1.0f;
+    private static final ThreadLocal<WeakReference<Object>> ACTIVE_SOUND_MANAGER = new ThreadLocal<>();
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "zaxor-voice-save");
@@ -88,8 +92,50 @@ public final class VoiceNoteTools {
 
     public static void setPlaybackSpeed(Context context, float speed) {
         if (context == null) return;
-        int pct = Math.round(normalizeSpeed(speed) * 100f);
+        float norm = normalizeSpeed(speed);
+        if (norm > 1.05f) {
+            lastNonDefaultVoiceSpeed = norm;
+        }
+        int pct = Math.round(norm * 100f);
         ZaxorPrefs.of(context).edit().putInt(ZaxorPrefs.VOICE_PLAYBACK_SPEED_PCT, pct).apply();
+    }
+
+    public static boolean isVoiceSpeedMemoryEnabled(Context context) {
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, true);
+    }
+
+    /**
+     * Remembers the last non-default voice speed (1.25x / 1.5x / 2.0x) across sessions and supplies
+     * it whenever the player resets back to 1.0x.
+     */
+    public static float resolveRememberedVoiceSpeed(Context context, float requestedSpeed) {
+        float norm = normalizeSpeed(requestedSpeed);
+        if (!isVoiceSpeedMemoryEnabled(context)) {
+            return norm;
+        }
+        if (norm > 1.05f) {
+            lastNonDefaultVoiceSpeed = norm;
+            setPlaybackSpeed(context, norm);
+            return norm;
+        }
+        float persisted = playbackSpeed(context);
+        if (persisted > 1.05f) {
+            lastNonDefaultVoiceSpeed = persisted;
+            return persisted;
+        }
+        return lastNonDefaultVoiceSpeed > 1.05f ? lastNonDefaultVoiceSpeed : 1.0f;
+    }
+
+    public static float resolveRememberedVoiceSpeedPure(
+            boolean featureEnabled,
+            float requestedSpeed,
+            float storedSpeed
+    ) {
+        float normReq = normalizeSpeed(requestedSpeed);
+        if (!featureEnabled) return normReq;
+        if (normReq > 1.05f) return normReq;
+        float normStored = normalizeSpeed(storedSpeed);
+        return normStored > 1.05f ? normStored : 1.0f;
     }
 
     public static String formatSpeed(float speed) {
@@ -100,14 +146,29 @@ public final class VoiceNoteTools {
         return "2.0x";
     }
 
-    /** Hooked right after {@code MediaPlayer.start()} in {@code Lepo.start()}. */
+    /** Captures the active SoundManager at {@code start()} entry so high-register frames never pass {@code p0}. */
+    public static void beginVoiceStart(Object soundManager) {
+        if (soundManager == null) {
+            ACTIVE_SOUND_MANAGER.remove();
+        } else {
+            ACTIVE_SOUND_MANAGER.set(new WeakReference<>(soundManager));
+        }
+    }
+
+    /** High-register-safe hook invoked right after {@code MediaPlayer.start()}. */
+    public static void onActiveVoicePlayerStart(MediaPlayer player) {
+        WeakReference<Object> ref = ACTIVE_SOUND_MANAGER.get();
+        ACTIVE_SOUND_MANAGER.remove();
+        onVoicePlayerStart(player, ref == null ? null : ref.get());
+    }
+
+    /** Hooked right after {@code MediaPlayer.start()} in {@code SoundManager.start()}. */
     public static void onVoicePlayerStart(MediaPlayer player, Object soundManager) {
         try {
             if (soundManager != null) {
                 try {
-                    Field f = soundManager.getClass().getDeclaredField(bakedPlayerPathField());
-                    f.setAccessible(true);
-                    Object val = f.get(soundManager);
+                    Field f = ZaloReflectCache.findField(soundManager.getClass(), bakedPlayerPathField());
+                    Object val = f != null ? f.get(soundManager) : null;
                     if (val instanceof String && !((String) val).isEmpty()) {
                         lastPlayedVoicePath = (String) val;
                     }
@@ -115,8 +176,7 @@ public final class VoiceNoteTools {
             }
             if (player == null) return;
             Context context = ZaloEnv.appContext(Patch.VOICE_NOTE_TOOLS);
-            float speed = app.zaxor.extension.zalo.chat.WaveVZaloSuite.resolveRememberedVoiceSpeed(
-                context, playbackSpeed(context));
+            float speed = resolveRememberedVoiceSpeed(context, playbackSpeed(context));
             PlaybackParams params = player.getPlaybackParams();
             if (params == null) params = new PlaybackParams();
             float currentSpeed = params.getSpeed();

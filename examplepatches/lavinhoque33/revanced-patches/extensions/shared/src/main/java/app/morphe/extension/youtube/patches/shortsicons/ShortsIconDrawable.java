@@ -5,10 +5,12 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-02
+ * Modified by lavinhoque33, 2026-12-10
  */
 
 package app.morphe.extension.youtube.patches.shortsicons;
 
+import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -270,6 +272,50 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         }
     }
 
+    // The icons of the buttons that this fork adds to the Shorts action buttons. The styles that have no icon for
+    // a button, and the app's own style, get the icon of this fork, which has the shadow already.
+
+    public static final class RailDownload extends ShortsIconDrawable {
+        public RailDownload() {
+            super(Dim.dp24, "morphe_shorts_download", "revanced_shorts_download_button_icon");
+        }
+    }
+
+    public static final class RailDescription extends ShortsIconDrawable {
+        public RailDescription() {
+            super(Dim.dp24, "morphe_shorts_description", "revanced_shorts_description_button_icon");
+        }
+    }
+
+    public static final class RailQuality extends ShortsIconDrawable {
+        public RailQuality() {
+            super(Dim.dp24, "morphe_shorts_quality", "revanced_shorts_quality_button_icon");
+        }
+    }
+
+    /**
+     * Icon of a button that this fork adds to the Shorts action buttons.
+     */
+    public enum RailIcon {
+        DOWNLOAD,
+        DESCRIPTION,
+        QUALITY
+    }
+
+    /**
+     * @return The icon of the button in the selected icon style. The app has set its context by the time the
+     * Shorts player is shown, so the style can be read.
+     */
+    public static Drawable createRailIcon(Context context, RailIcon icon) {
+        ShortsIconDrawable drawable = switch (icon) {
+            case DOWNLOAD -> new RailDownload();
+            case DESCRIPTION -> new RailDescription();
+            case QUALITY -> new RailQuality();
+        };
+        drawable.loadIcon(context.getResources(), context.getTheme());
+        return drawable;
+    }
+
     // The icons above the Shorts player, which the bitmap styles other than Cairo replace with bold ones.
 
     public static final class TopCamera extends ShortsIconDrawable {
@@ -360,6 +406,10 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         // this wrapper has no constant state, so nothing keeps the empty copy: the next load resolves the icon.
         if (!Utils.isContextSet()) return;
 
+        loadIcon(r, theme);
+    }
+
+    private void loadIcon(Resources r, @Nullable Resources.Theme theme) {
         resolveIcon();
 
         try {

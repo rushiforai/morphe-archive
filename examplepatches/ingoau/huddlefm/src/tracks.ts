@@ -1,5 +1,5 @@
 import YTMusic from "ytmusic-api";
-import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { logger } from "./logger.ts";
 import { type CachedMedia, MediaCache } from "./media-cache.ts";
 import { PoTokenServer } from "./pot-server.ts";
@@ -10,6 +10,7 @@ import {
   captionsPath,
   chaptersFrom,
   chaptersPath,
+  clampName,
   cleanVideoTitle,
   coreTitle,
   formatClock,
@@ -1239,20 +1240,25 @@ export class TrackCatalog {
     const canonicalUrl = metadata.webpage_url ?? url.href;
     await assertPublicUrl(new URL(canonicalUrl));
     const kind = metadataKind(metadata);
-    const channel = String(
-      metadata.channel ?? metadata.uploader ?? "Unknown artist",
+    // A page names itself as it likes, at any length.
+    const channel = clampName(
+      String(metadata.channel ?? metadata.uploader ?? "Unknown artist"),
     );
     // yt-dlp dates a live stream's title; the full title has no date.
-    const title = String(
-      (live ? metadata.fulltitle : undefined) ?? metadata.title ?? "Untitled",
+    const title = clampName(
+      String(
+        (live ? metadata.fulltitle : undefined) ?? metadata.title ?? "Untitled",
+      ),
     );
     let track: TrackMetadata = {
       sourceInput: url.href,
       canonicalUrl,
       sourceId: String(metadata.id),
       title: kind === "video" ? cleanVideoTitle(title, channel) : title,
-      artist: String(metadata.artist ?? metadata.uploader ?? "Unknown artist"),
-      album: metadata.album ? String(metadata.album) : undefined,
+      artist: clampName(
+        String(metadata.artist ?? metadata.uploader ?? "Unknown artist"),
+      ),
+      album: metadata.album ? clampName(String(metadata.album)) : undefined,
       duration:
         metadata.duration && !live ? Number(metadata.duration) : undefined,
       artwork: await publicArtworkUrl(metadata.thumbnail),
@@ -1423,6 +1429,10 @@ export class TrackCatalog {
         return;
       throw error;
     }
+    // A search result does not say it is live, and the download that follows
+    // would fetch a stream with no end as if it were a file. Not a lasting
+    // failure: once the stream ends, its recording plays.
+    if (resolved.live) throw new TrackError("That video is live right now");
     // yt-dlp gives the video its own URL, and the download looks the
     // extraction up by the song's. It stays under both, for anyone adding
     // the video by yt-dlp's URL meanwhile.
@@ -1484,7 +1494,7 @@ export class TrackCatalog {
         canonicalUrl: `https://www.youtube.com/watch?v=${video.videoId}`,
         sourceId: video.videoId,
         title: cleanVideoTitle(video.name, video.artist.name),
-        artist: video.artist.name,
+        artist: clampName(video.artist.name),
         duration: video.duration ?? undefined,
         artwork: artworkUrl(video.thumbnails.at(-1)?.url),
         kind: "video" as const,
@@ -1629,7 +1639,9 @@ export class TrackCatalog {
           track.duration && Number.isFinite(track.duration)
             ? track.duration
             : undefined,
-        artwork: await publicArtworkUrl(share.coverUrl(track.id).href),
+        // No artwork: the cover's URL holds the token that streams the
+        // track, and artwork is shown in Slack. It is saved for the card
+        // when the track is prepared; see navidromeCover.
         kind: "song",
       });
     }
@@ -2352,6 +2364,10 @@ export class TrackCatalog {
       if (media.duration > this.durationLimit(video))
         throw new TrackError("Track exceeds the duration limit");
       if (media.embedded) applyEmbeddedMetadata(track, media.embedded);
+      // A share's cover the cache lacks: it failed, or predates the track
+      // losing its address.
+      if (!track.artwork && !media.cover)
+        await this.saveShareCover(track, coverPath, signal);
       if (!track.duration) track.duration = media.duration;
       if (track.artwork) await rm(coverPath, { force: true });
       preparedFiles.set(filePath, {
@@ -2422,6 +2438,14 @@ export class TrackCatalog {
       "--output",
       path,
     ];
+    // --max-filesize only stops a download that says how big it is, so its
+    // files are measured as they arrive too.
+    const limit: DownloadLimit = {
+      directory,
+      prefix: `${entryId}.source.`,
+      bytes: this.limits.downloadBytes,
+      message: "Track exceeds the download limit",
+    };
     const extraction = this.reusableExtraction(track.canonicalUrl);
     let result = extraction
       ? await timed("download", () =>
@@ -2432,6 +2456,7 @@ export class TrackCatalog {
             directory,
             entryId,
             signal,
+            limit,
           ),
         )
       : undefined;
@@ -2443,6 +2468,7 @@ export class TrackCatalog {
             [...download, "--", track.canonicalUrl],
             180_000,
             signal,
+            limit,
           ),
         );
       } catch (error) {
@@ -2464,6 +2490,7 @@ export class TrackCatalog {
             ],
             180_000,
             signal,
+            limit,
           ),
         );
       }
@@ -2473,17 +2500,18 @@ export class TrackCatalog {
       throw new Error("Extractor produced no playable file");
     const filePath = `${directory}/${entryId}.mka`;
     try {
+      // A download of unknown length can finish between measurements.
+      if ((await stat(sourcePath)).size > limit.bytes)
+        throw new TrackError(limit.message);
       let embedded: EmbeddedMetadata | undefined;
       if (keepSource)
         await timed("embedded_metadata", async () => {
           embedded = await probeEmbeddedMetadata(sourcePath, signal);
           applyEmbeddedMetadata(track, embedded);
           if (!track.artwork) {
-            await extractEmbeddedArtwork(
-              sourcePath,
-              embeddedArtworkPath(filePath),
-              signal,
-            );
+            const coverPath = embeddedArtworkPath(filePath);
+            if (!(await extractEmbeddedArtwork(sourcePath, coverPath, signal)))
+              await this.saveShareCover(track, coverPath, signal);
           }
         });
       const leveling = Boolean(this.limits.loudnessNormalization);
@@ -2585,6 +2613,22 @@ export class TrackCatalog {
     }
   }
 
+  /** Saves a Navidrome share's cover, which its track does not carry. */
+  private async saveShareCover(
+    track: TrackMetadata,
+    coverPath: string,
+    signal?: AbortSignal,
+  ) {
+    const cover = navidromeCover(track);
+    if (cover)
+      await extractEmbeddedArtwork(
+        cover.href,
+        coverPath,
+        signal,
+        this.proxyUrl,
+      );
+  }
+
   // Downloads from the extraction that resolving the link already did. Stream
   // URLs can still have gone stale, so any failure hands back to a fresh
   // extraction.
@@ -2595,6 +2639,7 @@ export class TrackCatalog {
     directory: string,
     entryId: string,
     signal?: AbortSignal,
+    limit?: DownloadLimit,
   ) {
     // Not named after the entry, which would read as a retained source.
     const infoPath = `${directory}/extraction-${entryId}.json`;
@@ -2604,9 +2649,11 @@ export class TrackCatalog {
         ["--load-info-json", infoPath, ...download],
         180_000,
         signal,
+        limit,
       );
     } catch (error) {
-      if (signal?.aborted) throw error;
+      // Extracting it again would only fetch the same oversized file.
+      if (signal?.aborted || error instanceof DownloadLimitError) throw error;
       log.warn(
         {
           event: "extraction_reuse_failed",
@@ -2792,6 +2839,13 @@ export class TrackCatalog {
       output,
     ];
     const infoPath = `${directory}/extraction-${entryId}.json`;
+    // As for a song: measured as it arrives, whatever its source says.
+    const limit: DownloadLimit = {
+      directory,
+      prefix: `${entryId}.video.`,
+      bytes: this.video.downloadBytes,
+      message: "That video is too big to download",
+    };
     let result: { stdout: string } | undefined;
     try {
       await writeFile(infoPath, JSON.stringify(metadata));
@@ -2799,9 +2853,10 @@ export class TrackCatalog {
         ["--load-info-json", infoPath, ...download],
         600_000,
         signal,
+        limit,
       );
     } catch (error) {
-      if (signal?.aborted) throw error;
+      if (signal?.aborted || error instanceof DownloadLimitError) throw error;
       log.warn(
         {
           event: "video_extraction_reuse_failed",
@@ -2820,6 +2875,7 @@ export class TrackCatalog {
           [...download, "--", source.url],
           600_000,
           signal,
+          limit,
         );
       } catch (error) {
         // Like the audio download: the embedded player gets past some 403s.
@@ -2839,6 +2895,7 @@ export class TrackCatalog {
           ],
           600_000,
           signal,
+          limit,
         );
       }
     const filePath = result.stdout.trim().split("\n").at(-1);
@@ -3024,15 +3081,22 @@ export class TrackCatalog {
   }
 
   /** Runs yt-dlp, signed in to YouTube when there are cookies. */
-  private extract(args: string[], timeout: number, signal?: AbortSignal) {
+  private extract(
+    args: string[],
+    timeout: number,
+    signal?: AbortSignal,
+    limit?: DownloadLimit,
+  ) {
     const command = (account: string[]) => [
       ...this.extractor(),
       ...account,
       ...args,
     ];
     return this.cookies
-      ? this.cookies.use((account) => run(command(account), timeout, signal))
-      : run(command([]), timeout, signal);
+      ? this.cookies.use((account) =>
+          run(command(account), timeout, signal, { limit }),
+        )
+      : run(command([]), timeout, signal, { limit });
   }
 
   private async extractJson(args: string[]) {
@@ -3307,6 +3371,9 @@ function youtubeMusicTrack(
     sourceId: videoId,
     kind: "song",
     ...fields,
+    title: clampName(fields.title),
+    artist: clampName(fields.artist),
+    ...(fields.album ? { album: clampName(fields.album) } : {}),
   };
 }
 
@@ -3418,7 +3485,10 @@ export function looksLikeFilenameTitle(
     );
     if (!base) return false;
     const stem = base.replace(/\.[^.]+$/, "");
-    return trimmed === base || trimmed === stem;
+    // Titles are cut to a length, so a long filename is matched cut too.
+    return [base, stem].some(
+      (name) => trimmed === name || trimmed === clampName(name),
+    );
   } catch {
     return false;
   }
@@ -3455,14 +3525,14 @@ export function shouldProbeEmbeddedMetadata(
 function tagValue(tags: Record<string, string>, ...keys: string[]) {
   for (const key of keys) {
     const exact = tags[key]?.trim();
-    if (exact) return exact;
+    if (exact) return clampName(exact);
   }
   const lower = new Map(
     Object.entries(tags).map(([key, value]) => [key.toLowerCase(), value]),
   );
   for (const key of keys) {
     const value = lower.get(key.toLowerCase())?.trim();
-    if (value) return value;
+    if (value) return clampName(value);
   }
 }
 
@@ -3476,9 +3546,10 @@ export function applyEmbeddedMetadata<T extends TrackMetadata>(
     track.sourceId,
   );
   const artistWeak = track.artist === "Unknown artist";
-  if (titleWeak && embedded.title) track.title = embedded.title;
-  if (artistWeak && embedded.artist) track.artist = embedded.artist;
-  if (!track.album && embedded.album) track.album = embedded.album;
+  // Clamped here too, for tags the media cache kept before they were.
+  if (titleWeak && embedded.title) track.title = clampName(embedded.title);
+  if (artistWeak && embedded.artist) track.artist = clampName(embedded.artist);
+  if (!track.album && embedded.album) track.album = clampName(embedded.album);
   if (
     !track.duration &&
     embedded.duration &&
@@ -3500,6 +3571,23 @@ async function proxyArguments(
   await assertPublicUrl(remoteUrl);
   if (!proxyUrl) throw new Error(`Remote ${purpose} require a proxy`);
   return ["-http_proxy", proxyUrl];
+}
+
+// -http_proxy covers the input alone. What the input goes on to open, such
+// as a playlist's entries, takes its proxy from the environment, which is
+// all FFmpeg reads besides: `http_proxy`, for HTTPS too, unless `no_proxy`
+// names the host.
+function proxyEnvironment(input: string, proxyUrl: string | undefined) {
+  if (!proxyUrl || !parseHttpUrl(input)) return {};
+  return {
+    env: {
+      ...process.env,
+      http_proxy: proxyUrl,
+      HTTP_PROXY: proxyUrl,
+      no_proxy: "",
+      NO_PROXY: "",
+    },
+  };
 }
 
 export async function probeEmbeddedMetadata(
@@ -3526,6 +3614,7 @@ export async function probeEmbeddedMetadata(
       ],
       30_000,
       signal,
+      proxyEnvironment(input, proxyUrl),
     );
     const data = JSON.parse(result.stdout) as {
       format?: { duration?: string; tags?: Record<string, string> };
@@ -3583,6 +3672,7 @@ export async function extractEmbeddedArtwork(
       ],
       30_000,
       signal,
+      proxyEnvironment(input, proxyUrl),
     );
     if (!(await Bun.file(outputPath).exists())) return;
     // FFmpeg's -fs limit may be exceeded by a small amount while writing.
@@ -3595,8 +3685,13 @@ export async function extractEmbeddedArtwork(
   } catch (error) {
     if (signal?.aborted) throw error;
     await rm(outputPath, { force: true }).catch(() => undefined);
+    // A remote cover's address can be a credential, and FFmpeg's error
+    // repeats it, so only its host is logged.
+    const remote = parseHttpUrl(input);
     log.debug(
-      { event: "embedded_artwork_extract_failed", input, err: error },
+      remote
+        ? { event: "embedded_artwork_extract_failed", host: remote.host }
+        : { event: "embedded_artwork_extract_failed", input, err: error },
       "Could not extract embedded album artwork",
     );
   }
@@ -3689,6 +3784,23 @@ export function navidromeShare(url?: URL) {
   };
 }
 
+/**
+ * Where a Navidrome share's track keeps its cover. The address holds the
+ * token that streams the track, so it is only ever fetched here, through the
+ * public network proxy, and saved next to the prepared file.
+ */
+export function navidromeCover(
+  track: Pick<TrackMetadata, "sourceId" | "sourceInput" | "canonicalUrl">,
+) {
+  if (!track.sourceId.startsWith("navidrome:")) return;
+  const share = navidromeShare(parseHttpUrl(track.sourceInput));
+  const token = parseHttpUrl(track.canonicalUrl)?.pathname.split("/").at(-1);
+  if (!share || !token) return;
+  return share.streamUrl(token).href === track.canonicalUrl
+    ? share.coverUrl(token)
+    : undefined;
+}
+
 export function parseNavidromeShareInfo(html: string) {
   const marker = "window.__SHARE_INFO__";
   const start = html.indexOf(marker);
@@ -3707,6 +3819,8 @@ export function parseNavidromeShareInfo(html: string) {
     if (!parsed || typeof parsed !== "object") return;
     const { id, description, tracks } = record(parsed);
     if (!Array.isArray(tracks)) return;
+    const name = (value: unknown) =>
+      typeof value === "string" ? clampName(value) : undefined;
     return {
       id: asString(id),
       description: asString(description),
@@ -3716,9 +3830,9 @@ export function parseNavidromeShareInfo(html: string) {
         return [
           {
             id,
-            title: asString(title),
-            artist: asString(artist),
-            album: asString(album),
+            title: name(title),
+            artist: name(artist),
+            album: name(album),
             duration:
               typeof duration === "number"
                 ? duration
@@ -3739,11 +3853,41 @@ export function parseNavidromeShareInfo(html: string) {
 const botCheckRetries = 2;
 const botCheckPause = 1_500;
 
-async function run(command: string[], timeout: number, signal?: AbortSignal) {
+/** What a command is run with, beyond its arguments. */
+type RunOptions = {
+  /** The whole environment, in place of this process's. */
+  env?: Record<string, string | undefined>;
+  /** The size the files it downloads may reach before it is stopped. */
+  limit?: DownloadLimit;
+};
+
+/**
+ * The files a download writes, the size they may reach together, and what
+ * to say when they pass it.
+ */
+type DownloadLimit = {
+  directory: string;
+  prefix: string;
+  bytes: number;
+  message: string;
+};
+
+/** A download stopped for passing its size limit as it came down. */
+class DownloadLimitError extends TrackError {}
+
+export async function run(
+  command: string[],
+  timeout: number,
+  signal?: AbortSignal,
+  options: RunOptions = {},
+) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await runOnce(command, timeout, signal);
+      return await runOnce(command, timeout, signal, options);
     } catch (error) {
+      // yt-dlp leaves what it had fetched when it fails or is stopped, and
+      // the attempt after this one is measured on its own.
+      if (options.limit) await removeDownload(options.limit);
       if (
         signal?.aborted ||
         command[0] !== "yt-dlp" ||
@@ -3764,24 +3908,128 @@ export function isBotCheck(error: unknown) {
   return /not a bot/i.test(trackFailureDetail(error) ?? "");
 }
 
+/** How often a download's files are measured against its limit. */
+const downloadLimitPollMs = 500;
+/** How long a stopped command's output is waited on once it has exited. */
+const stoppedOutputWaitMs = 1_000;
+
+/**
+ * What a download has fetched so far: its files' sizes together, while one
+ * of them is still coming down. Once none is, yt-dlp is merging or remuxing
+ * them, which doubles what is on disk without fetching anything.
+ */
+async function downloadedBytes({ directory, prefix }: DownloadLimit) {
+  try {
+    const names = (await readdir(directory)).filter((name) =>
+      name.startsWith(prefix),
+    );
+    if (!names.some((name) => name.includes(".part"))) return 0;
+    const sizes = await Promise.all(
+      names.map((name) =>
+        stat(`${directory}/${name}`).then(
+          (file) => file.size,
+          () => 0,
+        ),
+      ),
+    );
+    return sizes.reduce((total, size) => total + size, 0);
+  } catch {
+    return 0;
+  }
+}
+
+/** Removes what a failed or stopped download left in its directory. */
+async function removeDownload({ directory, prefix }: DownloadLimit) {
+  const names = await readdir(directory).catch(() => []);
+  await Promise.all(
+    names
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => rm(`${directory}/${name}`, { force: true })),
+  );
+}
+
+/** Reads a pipe to its end, or until it is told to stop. */
+function collect(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  const ended = (async () => {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return true;
+      chunks.push(value);
+    }
+  })().catch(() => false);
+  return {
+    ended,
+    stop: () => reader.cancel().catch(() => undefined),
+    text: () => new TextDecoder().decode(Buffer.concat(chunks)),
+  };
+}
+
 async function runOnce(
   command: string[],
   timeout: number,
   signal?: AbortSignal,
+  { env, limit }: RunOptions = {},
 ) {
   if (signal?.aborted) throw new TrackError("Track preparation cancelled");
-  const process = Bun.spawn(command, { stdout: "pipe", stderr: "pipe" });
-  const timer = setTimeout(() => process.kill(), timeout);
-  const abort = () => process.kill();
-  signal?.addEventListener("abort", abort, { once: true });
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(process.stdout).text(),
-    new Response(process.stderr).text(),
-    process.exited,
-  ]);
-  clearTimeout(timer);
-  signal?.removeEventListener("abort", abort);
+  // In a process group of its own, so that stopping it stops what it started
+  // as well: yt-dlp hands some downloads to an ffmpeg that would otherwise
+  // outlive it, writing to disk and holding these pipes open.
+  const child = Bun.spawn(command, {
+    stdout: "pipe",
+    stderr: "pipe",
+    detached: true,
+    ...(env ? { env } : {}),
+  });
+  const stdout = collect(child.stdout);
+  const stderr = collect(child.stderr);
+  const stopped = Promise.withResolvers<void>();
+  let stopping = false;
+  let settled = false;
+  let tooLarge = false;
+  const stop = () => {
+    if (stopping || settled) return;
+    stopping = true;
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      child.kill("SIGKILL");
+    }
+    stopped.resolve();
+  };
+  const timer = setTimeout(stop, timeout);
+  signal?.addEventListener("abort", stop, { once: true });
+  const watch =
+    limit &&
+    setInterval(async () => {
+      if ((await downloadedBytes(limit)) <= limit.bytes) return;
+      if (stopping || settled) return;
+      tooLarge = true;
+      stop();
+    }, downloadLimitPollMs);
+  const output = Promise.all([stdout.ended, stderr.ended]);
+  let code: number;
+  try {
+    await Promise.race([Promise.all([output, child.exited]), stopped.promise]);
+    code = await child.exited;
+    // Once stopped, a process that left the group may still hold the pipes,
+    // so what is left in them is read, and they are not waited on to close.
+    if (stopping) {
+      await Promise.race([output, Bun.sleep(stoppedOutputWaitMs)]);
+      await Promise.all([stdout.stop(), stderr.stop()]);
+    }
+  } finally {
+    settled = true;
+    clearTimeout(timer);
+    clearInterval(watch);
+    signal?.removeEventListener("abort", stop);
+  }
   if (signal?.aborted) throw new TrackError("Track preparation cancelled");
-  if (code) throw extractorFailure(stderr);
-  return { stdout, stderr };
+  if (tooLarge) throw new DownloadLimitError(limit!.message);
+  // Timed out, even when it exited cleanly and what it started held the
+  // pipes until then.
+  if (code || stopping || !(await output).every(Boolean))
+    throw extractorFailure(stderr.text());
+  return { stdout: stdout.text(), stderr: stderr.text() };
 }

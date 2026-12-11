@@ -53,4 +53,6 @@
   <string name="mod_report_speed_mph_70">70 mph</string>
   <string name="mod_report_speed_mph_75">75 mph</string>
   <string name="mod_report_speed_mph_80">80 mph</string>
+  <string name="mod_report_end_speed">Hết giới hạn tốc độ</string>
+  <string name="mod_report_end_speed_unknown">Không rõ tốc độ</string>
 </resources>

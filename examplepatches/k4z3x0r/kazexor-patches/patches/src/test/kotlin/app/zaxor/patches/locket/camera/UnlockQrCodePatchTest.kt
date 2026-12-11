@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class UnlockQrCodePatchTest {
     @Test
     fun `patch metadata, defaults, and dependencies are configured properly`() {
-        assertEquals("Unlock QR code & scanner", unlockQrCodePatch.name)
+        assertEquals(null, unlockQrCodePatch.name)
         assertTrue(unlockQrCodePatch.default)
         assertEquals("com.locket.Locket", unlockQrCodePatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in unlockQrCodePatch.dependencies)

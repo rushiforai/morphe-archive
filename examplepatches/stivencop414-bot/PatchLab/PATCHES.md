@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.30.1** (`main`) · **122 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.32.0** (`main`) · **122 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -125,25 +125,25 @@
 |---|---|
 | **Allow screenshots and screen recording** | Disables the secure flag on the player's `SurfaceView` so screenshots and screen recording work. DRM-protected streams may still be blanked by Android codecs. |
 | **Background playback and PiP** | Enables background audio playback when the screen is turned off or switching apps, enables floating Picture-in-Picture (PiP) mini-window playback over other apps by default, and unlocks YouTube's built-in Background play settings. |
-| **CPU and battery optimization** | Optimizes YouTube startup, rendering overhead, and background wakeups via the centralized PatchLab Performance Engine profiles while preserving notifications and playback stability. |
+| **CPU and battery optimization** | Adjusts Cronet network thread priority based on the active PatchLab performance profile (Battery Saver / Balanced / Performance) to reduce background CPU wakeups while keeping playback responsive. |
 | **Change package name** | Installs the patched YouTube under a different package name, next to the original app (the original cannot be replaced by an app with another signature). Renames the app's own permissions, content providers and launcher shortcuts so both apps can be installed together. Signing in with a Google account needs the "GmsCore support" patch and microG RE.<br><sub>Options: Package name</sub> |
 | **Custom filter** | Hides the components whose path contains a text entered in PatchLab settings, under Custom filters (one text a line). Hides nothing until a text is entered. |
 | **Customize navigation bar** | Adds PatchLab settings toggles to hide the Shorts tab or the Create (+) button in the bottom navigation bar. |
 | **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings. |
-| **Download videos &amp; music** | Adds in-app downloads: the Download button opens a PatchLab quality sheet with every stream YouTube offers for the video — video + audio (MP4), video only (VP9/AV1) and audio only (M4A/Opus) — each with size and codec. Files are saved to Downloads/PatchLab with a live progress notification. Includes a Wi-Fi-only gate and a default-quality preference in PatchLab settings. |
+| **Download videos &amp; music** | Adds in-app downloads: the Download button opens a native PatchLab quality sheet with muxed video + audio (MP4 H.264/AV1 + AAC, WebM VP9 + Opus up to 4K) and audio-only (M4A/Opus) options with codec and size info. Files save to Download/PatchLab with live progress notifications, Wi-Fi-only gate, and default quality setting. |
 | **GmsCore support** | Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services, so you can sign in with a Google account. Required for non-root installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot be reached on launch, the app says so and opens that page. Works with or without "Change package name"; without it, the app keeps the original package name. |
 | **Hide Cast buttons** | Hides the Cast device picker button (`MdxMediaRouteButton`) and the player overlay Cast entry point (`MdxEntryPointButton`). |
 | **Hide Shorts components** | Hides the Subscribe button overlay inside Shorts and removes Shorts shelves and cards from feeds. |
 | **Hide cinematic ambient backdrop** | Hides the blurred `CinematicImageView` backdrop behind watch pages to reduce GPU/battery usage. |
 | **Hide live chat components** | Hides the live chat message list (`LiveChatRecyclerView`), banners, and swipeable container. Choosing this removes the in-chat UI for live streams. |
-| **Hide promos and popups** | Hides bottom promo banners (`Mealbar`), first-run tutorial coach marks (`ClingTutorialView`, `ClingView`), and HATS survey prompts. |
-| **Memory optimization** | Scales YouTube's Glide image memory cache and bitmap pool budgets according to the active PatchLab performance profile (Balanced default) and handles Android onTrimMemory events to lower RAM usage. |
-| **Network optimization** | Adds configurable QUIC control on YouTube's CronetEngine, strips ad/telemetry QUIC preconnect hints, and monitors connectivity transitions via PatchLab Performance Engine. |
-| **PatchLab Advanced Audio Engine** | Integrates native Android 5-to-10 band Equalizer, BassBoost, LoudnessEnhancer normalization with anti-clipping protection, stereo balance, audio profiles, and Bluetooth awareness directly onto YouTube's ExoPlayer AudioSessionId. Performs zero processing when disabled. |
+| **Hide promos and popups** | Hides all YouTube Premium upsells, free-trial banners, 'Background play is on' Premium dialogs, YPC offers sheets, Settings Premium/Experimental/Promotions rows, Mealbar banners, tutorial coach marks, and HATS survey prompts. |
+| **Memory optimization** | Scales YouTube's Glide image memory cache and bitmap pool budgets according to the active PatchLab performance profile (Balanced default) and trims PatchLab runtime caches on Android onTrimMemory events. |
+| **Network optimization** | Adds configurable QUIC control on YouTube's CronetEngine, skips ad/telemetry QUIC preconnect hints cleanly without passing empty hosts to Cronet, and monitors connectivity transitions. |
+| **PatchLab Advanced Audio Engine** | Integrates native Android 5-to-10 band Equalizer, BassBoost, LoudnessEnhancer normalization with anti-clipping protection, live hardware stereo balance, audio profiles, and Bluetooth awareness directly onto YouTube's ExoPlayer AudioTrack/AudioSessionId. Performs zero processing when disabled. |
 | **PatchLab Advanced Player** | Adds Wi-Fi/Mobile quality memory, custom playback speeds, brightness/volume gestures, configurable seek steps, A-B segment loop, touch lock, timestamped bookmarks, resume position, configurable miniplayer, sleep timer, skip silence toggle, and advanced technical stats HUD. |
 | **PatchLab Smart Feed** | Filters YouTube home and browse feeds by blocked keywords, local channel blocks, watched videos, repeated items, mixes/community/live categories, advanced Shorts shelves, and custom feed profiles without affecting navigation or playback controls. |
 | **PatchLab Theme and Personalization** | Adds AMOLED true-black (#000000) theme support, accent color personalization, miniplayer modes, preference profiles, and JSON backup export/import (excluding credentials and API keys by default). |
-| **PatchLab settings** | Adds an in-app PatchLab settings menu inside YouTube Settings to toggle SponsorBlock, Shorts hiding, ad blocking, and player/privacy enhancements. |
+| **PatchLab settings** | Adds an in-app PatchLab settings menu inside YouTube Settings to toggle SponsorBlock, Shorts hiding, ad blocking, downloads, RYD, audio, and player/privacy enhancements. |
 | **Player enhancements** | Adds PatchLab settings toggles to hide creator endscreen cards, hide channel watermarks, and disable autoplay countdowns. |
 | **Premium header logo** | Replaces the top YouTube header wordmark with the YouTube Premium logo (toggleable in PatchLab settings). |
 | **Remove ads** | Blocks video ads, Shorts/feed sponsored cards, shopping panels, fullscreen ad dialogs, ad WebViews, brand/CTA overlays, and in-player app install promos while keeping all normal player and miniplayer controls intact. |

@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 object AiFilterConfig {
     private const val PREFS_NAME = "pixiv_ai_filter_prefs"
 
+    private const val KEY_ENABLED = "enabled"
     private const val KEY_HIDE_COMPLETELY = "hide_completely"
     private const val KEY_AUTO_BLOCK_ARTISTS = "auto_block_artists"
     private const val KEY_BLOCKED_USER_IDS = "blocked_user_ids"
@@ -41,6 +42,9 @@ object AiFilterConfig {
     private var initialized = false
 
     @Volatile
+    private var cachedEnabled = true
+
+    @Volatile
     private var cachedHideCompletely = false
 
     @Volatile
@@ -62,6 +66,7 @@ object AiFilterConfig {
         synchronized(lock) {
             if (initialized) return
             val prefs = getPrefs(context)
+            cachedEnabled = prefs.getBoolean(KEY_ENABLED, true)
             cachedHideCompletely = prefs.getBoolean(KEY_HIDE_COMPLETELY, false)
             cachedAutoBlockArtists = prefs.getBoolean(KEY_AUTO_BLOCK_ARTISTS, true)
 
@@ -92,6 +97,19 @@ object AiFilterConfig {
             }
 
             initialized = true
+        }
+    }
+
+    fun getEnabled(context: Context): Boolean {
+        initIfNeeded(context)
+        return cachedEnabled
+    }
+
+    fun setEnabled(context: Context, value: Boolean) {
+        initIfNeeded(context)
+        synchronized(lock) {
+            cachedEnabled = value
+            getPrefs(context).edit().putBoolean(KEY_ENABLED, value).apply()
         }
     }
 

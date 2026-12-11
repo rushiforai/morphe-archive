@@ -12,6 +12,7 @@ private val LAST_EXTRACT_COMPATIBILITY = Compatibility(
     appIconColor = 0x2E7D32,
     targets = listOf(
         AppTarget(version = "0.0.45", isExperimental = false),
+        AppTarget(version = "0.0.47", isExperimental = true),
     ),
 )
 

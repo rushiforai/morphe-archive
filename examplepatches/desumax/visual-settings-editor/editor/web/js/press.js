@@ -20,7 +20,7 @@ import { markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress, setPi
 import { sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove,
   listSet } from "./list-controls.js";
 import { blockerOf, availKeys } from "./list-needs.js";
-import { choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
+import { choiceDialog, pickDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
 import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide } from "./list-glide.js";
@@ -190,13 +190,13 @@ $("list").addEventListener("click", e => {
     $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { closeDialog(); if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, defaults[k] ?? ""); afterChange(k, before); } else listSet(k, def); };
     return;
   }
-  const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`), v = inp ? inp.value : ""; afterTyping(() => listMsg(k, listAdd(k, v))); }
+  const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`), v = inp ? inp.value : ""; typingAddNow(k, v); }
 });
 // Enter adds the entry and puts the keyboard away: typing again takes a new press on the box
 $("list").addEventListener("keydown", e => {
   const inp = e.target.closest("[data-lin], input[type=text][data-set]"); if (!inp || e.key !== "Enter") return;
   e.preventDefault();
-  if (inp.dataset.lin) { const k = inp.dataset.lin, v = inp.value; afterTyping(() => listMsg(k, listAdd(k, v))); }
+  if (inp.dataset.lin) { const k = inp.dataset.lin, v = inp.value; typingAddNow(k, v); return; }
   inp.blur(); // (a text setting keeps its value on change, which the blur sends)
 });
 
@@ -268,10 +268,13 @@ window.visualViewport?.addEventListener("resize", kbCheck);
 // where a box being typed in is seen: on the keyboard's top edge once the keyboard has taken its space, under the
 // top bar when no keyboard came, where it rests while the keyboard is on its way
 // (predict: a dialog that took the keyboard as it opened rests, while the keyboard is on its way, where it will be)
-function typeGoal(h, rest, waited, predict) {
-  const top = typingTop();
-  if (kbUp) return Math.max(top, kbEdge() - TYPE_GAP - h);
-  if (predict && !waited && kbGuess()) return Math.max(top, Math.min(rest, kbBase - kbGuess() - TYPE_GAP - h));
+// A card taller than the room between the top bar and the keyboard (Playback speed button speeds: the speed list and
+// the two cards above it ride up together) keeps the box being typed in on the keyboard's edge and lets its top go
+// under the top bar: the top is cut, never the box (fb: from the card's top to the bottom of that box's line).
+function typeGoal(h, rest, waited, predict, fb = h) {
+  const top = typingTop(), fit = edge => Math.max(edge - TYPE_GAP - h, Math.min(top, edge - TYPE_GAP - fb));
+  if (kbUp) return fit(kbEdge());
+  if (predict && !waited && kbGuess()) return Math.min(rest, fit(kbBase - kbGuess()));
   return waited ? top : rest;
 }
 function typingPlace(still) {
@@ -279,7 +282,8 @@ function typingPlace(still) {
   // where it rests: its box less the lift seen now (mid-glide too: a second resize of the same keyboard came while it moved)
   const tr = getComputedStyle(t.card).transform, seen = tr && tr !== "none" ? new DOMMatrixReadOnly(tr).m42 : 0, r = t.card.getBoundingClientRect(), at = r.top - seen;
   if (still) t.card.classList.add("typestill");
-  t.card.style.setProperty("--type-y", (typeGoal(r.height, t.y0 ?? at, t.waited) - at).toFixed(1) + "px");
+  const line = t.f.closest(".lrow, .ladd, label, .row") || t.f, fb = Math.min(r.height, line.getBoundingClientRect().bottom - r.top);
+  t.card.style.setProperty("--type-y", (typeGoal(r.height, t.y0 ?? at, t.waited, false, fb) - at).toFixed(1) + "px");
   if (still) requestAnimationFrame(() => t.card.classList.remove("typestill"));
 }
 // The card keeps its own look while it rides up (Speed whitelist: it turned another colour). A card is
@@ -328,6 +332,25 @@ function typingDrop() {
 // what changes the card (adding the entry, keeping the text) waits until the card is back in its place, so the
 // card is drawn again where it rests and not in mid-air
 function afterTyping(fn) { if (typing || document.querySelector("#list .typeback")) typingAfter.push(fn); else fn(); }
+// An entry added with "+" or Enter goes in at once, while the card is still up over the preview (Playback speed
+// button speeds: the keyboard went, the card glided back and only then did the new speed come, a hitch). Drawing
+// the list again makes a new card: it takes the lifted card's place and look, so the entry grows in up there and the
+// card then glides back with it.
+function typingRebind() {
+  const t = typing; if (!t || t.card.isConnected) return;
+  const sel = t.f.dataset.lin ? `[data-lin="${CSS.escape(t.f.dataset.lin)}"]` : t.f.dataset.set ? `[data-set="${CSS.escape(t.f.dataset.set)}"]` : null;
+  const f = sel && $("list").querySelector(sel), card = f && typingCard(f); if (!card) { typing = null; $("scroller").classList.remove("typingon"); return; }
+  const y = t.card.style.getPropertyValue("--type-y") || "0px";
+  t.card = card; t.f = f; t.group = card.closest(".group"); t.group?.classList.add("typinggroup");
+  card.classList.add("typing7", "typestill"); card.style.setProperty("--type-y", y); typingFill(card); void card.offsetWidth;
+  card.classList.remove("typestill");
+}
+function typingAddNow(k, v) {
+  const out = listMsg(k, listAdd(k, v)); typingRebind();
+  const f = document.activeElement; if (f && f.matches && f.matches(TYPE_FIELDS)) f.blur();
+  if (typing && !typing.card.contains(document.activeElement)) typingDrop(); // the keyboard goes as the entry comes in
+  return out;
+}
 $("list").addEventListener("focusin", e => {
   const f = e.target; if (!f.matches || !f.matches(TYPE_FIELDS)) return;
   if (typedDown !== f) { f.blur(); return; } // (not pressed on itself)
@@ -338,11 +361,14 @@ $("list").addEventListener("focusout", e => {
   // a press on the card's own + button: the card stays until that press has done its click
   const next = e.relatedTarget;
   if (next && next.matches && next.matches(TYPE_FIELDS) && typing.card.contains(next)) return;
-  if (typedHeld && typedDown && typedDown !== f && typing.card.contains(typedDown)) {
+  // (on a touch screen the field loses the focus only at the click, after the finger is up: the last press decides)
+  if (typedDown && typedDown !== f && typing.card.contains(typedDown)) {
     const t = typing, go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0); // (after the list's own click handler)
     document.addEventListener("click", go, { once: true, capture: true }); setTimeout(go, 700); return;
   }
-  typingDrop();
+  // (decided once the running script is done: the list drawn again takes the field away, which blurs it, and the new
+  // card then carries the typing on, typingRebind)
+  queueMicrotask(() => { if (typing && typing.f === f && !f.isConnected) return; if (typing && typing.f === f) typingDrop(); });
 });
 // A text field in one of the editor's dialogs (a text setting's dialog, Import / Export) gets the same snap to the
 // top: while it has the keyboard the dialog glides up to just under the top bar and glides back when
@@ -456,7 +482,7 @@ $("list").addEventListener("click", e => {
   if (sw) { const k = sw.dataset.sw, own = inlineSwOf(k);
     if (own) { touchSel(own); toggle(k); return; } // Downloads among the You menu filter's toggles: that card's picture shows it
     if (A[k]) { touchSel(k); toggle(k); } else { select(k); toggle(k); } return; }
-  const opt = e.target.closest("button.opt[data-set]");
+  const opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])"); // (Custom opens its text: the click below)
   if (opt) { ensureMod(); const k = opt.dataset.set; touchSel(k); const before = state[k]; optSnap(opt); setPref(k, coerce(k, opt.dataset.val)); afterChange(k, before); optGlide(); }
 });
 $("list").addEventListener("input", e => {
@@ -510,6 +536,7 @@ function colorLive(k, v, before, done) {
   if (!colRaf) colRaf = requestAnimationFrame(run); // one redraw a frame, however fast the knob moves
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { select(b.dataset.selbtn, "list"); choiceDialog(b.dataset.selbtn); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-pickbtn]"); if (b && !b.disabled) { select(b.dataset.pickbtn, "list"); pickDialog(b.dataset.pickbtn); } });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-txtbtn]"); if (b && !b.disabled) { select(b.dataset.txtbtn, "list"); textDialog(b.dataset.txtbtn); } });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-ordbtn]"); if (b && !b.disabled) { select(b.dataset.ordbtn, "list"); orderDialog(b.dataset.ordbtn); } });
 $("list").addEventListener("change", e => {
@@ -877,8 +904,8 @@ function vEditClose(keep) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { press, LONG, cancelPress, kbPredict, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset, setMode,
-  wheelHTML };
+export { press, LONG, cancelPress, kbPredict, typingRebind, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset,
+  setMode, wheelHTML };
 expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, drag: () => drag,
   scrollTargets: () => scrollTargets, down: () => down, cancelPress: () => cancelPress, move: () => move, up: () => up,
   setTray: () => setTray, listMsg: () => listMsg, TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing,
@@ -888,10 +915,11 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   KB_KEY: () => KB_KEY, kbKnown: () => kbKnown, kbGuess: () => kbGuess, kbPredict: () => kbPredict,
   kbMoved: () => kbMoved, kbGone: () => kbGone, typeGoal: () => typeGoal, typingPlace: () => typingPlace,
   TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers, typingFill: () => typingFill, typingLift: () => typingLift,
-  typingDrop: () => typingDrop, afterTyping: () => afterTyping, DLG_FIELDS: () => DLG_FIELDS,
-  dlgTyping: () => dlgTyping, dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift,
-  dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext,
-  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
+  typingDrop: () => typingDrop, afterTyping: () => afterTyping, typingRebind: () => typingRebind,
+  typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS, dlgTyping: () => dlgTyping,
+  dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop,
+  typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext, liveDrop: () => liveDrop,
+  colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
   askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG,
   WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt, COUNT_WHEEL: () => COUNT_WHEEL,
   COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx, wheelVal: () => wheelVal,
@@ -908,12 +936,12 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   kbKnown: v => (kbKnown = v), kbPredict: v => (kbPredict = v), kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v),
   typeGoal: v => (typeGoal = v), typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v),
   typingLift: v => (typingLift = v), typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v),
-  dlgTyping: v => (dlgTyping = v), dlgTypePlace: v => (dlgTypePlace = v), dlgTypeLift: v => (dlgTypeLift = v),
-  dlgTypeDrop: v => (dlgTypeDrop = v), typeNow: v => (typeNow = v), colRaf: v => (colRaf = v),
-  colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
-  askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
-  countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v),
-  wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v),
-  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
-  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
-  vEditClose: v => (vEditClose = v) });
+  typingRebind: v => (typingRebind = v), typingAddNow: v => (typingAddNow = v), dlgTyping: v => (dlgTyping = v),
+  dlgTypePlace: v => (dlgTypePlace = v), dlgTypeLift: v => (dlgTypeLift = v), dlgTypeDrop: v => (dlgTypeDrop = v),
+  typeNow: v => (typeNow = v), colRaf: v => (colRaf = v), colNext: v => (colNext = v), liveDrop: v => (liveDrop = v),
+  colorLive: v => (colorLive = v), askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v),
+  setMode: v => (setMode = v), countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v),
+  wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v),
+  wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v),
+  backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v),
+  valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

@@ -2,9 +2,11 @@
 package app.w3s.patches.w3schools.misc.debug
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
 import app.w3s.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import app.w3s.patches.w3schools.shared.AkiraRuntime
+import app.w3s.patches.w3schools.shared.AkiraSubOptionSpec
 import app.w3s.patches.w3schools.shared.AkiraToggleSpec
 import app.w3s.patches.w3schools.shared.ChunkRule
 import app.w3s.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
@@ -14,28 +16,52 @@ import app.w3s.patches.w3schools.shared.JsChunkWorkspace
 import app.w3s.patches.w3schools.shared.jsChunkWorkspacePatch
 import app.w3s.patches.w3schools.shared.stubReturnBoolean
 
+private const val PATCH_NAME = "Enable developer tools"
+
 private val DEBUG_TOOLS_ENV_REGEX = Regex(
     """function ($IDENT)\(($IDENT)\)\{return((?:"develop"===\2|\2==="develop")\|\|(?:"staging"===\2|\2==="staging")|(?:"staging"===\2|\2==="staging")\|\|(?:"develop"===\2|\2==="develop"))\}""",
 )
 
-internal val ENABLE_DEV_TOOLS_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
-    title = "Developer tools",
-    description = "Show Billing Debug and Developer Console in Settings",
-    category = CATEGORY_SYSTEM,
-    defaultEnabled = true,
+private val MAP_DEBUG_OVERLAY_REGEX = Regex(
+    """(debugMap:)("true"===$IDENT)(,isReturningFromCurriculum:)""",
 )
 
-internal fun enableDeveloperToolsRules(): List<ChunkRule> {
+internal fun enableDeveloperToolsToggle(
+    mapDebugDefault: Boolean = false,
+): AkiraToggleSpec = AkiraToggleSpec(
+    key = AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
+    title = "Developer tools",
+    description = "Show Billing Debug and Developer Console in Settings, plus optional Phaser map debug",
+    category = CATEGORY_SYSTEM,
+    defaultEnabled = true,
+    subOptions = listOf(
+        AkiraSubOptionSpec(
+            key = AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
+            title = "Phaser map debug overlay (reload)",
+            defaultBoolean = mapDebugDefault,
+        ),
+    ),
+)
+
+internal val ENABLE_DEV_TOOLS_TOGGLE: AkiraToggleSpec = enableDeveloperToolsToggle()
+
+internal fun enableDeveloperToolsRules(
+    mapDebugDefault: Boolean = false,
+): List<ChunkRule> {
     val enabledCheck = AkiraRuntime.enabledExpr(
-        ENABLE_DEV_TOOLS_TOGGLE.key,
-        ENABLE_DEV_TOOLS_TOGGLE.defaultEnabled,
+        AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
+        defaultEnabled = true,
+    )
+    val mapDebugCheck = AkiraRuntime.enabledExpr(
+        AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
+        defaultEnabled = mapDebugDefault,
     )
     return listOf(
         ChunkRule(
             id = "EnableDeveloperTools.debugToolsEnv",
             prefilter = { it.contains("isDebugToolsEnv") },
             regex = DEBUG_TOOLS_ENV_REGEX,
+            ownerPatch = PATCH_NAME,
             transform = { match ->
                 val fnName = match.groupValues[1]
                 val argName = match.groupValues[2]
@@ -43,17 +69,33 @@ internal fun enableDeveloperToolsRules(): List<ChunkRule> {
                 "function $fnName($argName){return $enabledCheck||$origCond}"
             },
         ),
+        ChunkRule(
+            id = "EnableDeveloperTools.mapDebugOverlay",
+            prefilter = { it.contains("\"w3s-map-debug\"") && it.contains("debugMap:") },
+            regex = MAP_DEBUG_OVERLAY_REGEX,
+            ownerPatch = PATCH_NAME,
+            transform = { match ->
+                "${match.groupValues[1]}(($enabledCheck&&$mapDebugCheck)||${match.groupValues[2]})${match.groupValues[3]}"
+            },
+        ),
     )
 }
 
 @Suppress("unused")
 val enableDeveloperToolsPatch = patch(
-    name = "Enable developer tools",
-    description = "Unlocks the hidden Billing Debug and Developer Console screens in Settings and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> Akira patches.",
+    name = PATCH_NAME,
+    description = "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> Akira patches.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_SYSTEM)
+
+    val mapDebugOverlay by booleanOption(
+        key = "mapDebugOverlay",
+        default = false,
+        title = "Phaser map debug overlay",
+        description = "Enable W3Schools' built-in w3s-map-debug Phaser telemetry overlay on the curriculum map (off by default; can be toggled in Settings -> Akira patches).",
+    )
 
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
@@ -62,7 +104,8 @@ val enableDeveloperToolsPatch = patch(
             throw PatchException("Could not find CapConfig.isWebContentsDebuggingEnabled()Z.")
         }
 
-        JsChunkWorkspace.registerToggle(ENABLE_DEV_TOOLS_TOGGLE)
-        JsChunkWorkspace.registerRules("Enable developer tools", enableDeveloperToolsRules())
+        val mapDebug = mapDebugOverlay == true
+        JsChunkWorkspace.registerToggle(enableDeveloperToolsToggle(mapDebug))
+        JsChunkWorkspace.registerRules(PATCH_NAME, enableDeveloperToolsRules(mapDebug))
     }
 }

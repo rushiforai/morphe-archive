@@ -107,19 +107,34 @@ public final class AlertProfileListener extends NotificationListenerService {
         if (service == null) return tr("The listener is not connected.", "Odbiornik nie jest połączony.");
         int saved = 0;
         int checked = 0;
+        int known = 0;
+        StringBuilder skipped = new StringBuilder();
         try {
             StatusBarNotification[] events = service.getActiveNotifications();
             if (events != null) for (StatusBarNotification event : events) {
                 if (event.getPostTime() < System.currentTimeMillis() - 1800000L) continue;
-                MerchantStore.Record result = service.receive(event,false);
+                MerchantStore.Record result;
+                String why;
+                synchronized (service) {
+                    service.last = "";
+                    result = service.receive(event,false);
+                    why = service.last;
+                }
                 if (result != null) checked++;
                 if (result == MerchantStore.Record.NEW) saved++;
+                if (result == MerchantStore.Record.KNOWN) known++;
+                if (!why.isEmpty()) skipped.append("\n· ").append(why);
             }
         } catch (RuntimeException unavailable) { return tr("Android did not share the notifications.", "Android nie udostępnił powiadomień."); }
-        String report = tr("Checked ", "Sprawdzono ") + checked + tr(" · new ", " · nowe ") + saved;
+        // "Known": already in To review, in History or found in the budget.
+        String report = tr("Checked ", "Sprawdzono ") + checked + tr(" · new ", " · nowe ") + saved
+            + tr(" · known ", " · znane ") + known + tr(" · skipped ", " · pominięte ") + (checked - saved - known) + skipped;
         MerchantStore.rescanReceipt(service,report);
         return report;
     }
+
+    /** Why the notification of the last manual check was skipped ("" when it was read). */
+    private String last = "";
 
     public void onNotificationPosted(StatusBarNotification event) {
         receive(event,true);
@@ -145,12 +160,25 @@ public final class AlertProfileListener extends NotificationListenerService {
             MerchantStore.Record result = MerchantStore.Record.SKIPPED;
             if (on && profile != null && store.getBoolean("inbox/" + pkg,false)) {
                 result = MerchantStore.recordAll(this,pkg,event.getKey(),event.getPostTime(),hits);
-                // Not read by any rule (a refund, a declined payment, a new layout): offer it in "To review" to learn a rule from it.
-                if (hits.isEmpty()) UnknownAlerts.record(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies));
+                String why = "";
+                if (hits.isEmpty()) {
+                    // Not read by any rule (a refund, a declined payment, a new layout): offer it in "To review" to learn a rule from it.
+                    UnknownAlerts.Entry unknown = UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies);
+                    boolean kept = UnknownAlerts.record(this,unknown);
+                    // Said on the status screen, so a payment that did not arrive can be explained afterwards.
+                    String title = AlertProfile.clean(titles[0].isEmpty() ? titles[1] : titles[0]);
+                    why = (title.isEmpty() ? "(no title)" : title.length() > 80 ? title.substring(0,80) + "…" : title)
+                        + " · " + profile.skipped + " · " + (unknown == null ? "no amount in the text"
+                        : kept ? "kept in To review" : "title muted");
+                    // Only what looks like a payment: the app's other notifications (status, offers) would push it out.
+                    if (automatic && (unknown != null || !profile.skipped.equals(AlertProfile.NO_RULE)))
+                        MerchantStore.skip(this,event.getPostTime(),why);
+                }
                 // Read: kept too, so a rule for its other lines (loan capital next to interest) can be learnt now.
                 else UnknownAlerts.recordRead(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies),event.getKey(),hits);
                 if (automatic) MerchantStore.receipt(this,event.getPostTime(),result,
-                    profile.name + " · " + result.name(),rules(hits));
+                    profile.name + " · " + result.name() + (why.isEmpty() ? "" : "\n" + why),rules(hits));
+                else last = result == MerchantStore.Record.SKIPPED ? why : "";
             }
             if (!automatic) return result;
             boolean full = requested.equals(pkg) && SystemClock.elapsedRealtime() < deadline;

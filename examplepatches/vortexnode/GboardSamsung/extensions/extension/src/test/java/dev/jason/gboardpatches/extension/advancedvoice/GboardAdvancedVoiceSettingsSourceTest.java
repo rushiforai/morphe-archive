@@ -39,8 +39,9 @@ public final class GboardAdvancedVoiceSettingsSourceTest {
                 "Доступны три режима голосового ввода: Стандартный, Стандартный — Расширенные функции (цветной микрофон) и Rambler. Для режима «Стандартный — Расширенные функции» требуется компонент диктовки."));
         Assert.assertEquals(3, count(feature,
                 "new GboardPatchesSettingsContract.ToggleRow("));
-        Assert.assertEquals(0, count(feature,
+        Assert.assertEquals(1, count(feature,
                 "new GboardPatchesSettingsContract.SelectorRow("));
+        Assert.assertTrue(feature.contains("ramblerAutoStopTitle"));
         Assert.assertFalse(feature.contains("GboardAdvancedVoiceSettings.readBackend("));
         Assert.assertFalse(feature.contains("showBackendDialog("));
         Assert.assertFalse(feature.contains("saveBackend("));

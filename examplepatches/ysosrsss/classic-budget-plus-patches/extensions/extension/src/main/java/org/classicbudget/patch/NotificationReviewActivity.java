@@ -48,6 +48,7 @@ public final class NotificationReviewActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         AddonTheme.apply(this);
         super.onCreate(state);
+        PlusUi.bar(this);
         setTitle(tr("To review", "Do przejrzenia"));
         ScrollView scroll = new ScrollView(this);
         page = new LinearLayout(this);
@@ -98,10 +99,40 @@ public final class NotificationReviewActivity extends Activity {
         super.onPause();
     }
 
+    private boolean rendering;
+    /** Budget entries the open notifications may already be, by notification id; refreshed with every render. */
+    private final java.util.Map<String, NotificationEntry.InBudget> inBudget = new java.util.HashMap<>();
+
     private void renderRows() {
-        if (rows == null) return;
+        if (rows == null || rendering) return;
+        rendering = true;
+        try {
+            matchBudget();
+            renderRowsNow();
+        } finally {
+            rendering = false;
+        }
+    }
+
+    /**
+     * Pairs open notifications with budget entries, one entry per notification, oldest notification first. One imported
+     * from the bank (Enable Banking) closes the notification by itself; one entered by hand is only shown on the card.
+     */
+    private void matchBudget() {
+        inBudget.clear();
+        BankImportStore store;
+        try {
+            store = BankImportStore.open(this);
+        } catch (Exception closed) {
+            return; // No open budget: the cards stay as they were.
+        }
+        inBudget.putAll(NotificationEntry.match(this, store));
+    }
+
+    private void renderRowsNow() {
         rows.removeAllViews();
         List<MerchantNames.Seen> entries = MerchantStore.list(this);
+        payeeRules = RuleDialog.load(this);
         viewMode.setText(showReviewed ? tr("To review", "Do przejrzenia") : tr("History", "Historia"));
         if (!showReviewed) {
             List<UnknownAlerts.Entry> unknown = UnknownAlerts.list(this);
@@ -114,6 +145,9 @@ public final class NotificationReviewActivity extends Activity {
         }
         if (rows.getChildCount() == 0) text(rows, tr("Nothing to review.", "Brak operacji do przejrzenia."));
     }
+
+    /** Name → YNAB payee assignments, read once per render; the card shows the payee Add expense will use. */
+    private List<PayeeRules.Rule> payeeRules = java.util.Collections.emptyList();
 
     private void addCard(MerchantNames.Seen entry) {
         boolean dark = AddonTheme.dark(this);
@@ -133,15 +167,29 @@ public final class NotificationReviewActivity extends Activity {
         transaction.setFocusable(true);
         transaction.setOnClickListener(v -> NotificationEntry.show(this, entry));
         card.addView(transaction);
-        TextView title = text(transaction, entry.name + "  ·  " + amount(entry));
+        PayeeRules.Rule rule = PayeeRules.find(entry.name, payeeRules);
+        TextView title = text(transaction, (rule == null ? entry.name : rule.payee) + "  ·  " + amount(entry));
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(dark ? 0xFFF1F3F4 : 0xFF22282C);
+        if (rule != null) {
+            TextView source = text(transaction, tr("From the notification: ", "Z powiadomienia: ") + entry.name);
+            source.setTextSize(13);
+            source.setMaxLines(2);
+            source.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
         text(transaction, detail).setTextSize(13);
         TextView action = text(transaction, entry.inflow ? tr("Add inflow", "Dodaj wpływ") : tr("Add expense", "Dodaj wydatek"));
         action.setTextSize(14);
         action.setTypeface(null, Typeface.BOLD);
         action.setTextColor(dark ? 0xFFA8E2DF : 0xFF075C56);
-        if (entry.reviewed) text(transaction, tr("Reviewed", "Przejrzano")).setTextSize(13);
+        NotificationEntry.InBudget found = inBudget.get(entry.id);
+        if (found != null && !entry.reviewed) {
+            TextView hint = text(transaction, tr("Already in YNAB? ", "Już w YNAB? ") + found.describe());
+            hint.setTextSize(13);
+            hint.setTextColor(dark ? 0xFFFFD27A : 0xFF8A5A00);
+        }
+        if (entry.reviewed) text(transaction, MerchantStore.claimOf(this, entry.id) != null
+            ? tr("In YNAB", "W YNAB") : tr("Reviewed", "Przejrzano")).setTextSize(13);
         else if (!entry.source.isEmpty() && AlertProfileListener.prefs(this).getBoolean(AlertProfilesActivity.CONFIRM + entry.source, false)) {
             confirmFirst(card, entry);
         } else {
@@ -149,7 +197,9 @@ public final class NotificationReviewActivity extends Activity {
             card.addView(actions);
             textButton(actions, tr("Account and payee…", "Konto i płatnik…"), "notification-inbox-rules", v -> NotificationRules.editReceipt(this, entry))
                 .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-            textButton(actions, tr("Mark as reviewed", "Oznacz jako przejrzane"), "notification-inbox-mark", v -> MerchantStore.markReviewed(this, entry.id))
+            if (found != null) textButton(actions, tr("That's it", "To ten wpis"), "notification-inbox-in-budget", v -> MerchantStore.claim(this, entry.id, found.guid))
+                .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            else textButton(actions, tr("Mark as reviewed", "Oznacz jako przejrzane"), "notification-inbox-mark", v -> MerchantStore.markReviewed(this, entry.id))
                 .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         }
     }
@@ -273,10 +323,28 @@ public final class NotificationReviewActivity extends Activity {
             + tr("\nNew ", "\nNowe ") + store.getInt("profile_received_NEW", 0) + tr(" · known ", " · znane ") + store.getInt("profile_received_KNOWN", 0)
             + tr(" · skipped ", " · pominięte ") + store.getInt("profile_received_SKIPPED", 0) + tr(" · errors ", " · błędy ") + store.getInt("profile_received_FAILED", 0)
             + tr("\nMatched rule number · ", "\nNumer dopasowanej reguły · ") + store.getString("last_fields", tr("none", "brak"))
-            + tr("\nManual check · ", "\nRęczne sprawdzenie · ") + diagnosticRescan(store);
+            + tr("\nManual check · ", "\nRęczne sprawdzenie · ") + diagnosticRescan(store)
+            + recentSkips();
         new AlertDialog.Builder(this).setTitle(tr("Notification status", "Stan odbioru")).setMessage(report)
             .setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Copy status", "Kopiuj stan odbioru"), (dialog, button) -> copyStatus(report)).show();
+    }
+
+    /** Payment-like notifications that no rule read, newest first: why a payment did not arrive. */
+    private String recentSkips() {
+        List<String[]> skips = MerchantStore.skips(this);
+        if (skips.isEmpty()) return "";
+        StringBuilder out = new StringBuilder(tr("\n\nRecently skipped", "\n\nOstatnio pominięte"));
+        for (String[] skip : skips) {
+            long time;
+            try {
+                time = Long.parseLong(skip[0]);
+            } catch (NumberFormatException malformed) {
+                continue;
+            }
+            out.append("\n").append(formatTime(time)).append(" · ").append(skip[1]);
+        }
+        return out.toString();
     }
 
     private static String diagnosticRescan(SharedPreferences store) {

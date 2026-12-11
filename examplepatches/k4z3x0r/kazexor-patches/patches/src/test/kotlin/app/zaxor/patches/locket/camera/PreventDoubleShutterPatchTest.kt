@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class PreventDoubleShutterPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Prevent double shutter firing", preventDoubleShutterPatch.name)
+        assertEquals(null, preventDoubleShutterPatch.name)
         assertTrue(preventDoubleShutterPatch.default)
         assertEquals("com.locket.Locket", preventDoubleShutterPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in preventDoubleShutterPatch.dependencies)

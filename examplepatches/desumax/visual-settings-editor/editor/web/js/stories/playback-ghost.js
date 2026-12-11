@@ -257,7 +257,10 @@ function holdg7(box, c) {
     at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));
     if (!o.launcher) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
     // the launcher's places hold what Action 1 to 5 are set to (RadialLayout: the first place on the left)
-    const acts = (o.acts || hgActs()).slice(0, o.slots), pick = Math.min(o.pick ?? 1, acts.length - 1), ACTS = acts.map(a => HG_ACT[a] || HG_ACT.LOOP);
+    // each action once, in slot order (HoldGestureController.launcherActions: a slot repeating an earlier slot's action
+    // adds no place), and the finger lifts on the place of the picked slot's action
+    const all = (o.acts || hgActs()).slice(0, o.slots), acts = all.filter((x, i) => all.indexOf(x) === i);
+    const pick = Math.min(o.pick != null && all[o.pick] != null ? acts.indexOf(all[o.pick]) : 1, acts.length - 1), ACTS = acts.map(a => HG_ACT[a] || HG_ACT.LOOP);
     // the fan as RadialLayout lays it out: the places spread over 70, 115, 145 or 170 degrees (2 to 5 places) above the
     // press, 104 dp out where there is room (a low player: 0.34 of its height, items smaller with it, at least 0.75),
     // items 44 dp across, 54 dp for the one the finger points at; the centre moves down from an edge so all fit
@@ -359,6 +362,48 @@ for (let n = 1; n <= 5; n++) {
   scen("seekbar", `hold_gesture_launcher_slot_${n}`, (box, v) => { const acts = hgActs(); acts[n - 1] = v || HG_SLOTS[n - 1];
     situation("Holding, dragging up, then lifting on the place"); return holdg7(box, { ...hgNow(), acts, slots: Math.max(n, hgNow().slots), pick: n - 1, plan: "launcher" }); });
 }
+// Player button action (GhostPlayPatch.onPlayerButtonShortClick, Morphe 2.6): a video playing in Ghost mode, its player
+// button tapped. Toggle Ghost mode takes this video out of Ghost mode (the ghost crossed out, "Ghost mode OFF for this
+// video"); Save to watch history keeps Ghost mode and adds this one video to YouTube's history.
+scen("ghost", "ghost_play_player_button_action", (box, v) => {
+  const save = v === "SAVE_TO_HISTORY";
+  box.innerHTML = device("port", ghWatch7(true));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), g = () => dev.querySelector(".gb7");
+  // (in Save to watch history the button is drawn as save / saved, GhostPlayButton.getIconBaseName)
+  if (save) g().innerHTML = ico7("save", 9);
+  ghTap(dev, f, g, 600, () => {
+    if (save) { g().innerHTML = ico7("check", 9); toast7(dev, "Saved to YouTube watch history", "86%"); }
+    else { g().innerHTML = ghostIco7(false, 9); toast7(dev, "Ghost mode OFF for this video", "86%"); }
+  });
+  return "";
+});
+// Bookmarks (VideoBookmarkButton + VideoBookmarksSheet, Morphe 2.6): two buttons in the player's bottom row. Bookmark: a
+// tap bookmarks the time ("Bookmarked 0:32"), a hold opens this video's bookmarks. All bookmarks: a tap opens the
+// bookmarks of every video, with a search box.
+const bmBtn7 = (cls, icon) => `<span class="${cls}" style="width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center">${ico7(icon, 8)}</span>`;
+const bmPlayer7 = btn => `${miniVideo(3)}${miniSeek(53)}${miniTime("0:32 / 1:00")}<span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${btn}${ico7("full", 9)}</span>`;
+// (the sheet fills most of the phone, its words larger: Dec 11, Max: "make the bookmark menu that spawns larger, for visibility")
+const bmSheet7 = (dev, title, rows, search) => dev.insertAdjacentHTML("beforeend", `<div class="bms7" style="position:absolute;left:5%;right:5%;bottom:0;max-height:94%;overflow:hidden;background:#212121;border-radius:6px 6px 0 0;padding:5px 8px;display:grid;gap:4px;font-size:8.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:9.5px">${title}</b>${search ? `<div style="height:13px;border-radius:7px;background:#333;color:#aaa;font-size:7px;line-height:13px;padding:0 6px">Search videos and bookmarks</div>` : ""}${rows.map(([t, w]) => `<div style="display:flex;gap:5px;align-items:center"><span style="padding:0 3px;border-radius:3px;background:#3ea6ff;color:#000;font-weight:700;font-size:7.5px">${t}</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${w}</span></div>`).join("")}</div>`);
+scen("player", "video_bookmarks_button", (box, on) => {
+  box.innerHTML = device("land", bmPlayer7(on ? bmBtn7("bm7", "vbookmark") : ""));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = () => dev.querySelector(".bm7");
+  at(500, () => { const [x, y] = midOf(dev, b()); fingerTo(f, x, y); }); at(800, () => tapF(f));
+  at(950, () => { f.classList.remove("show"); toast7(dev, "Bookmarked 0:32", "70%"); });
+  at(2100, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); const [x, y] = midOf(dev, b()); fingerTo(f, x, y); });
+  at(2400, () => f.classList.add("hold"));
+  at(3000, () => { f.classList.remove("hold", "show"); bmSheet7(dev, "Bookmarks", [["0:32", "Bookmark at 0:32"], ["0:08", "The stove goes in"]]); });
+  return "";
+});
+SCN_HOLD.morphe_video_bookmarks_button = 4400;
+scen("player", "video_bookmarks_library_button", (box, on) => {
+  box.innerHTML = device("land", bmPlayer7(on ? bmBtn7("bl7", "vbooklib") : ""));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = () => dev.querySelector(".bl7");
+  at(500, () => { const [x, y] = midOf(dev, b()); fingerTo(f, x, y); }); at(800, () => tapF(f));
+  at(950, () => { f.classList.remove("show"); bmSheet7(dev, "Bookmarks", [["0:32", "Building a tiny cabin"], ["4:10", "Night train to Bodø"], ["12:47", "Why ice is slippery"]], true); });
+  return "";
+});
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { ghTap };
@@ -366,5 +411,6 @@ expose({ ghTop7: () => ghTop7, ghWatch7: () => ghWatch7, ghGo: () => ghGo, ghTap
   GH_ON_MSG: () => GH_ON_MSG, GH_HIST: () => GH_HIST, ghCard: () => ghCard, ghHist7: () => ghHist7,
   ghSettings7: () => ghSettings7, GH_HROW: () => GH_HROW, replay7: () => replay7, HG_PX: () => HG_PX,
   hgFmt: () => hgFmt, holdg7: () => holdg7, HG_ACT: () => HG_ACT, HG_SLOTS: () => HG_SLOTS, hgActs: () => hgActs,
-  hgLabel: () => hgLabel, hgRun: () => hgRun, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP, hgNow: () => hgNow },
+  hgLabel: () => hgLabel, hgRun: () => hgRun, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP, hgNow: () => hgNow,
+  bmBtn7: () => bmBtn7, bmPlayer7: () => bmPlayer7, bmSheet7: () => bmSheet7 },
   { replay7: v => (replay7 = v), holdg7: v => (holdg7 = v), hgRun: v => (hgRun = v) });

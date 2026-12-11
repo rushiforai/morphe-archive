@@ -23,6 +23,7 @@ val lyricsProvidersPatch = patch(
     default = false,
 ) {
     compatibleWith(otoTarget)
+    dependsOn(catalogExtension)
     extendWith("extensions/lyrics.mpe")
     execute {
         verifyTarget()

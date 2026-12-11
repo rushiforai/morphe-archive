@@ -162,6 +162,18 @@ public final class LocketWave12EnginesTest {
     }
 
     @Test
+    public void globalForeignLanguageDoesNotLeakVietnameseInLocket() {
+        assertEquals(LocketI18n.Language.AUTO, LocketI18n.Language.fromGlobalMode("auto"));
+        assertEquals(LocketI18n.Language.VI, LocketI18n.Language.fromGlobalMode("vi"));
+        assertEquals(LocketI18n.Language.TR, LocketI18n.Language.fromGlobalMode("tr"));
+        assertEquals(LocketI18n.Language.EN, LocketI18n.Language.fromGlobalMode("en"));
+        assertEquals(LocketI18n.Language.EN, LocketI18n.Language.fromGlobalMode("ja"));
+        assertEquals(LocketI18n.Language.EN, LocketI18n.Language.fromGlobalMode("ko"));
+        assertEquals(LocketI18n.Language.EN, LocketI18n.Language.fromGlobalMode("ar"));
+        assertEquals(LocketI18n.Language.EN, LocketI18n.Language.fromGlobalMode("fr"));
+    }
+
+    @Test
     public void concurrentCameraModeArmingHasZeroDeadlockAndStrictMutualExclusion() throws Exception {
         final int iterations = 400;
         final Throwable[] failure = new Throwable[1];

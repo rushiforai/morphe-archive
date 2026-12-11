@@ -31,13 +31,19 @@ import java.util.regex.Pattern;
  * data.search.timeline_response.timeline, data.list.timeline_response.timeline.
  * Entries live in "entries" / "moduleItems" / "items" arrays of objects with "entryId".
  * A post item holds "tweetResult".result, the GraphQL tweet (legacy, core.user_result(s), ...).
+ *
+ * NewX (12.48.1, from its Apollo query documents): the same roots, but entries carry "entry_id",
+ * module appends are "module_items", a post item holds "tweet_results", and the tweet keeps its text
+ * and hashtags in "details", its media in "media_entities", links in "url_entities", the reposted
+ * and quoted posts in legacy.repostedStatusResults and quotedPostResults, and the author's
+ * following state in relationship_perspectives. Each field below is read in both forms.
  */
 @SuppressWarnings("unused")
 public final class PostFilter {
     static final String PREFS = "xfilter";
     static final String TAG = "XFilter";
     private static final byte[] GRAPHQL_PREFIX = "{\"data\":{".getBytes(StandardCharsets.US_ASCII);
-    private static final Set<String> ENTRY_ARRAYS = new HashSet<>(Arrays.asList("entries", "moduleItems", "items"));
+    private static final Set<String> ENTRY_ARRAYS = new HashSet<>(Arrays.asList("entries", "moduleItems", "module_items", "items"));
 
     enum Scope { HOME, SEARCH, REPLIES, LISTS, OTHER }
 
@@ -67,22 +73,32 @@ public final class PostFilter {
         // Only GraphQL bodies are buffered; everything else keeps streaming.
         if (n < head.length || !Arrays.equals(head, GRAPHQL_PREFIX)) return buffered;
 
-        byte[] body = readAll(buffered);
+        return new ByteArrayInputStream(filter(readAll(buffered), null));
+    }
+
+    /**
+     * Filters a GraphQL response body. Returns the body itself when nothing is removed.
+     * @param scope from the operation name (NewX), or null to tell it from the JSON (12.19.1).
+     */
+    static byte[] filter(byte[] body, Scope scope) {
         try {
             String json = new String(body, StandardCharsets.UTF_8);
-            if (!json.contains("\"instructions\"")) return new ByteArrayInputStream(body);
+            if (!json.contains("\"instructions\"")) return body;
             Rules rules = Rules.from(loadPrefs());
-            if (!rules.any) return new ByteArrayInputStream(body);
+            if (!rules.any) return body;
 
             JSONObject root = new JSONObject(json);
-            int removed = filterResponse(root, rules);
-            Log.d(TAG, "data=" + root.optJSONObject("data").names() + " removed=" + removed);
-            if (removed == 0) return new ByteArrayInputStream(body);
-            return new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8));
+            JSONObject data = root.optJSONObject("data");
+            if (data == null) return body;
+            if (scope == null) scope = scopeOf(data);
+            int removed = filterResponse(root, rules, scope);
+            Log.d(TAG, "data=" + data.names() + " scope=" + scope + " removed=" + removed);
+            if (removed == 0) return body;
+            return root.toString().getBytes(StandardCharsets.UTF_8);
         } catch (Throwable t) {
             // Never break the app: fall back to the untouched response.
             Log.e(TAG, "filter failed", t);
-            return new ByteArrayInputStream(body);
+            return body;
         }
     }
 
@@ -105,7 +121,12 @@ public final class PostFilter {
     /** Filters a parsed GraphQL response in place. Returns the number of removed entries. */
     static int filterResponse(JSONObject root, Rules rules) {
         JSONObject data = root.optJSONObject("data");
-        return data == null ? 0 : walk(data, rules, scopeOf(data), false);
+        return data == null ? 0 : filterResponse(root, rules, scopeOf(data));
+    }
+
+    static int filterResponse(JSONObject root, Rules rules, Scope scope) {
+        JSONObject data = root.optJSONObject("data");
+        return data == null ? 0 : walk(data, rules, scope, false);
     }
 
     static Scope scopeOf(JSONObject data) {
@@ -114,6 +135,20 @@ public final class PostFilter {
         JSONObject tr = data.optJSONObject("timeline_response");
         if (tr != null) return tr.has("timeline") ? Scope.HOME : Scope.REPLIES;
         return Scope.OTHER;
+    }
+
+    /**
+     * NewX, by GraphQL operation name. The JSON can't tell: the immersive video viewer's response
+     * has Home's shape, and Bookmarks have the replies' "timelineResponse" root.
+     */
+    static Scope scopeOf(String operation) {
+        switch (operation) {
+            case "HomeTimeline": case "HomeTimelineLatest": case "HomeTimelineSubscriptions": return Scope.HOME;
+            case "SearchTimelineQuery": return Scope.SEARCH;
+            case "ListsTimelineQuery": return Scope.LISTS;
+            case "ConversationTimeline": return Scope.REPLIES;
+            default: return Scope.OTHER;
+        }
     }
 
     private static int walk(Object node, Rules r, Scope s, boolean inThread) {
@@ -141,11 +176,11 @@ public final class PostFilter {
         for (int i = entries.length() - 1; i >= 0; i--) {
             JSONObject e = entries.optJSONObject(i);
             if (e == null) continue;
-            if (!e.has("entryId")) {
+            String id = entryId(e);
+            if (id == null) {
                 removed += walk(e, r, s, inThread);
                 continue;
             }
-            String id = e.optString("entryId");
             if (id.startsWith("cursor-")) continue;
             if (r.hidesEntry(id)) {
                 entries.remove(i);
@@ -190,8 +225,7 @@ public final class PostFilter {
     /** A module's "items" array of entries. */
     private static JSONArray findItems(JSONObject o) {
         JSONArray items = o.optJSONArray("items");
-        if (items != null && items.length() > 0 && items.optJSONObject(0) != null
-                && items.optJSONObject(0).has("entryId")) return items;
+        if (items != null && items.length() > 0 && entryId(items.optJSONObject(0)) != null) return items;
         for (Iterator<String> it = o.keys(); it.hasNext(); ) {
             JSONObject child = o.optJSONObject(it.next());
             if (child == null) continue;
@@ -219,6 +253,16 @@ public final class PostFilter {
         return o != null && o.optBoolean(k, false);
     }
 
+    static JSONArray arr(JSONObject o, String k) {
+        return o == null ? null : o.optJSONArray(k);
+    }
+
+    /** "entryId" in 12.19.1, "entry_id" in NewX. */
+    static String entryId(JSONObject entry) {
+        String id = str(entry, "entryId");
+        return id != null ? id : str(entry, "entry_id");
+    }
+
     /** TweetWithVisibilityResults wraps the tweet in "tweet". */
     static JSONObject unwrapTweet(JSONObject result) {
         if (result != null && result.optJSONObject("legacy") == null && result.optJSONObject("tweet") != null) {
@@ -234,15 +278,26 @@ public final class PostFilter {
         return obj(results, "result");
     }
 
+    static JSONObject reposted(JSONObject legacy) {
+        JSONObject result = obj(legacy, "retweeted_status_result", "result");
+        return unwrapTweet(result != null ? result : obj(legacy, "repostedStatusResults", "result"));
+    }
+
+    static JSONObject quoted(JSONObject tweet) {
+        JSONObject result = obj(tweet, "quoted_status_result", "result");
+        return unwrapTweet(result != null ? result : obj(tweet, "quotedPostResults", "result"));
+    }
+
     /** The text as shown in the app: note-tweet text, or full_text cut to display_text_range. */
     static String displayText(JSONObject tweet) {
         String note = str(obj(tweet, "note_tweet", "note_tweet_results", "result"), "text");
         if (note != null) return note.trim();
-        JSONObject legacy = obj(tweet, "legacy");
-        String full = str(legacy, "full_text");
+        JSONObject source = obj(tweet, "details");
+        if (str(source, "full_text") == null) source = obj(tweet, "legacy");
+        String full = str(source, "full_text");
         if (full == null) return "";
         full = full.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
-        JSONArray range = legacy.optJSONArray("display_text_range");
+        JSONArray range = source.optJSONArray("display_text_range");
         if (range != null && range.length() == 2) {
             int cps = full.codePointCount(0, full.length());
             int start = Math.max(0, Math.min(range.optInt(0), cps));
@@ -378,8 +433,11 @@ public final class PostFilter {
         /** @param holder the timeline tweet object holding "tweetResult". */
         boolean hidesPost(JSONObject holder, Scope s, boolean inThread) {
             if (promoted && (holder.optJSONObject("promotedMetadata") != null
-                    || holder.optJSONObject("tweetPromotedMetadata") != null)) return true;
+                    || holder.optJSONObject("tweetPromotedMetadata") != null
+                    || holder.optJSONObject("promoted_metadata") != null)) return true;
             if (!inScope(s, inThread)) return false;
+            // NewX's queries don't ask for the post's community; the item's social context names it.
+            if (communityPosts && "Community".equals(str(obj(holder, "social_context"), "context_type"))) return true;
             JSONObject results = holder.optJSONObject("tweetResult");
             if (results == null) results = holder.optJSONObject("tweet_results");
             JSONObject tweet = unwrapTweet(obj(results, "result"));
@@ -391,7 +449,7 @@ public final class PostFilter {
             if (legacy == null) return false;
             JSONObject user = author(tweet);
 
-            JSONObject reposted = unwrapTweet(obj(legacy, "retweeted_status_result", "result"));
+            JSONObject reposted = reposted(legacy);
             if (reposted != null && obj(reposted, "legacy") != null) {
                 if (reposts || isMuted(user)) return true;
                 tweet = reposted;
@@ -400,23 +458,27 @@ public final class PostFilter {
             }
             if (isMuted(user)) return true;
 
-            if (quotes && bool(legacy, "is_quote_status")) return true;
-            if (replies && s != Scope.REPLIES && str(legacy, "in_reply_to_status_id_str") != null) return true;
+            boolean quote = bool(legacy, "is_quote_status") || obj(tweet, "quoted_tweet_results") != null;
+            if (quotes && quote) return true;
+            boolean reply = str(legacy, "in_reply_to_status_id_str") != null
+                    || str(obj(tweet, "reply_to_results"), "rest_id") != null;
+            if (replies && s != Scope.REPLIES && reply) return true;
 
-            JSONObject userLegacy = obj(user, "legacy");
-            boolean following = bool(userLegacy, "following");
+            boolean following = bool(obj(user, "legacy"), "following")
+                    || bool(obj(user, "relationship_perspectives"), "following");
             if (notFollowed && !following) return true;
             if (blueNotFollowed && !following && isPaidBlue(user)) return true;
 
-            JSONArray media = obj(legacy, "extended_entities") == null ? null
-                    : obj(legacy, "extended_entities").optJSONArray("media");
+            JSONArray media = arr(obj(legacy, "extended_entities"), "media");
+            if (media == null) media = tweet.optJSONArray("media_entities");
             boolean photo = false, video = false, flagged = bool(legacy, "possibly_sensitive");
             int mediaCount = media == null ? 0 : media.length();
             for (int i = 0; i < mediaCount; i++) {
                 JSONObject m = media.optJSONObject(i);
                 String type = str(m, "type");
-                photo |= "photo".equals(type);
-                video |= "video".equals(type) || "animated_gif".equals(type);
+                if (type == null) type = str(obj(m, "media_results", "result", "media_info"), "__typename");
+                photo |= "photo".equals(type) || "ApiImage".equals(type);
+                video |= "video".equals(type) || "animated_gif".equals(type) || "ApiVideo".equals(type) || "ApiGif".equals(type);
                 flagged |= bool(m, "possibly_sensitive") || obj(m, "sensitive_media_warning") != null;
             }
             if (photos && photo) return true;
@@ -428,13 +490,14 @@ public final class PostFilter {
             boolean poll = card != null && card.startsWith("poll");
             if (polls && poll) return true;
             JSONObject entities = obj(legacy, "entities");
-            JSONArray urls = entities == null ? null : entities.optJSONArray("urls");
+            JSONArray urls = entities != null ? entities.optJSONArray("urls") : tweet.optJSONArray("url_entities");
             if (links && ((urls != null && urls.length() > 0) || (card != null && !poll))) return true;
 
             if (communityPosts && (str(legacy, "community_id_str") != null || str(tweet, "community_id_str") != null
                     || obj(tweet, "author_community_relationship") != null)) return true;
 
-            JSONArray hashtags = entities == null ? null : entities.optJSONArray("hashtags");
+            JSONArray hashtags = entities != null ? entities.optJSONArray("hashtags")
+                    : arr(obj(tweet, "details"), "hashtag_entities");
             if (maxHashtags > 0 && hashtags != null && hashtags.length() > maxHashtags) return true;
 
             String lang = str(legacy, "lang");
@@ -453,7 +516,7 @@ public final class PostFilter {
             for (String s : startsWith) if (lower.startsWith(s)) return true;
             for (String s : endsWith) if (lower.endsWith(s)) return true;
 
-            JSONObject quoted = unwrapTweet(obj(tweet, "quoted_status_result", "result"));
+            JSONObject quoted = quoted(tweet);
             String quotedText = quoted == null ? "" : displayText(quoted);
             String quotedLower = quotedText.toLowerCase(Locale.ROOT);
             for (String s : contains) if (lower.contains(s) || quotedLower.contains(s)) return true;
@@ -470,10 +533,11 @@ public final class PostFilter {
 
         /** Paid Premium check: blue badge without a business/government verified type. */
         private static boolean isPaidBlue(JSONObject user) {
-            JSONObject legacy = obj(user, "legacy");
+            JSONObject legacy = obj(user, "legacy"), verification = obj(user, "verification");
             boolean blue = bool(user, "is_blue_verified") || bool(legacy, "is_blue_verified")
-                    || bool(legacy, "ext_is_blue_verified");
-            return blue && str(legacy, "verified_type") == null && str(user, "verified_type") == null;
+                    || bool(legacy, "ext_is_blue_verified") || bool(verification, "is_blue_verified");
+            return blue && str(legacy, "verified_type") == null && str(user, "verified_type") == null
+                    && str(verification, "verified_type") == null;
         }
 
         private static String cardName(JSONObject tweet) {

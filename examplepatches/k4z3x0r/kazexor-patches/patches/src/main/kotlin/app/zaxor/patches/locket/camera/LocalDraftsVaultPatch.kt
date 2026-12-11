@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * Mechanism: Archives captured & graded camera snapshots to an app-private ring-buffer vault
  * (`filesDir/zaxor_drafts`) so cancelling review never loses a great photo, with export & editor launch.
  */
-@Suppress("unused")
-val localDraftsVaultPatch = patch(
-    name = "Local drafts vault",
-    description = "Privately archives captured & graded camera shots into a bounded local drafts vault so cancelling review never loses a great photo. [Toggle in Settings: Live, default OFF]",
-    default = true,
-) {
+internal val localDraftsVaultPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

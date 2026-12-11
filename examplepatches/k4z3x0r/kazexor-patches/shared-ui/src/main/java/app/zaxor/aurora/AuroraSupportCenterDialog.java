@@ -155,7 +155,7 @@ public final class AuroraSupportCenterDialog {
             host.removeAllViews();
             View content;
             if (screenMode[0] == 0) {
-                content = buildHubView(activity, liveP, uiLang, supportCtx, dialog,
+                content = buildHubView(activity, brand, liveP, uiLang, supportCtx, dialog,
                     () -> {
                         draft.isFeatureRequest = false;
                         draft.isTranslationIssue = (CATEGORY_KEYS[selectedCatIdx[0]] == AuroraGlobalStrings.K_CAT_TRANSLATION);
@@ -224,7 +224,8 @@ public final class AuroraSupportCenterDialog {
         return dialog;
     }
 
-    private static View buildHubView(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+    private static View buildHubView(Activity activity, AuroraTokens.BrandSpec brand,
+            AuroraTokens.AuroraPalette p, String uiLang,
             AuroraDiagnosticReport.SupportContext ctx, Dialog dialog,
             Runnable onReportBug, Runnable onReportCrash, Runnable onRequestFeature,
             Runnable onOpenErrorHistory, Runnable onRefresh) {
@@ -259,12 +260,17 @@ public final class AuroraSupportCenterDialog {
         tCol.addView(title);
 
         TextView sub = new TextView(activity);
-        sub.setText(AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SUBTITLE));
+        boolean isViHeader = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        sub.setText(isViHeader
+            ? "B\u00e1o l\u1ed7i, g\u00f3p \u00fd ho\u1eb7c g\u1eedi log s\u1ea1ch"
+            : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SUBTITLE));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         sub.setTextColor(p.textSecondary);
         sub.setMaxLines(2);
         tCol.addView(sub);
-        header.addView(tCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams tColLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tColLp.setMarginEnd(AuroraMotion.dp(activity, 12));
+        header.addView(tCol, tColLp);
 
         FrameLayout closeBtn = AuroraComponents.makeIconButton(
             activity, p, AuroraGraphics.Icon.CLOSE, p.textPrimary,
@@ -274,6 +280,8 @@ public final class AuroraSupportCenterDialog {
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(AuroraMotion.dp(activity, 18));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(0, AuroraMotion.dp(activity, 4), 0, AuroraMotion.dp(activity, 20));
@@ -294,20 +302,143 @@ public final class AuroraSupportCenterDialog {
         metaCard.addView(metaTitle);
 
         TextView metaSub = new TextView(activity);
-        metaSub.setText("\u2066" + ctx.packageName + " • " + ctx.hostVersion + "\u2069\n"
-            + "\u2066" + ctx.androidVersionLabel + " (API " + ctx.apiLevel + ") • " + ctx.deviceModel + "\u2069");
+        String shortVer = AuroraHubChrome.compactHostVersion(ctx.hostVersion);
+        metaSub.setText("\u2066" + ctx.packageName + " \u2022 v" + shortVer + "\u2069\n"
+            + "\u2066" + ctx.androidVersionLabel + " (API " + ctx.apiLevel + ") \u2022 " + ctx.deviceModel + "\u2069");
         metaSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         metaSub.setTextColor(p.textSecondary);
+        metaSub.setLineSpacing(AuroraMotion.dp(activity, 2), 1.0f);
         metaSub.setGravity(Gravity.START);
         metaSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        metaSub.setPadding(0, AuroraMotion.dp(activity, 3), 0, 0);
+        metaSub.setPadding(0, AuroraMotion.dp(activity, 4), 0, 0);
         metaCard.addView(metaSub);
         LinearLayout.LayoutParams mcLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mcLp.bottomMargin = AuroraMotion.dp(activity, 12);
+        mcLp.bottomMargin = AuroraMotion.dp(activity, 10);
         body.addView(metaCard, mcLp);
 
         int gap = AuroraMotion.dp(activity, 9);
+        boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+
+        // 1. Crystal-Clear 3-Step Guide Card + 1-Tap Quick Log Export / Copy / Telegram Share Strip
+        LinearLayout guideCard = new LinearLayout(activity);
+        guideCard.setOrientation(LinearLayout.VERTICAL);
+        int gPad = AuroraMotion.dp(activity, 13);
+        guideCard.setPaddingRelative(gPad, gPad, gPad, gPad);
+        guideCard.setBackground(AuroraGraphics.makeGlassCard(activity, p, true, false, p.info));
+
+        TextView guideTitle = new TextView(activity);
+        guideTitle.setText(isVi
+            ? "H\u01b0\u1edbng d\u1eabn xu\u1ea5t Log (GitHub & Telegram)"
+            : "How to Export & Send Clean Logs");
+        guideTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        guideTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        guideTitle.setTextColor(p.textPrimary);
+        guideTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        guideCard.addView(guideTitle);
+
+        String[] stepTexts = isVi
+            ? new String[] {
+                "B\u1ea5m [Xu\u1ea5t .ZIP] ho\u1eb7c [Ch\u00e9p Log] \u2014 t\u1ef1 \u0111\u1ed9ng t\u1ea9y s\u1ea1ch m\u1eadt kh\u1ea9u, cookie, token & S\u0110T.",
+                "G\u1eedi l\u00ean GitHub Issues (khuy\u00ean d\u00f9ng): m\u1eabu l\u1ed7i \u0111i\u1ec1n s\u1eb5n & \u0111\u00ednh k\u00e8m file .ZIP.",
+                "Ho\u1eb7c b\u1ea5m [Telegram] \u0111\u1ec3 g\u1eedi th\u1eb3ng b\u1ea3n log s\u1ea1ch sang \u1ee9ng d\u1ee5ng Telegram / Chia s\u1ebb."
+            }
+            : new String[] {
+                "Tap [Export .ZIP] or [Copy Log] \u2014 passwords, cookies, tokens & PII are auto-redacted.",
+                "Submit on GitHub Issues (recommended): pre-filled bug form + attach exported .ZIP.",
+                "Or tap [Telegram] to share the clean log straight to Telegram / Android Share Sheet."
+            };
+        LinearLayout stepsBox = new LinearLayout(activity);
+        stepsBox.setOrientation(LinearLayout.VERTICAL);
+        stepsBox.setPadding(0, AuroraMotion.dp(activity, 8), 0, AuroraMotion.dp(activity, 10));
+        for (int si = 0; si < stepTexts.length; si++) {
+            LinearLayout sRow = new LinearLayout(activity);
+            sRow.setOrientation(LinearLayout.HORIZONTAL);
+            sRow.setGravity(Gravity.TOP);
+            TextView numBadge = new TextView(activity);
+            numBadge.setText(String.valueOf(si + 1));
+            numBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            numBadge.setTypeface(Typeface.DEFAULT_BOLD);
+            numBadge.setGravity(Gravity.CENTER);
+            numBadge.setTextColor(AuroraTokens.ensureReadableInk(p.info, p.cardBase, 4.8));
+            GradientDrawable nbBg = new GradientDrawable();
+            nbBg.setShape(GradientDrawable.OVAL);
+            nbBg.setColor(AuroraTokens.withAlpha(p.info, p.dark ? 48 : 30));
+            numBadge.setBackground(nbBg);
+            int nbSz = AuroraMotion.dp(activity, 20);
+            LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(nbSz, nbSz);
+            nbLp.topMargin = AuroraMotion.dp(activity, 1);
+            nbLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+            sRow.addView(numBadge, nbLp);
+
+            TextView stTv = new TextView(activity);
+            stTv.setText(stepTexts[si]);
+            stTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            stTv.setTextColor(p.textSecondary);
+            stTv.setLineSpacing(AuroraMotion.dp(activity, 2), 1.05f);
+            stTv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            sRow.addView(stTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (si < stepTexts.length - 1) srLp.bottomMargin = AuroraMotion.dp(activity, 6);
+            stepsBox.addView(sRow, srLp);
+        }
+        guideCard.addView(stepsBox);
+
+        // Quick 1-Tap Log Bar right on the Hub: [Export .ZIP] [Copy Log] [Telegram]
+        LinearLayout quickLogRow = new LinearLayout(activity);
+        quickLogRow.setOrientation(LinearLayout.HORIZONTAL);
+        int qGap = AuroraMotion.dp(activity, 6);
+
+        AuroraDiagnosticReport.ReportDraft hubQuickDraft = new AuroraDiagnosticReport.ReportDraft();
+        hubQuickDraft.includeDeviceMeta = true;
+        hubQuickDraft.includePatchMeta = true;
+        hubQuickDraft.includeCrashExcerpt = true;
+
+        TextView quickZipBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "Xu\u1ea5t .ZIP" : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_ZIP), 0, v ->
+                runExportAsync(activity, p, uiLang, ctx, hubQuickDraft, () ->
+                    AuroraDiagnosticReport.exportReportZip(activity, ctx, hubQuickDraft, null)));
+        TextView quickCopyBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "Ch\u00e9p Log" : "Copy Log", 1, v -> {
+                String clean = AuroraRedactor.redactSecrets(
+                    AuroraDiagnosticReport.buildMarkdownBody(ctx, hubQuickDraft));
+                AuroraDiagnosticReport.copyToClipboard(activity, "KazeXor Support Report", clean, true);
+                Toast.makeText(activity,
+                    AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORT_COPIED),
+                    Toast.LENGTH_SHORT).show();
+            });
+        TextView quickTgBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "Telegram" : "Telegram", 1, v -> {
+                String clean = AuroraRedactor.redactSecrets(
+                    AuroraDiagnosticReport.buildMarkdownBody(ctx, hubQuickDraft));
+                String subject = AuroraDiagnosticReport.buildEmailSubject(ctx, hubQuickDraft);
+                AuroraDiagnosticReport.shareToTelegramOrChooser(activity, subject, clean, uiLang);
+            });
+        LinearLayout.LayoutParams q1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        q1.setMarginEnd(qGap);
+        LinearLayout.LayoutParams q2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        q2.setMarginEnd(qGap);
+        quickLogRow.addView(quickZipBtn, q1);
+        quickLogRow.addView(quickCopyBtn, q2);
+        quickLogRow.addView(quickTgBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        guideCard.addView(quickLogRow);
+
+        TextView fullGuideLink = AuroraComponents.makeChip(activity, p,
+            isVi ? "Xem h\u01b0\u1edbng d\u1eabn chi ti\u1ebft t\u1eebng b\u01b0\u1edbc (GitHub & Telegram)"
+                : "View Full Step-by-Step Guide (GitHub & Telegram)",
+            false, p.info, v -> showFeedbackGuideModal(activity, p, uiLang, ctx, hubQuickDraft));
+        LinearLayout.LayoutParams fgLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fgLp.topMargin = AuroraMotion.dp(activity, 8);
+        guideCard.addView(fullGuideLink, fgLp);
+
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gLp.bottomMargin = AuroraMotion.dp(activity, 12);
+        body.addView(guideCard, gLp);
+
         if (AuroraDiagnosticReport.hasPreviousSessionCrash(activity)) {
             addActionCard(body, activity, p, AuroraGraphics.Icon.SHIELD, p.warning,
                 AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CAT_CRASH),
@@ -315,9 +446,13 @@ public final class AuroraSupportCenterDialog {
                 true, gap, v -> onReportCrash.run());
         }
 
+        body.addView(AuroraComponents.makeSectionHeading(activity, p,
+            isVi ? "B\u00e1o l\u1ed7i & Ph\u1ea3n h\u1ed3i (GitHub)" : "Bug Reports & Feedback (GitHub)"));
+
         addActionCard(body, activity, p, AuroraGraphics.Icon.BUG, p.danger,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORT_BUG),
-            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORT_BUG_DESC),
+            isVi ? "T\u1ea1o b\u00e1o c\u00e1o chu\u1ea9n k\u00e8m log \u0111\u00e3 \u1ea9n d\u1eef\u00A0li\u1ec7u nh\u1ea1y\u00A0c\u1ea3m"
+                : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_REPORT_BUG_DESC),
             true, gap, v -> onReportBug.run());
 
         addActionCard(body, activity, p, AuroraGraphics.Icon.SPARKLE, p.accent,
@@ -329,6 +464,25 @@ public final class AuroraSupportCenterDialog {
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SEARCH_ISSUES),
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SEARCH_ISSUES_DESC),
             true, gap, v -> AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.GITHUB_ISSUES_URL, uiLang));
+
+        body.addView(AuroraComponents.makeSectionHeading(activity, p,
+            isVi ? "Telegram, Email & K\u00eanh Ch\u00ednh Th\u1ee9c" : "Telegram, Email & Official Channels"));
+
+        if (AuroraSupportConfig.hasTelegramSupport()) {
+            addActionCard(body, activity, p, AuroraGraphics.Icon.SUPPORT, p.info,
+                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM),
+                AuroraSupportConfig.TELEGRAM_SUPPORT_URL,
+                true, gap, v -> AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.TELEGRAM_SUPPORT_URL, uiLang));
+        } else {
+            String tgDesc = AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM_UNCONFIGURED)
+                + (isVi
+                    ? " \u2022 Ch\u1ea1m \u0111\u1ec3 m\u1edf h\u01b0\u1edbng d\u1eabn & g\u1eedi log s\u1ea1ch qua app Telegram"
+                    : " \u2022 Tap for log-sharing guide & direct Telegram Share");
+            addActionCard(body, activity, p, AuroraGraphics.Icon.SUPPORT, p.info,
+                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM),
+                tgDesc,
+                true, gap, v -> showTelegramGuideModal(activity, p, uiLang, ctx, hubQuickDraft));
+        }
 
         addActionCard(body, activity, p, AuroraGraphics.Icon.MAIL, p.accentSecondary,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EMAIL_DEV),
@@ -349,17 +503,8 @@ public final class AuroraSupportCenterDialog {
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_GITHUB_PROJECT_DESC),
             true, gap, v -> AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.GITHUB_REPO_URL, uiLang));
 
-        if (AuroraSupportConfig.hasTelegramSupport()) {
-            addActionCard(body, activity, p, AuroraGraphics.Icon.SUPPORT, p.info,
-                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM),
-                AuroraSupportConfig.TELEGRAM_SUPPORT_URL,
-                true, gap, v -> AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.TELEGRAM_SUPPORT_URL, uiLang));
-        } else {
-            addActionCard(body, activity, p, AuroraGraphics.Icon.INFO, p.textMuted,
-                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM),
-                AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM_UNCONFIGURED),
-                false, gap, null);
-        }
+        body.addView(AuroraComponents.makeSectionHeading(activity, p,
+            isVi ? "Ch\u1ea9n \u0111o\u00e1n & C\u1ee9u h\u1ed9" : "Diagnostics & Safe Recovery"));
 
         int errCount = AuroraDiagnosticReport.getErrorHistory(activity).size();
         addActionCard(body, activity, p, AuroraGraphics.Icon.INFO, p.warning,
@@ -371,6 +516,12 @@ public final class AuroraSupportCenterDialog {
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING),
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TROUBLESHOOTING_DESC),
             true, gap, v -> showTroubleshootingModal(activity, p, uiLang));
+
+        addActionCard(body, activity, p, AuroraGraphics.Icon.GLOBE, p.accent,
+            isVi ? "Kiểm tra bản KazeXor X0R mới (Thủ công)" : "Check Latest KazeXor X0R Release (Manual)",
+            isVi ? "100% chủ động khi bạn bấm • Không tự kết nối ngầm • Đọc bản phát hành chính thức trên GitHub"
+                : "100% user-initiated • Zero background pings • Checks official GitHub release manifest",
+            true, gap, v -> AuroraUpdateRadar.checkNowAsync(activity, brand, uiLang));
 
         // Safe Recovery Mode toggle card
         LinearLayout recoveryCard = new LinearLayout(activity);
@@ -418,11 +569,18 @@ public final class AuroraSupportCenterDialog {
         root.addView(scroll, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        View footDiv = new View(activity);
+        footDiv.setBackgroundColor(p.divider);
+        LinearLayout.LayoutParams fdLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, AuroraMotion.dp(activity, 1f)));
+        fdLp.topMargin = AuroraMotion.dp(activity, 4);
+        root.addView(footDiv, fdLp);
+
         TextView closeFooter = AuroraComponents.makeButton(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 0, v -> dialog.dismiss());
         LinearLayout.LayoutParams cflp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cflp.topMargin = AuroraMotion.dp(activity, 8);
+        cflp.topMargin = AuroraMotion.dp(activity, 10);
         root.addView(closeFooter, cflp);
         return root;
     }
@@ -433,7 +591,9 @@ public final class AuroraSupportCenterDialog {
         return t;
     });
 
-    private static void runExportAsync(Activity activity, String uiLang, java.util.concurrent.Callable<java.io.File> task) {
+    private static void runExportAsync(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+            AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft,
+            java.util.concurrent.Callable<java.io.File> task) {
         final Handler main = new Handler(Looper.getMainLooper());
         EXPORT_EXEC.execute(() -> {
             java.io.File saved = null;
@@ -445,9 +605,7 @@ public final class AuroraSupportCenterDialog {
                 main.post(() -> {
                     try {
                         if (!activity.isFinishing() && !activity.isDestroyed()) {
-                            Toast.makeText(activity,
-                                AuroraI18n.sf(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORTED_TOAST, result.getName()),
-                                Toast.LENGTH_LONG).show();
+                            showPostExportGuideModal(activity, p, uiLang, ctx, draft, result);
                         }
                     } catch (Throwable ignored) { }
                 });
@@ -701,20 +859,20 @@ public final class AuroraSupportCenterDialog {
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_TXT), 1, v -> {
                 flushPreviewBeforeRead.run();
                 final String bodyText = previewEdit.getText().toString();
-                runExportAsync(activity, uiLang, () ->
+                runExportAsync(activity, p, uiLang, ctx, draft, () ->
                     AuroraDiagnosticReport.exportReportTxt(activity, ctx, draft, bodyText));
             });
         TextView expJsonBtn = AuroraComponents.makeButton(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_JSON), 1, v -> {
                 flushPreviewBeforeRead.run();
-                runExportAsync(activity, uiLang, () ->
+                runExportAsync(activity, p, uiLang, ctx, draft, () ->
                     AuroraDiagnosticReport.exportReportJson(activity, ctx, draft));
             });
         TextView expZipBtn = AuroraComponents.makeButton(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_ZIP), 1, v -> {
                 flushPreviewBeforeRead.run();
                 final String bodyText = previewEdit.getText().toString();
-                runExportAsync(activity, uiLang, () ->
+                runExportAsync(activity, p, uiLang, ctx, draft, () ->
                     AuroraDiagnosticReport.exportReportZip(activity, ctx, draft, bodyText));
             });
         LinearLayout.LayoutParams ex1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -796,11 +954,14 @@ public final class AuroraSupportCenterDialog {
                     Toast.LENGTH_SHORT).show();
             });
         TextView shareBtn = AuroraComponents.makeButton(activity, p,
-            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SHARE_REPORT), 1, v -> {
+            AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang))
+                ? "Telegram / Chia s\u1ebb"
+                : ("Telegram / " + AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_SHARE_REPORT)),
+            1, v -> {
                 flushPreviewBeforeRead.run();
                 String finalBody = AuroraRedactor.redactSecrets(previewEdit.getText().toString());
                 String subject = AuroraDiagnosticReport.buildEmailSubject(ctx, draft);
-                AuroraDiagnosticReport.sharePlainText(activity, subject, finalBody, uiLang);
+                AuroraDiagnosticReport.shareToTelegramOrChooser(activity, subject, finalBody, uiLang);
             });
         if (largeText) {
             LinearLayout.LayoutParams r2c1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -907,7 +1068,7 @@ public final class AuroraSupportCenterDialog {
 
         TextView zipBtn = AuroraComponents.makeButton(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_EXPORT_ZIP), 0, v ->
-                runExportAsync(activity, uiLang, () ->
+                runExportAsync(activity, p, uiLang, ctx, draft, () ->
                     AuroraDiagnosticReport.exportReportZip(activity, ctx, draft, null)));
         LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -933,7 +1094,7 @@ public final class AuroraSupportCenterDialog {
         box.addView(hdr);
 
         TextView body = new TextView(activity);
-        body.setText(AuroraDiagnosticReport.buildTroubleshootingChecklist());
+        body.setText(AuroraDiagnosticReport.buildTroubleshootingChecklist(uiLang));
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         body.setTextColor(p.textSecondary);
         body.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));
@@ -948,6 +1109,204 @@ public final class AuroraSupportCenterDialog {
                 if (modalRef[0] != null) modalRef[0].dismiss();
             });
         outer.addView(okBtn);
+        modalRef[0] = AuroraComponents.createGlassModal(activity, p, AuroraConfig.load(activity), outer);
+        modalRef[0].show();
+    }
+
+    private static void showFeedbackGuideModal(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+            AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft) {
+        boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        LinearLayout outer = new LinearLayout(activity);
+        outer.setOrientation(LinearLayout.VERTICAL);
+
+        ScrollView scroller = new ScrollView(activity);
+        scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        TextView hdr = new TextView(activity);
+        hdr.setText(isVi
+            ? "H\u01b0\u1edbng D\u1eabn Xu\u1ea5t Log & G\u1eedi Feedback"
+            : "Step-by-Step: Export Logs & Send Feedback");
+        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        hdr.setTypeface(Typeface.DEFAULT_BOLD);
+        hdr.setTextColor(p.textPrimary);
+        hdr.setPadding(0, 0, 0, AuroraMotion.dp(activity, 8));
+        box.addView(hdr);
+
+        TextView guide = new TextView(activity);
+        guide.setText(AuroraDiagnosticReport.buildFeedbackGuideText(uiLang, ctx != null ? ctx.packageName : ""));
+        guide.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.4f);
+        guide.setTextColor(p.textSecondary);
+        guide.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));
+        box.addView(guide);
+
+        scroller.addView(box);
+        outer.addView(scroller, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final Dialog[] modalRef = new Dialog[1];
+        int gap = AuroraMotion.dp(activity, 7);
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView ghBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "M\u1edf GitHub Issues" : "GitHub Issues", 0, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.GITHUB_ISSUES_URL, uiLang);
+            });
+        TextView tgBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "G\u1eedi Telegram" : "Send to Telegram", 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                String clean = AuroraRedactor.redactSecrets(AuroraDiagnosticReport.buildMarkdownBody(ctx, draft));
+                AuroraDiagnosticReport.shareToTelegramOrChooser(
+                    activity, AuroraDiagnosticReport.buildEmailSubject(ctx, draft), clean, uiLang);
+            });
+        LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        a1.setMarginEnd(gap);
+        actions.addView(ghBtn, a1);
+        actions.addView(tgBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actLp.bottomMargin = gap;
+        outer.addView(actions, actLp);
+
+        TextView closeBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+            });
+        outer.addView(closeBtn);
+        modalRef[0] = AuroraComponents.createGlassModal(activity, p, AuroraConfig.load(activity), outer);
+        modalRef[0].show();
+    }
+
+    private static void showTelegramGuideModal(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+            AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft) {
+        boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        LinearLayout outer = new LinearLayout(activity);
+        outer.setOrientation(LinearLayout.VERTICAL);
+
+        TextView hdr = new TextView(activity);
+        hdr.setText(isVi ? "Ph\u1ea3n H\u1ed3i & G\u1eedi Log qua Telegram" : "Send Feedback & Logs via Telegram");
+        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        hdr.setTypeface(Typeface.DEFAULT_BOLD);
+        hdr.setTextColor(p.textPrimary);
+        hdr.setPadding(0, 0, 0, AuroraMotion.dp(activity, 8));
+        outer.addView(hdr);
+
+        TextView notice = new TextView(activity);
+        String msg = AuroraI18n.s(uiLang, AuroraGlobalStrings.K_SUPPORT_TELEGRAM_UNCONFIGURED) + "\n\n"
+            + (isVi
+                ? "B\u1ea1n v\u1eabn c\u00f3 th\u1ec3 g\u1eedi nhanh b\u00e1o c\u00e1o log \u0111\u00e3 \u1ea9n danh PII tr\u1ef1c ti\u1ebfp qua \u1ee9ng d\u1ee5ng Telegram tr\u00ean m\u00e1y b\u1eb1ng c\u00e1c n\u00fat b\u00ean d\u01b0\u1edbi, ho\u1eb7c g\u1eedi l\u00ean GitHub Issues / Email dev ("
+                    + AuroraSupportConfig.DEVELOPER_EMAIL + ")."
+                : "You can still share a PII-redacted diagnostic report directly through your installed Telegram app below, or submit via GitHub Issues / Developer Email ("
+                    + AuroraSupportConfig.DEVELOPER_EMAIL + ").");
+        notice.setText(msg);
+        notice.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        notice.setTextColor(p.textSecondary);
+        notice.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));
+        outer.addView(notice);
+
+        final Dialog[] modalRef = new Dialog[1];
+        int gap = AuroraMotion.dp(activity, 7);
+
+        TextView sendTgBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "G\u1eedi Log S\u1ea1ch qua App Telegram" : "Share Redacted Log via Telegram App", 0, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                String clean = AuroraRedactor.redactSecrets(AuroraDiagnosticReport.buildMarkdownBody(ctx, draft));
+                AuroraDiagnosticReport.shareToTelegramOrChooser(
+                    activity, AuroraDiagnosticReport.buildEmailSubject(ctx, draft), clean, uiLang);
+            });
+        LinearLayout.LayoutParams s1 = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        s1.bottomMargin = gap;
+        outer.addView(sendTgBtn, s1);
+
+        TextView ghBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "M\u1edf GitHub Issues Ch\u00ednh Th\u1ee9c" : "Open Official GitHub Issues", 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                AuroraDiagnosticReport.openHttpsUrl(activity, AuroraSupportConfig.GITHUB_ISSUES_URL, uiLang);
+            });
+        LinearLayout.LayoutParams s2 = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        s2.bottomMargin = gap;
+        outer.addView(ghBtn, s2);
+
+        TextView closeBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+            });
+        outer.addView(closeBtn);
+        modalRef[0] = AuroraComponents.createGlassModal(activity, p, AuroraConfig.load(activity), outer);
+        modalRef[0].show();
+    }
+
+    private static void showPostExportGuideModal(Activity activity, AuroraTokens.AuroraPalette p, String uiLang,
+            AuroraDiagnosticReport.SupportContext ctx, AuroraDiagnosticReport.ReportDraft draft, java.io.File savedFile) {
+        boolean isVi = AuroraI18n.LANG_VI.equals(AuroraI18n.resolveEffective(uiLang));
+        LinearLayout outer = new LinearLayout(activity);
+        outer.setOrientation(LinearLayout.VERTICAL);
+
+        TextView hdr = new TextView(activity);
+        hdr.setText(isVi ? "\u2713 \u0110\u00e3 Xu\u1ea5t G\u00f3i Log S\u1ea1ch Th\u00e0nh C\u00f4ng" : "\u2713 Clean Diagnostic Log Exported");
+        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        hdr.setTypeface(Typeface.DEFAULT_BOLD);
+        hdr.setTextColor(AuroraTokens.ensureReadableInk(p.success, p.cardBase, 4.6));
+        hdr.setPadding(0, 0, 0, AuroraMotion.dp(activity, 8));
+        outer.addView(hdr);
+
+        String pathHint = AuroraDiagnosticReport.formatExportLocationHint(activity, savedFile);
+        TextView info = new TextView(activity);
+        info.setText(isVi
+            ? ("T\u1ec7p \u0111\u00e3 l\u01b0u (đ\u00e3 x\u00f3a s\u1ea1ch PII/token):\n" + pathHint + "\n\n"
+                + "B\u01b0\u1edbc ti\u1ebfp theo:\n"
+                + "\u2022 Ch\u1ecdn [M\u1edf GitHub Issue] \u0111\u1ec3 d\u00e1n t\u00f3m t\u1eaft & \u0111\u00ednh k\u00e8m file n\u00e0y.\n"
+                + "\u2022 Ho\u1eb7c ch\u1ecdn [G\u1eedi qua Telegram] \u0111\u1ec3 chia s\u1ebb ngay b\u1ea3n log s\u1ea1ch.")
+            : ("Saved file (PII & tokens auto-redacted):\n" + pathHint + "\n\n"
+                + "Next steps:\n"
+                + "\u2022 Tap [Open GitHub Issue] to paste summary & attach this file.\n"
+                + "\u2022 Or tap [Send to Telegram] to share the clean report immediately."));
+        info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.4f);
+        info.setTextColor(p.textSecondary);
+        info.setPadding(0, 0, 0, AuroraMotion.dp(activity, 12));
+        outer.addView(info);
+
+        final Dialog[] modalRef = new Dialog[1];
+        int gap = AuroraMotion.dp(activity, 7);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView ghBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "M\u1edf GitHub Issue" : "Open GitHub", 0, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                String clean = AuroraRedactor.redactSecrets(AuroraDiagnosticReport.buildMarkdownBody(ctx, draft));
+                String issueTitle = AuroraDiagnosticReport.buildIssueTitle(ctx, draft);
+                AuroraDiagnosticReport.GitHubLaunchSpec spec =
+                    AuroraDiagnosticReport.buildGitHubIssueUrl(issueTitle, clean, draft != null && draft.isFeatureRequest);
+                if (spec.bodyCopiedFallback) {
+                    AuroraDiagnosticReport.copyToClipboard(activity, "KazeXor GitHub Report", clean, true);
+                }
+                AuroraDiagnosticReport.openHttpsUrl(activity, spec.url, uiLang);
+            });
+        TextView tgBtn = AuroraComponents.makeButton(activity, p,
+            isVi ? "G\u1eedi Telegram" : "Telegram", 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+                String clean = AuroraRedactor.redactSecrets(AuroraDiagnosticReport.buildMarkdownBody(ctx, draft));
+                AuroraDiagnosticReport.shareToTelegramOrChooser(
+                    activity, AuroraDiagnosticReport.buildEmailSubject(ctx, draft), clean, uiLang);
+            });
+        LinearLayout.LayoutParams r1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        r1.setMarginEnd(gap);
+        row.addView(ghBtn, r1);
+        row.addView(tgBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.bottomMargin = gap;
+        outer.addView(row, rlp);
+
+        TextView closeBtn = AuroraComponents.makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 1, v -> {
+                if (modalRef[0] != null) modalRef[0].dismiss();
+            });
+        outer.addView(closeBtn);
         modalRef[0] = AuroraComponents.createGlassModal(activity, p, AuroraConfig.load(activity), outer);
         modalRef[0].show();
     }

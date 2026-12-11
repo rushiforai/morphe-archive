@@ -29,6 +29,7 @@ public final class DjSecurity {
     private static final int GCM_TAG_BITS = 128;
 
     public static final String SLOT_VOICE_KEY = "gemini_api_key"; // backward compatible with v1
+    public static final String SLOT_ELEVENLABS_VOICE_KEY = "elevenlabs_voice_api_key";
     public static final String SLOT_DEEPGRAM_VOICE_KEY = "deepgram_voice_api_key";
     public static final String SLOT_CUSTOM_VOICE_KEY = "custom_voice_api_key";
     public static final String SLOT_BRAIN_PRIMARY_KEY = "brain_primary_api_key";
@@ -226,9 +227,10 @@ public final class DjSecurity {
                 .replaceAll("(?i)(AIza[A-Za-z0-9_\\-]{16,})", "[REDACTED_GEMINI_KEY]")
                 .replaceAll("(?i)(AQ\\.[A-Za-z0-9_\\-]{16,})", "[REDACTED_GOOGLE_KEY]")
                 .replaceAll("(?i)(sk-ant-[A-Za-z0-9_\\-]{12,})", "[REDACTED_ANTHROPIC_KEY]")
+                .replaceAll("(?i)(sk_[A-Za-z0-9_\\-]{12,})", "[REDACTED_ELEVENLABS_KEY]")
                 .replaceAll("(?i)(sk-[A-Za-z0-9_\\-]{12,})", "[REDACTED_API_KEY]")
                 .replaceAll("(?i)(gsk_[A-Za-z0-9_\\-]{12,})", "[REDACTED_GROQ_KEY]")
-                .replaceAll("(?i)((?:x-goog-api-key|x-api-key)\\s*[:=]\\s*)[^\\s,;\"']+", "$1[REDACTED]")
+                .replaceAll("(?i)((?:x-goog-api-key|x-api-key|xi-api-key)\\s*[:=]\\s*)[^\\s,;\"']+", "$1[REDACTED]")
                 .replaceAll("(?i)(key=)[^&\\s\"']+", "$1[REDACTED]")
                 .replaceAll("(?i)(Bearer\\s+)[A-Za-z0-9._\\-]{8,}", "$1[REDACTED]");
     }

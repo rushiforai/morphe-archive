@@ -11,13 +11,7 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.literal
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -25,22 +19,10 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-
-private object MessagesListFingerprint : Fingerprint(
-    returnType = "Ljava/util/List;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf("Ljava/util/ArrayList;"),
-    filters = listOf(
-        string("LatestMention"),
-        methodCall(definingClass = "Ljava/util/ArrayList;", name = "add"),
-        literal(45),
-    ),
-)
 
 // Chat-notification entry (q44.f(ContactProfile, vv3, Z, Z)V). Runs before the canEnterNotificationFlow
 // gate, whose server forceNotify check returns true ahead of the native mute test.
@@ -54,38 +36,15 @@ private object ChatNotificationEntryFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val hideOfficialAccountsPatch = patch(
-    name = "Hide OA accounts in Messages",
-    description = "Hide OA accounts in Messages and/or mute their notifications. Both options are configurable in Zaxor Settings.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val hideOfficialAccountsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES)
-        check(MessagesListFingerprint.matchAll(1..1).size == 1)
-        val method = MessagesListFingerprint.method
-        val instructions = method.implementation!!.instructions.toList()
-        val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
-        check(returns.size in 2..3)
-        returns.reversed().forEach { index ->
-            val register = (instructions[index] as OneRegisterInstruction).registerA
-            check(register < 16)
-            method.replaceInstruction(index,
-                "invoke-static {v$register}, $OFFICIAL_ACCOUNTS->filterOfficialAccounts(Ljava/util/List;)Ljava/util/List;")
-            method.addInstructions(index + 1, "move-result-object v$register\nreturn-object v$register")
-        }
+        val method = ZaloMessagesViewAnchor.wrapMessagesListReturns(OFFICIAL_ACCOUNTS, "filterOfficialAccounts")
 
         check(ChatNotificationEntryFingerprint.matchAll(1..1).size == 1)
         val notification = ChatNotificationEntryFingerprint.method

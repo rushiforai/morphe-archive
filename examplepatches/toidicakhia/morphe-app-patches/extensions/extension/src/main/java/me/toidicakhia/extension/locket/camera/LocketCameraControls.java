@@ -6,6 +6,8 @@ import android.view.ViewGroup;
 
 import java.lang.reflect.Field;
 
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
 /**
  * Shared camera-control state for the extension overlays embedded in the
  * capture preview (microphone toggle, zoom button).
@@ -14,10 +16,13 @@ import java.lang.reflect.Field;
  * composition of the flash and zoom buttons. Only the flash button's
  * content updates the mirrored state; anything unrecognized leaves the
  * previous state untouched. The flash lambda also captures the capture UI
- * state, whose video-mode flag tells photo and video modes apart.
+ * state, whose fields tell photo and video modes apart, which lens is
+ * active and that lens's zoom range and current ratio.
  */
 @SuppressWarnings("unused")
 public final class LocketCameraControls {
+
+    private static final String TAG = "LocketCameraControls";
 
     /**
      * Compose source-group key of the flash button's content lambda in
@@ -40,6 +45,14 @@ public final class LocketCameraControls {
     /** Last video-mode state reported by the flash button's captured UI state. */
     private static volatile boolean videoMode;
 
+    /** Last front-facing state reported by the flash button's captured UI state. */
+    private static volatile boolean frontFacing;
+
+    /** Zoom range and current ratio of the active lens, or NaN when unknown. */
+    private static volatile float zoomMinRatio = Float.NaN;
+    private static volatile float zoomMaxRatio = Float.NaN;
+    private static volatile float zoomRatio = Float.NaN;
+
     private static volatile Field contentKeyField;
     private static volatile boolean contentKeyResolved;
     private static volatile Field contentLambdaField;
@@ -50,6 +63,16 @@ public final class LocketCameraControls {
     private static volatile boolean lambdaUiStateResolved;
     private static volatile Field uiStateVideoModeField;
     private static volatile boolean uiStateVideoModeResolved;
+    private static volatile Field uiStateFrontFacingField;
+    private static volatile boolean uiStateFrontFacingResolved;
+    private static volatile Field uiStateZoomField;
+    private static volatile boolean uiStateZoomResolved;
+    private static volatile Field zoomMinField;
+    private static volatile boolean zoomMinResolved;
+    private static volatile Field zoomMaxField;
+    private static volatile boolean zoomMaxResolved;
+    private static volatile Field zoomRatioField;
+    private static volatile boolean zoomRatioResolved;
 
     private LocketCameraControls() {
     }
@@ -60,6 +83,26 @@ public final class LocketCameraControls {
 
     public static boolean isVideoMode() {
         return videoMode;
+    }
+
+    /** Whether the camera preview is using the front lens. */
+    public static boolean isFrontFacing() {
+        return frontFacing;
+    }
+
+    /** Minimum zoom of the active lens, or NaN when unknown. */
+    public static float zoomMinRatio() {
+        return zoomMinRatio;
+    }
+
+    /** Maximum zoom of the active lens, or NaN when unknown. */
+    public static float zoomMaxRatio() {
+        return zoomMaxRatio;
+    }
+
+    /** Current zoom ratio of the active lens, or NaN when unknown. */
+    public static float zoomRatio() {
+        return zoomRatio;
     }
 
     public static void setControlsVisible(boolean visible) {
@@ -82,6 +125,11 @@ public final class LocketCameraControls {
                 if (mode != null) {
                     videoMode = mode;
                 }
+                Boolean front = readFrontFacing(lambda);
+                if (front != null) {
+                    frontFacing = front;
+                }
+                readZoom(lambda);
             }
         } catch (Throwable ignored) {
             // Fail open: keep the last known state.
@@ -114,17 +162,60 @@ public final class LocketCameraControls {
         return tag != null && tag.getByte(lambda) == 0;
     }
 
-    /** Reads `videoMode` from the CaptureUi state captured by the flash lambda. */
-    private static Boolean readVideoMode(Object lambda) throws Exception {
+    /** CaptureUi state captured by the flash lambda, or null for other lambdas. */
+    private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
-        if (uiState == null || !"i42".equals(uiState.getClass().getSimpleName())) {
-            return null;
-        }
-        Field modeField = uiStateVideoModeField(uiState.getClass());
+        return uiState != null && "i42".equals(uiState.getClass().getSimpleName())
+                ? uiState
+                : null;
+    }
+
+    /** Reads `videoMode` from the CaptureUi state captured by the flash lambda. */
+    private static Boolean readVideoMode(Object lambda) throws Exception {
+        Object uiState = captureUiState(lambda);
+        Field modeField = uiState != null ? uiStateVideoModeField(uiState.getClass()) : null;
         return modeField != null && modeField.getType() == boolean.class
                 ? modeField.getBoolean(uiState)
                 : null;
+    }
+
+    /** Reads `frontFacing` from the CaptureUi state captured by the flash lambda. */
+    private static Boolean readFrontFacing(Object lambda) throws Exception {
+        Object uiState = captureUiState(lambda);
+        Field facingField = uiState != null ? uiStateFrontFacingField(uiState.getClass()) : null;
+        return facingField != null && facingField.getType() == boolean.class
+                ? facingField.getBoolean(uiState)
+                : null;
+    }
+
+    /** Mirrors the active lens's zoom state (`ds1`) from the CaptureUi. */
+    private static void readZoom(Object lambda) throws Exception {
+        Object uiState = captureUiState(lambda);
+        Field field = uiState != null ? uiStateZoomField(uiState.getClass()) : null;
+        Object zoom = field != null ? field.get(uiState) : null;
+        if (zoom == null) {
+            return;
+        }
+        Class<?> type = zoom.getClass();
+        float previousMin = zoomMinRatio;
+        float previousMax = zoomMaxRatio;
+        Field min = zoomMinField(type);
+        if (min != null && min.getType() == float.class) {
+            zoomMinRatio = min.getFloat(zoom);
+        }
+        Field max = zoomMaxField(type);
+        if (max != null && max.getType() == float.class) {
+            zoomMaxRatio = max.getFloat(zoom);
+        }
+        Field ratio = zoomRatioField(type);
+        if (ratio != null && ratio.getType() == float.class) {
+            zoomRatio = ratio.getFloat(zoom);
+        }
+        if (zoomMinRatio != previousMin || zoomMaxRatio != previousMax) {
+            LocketLogger.d(TAG, "Lens zoom range " + zoomMinRatio + "-" + zoomMaxRatio
+                    + " at ratio " + zoomRatio);
+        }
     }
 
     private static Field contentKeyField(Class<?> cls) {
@@ -165,6 +256,46 @@ public final class LocketCameraControls {
             uiStateVideoModeResolved = true;
         }
         return uiStateVideoModeField;
+    }
+
+    private static Field uiStateFrontFacingField(Class<?> cls) {
+        if (!uiStateFrontFacingResolved) {
+            uiStateFrontFacingField = findField(cls, "G");
+            uiStateFrontFacingResolved = true;
+        }
+        return uiStateFrontFacingField;
+    }
+
+    private static Field uiStateZoomField(Class<?> cls) {
+        if (!uiStateZoomResolved) {
+            uiStateZoomField = findField(cls, "D");
+            uiStateZoomResolved = true;
+        }
+        return uiStateZoomField;
+    }
+
+    private static Field zoomMinField(Class<?> cls) {
+        if (!zoomMinResolved) {
+            zoomMinField = findField(cls, "a");
+            zoomMinResolved = true;
+        }
+        return zoomMinField;
+    }
+
+    private static Field zoomMaxField(Class<?> cls) {
+        if (!zoomMaxResolved) {
+            zoomMaxField = findField(cls, "b");
+            zoomMaxResolved = true;
+        }
+        return zoomMaxField;
+    }
+
+    private static Field zoomRatioField(Class<?> cls) {
+        if (!zoomRatioResolved) {
+            zoomRatioField = findField(cls, "c");
+            zoomRatioResolved = true;
+        }
+        return zoomRatioField;
     }
 
     private static Field findField(Class<?> cls, String name) {

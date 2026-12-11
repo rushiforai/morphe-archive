@@ -20,10 +20,8 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 internal val VALID_CHAT_EXPORT_FORMATS = setOf("txt", "json")
 
@@ -38,12 +36,7 @@ internal val VALID_CHAT_EXPORT_FORMATS = setOf("txt", "json")
  * Constraint: Dormant until triggered from `Locket Patches`; gated live via `LocketPatchesSettings.isActive`
  * and closes SQLite cursors/handles on every exit path.
  */
-@Suppress("unused")
-val chatExportPatch = patch(
-    name = "Chat conversation export",
-    description = "Exports 1-on-1 DM threads (merging loaded messages and kept unsent vault entries) and full Group Chat histories to formatted .txt or structured .json files. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val chatExportPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
@@ -69,11 +62,11 @@ val chatExportPatch = patch(
             )
         }
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.CHAT_EXPORT)
-        applyPatchDefaultInMainApplication(PatchOptionId.CHAT_EXPORT_FORMAT, resolvedFormat)
-
-        queueBundleMutations(
-            "Chat conversation export",
+        LocketPolicyKernel.bindHermesOptionPolicy(
+            featureId = PatchFeatureId.CHAT_EXPORT,
+            optionId = PatchOptionId.CHAT_EXPORT_FORMAT,
+            optionValue = resolvedFormat,
+            label = "Offline chat transcript exporter",
             HermesMutation.CommandChannel,
             HermesMutation.FriendDirectorySync,
             HermesMutation.ChatExport,

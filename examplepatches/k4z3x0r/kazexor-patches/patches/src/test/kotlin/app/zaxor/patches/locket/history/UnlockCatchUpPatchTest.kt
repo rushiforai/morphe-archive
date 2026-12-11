@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class UnlockCatchUpPatchTest {
     @Test
     fun `patch metadata, defaults, options, and dependencies are configured properly`() {
-        assertEquals("Unlock Catch Up deck", unlockCatchUpPatch.name)
+        assertEquals(null, unlockCatchUpPatch.name)
         assertTrue(unlockCatchUpPatch.default)
         assertEquals("com.locket.Locket", unlockCatchUpPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in unlockCatchUpPatch.dependencies)

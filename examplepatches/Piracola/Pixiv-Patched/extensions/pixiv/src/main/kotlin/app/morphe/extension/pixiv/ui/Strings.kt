@@ -167,6 +167,12 @@ object Strings {
 
     val aiTitle: String get() = pick("AI 作品过滤设置", "AI作品フィルター設定", "AI Work Filter Settings")
     val aiDisplaySection: String get() = pick("显示偏好", "表示設定", "DISPLAY PREFERENCES")
+    val aiEnabled: String get() = pick("启用 AI 标记", "AI作品のマークを有効にする", "Enable AI Flagging")
+    val aiEnabledDesc: String get() = pick(
+        "关掉后缩略图不再压暗、不加 [AI] 角标，详情页不提示，也不再自动屏蔽作者。",
+        "オフにするとサムネイルの減光・[AI]バッジ・詳細画面の警告・作者の自動ブロックをすべて停止します。",
+        "Off stops the dimming, the [AI] badge, the detail warning and the auto-blocking."
+    )
     val aiHideWorks: String get() = pick("完全隐藏 AI 作品", "AI作品を完全に非表示", "Hide AI Works Completely")
     val aiHideWorksDesc: String get() = pick(
         "从信息流直接去掉 AI 作品，而不是用 [AI] 角标压暗。",

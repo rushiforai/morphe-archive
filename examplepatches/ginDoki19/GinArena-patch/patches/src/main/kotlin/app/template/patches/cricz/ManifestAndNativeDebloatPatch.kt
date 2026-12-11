@@ -20,7 +20,7 @@ internal val removePushNotificationsOption = booleanOption(
     key = "removePushNotifications",
     default = true,
     title = "Remove push notifications",
-    description = "Disables PushService and Firebase Cloud Messaging, skips Android 13+ notification " +
+    description = "Disables the app push service and notification delivery, skips Android 13+ notification " +
         "permission prompts, and removes notification permissions and receivers.",
 )
 
@@ -42,14 +42,13 @@ internal val stripNativeAndTelemetryBloatOption = booleanOption(
     key = "stripNativeAndTelemetryBloat",
     default = false,
     title = "Strip native & telemetry bloat",
-    description = "Deletes unused libraries and tracking components to save space. Not needed for ad removal.",
+    description = "Removes selected native libraries and telemetry components. Firebase providers remain for compatibility.",
 )
 
 /**
  * Internal resource patch paired with [removeAdsTelemetryAndRestrictionsPatch]:
- * 1. Strips ad/telemetry/push permissions, services, receivers, and registrars from `AndroidManifest.xml`
- *    while preserving `RemoteConfigRegistrar`, `FirebaseInstallationsRegistrar`, `AbtRegistrar`,
- *    `FirebaseCommonKtxRegistrar`, `FirebaseInitProvider`, `versionCode=10`, `minSdk=23`, and `targetSdk=36`.
+ * 1. Removes selected ad, telemetry and push declarations while retaining Firebase registrars,
+ *    Sessions and DataTransport services, app version metadata, and FirebaseInitProvider.
  * 2. Collapses `@id/playerTxt` watermarks (and `@id/message_card` promo bars when enabled) in layout XMLs.
  * 3. Deletes `libnative-lib.so` across all ABIs (and `libtoolChecker.so` only when the root bypass
  *    is enabled, since `RootBeerNative.<clinit>` loads it), leaving Media3's `libffmpegJNI.so`
@@ -88,34 +87,19 @@ internal val manifestAndNativeDebloatPatch = resourcePatch {
                     add("com.google.firebase.iid.FirebaseInstanceIdReceiver")
                     add("com.google.firebase.messaging.FirebaseMessagingService")
                 }
+                // Firebase sessions and DataTransport components remain declared: their retained
+                // registrars and runtime code can still resolve or schedule them.
                 if (stripBloat) {
                     add("com.google.android.gms.measurement.AppMeasurementReceiver")
                     add("com.google.android.gms.measurement.AppMeasurementService")
                     add("com.google.android.gms.measurement.AppMeasurementJobService")
-                    add("com.google.firebase.sessions.SessionLifecycleService")
-                    add("com.google.android.datatransport.runtime.backends.TransportBackendDiscovery")
-                    add("com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService")
-                    add("com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver")
                     add("androidx.profileinstaller.ProfileInstallReceiver")
                 }
             }
 
-            // Note: AbtRegistrar is intentionally kept because RemoteConfigRegistrar declares a
-            // mandatory DI dependency on ha.a (AbtComponent), whereas AnalyticsConnector is optional.
-            val removableMetaData = buildSet {
-                if (removePush) {
-                    add("com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar")
-                    add("com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar")
-                }
-                if (stripBloat) {
-                    add("com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar")
-                    add("com.google.firebase.components:com.google.firebase.crashlytics.FirebaseCrashlyticsKtxRegistrar")
-                    add("com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar")
-                    add("com.google.firebase.components:com.google.firebase.sessions.FirebaseSessionsRegistrar")
-                    add("com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar")
-                    add("androidx.profileinstaller.ProfileInstallerInitializer")
-                }
-            }
+            // Keep Firebase registrars: static analysis found live component requests.
+            // Removing their providers can cause startup or deferred DI failures.
+            val removableMetaData = emptySet<String>()
 
             manifest.removeByAndroidName("uses-permission", removablePermissions)
             manifest.removeByAndroidName("activity", removableComponents)

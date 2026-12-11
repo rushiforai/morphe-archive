@@ -12,12 +12,12 @@ import kotlin.test.assertTrue
 class BackgroundBlurPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Frosted background blur", backgroundBlurPatch.name)
+        assertEquals(null, backgroundBlurPatch.name)
         assertTrue(backgroundBlurPatch.default)
         assertEquals(1, backgroundBlurPatch.compatibility?.size)
         assertEquals("com.locket.Locket", backgroundBlurPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in backgroundBlurPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in backgroundBlurPatch.dependencies)
-        assertTrue(backgroundBlurPatch.description?.contains("Toggle in Settings: Restart") == true)
+        assertEquals(null, backgroundBlurPatch.description)
     }
 }

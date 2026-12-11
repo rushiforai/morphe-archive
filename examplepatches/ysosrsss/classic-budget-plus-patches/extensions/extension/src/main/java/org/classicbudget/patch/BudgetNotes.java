@@ -43,6 +43,19 @@ public final class BudgetNotes {
                 open.execSQL("DELETE FROM scannedFiles");
                 open.setVersion(1);
             }
+            open.execSQL(Ghosts.TABLE);
+            if (open.getVersion() < 2) {
+                // Version 2 also records transaction deletions for Ghosts.sweep: read the files once more.
+                open.execSQL("DELETE FROM scannedFiles");
+                open.setVersion(2);
+            }
+            if (open.getVersion() < 3) {
+                // Version 3 also records deletions of split lines (nested in their parent in .ydiff files).
+                open.execSQL("DELETE FROM scannedFiles");
+                open.setVersion(3);
+            }
+            // 1.0.6-dev builds kept YNAB 4 rename rules here; that feature was withdrawn.
+            open.execSQL("DROP TABLE IF EXISTS payeeConditions");
         }
         return open;
     }
@@ -76,7 +89,8 @@ public final class BudgetNotes {
      * recorded by the rebuild.
      */
     static int scan(SQLiteDatabase db, String content, String budget) throws Exception {
-        if (!content.contains("monthlyCategoryBudget") && !content.contains("monthlyBudget") && !content.contains("ategor")) return 0;
+        if (!content.contains("monthlyCategoryBudget") && !content.contains("monthlyBudget") && !content.contains("ategor")
+                && !content.contains("isTombstone")) return 0;
         JSONObject root = new JSONObject(content);
         if (root.has("budgetDataGUID")) budget = root.optString("budgetDataGUID", budget);
         int cells = 0;
@@ -90,8 +104,10 @@ public final class BudgetNotes {
                     if ("monthlyCategoryBudget".equals(type)) { cell(db, item, budget); cells++; }
                     if ("monthlyBudget".equals(type)) month(db, budget, item.optString("entityId"));
                     if ("category".equals(type) || "masterCategory".equals(type)) category(db, item);
+                    Ghosts.note(db, item);
                 }
             }
+            Ghosts.noteFull(db, root.optJSONArray("transactions"));
             JSONArray groups = root.optJSONArray("masterCategories");
             if (groups != null) {
                 for (int i = 0; i < groups.length(); i++) {

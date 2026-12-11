@@ -12,11 +12,11 @@ import kotlin.test.assertTrue
 class UnlockOverlaysPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Unlock all caption overlays", unlockOverlaysPatch.name)
+        assertEquals(null, unlockOverlaysPatch.name)
         assertTrue(unlockOverlaysPatch.default)
         assertEquals("com.locket.Locket", unlockOverlaysPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in unlockOverlaysPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in unlockOverlaysPatch.dependencies)
-        assertTrue(unlockOverlaysPatch.description?.contains("Toggle in Settings: Restart") == true)
+        assertEquals(null, unlockOverlaysPatch.description)
     }
 }

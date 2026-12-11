@@ -8,7 +8,7 @@ val noAdsPatch = bytecodePatch(
     name = "Remove ads",
     description = "Disables in-game ads by forcing CanShowAd() (0x22196D4) to return false.",
 ) {
-    compatibleWith("com.raongames.growcastle"("1.51.10"))
+    compatibleWith("com.raongames.growcastle"("1.51.11"))
     dependsOn(growCastleExtractNativeLibsPatch, growCastleNativeLibPatch)
     extendWith("growcastle/classes.dex")
 

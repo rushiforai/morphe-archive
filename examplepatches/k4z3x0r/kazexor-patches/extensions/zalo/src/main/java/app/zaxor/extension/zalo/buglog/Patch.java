@@ -264,10 +264,6 @@ public enum Patch {
         "chat.WaveVZaloSuite#isConfirmUnfriendLeaveEnabled",
         "chat.WaveVZaloSuite#isDestructiveRelationshipAction",
         "chat.WaveVZaloSuite#shouldInterceptDestructiveAction"),
-    VOICE_PLAYBACK_SPEED_MEMORY("voice-playback-speed-memory",
-        "chat.WaveVZaloSuite#isVoiceSpeedMemoryEnabled",
-        "chat.WaveVZaloSuite#resolveRememberedVoiceSpeed",
-        "chat.WaveVZaloSuite#resolveRememberedVoiceSpeedPure"),
     AUTO_SAVE_CHAT_DRAFTS("auto-save-chat-drafts",
         "chat.WaveVZaloSuite#isAutoSaveDraftsEnabled",
         "chat.WaveVZaloSuite#resolveDraftConversationKey",
@@ -302,7 +298,9 @@ public enum Patch {
     PHISHING_AND_PUNYCODE_LINK_GUARD("phishing-and-punycode-link-guard", "chat.PhishingLinkGuard"),
     CHAT_ENTITY_EXTRACTOR("chat-entity-extractor", "chat.ChatEntityExtractor"),
     ON_DEVICE_IMAGE_OCR("on-device-image-ocr", "media.ImageOcrTool"),
-    OLED_NIGHT_DIMMER("oled-night-dimmer", "ui.OledNightDimmer");
+    OLED_NIGHT_DIMMER("oled-night-dimmer", "ui.OledNightDimmer"),
+    RECALLED_MESSAGE_VAULT("recalled-message-vault",
+        "chat.ZaloRecalledMessageKeeper", "chat.ZaloRecalledVaultStore", "chat.ZaloRecalledVaultStudio");
 
     static final String EXTENSION_PACKAGE = "app.zaxor.extension.zalo.";
 

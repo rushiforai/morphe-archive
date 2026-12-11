@@ -11,6 +11,9 @@ private const val OPCODES_GETTER = "getOpcodes\$morphe_patcher"
 internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(
     description = "將 shared Gboard patches runtime extension 併入 target APK。"
 ) {
+    // The extension carries sumire-glide and QuickJS-ng, so their notices travel with it.
+    dependsOn(gboardThirdPartyNoticesPatch)
+
     execute {
         mergeBundledExtension(this, "extensions/gboard-patches.rve")
     }

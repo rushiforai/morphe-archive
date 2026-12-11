@@ -12,33 +12,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
-
-private object ReadOnlyChatInputBarFingerprint : Fingerprint(
-    definingClass = "Lcom/zing/zalo/ui/chat/widget/inputbar/ChatInputBar;",
-    name = "<init>",
-    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ln84;", "Lgb4;", "Lvo7;"),
-    returnType = "V",
-)
-
-private object ReadOnlyReactionPickerFingerprint : Fingerprint(
-    definingClass = "Lcom/zing/zalo/ui/widget/reaction/ReactionPickerView;",
-    name = "<init>",
-    parameters = listOf("Landroid/content/Context;", "Z", "Ljava/lang/String;", "Ls9l;", "Ljava/lang/String;"),
-    returnType = "V",
-)
-
-private object ReadOnlyQuickHeartFingerprint : Fingerprint(
-    definingClass = "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;",
-    name = "I",
-    parameters = listOf("Lv9h;", "Lh04;"),
-    returnType = "Z",
-)
 
 private object ReadOnlyActionBarButtonFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/chat/actionbar/ChatViewActionBarButton;",
@@ -47,35 +23,22 @@ private object ReadOnlyActionBarButtonFingerprint : Fingerprint(
     returnType = "V",
 )
 
-@Suppress("unused")
-val readOnlyChatsPatch = patch(
-    name = "Read-only chats",
-    description = "Long-press a conversation in the Messages list to lock it read-only, preventing accidental messages, reactions, or calls.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val readOnlyChatsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.READ_ONLY_CHATS)
         installSharedConversationMenuHook(PatchId.READ_ONLY_CHATS)
         enableConversationMenuContributor("isReadOnlyPatchApplied")
-        check(ReadOnlyChatInputBarFingerprint.matchAll(1..1).size == 1)
-        check(ReadOnlyReactionPickerFingerprint.matchAll(1..1).size == 1)
-        check(ReadOnlyQuickHeartFingerprint.matchAll(1..1).size == 1)
+        check(ZaloReactionAndComposerAnchor.ChatInputBarInitFingerprint.matchAll(1..1).size == 1)
+        check(ZaloReactionAndComposerAnchor.ReactionPickerInitFingerprint.matchAll(1..1).size == 1)
         check(ReadOnlyActionBarButtonFingerprint.matchAll(1..1).size == 1)
 
         // 3. Replace composer with Read-only banner when entering a locked chat.
-        val inputBarInit = ReadOnlyChatInputBarFingerprint.method
+        val inputBarInit = ZaloReactionAndComposerAnchor.ChatInputBarInitFingerprint.method
         check(!app.zaxor.patches.shared.isParamRegisterClobbered(inputBarInit, 0, 2)) {
             "ReadOnlyChats: ChatInputBar clobbers p0 or p2"
         }
@@ -95,7 +58,7 @@ val readOnlyChatsPatch = patch(
         }
 
         // 4. Hide emoji reaction picker in locked chats.
-        val reactionInit = ReadOnlyReactionPickerFingerprint.method
+        val reactionInit = ZaloReactionAndComposerAnchor.ReactionPickerInitFingerprint.method
         val hookedReaction = app.zaxor.patches.shared.insertSafeReturnVoidHook(
             reactionInit,
             "invoke-static/range {p0 .. p0}, $READ_ONLY_CHATS->applyReactionPicker(Landroid/view/View;)V",
@@ -104,8 +67,8 @@ val readOnlyChatsPatch = patch(
         )
         check(hookedReaction > 0)
 
-        // 5. Hide quick-heart on media bubbles in locked chats.
-        val quickHeart = ReadOnlyQuickHeartFingerprint.method
+        // 5. Hide quick-heart on media bubbles in locked chats (structurally resolved, zero R8 names).
+        val quickHeart = ZaloReactionAndComposerAnchor.resolveChatRowQuickHeartMethod()
         val quickHeartFirst = checkNotNull(quickHeart.implementation).instructions.first()
         quickHeart.addInstructionsWithLabels(
             0,

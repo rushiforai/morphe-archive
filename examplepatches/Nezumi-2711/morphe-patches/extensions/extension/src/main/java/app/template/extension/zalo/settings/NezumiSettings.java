@@ -81,6 +81,10 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_NAVIGATION_TABS);
     }
 
+    public static void attachConversationFolders(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_CONVERSATION_FOLDERS);
+    }
+
     public static void attachLiquidGlassNav(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_LIQUID_GLASS_NAV);
     }
@@ -109,12 +113,20 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_CALL_BACKGROUND);
     }
 
+    public static void attachAutoSkinFilter(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_AUTO_SKIN_FILTER);
+    }
+
     public static void attachBugLog(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_BUG_LOG);
     }
 
     public static void attachBackupFrequency(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_BACKUP_FREQUENCY);
+    }
+
+    public static void attachLockedChats(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_LOCKED_CHATS);
     }
 
     public static void attachZVault(View root, View anchor) {

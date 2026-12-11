@@ -476,4 +476,17 @@ public class ChatHeadActionTest {
         assertTrue("FLAG_DIM_BEHIND must restore cleanly on visible touchable window",
             (vm.sentFlags & ChatHeadAction.FLAG_DIM_BEHIND) != 0);
     }
+
+    @Test
+    public void legacyMiniChatToggleRestoresNativeAndroidBubblesWhenDisabledOrPaused() {
+        assertTrue(ChatHeadAction.DEFAULT_USE_LEGACY_MINI_CHAT);
+        assertTrue(ChatHeadAction.resolveLegacyChatHeadsMode(true, false));
+        assertFalse("Turning off legacy Mini Chat must keep native Android Bubbles (#77)",
+            ChatHeadAction.resolveLegacyChatHeadsMode(false, false));
+        assertFalse("Global Master Pause must bypass legacy Mini Chat override (#77)",
+            ChatHeadAction.resolveLegacyChatHeadsMode(true, true));
+        assertTrue("USE_LEGACY_MINI_CHAT must be portable in SettingsBackup",
+            app.zaxor.extension.zalo.settings.SettingsBackup.isBackupableKey(
+                app.zaxor.extension.zalo.settings.ZaxorPrefs.USE_LEGACY_MINI_CHAT));
+    }
 }

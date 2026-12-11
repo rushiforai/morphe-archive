@@ -50,7 +50,9 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install release tooling
-        run: npm ci
+        run: |
+          npm cache clean --force
+          npm ci
 
       - name: Make build script executable
         run: chmod +x ./build.sh

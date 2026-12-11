@@ -572,6 +572,13 @@ function linkedServer(row: Row): LinkedServer {
   });
 }
 
+// A Navidrome share's cover address carries the token that streams it, and
+// was once kept as artwork, which the player shows to everyone. Tracks lost
+// theirs in a migration; a saved session's are dropped as it is read.
+function publicArtwork(sourceId: string, artwork: string | undefined) {
+  return sourceId.startsWith("navidrome:") ? undefined : artwork;
+}
+
 function savedTrack(track: Row) {
   return compact({
     id: String(track.id),
@@ -695,7 +702,7 @@ function sessionSaveTrack(value: unknown): SessionSaveTrack | undefined {
   )
     return;
   const album = text("album");
-  const artwork = text("artwork");
+  const artwork = publicArtwork(sourceId, text("artwork"));
   const duration =
     typeof track.duration === "number" &&
     Number.isFinite(track.duration) &&
@@ -1028,6 +1035,8 @@ export class Store {
       this.ensureColumn(table, column, definition);
     this.migrateAutoplayModes();
     this.migrateScrobblesPerPlay();
+    this.migrateScrobbleTracks();
+    this.migrateNavidromeArtwork();
     this.migrateRoomSkips();
     // Bans from an unreleased build of room skips, which followed the user.
     this.db.run("DROP TABLE IF EXISTS autoplay_bans");
@@ -1388,7 +1397,11 @@ export class Store {
     })();
   }
 
-  canvasStats() {
+  /**
+   * `topChannelLimit` asks for more channels than the canvas lists, as it
+   * drops those that are not public.
+   */
+  canvasStats(topChannelLimit = 5) {
     const sessions = this.db
       .query(
         `SELECT COUNT(*) AS count, COALESCE(SUM(listened_seconds), 0) AS listened,
@@ -1459,9 +1472,9 @@ export class Store {
         FROM tracks JOIN sessions ON sessions.id = tracks.session_id
         WHERE tracks.status = 'played'
         GROUP BY COALESCE(sessions.source_channel_id, sessions.channel_id)
-        ORDER BY count DESC, channelId LIMIT 5`,
+        ORDER BY count DESC, channelId LIMIT ?`,
       )
-      .all() as { channelId: string; count: number }[];
+      .all(topChannelLimit) as { channelId: string; count: number }[];
     return {
       sessions,
       tracks,
@@ -3050,6 +3063,41 @@ export class Store {
         `);
       })();
     this.completeMigration("scrobbles-per-play-v1");
+  }
+
+  // A scrobble once kept the whole of the track it was for, down to a stream
+  // URL carrying its requester's Jellyfin token. Sending one only ever needed
+  // these fields.
+  private migrateScrobbleTracks() {
+    if (this.migrated("scrobble-track-fields-v1")) return;
+    this.db.transaction(() => {
+      // json_patch drops the fields a track doesn't have.
+      this.db.run(`
+        UPDATE scrobbles SET track = json_patch('{}', json_object(
+          'id', json_extract(track, '$.id'),
+          'requesterId', json_extract(track, '$.requesterId'),
+          'title', json_extract(track, '$.title'),
+          'artist', json_extract(track, '$.artist'),
+          'album', json_extract(track, '$.album'),
+          'duration', json_extract(track, '$.duration'),
+          'automatic',
+            json(CASE WHEN json_extract(track, '$.automatic') THEN 'true' END)
+        ))
+        WHERE json_valid(track)
+      `);
+      this.completeMigration("scrobble-track-fields-v1");
+    })();
+  }
+
+  private migrateNavidromeArtwork() {
+    if (this.migrated("navidrome-artwork-v1")) return;
+    this.db.transaction(() => {
+      if (this.hasColumn("tracks", "artwork"))
+        this.db.run(
+          "UPDATE tracks SET artwork = NULL WHERE source_id LIKE 'navidrome:%'",
+        );
+      this.completeMigration("navidrome-artwork-v1");
+    })();
   }
 
   // Autoplay skips from before rooms kept their own become room skips, one

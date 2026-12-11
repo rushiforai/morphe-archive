@@ -24,12 +24,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * stickers plus SAF transparent PNG cutout import with interactive 2-finger pinch-to-scale,
  * rotation, drag positioning, and full undo history.
  */
-@Suppress("unused")
-val stickerOverlayEditorPatch = patch(
-    name = "Interactive Sticker & Transparent PNG Editor",
-    description = "Upgrades Photo Editor with 12 Film/VN stickers plus SAF transparent PNG cutout import supporting drag, 2-finger pinch scale, and rotation before saving to DCIM/Locket. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val stickerOverlayEditorPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

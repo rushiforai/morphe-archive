@@ -10,6 +10,9 @@ package app.zaxor.extension.zalo.messages;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,6 +23,7 @@ import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /** Hides and auto-mutes Official Account conversations in the Messages tab and drops their notifications while muted. */
 public final class OfficialAccounts {
@@ -54,11 +58,6 @@ public final class OfficialAccounts {
     private static final String ZALO_SYSTEM_UID = "68386082";
     private static final String OA_FLAG_MIGRATION_PREFIX = "oa_flag_f2_migrated:";
 
-    // Reflection lookups cached for the per-message notification hook; null until resolved.
-    private static volatile java.lang.reflect.Method officialFlagMethod;
-    private static volatile java.lang.reflect.Method profileCacheMethod;
-    private static volatile java.lang.reflect.Method messageThreadMethod;
-
     /** Replaced at patch time with ContactProfile's exact isOfficialAccount()Z method name (F2 in 26.12.01). */
     static String officialFlagMethodName() {
         return "F2";
@@ -68,11 +67,8 @@ public final class OfficialAccounts {
         if (profile == null) return false;
         String methodName = officialFlagMethodName();
         try {
-            java.lang.reflect.Method flag = officialFlagMethod;
-            if (flag == null || !flag.getDeclaringClass().isInstance(profile)) {
-                flag = profile.getClass().getMethod(methodName);
-                officialFlagMethod = flag;
-            }
+            Method flag = ZaloReflectCache.findPublicMethod(profile.getClass(), methodName);
+            if (flag == null) return false;
             return Boolean.TRUE.equals(flag.invoke(profile));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "official flag unavailable (" + methodName + ")", failure);
@@ -82,11 +78,9 @@ public final class OfficialAccounts {
 
     private static Object cachedProfile(String uid) {
         try {
-            java.lang.reflect.Method lookup = profileCacheMethod;
-            if (lookup == null) {
-                lookup = Class.forName("aak").getMethod("l", String.class);
-                profileCacheMethod = lookup;
-            }
+            Class<?> cacheCls = ZaloReflectCache.findClass("aak");
+            Method lookup = ZaloReflectCache.findPublicMethod(cacheCls, "l", String.class);
+            if (lookup == null) return null;
             return lookup.invoke(null, uid);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "profile cache lookup unavailable (aak.l)", failure);
@@ -96,7 +90,8 @@ public final class OfficialAccounts {
 
     private static String conversationUid(Object conversation) {
         try {
-            return (String) conversation.getClass().getField("b").get(conversation);
+            Field f = ZaloReflectCache.findPublicField(conversation.getClass(), "b");
+            return f == null ? null : (String) f.get(conversation);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation uid unavailable (field b)", failure);
             return null;
@@ -105,7 +100,8 @@ public final class OfficialAccounts {
 
     private static Object conversationProfile(Object conversation) {
         try {
-            return conversation.getClass().getField("a").get(conversation);
+            Field f = ZaloReflectCache.findPublicField(conversation.getClass(), "a");
+            return f == null ? null : f.get(conversation);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation profile unavailable (field a)", failure);
             return null;
@@ -145,11 +141,8 @@ public final class OfficialAccounts {
 
     private static String messageThreadUid(Object message) {
         try {
-            java.lang.reflect.Method thread = messageThreadMethod;
-            if (thread == null || !thread.getDeclaringClass().isInstance(message)) {
-                thread = message.getClass().getMethod("K1");
-                messageThreadMethod = thread;
-            }
+            Method thread = ZaloReflectCache.findPublicMethod(message.getClass(), "K1");
+            if (thread == null) return null;
             Object uid = thread.invoke(message);
             return uid instanceof String ? (String) uid : null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
@@ -207,11 +200,13 @@ public final class OfficialAccounts {
         SharedPreferences prefs = ZaxorPrefs.of(context);
         Set<String> known = knownOfficialAccounts(prefs, account);
         boolean learned = false;
+        Class<?> rowClass = ZaloReflectCache.findClass("g74");
         for (Object item : items) {
             boolean official = false;
             try {
-                if (item != null && Class.forName("g74").isInstance(item)) {
-                    Object conversation = item.getClass().getField("f").get(item);
+                if (item != null && rowClass != null && rowClass.isInstance(item)) {
+                    Field convField = ZaloReflectCache.findPublicField(item.getClass(), "f");
+                    Object conversation = convField == null ? null : convField.get(item);
                     String uid = conversation == null ? null : conversationUid(conversation);
                     official = conversation != null
                         && isOfficialAccount(uid, known, conversationProfile(conversation));
@@ -255,40 +250,57 @@ public final class OfficialAccounts {
     }
 
     private static Object nativeMuteRepository() throws ReflectiveOperationException {
-        Object dispatcher = Class.forName("oj7").getMethod("e").invoke(null);
-        return dispatcher.getClass().getField("d").get(dispatcher);
+        Class<?> dispCls = ZaloReflectCache.findClass("oj7");
+        Method getDisp = ZaloReflectCache.findPublicMethod(dispCls, "e");
+        if (getDisp == null) throw new NoSuchMethodException("oj7.e");
+        Object dispatcher = getDisp.invoke(null);
+        Field repoField = ZaloReflectCache.findPublicField(dispatcher.getClass(), "d");
+        if (repoField == null) throw new NoSuchFieldException("oj7.d");
+        return repoField.get(dispatcher);
     }
 
+    @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void muteOfficialAccount(Context context, String account, Object conversation) {
-        String uid;
-        try {
-            uid = (String) conversation.getClass().getField("b").get(conversation);
-        } catch (ReflectiveOperationException | RuntimeException failure) {
-            ZaxorLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "mute target uid unavailable (field b)", failure);
-            return;
-        }
+        String uid = conversationUid(conversation);
         if (uid == null || uid.isEmpty()) return;
         if (account == null || account.isEmpty() || uid.equals(account)) return;
         if (!claimOAAttempt("m:" + account + ":" + uid)) return;
         try {
-            Object dispatcher = Class.forName("oj7").getMethod("e").invoke(null);
-            Object nativeRepository = dispatcher.getClass().getField("d").get(dispatcher);
-            Object existing = nativeRepository.getClass().getMethod("b", String.class).invoke(nativeRepository, uid);
-            if (existing == null || existing.getClass().getField("d").getLong(existing) >= 0
-                    || existing.getClass().getField("e").getInt(existing) != 0) {
-                Class<?> itemClass = Class.forName(
+            Class<?> dispCls = ZaloReflectCache.findClass("oj7");
+            Method getDisp = ZaloReflectCache.findPublicMethod(dispCls, "e");
+            if (getDisp == null) return;
+            Object dispatcher = getDisp.invoke(null);
+            Field repoField = ZaloReflectCache.findPublicField(dispatcher.getClass(), "d");
+            Object nativeRepository = repoField == null ? null : repoField.get(dispatcher);
+            Method lookup = nativeRepository == null ? null : ZaloReflectCache.findPublicMethod(nativeRepository.getClass(), "b", String.class);
+            if (lookup == null) return;
+            Object existing = lookup.invoke(nativeRepository, uid);
+            boolean needsMute = existing == null;
+            if (!needsMute) {
+                Field fD = ZaloReflectCache.findPublicField(existing.getClass(), "d");
+                Field fE = ZaloReflectCache.findPublicField(existing.getClass(), "e");
+                needsMute = (fD != null && fD.getLong(existing) >= 0)
+                    || (fE != null && fE.getInt(existing) != 0);
+            }
+            if (needsMute) {
+                Class<?> itemClass = ZaloReflectCache.findClass(
                     "com.zing.zalo.comm.mutechatsetting.data.model.MuteSettingItem");
-                Object item = itemClass.getConstructor(int.class, int.class, long.class, long.class,
-                    String.class).newInstance(1, 0, System.currentTimeMillis(), -1L, uid);
-                Class<?> trackingClass = Class.forName("ejh");
+                Class<?> trackingClass = ZaloReflectCache.findClass("ejh");
+                Class<?> entryClass = ZaloReflectCache.findClass("dhh");
+                Class<?> eventClass = ZaloReflectCache.findClass("zo");
+                Constructor<?> itemCtor = ZaloReflectCache.findConstructor(
+                    itemClass, int.class, int.class, long.class, long.class, String.class);
+                Constructor<?> eventCtor = ZaloReflectCache.findConstructor(
+                    eventClass, itemClass, trackingClass, entryClass);
+                Method dispatch = ZaloReflectCache.findPublicMethod(dispatcher.getClass(), "a0", Object.class);
+                if (itemCtor == null || trackingClass == null || entryClass == null || eventCtor == null || dispatch == null) {
+                    return;
+                }
+                Object item = itemCtor.newInstance(1, 0, System.currentTimeMillis(), -1L, uid);
                 Object tracking = Enum.valueOf((Class) trackingClass, "TAB_MSG");
-                Class<?> entryClass = Class.forName("dhh");
                 Object entry = Enum.valueOf((Class) entryClass, "MUTE_SHEET");
-                Class<?> eventClass = Class.forName("zo");
-                Object event = eventClass.getConstructor(itemClass, trackingClass, entryClass)
-                    .newInstance(item, tracking, entry);
-                Object flow = dispatcher.getClass().getMethod("a0", Object.class)
-                    .invoke(dispatcher, event);
+                Object event = eventCtor.newInstance(item, tracking, entry);
+                Object flow = dispatch.invoke(dispatcher, event);
                 ZaloEnv.collectNativeFlow(flow);
                 Set<String> tracked = trackedOfficialAccounts(context, account);
                 if (tracked.add(uid)) storeTrackedOfficialAccounts(context, account, tracked);
@@ -299,6 +311,7 @@ public final class OfficialAccounts {
         }
     }
 
+    @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void unmuteTrackedOfficialAccounts(Context context, String account) {
         if (account == null || account.isEmpty()) return;
         Set<String> tracked = trackedOfficialAccounts(context, account);
@@ -306,7 +319,13 @@ public final class OfficialAccounts {
         boolean changed = false;
         try {
             Object nativeRepository = nativeMuteRepository();
-            java.lang.reflect.Method lookup = nativeRepository.getClass().getMethod("b", String.class);
+            Method lookup = ZaloReflectCache.findPublicMethod(nativeRepository.getClass(), "b", String.class);
+            Class<?> dispCls = ZaloReflectCache.findClass("oj7");
+            Method getUseCase = ZaloReflectCache.findPublicMethod(dispCls, "i");
+            Class<?> trackingClass = ZaloReflectCache.findClass("ejh");
+            Class<?> eventCls = ZaloReflectCache.findClass("ptl");
+            Constructor<?> eventCtor = ZaloReflectCache.findConstructor(eventCls, String.class, int.class, trackingClass);
+            if (lookup == null) return;
             for (String uid : new ArrayList<>(tracked)) {
                 // Native success removes the uid from the mute map, so null confirms the unmute.
                 if (lookup.invoke(nativeRepository, uid) == null) {
@@ -315,12 +334,13 @@ public final class OfficialAccounts {
                     continue;
                 }
                 if (!claimOAAttempt("u:" + account + ":" + uid)) continue;
-                Object useCase = Class.forName("oj7").getMethod("i").invoke(null);
-                Class<?> trackingClass = Class.forName("ejh");
+                if (getUseCase == null || trackingClass == null || eventCtor == null) continue;
+                Object useCase = getUseCase.invoke(null);
                 Object tracking = Enum.valueOf((Class) trackingClass, "TAB_MSG");
-                Object event = Class.forName("ptl").getConstructor(String.class, int.class, trackingClass)
-                    .newInstance(uid, 1, tracking);
-                Object flow = useCase.getClass().getMethod("a0", Object.class).invoke(useCase, event);
+                Object event = eventCtor.newInstance(uid, 1, tracking);
+                Method dispatch = ZaloReflectCache.findPublicMethod(useCase.getClass(), "a0", Object.class);
+                if (dispatch == null) continue;
+                Object flow = dispatch.invoke(useCase, event);
                 ZaloEnv.collectNativeFlow(flow);
                 ZaxorLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Unmute dispatched");
             }

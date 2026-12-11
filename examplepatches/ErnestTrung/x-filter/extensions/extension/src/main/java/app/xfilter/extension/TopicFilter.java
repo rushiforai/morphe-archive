@@ -35,18 +35,37 @@ public final class TopicFilter {
     private static final Map<String, List<String>> CHILDREN = new HashMap<>();
     private static final List<String> PRODUCTION = new ArrayList<>();
 
-    /** Called where the home timeline's request params read the picker's topic ids (null when unused). */
-    @SuppressWarnings("unchecked")
+    /** 12.19.1: called where the home timeline's request params read the picker's topic ids (null when unused). */
     public static ArrayList<String> topicIds(Bundle args, ArrayList<String> picked) {
         try {
             if (args.getInt("home_timeline_arg_timeline_type", FOR_YOU) != FOR_YOU) return picked;
-            Map<String, ?> prefs = PostFilter.loadPrefs();
-            ArrayList<String> ids = idsFor((String) prefs.get(ONLY_TOPIC), (Set<String>) prefs.get(HIDDEN_TOPICS));
+            ArrayList<String> ids = configuredIds();
             return ids == null ? picked : withVideoToggle(ids, picked);
         } catch (Throwable t) {
             Log.e(PostFilter.TAG, "topic filter failed", t);
             return picked;
         }
+    }
+
+    /**
+     * NewX: called at the end of the HomeTimeline query's constructor with its topic_ids. That
+     * query is only For You (Following is HomeTimelineLatest), including its prefetch.
+     */
+    public static List<String> forYouTopicIds(List<String> picked) {
+        try {
+            ArrayList<String> ids = configuredIds();
+            // An unused picker sends no ids, like 12.19.1's missing bundle key.
+            return ids == null ? picked : withVideoToggle(ids, picked == null || picked.isEmpty() ? null : picked);
+        } catch (Throwable t) {
+            Log.e(PostFilter.TAG, "topic filter failed", t);
+            return picked;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArrayList<String> configuredIds() throws Exception {
+        Map<String, ?> prefs = PostFilter.loadPrefs();
+        return idsFor((String) prefs.get(ONLY_TOPIC), (Set<String>) prefs.get(HIDDEN_TOPICS));
     }
 
     /** Adds the picker's video toggle to ids: on unless the picker is in use without it. */

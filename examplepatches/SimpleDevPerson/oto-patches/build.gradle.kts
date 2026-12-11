@@ -3,7 +3,7 @@ import java.security.MessageDigest
 
 plugins { base }
 
-version = "1.2.1"
+version = "1.2.4"
 
 val desktopVersion = "2.6.3"
 val patcherVersion = "2.8.2"
@@ -53,14 +53,13 @@ val compilePatches = tasks.register<JavaExec>("compilePatches") {
 }
 
 fun registerDex(name: String, input: Provider<Directory>, dependency: TaskProvider<out Task>, library: Provider<File>,
-    additionalClasspath: Provider<Directory>? = null, dependencies: FileCollection = files()) =
+    additionalClasspath: FileCollection = files(), dependencies: FileCollection = files()) =
     tasks.register<JavaExec>(name) {
         dependsOn(dependency)
         val classes = input.map { it.asFileTree.matching { include("**/*.class") } }
         val output = layout.buildDirectory.dir("dex/$name")
-        inputs.files(classes, r8Jar, library, dependencies)
+        inputs.files(classes, r8Jar, library, additionalClasspath, dependencies)
         if (name == "dexPatches") inputs.file(desktopJar)
-        additionalClasspath?.let { inputs.dir(it) }
         outputs.dir(output)
         classpath = files(r8Jar)
         mainClass = "com.android.tools.r8.D8"
@@ -68,7 +67,7 @@ fun registerDex(name: String, input: Provider<Directory>, dependency: TaskProvid
             output.get().asFile.mkdirs()
             args("--release", "--min-api", "28", "--lib", library.get().path, "--output", output.get().asFile.path)
             if (name == "dexPatches") args("--classpath", desktopJar.get().path)
-            additionalClasspath?.let { args("--classpath", it.get().asFile.path) }
+            additionalClasspath.files.forEach { args("--classpath", it.path) }
             args(classes.get().files.sorted().map { it.path })
             args(dependencies.files.sorted().map { it.path })
         }
@@ -132,7 +131,9 @@ val androidExtractor = tasks.register<Jar>("androidExtractor") {
     }
 }
 
-val extensionNames = listOf("queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics")
+val extensionNames = listOf("catalog", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics")
+val catalogUsers = setOf("album", "sources", "online", "lyrics")
+val catalogClasses = layout.buildDirectory.dir("classes/catalog")
 val compileAlbumStubs = tasks.register<JavaCompile>("compileAlbumStubs") {
     source = fileTree("extensions/album/src/stubs/java") { include("**/*.java") }
     classpath = files(androidJar)
@@ -143,25 +144,30 @@ val compileAlbumStubs = tasks.register<JavaCompile>("compileAlbumStubs") {
 }
 for (extension in extensionNames) {
     val classes = layout.buildDirectory.dir("classes/$extension")
+    val extensionClasspath = files(
+        listOfNotNull(
+            compileAlbumStubs.flatMap { it.destinationDirectory }.takeIf { extension == "album" },
+            catalogClasses.takeIf { extension in catalogUsers },
+        )
+    )
     val compile = tasks.register<JavaCompile>("compile${extension.replaceFirstChar { it.uppercase() }}") {
         source = fileTree("extensions/$extension/src/main/java") { include("**/*.java") }
-        classpath = files(androidJar)
+        classpath = files(androidJar) + extensionClasspath
         sourceCompatibility = "11"
         targetCompatibility = "11"
         options.release = 11
         options.encoding = "UTF-8"
         destinationDirectory = classes
-        if (extension == "album") classpath += files(compileAlbumStubs.flatMap { it.destinationDirectory })
+        if (extension in catalogUsers) dependsOn("compileCatalog")
         if (extension == "online") {
             dependsOn(onlineTools)
             classpath += onlineLibraries
         }
     }
-    val stubs = if (extension == "album") compileAlbumStubs.flatMap { it.destinationDirectory } else null
     val dexLibraries = if (extension == "online") {
         onlineLibraries.minus(files(upstreamExtractor)) + files(androidExtractor.flatMap { it.archiveFile })
     } else files()
-    val dex = registerDex("dex_$extension", classes, compile, androidJar, stubs, dexLibraries)
+    val dex = registerDex("dex_$extension", classes, compile, androidJar, extensionClasspath, dexLibraries)
     if (extension == "online") dex.configure { dependsOn(androidExtractor) }
     bundle.configure {
         dependsOn(dex)

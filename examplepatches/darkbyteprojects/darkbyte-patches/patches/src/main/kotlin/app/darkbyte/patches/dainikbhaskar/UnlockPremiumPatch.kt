@@ -69,14 +69,15 @@ private val unlockEpaperSubPatch = patch {
             0,
             """
                 const/4 v0, 0x0
-                iput-boolean v0, p0, Lzr3;->e:Z
+                iput-boolean v0, p0, Lnr3;->e:Z
             """
         )
         EpaperResponseHandlerFingerprint.method.addInstructions(
             0,
             """
                 const/4 v0, 0x0
-                iput v0, p1, Lws2;->a:I
+                iput v0, p1, Lzq2;->a:I
+                iput-boolean v0, p1, Lzq2;->d:Z
             """
         )
         EpaperSubsIntroFragmentFingerprint.method.addInstructions(
@@ -225,7 +226,7 @@ private val forceActivePremiumStatusUiPatch = patch {
                 invoke-static/range {p0 .. p1}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->forceActivePremiumState(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :cond_allow_emit
-                sget-object v0, Lftc;->a:Lftc;
+                sget-object v0, Lsqc;->a:Lsqc;
                 return-object v0
                 :cond_allow_emit
                 nop

@@ -23,8 +23,8 @@ private object StartUpdate : Fingerprint(
 @Suppress("unused")
 val disableOptionalUpdateReminders = patch(
     name = "Disable optional update reminders",
-    description = "Hides optional update prompts. Mandatory updates are unaffected.",
-    default = false
+    description = "Hides optional update reminders. Required updates are unaffected.",
+    default = true
 ) {
     compatibleWith(Compatibility(
         name = "Blinkit", packageName = "com.grofers.customerapp",

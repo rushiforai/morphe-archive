@@ -268,10 +268,15 @@ public final class YouTubeSleepTimerHelper {
         currentActivityRef = new WeakReference<>(activity);
         resolveLocalizedLabelsOnce(activity);
         registerLifecycleOnce(activity);
+        Logger.printDebug(() -> "SleepTimer enabled=" + YouTubeAddonSettings.SLEEP_TIMER_ENABLED.get());
     }
 
     private static boolean isActive() {
         return patchEnabled && YouTubeAddonSettings.SLEEP_TIMER_ENABLED.get();
+    }
+
+    static boolean isAutomationActive() {
+        return navState != STATE_IDLE;
     }
 
     private static boolean shouldShowButtonForView(@Nullable View view) {

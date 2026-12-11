@@ -686,6 +686,7 @@ class GboardPortProductCatalogContractTest {
             "hide_long_press_accents" to "version-sensitive",
             "incognito_mode_toggle" to "version-sensitive",
             "inline_suggestions" to "version-sensitive",
+            "japanese_conversion" to "version-sensitive",
             "japanese_qwerty_glide" to "version-sensitive",
             "key_shape_selection" to "version-sensitive",
             "keypress_haptics" to "version-sensitive",

@@ -806,11 +806,113 @@ public final class AuroraDiagnosticReport {
 
     /** Built-in non-root troubleshooting checklist displayed inside Support Center. */
     public static String buildTroubleshootingChecklist() {
+        return buildTroubleshootingChecklist(AuroraI18n.LANG_EN);
+    }
+
+    /** Localized troubleshooting checklist (Vietnamese, Turkish, and English). */
+    public static String buildTroubleshootingChecklist(String uiLang) {
+        String eff = AuroraI18n.resolveEffective(uiLang);
+        if (AuroraI18n.LANG_VI.equals(eff)) {
+            return "1. V\u0103ng app khi kh\u1edfi \u0111\u1ed9ng: b\u1eadt Ch\u1ebf \u0111\u1ed9 C\u1ee9u h\u1ed9 An to\u00e0n (Safe Recovery Mode) trong Trung t\u00e2m H\u1ed7 tr\u1ee3, m\u1edf l\u1ea1i app r\u1ed3i b\u1eadt l\u1ea1i t\u1eebng t\u00ednh n\u0103ng.\n\n"
+                + "2. Xung \u0111\u1ed9t c\u00e0i \u0111\u00e8 b\u1ea3n g\u1ed1c: b\u1eadt b\u1ea3n v\u00e1 \u0111\u1ed5i t\u00ean g\u00f3i (Clone) tr\u01b0\u1edbc khi patch trong Morphe \u0111\u1ec3 c\u00e0i song song c\u00f9ng b\u1ea3n Play Store.\n\n"
+                + "3. L\u1ed7i m\u00e0u s\u1eafc ho\u1eb7c gi\u1eadt lag: m\u1edf Aurora Theme Studio -> ch\u1ecdn Theo h\u1ec7 th\u1ed1ng + BALANCED, ho\u1eb7c nh\u1ea5n \u0110\u1eb7t l\u1ea1i giao di\u1ec7n.\n\n"
+                + "4. Cam k\u1ebft kh\u00f4ng root: KazeXor tuy\u1ec7t \u0111\u1ed1i kh\u00f4ng d\u00f9ng root, Magisk, Xposed hay quy\u1ec1n h\u1ec7 th\u1ed1ng x\u00e2m l\u1ea5n.\n\n"
+                + "5. B\u00e1o l\u1ed7i nhanh & chu\u1ea9n: xu\u1ea5t g\u00f3i .ZIP ho\u1eb7c sao ch\u00e9p b\u1ea3n b\u00e1o c\u00e1o \u0111\u00e3 \u1ea9n danh PII r\u1ed3i g\u1eedi l\u00ean GitHub Issues ho\u1eb7c chia s\u1ebb qua Telegram.";
+        }
+        if (AuroraI18n.LANG_TR.equals(eff)) {
+            return "1. Ba\u015flatma \u00e7\u00f6kmesi: Destek Merkezinde G\u00fcvenli Kurtarma Modunu a\u00e7\u0131n, uygulamay\u0131 yeniden ba\u015flat\u0131n ve \u00f6zellikleri tek tek etkinle\u015ftirin.\n\n"
+                + "2. Kurulum \u00e7ak\u0131\u015fmas\u0131: Play Store s\u00fcr\u00fcm\u00fcyle yan yana kurmak i\u00e7in yamalamadan \u00f6nce paket ad\u0131 de\u011fi\u015ftirme (Clone) yamas\u0131n\u0131 se\u00e7in.\n\n"
+                + "3. Tema veya kontrast sorunu: Aurora Theme Studio -> Sistemi Takip Et + BALANCED se\u00e7in.\n\n"
+                + "4. Root gerektirmez: KazeXor root, Magisk veya Xposed kullanmaz.\n\n"
+                + "5. Hata bildirimi: Gizlilik temizlenmi\u015f .ZIP raporunu d\u0131\u015fa aktar\u0131n ve GitHub Issues veya Telegram \u00fczerinden payla\u015f\u0131n.";
+        }
         return "1. Startup or crash loop: enable Safe Recovery Mode in Support Center, restart the app, then re-enable features one by one.\n\n"
-            + "2. Side-by-side install conflict: enable the app's 'Change package name' patch before patching so it coexists cleanly with stock Play Store builds.\n\n"
+            + "2. Side-by-side install conflict: enable the app's 'Change package name' (Clone) patch before patching so it coexists cleanly with stock Play Store builds.\n\n"
             + "3. Theme or contrast glitch: open Aurora Theme Studio -> select Follow System + BALANCED, or tap Reset Appearance.\n\n"
             + "4. Non-root guarantee: KazeXor never uses root, Magisk, Xposed, or hidden system APIs. Standard Android user-space permissions only.\n\n"
-            + "5. Reporting a bug: attach an exported TXT/JSON/ZIP report or open a pre-filled GitHub Issue after reviewing the redacted preview.";
+            + "5. Reporting a bug: export the redacted .ZIP/TXT/JSON log bundle or copy the clean summary, then submit via GitHub Issues or share directly to Telegram.";
+    }
+
+    /**
+     * Builds a crystal-clear 3-step user guide explaining how to export redacted logs and send
+     * feedback to GitHub Issues and Telegram (localized VI / TR / EN, zero fabricated handles).
+     */
+    public static String buildFeedbackGuideText(String uiLang, String packageName) {
+        String eff = AuroraI18n.resolveEffective(uiLang);
+        String safePkg = (packageName != null && !packageName.trim().isEmpty())
+            ? packageName.trim() : "<package>";
+        String folderPath = "Android/data/" + safePkg + "/files/Documents/KazeXorDiagnostics/";
+        if (AuroraI18n.LANG_VI.equals(eff)) {
+            return "B\u01b0\u1edbc 1 \u2014 Xu\u1ea5t / Ch\u00e9p Log S\u1ea1ch (An to\u00e0n PII):\n"
+                + "\u2022 Nh\u1ea5n [Xu\u1ea5t Log .ZIP] \u0111\u1ec3 l\u01b0u g\u00f3i log \u0111\u1ea7y \u0111\u1ee7 (report.txt + report.json + l\u1ecbch s\u1eed l\u1ed7i) ho\u1eb7c [Ch\u00e9p Log S\u1ea1ch].\n"
+                + "\u2022 H\u1ec7 th\u1ed1ng t\u1ef1 \u0111\u1ed9ng x\u00f3a m\u1eadt kh\u1ea9u, cookie, token OAuth, email, S\u0110T v\u00e0 \u0111\u01b0\u1eddng d\u1eabn c\u00e1 nh\u00e2n.\n"
+                + "\u2022 V\u1ecb tr\u00ed l\u01b0u t\u1ec7p: " + folderPath + "\n\n"
+                + "B\u01b0\u1edbc 2 \u2014 G\u1eedi B\u00e1o L\u1ed7i l\u00ean GitHub Issues (Khuy\u00ean d\u00f9ng):\n"
+                + "\u2022 Nh\u1ea5n [B\u00e1o l\u1ed7i / \u0110\u1ec1 xu\u1ea5t GitHub], \u0111i\u1ec1n t\u00f3m t\u1eaft ng\u1eafn g\u1ecdn r\u1ed3i b\u1ea5m M\u1edf GitHub.\n"
+                + "\u2022 Ti\u00eau \u0111\u1ec1 v\u00e0 log s\u1ea1ch t\u1ef1 \u0111i\u1ec1n s\u1eb5n (ho\u1eb7c t\u1ef1 ch\u00e9p v\u00e0o b\u1ed9 nh\u1edb t\u1ea1m n\u1ebfu d\u00e0i \u2014 ch\u1ec9 c\u1ea7n D\u00e1n / Paste).\n"
+                + "\u2022 \u0110\u00ednh k\u00e8m th\u00eam t\u1ec7p .ZIP v\u1eeba xu\u1ea5t n\u1ebfu c\u1ea7n ph\u00e2n t\u00edch s\u00e2u.\n\n"
+                + "B\u01b0\u1edbc 3 \u2014 G\u1eedi Ph\u1ea3n H\u1ed3i & Log qua Telegram:\n"
+                + "\u2022 Nh\u1ea5n [G\u1eedi qua Telegram] \u0111\u1ec3 m\u1edf th\u1eb3ng \u1ee9ng d\u1ee5ng Telegram (ho\u1eb7c b\u1ea3ng Chia s\u1ebb Android) k\u00e8m s\u1eb5n b\u1ea3n log s\u1ea1ch.\n"
+                + "\u2022 Ch\u1ecdn cu\u1ed9c tr\u00f2 chuy\u1ec7n / nh\u00f3m h\u1ed7 tr\u1ee3 \u0111\u1ec3 g\u1eedi (ho\u1eb7c \u0111\u00ednh k\u00e8m t\u1ec7p .ZIP t\u1eeb th\u01b0 m\u1ee5c tr\u00ean). KazeXor kh\u00f4ng bao gi\u1edd t\u1ef1 g\u1eedi ng\u1ea7m.";
+        }
+        if (AuroraI18n.LANG_TR.equals(eff)) {
+            return "Ad\u0131m 1 \u2014 Temiz Log D\u0131\u015fa Aktar / Kopyala (PII Korumal\u0131):\n"
+                + "\u2022 [ZIP Log D\u0131\u015fa Aktar] veya [Temiz Logu Kopyala] d\u00fc\u011fmesine dokunun.\n"
+                + "\u2022 Parolalar, \u00e7erezler, OAuth tokenlar\u0131, e-posta ve telefonlar otomatik gizlenir.\n"
+                + "\u2022 Klas\u00f6r: " + folderPath + "\n\n"
+                + "Ad\u0131m 2 \u2014 GitHub Issues \u00fczerinden Bildir (\u00d6nerilen):\n"
+                + "\u2022 [Hata Bildir / \u00d6zellik \u0130ste] ekran\u0131nda k\u0131sa \u00f6zet yaz\u0131p GitHub'da A\u00e7'a dokunun ve gerekirse .ZIP dosyas\u0131n\u0131 ekleyin.\n\n"
+                + "Ad\u0131m 3 \u2014 Telegram ile Log Payla\u015f:\n"
+                + "\u2022 [Telegram ile Payla\u015f] d\u00fc\u011fmesi temiz raporu do\u011frudan Telegram uygulamas\u0131na veya Android Payla\u015f men\u00fcs\u00fcne aktar\u0131r.";
+        }
+        return "Step 1 \u2014 Export or Copy Clean Log (Auto PII-Redacted):\n"
+            + "\u2022 Tap [Export .ZIP Log] for a full bundle (report.txt + report.json + error history) or [Copy Clean Log].\n"
+            + "\u2022 Passwords, cookies, OAuth tokens, emails, phones, and private paths are stripped automatically.\n"
+            + "\u2022 Saved folder: " + folderPath + "\n\n"
+            + "Step 2 \u2014 Submit on GitHub Issues (Recommended):\n"
+            + "\u2022 Tap [Report Bug] or [Request Feature], enter a short summary, and tap Open GitHub.\n"
+            + "\u2022 The title and redacted report are pre-filled (or copied to clipboard automatically if long \u2014 just Paste).\n"
+            + "\u2022 Attach the exported .ZIP file if deeper diagnostics are needed.\n\n"
+            + "Step 3 \u2014 Send Feedback & Logs via Telegram:\n"
+            + "\u2022 Tap [Share to Telegram] to open your installed Telegram app (or Android Share Sheet) with the redacted report ready to send.\n"
+            + "\u2022 Pick your target chat/group and optionally attach the exported .ZIP. Nothing is ever sent in the background.";
+    }
+
+    /** Formats a clean, readable path hint for an exported diagnostic file. */
+    public static String formatExportLocationHint(Context ctx, File exportedFile) {
+        if (exportedFile == null) return "";
+        String pkg = ctx != null ? ctx.getPackageName() : "<package>";
+        return "Android/data/" + pkg + "/files/Documents/KazeXorDiagnostics/" + exportedFile.getName();
+    }
+
+    /**
+     * Shares a strictly redacted diagnostic report directly to an installed Telegram client
+     * (falling back seamlessly to Android's system Share Chooser so the user can pick Telegram or
+     * any messaging app with zero fabricated URLs and zero broad package-query permissions).
+     */
+    public static boolean shareToTelegramOrChooser(Activity activity, String subject, String body, String uiLang) {
+        if (activity == null || body == null) return false;
+        String cleanBody = AuroraRedactor.redactSecrets(body);
+        copyToClipboard(activity, "KazeXor Support Report", cleanBody, true);
+        String[] telegramPackages = {
+            "org.telegram.messenger",
+            "org.telegram.messenger.web",
+            "org.thunderdog.challegram",
+            "nekox.messenger"
+        };
+        for (String pkg : telegramPackages) {
+            try {
+                Intent tg = new Intent(Intent.ACTION_SEND);
+                tg.setType("text/plain");
+                tg.setPackage(pkg);
+                tg.putExtra(Intent.EXTRA_SUBJECT, subject == null ? "" : subject);
+                tg.putExtra(Intent.EXTRA_TEXT, cleanBody);
+                activity.startActivity(tg);
+                return true;
+            } catch (Throwable ignored) { }
+        }
+        sharePlainText(activity, subject, cleanBody, uiLang);
+        return false;
     }
 
     /**

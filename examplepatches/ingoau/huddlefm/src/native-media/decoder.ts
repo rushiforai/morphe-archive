@@ -89,6 +89,22 @@ export function inputArgs(
   ];
 }
 
+/**
+ * The environment for an ffmpeg that reads `input`. A demuxer that opens
+ * further URLs of its own, as concat does for a script's entries, does not
+ * hand `-http_proxy` on to them: ffmpeg then goes by `http_proxy`, and so
+ * stays behind the proxy. `no_proxy` is emptied, since a host it named would
+ * be reached directly, option or not.
+ */
+export function ffmpegEnv(input?: StreamInput) {
+  if (!input?.proxy) return undefined;
+  return {
+    ...process.env,
+    http_proxy: input.proxy,
+    no_proxy: "",
+  };
+}
+
 const logLevel = /\[(panic|fatal|error|warning|info|verbose|debug|trace)\] ?/;
 
 /**
@@ -276,7 +292,12 @@ export class FfmpegDecoder implements Decoder {
         String(sampleRate),
         "pipe:1",
       ],
-      { stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+      {
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+        env: ffmpegEnv(input),
+      },
     );
     this.log = new FfmpegLog(this.process.stderr);
     this.reader = this.process.stdout.getReader();

@@ -141,6 +141,27 @@ val advancedPlayerPatch = patch(
                 throw PatchException("Could not resolve durationMs field from $latmwType")
             }
 
+            val playbackRateMethod = cls.methods.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.size == 1 &&
+                    m.parameterTypes[0].toString() == "F"
+            }
+
+            val applySpeedSmali = if (playbackRateMethod != null) {
+                """
+                    invoke-static {}, $ADV_PLAYER_DESCRIPTOR->consumePendingPlaybackSpeed()F
+                    move-result v0
+                    const/4 v1, 0x0
+                    cmpl-float v1, v0, v1
+                    if-lez v1, :skip_speed
+                    invoke-virtual { p0, v0 }, ${cls.type}->${playbackRateMethod.name}(F)V
+                    :skip_speed
+                """.trimIndent()
+            } else {
+                ""
+            }
+
             val helperName = "patchlab_advancedPlayerTick"
             if (cls.methods.none { it.name == helperName }) {
                 cls.methods.add(
@@ -176,9 +197,11 @@ val advancedPlayerPatch = patch(
                                 move-result-wide v0
                                 const-wide/16 v2, 0x0
                                 cmp-long v4, v0, v2
-                                if-ltz v4, :done
+                                if-ltz v4, :check_speed
                                 sget-object v2, ${reasonField.definingClass}->${reasonField.name}:$reasonType
                                 invoke-virtual { p0, v0, v1, v2 }, ${cls.type}->${seekMethod.name}(J$reasonType)Z
+                                :check_speed
+                                $applySpeedSmali
                                 goto :done
                                 :catch_all
                                 move-exception v0

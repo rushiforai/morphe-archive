@@ -17,10 +17,12 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.Surface;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
@@ -42,6 +44,7 @@ import java.lang.reflect.Constructor;
  */
 final class ProjectionHost implements ServiceConnection {
     private static final String TAG = "UA-CAR";
+    private static final String SEARCH_EDITOR = "destination_input_keyboard_search_edit_text";
     private static final String SERVICE = "com.google.android.apps.gmm.car.GmmCarProjectionService";
     private static final String DRAWING_SPEC = "com.google.android.gms.car.DrawingSpec";
     private static final String PROJECTION = "com.google.android.gms.car.ICarProjection";
@@ -72,6 +75,8 @@ final class ProjectionHost implements ServiceConnection {
     private int width, height, dpi;
     private int specWidth, specHeight;   // of Maps' car display
     private boolean projectedDark;
+    private boolean panMode;
+    private long focusSearchUntil;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread inputThread = new HandlerThread("UA-touch");
@@ -173,6 +178,7 @@ final class ProjectionHost implements ServiceConnection {
     }
 
     private final Runnable sendSpec = this::sendDrawingSpec;
+    private final Runnable focusSearch = this::focusSearchField;
 
     /** Where Maps' car display sits on the host's Surface: all of it, as on a car (the map goes under the host's cards). */
     private Rect area() {
@@ -208,7 +214,23 @@ final class ProjectionHost implements ServiceConnection {
     }
 
     void scroll(float dx, float dy) {
-        touch.scroll(dx, dy);
+        // A direction press can arrive as a single scroll. Maps needs more than one move to start a drag.
+        int steps = panMode ? 3 : 1;
+        for (int i = 0; i < steps; i++) touch.scroll(dx / steps, dy / steps);
+    }
+
+    void panModeChanged(boolean inPanMode) {
+        panMode = inPanMode;
+        touch.end();
+    }
+
+    void zoom(boolean in) {
+        String name = in ? "map_buttons_view_zoom_in" : "map_buttons_view_zoom_out";
+        View root = projection == null ? null : MapsViews.root(projection);
+        // Maps can hide its zoom controls in split screen while keeping their click handlers.
+        View button = MapsViews.findControl(root, name);
+        if (button != null && button.isEnabled() && button.performClick()) return;
+        activateControl(MapsViews.visibleControl(root, name));
     }
 
     void scale(float x, float y, float factor) {
@@ -221,6 +243,59 @@ final class ProjectionHost implements ServiceConnection {
         touch.scale(x - area.left, y - area.top, factor);
     }
 
+    private View control(String name) {
+        return projection == null ? null : MapsViews.visibleControl(MapsViews.root(projection), name);
+    }
+
+    boolean hasControl(String name) {
+        return control(name) != null;
+    }
+
+    boolean activateControl(String name) {
+        return activateControl(control(name));
+    }
+
+    private boolean activateControl(View view) {
+        if (view == null) return false;
+        if (view.performClick()) return true;
+        Rect bounds = new Rect();
+        if (!view.getGlobalVisibleRect(bounds) || !bounds.intersect(0, 0, specWidth, specHeight)) return false;
+        touch.click(bounds.exactCenterX(), bounds.exactCenterY());
+        return true;
+    }
+
+    void openSearch() {
+        main.removeCallbacks(focusSearch);
+        if (hasControl(SEARCH_EDITOR) || openSearchPanel()) {
+            focusSearchUntil = SystemClock.uptimeMillis() + 1200;
+            main.post(focusSearch);
+        }
+    }
+
+    private boolean openSearchPanel() {
+        View root = projection == null ? null : MapsViews.root(projection);
+        return activateControl("main_suggested_destinations_search_box")
+                || activateControl(MapsViews.compactSearchButton(root))
+                || activateControl("nav_search_fab_button")
+                || activateControl("car_search_box_contents");
+    }
+
+    private void focusSearchField() {
+        View field = control(SEARCH_EDITOR);
+        if (field != null && keyboard != null) {
+            // The controller opens the Android Auto keyboard without tapping the projected field.
+            EditorInfo info = new EditorInfo();
+            InputConnection connection = field.onCreateInputConnection(info);
+            if (connection != null) {
+                if (keyboard.show(connection, info, connection::closeConnection)) return;
+                connection.closeConnection();
+            }
+        }
+        if (SystemClock.uptimeMillis() < focusSearchUntil) {
+            main.postDelayed(focusSearch, 100);
+        }
+    }
+
     /** [overlay] is drawn over Maps' car UI; [redraw] shows a change of it. */
     void overlay(FrameRelay.Overlay overlay) {
         relay.overlay(overlay);
@@ -228,10 +303,6 @@ final class ProjectionHost implements ServiceConnection {
 
     void redraw() {
         relay.redraw();
-    }
-
-    void oledMode(boolean enabled) {
-        relay.oledMode(enabled);
     }
 
     /** Snapshot of the cards in Maps' display coordinates. Main thread. */
@@ -404,6 +475,7 @@ final class ProjectionHost implements ServiceConnection {
 
     void close() {
         main.removeCallbacks(sendSpec);
+        main.removeCallbacks(focusSearch);
         finishInput(projection);
         touch.end();
         inputThread.quitSafely();

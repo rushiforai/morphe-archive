@@ -1,0 +1,612 @@
+From 8696fd9d71a329c6184c8002d76944e8570b5a0d Mon Sep 17 00:00:00 2001
+From: Focus Guard contributors <focusguard@example.invalid>
+Date: Fri, 11 Dec 2026 02:19:08 +0000
+Subject: [PATCH] fix: keep matching Firefox 162, which obfuscates
+ mozilla-components with R8
+
+Firefox 162 removes -dontobfuscate from the Fenix release build and keeps
+only Fenix, GeckoView and a few other classes readable, so R8 now renames
+every mozilla-components class, field and method in the release DEX. The
+name based fingerprints of the Protect LeechBlock NG patch matched nothing,
+and patching Firefox 162 failed with:
+
+  Failed to match the fingerprint: DisableWebExtensionFingerprint;
+  Failed to match the fingerprint: UninstallWebExtensionFingerprint;
+  Failed to match the fingerprint: SetAllowedInPrivateBrowsingFingerprint
+
+Match the three engine methods structurally instead of by name:
+
+- Each target fingerprint matches the method that calls the kept GeckoView
+  WebExtensionController API (disable, uninstall, setAllowedInPrivateBrowsing),
+  which GeckoView's consumer rules preserve in every Firefox build. GeckoView
+  itself confirmed only the engine methods call these APIs.
+- The WebExtension class is the first parameter of the matched methods and is
+  cross-checked to agree across all three.
+- The id field is resolved through the GeckoResult.OnExceptionListener that
+  the uninstall error path uses to read the add-on id, verified to be the one
+  String field of the resolved WebExtension class all such listeners read.
+  The class declares more than one String field (id and update URL), so the
+  id cannot be told apart from the other fields by shape alone.
+- The patch_isProtected helper is added to the class of the matched methods
+  and reads the resolved id field, so no mozilla-components name is
+  hard-coded anymore.
+
+The same fingerprints keep matching un-obfuscated builds (160.0 and 161.0),
+because the GeckoView anchors and the id-reading error listener exist there
+as well, so no version specific logic is needed. Rejection reporting through
+the error callback still requires a verifiable kotlin.jvm.functions.FunctionN
+callback; Firefox 162 renames those interfaces too, in which case operations
+are blocked without an error shown to the add-ons manager, as designed.
+
+162.0 is advertised as an experimental target. The compiled Python layout
+tests under tests/ still describe the Firefox 160 contract and need updating
+by someone with the Firefox 162 APK, as does on-device validation (see the
+post-patch device validation checklist in the README).
+---
+ README.md                                     |   2 +
+ .../patches/firefox/Fingerprints.kt           | 118 +++++++--
+ .../patches/firefox/ProtectLeechBlockPatch.kt | 236 +++++++++++++++---
+ .../focusguard/patches/shared/Constants.kt    |  11 +-
+ 4 files changed, 307 insertions(+), 60 deletions(-)
+
+diff --git a/README.md b/README.md
+index d31a58c..cb25ae1 100644
+--- a/README.md
++++ b/README.md
+@@ -15,6 +15,8 @@ The patch set currently contains two patches, both for Firefox (`org.mozilla.fir
+ 
+ The patches are deliberately **Firefox-version independent**: every code address, register number, parameter position and callback shape is derived at patch time from the methods the fingerprints match. When Firefox changes something the patches cannot verify, they fail with a clear `PatchException` naming what changed instead of guessing — they never patch a method partially or based on assumptions. 160.0 is the version the patches were developed and audited against; any other version is advertised as experimental.
+ 
++Firefox 162 is the first release that obfuscates mozilla-components with R8, so the engine classes and fields the patches target are renamed in the release DEX. The fingerprints anchor on the GeckoView APIs these methods call — which every Firefox build must keep readable — and resolve the renamed WebExtension class and its id field from the code that uses them, so the patches keep working across obfuscated and un-obfuscated versions alike.
++
+ ### How to use these patches
+ 
+ Add this repo url to Morphe Manager: `https://github.com/dusk-beep/morphe-patch`
+diff --git a/patches/src/main/kotlin/app/focusguard/patches/firefox/Fingerprints.kt b/patches/src/main/kotlin/app/focusguard/patches/firefox/Fingerprints.kt
+index 9e028fa..8a145ec 100644
+--- a/patches/src/main/kotlin/app/focusguard/patches/firefox/Fingerprints.kt
++++ b/patches/src/main/kotlin/app/focusguard/patches/firefox/Fingerprints.kt
+@@ -1,46 +1,126 @@
+ package app.focusguard.patches.firefox
+ 
+ import app.morphe.patcher.Fingerprint
++import app.morphe.patcher.fieldAccess
++import app.morphe.patcher.methodCall
++import com.android.tools.smali.dexlib2.Opcode
+ 
+-/** The Gecko engine implementation class that owns the WebExtension management methods. */
+-internal const val GECKO_ENGINE = "Lmozilla/components/browser/engine/gecko/GeckoEngine;"
++/**
++ * GeckoView's `WebExtensionController`.
++ *
++ * GeckoView requires embedders to keep its classes and members readable in every build that uses
++ * it, and its consumer rules enforce that in Firefox. Firefox 162 is the first release that
++ * obfuscates everything else with R8: it removed `-dontobfuscate` and now keeps only Fenix,
++ * GeckoView and a few other classes readable, which renamed all mozilla-components classes,
++ * fields and methods, including the engine class that owns the WebExtension management methods
++ * these fingerprints target. The kept GeckoView API is therefore used as the anchor that locates
++ * the renamed code in every Firefox version, obfuscated or not.
++ */
++internal const val GECKOVIEW_EXTENSION_CONTROLLER = "Lorg/mozilla/geckoview/WebExtensionController;"
+ 
+-/** The WebExtension class of mozilla-components. Its `id` field identifies an extension. */
+-internal const val WEB_EXTENSION = "Lmozilla/components/concept/engine/webextension/WebExtension;"
++/**
++ * GeckoView's `GeckoResult.OnExceptionListener` interface, also kept readable by the GeckoView
++ * consumer rules. The Firefox engine registers an instance of it on the GeckoResult of
++ * uninstalling a WebExtension, and that listener reads the extension's id field, which locates
++ * the id field even in builds where R8 renamed the WebExtension class and its fields.
++ */
++internal const val GECKOVIEW_EXCEPTION_LISTENER = "Lorg/mozilla/geckoview/GeckoResult\$OnExceptionListener;"
+ 
+ /**
+- * `GeckoEngine.disableWebExtension(ext, source, onSuccess, onError)`.
++ * The Firefox engine method that disables a WebExtension:
++ * `GeckoEngine.disableWebExtension(ext, source, onSuccess, onError)` and its renamed forms.
+  *
+- * The parameters are deliberately not declared, so that the fingerprint keeps matching when
+- * mozilla-components evolves the signature. Everything the injected guard needs (the extension
+- * parameter, the error callback, register numbers) is derived from the matched method and verified
+- * by the patch before anything is modified.
++ * The method is matched by what it does, calling GeckoView's `WebExtensionController.disable`, and
++ * by the mozilla-components API contract it implements, returning void. Neither the defining
++ * class nor the method name is declared: Firefox 160 names them `GeckoEngine` and
++ * `disableWebExtension`, but Firefox 162 renames both with R8 obfuscation. Everything the
++ * injected guard needs (the extension parameter, the error callback, register numbers) is
++ * derived from the matched method and verified by the patch before anything is modified.
+  */
+ internal object DisableWebExtensionFingerprint :
+     Fingerprint(
+-        definingClass = GECKO_ENGINE,
+-        name = "disableWebExtension",
+         returnType = "V",
++        filters =
++        listOf(
++            methodCall(
++                definingClass = GECKOVIEW_EXTENSION_CONTROLLER,
++                name = "disable",
++            ),
++        ),
+     )
+ 
+ /**
+- * `GeckoEngine.uninstallWebExtension(ext, onSuccess, onError)`. See
+- * [DisableWebExtensionFingerprint].
++ * The Firefox engine method that uninstalls a WebExtension:
++ * `GeckoEngine.uninstallWebExtension(ext, onSuccess, onError)` and its renamed forms.
++ *
++ * See [DisableWebExtensionFingerprint]: the method is matched through the kept GeckoView
++ * `WebExtensionController.uninstall` call it makes, not through names R8 may have renamed.
+  */
+ internal object UninstallWebExtensionFingerprint :
+     Fingerprint(
+-        definingClass = GECKO_ENGINE,
+-        name = "uninstallWebExtension",
+         returnType = "V",
++        filters =
++        listOf(
++            methodCall(
++                definingClass = GECKOVIEW_EXTENSION_CONTROLLER,
++                name = "uninstall",
++            ),
++        ),
+     )
+ 
+ /**
+- * `GeckoEngine.setAllowedInPrivateBrowsing(ext, allowed, onSuccess, onError)`. See
+- * [DisableWebExtensionFingerprint].
++ * The Firefox engine method that grants or revokes private browsing access to a WebExtension:
++ * `GeckoEngine.setAllowedInPrivateBrowsing(ext, allowed, onSuccess, onError)` and its renamed
++ * forms.
++ *
++ * See [DisableWebExtensionFingerprint]: the method is matched through the kept GeckoView
++ * `WebExtensionController.setAllowedInPrivateBrowsing` call it makes, not through names R8 may
++ * have renamed.
+  */
+ internal object SetAllowedInPrivateBrowsingFingerprint :
+     Fingerprint(
+-        definingClass = GECKO_ENGINE,
+-        name = "setAllowedInPrivateBrowsing",
+         returnType = "V",
++        filters =
++        listOf(
++            methodCall(
++                definingClass = GECKOVIEW_EXTENSION_CONTROLLER,
++                name = "setAllowedInPrivateBrowsing",
++            ),
++        ),
++    )
++
++/**
++ * The exception listener the Firefox engine registers on the GeckoResult of uninstalling a
++ * WebExtension: `onException(exception)`.
++ *
++ * The listener reports the failure through the engine's error callback, and to pass the add-on
++ * id to it, it reads the id field of the WebExtension being uninstalled. That read is the only
++ * place the patch can observe which field of the WebExtension class is the id when R8 renamed
++ * them all, so this fingerprint resolves it. The id must not be guessed from the remaining String
++ * fields of the class, because the class declares more than one (the id and the update URL).
++ *
++ * More than one listener can match: Firefox reads the same id field in the exception listener of
++ * updating a WebExtension as well. That is expected, and the patch verifies all matches read the
++ * same String field of the same class. The listener itself is a compiler generated class named
++ * `GeckoEngine$$ExternalSyntheticLambda1` in Firefox 160 and renamed in obfuscated builds, so
++ * like the target methods it is matched by what it implements and reads, not by its name.
++ */
++internal object UninstallErrorListenerFingerprint :
++    Fingerprint(
++        // The class implementing GeckoView's kept listener interface, not the interface itself.
++        interfaces = listOf(GECKOVIEW_EXCEPTION_LISTENER),
++        name = "onException",
++        parameters = listOf("Ljava/lang/Throwable;"),
++        returnType = "Ljava/lang/Object;",
++        filters =
++        listOf(
++            fieldAccess(
++                // The id field is declared on the WebExtension class of the matched uninstall
++                // method, whose first parameter carries it. The lambda is evaluated when this
++                // fingerprint is matched, after the uninstall method is matched.
++                definingClass = { UninstallWebExtensionFingerprint.method.parameters.first().type },
++                type = "Ljava/lang/String;",
++                opcode = Opcode.IGET_OBJECT,
++            ),
++        ),
+     )
+diff --git a/patches/src/main/kotlin/app/focusguard/patches/firefox/ProtectLeechBlockPatch.kt b/patches/src/main/kotlin/app/focusguard/patches/firefox/ProtectLeechBlockPatch.kt
+index bd0aeca..3bef6de 100644
+--- a/patches/src/main/kotlin/app/focusguard/patches/firefox/ProtectLeechBlockPatch.kt
++++ b/patches/src/main/kotlin/app/focusguard/patches/firefox/ProtectLeechBlockPatch.kt
+@@ -17,6 +17,7 @@ import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+ import app.morphe.patcher.util.addMethod
+ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+ import com.android.tools.smali.dexlib2.AccessFlags
++import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+ import java.util.logging.Logger
+ 
+ /** The add-on ID of LeechBlock NG, the extension this patch protects. */
+@@ -28,10 +29,13 @@ private const val REJECTION_MESSAGE = "LeechBlock NG is protected by Focus Guard
+ private val logger = Logger.getLogger("app.focusguard")
+ 
+ /**
+- * A GeckoEngine target method, resolved and verified before anything is patched.
++ * A Firefox engine target method, resolved and verified before anything is patched.
+  *
+  * @property method The matched method.
+  * @property displayName The method name, used in error messages.
++ * @property extensionType The type of the first parameter, which the mozilla-components API
++ *   contract defines as the WebExtension. Firefox 162 renames it with R8 obfuscation, so this is
++ *   the type resolved from the matched method, not a compile-time constant.
+  * @property webExtensionRegister The register the original code keeps the WebExtension parameter
+  *   in. Valid in clones of the method as well, because clones copy parameters back in place.
+  * @property errorCallbackRegister The register of the last parameter, which the mozilla-components
+@@ -40,10 +44,31 @@ private val logger = Logger.getLogger("app.focusguard")
+ private class GuardTarget(
+     val method: MutableMethod,
+     val displayName: String,
++    val extensionType: String,
+     val webExtensionRegister: Int,
+     val errorCallbackRegister: Int?,
+ )
+ 
++/**
++ * Everything the patch needs to know about the Firefox build, resolved and verified before
++ * anything is modified.
++ *
++ * @property targets The three target methods by method name.
++ * @property engineClass The class the target methods are defined in. Firefox up to 161 names it
++ *   `mozilla.components.browser.engine.gecko.GeckoEngine`; Firefox 162 obfuscates it with R8, so
++ *   it is resolved from the matched methods. The helper method is added to this class.
++ * @property extensionType The WebExtension class the target methods take, renamed in obfuscated
++ *   builds and resolved from their first parameter.
++ * @property idField The field of the WebExtension class that holds the add-on id, resolved through
++ *   the exception listener that reads it when an uninstall fails.
++ */
++private class GuardContext(
++    val targets: Map<String, GuardTarget>,
++    val engineClass: String,
++    val extensionType: String,
++    val idField: FieldReference,
++)
++
+ /**
+  * How a rejected operation is reported to Firefox: the error callback implements a
+  * `kotlin.jvm.functions.FunctionN` interface, and mozilla-components passes it `arity` arguments
+@@ -58,19 +83,26 @@ private class Rejection(
+  * Blocks attempts to disable or uninstall LeechBlock NG and keeps its private browsing access
+  * enabled.
+  *
+- * The patch injects a guard at the entry of three GeckoEngine methods. The guard checks the
+- * WebExtension ID with a helper method added to GeckoEngine and either rejects the operation or
+- * continues into the original code. All register numbers, parameter positions and callback shapes
+- * are derived from the matched methods at patch time:
++ * The patch injects a guard at the entry of the three Firefox engine methods that manage
++ * extensions, named `disableWebExtension`, `uninstallWebExtension` and
++ * `setAllowedInPrivateBrowsing` on `GeckoEngine` in Firefox up to 161. Firefox 162 obfuscates
++ * all classes that are not explicitly kept, so those names are renamed in the release DEX; the
++ * targets are therefore matched through the GeckoView APIs they call, which every Firefox build
++ * must keep readable. The guard checks the extension ID with a helper method added to the engine
++ * class and either rejects the operation or continues into the original code. No class, method or
++ * field name of mozilla-components is hard-coded: the WebExtension class and its id field are
++ * resolved from the Firefox code that uses them. All register numbers, parameter positions and
++ * callback shapes are derived from the matched methods at patch time:
+  *
+- * - The extension parameter is whatever parameter has the WebExtension type, by contract the first
+- *   one; the error callback is the last parameter. Both positions are verified.
+- * - If the error callback is verified to implement `kotlin.jvm.functions.Function0`, `Function1` or
+- *   `Function2`, the guard reports the rejection through it, so the add-ons manager shows an error
+- *   instead of silently ignoring the request. Otherwise the operation is still blocked, but not
+- *   reported.
+- * - If anything about a method cannot be verified, the patch fails with a `PatchException` instead
+- *   of guessing: no method is ever patched partially or based on assumptions.
++ * - The extension parameter is the first parameter of each target, and all three targets must
++ *   agree on its type; the error callback is the last parameter. Both positions are verified.
++ * - If the error callback is verified to implement `kotlin.jvm.functions.Function0`, `Function1`
++ *   or `Function2`, the guard reports the rejection through it, so the add-ons manager shows an
++ *   error instead of silently ignoring the request. Otherwise the operation is still blocked, but
++ *   not reported.
++ * - If anything about the Firefox layout cannot be verified, the patch fails with a
++ *   `PatchException` instead of guessing: no method is ever patched partially or based on
++ *   assumptions.
+  */
+ @Suppress("unused")
+ val protectLeechBlockPatch =
+@@ -82,52 +114,67 @@ val protectLeechBlockPatch =
+         compatibleWith(FIREFOX_COMPATIBILITY)
+ 
+         execute {
+-            // Resolve and verify all targets first, so a changed Firefox aborts the patch
++            // Resolve and verify everything first, so a changed Firefox aborts the patch
+             // before anything is modified.
+-            val targets = resolveGuardTargets()
++            val guard = resolveGuardContext()
+ 
+-            // The helper reads WebExtension.id, so the field must exist. This is verified
+-            // instead of emitting a field reference that would crash at runtime.
++            // The helper reads the id field of the WebExtension, which was resolved through the
++            // code Firefox itself uses to read it. The field is verified to be declared by the
++            // WebExtension class, so the injected helper cannot reference a field that is not
++            // there.
+             val webExtensionClass =
+-                classDefByOrNull(WEB_EXTENSION)
+-                    ?: throw PatchException("Firefox has no WebExtension class $WEB_EXTENSION")
++                classDefByOrNull(guard.extensionType)
++                    ?: throw PatchException(
++                        "Firefox has no WebExtension class ${guard.extensionType}. " +
++                            "Nothing was patched.",
++                    )
+ 
+-            if (webExtensionClass.fields.none { it.name == "id" && it.type == "Ljava/lang/String;" }) {
++            if (
++                webExtensionClass.fields.none {
++                    it.name == guard.idField.name && it.type == guard.idField.type
++                }
++            ) {
+                 throw PatchException(
+-                    "WebExtension ($WEB_EXTENSION) has no String field 'id', which the patch needs " +
+-                        "to identify extensions. Nothing was patched.",
++                    "The WebExtension class (${guard.extensionType}) does not declare the id " +
++                        "field '${guard.idField.name}' that the uninstall exception listener " +
++                        "reads. Firefox changed; nothing was patched.",
+                 )
+             }
+ 
+-            // Add one shared helper to GeckoEngine that checks whether an extension is protected.
+-            // Keeping the check in a single method keeps the injected guards minimal and free of
+-            // register-width constraints of their own.
++            // Add one shared helper to the engine class that checks whether an extension is
++            // protected. Keeping the check in a single method keeps the injected guards minimal
++            // and free of register-width constraints of their own.
+             val isProtected =
+-                mutableClassDefBy(GECKO_ENGINE)
++                mutableClassDefBy(guard.engineClass)
+                     .addMethod(
+                         name = "patch_isProtected",
+                         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+                         returnType = "Z",
+-                        parameters = listOf(WEB_EXTENSION),
+-                        smali = isProtectedHelperSmali(LEECHBLOCK_NG_ID),
++                        parameters = listOf(guard.extensionType),
++                        smali =
++                        isProtectedHelperSmali(
++                            addOnId = LEECHBLOCK_NG_ID,
++                            extensionType = guard.extensionType,
++                            idField = guard.idField.name,
++                        ),
+                     )
+ 
+             // Insert the guards. Every guard is one self-contained block: check the extension ID,
+             // then either reject the operation or continue into the original code.
+             insertRejectGuard(
+-                target = targets.getValue("disableWebExtension"),
++                target = guard.targets.getValue("disableWebExtension"),
+                 isProtectedReference = isProtected.smaliReference,
+                 continueLabel = "fg_disable_continue",
+             )
+ 
+             insertRejectGuard(
+-                target = targets.getValue("uninstallWebExtension"),
++                target = guard.targets.getValue("uninstallWebExtension"),
+                 isProtectedReference = isProtected.smaliReference,
+                 continueLabel = "fg_uninstall_continue",
+             )
+ 
+             insertPrivateBrowsingGuard(
+-                target = targets.getValue("setAllowedInPrivateBrowsing"),
++                target = guard.targets.getValue("setAllowedInPrivateBrowsing"),
+                 isProtectedReference = isProtected.smaliReference,
+                 continueLabel = "fg_private_browsing_continue",
+             )
+@@ -135,7 +182,51 @@ val protectLeechBlockPatch =
+     }
+ 
+ /**
+- * Matches and verifies all three GeckoEngine target methods.
++ * Matches and verifies everything the patch needs before it modifies anything: the three engine
++ * target methods, their defining class, the WebExtension class and the id field that identifies a
++ * protected extension.
++ *
++ * @throws PatchException Naming everything that is missing, ambiguous or shaped differently than
++ *   the mozilla-components API contract requires. Also covers obfuscated builds, where the
++ *   renamed classes and fields are resolved from the code structure. Thrown before anything is
++ *   modified.
++ */
++private fun resolveGuardContext(): GuardContext {
++    val targets = resolveGuardTargets()
++
++    // The three methods are the extension management API of one engine implementation, so they
++    // must share their defining class and their WebExtension parameter type. This cross-links the
++    // three matches: an update that moves or retypes one of them is reported instead of patched.
++    val extensionTypes = targets.values.map { it.extensionType }.distinct()
++
++    if (extensionTypes.size != 1) {
++        throw PatchException(
++            "The Firefox extension management methods take ${extensionTypes.size} different " +
++                "WebExtension parameter types (${extensionTypes.joinToString()}), expected one " +
++                "engine with one WebExtension type. Firefox changed; nothing was patched.",
++        )
++    }
++
++    val engineClasses = targets.values.map { it.method.definingClass }.distinct()
++
++    if (engineClasses.size != 1) {
++        throw PatchException(
++            "The Firefox extension management methods are defined in ${engineClasses.size} " +
++                "classes (${engineClasses.joinToString()}), expected one engine class. Firefox " +
++                "changed; nothing was patched.",
++        )
++    }
++
++    return GuardContext(
++        targets = targets,
++        engineClass = engineClasses.single(),
++        extensionType = extensionTypes.single(),
++        idField = resolveIdField(extensionTypes.single()),
++    )
++}
++
++/**
++ * Matches and verifies the three engine target methods.
+  *
+  * @return The targets by method name.
+  * @throws PatchException Naming every method that is missing, ambiguous or shaped differently than
+@@ -157,6 +248,58 @@ private fun resolveGuardTargets(): Map<String, GuardTarget> {
+     }
+ }
+ 
++/**
++ * Resolves the field that holds the add-on id of the Firefox WebExtension class, which the guard
++ * compares the protected add-on ID against.
++ *
++ * The WebExtension class declares more than one String field, and Firefox 162 renames the class
++ * and all of its fields with R8 obfuscation, so the id cannot be recognized by name or as the
++ * only String field. It is resolved through the only code that unambiguously identifies it: the
++ * exception listener that the engine registers when uninstalling a WebExtension, which reads the
++ * id to report the failure through the error callback. Every matching listener must read the same
++ * String field of the WebExtension class, or the layout is no longer understood and nothing is
++ * patched.
++ *
++ * @param extensionType The WebExtension class resolved from the target methods.
++ * @throws PatchException If no listener reads a String field of the WebExtension, or the
++ *   listeners disagree on which field is the id.
++ */
++private fun resolveIdField(extensionType: String): FieldReference {
++    val listeners = UninstallErrorListenerFingerprint.matchAllOrNull()
++
++    if (listeners.isNullOrEmpty()) {
++        throw PatchException(
++            "Firefox has no exception listener that reads the id of a WebExtension, which the " +
++                "patch needs to identify extensions. Firefox changed; nothing was patched.",
++        )
++    }
++
++    val idFields =
++        listeners
++            .map { listener -> listener.instructionMatches.single().fieldReference }
++            .distinctBy { field -> Triple(field.definingClass, field.name, field.type) }
++
++    val idField = idFields.singleOrNull()
++
++    if (idField == null) {
++        throw PatchException(
++            "The Firefox exception listeners read ${idFields.size} different fields of the " +
++                "WebExtension (${idFields.joinToString { field -> "${field.definingClass}->${field.name}" }}), " +
++                "expected only the id. Firefox changed; nothing was patched.",
++        )
++    }
++
++    if (idField.definingClass != extensionType || idField.type != "Ljava/lang/String;") {
++        throw PatchException(
++            "The uninstall exception listener reads ${idField.definingClass}->${idField.name}:" +
++                "${idField.type}, expected the String id field of $extensionType. Firefox " +
++                "changed; nothing was patched.",
++        )
++    }
++
++    return idField
++}
++
+ /**
+  * Verifies the structural contract of one target method: the first parameter is the WebExtension,
+  * and the last parameter is an object, which the mozilla-components API contract defines as the
+@@ -170,10 +313,10 @@ private fun verifyTarget(method: MutableMethod, displayName: String): GuardTarge
+     }
+ 
+     val extensionType = parameters.first().type
+-    if (extensionType != WEB_EXTENSION) {
++    if (!extensionType.startsWith("L") && !extensionType.startsWith("[")) {
+         throw PatchException(
+-            "The first parameter of $displayName is $extensionType, expected the WebExtension " +
+-                "type $WEB_EXTENSION. Firefox changed; nothing was patched.",
++            "The first parameter of $displayName is $extensionType, expected the object type of " +
++                "the WebExtension. Firefox changed; nothing was patched.",
+         )
+     }
+ 
+@@ -188,6 +331,7 @@ private fun verifyTarget(method: MutableMethod, displayName: String): GuardTarge
+     return GuardTarget(
+         method = method,
+         displayName = displayName,
++        extensionType = extensionType,
+         webExtensionRegister = method.parameterVRegister(0),
+         errorCallbackRegister = method.parameterVRegister(parameters.size - 1),
+     )
+@@ -208,12 +352,17 @@ private fun functionArity(type: String): Int? {
+ }
+ 
+ /**
+- * Determines how a rejected operation can be reported through the error callback of [method].
++ * Determines how a rejected operation can be reported through the error callback of
++ * [GuardTarget.method].
+  *
+  * The callback parameter is declared either as the Kotlin function interface itself, or, in Firefox
+  * release builds, as the R8-specialized synthetic lambda class that implements it. Both forms are
+  * resolved. Returns null when the callback shape cannot be verified; the caller then blocks the
+  * operation without reporting it rather than guessing how to call the callback.
++ *
++ * Firefox 162 also renames the Kotlin function interfaces themselves; an unverified callback is
++ * then reported to the log, and the operation is blocked without an error shown to the add-ons
++ * manager.
+  */
+ private fun detectRejection(target: GuardTarget): Rejection? {
+     val method = target.method
+@@ -231,11 +380,20 @@ private fun detectRejection(target: GuardTarget): Rejection? {
+     return Rejection(arity, callbackRegister)
+ }
+ 
+-/** The smali body of the `patch_isProtected` helper added to GeckoEngine. */
+-internal fun isProtectedHelperSmali(addOnId: String): String =
++/**
++ * The smali body of the `patch_isProtected` helper added to the Firefox engine class.
++ *
++ * Firefox 162 renames the WebExtension class and its id field with R8 obfuscation, so both are
++ * the ones resolved from the patched Firefox build, not compile-time constants.
++ */
++internal fun isProtectedHelperSmali(
++    addOnId: String,
++    extensionType: String,
++    idField: String,
++): String =
+     """
+     if-eqz p0, :fg_not_protected
+-    iget-object v0, p0, $WEB_EXTENSION->id:Ljava/lang/String;
++    iget-object v0, p0, $extensionType->$idField:Ljava/lang/String;
+     if-eqz v0, :fg_not_protected
+     const-string/jumbo v1, "$addOnId"
+     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+diff --git a/patches/src/main/kotlin/app/focusguard/patches/shared/Constants.kt b/patches/src/main/kotlin/app/focusguard/patches/shared/Constants.kt
+index 758e4cb..058671b 100644
+--- a/patches/src/main/kotlin/app/focusguard/patches/shared/Constants.kt
++++ b/patches/src/main/kotlin/app/focusguard/patches/shared/Constants.kt
+@@ -9,13 +9,17 @@ object Constants {
+      * Firefox for Android (`org.mozilla.firefox`).
+      *
+      * The patches contain no Firefox-version-specific logic: every code address, register number and
+-     * parameter position is derived at patch time from the methods the fingerprints match. If a
++     * parameter position is derived at patch time from the methods the fingerprints match. The
++     * fingerprints tolerate R8 class, method and field renaming, which Firefox 162 introduced for
++     * mozilla-components, by anchoring on the GeckoView APIs Firefox must keep readable. If a
+      * future Firefox changes something the patches cannot verify, they fail with a
+      * [app.morphe.patcher.patch.PatchException] instead of guessing.
+      *
+      * `version = null` advertises the patches for every Firefox version as experimental, because no
+      * version other than 160.0 has been verified. 160.0 is the version the patches were developed and
+-     * audited against.
++     * audited against. 162.0 is the first version whose release build obfuscates
++     * mozilla-components with R8; the patches were made obfuscation-tolerant for it, but it stays
++     * experimental until its runtime behaviour has been validated on a device.
+      */
+     val FIREFOX_COMPATIBILITY =
+         Compatibility(
+@@ -31,6 +35,9 @@ object Constants {
+                 AppTarget(version = null, isExperimental = true),
+                 // Version confirmed working.
+                 AppTarget(version = "160.0"),
++                // First version with R8-obfuscated mozilla-components. The patches were made
++                // obfuscation-tolerant for it, but it has not been audited on a device like 160.0.
++                AppTarget(version = "162.0", isExperimental = true),
+             ),
+         )
+ }
+-- 
+2.47.3
+

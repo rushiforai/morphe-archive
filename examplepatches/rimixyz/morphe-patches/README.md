@@ -27,7 +27,7 @@ Personal collection of Android app & game patches for use with [Morphe](https://
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.13.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **24 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.14.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**68 patches** across **25 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 ### ⭐ Actively Maintained
 
@@ -44,7 +44,7 @@ Personal collection of Android app & game patches for use with [Morphe](https://
 
 | App | Patches | Version | Package |
 |---|:---:|---|---|
-| <img src="https://publicmetadata.co.uk/yqtrack.app" width="24" height="24" align="top" alt=""> [**17TRACK**](PATCHES.md#17track-yqtrackapp) | 2 | `3.1.6896.1` | [`yqtrack.app`](https://play.google.com/store/apps/details?id=yqtrack.app) |
+| <img src="https://publicmetadata.co.uk/yqtrack.app" width="24" height="24" align="top" alt=""> [**17TRACK**](PATCHES.md#17track-yqtrackapp) | 2 | `3.1.6988` | [`yqtrack.app`](https://play.google.com/store/apps/details?id=yqtrack.app) |
 | <img src="https://publicmetadata.co.uk/com.truedevelopersstudio.automatictap.autoclicker" width="24" height="24" align="top" alt=""> [**Auto Clicker**](PATCHES.md#auto-clicker-comtruedevelopersstudioautomatictapautoclicker) | 2 | `2.3.0` | [`com.truedevelopersstudio.au…`](https://play.google.com/store/apps/details?id=com.truedevelopersstudio.automatictap.autoclicker "com.truedevelopersstudio.automatictap.autoclicker") |
 | <img src="https://publicmetadata.co.uk/autoclicker.clicker.autoclickerapp.autoclickerforgames" width="24" height="24" align="top" alt=""> [**Auto Clicker (for Games)**](PATCHES.md#auto-clicker-for-games-autoclickerclickerautoclickerappautoclickerforgames) | 2 | `1.4.9` | [`autoclicker.clicker.autocli…`](https://play.google.com/store/apps/details?id=autoclicker.clicker.autoclickerapp.autoclickerforgames "autoclicker.clicker.autoclickerapp.autoclickerforgames") |
 | <img src="https://publicmetadata.co.uk/com.xstudios.cleanx" width="24" height="24" align="top" alt=""> [**CleanX**](PATCHES.md#cleanx-comxstudioscleanx) | 3 | `1.0.10` | [`com.xstudios.cleanx`](https://play.google.com/store/apps/details?id=com.xstudios.cleanx) |
@@ -60,6 +60,7 @@ Personal collection of Android app & game patches for use with [Morphe](https://
 | <img src="https://publicmetadata.co.uk/com.newstargames.retrobowl" width="24" height="24" align="top" alt=""> [**Retro Bowl**](PATCHES.md#retro-bowl-comnewstargamesretrobowl) | 2 | `1.6.54` | [`com.newstargames.retrobowl`](https://play.google.com/store/apps/details?id=com.newstargames.retrobowl) |
 | <img src="https://publicmetadata.co.uk/com.tdm.manager" width="24" height="24" align="top" alt=""> [**TDM**](PATCHES.md#tdm-comtdmmanager) | 1 | `2.2.4` | [`com.tdm.manager`](https://play.google.com/store/apps/details?id=com.tdm.manager) |
 | <img src="https://publicmetadata.co.uk/com.byv.TheCatapult" width="24" height="24" align="top" alt=""> [**The Catapult**](PATCHES.md#the-catapult-combyvthecatapult) | 2 | `1.4.1` | [`com.byv.TheCatapult`](https://play.google.com/store/apps/details?id=com.byv.TheCatapult) |
+| <img src="https://publicmetadata.co.uk/com.byv.TheCatapult2" width="24" height="24" align="top" alt=""> [**The Catapult 2**](PATCHES.md#the-catapult-2-combyvthecatapult2) | 5 | `8.3.7` | [`com.byv.TheCatapult2`](https://play.google.com/store/apps/details?id=com.byv.TheCatapult2) |
 | <img src="https://publicmetadata.co.uk/com.ibillstudio.thedaycouple" width="24" height="24" align="top" alt=""> [**The Couple (Days in Love)**](PATCHES.md#the-couple-days-in-love-comibillstudiothedaycouple) | 2 | `v4.0.11` | [`com.ibillstudio.thedaycouple`](https://play.google.com/store/apps/details?id=com.ibillstudio.thedaycouple) |
 | <img src="https://publicmetadata.co.uk/com.aboutjsp.thedaybefore" width="24" height="24" align="top" alt=""> [**The Day Before**](PATCHES.md#the-day-before-comaboutjspthedaybefore) | 2 | `v5.3.0` | [`com.aboutjsp.thedaybefore`](https://play.google.com/store/apps/details?id=com.aboutjsp.thedaybefore) |
 | <img src="https://publicmetadata.co.uk/video.downloader.videodownloader.tube" width="24" height="24" align="top" alt=""> [**Video Downloader**](PATCHES.md#video-downloader-videodownloadervideodownloadertube) | 1 | `1.49.0` | [`video.downloader.videodownl…`](https://play.google.com/store/apps/details?id=video.downloader.videodownloader.tube "video.downloader.videodownloader.tube") |

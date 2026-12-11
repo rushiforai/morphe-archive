@@ -54,6 +54,7 @@ JS_PATCH_FILES = {
     "InstantDialoguePatch.kt": "misc/ui/InstantDialoguePatch.kt",
     "CustomizeNavigationBarPatch.kt": "misc/ui/CustomizeNavigationBarPatch.kt",
     "MuteDuelMusicPatch.kt": "misc/ui/MuteDuelMusicPatch.kt",
+    "ReduceMotionPatch.kt": "misc/ui/ReduceMotionPatch.kt",
     "AkiraPatchesSettingsPatch.kt": "misc/settings/AkiraPatchesSettingsPatch.kt",
 }
 
@@ -256,6 +257,8 @@ def load_bootstrap_snippets() -> list[str]:
     runtime_src = (KOTLIN_SRC / "shared/AkiraRuntime.kt").read_text(encoding="utf-8")
     all_consts = dict(re.findall(r'const val ((?:KEY|SUBKEY)_\w+|HELPER_GLOBAL)\s*=\s*"([^"]+)"', runtime_src))
     class_map_js = "{" + ",".join(f'{p["id"]}:"{p["className"]}"' for p in DARK_THEME_PALETTES) + "}"
+    code_pal_list_js = '["dracula","tokyo-night","one-dark","monokai","github-dark"]'
+    code_size_list_js = '["12","13","14","15","16"]'
     q3 = '"""'
     snippets: list[str] = []
     for patch_file in sorted(KOTLIN_SRC.rglob("*Patch.kt")):
@@ -268,6 +271,10 @@ def load_bootstrap_snippets() -> list[str]:
                 .replace("${'$'}", "$")
                 .replace("$safeScale", "5")
                 .replace("$classMapJs", class_map_js)
+                .replace("$palListJs", code_pal_list_js)
+                .replace("$sizeListJs", code_size_list_js)
+                .replace("$safePalette", "dracula")
+                .replace("$safeSize", "13")
                 .replace("$escapedDefault", "amoled")
                 .replace("$safeDefault", "amoled")
                 .replace("$safeUi", "sans")
@@ -310,6 +317,16 @@ def load_akira_toggle_specs() -> tuple[list[dict[str, object]], dict[str, str], 
                 ]
                 if not choices and "DARK_THEME_PALETTES.map" in sub_body:
                     choices = [{"l": str(p["label"]), "v": str(p["id"])} for p in DARK_THEME_PALETTES]
+                if not choices and "CODE_THEME_PALETTES.map" in sub_body:
+                    choices = [
+                        {"l": "Dracula", "v": "dracula"},
+                        {"l": "Tokyo Night", "v": "tokyo-night"},
+                        {"l": "One Dark", "v": "one-dark"},
+                        {"l": "Monokai", "v": "monokai"},
+                        {"l": "GitHub Dark", "v": "github-dark"},
+                    ]
+                if not choices and "VALID_CODE_FONT_SIZES.map" in sub_body:
+                    choices = [{"l": f"{s}px", "v": s} for s in ("12", "13", "14", "15", "16")]
                 if choices:
                     subs.append(
                         {
@@ -600,6 +617,8 @@ def run_js_syntax_and_runtime_check(patched_chunks: dict[str, str], snippets: li
             "assert.strictEqual(reads, 1, 'Expected single cached localStorage read');"
             "assert.strictEqual(classes.has('akira-amoled'), true);"
             "assert.strictEqual(classes.has('akira-ui-sans'), true);"
+            "assert.strictEqual(classes.has('akira-code-dracula'), true);"
+            "assert.strictEqual(classes.has('akira-codesz-13'), true);"
             "assert.strictEqual(classes.has('akira-reduce-motion'), false);"
             "assert.strictEqual(b1.matchMedia('(prefers-reduced-motion: reduce)').matches, false);"
             "assert.strictEqual(b1.matchMedia('(prefers-color-scheme: dark)').matches, false);"
@@ -616,6 +635,12 @@ def run_js_syntax_and_runtime_check(patched_chunks: dict[str, str], snippets: li
             "b1.__w3sAkira.s({ customFont: false });"
             "assert.strictEqual(classes.has('akira-ui-mono'), false);"
             "assert.strictEqual(classes.has('akira-code-sysmono'), false);"
+            "b1.__w3sAkira.s({ 'codeTheme.palette': 'monokai', 'codeTheme.fontSize': '15' });"
+            "assert.strictEqual(classes.has('akira-code-monokai'), true);"
+            "assert.strictEqual(classes.has('akira-codesz-15'), true);"
+            "b1.__w3sAkira.s({ codeTheme: false });"
+            "assert.strictEqual(classes.has('akira-code-monokai'), false);"
+            "assert.strictEqual(classes.has('akira-codesz-15'), false);"
             "b1.__w3sAkira.r();"
             "const s1 = b1.__w3sAkira.snap();"
             "assert.strictEqual(b1.__w3sAkira.snap(), s1, 'snap() must be referentially stable');"
@@ -1023,6 +1048,13 @@ def verify(target_path: Path) -> int:
                     content = replace_match(content, m_di, f"{m_di.group(1)}!{en_st}&&{m_di.group(2)}{m_di.group(3)}")
                     hits["SkipOnboardingToursPatch.kt.DUEL_INTRO_MODAL_REGEX"].append(name)
                     changed = True
+            if "/curriculum/league-welcome" in content and "returningFromCurriculumAutoWalk" in content:
+                m_lw = rx_st["LEAGUE_WELCOME_REDIRECT_REGEX"].search(content)
+                if m_lw:
+                    en_lw = akira_enabled_expr("skipOnboardingTours.skipLeagueWelcome")
+                    content = replace_match(content, m_lw, f"{m_lw.group(1)}(({en_st}&&{en_lw})||{m_lw.group(2)}){m_lw.group(3)}")
+                    hits["SkipOnboardingToursPatch.kt.LEAGUE_WELCOME_REDIRECT_REGEX"].append(name)
+                    changed = True
 
             # UnlockAdventCalendarPatch (1.0.11+)
             rx_ad = rx_by_patch["UnlockAdventCalendarPatch.kt"]
@@ -1066,6 +1098,13 @@ def verify(target_path: Path) -> int:
                         f"function {mdb.group(1)}({mdb.group(2)}){{return {en_dt}||{mdb.group(3)}}}",
                     )
                     hits["EnableDeveloperToolsPatch.kt.DEBUG_TOOLS_ENV_REGEX"].append(name)
+                    changed = True
+            if '"w3s-map-debug"' in content and "debugMap:" in content:
+                mmd = rx_dt["MAP_DEBUG_OVERLAY_REGEX"].search(content)
+                if mmd:
+                    en_md = akira_enabled_expr("enableDevTools.mapDebug", default_enabled=False)
+                    content = replace_match(content, mmd, f"{mmd.group(1)}(({en_dt}&&{en_md})||{mmd.group(2)}){mmd.group(3)}")
+                    hits["EnableDeveloperToolsPatch.kt.MAP_DEBUG_OVERLAY_REGEX"].append(name)
                     changed = True
 
             # FastStartupPatch
@@ -1142,6 +1181,14 @@ def verify(target_path: Path) -> int:
             hx_ct = akira_enabled_expr("cleanTopBar.hideXp", default_enabled=False)
             hs_ct = akira_enabled_expr("cleanTopBar.hideStreak", default_enabled=True)
             he_ct = akira_enabled_expr("cleanTopBar.hideEnergy", default_enabled=False)
+            if "EnergyTopBarBatteryIcon" in content and "useAuthenticator" in content and "useState" in content:
+                m_ctl = rx_ct["TOPBAR_LIVE_HOOK_REGEX"].search(content)
+                if m_ctl:
+                    react_m = m_ctl.group(3)
+                    live_hook = f"let __akiraTopRt=globalThis.__w3sAkira;(0,{react_m}.useSyncExternalStore)(__akiraTopRt?.sub||(()=>()=>{{}}),__akiraTopRt?.snap||(()=>null),__akiraTopRt?.snap||(()=>null));"
+                    content = replace_match(content, m_ctl, f"{m_ctl.group(1)}{live_hook}{m_ctl.group(2)}")
+                    hits["CleanTopBarPatch.kt.TOPBAR_LIVE_HOOK_REGEX"].append(name)
+                    changed = True
             if "EnergyTopBarBatteryIcon" in content and "flex w-full flex-col gap-1" in content:
                 m_ct = rx_ct["TOPBAR_STATS_ARRAY_END_REGEX"].search(content)
                 if m_ct:
@@ -1154,16 +1201,19 @@ def verify(target_path: Path) -> int:
                     changed = True
                     # Cross-check reverse order (CleanTopBar -> UnlimitedEnergy) on original chunk text
                     raw_orig = base.read(entry).decode("utf-8", "replace")
-                    m_ct_rev = rx_ct["TOPBAR_STATS_ARRAY_END_REGEX"].search(raw_orig)
-                    rev_text = (
-                        replace_match(
-                            raw_orig,
+                    rev_text = raw_orig
+                    m_ctl_rev = rx_ct["TOPBAR_LIVE_HOOK_REGEX"].search(rev_text)
+                    if m_ctl_rev:
+                        rm = m_ctl_rev.group(3)
+                        lh = f"let __akiraTopRt=globalThis.__w3sAkira;(0,{rm}.useSyncExternalStore)(__akiraTopRt?.sub||(()=>()=>{{}}),__akiraTopRt?.snap||(()=>null),__akiraTopRt?.snap||(()=>null));"
+                        rev_text = replace_match(rev_text, m_ctl_rev, f"{m_ctl_rev.group(1)}{lh}{m_ctl_rev.group(2)}")
+                    m_ct_rev = rx_ct["TOPBAR_STATS_ARRAY_END_REGEX"].search(rev_text)
+                    if m_ct_rev:
+                        rev_text = replace_match(
+                            rev_text,
                             m_ct_rev,
                             f'{m_ct_rev.group(1)}.filter(__i=>!({en_ct}&&("xp"===__i.key&&{hx_ct}||"streak"===__i.key&&{hs_ct}||"energy"===__i.key&&{he_ct}))){m_ct_rev.group(2)}',
                         )
-                        if m_ct_rev
-                        else raw_orig
-                    )
                     mt_rev = rx_ue["TOPBAR_ENERGY_REGEX"].search(rev_text)
                     if mt_rev:
                         rev_text = replace_match(
@@ -1178,6 +1228,21 @@ def verify(target_path: Path) -> int:
                         rev_text = replace_match(rev_text, mh_rev, f"({en_ue}?{mh_rev.group(1)}:({mh_rev.group(0)}))")
                     if rev_text != content:
                         composition_mismatches.append(f"{name}: UnlimitedEnergy <-> CleanTopBar order mismatch")
+
+            # ReduceMotionPatch (instant Lynx map snap)
+            rx_rm = rx_by_patch["ReduceMotionPatch.kt"]
+            if "sceneBridge" in content and "autoMoveToLesson" in content and "snapLynxToLesson" in content:
+                m_rm = rx_rm["MAP_AUTO_MOVE_REGEX"].search(content)
+                if m_rm:
+                    en_rm = akira_enabled_expr("reduceMotion", default_enabled=False)
+                    en_sn = akira_enabled_expr("reduceMotion.instantMapSnap")
+                    content = replace_match(
+                        content,
+                        m_rm,
+                        f"{m_rm.group(1)}(({en_rm}&&{en_sn})?this.snapLynxToLesson({m_rm.group(2)}):{m_rm.group(3)})",
+                    )
+                    hits["ReduceMotionPatch.kt.MAP_AUTO_MOVE_REGEX"].append(name)
+                    changed = True
 
             # InstantDialoguePatch
             rx_id = rx_by_patch["InstantDialoguePatch.kt"]
@@ -1383,12 +1448,13 @@ def verify(target_path: Path) -> int:
                     f'__akiraFiltered=__akiraSecs.map(__sec=>{{if("All"!==__akiraCat&&"Active"!==__akiraCat&&__sec.cat!==__akiraCat)return null;let __items=__sec.items.filter(__p=>{{let __pOn="boolean"==typeof __akiraCfg[__p.key]?__akiraCfg[__p.key]:__p.def;if("Active"===__akiraCat&&(!__akiraMaster||!__pOn))return!1;if(!__akiraNormQ)return!0;let __hay=(__p.title+" "+__p.desc+" "+__sec.cat+" "+__p.subs.map(__s=>__s.title).join(" ")).toLowerCase();return __hay.includes(__akiraNormQ)}});return __items.length?{{cat:__sec.cat,items:__items}}:null}}).filter(Boolean),'
                     f"__akiraShown=__akiraFiltered.reduce((__n,__s)=>__n+__s.items.length,0),"
                     f"__akiraSave=(__next,__reload)=>{{__akiraRt.s(__next),__setAkiraDirty(!0),__reload&&__setAkiraNeedsReload(!0),__setAkiraConfirmReset(!1);try{{(0,{haptics_mod}.getHapticsEnabled)()&&(0,{haptics_mod}.selectionHaptic)()}}catch{{}}}},"
+                    f'__akiraClose=()=>{{__setAkiraOpen(!1),__setAkiraMsg(""),__setAkiraConfirmReset(!1),__setAkiraImp(!1)}},'
                     f'__akiraReset=()=>{{Object.keys(__akiraCfg).length>0?__setAkiraConfirmReset(!0):__setAkiraMsg("Already at build defaults.")}},'
                     f'__akiraDoReset=()=>{{__akiraSave({{}},!0),__setAkiraMsg("Reset to build defaults.")}},'
                     f'__akiraCopy=(__t,__okMsg)=>{{let __fb=()=>{{try{{let __ta=document.createElement("textarea");__ta.value=__t,__ta.style.cssText="position:fixed;left:-9999px;opacity:0",document.body.appendChild(__ta),__ta.select(),document.execCommand("copy"),__ta.remove(),__setAkiraMsg(__okMsg)}}catch{{__setAkiraMsg("Clipboard unavailable.")}}}};navigator.clipboard?.writeText?navigator.clipboard.writeText(__t).then(()=>__setAkiraMsg(__okMsg),__fb):__fb()}},'
                     f'__akiraExport=()=>__akiraCopy(JSON.stringify(__akiraCfg,null,2),"Copied settings JSON to clipboard."),'
                     f'__akiraDebug=()=>__akiraCopy(JSON.stringify({{bundle:"w3s-patches",toggles:{len(toggle_specs)},active:__akiraActive,master:__akiraMaster,overrides:__akiraCfg,path:globalThis.location?.pathname||"",ua:globalThis.navigator?.userAgent||""}},null,2),"Copied debug info to clipboard."),'
-                    f'__akiraDoImp=()=>{{try{{let __raw=JSON.parse(__akiraTxt);if(!__raw||"object"!=typeof __raw||Array.isArray(__raw))throw 0;let __out={{}};for(let __k of Object.keys(__raw)){{if("__proto__"===__k||"constructor"===__k||"prototype"===__k)continue;let __v=__raw[__k];if("boolean"==typeof __v||"string"==typeof __v&&__v.length<=64)__out[__k]=__v}}__akiraSave(__out,!0),__setAkiraImp(!1),__setAkiraTxt(""),__setAkiraMsg("Imported "+Object.keys(__out).length+" setting(s). Tap Apply & reload.")}}catch{{__setAkiraMsg("Invalid settings JSON.")}}}};'
+                    f'__akiraDoImp=()=>{{try{{let __raw=JSON.parse(__akiraTxt);if(!__raw||"object"!=typeof __raw||Array.isArray(__raw))throw 0;let __spec=Object.create(null);for(let __sec of __akiraSecs)for(let __p of __sec.items){{__spec[__p.key]="bool";for(let __s of __p.subs)__spec[__s.key]="bool"===__s.kind?"bool":__s.opts.map(__o=>__o.v)}}let __out={{}},__ign=0;for(let __k of Object.keys(__raw)){{let __v=__raw[__k],__t="__enabled"===__k?"bool":__spec[__k];if("bool"===__t&&"boolean"==typeof __v||Array.isArray(__t)&&"string"==typeof __v&&__t.includes(__v))__out[__k]=__v;else __ign++}}let __cnt=Object.keys(__out).length;if(!__cnt&&__ign){{__setAkiraMsg("No valid settings found in JSON ("+__ign+" ignored).");return}}__akiraSave(__out,!0),__setAkiraImp(!1),__setAkiraTxt(""),__setAkiraMsg("Imported "+__cnt+" setting(s)"+(__ign?" ("+__ign+" ignored)":"")+". Tap Apply & reload.")}}catch{{__setAkiraMsg("Invalid settings JSON.")}}}};'
                 )
                 content = replace_match(content, m_hd, f"{m_hd.group(1)}{state_code}{m_hd.group(2)}")
 
@@ -1467,7 +1533,7 @@ def verify(target_path: Path) -> int:
                     f'(0,{jsx_mod}.jsx)("button",{{type:"button",onClick:__akiraDoImp,className:"h-10 w-full border-2 border-[color:var(--profile-settings-option-border)] bg-[color:var(--base-text-primary)] px-2 font-pixel text-[10px] uppercase leading-none text-[color:var(--base-bg-card)]",children:"Apply JSON"}})]}})]}})'
                 )
                 modal_js = (
-                    f',__akiraOpen&&(0,{jsx_mod}.jsx)({modal_mod}.FullPageModal,{{title:"Akira patches",onClose:()=>__setAkiraOpen(!1),'
+                    f',__akiraOpen&&(0,{jsx_mod}.jsx)({modal_mod}.FullPageModal,{{title:"Akira patches",onClose:__akiraClose,'
                     f'contentClassName:"overflow-y-hidden pb-0",children:(0,{jsx_mod}.jsx)("div",{{className:"flex h-full min-h-0 flex-1 flex-col",'
                     f'children:(0,{jsx_mod}.jsx)("div",{{className:"flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overscroll-contain px-6 pb-10 pt-6 [-webkit-overflow-scrolling:touch]",'
                     f'children:(0,{jsx_mod}.jsxs)("div",{{className:"w-full flex flex-col gap-6",children:['

@@ -30,8 +30,8 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 private const val CAMERA_CONFIG_MODULE_CLASS = "Lcom/locket/Locket/CameraConfig/CameraConfigModule;"
 private const val REACT_METHOD_ANNOTATION = "Lcom/facebook/react/bridge/ReactMethod;"
@@ -45,19 +45,14 @@ private const val STRING_TYPE = "Ljava/lang/String;"
  * `applyCaptureOverrides` so callers keep their expected `true` return value.
  * Constraint: Structural method signature change baked at patch time (`ToggleMode.PATCH_TIME`).
  */
-@Suppress("unused")
-val smoothCameraRenderPatch = patch(
-    name = "Smooth camera UI render",
-    description = "Moves CameraConfig capture overrides off the synchronous React Native JS render thread to reduce camera UI jank. [Patch-time only]",
-    default = true,
-) {
+internal val smoothCameraRenderPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.SMOOTH_CAMERA_RENDER)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.SMOOTH_CAMERA_RENDER)
 
         val moduleClass = mutableClassDefBy(CAMERA_CONFIG_MODULE_CLASS)
         val expectedParams = listOf(STRING_TYPE, "D", "D", STRING_TYPE, STRING_TYPE)
@@ -122,7 +117,7 @@ val smoothCameraRenderPatch = patch(
         moduleClass.methods.add(asyncMethod)
 
         queueBundleMutations(
-            "Smooth camera UI render",
+            "High-fluidity camera UI rendering",
             HermesMutation.ReturnTrueFromAsyncCaptureOverrides,
         )
     }

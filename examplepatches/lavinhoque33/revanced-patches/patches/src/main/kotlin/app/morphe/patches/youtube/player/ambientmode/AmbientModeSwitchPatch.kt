@@ -8,7 +8,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-11-17, 2026-12-10.
  */
 
 package app.morphe.patches.youtube.player.ambientmode
@@ -55,6 +55,16 @@ import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.findMethodOrThrow
+import app.morphe.patches.youtube.utils.navigation.addBrowsePageHook
+import app.morphe.patches.youtube.utils.navigation.addBrowseViewHook
+import app.morphe.patches.youtube.utils.navigation.addSearchResultsHook
+import app.morphe.patches.youtube.utils.navigation.browseIdHookPatch
+import app.morphe.patches.youtube.utils.navigation.navigationBarHookPatch
+import app.morphe.patches.youtube.utils.playservice.is_21_30_or_greater
+import app.morphe.patches.youtube.utils.settings.ResourceUtils.RVX_PREFERENCE_PATH
+import app.morphe.patches.youtube.utils.settings.ResourceUtils.getContext
+import app.morphe.util.Utils.printWarn
+import app.morphe.util.findElementByAttributeValue
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
@@ -90,6 +100,33 @@ private const val DEFAULT_CINEMATIC_CONTAINER_RENDERER =
             "AIA/PQAAgkNFmpmZP00AAMA/VQAAgD9YAWpSDQAAIEAVAAAgQB0AACBAJQAAIEAyPBIREPeAqpsDHQAAAAAI94CqmwMSERCA" +
             "gICYAx0AAIA/CICAgJgDCAIdAAAAPyUAAAA/LQAAgD81AACAPw=="
 
+private const val EXTENSION_PAGE_AMBIENT_COLORS_CLASS =
+    "Lapp/morphe/extension/youtube/ambientlight/PageAmbientColors;"
+
+/**
+ * Hooks the browse pages, which the glow of the Home, Subscriptions and channel pages follows.
+ * The Litho color hook that colors the feed is installed by [ambientModeSwitchPatch].
+ */
+private fun addPageAmbientColorsHooks() {
+    addBrowsePageHook("$EXTENSION_PAGE_AMBIENT_COLORS_CLASS->setBrowsePage(Ljava/lang/Object;Ljava/lang/String;)V")
+    addBrowseViewHook(
+        "$EXTENSION_PAGE_AMBIENT_COLORS_CLASS->onBrowseViewCreating(Ljava/lang/Object;)V",
+        "$EXTENSION_PAGE_AMBIENT_COLORS_CLASS->onBrowseViewCreated(Landroid/view/View;)V"
+    )
+    addSearchResultsHook("$EXTENSION_PAGE_AMBIENT_COLORS_CLASS->clearBrowseId()V")
+}
+
+/** Without the hooks the setting has no effect, so it is not shown. */
+private fun removePageAmbientColorsPreference() {
+    getContext().document(RVX_PREFERENCE_PATH).use { document ->
+        val preference = document.childNodes.findElementByAttributeValue(
+            "android:key",
+            "morphe_interface_ambient_colors"
+        )
+        preference?.parentNode?.removeChild(preference)
+    }
+}
+
 @Suppress("unused")
 val ambientModeSwitchPatch = bytecodePatch(
     AMBIENT_MODE_CONTROL.title,
@@ -104,6 +141,8 @@ val ambientModeSwitchPatch = bytecodePatch(
         playerTypeHookPatch,
         videoInformationPatch,
         drawableColorHookPatch,
+        browseIdHookPatch,
+        navigationBarHookPatch,
     )
 
     execute {
@@ -483,6 +522,17 @@ val ambientModeSwitchPatch = bytecodePatch(
             ),
             AMBIENT_MODE_CONTROL
         )
+
+        // The preference is in the screen above, so it can only be hidden after the screen is enabled.
+        if (is_21_30_or_greater) {
+            addPageAmbientColorsHooks()
+        } else {
+            printWarn(
+                "\"Interface ambient colors\" is not available before YouTube 21.30, " +
+                        "the feed of older versions is not covered by the glow."
+            )
+            removePageAmbientColorsPreference()
+        }
 
         // endregion
 

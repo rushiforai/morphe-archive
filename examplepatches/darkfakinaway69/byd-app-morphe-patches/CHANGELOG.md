@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.15.4
+
+- **Now playing card**: closed, the round button has fixed colours: Google's dark grey (#303134) at night, so it
+  stands apart from Maps' fixed buttons, and white by day. It no longer tries to read Maps' button colour, which is
+  what made it turn dark by day at times. Its shadow still follows Maps' buttons.
+
+## 1.15.3
+
+- **Now playing card**: closed, the round button takes its colour from the fill Maps gives its settings button (the
+  button's background or tint, for day or night), not from the pixels it draws. Reading pixels is only the fallback
+  if Maps ever uses a drawable it can't read. The Patch log says which one was used ("round button colour from …").
+
+## 1.15.2
+
+- **Now playing card**: closed, the round button no longer turns dark in day mode after closing it a second time
+  (its colour was sometimes read from Maps' gear icon instead of the circle). The small card is a little shorter
+  (tighter top and bottom, slightly smaller play button row).
+
+## 1.15.1
+
+- **Assistant button**: the "Extra floating button" option is gone, with the round button it added above the zoom
+  buttons. Maps' own Gemini button is the only assistant button.
+- **Now playing card**: closed, the round button now reads Maps' button colour reliably, so in night mode it is the
+  same dark grey as Maps' settings and speaker buttons (it fell back to a lighter grey before). YouTube Music's logo
+  is bigger: as big against the button as it is against its own app icon.
+
+## 1.15.0
+
+- **Files by Google: Disable Recents** (new, off unless selected): removes the Recents row from the Browse screen.
+- **Files by Google: Disable Safe folder** (new, off unless selected): removes Safe folder's card from Browse's
+  Collections, its row in Settings, and the "Move to Safe folder", "Move out of Safe folder" and "Show/Hide Safe
+  folder" menu entries. Files already in Safe folder are left as they are.
+
+## 1.14.5
+
+- **Now playing card**: closed, the round button looks like Maps' settings and speaker buttons in day and night:
+  the whole circle has Maps' button colour (no dark ring of the song's colour round its edge), and its shadow has
+  Maps' height and shadow colours. YouTube Music's icon shows without its white tile, at the size of Maps' icons:
+  just the red circle and play mark.
+
 ## 1.14.4
 
 - **Now playing card**: going between small and large (and opening / closing), the song's picture follows the card's

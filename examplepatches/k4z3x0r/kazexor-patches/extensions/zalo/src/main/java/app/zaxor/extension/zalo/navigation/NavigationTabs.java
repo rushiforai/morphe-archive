@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -27,6 +28,7 @@ import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /**
  * Hides and reorders the tabs of Zalo's main navigation bar.
@@ -277,21 +279,28 @@ public final class NavigationTabs {
                 SYNCED.remove(mainTabView);
                 return;
             }
-            int current = (Integer) pager.getClass().getMethod("getCurrentItem").invoke(pager);
+            Method getCurrent = ZaloReflectCache.findPublicMethod(pager.getClass(), "getCurrentItem");
+            if (getCurrent == null) return;
+            int current = (Integer) getCurrent.invoke(pager);
             int target = startTabIndex();
             int count = Integer.MAX_VALUE;
             try {
-                Object adapter = pager.getClass().getMethod("getAdapter").invoke(pager);
+                Method getAdapter = ZaloReflectCache.findPublicMethod(pager.getClass(), "getAdapter");
+                Object adapter = getAdapter == null ? null : getAdapter.invoke(pager);
                 if (adapter != null) {
-                    count = (Integer) adapter.getClass().getMethod("getCount").invoke(adapter);
+                    Method getCount = ZaloReflectCache.findPublicMethod(adapter.getClass(), "getCount");
+                    if (getCount != null) count = (Integer) getCount.invoke(adapter);
                 }
             } catch (ReflectiveOperationException | RuntimeException ignored) { }
             if (target > 0 && target < count && current != target) {
-                pager.getClass().getMethod("setCurrentItem", int.class, boolean.class)
-                    .invoke(pager, target, false);
-                current = target;
+                Method setCurrent = ZaloReflectCache.findPublicMethod(pager.getClass(), "setCurrentItem", int.class, boolean.class);
+                if (setCurrent != null) {
+                    setCurrent.invoke(pager, target, false);
+                    current = target;
+                }
             }
-            mainTabView.getClass().getMethod("onPageSelected", int.class).invoke(mainTabView, current);
+            Method onPage = ZaloReflectCache.findPublicMethod(mainTabView.getClass(), "onPageSelected", int.class);
+            if (onPage != null) onPage.invoke(mainTabView, current);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.CUSTOMIZE_NAVIGATION_TABS, TAG, "first tab sync failed (onPageSelected)", failure);
         }
@@ -299,8 +308,9 @@ public final class NavigationTabs {
 
     /** MainTabView's main pager: its field typed as (a subclass of) com.zing.v4.view.ViewPager. */
     private static Object pagerOf(Object mainTabView) throws ReflectiveOperationException {
-        Class<?> pagerClass = Class.forName("com.zing.v4.view.ViewPager", false,
-            mainTabView.getClass().getClassLoader());
+        Class<?> pagerClass = ZaloReflectCache.findClass(
+            mainTabView.getClass().getClassLoader(), "com.zing.v4.view.ViewPager");
+        if (pagerClass == null) return null;
         for (Class<?> type = mainTabView.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
@@ -342,9 +352,14 @@ public final class NavigationTabs {
     /** ykf.h().o() marks the tab configuration stale, q() rebuilds it (ykf.p, which calls applyTabConfig). */
     private static void refreshTabConfiguration() {
         try {
-            Object configuration = Class.forName("ykf").getMethod("h").invoke(null);
-            configuration.getClass().getMethod("o").invoke(configuration);
-            configuration.getClass().getMethod("q").invoke(configuration);
+            Class<?> cfgCls = ZaloReflectCache.findClass("ykf");
+            Method getCfg = ZaloReflectCache.findPublicMethod(cfgCls, "h");
+            Object configuration = getCfg == null ? null : getCfg.invoke(null);
+            if (configuration == null) return;
+            Method markStale = ZaloReflectCache.findPublicMethod(configuration.getClass(), "o");
+            Method rebuild = ZaloReflectCache.findPublicMethod(configuration.getClass(), "q");
+            if (markStale != null) markStale.invoke(configuration);
+            if (rebuild != null) rebuild.invoke(configuration);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.CUSTOMIZE_NAVIGATION_TABS, TAG, "tab configuration refresh unavailable (ykf)", failure);
         }

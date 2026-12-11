@@ -15,11 +15,99 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @SuppressWarnings("unused")
 public final class PhotosExifScrubber {
 
     public static final int MAX_JPEG_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_IFD_ENTRIES = 64;
+
+    public static final class CameraMetadata {
+        public final boolean validJpeg;
+        public final int fileBytes;
+        public final int width;
+        public final int height;
+        public final String make;
+        public final String model;
+        public final String dateTimeOriginal;
+        public final String fNumber;
+        public final String exposureTime;
+        public final String iso;
+        public final String focalLength;
+        public final boolean hasExif;
+        public final boolean hasGps;
+        public final boolean hasXmp;
+        public final boolean hasPostEoiTrailer;
+
+        public CameraMetadata(
+                boolean validJpeg,
+                int fileBytes,
+                int width,
+                int height,
+                String make,
+                String model,
+                String dateTimeOriginal,
+                String fNumber,
+                String exposureTime,
+                String iso,
+                String focalLength,
+                boolean hasExif,
+                boolean hasGps,
+                boolean hasXmp,
+                boolean hasPostEoiTrailer
+        ) {
+            this.validJpeg = validJpeg;
+            this.fileBytes = fileBytes;
+            this.width = width;
+            this.height = height;
+            this.make = make != null ? make : "";
+            this.model = model != null ? model : "";
+            this.dateTimeOriginal = dateTimeOriginal != null ? dateTimeOriginal : "";
+            this.fNumber = fNumber != null ? fNumber : "";
+            this.exposureTime = exposureTime != null ? exposureTime : "";
+            this.iso = iso != null ? iso : "";
+            this.focalLength = focalLength != null ? focalLength : "";
+            this.hasExif = hasExif;
+            this.hasGps = hasGps;
+            this.hasXmp = hasXmp;
+            this.hasPostEoiTrailer = hasPostEoiTrailer;
+        }
+
+        public String formatMegapixels() {
+            if (width <= 0 || height <= 0) return "";
+            double mp = ((long) width * (long) height) / 1_000_000.0;
+            return String.format(Locale.US, "%.1f MP", mp);
+        }
+
+        public String cameraLabel() {
+            if (make.isEmpty() && model.isEmpty()) return "";
+            if (make.isEmpty()) return model;
+            if (model.isEmpty()) return make;
+            if (model.toLowerCase(Locale.ROOT).startsWith(make.toLowerCase(Locale.ROOT))) {
+                return model;
+            }
+            return make + " " + model;
+        }
+
+        public String formatExposureSummary() {
+            StringBuilder sb = new StringBuilder();
+            if (!fNumber.isEmpty()) sb.append(fNumber);
+            if (!exposureTime.isEmpty()) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append(exposureTime);
+            }
+            if (!iso.isEmpty()) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append(iso);
+            }
+            if (!focalLength.isEmpty()) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append(focalLength);
+            }
+            return sb.toString();
+        }
+    }
 
     public static final class InspectionReport {
         public final boolean validJpeg;
@@ -362,5 +450,199 @@ public final class PhotosExifScrubber {
         return little
                 ? (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24))
                 : ((b0 << 24) | (b1 << 16) | (b2 << 8) | b3);
+    }
+
+    /**
+     * Pure ITU-T T.81 + TIFF IFD0/ExifIFD/GPS binary metadata decoder for {@link PhotosExifHudController}.
+     * Strictly bounded (no heap explosion on crafted JPEGs, max 64 entries per IFD).
+     */
+    public static CameraMetadata extractCameraMetadata(byte[] data) {
+        if (data == null || data.length < 4 || data.length > MAX_JPEG_BYTES
+                || (data[0] & 0xFF) != 0xFF || (data[1] & 0xFF) != 0xD8) {
+            return new CameraMetadata(false, data != null ? data.length : 0, 0, 0,
+                    "", "", "", "", "", "", "", false, false, false, false);
+        }
+        int width = 0;
+        int height = 0;
+        String make = "";
+        String model = "";
+        String dateOriginal = "";
+        String fNumber = "";
+        String exposureTime = "";
+        String iso = "";
+        String focalLength = "";
+        boolean hasExif = false;
+        boolean hasGps = false;
+        boolean hasXmp = false;
+        boolean hasPostEoi = false;
+        boolean sawSos = false;
+        boolean sawEoi = false;
+
+        int pos = 2;
+        int len = data.length;
+        while (pos < len) {
+            if ((data[pos] & 0xFF) != 0xFF) break;
+            while (pos < len && (data[pos] & 0xFF) == 0xFF) pos++;
+            if (pos >= len) break;
+            int marker = data[pos++] & 0xFF;
+            if (marker == 0x00) break;
+            if (marker == 0xD9) {
+                sawEoi = true;
+                hasPostEoi = pos < len;
+                break;
+            }
+            if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8)) continue;
+            if (pos + 2 > len) break;
+            int segLen = ((data[pos] & 0xFF) << 8) | (data[pos + 1] & 0xFF);
+            if (segLen < 2 || pos + segLen > len) break;
+
+            if (marker == 0xDA) {
+                sawSos = true;
+                int nextPos = findNextMarkerAfterScan(data, pos + segLen);
+                if (nextPos < 0) break;
+                pos = nextPos;
+                continue;
+            }
+
+            int payloadStart = pos + 2;
+            int payloadLen = segLen - 2;
+            // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15 encode image height/width at payload+1..+4
+            if (width == 0 && payloadLen >= 5 && isSofMarker(marker)) {
+                height = ((data[payloadStart + 1] & 0xFF) << 8) | (data[payloadStart + 2] & 0xFF);
+                width = ((data[payloadStart + 3] & 0xFF) << 8) | (data[payloadStart + 4] & 0xFF);
+            } else if (marker == 0xE1) {
+                if (startsWithAscii(data, payloadStart, payloadLen, "Exif\u0000\u0000")) {
+                    hasExif = true;
+                    String[] parsed = new String[]{"", "", "", "", "", "", ""}; // make,model,dt,fnum,exp,iso,focal
+                    boolean[] flags = new boolean[]{false}; // hasGps
+                    parseCameraTiff(data, payloadStart + 6, payloadLen - 6, parsed, flags);
+                    if (!parsed[0].isEmpty()) make = parsed[0];
+                    if (!parsed[1].isEmpty()) model = parsed[1];
+                    if (!parsed[2].isEmpty()) dateOriginal = parsed[2];
+                    if (!parsed[3].isEmpty()) fNumber = parsed[3];
+                    if (!parsed[4].isEmpty()) exposureTime = parsed[4];
+                    if (!parsed[5].isEmpty()) iso = parsed[5];
+                    if (!parsed[6].isEmpty()) focalLength = parsed[6];
+                    if (flags[0]) hasGps = true;
+                } else if (startsWithAscii(data, payloadStart, payloadLen, "http://ns.adobe.com/xap/")) {
+                    hasXmp = true;
+                }
+            }
+            pos += segLen;
+        }
+
+        boolean valid = sawSos && sawEoi;
+        return new CameraMetadata(valid, len, width, height, make, model, dateOriginal,
+                fNumber, exposureTime, iso, focalLength, hasExif, hasGps, hasXmp, hasPostEoi);
+    }
+
+    private static boolean isSofMarker(int m) {
+        return (m >= 0xC0 && m <= 0xC3) || (m >= 0xC5 && m <= 0xC7)
+                || (m >= 0xC9 && m <= 0xCB) || (m >= 0xCD && m <= 0xCF);
+    }
+
+    private static void parseCameraTiff(byte[] data, int tiffStart, int tiffLen, String[] out, boolean[] flags) {
+        if (tiffStart < 0 || tiffLen < 14 || tiffStart > data.length - tiffLen) return;
+        boolean little = data[tiffStart] == 'I' && data[tiffStart + 1] == 'I';
+        boolean big = data[tiffStart] == 'M' && data[tiffStart + 1] == 'M';
+        if (!little && !big) return;
+        if (readU16(data, tiffStart + 2, little) != 0x002A) return;
+        long ifd0Off = readU32(data, tiffStart + 4, little) & 0xFFFFFFFFL;
+        if (ifd0Off < 8L || ifd0Off > (long) tiffLen - 2L) return;
+
+        int tiffEnd = tiffStart + tiffLen;
+        int pos = tiffStart + (int) ifd0Off;
+        int count = Math.min(MAX_IFD_ENTRIES, readU16(data, pos, little));
+        pos += 2;
+        long exifIfdOff = -1L;
+
+        for (int i = 0; i < count && pos <= tiffEnd - 12; i++, pos += 12) {
+            int tag = readU16(data, pos, little);
+            int type = readU16(data, pos + 2, little);
+            long cnt = readU32(data, pos + 4, little) & 0xFFFFFFFFL;
+            if (tag == 0x8825) {
+                flags[0] = true;
+            } else if (tag == 0x8769 && (type == 4 || type == 3)) {
+                exifIfdOff = type == 4
+                        ? (readU32(data, pos + 8, little) & 0xFFFFFFFFL)
+                        : (readU16(data, pos + 8, little) & 0xFFFFL);
+            } else if (tag == 0x010F && type == 2) {
+                out[0] = readTiffAscii(data, tiffStart, tiffEnd, pos + 8, cnt, little);
+            } else if (tag == 0x0110 && type == 2) {
+                out[1] = readTiffAscii(data, tiffStart, tiffEnd, pos + 8, cnt, little);
+            }
+        }
+
+        if (exifIfdOff >= 8L && exifIfdOff <= (long) tiffLen - 2L) {
+            int ePos = tiffStart + (int) exifIfdOff;
+            int eCount = Math.min(MAX_IFD_ENTRIES, readU16(data, ePos, little));
+            ePos += 2;
+            for (int i = 0; i < eCount && ePos <= tiffEnd - 12; i++, ePos += 12) {
+                int tag = readU16(data, ePos, little);
+                int type = readU16(data, ePos + 2, little);
+                long cnt = readU32(data, ePos + 4, little) & 0xFFFFFFFFL;
+                if (tag == 0x9003 && type == 2) {
+                    out[2] = readTiffAscii(data, tiffStart, tiffEnd, ePos + 8, cnt, little);
+                } else if (tag == 0x829D && type == 5) {
+                    long[] r = readTiffRational(data, tiffStart, tiffEnd, ePos + 8, little);
+                    if (r != null && r[1] > 0L) {
+                        double f = (double) r[0] / (double) r[1];
+                        out[3] = String.format(Locale.US, "f/%.1f", f);
+                    }
+                } else if (tag == 0x829A && type == 5) {
+                    long[] r = readTiffRational(data, tiffStart, tiffEnd, ePos + 8, little);
+                    if (r != null && r[1] > 0L && r[0] > 0L) {
+                        if (r[0] < r[1]) {
+                            long denom = Math.max(1L, Math.round((double) r[1] / (double) r[0]));
+                            out[4] = "1/" + denom + "s";
+                        } else {
+                            double sec = (double) r[0] / (double) r[1];
+                            out[4] = String.format(Locale.US, "%.1fs", sec);
+                        }
+                    }
+                } else if (tag == 0x8827 && (type == 3 || type == 4)) {
+                    long isoVal = type == 3
+                            ? (readU16(data, ePos + 8, little) & 0xFFFFL)
+                            : (readU32(data, ePos + 8, little) & 0xFFFFFFFFL);
+                    if (isoVal > 0L && isoVal <= 1_000_000L) {
+                        out[5] = "ISO " + isoVal;
+                    }
+                } else if (tag == 0x920A && type == 5) {
+                    long[] r = readTiffRational(data, tiffStart, tiffEnd, ePos + 8, little);
+                    if (r != null && r[1] > 0L) {
+                        double mm = (double) r[0] / (double) r[1];
+                        out[6] = Math.abs(mm - Math.round(mm)) < 0.05
+                                ? (Math.round(mm) + "mm")
+                                : String.format(Locale.US, "%.1fmm", mm);
+                    }
+                }
+            }
+        }
+    }
+
+    private static String readTiffAscii(byte[] data, int tiffStart, int tiffEnd, int valFieldPos, long count, boolean little) {
+        if (count <= 0L || count > 128L) return "";
+        int n = (int) count;
+        int start;
+        if (n <= 4) {
+            start = valFieldPos;
+        } else {
+            long off = readU32(data, valFieldPos, little) & 0xFFFFFFFFL;
+            if (off < 8L || tiffStart + off + n > tiffEnd) return "";
+            start = tiffStart + (int) off;
+        }
+        int end = start + n;
+        if (end > tiffEnd) return "";
+        while (end > start && data[end - 1] == 0) end--;
+        return new String(data, start, end - start, StandardCharsets.UTF_8).trim();
+    }
+
+    private static long[] readTiffRational(byte[] data, int tiffStart, int tiffEnd, int valFieldPos, boolean little) {
+        long off = readU32(data, valFieldPos, little) & 0xFFFFFFFFL;
+        if (off < 8L || tiffStart + off + 8L > tiffEnd) return null;
+        int p = tiffStart + (int) off;
+        long num = readU32(data, p, little) & 0xFFFFFFFFL;
+        long den = readU32(data, p + 4, little) & 0xFFFFFFFFL;
+        return new long[]{num, den};
     }
 }

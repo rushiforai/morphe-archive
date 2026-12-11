@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class VideoPassthroughPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Lossless square video passthrough", videoPassthroughPatch.name)
+        assertEquals(null, videoPassthroughPatch.name)
         assertTrue(videoPassthroughPatch.default)
         assertEquals("com.locket.Locket", videoPassthroughPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in videoPassthroughPatch.dependencies)

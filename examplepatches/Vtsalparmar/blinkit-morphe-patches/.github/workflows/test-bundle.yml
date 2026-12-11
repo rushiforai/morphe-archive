@@ -18,12 +18,60 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Verify frozen release source
+        run: python3 tests/verify_release_descriptions.py
       - name: Test scoped order history hint policy
         run: |
           mkdir -p /tmp/blinkit-hint-test
           javac -d /tmp/blinkit-hint-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryHintPolicy.java tests/HistoryHintPolicyTest.java
           java -cp /tmp/blinkit-hint-test HistoryHintPolicyTest
-      - name: Build Blinkit 0.0.3 test bundle
+      - name: Test live cart label and monetary formatting
+        run: |
+          mkdir -p /tmp/blinkit-cart-test
+          javac -d /tmp/blinkit-cart-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/CartValuePolicy.java tests/CartValuePolicyTest.java
+          java -cp /tmp/blinkit-cart-test CartValuePolicyTest
+      - name: Test spending ledger
+        run: |
+          mkdir -p /tmp/blinkit-spending-test
+          javac -d /tmp/blinkit-spending-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java tests/SpendingLedgerTest.java
+          java -cp /tmp/blinkit-spending-test SpendingLedgerTest
+      - name: Test automatic history sync policy
+        run: |
+          mkdir -p /tmp/blinkit-sync-test
+          javac -d /tmp/blinkit-sync-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistorySyncPolicy.java tests/HistorySyncPolicyTest.java
+          java -cp /tmp/blinkit-sync-test HistorySyncPolicyTest
+      - name: Test history failure privacy
+        run: |
+          mkdir -p /tmp/blinkit-failure-test
+          javac -d /tmp/blinkit-failure-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryFailure.java tests/retrofit2/HttpException.java tests/HistoryFailureTest.java
+          java -cp /tmp/blinkit-failure-test HistoryFailureTest
+      - name: Test scoped order card extraction
+        run: |
+          mkdir -p /tmp/blinkit-order-card-test
+          javac -d /tmp/blinkit-order-card-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OrderCardPolicy.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OrderCardReader.java tests/OrderCardPolicyTest.java
+          java -cp /tmp/blinkit-order-card-test OrderCardPolicyTest
+          javac -cp /tmp/blinkit-order-card-test -d /tmp/blinkit-order-card-test $(find tests/order-card-fixtures -name '*.java') tests/OrderCardReaderTest.java
+          java -cp /tmp/blinkit-order-card-test dev.vtsal.blinkit.extension.OrderCardReaderTest
+      - name: Test dashboard presentation and month comparison
+        run: |
+          mkdir -p /tmp/blinkit-spending-presentation
+          javac -d /tmp/blinkit-spending-presentation extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingPresentation.java tests/SpendingPresentationTest.java
+          java -cp /tmp/blinkit-spending-presentation SpendingPresentationTest
+      - name: Test spending calendar
+        run: |
+          mkdir -p /tmp/blinkit-calendar-test
+          javac -d /tmp/blinkit-calendar-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingCalendar.java tests/SpendingCalendarTest.java
+          java -cp /tmp/blinkit-calendar-test SpendingCalendarTest
+      - name: Test shopping habits
+        run: |
+          mkdir -p /tmp/blinkit-shopping-habits
+          javac -d /tmp/blinkit-shopping-habits extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/ShoppingHabits.java tests/ShoppingHabitsTest.java
+          java -cp /tmp/blinkit-shopping-habits ShoppingHabitsTest
+      - name: Verify Insights integration source contracts
+        run: python3 tests/verify_insights_integration.py
+      - name: Verify cart glow drawing scope
+        run: python3 tests/verify_cart_glow.py
+      - name: Build Blinkit 0.0.4 test bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
@@ -32,22 +80,25 @@ jobs:
       - name: Preserve Android-ready bundle before metadata generation
         run: |
           mkdir -p release-staging
-          cp patches/build/libs/patches-0.0.3.mpp release-staging/patches-0.0.3.mpp
-          python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
+          cp patches/build/libs/patches-0.0.4.mpp release-staging/patches-0.0.4.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.4.mpp 0.0.4
       - name: Generate patch compatibility metadata
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:generatePatchesList --no-daemon
       - name: Verify supported target in generated metadata
-        run: python3 tests/verify_compatibility.py
+        run: python3 tests/verify_0_0_4_candidate.py release-staging/patches-0.0.4.mpp
       - name: Verify staged Android bundle after metadata generation
-        run: python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
-      - name: Verify final patch titles and source changes
-        run: python3 tests/verify_release_descriptions.py release-staging/patches-0.0.3.mpp
+        run: python3 tests/verify_android_bundle.py release-staging/patches-0.0.4.mpp 0.0.4
+      - name: Verify final release descriptions and compatibility
+        run: |
+          python3 tests/verify_compatibility.py
+          python3 tests/verify_release_descriptions.py release-staging/patches-0.0.4.mpp
+          python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
       - name: Upload test bundle
         uses: actions/upload-artifact@v4
         with:
-          name: blinkit-0.0.3-mpp
-          path: release-staging/patches-0.0.3.mpp
+          name: blinkit-0.0.4-release-candidate-mpp
+          path: release-staging/patches-0.0.4.mpp
           if-no-files-found: error
           retention-days: 14

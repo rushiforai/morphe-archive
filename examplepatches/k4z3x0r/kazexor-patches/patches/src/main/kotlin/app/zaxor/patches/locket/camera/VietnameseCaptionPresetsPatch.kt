@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.setPatchCustomPresetsInMainApplication
  * đường, Xinh xỉu lun, Đi ngủ thui, Cháy phố, Chill nhạc, Nhớ người ấy) plus optional custom
  * user-configured cards, seamlessly coexisting with `Extra caption presets` via `LocketPatchesRuntime`.
  */
-@Suppress("unused")
-val vietnameseCaptionPresetsPatch = patch(
-    name = "Vietnamese viral caption pack",
-    description = "Adds 12 Vietnamese Gen Z gradient caption cards (🇻🇳 Trend VN) and optional custom gradient caption cards to Locket's caption picker alongside Extra caption presets. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val vietnameseCaptionPresetsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

@@ -11,7 +11,6 @@
 
 package app.zaxor.patches.locket.privacy
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.patch
@@ -20,26 +19,11 @@ import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_EXIF_SCRUBBER_CLASS
+import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import com.android.tools.smali.dexlib2.AccessFlags
-
-private val storagePutFileForScrubFingerprint = Fingerprint(
-    definingClass = "Lio/invertase/firebase/storage/ReactNativeFirebaseStorageModule;",
-    name = "putFile",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "I",
-        "Lcom/facebook/react/bridge/Promise;",
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC),
-)
 
 /**
  * Attachment: `ReactNativeFirebaseStorageModule.putFile(appName, path, localFilePath, ...)`.
@@ -47,12 +31,7 @@ private val storagePutFileForScrubFingerprint = Fingerprint(
  * a local JPEG file so GPS coordinates, device serial numbers, and user comments never leak to
  * remote servers while orientation stays intact.
  */
-@Suppress("unused")
-val privacyExifScrubberPatch = patch(
-    name = "Privacy EXIF & GPS scrubber",
-    description = "Losslessly strips GPS location coordinates, serial numbers & private EXIF comments from JPEG uploads before sending while keeping orientation. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val privacyExifScrubberPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
@@ -74,7 +53,7 @@ val privacyExifScrubberPatch = patch(
         )
 
         // putFile(p1=appName, p2=remotePath, p3=localFilePath, p4=metadata, p5=taskId, p6=promise)
-        storagePutFileForScrubFingerprint.method.addInstructions(
+        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.method.addInstructions(
             0,
             """
                 invoke-static/range { p3 .. p3 }, $LOCKET_EXIF_SCRUBBER_CLASS->resolveScrubbedUploadPath(Ljava/lang/String;)Ljava/lang/String;

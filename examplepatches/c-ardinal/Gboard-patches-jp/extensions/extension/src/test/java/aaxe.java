@@ -6,4 +6,11 @@ public final class aaxe {
             return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
         };
     }
+
+    /** Mutable copy of a repeated proto field, as GeneratedMessageLite.mutableCopy. */
+    public static aaxu E(aaxu list) {
+        aaxu copy = new aaxu(true);
+        copy.addAll(list);
+        return copy;
+    }
 }

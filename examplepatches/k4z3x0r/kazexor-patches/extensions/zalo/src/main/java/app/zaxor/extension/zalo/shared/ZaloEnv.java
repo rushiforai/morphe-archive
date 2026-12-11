@@ -86,21 +86,19 @@ public final class ZaloEnv {
         Context ctx = fallbackContext != null ? fallbackContext : appContext(Patch.CORE);
         ensureActivityTracking(ctx);
         try {
-            Class<?> at = Class.forName("android.app.ActivityThread");
-            Object thread = at.getMethod("currentActivityThread").invoke(null);
+            Class<?> at = ZaloReflectCache.findClass("android.app.ActivityThread");
+            java.lang.reflect.Method curAt = ZaloReflectCache.findPublicMethod(at, "currentActivityThread");
+            Object thread = curAt != null ? curAt.invoke(null) : null;
             if (thread != null) {
-                java.lang.reflect.Field f = at.getDeclaredField("mActivities");
-                f.setAccessible(true);
-                Object map = f.get(thread);
+                java.lang.reflect.Field f = ZaloReflectCache.findField(at, "mActivities");
+                Object map = f != null ? f.get(thread) : null;
                 if (map instanceof java.util.Map) {
                     for (Object record : ((java.util.Map<?, ?>) map).values()) {
                         if (record == null) continue;
-                        java.lang.reflect.Field pausedF = record.getClass().getDeclaredField("paused");
-                        pausedF.setAccessible(true);
-                        if (!pausedF.getBoolean(record)) {
-                            java.lang.reflect.Field actF = record.getClass().getDeclaredField("activity");
-                            actF.setAccessible(true);
-                            Object act = actF.get(record);
+                        java.lang.reflect.Field pausedF = ZaloReflectCache.findField(record.getClass(), "paused");
+                        if (pausedF != null && !pausedF.getBoolean(record)) {
+                            java.lang.reflect.Field actF = ZaloReflectCache.findField(record.getClass(), "activity");
+                            Object act = actF != null ? actF.get(record) : null;
                             if (act instanceof Activity) {
                                 Activity a = (Activity) act;
                                 if (!a.isFinishing() && !a.isDestroyed()) {
@@ -117,11 +115,19 @@ public final class ZaloEnv {
     }
 
     public static void collectNativeFlow(Object flow) throws ReflectiveOperationException {
-        Object ioContext = Class.forName("kotlinx.coroutines.scheduling.DefaultIoScheduler")
-            .getField("c").get(null);
-        Class<?> scopeClass = Class.forName("kotlinx.coroutines.CoroutineScope");
+        Class<?> ioSchedulerCls = ZaloReflectCache.findClass("kotlinx.coroutines.scheduling.DefaultIoScheduler");
+        java.lang.reflect.Field ioField = ZaloReflectCache.findPublicField(ioSchedulerCls, "c");
+        if (ioField == null) {
+            throw new NoSuchFieldException("DefaultIoScheduler.c");
+        }
+        Object ioContext = ioField.get(null);
+        Class<?> scopeClass = ZaloReflectCache.findClass("kotlinx.coroutines.CoroutineScope");
+        Class<?> scopeKtClass = ZaloReflectCache.findClass("kotlinx.coroutines.CoroutineScopeKt");
+        if (scopeClass == null || scopeKtClass == null) {
+            throw new ClassNotFoundException("kotlinx.coroutines.CoroutineScope");
+        }
         Object scope = null;
-        for (java.lang.reflect.Method method : Class.forName("kotlinx.coroutines.CoroutineScopeKt").getMethods()) {
+        for (java.lang.reflect.Method method : scopeKtClass.getMethods()) {
             Class<?>[] types = method.getParameterTypes();
             if (java.lang.reflect.Modifier.isStatic(method.getModifiers()) && types.length == 1
                 && types[0].isInstance(ioContext) && scopeClass.isAssignableFrom(method.getReturnType())) {
@@ -129,9 +135,12 @@ public final class ZaloEnv {
                 break;
             }
         }
-        Class<?> flowClass = Class.forName("kotlinx.coroutines.flow.Flow");
-        Class<?> flowKtClass = Class.forName("kotlinx.coroutines.flow.FlowKt");
-        Class<?> jobClass = Class.forName("kotlinx.coroutines.Job");
+        Class<?> flowClass = ZaloReflectCache.findClass("kotlinx.coroutines.flow.Flow");
+        Class<?> flowKtClass = ZaloReflectCache.findClass("kotlinx.coroutines.flow.FlowKt");
+        Class<?> jobClass = ZaloReflectCache.findClass("kotlinx.coroutines.Job");
+        if (flowClass == null || flowKtClass == null || jobClass == null) {
+            throw new ClassNotFoundException("kotlinx.coroutines.flow.FlowKt");
+        }
         for (java.lang.reflect.Method method : flowKtClass.getMethods()) {
             Class<?>[] types = method.getParameterTypes();
             if (scope != null && java.lang.reflect.Modifier.isStatic(method.getModifiers())
@@ -147,7 +156,12 @@ public final class ZaloEnv {
     /** The signed-in Zalo uid; {@code caller} is the patch a lookup failure is logged under. */
     public static String currentAccount(Patch caller) {
         try {
-            Object account = Class.forName("com.zing.zalocore.CoreUtility").getField("i").get(null);
+            Class<?> coreUtil = ZaloReflectCache.findClass("com.zing.zalocore.CoreUtility");
+            java.lang.reflect.Field field = ZaloReflectCache.findPublicField(coreUtil, "i");
+            if (field == null) {
+                throw new NoSuchFieldException("CoreUtility.i");
+            }
+            Object account = field.get(null);
             return account instanceof String ? (String) account : null;
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ZaxorLog.swallowedOnce(caller, "ZaloEnv", "current account unavailable (CoreUtility.i)", failure);
@@ -158,8 +172,12 @@ public final class ZaloEnv {
     /** Zalo's application context; {@code caller} is the patch a lookup failure is logged under. */
     public static Context appContext(Patch caller) {
         try {
-            return (Context) Class.forName("com.zing.zalo.MainApplication")
-                .getMethod("getAppContext").invoke(null);
+            Class<?> mainApp = ZaloReflectCache.findClass("com.zing.zalo.MainApplication");
+            java.lang.reflect.Method getter = ZaloReflectCache.findPublicMethod(mainApp, "getAppContext");
+            if (getter == null) {
+                throw new NoSuchMethodException("MainApplication.getAppContext");
+            }
+            return (Context) getter.invoke(null);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             ZaxorLog.swallowedOnce(caller, "ZaloEnv", "app context unavailable (MainApplication.getAppContext)", failure);
             return null;
@@ -197,11 +215,12 @@ public final class ZaloEnv {
             } catch (RuntimeException ignored) { }
         }
         app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(override.isEmpty() ? app.zaxor.aurora.AuroraI18n.LANG_AUTO : override);
-        if ("tr".equals(override)) return true;
-        if ("vi".equals(override) || "en".equals(override)) return false;
+        if (!override.isEmpty()) return app.zaxor.aurora.AuroraI18n.isTurkish(override);
         // Keep Auto mode mutually exclusive with Zalo's explicit in-app language (x8s.b).
         try {
-            Object language = Class.forName("x8s").getField("b").get(null);
+            Class<?> langCls = ZaloReflectCache.findClass("x8s");
+            java.lang.reflect.Field langField = ZaloReflectCache.findPublicField(langCls, "b");
+            Object language = langField != null ? langField.get(null) : null;
             if ("vi".equals(language) || "en".equals(language)) return false;
             if ("tr".equals(language)) return true;
         } catch (ReflectiveOperationException | SecurityException ignored) { }
@@ -226,12 +245,16 @@ public final class ZaloEnv {
                 String override = app.zaxor.extension.zalo.settings.ZaxorPrefs.languageOverride(context);
                 app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(
                     override.isEmpty() ? app.zaxor.aurora.AuroraI18n.LANG_AUTO : override);
-                if ("vi".equals(override)) return true;
-                if ("en".equals(override) || "tr".equals(override)) return false;
+                if (!override.isEmpty()) return app.zaxor.aurora.AuroraI18n.isVietnamese(override);
             } catch (RuntimeException ignored) { }
         }
         try {
-            Object language = Class.forName("x8s").getField("b").get(null);
+            Class<?> langCls = ZaloReflectCache.findClass("x8s");
+            java.lang.reflect.Field langField = ZaloReflectCache.findPublicField(langCls, "b");
+            if (langField == null) {
+                throw new NoSuchFieldException("x8s.b");
+            }
+            Object language = langField.get(null);
             if ("vi".equals(language)) return true;
             if ("en".equals(language) || "tr".equals(language)) return false;
         } catch (ReflectiveOperationException | SecurityException failure) {

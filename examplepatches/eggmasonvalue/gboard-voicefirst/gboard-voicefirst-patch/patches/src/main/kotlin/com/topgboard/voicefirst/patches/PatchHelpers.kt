@@ -66,3 +66,23 @@ internal fun MutableMethod.returnIndices(): List<Int> =
         }
         ?.map { it.index }
         ?: emptyList()
+
+/**
+ * Finds an aabw (AccessoryInputModeNotification) static `()Z` is-active check that
+ * references exactly the given zyr enum field (e.g. isVoice / isRambler) and no other
+ * zyr enum field. Shared by the Rambler-in-toolbar and auto-collapse patches.
+ */
+internal fun findAabwIsMethod(
+    aabwClass: MutableClass,
+    enumFieldRef: String,
+): String {
+    val m = aabwClass.methods.firstOrNull { method ->
+        val insns = method.implementation?.instructions ?: return@firstOrNull false
+        method.returnType == "Z" &&
+            method.parameterTypes.isEmpty() &&
+            insns.size in 2..35 &&
+            insns.any { it.fieldRefOrNull()?.toString() == enumFieldRef } &&
+            insns.none { it.fieldRefOrNull()?.definingClass == enumFieldRef.substringBefore("->") && it.fieldRefOrNull()?.toString() != enumFieldRef }
+    } ?: error("No aabw is-active method referencing $enumFieldRef")
+    return "${aabwClass.type}->${m.name}()Z"
+}

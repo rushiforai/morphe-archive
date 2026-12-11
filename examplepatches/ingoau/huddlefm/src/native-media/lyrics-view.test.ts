@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { Lyric, LyricPart } from "@braccato/core";
 import { createCanvas } from "@napi-rs/canvas";
+import { createServer } from "node:http";
 import { buildTimedRomanization } from "../timed-romanization.ts";
 import { LyricsView } from "./lyrics-view.ts";
 import { cubicBezier, Spring, spring, Tween } from "./motion.ts";
-import { ArtworkLoader, VideoCard } from "./video-card.ts";
+import { ArtworkLoader, fetchArtwork, VideoCard } from "./video-card.ts";
 import { cardSize, wideCardWidth } from "./video-format.ts";
 
 const part = (
@@ -693,6 +694,105 @@ describe("video card", () => {
         wideCardWidth,
         wideCardWidth,
       ]);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("remote artwork and its redirects only go through the network proxy", async () => {
+    const art = createCanvas(8, 8);
+    art.getContext("2d").fillRect(0, 0, 8, 8);
+    const png = art.toBuffer("image/png");
+    // Something on the host's network that artwork must never reach.
+    let reached = 0;
+    const internal = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch(request) {
+        if (new URL(request.url).pathname === "/moved")
+          return Response.redirect("/secret.png");
+        reached++;
+        return new Response(new Uint8Array(png));
+      },
+    });
+    const secret = `http://127.0.0.1:${internal.port}/secret.png`;
+    // Stands in for the public network proxy, which refuses such addresses.
+    const asked: string[] = [];
+    const proxy = createServer((request, response) => {
+      asked.push(request.url!);
+      if (request.url === "http://artwork.invalid/cover.png")
+        response.writeHead(200, { "content-type": "image/png" }).end(png);
+      else if (request.url === "http://artwork.invalid/moved")
+        response.writeHead(302, { location: secret }).end();
+      else response.writeHead(403).end();
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+    const address = proxy.address() as { port: number };
+    const proxyUrl = `http://127.0.0.1:${address.port}`;
+    try {
+      // No such host: only the proxy can have answered for it.
+      const image = await fetchArtwork(
+        "http://artwork.invalid/cover.png",
+        proxyUrl,
+      );
+      expect(image.width).toBe(8);
+      await expect(
+        fetchArtwork("http://artwork.invalid/moved", proxyUrl),
+      ).rejects.toThrow("Artwork HTTP 403");
+      await expect(
+        fetchArtwork("http://artwork.invalid/cover.png"),
+      ).rejects.toThrow("needs the network proxy");
+      await expect(fetchArtwork("file:///etc/hosts", proxyUrl)).rejects.toThrow(
+        "not on the web",
+      );
+      // The app's own artwork does not redirect.
+      await expect(
+        fetchArtwork(`http://127.0.0.1:${internal.port}/moved`),
+      ).rejects.toThrow();
+      expect(asked).toEqual([
+        "http://artwork.invalid/cover.png",
+        "http://artwork.invalid/moved",
+        secret,
+      ]);
+      expect(reached).toBe(0);
+    } finally {
+      internal.stop(true);
+      proxy.close();
+    }
+  });
+
+  test("artwork past the size limit is cut off, not read to the end", async () => {
+    let sent = 0;
+    const cut = Promise.withResolvers<void>();
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        // No length, and no end.
+        return new Response(
+          new ReadableStream({
+            async pull(controller) {
+              await Bun.sleep(1);
+              sent += 16_384;
+              controller.enqueue(new Uint8Array(16_384));
+            },
+            cancel() {
+              cut.resolve();
+            },
+          }),
+        );
+      },
+    });
+    try {
+      await expect(
+        fetchArtwork(
+          `http://127.0.0.1:${server.port}/artwork.png`,
+          undefined,
+          100_000,
+        ),
+      ).rejects.toThrow("Artwork is too large");
+      await cut.promise;
+      expect(sent).toBeLessThan(2_000_000);
     } finally {
       server.stop(true);
     }

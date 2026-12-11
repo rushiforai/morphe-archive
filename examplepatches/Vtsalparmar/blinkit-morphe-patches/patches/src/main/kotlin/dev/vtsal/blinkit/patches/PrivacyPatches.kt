@@ -28,8 +28,8 @@ private object Initialize : Fingerprint(definingClass = SDK, name = "init",
 @Suppress("unused")
 val advertisingPrivacyPatch = patch(
     name = "AppsFlyer advertising identifier opt-out",
-    description = "Requests advertising identifier opt-out from AppsFlyer. Does not block all tracking.",
-    default = false
+    description = "Requests advertising identifier opt-out from AppsFlyer.",
+    default = true
 ) {
     compatibleWith(blinkit)
     execute {
@@ -56,8 +56,8 @@ private object AttributionWithMap : Fingerprint(definingClass = CLIENT, name = "
 @Suppress("unused")
 val reduceNonessentialAnalytics = patch(
     name = "Reduce nonessential analytics",
-    description = "Filters five nonessential AppsFlyer analytics events.",
-    default = false
+    description = "Reduces selected AppsFlyer analytics events.",
+    default = true
 ) {
     compatibleWith(blinkit)
     execute {

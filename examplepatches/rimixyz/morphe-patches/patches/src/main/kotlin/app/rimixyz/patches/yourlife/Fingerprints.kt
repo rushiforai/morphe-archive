@@ -337,6 +337,31 @@ internal object RewardedShowFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * Funil único de gasto com diamantes no servidor `z5.f.j(Context, String,
+ * String, Lz5/e;)V` ("spendDiamonds"): dedup por item (30s) + chamada à
+ * Cloud Function via `z5/f.b`, com o callback embrulhado no adapter `z5/c`
+ * (sucesso -> `c(null, map, true)`). Chamadores confirmados: `yourlife/P`
+ * (loja via z.e0 — o Free store já troca essa chamada por nop),
+ * `E5/e` (resgate de hospital, callback O5/d) e `business/m` (resgate de
+ * falência, callback R5/d). Âncora: literal "spendDiamonds".
+ */
+internal object SpendDiamondsFingerprint : Fingerprint(
+    definingClass = "Lz5/f;",
+    name = "j",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lz5/e;",
+    ),
+    isStatic = true,
+    filters = listOf(
+        string("spendDiamonds"),
+    ),
+)
+
 internal object DiamondBuyFingerprint : Fingerprint(
     definingClass = "Lcom/holandastudios/yourlife/P;",
     name = "run",

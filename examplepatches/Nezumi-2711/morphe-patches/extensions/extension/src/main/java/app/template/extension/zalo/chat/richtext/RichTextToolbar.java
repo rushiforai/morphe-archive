@@ -1,5 +1,6 @@
 package app.template.extension.zalo.chat.richtext;
 
+import android.os.Build;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -249,7 +250,7 @@ public final class RichTextToolbar {
                 toggle.setTag(TOGGLE_TAG);
                 String label = text("Định dạng văn bản", "Text formatting");
                 toggle.setContentDescription(label);
-                toggle.setTooltipText(label);
+                if (Build.VERSION.SDK_INT >= 26) toggle.setTooltipText(label);
                 TypedValue ripple = new TypedValue();
                 if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
                     toggle.setBackgroundResource(ripple.resourceId);
@@ -426,7 +427,7 @@ public final class RichTextToolbar {
         private ToolButton addButton(LinearLayout row, String icon, String label, Runnable action) {
             ToolButton button = new ToolButton(context, icon, density, iconColor, accent, accentFill);
             button.setContentDescription(label);
-            button.setTooltipText(label);
+            if (Build.VERSION.SDK_INT >= 26) button.setTooltipText(label);
             if (action != null) {
                 button.setOnClickListener(view -> {
                     try {

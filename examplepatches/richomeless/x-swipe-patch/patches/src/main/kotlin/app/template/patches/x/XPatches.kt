@@ -107,7 +107,7 @@ val swipeFullscreenPatch = patch(
 val ambientModePatch = patch(
     name = "Ambient mode",
     description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch.",
-    default = false
+    default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
 
@@ -125,7 +125,7 @@ val ambientModePatch = patch(
 val followRotationPatch = patch(
     name = "Follow device rotation",
     description = "Fullscreen landscape follows how the phone is held: with the right side of the phone down the video enters reverse landscape, and flipping the phone 180 degrees in fullscreen flips the video with it, both ways. Works together with \"Swipe to fullscreen\".",
-    default = false
+    default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
 
@@ -186,7 +186,7 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
     description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio.",
-    default = false
+    default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
 
@@ -280,7 +280,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 val swipePatchesSettingsPatch = patch(
     name = "Swipe Patches settings",
     description = "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
-    default = false
+    default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
 

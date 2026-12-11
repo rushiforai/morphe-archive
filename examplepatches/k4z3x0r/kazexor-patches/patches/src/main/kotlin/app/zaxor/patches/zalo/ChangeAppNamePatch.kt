@@ -8,9 +8,6 @@
  */
 package app.zaxor.patches.zalo
 
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
@@ -19,18 +16,11 @@ import org.w3c.dom.Element
 
 @Suppress("unused")
 val changeAppNamePatch = patch(
-    name = "Change app name",
-    description = "Changes Zalo's launcher display name (for example 'Zalo X0R') without cloning the package.",
+    name = "Custom App Name",
+    description = "[Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo X0R) without cloning the package",
     default = false,
 ) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+    compatibleWith(ZALO_COMPATIBILITY)
 
     val appName by stringOption(
         key = "appName",

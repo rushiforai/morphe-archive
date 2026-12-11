@@ -321,7 +321,7 @@ val removeAdsPatch = patch(
             dialogMatch.method.addInstructionsWithLabels(
                 0,
                 """
-                    invoke-static/range { p1 .. p1 }, $ADS_BLOCK_HELPER_DESCRIPTOR->isFullscreenInterstitialAd([B)Z
+                    invoke-static/range { p1 .. p1 }, Lapp/patchlab/youtube/promo/PromoBlocker;->isFullscreenPromoOrAdDialog([B)Z
                     move-result v0
                     if-eqz v0, :allow_dialog
                     return-void

@@ -11,7 +11,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -35,27 +34,17 @@ final class AaDistanceRail {
 
     private AaDistanceRail() { }
 
-    /** Nearest first, one per type, within the horizon, at most {@code count}. */
-    static List<AaAlertRail.Entry> entries(int count) {
-        List<AaAlertRail.Entry> all = AaAlertRail.entries(Integer.MAX_VALUE);
-        ArrayList<AaAlertRail.Entry> out = new ArrayList<AaAlertRail.Entry>();
-        for (AaAlertRail.Entry entry : all) {
-            if (entry.meters <= HORIZON_METERS && out.size() < count) out.add(entry);
-        }
-        return out;
-    }
-
     /** Changes exactly when the rendered picture would change. */
-    static String signature(List<AaAlertRail.Entry> entries, int sizePercent, int dpi, int ambient) {
+    static String signature(List<UpcomingAlertModel.Entry> entries, int sizePercent, int dpi, int ambient) {
         StringBuilder s = new StringBuilder("V2:").append(sizePercent).append('@').append(dpi)
                 .append('#').append(ambient);
-        for (AaAlertRail.Entry e : entries) {
+        for (UpcomingAlertModel.Entry e : entries) {
             s.append('|').append(e.rawIcon).append(':').append(e.meters);
         }
         return s.toString();
     }
 
-    static Bitmap render(Context context, List<AaAlertRail.Entry> entries, int sizePercent, int dpi,
+    static Bitmap render(Context context, List<UpcomingAlertModel.Entry> entries, int sizePercent, int dpi,
                          int ambient) {
         if (context == null || entries == null || entries.isEmpty()) return null;
         final float u = Math.max(0.75f, dpi / 160f) * sizePercent / 100f;   // one "dp"
@@ -66,7 +55,7 @@ final class AaDistanceRail {
         float[] half = new float[count];
         float maxHalf = 0f;
         for (int i = 0; i < count; i++) {
-            AaAlertRail.Entry entry = entries.get(i);
+            UpcomingAlertModel.Entry entry = entries.get(i);
             scale[i] = proximityScale(entry.meters);
             half[i] = (entry.speed > 0 ? 20f : 18f) * u * scale[i];
             maxHalf = Math.max(maxHalf, half[i]);
@@ -135,16 +124,14 @@ final class AaDistanceRail {
 
     /** First 200 m take half of the rail; the rest is spread over the other half. */
     private static float position(int meters) {
-        float normalized = Math.max(0f, Math.min(1f, meters / (float) HORIZON_METERS));
-        if (normalized <= 0.2f) return normalized * 2.5f;
-        return 0.5f + (normalized - 0.2f) * 0.625f;
+        return UpcomingAlertModel.position(meters, HORIZON_METERS);
     }
 
     /**
      * Distance-from-car (px, up the rail) for every marker. Crowded alerts are zoomed (the gap is
      * widened and labelled) and, when the rail still runs out of room, squeezed, so everything fits.
      */
-    private static void layoutOffsets(List<AaAlertRail.Entry> entries, float[] half, float track,
+    private static void layoutOffsets(List<UpcomingAlertModel.Entry> entries, float[] half, float track,
                                       float u, float[] offset, boolean[] zoomed) {
         int count = offset.length;
         float zoomGap = ZOOM_GAP * u;
@@ -226,7 +213,7 @@ final class AaDistanceRail {
     }
 
     private static void drawMarker(Canvas canvas, Paint paint, Context context,
-                                   AaAlertRail.Entry entry, float x, float y, float scale, float u) {
+                                   UpcomingAlertModel.Entry entry, float x, float y, float scale, float u) {
         if (entry.speed > 0) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.WHITE);

@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-17: keep the fork setting and update every engagement-panel header bind.
+ * Modified by lavinhoque33, 2026-12-11: the section list hook is shared with the unwatched videos toggle.
  */
 
 package app.morphe.patches.youtube.interaction.searchcomments
@@ -13,9 +14,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
-import app.morphe.patches.shared.misc.bridge.addBridge
 import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.youtube.utils.engagement.engagementPanelHookPatch
+import app.morphe.patches.youtube.utils.sectionlist.isSectionListHooked
+import app.morphe.patches.youtube.utils.sectionlist.sectionListHookPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.shared.litho.lithoFilterPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
@@ -24,7 +26,6 @@ import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.utils.playservice.is_19_25_or_greater
-import app.morphe.patches.youtube.utils.playservice.is_20_05_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.ResourceGroup
@@ -36,9 +37,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTENSION_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/CommentsSearchFilter;"
 
-private const val SECTION_LIST_ACCESS_INTERFACE =
-    $$"Lapp/morphe/extension/youtube/patches/components/CommentsSearchFilter$SectionListAccess;"
-
 @Suppress("unused")
 val searchCommentsPatch = bytecodePatch(
     name = "Search comments",
@@ -49,6 +47,7 @@ val searchCommentsPatch = bytecodePatch(
         settingsPatch,
         lithoFilterPatch,
         engagementPanelHookPatch,
+        sectionListHookPatch,
         videoInformationPatch,
         versionCheckPatch,
         resourcePatch {
@@ -75,6 +74,11 @@ val searchCommentsPatch = bytecodePatch(
             return@execute
         }
 
+        if (!isSectionListHooked) {
+            printWarn("\"Search comments\" needs the section list hook, which was not found.")
+            return@execute
+        }
+
         addPreference(
             arrayOf("PREFERENCE_SCREEN: PLAYER", "SETTINGS: SEARCH_COMMENTS"),
             SEARCH_COMMENTS,
@@ -95,56 +99,6 @@ val searchCommentsPatch = bytecodePatch(
                     closeButtonIndex + 1,
                     "invoke-static { v$closeButtonRegister }, " +
                             "$EXTENSION_FILTER->onPanelHeaderBound(Landroid/view/View;)V"
-                )
-            }
-        }
-
-        // The comments are reloaded after a search, as when the sort order is changed,
-        // so the search applies to all of them.
-        val refreshMatches = SectionListRefreshFingerprint.instructionMatches
-        val reloadContinuationType = refreshMatches.first().fieldReference
-        val hasContinuationMethod = refreshMatches[1].getMethodCalled()
-        val reloadMethod = refreshMatches.last().getMethodCalled()
-        val constructor = if (is_20_05_or_greater) SectionListControllerConstructorFingerprint
-            else SectionListLegacyConstructorFingerprint
-        val getListView = if (is_20_05_or_greater) {
-            val field = constructor.instructionMatches.first().fieldReference
-            "iget-object v0, p0, $field"
-        } else {
-            """
-                invoke-virtual { p0 }, ${SectionListViewFingerprint.method}
-                move-result-object v0
-            """
-        }
-
-        mutableClassDefBy(constructor.method.definingClass).apply {
-            interfaces.add(SECTION_LIST_ACCESS_INTERFACE)
-            addBridge(
-                "patch_getListView", listOf(), "Landroid/view/View;", 2,
-                """
-                    $getListView
-                    return-object v0
-                """
-            )
-            addBridge(
-                "patch_reload", listOf(), "Z", 2,
-                """
-                    sget-object v0, $reloadContinuationType
-                    invoke-virtual { p0, v0 }, $hasContinuationMethod
-                    move-result v0
-                    if-eqz v0, :no_reload_continuation
-                    invoke-virtual { p0 }, $reloadMethod
-                    :no_reload_continuation
-                    return v0
-                """
-            )
-        }
-
-        constructor.let {
-            it.method.apply {
-                addInstruction(
-                    it.instructionMatches.last().index,
-                    "invoke-static/range { p0 .. p0 }, $EXTENSION_FILTER->onSectionListCreated($SECTION_LIST_ACCESS_INTERFACE)V"
                 )
             }
         }

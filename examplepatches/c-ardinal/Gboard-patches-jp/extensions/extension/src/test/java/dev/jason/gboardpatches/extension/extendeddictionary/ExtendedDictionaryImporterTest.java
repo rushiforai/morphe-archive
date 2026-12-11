@@ -327,6 +327,76 @@ public final class ExtendedDictionaryImporterTest {
     }
 
     @Test
+    public void batchedImportCommitsEveryBatchAndSkipsRowsOfEarlierBatches() throws Exception {
+        List<WordListParser.Row> rows = Arrays.asList(
+                row("a", "A", "en-US", ""), row("b", "B", "en-US", ""),
+                row("c", "C", "en-US", ""), row("d", "D", "en-US", ""),
+                row("a", "A", "en-US", ""));
+        List<int[]> insertProgress = new ArrayList<>();
+
+        ExtendedDictionaryImporter.ImportResult result = ExtendedDictionaryImporter
+                .importBatches(gateway, store, new ExtendedDictionaryImporter.ListBatches(rows, 2),
+                        rows.size(), new RecordingProgress(PhasedEta.Phase.INSERT,
+                                insertProgress), new AtomicBoolean());
+
+        assertFalse(result.rolledBack);
+        assertFalse(result.cancelled);
+        assertEquals(4, result.inserted);
+        assertEquals(1, result.skippedExisting);
+        assertEquals(2, gateway.insertBatches);
+        assertEquals(4, store.load().size());
+        // Progress is cumulative over the batches and never goes back.
+        int last = -1;
+        for (int[] sample : insertProgress) {
+            assertTrue(sample[0] >= last);
+            last = sample[0];
+        }
+        assertEquals(4, last);
+    }
+
+    @Test
+    public void cancellingALaterBatchKeepsTheBatchesBeforeIt() throws Exception {
+        gateway.failure = new CancellationException();
+        gateway.failingInsertBatch = 2;
+        List<WordListParser.Row> rows = Arrays.asList(
+                row("a", "A", "en-US", ""), row("b", "B", "en-US", ""),
+                row("c", "C", "en-US", ""));
+
+        ExtendedDictionaryImporter.ImportResult result = ExtendedDictionaryImporter
+                .importBatches(gateway, store, new ExtendedDictionaryImporter.ListBatches(rows, 2),
+                        rows.size(), ExtendedDictionaryImporter.onlyPhase(
+                                PhasedEta.Phase.INSERT, (done, total) -> {
+                                }), new AtomicBoolean());
+
+        assertTrue(result.cancelled);
+        assertEquals(2, result.inserted);
+        assertEquals(2, store.load().size());
+        assertEquals(2, gateway.rows.size());
+    }
+
+    /** Records (done, total) of one phase. */
+    private static final class RecordingProgress implements ExtendedDictionaryImporter.JobProgress {
+        private final PhasedEta.Phase wanted;
+        private final List<int[]> samples;
+
+        RecordingProgress(PhasedEta.Phase wanted, List<int[]> samples) {
+            this.wanted = wanted;
+            this.samples = samples;
+        }
+
+        @Override
+        public void expect(PhasedEta.Phase phase, long units) {
+        }
+
+        @Override
+        public void onProgress(PhasedEta.Phase phase, int done, int total) {
+            if (phase == wanted) {
+                samples.add(new int[] {done, total});
+            }
+        }
+    }
+
+    @Test
     public void insertedIdsAreRecordedAsIsButRemovalStillChecksContent() {
         long userId = gateway.addUserRow("Other", "x", "en-US", "");
         gateway.forcedIds = new long[] {userId};
@@ -391,6 +461,8 @@ public final class ExtendedDictionaryImporterTest {
         final List<String> insertedPosTags = new ArrayList<>();
         final List<Long> deletedIds = new ArrayList<>();
         RuntimeException failure;
+        /** Thrown by the insertAll call with this 1-based number only. */
+        int failingInsertBatch = -1;
         int matchingCalls;
         int failMatchingCall = -1;
         Error languageCheckError;
@@ -456,7 +528,8 @@ public final class ExtendedDictionaryImporterTest {
         public long[] insertAll(List<ManagedEntryStore.Entry> entries,
                 ExtendedDictionaryImporter.Progress progress, AtomicBoolean cancel) {
             insertBatches++;
-            if (failure != null) {
+            if (failure != null && (failingInsertBatch < 0
+                    || failingInsertBatch == insertBatches)) {
                 throw failure;
             }
             if (forcedIds != null) {

@@ -1,0 +1,154 @@
+# ghostknow Patches for Morphe
+
+Unofficial patch bundle for the **穿梭**, **LIHKG** and **myTV SUPER** (mobile & Android TV) Android apps, built on the
+[Morphe](https://morphe.software) patcher. Not affiliated with Morphe.
+
+## ❓ About
+
+Five patches targeting the free-tier limitations of these apps:
+
+**穿梭** (`com.fobwifi.normal`):
+
+1. **Disable ads** — removes all client-side ads by reporting the account as VIP everywhere the app checks.
+2. **Skip connect ad and claim reward** — skips the post-connect interstitial ad and immediately triggers the free-hours reward.
+
+**LIHKG** (`com.lihkg.app`):
+
+3. **Always plus member** — reports the signed-in account as an LIHKG+ member everywhere the app checks.
+
+**myTV SUPER** (`com.tvb.mytvsuper`, mobile):
+
+4. **Disable ads** — removes all client-side ads by reporting the account as a subscriber everywhere the app checks.
+
+**myTV SUPER (Android TV)** (`com.tvb.mytvsuper.atv`, formFactor TV):
+
+5. **Disable ads** — removes all client-side ads by reporting the account as a subscriber everywhere the app checks.
+
+### How to use these patches
+
+Add this repo URL to Morphe Manager:
+`https://github.com/ghostknow/morphe-patches`
+
+<a href="https://morphe.software/add-source?github=ghostknow/morphe-patches&name=ghostknow%20Patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
+
+<!-- PATCHES_START EXPANDED -->
+> **[v1.2.1](https://github.com/ghostknow/morphe-patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+<details open>
+<summary>📦 LIHKG&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.lihkg.app`
+
+**🎯 Supported versions:**
+
+| 19.1.4 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Always plus member](#always-plus-member) | Reports the signed-in account as an LIHKG+ member everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📦 myTV SUPER&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.tvb.mytvsuper`
+
+**🎯 Supported versions:**
+
+| 8.3.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Removes all client-side ads by reporting the account as a subscriber everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📺 myTV SUPER (Android TV) (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.tvb.mytvsuper.atv`
+
+**🎯 Supported versions:**
+
+| 4.3.6 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Removes all client-side ads by reporting the account as a subscriber everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📦 穿梭&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.fobwifi.normal`
+
+**🎯 Supported versions:**
+
+| 4.4.6 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Removes all client-side ads and VIP dialogs by reporting the account as VIP everywhere the app checks. |  |
+| [Skip connect ad and claim reward](#skip-connect-ad-and-claim-reward) | Skips the post-connect interstitial ad and immediately triggers the free-hours reward. |  |
+
+</details>
+
+<!-- PATCHES_END -->
+
+## 📝 Notes on these patches
+
+### Disable ads
+
+- Target: `com.fobwifi.normal`, tested against **4.4.6** (versionCode 1056, minSdk 24).
+- The app stores VIP status as a SharedPreferences boolean, key `isVip`, written from the
+  login/refresh API response (`LoginResponse.expired == false`) and read back through
+  `AppPreferences.isVip()`. The patch forces that reader to `true`, which disables:
+  all full-screen interstitial ads, splash/restart open ads, in-feed banners, and the
+  `isNeedUseAdLogic` AtomicBoolean.
+- **Server-side VIP line access is not unlocked.** The `Authorization` token still identifies
+  the account; connecting to a paid proxy line will return `MEMBERSHIP_EXPIRED`.
+
+### Skip connect ad and claim reward
+
+- After connecting to a free line, the app calls `checkIsNeedShowConnectAd(onAdStatus)`,
+  displays an interstitial, and when dismissed fires `onAdStatus(DISMISSED)`.
+- That callback calls `reportInviteAccelerationSuccess()`, which POSTs to
+  `api/1/app/invite/accelerate` with an AES-CBC encrypted payload
+  (key `2C3d4E5f6G7h8I9j` / IV `C3d4E5f6G7h8I9j0`, both hardcoded in
+  `InviteAccelerateCipher`) claiming `acceleration_status=1`.
+- The server responds with `accelerate_hours` and credits the account.
+- The patch replaces `checkIsNeedShowConnectAd` with a stub that immediately fires
+  `DISMISSED` — no ad is shown, but the reward call still goes out on every connect.
+- **The server enforces a daily cap on credited hours.** The patch does not bypass that limit.
+
+## 🛠 Files
+
+```
+patches/src/main/kotlin/app/ghostknow/patches/
+  shared/Constants.kt                     Compatibility + app targets for all supported apps
+  transocks/DisableAdsPatch.kt            forces isVip() to return true
+  transocks/SkipConnectAdPatch.kt         replaces checkIsNeedShowConnectAd with DISMISSED stub
+  transocks/Fingerprints.kt              fingerprints for the two patched methods
+  lihkg/PlusMembershipPatch.kt            reports account as LIHKG+ member everywhere
+  lihkg/Fingerprints.kt                   fingerprints for the patched methods
+  mytvsuper/DisableAdsPatch.kt            reports account as subscriber to disable ads (mobile)
+  mytvsuper/Fingerprints.kt               fingerprints for the patched methods
+  mytvsuper_atv/DisableAdsPatch.kt        reports account as subscriber to disable ads (Android TV)
+  mytvsuper_atv/Fingerprints.kt           fingerprints for the patched methods
+```
+
+## 📄 License
+
+GPLv3, with the additional conditions in [NOTICE](NOTICE). This bundle is derived from and
+built on the [Morphe](https://github.com/MorpheApp) project; it is not authored by Morphe.

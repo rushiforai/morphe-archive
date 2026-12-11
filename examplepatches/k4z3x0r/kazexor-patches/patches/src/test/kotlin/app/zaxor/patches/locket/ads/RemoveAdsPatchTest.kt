@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class RemoveAdsPatchTest {
     @Test
     fun `patch metadata, compatibility, and spoof dependency are configured properly`() {
-        assertEquals("Remove ads", removeAdsPatch.name)
+        assertEquals(null, removeAdsPatch.name)
         assertTrue(removeAdsPatch.default)
         assertEquals(1, removeAdsPatch.compatibility?.size)
         assertEquals("com.locket.Locket", removeAdsPatch.compatibility?.single()?.packageName)

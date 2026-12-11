@@ -15,6 +15,10 @@ public final class QueueOrder {
 
     public static boolean scoped(long id) { return (id & SHUFFLE) != 0 && id >= 0; }
 
+    public static long coverOccurrenceId(long id) {
+        return scoped(id) ? id & ~(PLAYED | HISTORY_END) : id;
+    }
+
     public static boolean consumed(long id) { return scoped(id) && (id & PLAYED) != 0; }
 
     public static boolean pending(long id) {

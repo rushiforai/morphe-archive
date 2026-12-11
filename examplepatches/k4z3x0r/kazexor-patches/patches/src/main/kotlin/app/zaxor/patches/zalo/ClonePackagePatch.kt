@@ -12,9 +12,6 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -25,14 +22,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val ORIGINAL_PACKAGE = "com.zing.zalo"
-private val cloneCompatibility = Compatibility(
-        name = "Zalo",
-        packageName = ORIGINAL_PACKAGE,
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    )
 private val cloneIdentities = linkedMapOf<String, String>()
 private object CloneMainProcess : Fingerprint(
     filters = listOf(
@@ -73,7 +62,7 @@ private val cloneNameOption = stringOption(
     )
 
 private val clonePackageResources = patch{
-    compatibleWith(cloneCompatibility)
+    compatibleWith(ZALO_COMPATIBILITY)
     execute {
         val clonePackage = clonePackageOption.value!!
         val cloneName = cloneNameOption.value!!
@@ -156,11 +145,11 @@ private val clonePackageResources = patch{
 
 @Suppress("unused")
 val clonePackagePatch = patch(
-    name = "Clone package",
-    description = "Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
+    name = "Side-by-side app clone",
+    description = "[Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo",
     default = false,
 ) {
-    compatibleWith(cloneCompatibility)
+    compatibleWith(ZALO_COMPATIBILITY)
     dependsOn(nativeSignaturePatch, clonePackageResources)
     clonePackageOption()
     cloneNameOption()

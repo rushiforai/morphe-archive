@@ -2,6 +2,7 @@ package oto.album;
 
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.json.JSONArray;
@@ -15,10 +16,10 @@ final class TracklistCache {
     static List<Tracklist.CatalogTrack> read(SharedPreferences preferences, Tracklist.Credit album) {
         try {
             String saved = preferences.getString(key(album), null);
-            if (saved == null) return List.of();
+            if (saved == null) return Collections.emptyList();
             JSONArray value = new JSONArray(saved);
             long age = System.currentTimeMillis() - value.getLong(0);
-            if (age < 0 || age > MAX_AGE) return List.of();
+            if (age < 0 || age > MAX_AGE) return Collections.emptyList();
             List<Tracklist.CatalogTrack> tracks = new ArrayList<>(value.length() - 1);
             for (int i = 1; i < value.length(); i++) {
                 JSONArray track = value.getJSONArray(i);
@@ -27,7 +28,7 @@ final class TracklistCache {
             }
             return tracks;
         } catch (JSONException | ClassCastException ignored) {
-            return List.of();
+            return Collections.emptyList();
         }
     }
 

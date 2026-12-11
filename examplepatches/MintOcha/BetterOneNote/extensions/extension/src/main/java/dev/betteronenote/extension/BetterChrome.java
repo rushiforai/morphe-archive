@@ -371,8 +371,8 @@ public final class BetterChrome {
                 int maxH = Math.min(TablePopups.dp(activity, 340), Math.round(screenH * 0.48f));
 
                 // Font list fills asynchronously, so identify it by id rather than by its current item count.
-                // Shorter lists (Styles, Font size) keep native sizing, which already fits them.
-                if (lv == searchable || content.findViewWithTag("better_font_search") != null) {
+                // Shorter lists (Styles) keep native sizing, which already fits them.
+                if (lv == searchable || content.findViewWithTag(FONT_SEARCH_TAG) != null) {
                     enhanceSearchableListPopup(activity, popup, content, lv, dark, maxH);
                 }
             }
@@ -382,6 +382,7 @@ public final class BetterChrome {
     }
 
     private static final String SEARCHABLE_LIST_ID = "fontFaceList";
+    private static final String FONT_SEARCH_TAG = "better_font_search";
 
     private static ListView findFirstListView(View v) {
         if (v instanceof ListView) return (ListView) v;
@@ -408,7 +409,7 @@ public final class BetterChrome {
         popup.setHeight(maxH);
         popup.setFocusable(true);
         popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NEEDED);
-        View existingSearch = content.findViewWithTag("better_font_search");
+        View existingSearch = content.findViewWithTag(FONT_SEARCH_TAG);
         if (existingSearch instanceof EditText) {
             ((EditText) existingSearch).setText("");
             return;
@@ -429,23 +430,7 @@ public final class BetterChrome {
             });
         }
 
-        // Build compact Liquid Glass search bar above the ListView
-        int fg = dark ? 0xFFF2F2F8 : 0xFF1A1A20;
-        int hint = dark ? 0xFF8E8E9E : 0xFF70707E;
-        int inputBg = dark ? 0x26FFFFFF : 0x14000000;
-        int inputBorder = dark ? 0x33FFFFFF : 0x22000000;
-
-        EditText search = new EditText(activity);
-        search.setTag("better_font_search");
-        search.setHint("Search fonts…");
-        search.setHintTextColor(hint);
-        search.setTextColor(fg);
-        search.setTextSize(13f);
-        search.setSingleLine(true);
-        search.setBackground(TablePopups.roundedBox(inputBg, inputBorder, TablePopups.dp(activity, 10), 1));
-        int hp = TablePopups.dp(activity, 10);
-        int vp = TablePopups.dp(activity, 7);
-        search.setPadding(hp, vp, hp, vp);
+        EditText search = popupInput(activity, dark, FONT_SEARCH_TAG, "Search fonts…");
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -455,6 +440,28 @@ public final class BetterChrome {
             }
         });
 
+        lv.setVerticalScrollBarEnabled(true);
+        lv.setScrollbarFadingEnabled(false);
+        placeInputAboveList(activity, popup, lv, search, dark, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    private static EditText popupInput(Activity activity, boolean dark, String tag, String hint) {
+        EditText input = new EditText(activity);
+        input.setTag(tag);
+        input.setHint(hint);
+        input.setHintTextColor(dark ? 0xFF8E8E9E : 0xFF70707E);
+        input.setTextColor(dark ? 0xFFF2F2F8 : 0xFF1A1A20);
+        input.setTextSize(13f);
+        input.setSingleLine(true);
+        input.setBackground(TablePopups.roundedBox(dark ? 0x26FFFFFF : 0x14000000, dark ? 0x33FFFFFF : 0x22000000, TablePopups.dp(activity, 10), 1));
+        int hp = TablePopups.dp(activity, 10);
+        int vp = TablePopups.dp(activity, 7);
+        input.setPadding(hp, vp, hp, vp);
+        return input;
+    }
+
+    /** Rebuilds the popup as a Liquid Glass card: input on top, the native list below with listParams. */
+    private static void placeInputAboveList(Activity activity, PopupWindow popup, ListView lv, EditText input, boolean dark, LinearLayout.LayoutParams listParams) {
         LinearLayout container = new LinearLayout(activity);
         container.setOrientation(LinearLayout.VERTICAL);
         int pad = TablePopups.dp(activity, 8);
@@ -463,16 +470,14 @@ public final class BetterChrome {
         container.setClipToOutline(true);
         container.setElevation(TablePopups.dp(activity, 14));
 
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.bottomMargin = TablePopups.dp(activity, 6);
-        container.addView(search, slp);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.bottomMargin = TablePopups.dp(activity, 6);
+        container.addView(input, ilp);
 
         if (lv.getParent() instanceof ViewGroup) {
             ((ViewGroup) lv.getParent()).removeView(lv);
         }
-        lv.setVerticalScrollBarEnabled(true);
-        lv.setScrollbarFadingEnabled(false);
-        container.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        container.addView(lv, listParams);
         popup.setContentView(container);
     }
 

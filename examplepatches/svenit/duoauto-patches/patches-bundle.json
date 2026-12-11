@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-11T06:49:24",
+  "description": "## [1.6.1](https://github.com/svenit/duoauto-patches/compare/v1.6.0...v1.6.1) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* **maps:** place the Carhub mute button the way the speed sign is placed ([8ab3faa](https://github.com/svenit/duoauto-patches/commit/8ab3faa75381f80ee19c23784e56a69b489a728a))",
+  "download_url": "https://github.com/svenit/duoauto-patches/releases/download/v1.6.1/patches-1.6.1.mpp",
+  "signature_download_url": "",
+  "version": "1.6.1"
+}

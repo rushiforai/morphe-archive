@@ -25,6 +25,7 @@
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-12-08.
+ * Modified by lavinhoque33, 2026-12-10.
  *
  * Modified by lavinhoque33, 2026-10-24
  *
@@ -102,6 +103,7 @@ import app.morphe.patches.youtube.video.quality.getPlaybackStartParametersConstr
 import app.morphe.patches.youtube.video.videoid.hookBackgroundPlayVideoIdNoArgs
 import app.morphe.patches.youtube.video.videoid.hookPlayerResponseVideoId
 import app.morphe.patches.youtube.video.videoid.hookVideoId
+import app.morphe.patches.youtube.video.videoid.playerResponseVideoIdMethod
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
 import app.morphe.util.Utils.printInfo
 import app.morphe.util.Utils.printWarn
@@ -538,7 +540,24 @@ val videoInformationPatch = bytecodePatch(
                     val videoTitleMethodCall = getVideoTitleFingerprint(playerResponseType)
                         .instructionMatches.first().methodReference
 
+                    // The title and the channel are of the player response of any video that is loaded, so the
+                    // video id of the response is passed first, to tell whose they are.
+                    val loadedVideoIdInstructions = playerResponseVideoIdMethod
+                        ?.takeIf { it.definingClass == playerResponseType }
+                        ?.let { videoIdMethodReference ->
+                            """
+                                invoke-interface { p1 }, $videoIdMethodReference
+                                move-result-object v0
+                                invoke-static { v0 }, $EXTENSION_CLASS_DESCRIPTOR->setLoadedVideoId(Ljava/lang/String;)V
+                            """
+                        }
+                    if (loadedVideoIdInstructions == null) {
+                        printWarn("The video id of the player response was not found, so the minimal miniplayer " +
+                                "can show the title of another video.")
+                    }
+
                     """
+                        ${loadedVideoIdInstructions ?: ""}
                         invoke-interface { p1 }, $videoTitleMethodCall
                         move-result-object v0
                         invoke-static { v0 }, $EXTENSION_CLASS_DESCRIPTOR->setVideoTitle(Ljava/lang/String;)V

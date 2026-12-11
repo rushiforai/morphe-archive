@@ -268,21 +268,6 @@ private fun findAabwStartMethod(
     return "${aabwClass.type}->${m.name}()V"
 }
 
-private fun findAabwIsMethod(
-    aabwClass: app.morphe.patcher.util.proxy.mutableTypes.MutableClass,
-    enumFieldRef: String,
-): String {
-    val m = aabwClass.methods.firstOrNull { method ->
-        val insns = method.implementation?.instructions ?: return@firstOrNull false
-        method.returnType == "Z" &&
-            method.parameterTypes.isEmpty() &&
-            insns.size in 2..35 &&
-            insns.any { it.fieldRefOrNull()?.toString() == enumFieldRef } &&
-            insns.none { it.fieldRefOrNull()?.definingClass == enumFieldRef.substringBefore("->") && it.fieldRefOrNull()?.toString() != enumFieldRef }
-    } ?: error("No aabw is-active method referencing $enumFieldRef")
-    return "${aabwClass.type}->${m.name}()Z"
-}
-
 private fun replaceMethodCalls(method: MutableMethod, fromRef: String, toRef: String) {
     val insns = method.implementation!!.instructions
     var replaced = 0

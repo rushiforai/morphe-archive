@@ -11,6 +11,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-22.
+ * Modified by lavinhoque33, 2026-12-10.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -405,17 +406,6 @@ public final class CustomActionsPatch {
         parentView4th.setVisibility(View.GONE);
     }
 
-    private static void launchShortDownload(@Nullable Runnable dismiss) {
-        ShortsDownloadTarget.INSTANCE.launch(
-                isShortsActive(),
-                ShortsDownloadTarget.usesNativeSource(),
-                ShortsCustomActionsFilter::getShortsVideoId,
-                dismiss,
-                VideoUtils::launchVideoExternalDownloader,
-                () -> Utils.showToastShort(str("revanced_offline_download_unavailable"))
-        );
-    }
-
     public enum CustomAction {
         COPY_URL(
                 Settings.SHORTS_CUSTOM_ACTIONS_COPY_VIDEO_URL,
@@ -459,7 +449,7 @@ public final class CustomActionsPatch {
                 Settings.SHORTS_CUSTOM_ACTIONS_EXTERNAL_DOWNLOADER,
                 "yt_outline_download_black_24",
                 "yt_outline_experimental_download_vd_theme_24",
-                () -> launchShortDownload(null)
+                () -> ShortsDownloadTarget.downloadActiveShort(null)
         ),
         OPEN_VIDEO(
                 Settings.SHORTS_CUSTOM_ACTIONS_OPEN_VIDEO,
@@ -638,7 +628,7 @@ public final class CustomActionsPatch {
 
         private void runClickAction(Runnable dismiss) {
             if (this == EXTERNAL_DOWNLOADER) {
-                launchShortDownload(dismiss);
+                ShortsDownloadTarget.downloadActiveShort(dismiss);
                 return;
             }
 

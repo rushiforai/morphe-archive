@@ -1927,3 +1927,34 @@ test("huddle mix only uses the sources each listener gives it", async () => {
   expect(await titles()).toEqual([]);
   store.close();
 });
+
+test("a live stream someone added is not a song for the mix to pick", async () => {
+  const store = new Store(":memory:");
+  addPastTrack(store, "host", "Beta", "Second Band", "betabetabet");
+  // Saved with a YouTube ID, so it would be taken as it is, as a file to
+  // download, with nothing left to say it never ends.
+  store.addTrack({
+    id: "host-radio",
+    sessionId: "session-host-betabetabet",
+    requesterId: "host",
+    sourceInput: "https://www.youtube.com/watch?v=radioradior",
+    canonicalUrl: "https://www.youtube.com/watch?v=radioradior",
+    sourceId: "radioradior",
+    title: "Radio",
+    artist: "Channel",
+    live: true,
+    status: "played",
+  });
+  expect(store.recentTracks("host").map((track) => track.title)).toContain(
+    "Radio",
+  );
+  const catalog = likeCatalog(store);
+  const candidates = await catalog.autoplayCandidates({ userIds: ["host"] });
+  expect(candidates.map((track) => track.metadata.title)).toEqual(["Beta"]);
+  await catalog.prefetchUser("host");
+  const { favourites, discover } = catalog.userRecommendations("host");
+  expect(
+    [...favourites, ...discover].map((track) => track.title),
+  ).not.toContain("Radio");
+  store.close();
+});

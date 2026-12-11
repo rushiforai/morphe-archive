@@ -9,7 +9,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
+import oto.catalog.TrackText;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
@@ -143,7 +143,7 @@ final class LyricsClient {
             try {
                 JSONObject reply = object(json(get(endpoint, "title", track.title, "artist", track.artist,
                         "duration", track.seconds(), "source", requested)));
-                String origin = key(object(reply.opt("metadata")).optString("source"));
+                String origin = TrackText.key(object(reply.opt("metadata")).optString("source"));
                 if (!requested.isEmpty() && !lyricsPlusMatches(requested, origin)) continue;
                 String text = timedLines(array(reply.opt("lyrics")), "time", "duration", "syllabus");
                 if (!text.isEmpty()) return text;
@@ -371,15 +371,15 @@ final class LyricsClient {
 
     private static JSONObject find(JSONArray songs, Track track, String titleKey, String artistKey,
                                    String durationKey, double durationScale, String albumKey) {
-        String title = key(track.title);
-        String artist = key(track.artist);
-        String album = key(track.album);
+        String title = TrackText.key(track.title);
+        String artist = TrackText.key(track.artist);
+        String album = TrackText.key(track.album);
         double best = Double.POSITIVE_INFINITY;
         JSONObject match = NO_OBJECT;
         for (int i = 0; i < songs.length(); i++) {
             JSONObject song = object(songs.opt(i));
-            String candidate = key(song.optString(titleKey));
-            String performer = key(name(song.opt(artistKey)).replaceFirst("(?i)\\s+-\\s+topic$", ""));
+            String candidate = TrackText.key(song.optString(titleKey));
+            String performer = TrackText.key(name(song.opt(artistKey)).replaceFirst("(?i)\\s+-\\s+topic$", ""));
             if (!candidate.equals(title) && !("author".equals(artistKey)
                     && (candidate.equals(artist + " " + title) || candidate.equals(title + " " + artist)))) continue;
             if (!artist.isEmpty() && !performer.equals(artist) && !(" " + performer + " ").contains(" " + artist + " ")
@@ -387,7 +387,7 @@ final class LyricsClient {
             double duration = duration(song.opt(durationKey)) * durationScale;
             if (!durationMatches(track, duration)) continue;
             double distance = track.millis > 0 && duration > 0 ? Math.abs(track.millis / 1000.0 - duration) : 10;
-            if (!album.isEmpty() && album.equals(key(name(song.opt(albumKey))))) distance -= 4;
+            if (!album.isEmpty() && album.equals(TrackText.key(name(song.opt(albumKey))))) distance -= 4;
             if (distance < best) {
                 best = distance;
                 match = song;
@@ -411,11 +411,6 @@ final class LyricsClient {
         } catch (NumberFormatException ignored) {
             return 0;
         }
-    }
-
-    private static String key(String value) {
-        return Normalizer.normalize(value, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT)
-                .replaceAll("\\p{M}+", "").replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
     private static String name(Object value) {

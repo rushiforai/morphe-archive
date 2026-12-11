@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3412
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-10.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-23.
@@ -19,11 +20,13 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
+import android.os.Build
 import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.WindowInsets
 import android.widget.RelativeLayout
 import android.widget.TextView
 import app.morphe.extension.shared.utils.ResourceType
@@ -33,6 +36,8 @@ import app.morphe.extension.shared.utils.Utils.getTimeStamp
 import app.morphe.extension.youtube.patches.SoundBoostPatch
 import app.morphe.extension.youtube.shared.VideoInformation
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider
+import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SwipeOverlayStyle
+import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SwipeSurface
 import app.morphe.extension.youtube.swipecontrols.controller.gesture.core.SwipeDetector.SwipeDirection
 import app.morphe.extension.youtube.swipecontrols.misc.SwipeControlsOverlay
 import app.morphe.extension.youtube.swipecontrols.misc.SwipeSide
@@ -45,6 +50,12 @@ import kotlin.math.round
 
 private const val VOLUME_BOOST_PERCENT_PER_STEP = 25
 private const val VOLUME_BOOST_PROGRESS_COLOR = 0xBFFF7043.toInt()
+
+/**
+ * How far a view that starts [viewTopInWindow] pixels below the window top reaches under the top system bars.
+ * A view that already starts below them needs no offset.
+ */
+internal fun topSystemInsetOverlap(insetTop: Int, viewTopInWindow: Int): Int = max(0, insetTop - viewTopInWindow)
 
 private fun Context.dp(value: Float): Float = value * resources.displayMetrics.density
 
@@ -205,10 +216,41 @@ class SwipeControlsOverlayLayout(
         }
     }
 
+    /**
+     * The top margin of the horizontal bar. The Shorts player draws edge-to-edge, so the minimal top bar
+     * is moved below the status bar and the display cutout there. Other styles and the watch player keep
+     * their margin.
+     */
+    private fun horizontalBarTopMargin(): Int = when {
+        style.isHorizontalCenter -> 0
+        style == SwipeOverlayStyle.HORIZONTAL_MINIMAL_TOP && config.surface == SwipeSurface.SHORTS ->
+            horizontalTopMargin + overlappedTopSystemInset()
+        else -> horizontalTopMargin
+    }
+
+    /** The part of the status bar and the display cutout that this view is drawn under. */
+    private fun overlappedTopSystemInset(): Int {
+        val insets = rootWindowInsets ?: return 0
+        val location = IntArray(2)
+        getLocationInWindow(location)
+
+        return topSystemInsetOverlap(topSystemInset(insets), location[1])
+    }
+
+    @Suppress("DEPRECATION")
+    private fun topSystemInset(insets: WindowInsets): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val types = WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()
+            return insets.getInsets(types).top
+        }
+
+        return insets.systemWindowInsetTop
+    }
+
     private fun positionedHorizontalProgressView(): HorizontalProgressView =
         horizontalProgressView.apply {
             val params = layoutParams as LayoutParams
-            val topMargin = if (style.isHorizontalCenter) 0 else horizontalTopMargin
+            val topMargin = horizontalBarTopMargin()
             if (params.topMargin != topMargin) {
                 params.topMargin = topMargin
                 params.addRule(CENTER_VERTICAL, if (style.isHorizontalCenter) TRUE else 0)

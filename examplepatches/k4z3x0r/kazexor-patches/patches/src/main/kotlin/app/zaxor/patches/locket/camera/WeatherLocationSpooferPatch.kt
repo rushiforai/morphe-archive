@@ -25,7 +25,7 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val OVERLAY_FALLBACK_CLASS = "Lapp/zaxor/extension/locket/LocketOverlayFallback;"
@@ -56,12 +56,7 @@ private val ALLOWED_WEATHER_CONDITIONS = setOf(
  * day/night flag, and custom place names (with 1-tap world city presets) directly into Locket's
  * native Weather & Location overlays live.
  */
-@Suppress("unused")
-val weatherLocationSpooferPatch = patch(
-    name = "Weather & location overlay spoofer",
-    description = "Spoof custom temperature, weather condition icons, day/night state, and custom city names inside Locket's live Weather & Location overlays. [Toggle in Settings: Live, default OFF]",
-    default = true,
-) {
+internal val weatherLocationSpooferPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -119,7 +114,7 @@ val weatherLocationSpooferPatch = patch(
     )
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.WEATHER_LOCATION_SPOOFER)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.WEATHER_LOCATION_SPOOFER)
 
         val resolvedCond = (spoofWeatherCondition ?: "Clear").takeIf { it in ALLOWED_WEATHER_CONDITIONS } ?: "Clear"
         val resolvedTemp = (spoofWeatherTempC ?: 22).coerceIn(-30, 50)

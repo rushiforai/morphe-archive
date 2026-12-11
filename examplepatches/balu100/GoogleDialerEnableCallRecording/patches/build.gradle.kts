@@ -6,7 +6,7 @@ val repositorySlug = providers.environmentVariable("GITHUB_REPOSITORY").orNull
 patches {
     about {
         name = "Google Phone call recording patches"
-        description = "Conservative Google Phone call recording availability patches"
+        description = "Clone Google Phone 248 and enable its manual Record button"
         source = repositorySlug?.let { "https://github.com/$it" } ?: "local workspace"
         author = providers.environmentVariable("GITHUB_REPOSITORY_OWNER").orNull ?: "Local project"
         contact = "na"
@@ -35,56 +35,26 @@ tasks.named("publish") {
     dependsOn("generatePatchesList")
 }
 
+val verificationApk = providers.gradleProperty("verificationApk").orElse("GooglePhone-248-base.apk")
+
 tasks.test {
     useJUnitPlatform()
-    systemProperty("originalApk", rootProject.file(
-        providers.gradleProperty("verificationApk").getOrElse("GooglePhone-241-base.apk"),
-    ).absolutePath)
+    systemProperty("originalApk", rootProject.file(verificationApk.get()).absolutePath)
 }
 
 tasks.register<JavaExec>("inspectApk") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("local.dialer.callrecording.VerifyApkKt")
-    args(rootProject.file("GooglePhone-241-base.apk").absolutePath, rootProject.file("verification").absolutePath, "inspect")
+    args(rootProject.file(verificationApk.get()).absolutePath, rootProject.file("verification").absolutePath, "inspect")
     maxHeapSize = "3g"
-}
-
-tasks.register<JavaExec>("inspectClone") {
-    dependsOn(tasks.testClasses)
-    classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("local.dialer.callrecording.InspectCloneKt")
-    args(rootProject.file(".ignore/morphe.apk").absolutePath,
-        rootProject.file("verification/clone").absolutePath)
-    maxHeapSize = "3g"
-}
-
-tasks.register<JavaExec>("repairClone") {
-    dependsOn(tasks.testClasses, "buildAndroid")
-    classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("local.dialer.callrecording.VerifyCloneKt")
-    args(rootProject.file(".ignore/morphe.apk").absolutePath,
-        layout.buildDirectory.file("libs/patches-${project.version}.mpp").get().asFile.absolutePath,
-        rootProject.file("verification/clone").absolutePath,
-        rootProject.file("dist/morphe-droidguard-fixed-unsigned.apk").absolutePath)
-    maxHeapSize = "3g"
-}
-
-tasks.register<JavaExec>("verifyCloneDex") {
-    dependsOn("repairClone")
-    classpath = dexVerifierClasspath
-    mainClass.set("com.android.tools.r8.D8")
-    val output = rootProject.file("verification/clone/d8-roundtrip")
-    doFirst { output.mkdirs() }
-    args("--min-api", "30", "--output", output.absolutePath,
-        rootProject.file("verification/clone/modified-class.dex").absolutePath)
 }
 
 tasks.register<JavaExec>("verifyApk") {
     dependsOn(tasks.testClasses, "buildAndroid")
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("local.dialer.callrecording.VerifyApkKt")
-    args(rootProject.file("GooglePhone-241-base.apk").absolutePath, rootProject.file("verification").absolutePath,
+    args(rootProject.file(verificationApk.get()).absolutePath, rootProject.file("verification").absolutePath,
         "patch", layout.buildDirectory.file("libs/patches-${project.version}.mpp").get().asFile.absolutePath)
     maxHeapSize = "3g"
 }

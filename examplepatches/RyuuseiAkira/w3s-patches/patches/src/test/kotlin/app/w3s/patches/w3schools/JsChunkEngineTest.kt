@@ -26,6 +26,8 @@ import app.w3s.patches.w3schools.misc.startup.FAST_STARTUP_TOGGLE
 import app.w3s.patches.w3schools.misc.startup.fastStartupRules
 import app.w3s.patches.w3schools.misc.theme.AMOLED_BOOTSTRAP_SNIPPET
 import app.w3s.patches.w3schools.misc.theme.AMOLED_DARK_THEME_TOGGLE
+import app.w3s.patches.w3schools.misc.theme.CODE_THEME_BOOTSTRAP_SNIPPET
+import app.w3s.patches.w3schools.misc.theme.CODE_THEME_TOGGLE
 import app.w3s.patches.w3schools.misc.theme.amoledStatusBarRules
 import app.w3s.patches.w3schools.misc.ui.CLEAN_TOP_BAR_TOGGLE
 import app.w3s.patches.w3schools.misc.ui.CUSTOM_FONT_BOOTSTRAP_SNIPPET
@@ -49,6 +51,7 @@ import app.w3s.patches.w3schools.misc.ui.defaultStartTabRules
 import app.w3s.patches.w3schools.misc.ui.hideUpgradePromptsRules
 import app.w3s.patches.w3schools.misc.ui.instantDialogueRules
 import app.w3s.patches.w3schools.misc.ui.muteDuelMusicRules
+import app.w3s.patches.w3schools.misc.ui.reduceMotionRules
 import app.w3s.patches.w3schools.misc.ui.skipOnboardingToursRules
 import app.w3s.patches.w3schools.misc.update.BYPASS_FORCED_UPDATES_TOGGLE
 import app.w3s.patches.w3schools.misc.update.bypassForcedUpdatesRules
@@ -76,7 +79,7 @@ class JsChunkEngineTest {
             """async function a(){return s(n((await (0,i.apiRequest)(u())).userEnergy))}""" +
             """async function b(){try{let e=await (0,i.apiRequest)(`${'$'}{u()}/decrement`,{method:"POST"}),t=s(n(e.userEnergy));return{success:!0,snapshot:t}}catch(e){return{success:!1,snapshot:null}}}""" +
             """function P(){let{isFreeUser:r}=(0,a.useUser)(),{energy:n}=(0,b.useEnergy)({enabled:r&&!l});return r?(0,j.jsx)("div",{children:"Get unlimited energy!"}):null}""" +
-            """function TopBar(m){let T=[{key:"xp",label:"XP",href:"/xp"},{key:"streak",label:"Streak",href:"/streak"},{key:"energy",label:"Energy",href:"/energy",icon:r&&!o?(0,j.jsx)(X,{}):r?(0,j.jsx)(I.EnergyTopBarBatteryIcon,{chargeCount:e.chargeCount}):(0,j.jsx)(I.BatteryIcon,{}),value:r&&!o?(0,j.jsx)("span",{className:"a"}):r?e.currentEnergy:(0,j.jsx)(I.InfinityIcon,{})}];return"column"===m?(0,j.jsx)("div",{className:"flex w-full flex-col gap-1",children:T.map(x=>x.key)}):T}""" +
+            """function TopBar({orientation:m="row"}){let y=(0,rt.useRouter)(),{authStatus:as}=(0,au.useAuthenticator)(e=>[e.authStatus]),{isFreeUser:r,isLoading:k}=(0,us.useUser)(),{energy:e,hasLoaded:o}=(0,en.useEnergy)({enabled:r&&!k}),[S,R]=Rc.useState(null);let T=[{key:"xp",label:"XP",href:"/xp"},{key:"streak",label:"Streak",href:"/streak"},{key:"energy",label:"Energy",href:"/energy",icon:r&&!o?(0,j.jsx)(X,{}):r?(0,j.jsx)(I.EnergyTopBarBatteryIcon,{chargeCount:e.chargeCount}):(0,j.jsx)(I.BatteryIcon,{}),value:r&&!o?(0,j.jsx)("span",{className:"a"}):r?e.currentEnergy:(0,j.jsx)(I.InfinityIcon,{})}];return"column"===m?(0,j.jsx)("div",{className:"flex w-full flex-col gap-1",children:T.map(x=>x.key)}):T}""" +
             """const H=a?b?(0,j.jsxs)(j.Fragment,{children:[(0,j.jsx)("div",{className:"c",children:(0,j.jsx)(I.EnergyTopBarBatteryIcon,{chargeCount:e.chargeCount})}),(0,j.jsx)("p",{className:"p",children:e.currentEnergy})]}):(0,j.jsx)(S,{}):(0,j.jsxs)(j.Fragment,{children:[(0,j.jsx)("div",{className:"c",children:(0,j.jsx)(I.BatteryIcon,{})}),(0,j.jsx)("p",{className:"p",children:(0,j.jsx)(I.InfinityIcon,{})})]});""" +
             """const R=(0,j.jsx)("div",{title:"Energy charges",children:r?e?e.currentEnergy:(0,j.jsx)(I.InfinityIcon,{}):null});""",
         "${CHUNKS_PREFIX}codeblock.js" to
@@ -126,10 +129,10 @@ class JsChunkEngineTest {
             """e.current||(e.current=!0,g.default.initialize({gtmId:"dev"===(0,c.getEnv)()?"GTM-NRVTS9TF":"GTM-KTCFC3S"}));""" +
             """return[(0,t.jsx)(H,{href:"/home",icon:(0,t.jsx)(y.HomeTabIcon,{}),label:"Adventure"}),i?(0,t.jsx)(H,{href:"/duel",icon:(0,t.jsx)(j.ClashTabIcon,{}),label:"Code Clash"}):null,o||n?null:(0,t.jsx)(H,{href:"/league",icon:(0,t.jsx)(N.LeaderboardTabIcon,{}),label:"League"}),(0,t.jsx)(H,{href:"/weekly-quests",icon:(0,t.jsx)(b.QuestsTabIcon,{}),label:"Weekly Quests"}),s?(0,t.jsx)(H,{href:"/advent",icon:(0,t.jsx)(A.AdventTabIcon,{}),label:"Advent",showDot:m}):null,(0,t.jsx)(H,{href:(0,x.getPathfinderExamsUrl)(),icon:(0,t.jsx)(L,{}),label:"Certificates"})]}""",
         "${CHUNKS_PREFIX}map.js" to
-            """// LAST_VISITED_LESSON_PREFIX""" + "\n" +
-            """const M={onLessonStartRequest:({lessonIndex:e})=>{tt.current?.autoMoveToLesson(e),U(e),ej.current||ea(eN.current,eR.current,e)},onDemoChestRequest:({lessonIndex:e,anchor:t})=>{tt.current?.autoMoveToLesson(e),U(null),G({lessonIndex:e,gateType:t.hasCheckpoint?"checkpoint":"milestone"}),ej.current||ea(eN.current,eR.current,e)},onSceneReady:async(e)=>{if(!ej.current&&!eE.current){let r=await en(eN.current,eR.current),n=e.getLessonCount();e.snapLynxToLesson(r)}}};""",
+            """// LAST_VISITED_LESSON_PREFIX "w3s-map-debug" """ + "\n" +
+            """const M={debugMap:"true"===n,isReturningFromCurriculum:f,sceneBridge:{autoMoveToLesson:t=>this.autoMoveToLesson(t),snapLynxToLesson:t=>this.snapLynxToLesson(t)},onLessonStartRequest:({lessonIndex:e})=>{tt.current?.autoMoveToLesson(e),U(e),ej.current||ea(eN.current,eR.current,e)},onDemoChestRequest:({lessonIndex:e,anchor:t})=>{tt.current?.autoMoveToLesson(e),U(null),G({lessonIndex:e,gateType:t.hasCheckpoint?"checkpoint":"milestone"}),ej.current||ea(eN.current,eR.current,e)},onSceneReady:async(e)=>{if(!ej.current&&!eE.current){let r=await en(eN.current,eR.current),n=e.getLessonCount();e.snapLynxToLesson(r)}}};""",
         "${CHUNKS_PREFIX}completed.js" to
-            """function D(){let tt=async t=>{r.push(t)},te=async()=>{if(W)return;if(null===G)return void r.push(I??"/home");if(S)return;await o.storage.setItem(w.STORAGE_KEYS.returningFromCurriculumAutoWalk,"true");await tt("/curriculum/league-welcome")};return(0,h.useEffect)(()=>{let t=0,e=0,i=-1,f=l=>{e||(e=l);let r=Math.min((l-e)/800,1);P(Math.round(100*(1-Math.pow(1-r,3))));r<1?t=requestAnimationFrame(f):((0,E.heavyHaptic)(),$(!0))};return t=requestAnimationFrame(f),()=>cancelAnimationFrame(t)},[]),(0,h.useEffect)(()=>{if(!Y||Z<=0||Q.current)return;Q.current=!0;let t=0,e=-1,i=f=>{t||(t=f);let l=Math.min((f-t)/800,1);X(Math.round((1-Math.pow(1-l,3))*Z));l<1?V.current=requestAnimationFrame(i):((0,E.heavyHaptic)(),z(!0))};V.current=requestAnimationFrame(i)},[Y,Z]),(0,e.jsx)("button",{onClick:te,children:"Collect XP"})}""",
+            """function D(){let tt=async t=>{r.push(t)},te=async()=>{if(W)return;if(null===G)return void r.push(I??"/home");if(S)return;await o.storage.setItem(w.STORAGE_KEYS.returningFromCurriculumAutoWalk,"true");let t=await A();await tt(t?"/home":"/curriculum/league-welcome")};return(0,h.useEffect)(()=>{let t=0,e=0,i=-1,f=l=>{e||(e=l);let r=Math.min((l-e)/800,1);P(Math.round(100*(1-Math.pow(1-r,3))));r<1?t=requestAnimationFrame(f):((0,E.heavyHaptic)(),$(!0))};return t=requestAnimationFrame(f),()=>cancelAnimationFrame(t)},[]),(0,h.useEffect)(()=>{if(!Y||Z<=0||Q.current)return;Q.current=!0;let t=0,e=-1,i=f=>{t||(t=f);let l=Math.min((f-t)/800,1);X(Math.round((1-Math.pow(1-l,3))*Z));l<1?V.current=requestAnimationFrame(i):((0,E.heavyHaptic)(),z(!0))};V.current=requestAnimationFrame(i)},[Y,Z]),(0,e.jsx)("button",{onClick:te,children:"Collect XP"})}""",
         "${CHUNKS_PREFIX}dialogue.js" to
             """// TypewriterDialog""" + "\n" +
             """function dlg(l){return hook(l,{speedMs:c,startDelayMs:d,enabled:o&&s,punctuationPauseMs:u})}""",
@@ -164,6 +167,7 @@ class JsChunkEngineTest {
             customTextSizeRules() +
             defaultStartTabRules() +
             cleanTopBarRules() +
+            reduceMotionRules() +
             JsChunkEngine.preservedStorageKeyRules(
                 setOf(AkiraRuntime.STORAGE_KEY, DUEL_MUSIC_STORAGE_KEY),
             )
@@ -192,6 +196,7 @@ class JsChunkEngineTest {
             FOCUS_NAVIGATION_TOGGLE,
             MUTE_DUEL_MUSIC_TOGGLE,
             REDUCE_MOTION_TOGGLE,
+            CODE_THEME_TOGGLE,
         )
 
         val bootstrap = AkiraRuntime.bootstrapScript(
@@ -201,6 +206,7 @@ class JsChunkEngineTest {
                 PINCH_ZOOM_BOOTSTRAP_SNIPPET,
                 REDUCE_MOTION_BOOTSTRAP_SNIPPET,
                 CUSTOM_FONT_BOOTSTRAP_SNIPPET,
+                CODE_THEME_BOOTSTRAP_SNIPPET,
             ),
         )
 
@@ -228,6 +234,13 @@ class JsChunkEngineTest {
         assertTrue(settingsOut.contains("onClick:__akiraExport"))
         assertTrue(settingsOut.contains("onClick:__akiraDebug"))
         assertTrue(settingsOut.contains("onClick:__akiraDoImp"))
+        assertTrue(settingsOut.contains("onClose:__akiraClose"))
+        assertTrue(settingsOut.contains("Object.create(null)"))
+        assertTrue(settingsOut.contains("""key:"codeTheme.palette""""))
+        assertTrue(settingsOut.contains("""key:"codeTheme.fontSize""""))
+        assertTrue(settingsOut.contains("""key:"reduceMotion.instantMapSnap""""))
+        assertTrue(settingsOut.contains("""key:"skipOnboardingTours.skipLeagueWelcome""""))
+        assertTrue(settingsOut.contains("""key:"enableDevTools.mapDebug""""))
         assertTrue(settingsOut.contains("__akiraQ"))
         assertTrue(settingsOut.contains("__akiraCat"))
         assertTrue(settingsOut.contains("__akiraConfirmReset"))
@@ -267,6 +280,7 @@ class JsChunkEngineTest {
         assertTrue(energyOut.contains("unlimitedEnergy"))
         assertTrue(energyOut.contains("cleanTopBar"))
         assertTrue(energyOut.contains("cleanTopBar.hideStreak"))
+        assertTrue(energyOut.contains("useSyncExternalStore"))
         assertTrue(energyOut.contains(".filter(__i=>!"))
 
         val startTabOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}starttab.js")
@@ -276,10 +290,14 @@ class JsChunkEngineTest {
 
         val mapOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}map.js")
         assertTrue(mapOut.contains("rememberLessonPosition"))
+        assertTrue(mapOut.contains("reduceMotion.instantMapSnap"))
+        assertTrue(mapOut.contains("this.snapLynxToLesson(t)"))
+        assertTrue(mapOut.contains("enableDevTools.mapDebug"))
 
         val completedOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js")
         assertTrue(completedOut.contains("__akiraAuto"))
         assertTrue(completedOut.contains("skipCompletionScreens"))
+        assertTrue(completedOut.contains("skipOnboardingTours.skipLeagueWelcome"))
 
         val dialogueOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}dialogue.js")
         assertTrue(dialogueOut.contains("instantDialogue"))
@@ -313,9 +331,23 @@ class JsChunkEngineTest {
         val outB = orderB.modifiedChunks.getValue("${CHUNKS_PREFIX}energy.js")
         assertEquals(outA, outB, "UnlimitedEnergy and CleanTopBar must compose identically regardless of order")
         assertTrue(orderA.hitsByRule.getValue("UnlimitedEnergy.topBarEnergy").isNotEmpty())
+        assertTrue(orderA.hitsByRule.getValue("CleanTopBar.subscribeLive").isNotEmpty())
         assertTrue(orderA.hitsByRule.getValue("CleanTopBar.filterStats").isNotEmpty())
         assertTrue(orderB.hitsByRule.getValue("UnlimitedEnergy.topBarEnergy").isNotEmpty())
+        assertTrue(orderB.hitsByRule.getValue("CleanTopBar.subscribeLive").isNotEmpty())
         assertTrue(orderB.hitsByRule.getValue("CleanTopBar.filterStats").isNotEmpty())
+    }
+
+    @Test
+    fun `SkipCompletionScreens and SkipOnboardingTours compose identically in both rule orders`() {
+        val completedChunk = mapOf("${CHUNKS_PREFIX}completed.js" to syntheticChunks().getValue("${CHUNKS_PREFIX}completed.js"))
+        val leagueRule = skipOnboardingToursRules().filter { it.id == "SkipOnboardingTours.leagueWelcomeRedirect" }
+        val orderA = JsChunkEngine.apply(chunks = completedChunk, rules = skipCompletionScreensRules() + leagueRule)
+        val orderB = JsChunkEngine.apply(chunks = completedChunk, rules = leagueRule + skipCompletionScreensRules())
+        assertEquals(
+            orderA.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js"),
+            orderB.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js"),
+        )
     }
 
     @Test
@@ -461,6 +493,7 @@ class JsChunkEngineTest {
                     PINCH_ZOOM_BOOTSTRAP_SNIPPET,
                     REDUCE_MOTION_BOOTSTRAP_SNIPPET,
                     CUSTOM_FONT_BOOTSTRAP_SNIPPET,
+                    CODE_THEME_BOOTSTRAP_SNIPPET,
                 ),
             )
             val bootOff = AkiraRuntime.bootstrapScript(startEnabled = false)
@@ -469,7 +502,7 @@ class JsChunkEngineTest {
                 ?: error("Missing patched StatusBar function in nav.js")
             val startTabChunk = modifiedChunks.getValue("${CHUNKS_PREFIX}starttab.js")
             val energyChunk = modifiedChunks.getValue("${CHUNKS_PREFIX}energy.js")
-            val topBarFn = Regex("""function TopBar\(m\)\{.*?return"column"===m\?.*?:T\}""").find(energyChunk)?.value
+            val topBarFn = Regex("""function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""").find(energyChunk)?.value
                 ?: error("Missing patched TopBar function in energy.js")
             val script = """
                 const assert = require('node:assert');
@@ -520,6 +553,8 @@ class JsChunkEngineTest {
                 assert.strictEqual(reads, 1, 'Expected O(1) cached localStorage read across bootstrap + snippets');
                 assert.strictEqual(classes.has('akira-amoled'), true);
                 assert.strictEqual(classes.has('akira-ui-sans'), true);
+                assert.strictEqual(classes.has('akira-code-dracula'), true);
+                assert.strictEqual(classes.has('akira-codesz-13'), true);
                 assert.strictEqual(classes.has('akira-reduce-motion'), false);
                 assert.strictEqual(b1.matchMedia('(prefers-reduced-motion: reduce)').matches, false);
                 assert.strictEqual(b1.matchMedia('(prefers-color-scheme: dark)').matches, false);
@@ -570,16 +605,35 @@ class JsChunkEngineTest {
                   await b1.__bootRoute({ fetchAuthSession: () => Promise.resolve({ tokens: { accessToken: 'tok' } }) }, { replace: r => { dest = r; } }, () => {}, false);
                   return dest;
                 };
-                // CleanTopBar + UnlimitedEnergy filter behavior
-                b1.r = true; b1.o = false; b1.e = { chargeCount: 2, currentEnergy: 2 };
+                // Live CodeTheme class switching + corrupt fallback + disable cleanup
+                rt.s({ 'codeTheme.palette': 'tokyo-night', 'codeTheme.fontSize': '15' });
+                assert.strictEqual(classes.has('akira-code-tokyo-night'), true);
+                assert.strictEqual(classes.has('akira-code-dracula'), false);
+                assert.strictEqual(classes.has('akira-codesz-15'), true);
+                rt.s({ 'codeTheme.palette': 'bogus', 'codeTheme.fontSize': '99' });
+                assert.strictEqual(classes.has('akira-code-dracula'), true);
+                assert.strictEqual(classes.has('akira-codesz-13'), true);
+                rt.s({ codeTheme: false });
+                assert.strictEqual(classes.has('akira-code-dracula'), false);
+                assert.strictEqual(classes.has('akira-codesz-13'), false);
+                rt.r();
+
+                // CleanTopBar live useSyncExternalStore + UnlimitedEnergy filter behavior
+                let topSubCalls = 0;
+                b1.rt = { useRouter: () => ({}) };
+                b1.au = { useAuthenticator: () => ({ authStatus: 'authenticated' }) };
+                b1.us = { useUser: () => ({ isFreeUser: true, isLoading: false }) };
+                b1.en = { useEnergy: () => ({ energy: { chargeCount: 2, currentEnergy: 2 }, hasLoaded: false }) };
+                b1.Rc = { useState: x => [x, () => {}], useSyncExternalStore: (sub, snap) => { topSubCalls++; return snap(); } };
                 b1.X = () => 'X'; b1.I = { EnergyTopBarBatteryIcon: 'EB', BatteryIcon: 'B', InfinityIcon: 'INF' };
                 b1.j = { jsx: (t, p) => ({ t, p }) };
                 vm.runInNewContext(${quoteJs(topBarFn)} + '; globalThis.__topBar = TopBar;', b1);
-                assert.deepStrictEqual(Array.from(b1.__topBar('row').map(x => x.key)), ['xp', 'energy']);
+                assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'energy']);
+                assert.strictEqual(topSubCalls, 1);
                 rt.s({ 'cleanTopBar.hideXp': true, 'cleanTopBar.hideStreak': false, 'cleanTopBar.hideEnergy': true });
-                assert.deepStrictEqual(Array.from(b1.__topBar('row').map(x => x.key)), ['streak']);
+                assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['streak']);
                 rt.s({ cleanTopBar: false });
-                assert.deepStrictEqual(Array.from(b1.__topBar('row').map(x => x.key)), ['xp', 'streak', 'energy']);
+                assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'streak', 'energy']);
                 rt.r();
 
                 const snap1 = rt.snap();

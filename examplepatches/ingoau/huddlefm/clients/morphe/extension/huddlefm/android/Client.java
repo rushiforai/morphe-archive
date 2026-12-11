@@ -270,6 +270,9 @@ final class Client {
   }
 
   void receive(byte[] data, String attendeeId, String externalUserId, boolean throttled) {
+    // Chime's session outlives the huddle by a moment: a state arriving then would bring the
+    // card and its notification back for a huddle already left.
+    if (sender == null) return;
     if (throttled) {
       HuddleFM.log("Chime throttled a message this client sent");
       return;

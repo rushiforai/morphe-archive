@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class FixHistoryReactionsPatchTest {
     @Test
     fun `patch metadata, compatibility, category, and dependencies are configured properly`() {
-        assertEquals("Fix reactions in History", fixHistoryReactionsPatch.name)
+        assertEquals(null, fixHistoryReactionsPatch.name)
         assertTrue(fixHistoryReactionsPatch.default)
         assertEquals(Constants.CATEGORY_FEED_PRIVACY, fixHistoryReactionsPatch.category)
         assertEquals(1, fixHistoryReactionsPatch.compatibility?.size)

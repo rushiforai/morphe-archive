@@ -59,12 +59,7 @@ private val ALLOWED_FILM_EFFECTS = setOf("off", "vignette", "grain", "analog")
  * Pink, CineTeal, Disposable 98, plus Original) rendered live on `PreviewView`'s `TextureView` via
  * Android 12+ `RenderEffect` and baked identically into captured snapshots and gallery uploads.
  */
-@Suppress("unused")
-val liveCameraFiltersPatch = patch(
-    name = "Live camera filters (iOS & Film)",
-    description = "Adds 15 real-time GPU viewfinder & capture filters (iOS Vivid, CPM35, D Classic, GRD R, Fuji Classic, Kodak 90s, B&W Noir, Soft Pink, CineTeal...) switchable live from the camera drawer and Settings. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val liveCameraFiltersPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

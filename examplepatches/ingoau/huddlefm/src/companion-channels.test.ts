@@ -399,3 +399,46 @@ test("schedules persisted participants when abandoning a session", () => {
   ).toEqual(["guest", "host"]);
   store.close();
 });
+
+test("gives up on a kick or delete Slack keeps refusing", async () => {
+  const store = new Store(":memory:");
+  let kicks = 0;
+  let deletes = 0;
+  const manager = new CompanionChannels(
+    store,
+    {
+      ensureChannelAccess: async () => false,
+      createCompanionChannel: async () => "companion",
+      restrictCompanionPosting: async () => {},
+      inviteToChannel: async () => true,
+      removeFromChannel: async () => {
+        kicks++;
+        throw new Error("conversations.kick: restricted_action");
+      },
+    },
+    {
+      channelMembers: async () => ["bot"],
+      dm: async () => undefined,
+      delete: async () => {
+        deletes++;
+        throw new Error("cant_delete_message");
+      },
+    },
+    "bot",
+  );
+  createSession(store);
+  manager.recordMessage("session", "companion", "player");
+  manager.endSession("session", "companion", ["host"]);
+
+  // Each pass is later than the longest wait between tries.
+  let now = Date.now() + 10 * 60_000;
+  for (let pass = 0; pass < 30; pass++, now += 5 * 60_000)
+    await runCleanup(manager, now);
+
+  expect(kicks).toBe(12);
+  expect(deletes).toBe(12);
+  expect(store.dueCompanionRemovals(now)).toEqual([]);
+  expect(store.dueSessionMessages(now)).toEqual([]);
+  expect(store.companionRemovalDeadline("companion", "host")).toBeUndefined();
+  store.close();
+});

@@ -87,10 +87,10 @@ object Constants {
         signatures = setOf(CRICZ_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "7.3",
-                versionCode = 10,
+                version = "7.4",
+                versionCode = 11,
                 minSdk = 23,
-                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 11"
             )
         ),
         formFactor = FormFactor.TV
@@ -375,7 +375,7 @@ object Constants {
      * whole app rather than a form factor.
      */
     val COMPATIBILITY_FCTV33 = Compatibility(
-        name = "fctv33",
+        name = "FCTV33",
         packageName = "com.fctv77.app",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1B5E20,
@@ -388,6 +388,6 @@ object Constants {
                 description = "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324",
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = FormFactor.MOBILE
     )
 }

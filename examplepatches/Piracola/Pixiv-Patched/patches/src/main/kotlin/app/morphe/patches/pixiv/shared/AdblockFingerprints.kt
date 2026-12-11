@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val OVERLAY_AD_VIEW = "Ljp/pxv/android/feature/advertisement/view/OverlayAppLovinView;"
-private const val INTERSTITIAL_AD = "Lcom/applovin/mediation/ads/MaxInterstitialAd;"
 
 /** Named types only: a cast, an allocation or a call signature. Fields are invisible to it. */
 private fun Method.referencesType(type: String): Boolean =
@@ -61,12 +60,24 @@ internal val bannerShowFingerprint = fingerprint {
     }
 }
 
-/** The AppLovin interstitial load entry: builds the ad object and calls `loadAd` in one method. */
-internal val interstitialLoadFingerprint = fingerprint {
-    returns("V")
-    custom { method, _ ->
-        method.parameterTypes.size == 1 &&
-            method.referencesType(INTERSTITIAL_AD) &&
-            method.callsMethod(INTERSTITIAL_AD, "loadAd")
+/**
+ * Pixiv's single ad gate: a one-method config object that every list adapter asks before it inserts
+ * an ad cell. It answers `!isPremium`, so returning false puts the app on the path it already ships
+ * for paying users — the ad cells are never created, and the grid closes up instead of keeping an
+ * empty slot where a hidden view used to be.
+ */
+internal val adGateFingerprint = fingerprint {
+    returns("Z")
+    custom { method, classDef ->
+        if (method.parameterTypes.isNotEmpty()) return@custom false
+        if (classDef.interfaces.size != 1) return@custom false
+        if (classDef.methods.count() != 2) return@custom false
+        val instructions = method.implementation?.instructions?.toList() ?: return@custom false
+        instructions.size == 4 &&
+            instructions[0].opcode == Opcode.IGET_OBJECT &&
+            instructions[1].opcode == Opcode.IGET_BOOLEAN &&
+            instructions[2].opcode == Opcode.XOR_INT_LIT8 &&
+            (instructions[2] as? NarrowLiteralInstruction)?.narrowLiteral == 1 &&
+            instructions[3].opcode == Opcode.RETURN
     }
 }

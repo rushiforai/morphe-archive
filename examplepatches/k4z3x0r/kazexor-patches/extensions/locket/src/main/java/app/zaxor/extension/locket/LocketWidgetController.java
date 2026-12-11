@@ -11,6 +11,7 @@
 
 package app.zaxor.extension.locket;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -41,6 +42,12 @@ public final class LocketWidgetController {
     private static volatile String workScheduleMethod;
     private static volatile String workCancelMethod;
 
+    private static volatile Constructor<?> cachedAlarmCtor;
+    private static volatile Method cachedAlarmStart;
+    private static volatile Method cachedAlarmStop;
+    private static volatile Method cachedWorkSchedule;
+    private static volatile Method cachedWorkCancel;
+
     private LocketWidgetController() {
     }
 
@@ -62,6 +69,11 @@ public final class LocketWidgetController {
         workClassName = workCls;
         workScheduleMethod = workSchedule;
         workCancelMethod = workCancel;
+        cachedAlarmCtor = null;
+        cachedAlarmStart = null;
+        cachedAlarmStop = null;
+        cachedWorkSchedule = null;
+        cachedWorkCancel = null;
         LocketPatchesLogger.debug("Widget", "Configured widget reflection: alarm=" + alarmCls
                 + " (" + alarmStart + "/" + alarmStop + "), work=" + workCls
                 + " (" + workSchedule + "/" + workCancel + ")");
@@ -247,16 +259,34 @@ public final class LocketWidgetController {
         }
     }
 
+    private static Constructor<?> resolveAlarmCtor() throws Exception {
+        Constructor<?> ctor = cachedAlarmCtor;
+        if (ctor != null) {
+            return ctor;
+        }
+        Class<?> cls = AuroraReflectCache.findClass(alarmClassName);
+        ctor = cls != null ? AuroraReflectCache.findConstructor(cls, Context.class) : null;
+        if (ctor == null) {
+            throw new ClassNotFoundException("Alarm scheduler unavailable: " + alarmClassName);
+        }
+        cachedAlarmCtor = ctor;
+        return ctor;
+    }
+
     private static void invokeStartAlarm(Context ctx) throws Exception {
         if (alarmClassName == null || alarmStartMethod == null) {
             return;
         }
-        Class<?> cls = Class.forName(alarmClassName);
-        Constructor<?> ctor = cls.getDeclaredConstructor(Context.class);
-        ctor.setAccessible(true);
+        Constructor<?> ctor = resolveAlarmCtor();
         Object helper = ctor.newInstance(ctx);
-        Method start = cls.getDeclaredMethod(alarmStartMethod);
-        start.setAccessible(true);
+        Method start = cachedAlarmStart;
+        if (start == null) {
+            start = AuroraReflectCache.findMethod(ctor.getDeclaringClass(), alarmStartMethod);
+            if (start == null) {
+                return;
+            }
+            cachedAlarmStart = start;
+        }
         start.invoke(helper);
     }
 
@@ -264,12 +294,16 @@ public final class LocketWidgetController {
         if (alarmClassName == null || alarmStopMethod == null) {
             return;
         }
-        Class<?> cls = Class.forName(alarmClassName);
-        Constructor<?> ctor = cls.getDeclaredConstructor(Context.class);
-        ctor.setAccessible(true);
+        Constructor<?> ctor = resolveAlarmCtor();
         Object helper = ctor.newInstance(ctx);
-        Method stop = cls.getDeclaredMethod(alarmStopMethod);
-        stop.setAccessible(true);
+        Method stop = cachedAlarmStop;
+        if (stop == null) {
+            stop = AuroraReflectCache.findMethod(ctor.getDeclaringClass(), alarmStopMethod);
+            if (stop == null) {
+                return;
+            }
+            cachedAlarmStop = stop;
+        }
         stop.invoke(helper);
     }
 
@@ -277,9 +311,15 @@ public final class LocketWidgetController {
         if (workClassName == null || workScheduleMethod == null) {
             return;
         }
-        Class<?> cls = Class.forName(workClassName);
-        Method m = cls.getDeclaredMethod(workScheduleMethod, Context.class);
-        m.setAccessible(true);
+        Method m = cachedWorkSchedule;
+        if (m == null) {
+            Class<?> cls = AuroraReflectCache.findClass(workClassName);
+            m = cls != null ? AuroraReflectCache.findMethod(cls, workScheduleMethod, Context.class) : null;
+            if (m == null) {
+                return;
+            }
+            cachedWorkSchedule = m;
+        }
         m.invoke(null, ctx);
     }
 
@@ -287,9 +327,15 @@ public final class LocketWidgetController {
         if (workClassName == null || workCancelMethod == null) {
             return;
         }
-        Class<?> cls = Class.forName(workClassName);
-        Method m = cls.getDeclaredMethod(workCancelMethod, Context.class);
-        m.setAccessible(true);
+        Method m = cachedWorkCancel;
+        if (m == null) {
+            Class<?> cls = AuroraReflectCache.findClass(workClassName);
+            m = cls != null ? AuroraReflectCache.findMethod(cls, workCancelMethod, Context.class) : null;
+            if (m == null) {
+                return;
+            }
+            cachedWorkCancel = m;
+        }
         m.invoke(null, ctx);
     }
 }

@@ -8,6 +8,8 @@
  */
 package app.zaxor.extension.zalo.passcode;
 
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
@@ -1196,24 +1198,14 @@ public final class BiometricLock {
     }
 
     private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Field f = c.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) { }
-        }
+        Field f = ZaloReflectCache.findField(cls, name);
+        if (f != null) return f;
         throw new NoSuchFieldException(cls.getName() + "." + name);
     }
 
     private static Method findMethod(Class<?> cls, String name, Class<?>... params) throws NoSuchMethodException {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name, params);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) { }
-        }
+        Method m = ZaloReflectCache.findMethod(cls, name, params);
+        if (m != null) return m;
         throw new NoSuchMethodException(cls.getName() + "." + name);
     }
 }

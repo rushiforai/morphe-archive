@@ -1,0 +1,128 @@
+{
+  "schema": "kazexor-device-test-matrix-v1",
+  "generated_utc": "2026-12-10T20:36:48Z",
+  "authorized_devices": [
+    {
+      "serial": "49d8c506",
+      "model": "Xiaomi 22081212G",
+      "android_version": "15",
+      "sdk_int": 35,
+      "cpu_abi": "arm64-v8a",
+      "root_environment": "KernelSU (scoped diagnostics only; stock production apps strictly untouched)",
+      "microg_re_installed": "app.revanced.android.gms (MicroG-RE 7.5.0)",
+      "limitations": [
+        "Rooted physical device does not establish non-root OEM compatibility on unrooted phones or Android 17 (SM-S916B).",
+        "Non-clone Locket Widget and Netflix installs were not pushed over stock user apps on 49d8c506 per AGENTS.md Rule 21."
+      ]
+    }
+  ],
+  "authorized_stock_apk_corpus": [
+    {
+      "app": "Google Photos",
+      "package": "com.google.android.apps.photos",
+      "version": "8.3.0.1035852144",
+      "format": "split-apks (4 modules)",
+      "source": "Google Play stock backup (local authorized corpus outside Git)",
+      "size_bytes": 105593346,
+      "input_sha256": "79319F293003BC069CAD67309C2B2ECECF7BD59F557B744A338B5170A32C1FE9"
+    },
+    {
+      "app": "Locket Widget",
+      "package": "com.locket.Locket",
+      "version": "1.247.3",
+      "format": "split-apks",
+      "source": "Google Play stock backup (local authorized corpus outside Git)",
+      "size_bytes": 104439295,
+      "input_sha256": "1FDD4693E0969DD01E58DB2F6AF3A63F708382A534DE7A20F3D6F1F2158000ED"
+    },
+    {
+      "app": "Netflix",
+      "package": "com.netflix.mediaclient",
+      "version": "9.95.0 build 3 74836",
+      "format": "split-apks",
+      "source": "Google Play stock backup (local authorized corpus outside Git)",
+      "size_bytes": 63585375,
+      "input_sha256": "7B0C6DDBAAAEDC446EB449AE006557BB6AE8D169BD110DB60C8ACA1942AE78A2"
+    },
+    {
+      "app": "Zalo",
+      "package": "com.zing.zalo",
+      "version": "26.12.01",
+      "format": "split-apks (3 modules)",
+      "source": "Google Play stock backup (local authorized corpus outside Git)",
+      "size_bytes": 151103998,
+      "input_sha256": "636F5C8C4E4BFBCC7E76E2E9211E829AD999AF349A1CDCD01F351AF3F4AD4C1E"
+    },
+    {
+      "app": "MicroG-RE",
+      "package": "app.revanced.android.gms",
+      "version": "7.5.0",
+      "format": "base.apk",
+      "source": "Official MorpheApp/MicroG-RE release (local authorized corpus outside Git)",
+      "size_bytes": 46188307,
+      "input_sha256": "088B0A320D2153F1D1076D7780DB4AD02E899F6005B46B0105C8537E0B9565B6"
+    }
+  ],
+  "local_test_signing_certificate": {
+    "alias": "kazexor-local-test",
+    "dn": "CN=KazeXor Local Test Signing, OU=QA, O=KazeXor Patches, C=VN",
+    "cert_sha256": "8B:B9:93:86:FA:22:C8:8B:79:6F:90:B9:E0:D0:35:C2:AF:01:5E:A6:2D:F4:E1:E5:96:BA:20:8F:B0:1E:17:D0",
+    "storage": "Outside Git (~/.kazexor/signing/kazexor-local-test.jks, restricted ACLs)"
+  },
+  "executed_device_runs": [
+    {
+      "test_id": "DEV-PHOTOS-CLONE-01",
+      "app": "Google Photos (Isolated Clone)",
+      "package": "com.google.android.apps.photos.x0r",
+      "applied_patches": 23,
+      "signed_apk_sha256": "19E17E4D5469037F9D574745D1326487F0A875540D075E085EDC5B2FE7F529BB",
+      "apksigner_verify": "PASS",
+      "art_verify_gate": "PASS",
+      "cold_start_pid": "10175",
+      "microg_phenotype_xml_auto_populated": true,
+      "microg_phenotype_xml_bytes": 218169,
+      "fatal_exceptions": 0,
+      "result": "PASS",
+      "limitations": "Google Heterodyne omits flags 3016/3019 (portrait_segmenter) under MicroG-RE 7.5.0; standard non-clone MicroG-RE confirmation requested on Issue #66."
+    },
+    {
+      "test_id": "DEV-ZALO-CLONE-01",
+      "app": "Zalo (Isolated Clone, cleaned up after QA)",
+      "package": "com.zing.zalo.clone",
+      "applied_patches": 131,
+      "signed_apk_sha256": "E5BF1DAC0A4D6E5307084FCC8A78B3D62B0807CD02498ABAA17898FF2FDC7721",
+      "apksigner_verify": "PASS",
+      "art_verify_gate": "PASS",
+      "cold_start_pid": "12173",
+      "window_focus": [
+        "mCurrentFocus=Window{6c259fe u0 com.zing.zalo.clone/com.zing.zalo.zaxor.icon.Original}"
+      ],
+      "fatal_exceptions": 0,
+      "post_test_cleanup": "UNINSTALLED_TEMP_CLONE_STOCK_UNTOUCHED",
+      "result": "PASS",
+      "limitations": "Verified cold boot, ART compilation, and launcher focus on Android 15 (SDK 35); logged-in interactive chat flows require manual account test."
+    },
+    {
+      "test_id": "DEV-NETFLIX-KXGUARD-01",
+      "app": "Netflix (libkxguard.so ARM64 self-test + signed APK dexdump)",
+      "package": "com.netflix.mediaclient",
+      "applied_patches": 71,
+      "signed_apk_sha256": "1BBB89C222E52282147D471EB8859D59FCB03DE0C31B5F47BCFC00CB19B99BF3",
+      "apksigner_verify": "PASS",
+      "dexdump_verify": "PASS (8/8 DEX)",
+      "result": "PASS_STATIC_SIGN_DEXDUMP_AND_NATIVE_SELFTEST",
+      "limitations": "Non-clone APK install skipped on 49d8c506 to protect user stock com.netflix.mediaclient (REAL_DEVICE_TEST_REQUIRED on dedicated non-stock device)."
+    },
+    {
+      "test_id": "DEV-LOCKET-SIGN-01",
+      "app": "Locket Widget (signed APK dexdump)",
+      "package": "com.locket.Locket",
+      "applied_patches": 132,
+      "signed_apk_sha256": "5866935C8B66B3F37A7282DAB7FEE3A8A5525F2D740540D6BC06477C88348063",
+      "apksigner_verify": "PASS",
+      "dexdump_verify": "PASS (7/7 DEX)",
+      "result": "PASS_STATIC_SIGN_AND_DEXDUMP",
+      "limitations": "Non-clone APK install skipped on 49d8c506 to protect user stock com.locket.Locket (REAL_DEVICE_TEST_REQUIRED on dedicated non-stock device)."
+    }
+  ]
+}

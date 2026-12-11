@@ -636,6 +636,25 @@ public final class ChatEntityExtractor {
                     meta.setPadding(ZaloUi.px(activity, 8), 0, 0, 0);
                     topRow.addView(meta);
                 }
+                if (entity.type == TYPE_BANK) {
+                    TextView qrPill = new TextView(activity);
+                    qrPill.setText("VietQR");
+                    qrPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                    qrPill.setTypeface(Typeface.DEFAULT_BOLD);
+                    qrPill.setTextColor(0xFFFFFFFF);
+                    qrPill.setPadding(ZaloUi.px(activity, 9), ZaloUi.px(activity, 3),
+                        ZaloUi.px(activity, 9), ZaloUi.px(activity, 3));
+                    GradientDrawable qrBg = new GradientDrawable();
+                    qrBg.setColor(0xFF0EA5E9);
+                    qrBg.setCornerRadius(ZaloUi.px(activity, 999));
+                    qrPill.setBackground(qrBg);
+                    LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    qrLp.setMarginStart(ZaloUi.px(activity, 8));
+                    qrPill.setOnClickListener(v -> ZaloVietQrStudio.openStudioPrefilled(
+                        activity, darkMode, entity.label, entity.value));
+                    topRow.addView(qrPill, qrLp);
+                }
                 card.addView(topRow);
 
                 TextView valView = ZaloUi.text(activity, entity.value, darkMode);

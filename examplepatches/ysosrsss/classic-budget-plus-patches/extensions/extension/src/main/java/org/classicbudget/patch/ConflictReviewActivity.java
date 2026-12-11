@@ -37,6 +37,7 @@ public final class ConflictReviewActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
         setContentView(scroll);
+        PlusUi.bar(this);
         load();
     }
 
@@ -53,8 +54,24 @@ public final class ConflictReviewActivity extends Activity {
             try {
                 JSONObject records = ConflictStore.active(app, id);
                 ArrayList<Card> cards = new ArrayList<>();
+                ArrayList<Card> changed = new ArrayList<>();
                 try (SQLiteDatabase db = ConflictResolution.read(app, id)) {
                     boolean writable = canWrite(db);
+                    // Conflicts that a later sync settled are hidden first, so grouping never sees them.
+                    // Conflicts edited again afterwards are listed apart, for comparison only.
+                    ArrayList<String> settled = new ArrayList<>();
+                    for (Iterator<String> keys = records.keys(); keys.hasNext();) {
+                        String key = keys.next();
+                        if (ConflictResolution.resolvedVersion(db, key) != null) continue;
+                        JSONObject record = records.getJSONObject(key);
+                        if (ConflictResolution.settledLater(db, record)) settled.add(key);
+                        else if (ConflictResolution.changedSince(db, record)) {
+                            settled.add(key);
+                            changed.add(new Card(key, record.getString("sha256"),
+                                new JSONObject(record.getString("payload")), null, null, null, null));
+                        }
+                    }
+                    for (String key : settled) records.remove(key);
                     for (Iterator<String> keys = records.keys(); keys.hasNext();) {
                         String key = keys.next();
                         JSONObject record = records.getJSONObject(key);
@@ -69,7 +86,8 @@ public final class ConflictReviewActivity extends Activity {
                             sendState(db, payload, chosen)));
                     }
                 }
-                cards.sort(java.util.Comparator.comparing(card -> card.key));
+                Collections.sort(cards, (a, b) -> a.key.compareTo(b.key)); // API 23: no List.sort / Comparator.comparing
+                Collections.sort(changed, (a, b) -> a.key.compareTo(b.key));
                 boolean folder = BackendSelector.FOLDER.equals(BackendSelector.chosen());
                 java.util.List<FolderConflictReview.Entry> files = Collections.emptyList();
                 String fileIssue = null;
@@ -83,7 +101,7 @@ public final class ConflictReviewActivity extends Activity {
                 }
                 java.util.List<FolderConflictReview.Entry> shown = files;
                 String problem = fileIssue;
-                runOnUiThread(() -> render(id, cards, folder, shown, problem));
+                runOnUiThread(() -> render(id, cards, changed, folder, shown, problem));
             } catch (Exception unreadable) {
                 runOnUiThread(() -> unavailable(tr("Saved conflicts could not be read.",
                     "Nie udało się odczytać zachowanych konfliktów.")));
@@ -106,13 +124,15 @@ public final class ConflictReviewActivity extends Activity {
         }
     }
 
-    private void render(String id, java.util.List<Card> records, boolean folder,
+    private void render(String id, java.util.List<Card> records, java.util.List<Card> changed, boolean folder,
                         java.util.List<FolderConflictReview.Entry> files, String fileIssue) {
         if (isFinishing() || isDestroyed()) return;
         content.removeAllViews();
         text(tr("Transaction conflicts", "Konflikty transakcji"), 20);
-        if (records.isEmpty()) text(tr("No saved transaction conflicts for this budget.",
+        if (records.isEmpty() && changed.isEmpty()) text(tr("No saved transaction conflicts for this budget.",
             "W tym budżecie nie ma zapisanych konfliktów transakcji."), 16);
+        else if (records.isEmpty()) text(tr("No conflicts need your choice.",
+            "Żaden konflikt nie wymaga wyboru."), 16);
         for (Card card : records) {
             if (card.chosen != null) {
                 switch (card.sendState) {
@@ -156,6 +176,20 @@ public final class ConflictReviewActivity extends Activity {
                     + "w budżecie testowym oraz synchronizacji obu wersji na tym telefonie."), 14);
             }
         }
+        if (!changed.isEmpty()) {
+            text(tr("Changed since the conflict", "Zmienione od czasu konfliktu"), 20);
+            text(tr("These transactions were edited again later, so the newer edit decided what they hold. "
+                + "They need nothing from you; both old versions are shown only for comparison.",
+                "Te transakcje edytowano później jeszcze raz, więc o ich treści zdecydowała nowsza zmiana. "
+                + "Nic nie trzeba robić; obie dawne wersje są tylko do porównania."), 14);
+            for (Card card : changed) {
+                JSONObject names = card.payload.optJSONObject("display");
+                text(tr("Then on this phone", "Wtedy na tym telefonie"), 17);
+                text(details(card.payload.optJSONObject("local").optJSONObject("row"), names, "local", true), 15);
+                text(tr("Then from the other device", "Wtedy z drugiego urządzenia"), 17);
+                text(details(card.payload.optJSONObject("incoming"), names, "incoming", false), 15);
+            }
+        }
         if (folder) {
             text(tr("Conflicting files in the shared folder", "Konflikty plików w udostępnionym folderze"), 20);
             if (fileIssue != null) text(fileIssue, 15);
@@ -177,17 +211,29 @@ public final class ConflictReviewActivity extends Activity {
         switch (kind) {
             case TRANSFER: return tr("Transfer conflict", "Konflikt przelewu");
             case SPLIT: return tr("Split transaction conflict", "Konflikt podziału");
+            case VERSION: return tr("Edited on two devices", "Edycja na dwóch urządzeniach");
+            case TRANSFER_END: return tr("Transfer on one device, expense on the other",
+                "Przelew na jednym urządzeniu, wydatek na drugim");
             default: return tr("Deletion and edit conflict", "Usunięcie i równoległa edycja");
         }
     }
 
     private static String groupDetails(GroupedConflictResolution.Plan group, boolean remote) {
         ArrayList<String> lines = new ArrayList<>();
+        if (group.whole) {
+            for (GroupedConflictResolution.Entry entry : group.entries) versionLines(lines, entry.root, remote);
+            return android.text.TextUtils.join("\n", lines);
+        }
         for (GroupedConflictResolution.Entry entry : group.entries) {
             lines.add(entry.root.accountName);
             for (GroupedConflictResolution.Row row : entry.rows) {
+                if (row.added && !remote) continue;
                 if (row.deleted(remote)) {
-                    lines.add(tr("Deleted", "Usunięta"));
+                    // A split part this version removed: name it, or the two sides look alike.
+                    lines.add(row == entry.root ? tr("Deleted", "Usunięta")
+                        : tr("Part removed · ", "Usunięta część · ")
+                            + formatMoney(BigDecimal.valueOf(row.amount(false), 2))
+                            + (row.localCategoryName.isEmpty() ? "" : " · " + row.localCategoryName));
                     continue;
                 }
                 String category = remote ? row.incomingCategoryName : row.localCategoryName;
@@ -198,6 +244,50 @@ public final class ConflictReviewActivity extends Activity {
             }
         }
         return android.text.TextUtils.join("\n", lines);
+    }
+
+    /** One version of a row taken whole: date and account, amount, payee and category, state, memo. */
+    private static void versionLines(ArrayList<String> lines, GroupedConflictResolution.Row row, boolean remote) {
+        if (row.deleted(remote)) {
+            lines.add(row.accountName + " · " + tr("Deleted", "Usunięta"));
+            return;
+        }
+        String payee = row.payeeName(remote);
+        String category = remote ? row.incomingCategoryName : row.localCategoryName;
+        String memo = row.memo(remote);
+        lines.add(row.date(remote) + " · " + row.accountName(remote));
+        lines.add(formatMoney(BigDecimal.valueOf(row.amount(remote), 2))
+            + (payee.isEmpty() ? "" : " · " + payee) + (category.isEmpty() ? "" : " · " + category));
+        // Flag, check number and approval are part of the chosen version too: without them two versions that
+        // differ only there would look identical.
+        StringBuilder state = new StringBuilder(clearedLabel(row.cleared(remote)));
+        if (row.accepted(true) != row.accepted(false))
+            state.append(" · ").append(row.accepted(remote) ? tr("Approved", "Zatwierdzona")
+                : tr("Not approved", "Niezatwierdzona"));
+        String flag = row.flag(remote);
+        if (flag != null) state.append(" · ").append(flagLabel(flag));
+        String check = row.checkNo(remote);
+        if (!check.isEmpty()) state.append(" · ").append(tr("Check ", "Czek ")).append(check);
+        lines.add(state.toString());
+        if (memo != null && !memo.isEmpty()) lines.add(memo);
+    }
+
+    private static String clearedLabel(String wire) {
+        if ("Cleared".equals(wire)) return tr("Cleared", "Rozliczona");
+        if ("Reconciled".equals(wire)) return tr("Reconciled", "Uzgodniona");
+        return tr("Uncleared", "Nierozliczona");
+    }
+
+    private static String flagLabel(String wire) {
+        switch (wire) {
+            case "Red": return tr("Red flag", "Flaga czerwona");
+            case "Orange": return tr("Orange flag", "Flaga pomarańczowa");
+            case "Yellow": return tr("Yellow flag", "Flaga żółta");
+            case "Green": return tr("Green flag", "Flaga zielona");
+            case "Blue": return tr("Blue flag", "Flaga niebieska");
+            case "Purple": return tr("Purple flag", "Flaga fioletowa");
+            default: return tr("Flag ", "Flaga ") + wire;
+        }
     }
 
     private void confirmGroup(String id, Card card) {

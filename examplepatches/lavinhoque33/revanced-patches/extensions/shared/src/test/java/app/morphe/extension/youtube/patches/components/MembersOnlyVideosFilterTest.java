@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
- * Modified by lavinhoque33, 2026-12-08.
+ * Modified by lavinhoque33, 2026-12-10.
  * Written by lavinhoque33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.components;
@@ -102,6 +102,36 @@ public class MembersOnlyVideosFilterTest {
     private static final byte[] VIDEOS_TAB_PUBLIC_FIRST_CONTAINER = ascii(
             "!thumbnail.eml-fe|499a07cbbac43984* https://i.ytimg.com/vi/SiIsHbsI_oY/hqdefault.jpg"
                     + " metadata.eml-fe|dc226b50c5f22c30* 1.5M views 23 hours ago theme|aea40b40ac2fb307");
+
+    /*
+     * Strings of the Videos tab of @TQQQCRAZY in the 2-column grid (window of 780 dp) in YouTube 21.45.90.
+     * A row is one component, 'rich_grid_row'. It is converted for each of its two cards, with the buffer of the
+     * card, and for its container, with the buffers of both cards. The image urls are shortened.
+     */
+    private static final String GRID_ROW = "rich_grid_row.eml-js-fe|b38f9ab5cd4c19b7";
+
+    private static final String GRID_MEMBERS_CARD =
+            "'video_lockup.eml-js-fe|d97472ca7ce8cd1f* https://i.ytimg.com/vi/z1JzeuvRyX8/hqdefault.jpg"
+                    + " 3:39 3 minutes, 39 secondsh AI plan to save up QLD and buy an apartment once the profits grow."
+                    + " 16h ago2m Members only :)yt_fill_experimental_star_circle_black_36H Members only8 16h ago2+"
+                    + "https://www.youtube.com/watch?v=z1JzeuvRyX8 I plan to save up QLD and buy an apartment once"
+                    + " the profits grow. - 3 minutes, 39 seconds -  - TQQQ  - 16 hours ago - Members only"
+                    + " - play video Action menu\" UCeUP5Kb-EDDplwAi0H02XlA z1JzeuvRyX8*";
+
+    private static final String GRID_PUBLIC_CARD =
+            "'video_lockup.eml-js-fe|d97472ca7ce8cd1f* https://i.ytimg.com/vi/4t4tawNHAS4/hqdefault.jpg"
+                    + " 4:10 4 minutes, 10 secondsh GLong-term investment in U.S. stocks is becoming increasingly"
+                    + " difficult.    33K   17h ago8    33K   17h agoB] %yt_outline_experimental_play_black_24"
+                    + " 2+https://www.youtube.com/watch?v=4t4tawNHAS4 Long-term investment in U.S. stocks is becoming"
+                    + " increasingly difficult. - 4 minutes, 10 seconds -  - TQQQ  - 33 thousand views - 17 hours ago"
+                    + " - play video Action menu\" UCeUP5Kb-EDDplwAi0H02XlA 4t4tawNHAS4*";
+
+    private static final byte[] GRID_MEMBERS_CARD_BUFFER = ascii(GRID_MEMBERS_CARD);
+    private static final byte[] GRID_PUBLIC_CARD_BUFFER = ascii(GRID_PUBLIC_CARD);
+    private static final byte[] GRID_ROW_BUFFER = ascii(GRID_MEMBERS_CARD + GRID_PUBLIC_CARD);
+    private static final byte[] GRID_PUBLIC_ROW_BUFFER = ascii(GRID_PUBLIC_CARD + GRID_PUBLIC_CARD);
+    private static final byte[] GRID_WIDE_ROW_BUFFER =
+            ascii(GRID_PUBLIC_CARD + GRID_MEMBERS_CARD + GRID_PUBLIC_CARD);
     private static final Buffer UNEXPECTED_ENCODE = () -> {
         throw new AssertionError("This component should not need its buffer encoded");
     };
@@ -166,6 +196,42 @@ public class MembersOnlyVideosFilterTest {
                 () -> VIDEOS_TAB_MEMBERS_BADGE_CONTAINER));
         assertFalse(isFiltered(VIDEOS_TAB_CARD, VIDEOS_TAB_CARD + FIRST_CONTAINER + "ContainerType|ContainerType|",
                 () -> VIDEOS_TAB_MEMBERS_BADGE_CONTAINER));
+    }
+
+    @Test
+    public void hidesOnlyTheMembersOnlyCardOfAGridRow() {
+        String firstContainer = GRID_ROW + FIRST_CONTAINER;
+
+        assertTrue(isFiltered(GRID_ROW, firstContainer, () -> GRID_MEMBERS_CARD_BUFFER));
+        assertFalse(isFiltered(GRID_ROW, firstContainer, () -> GRID_PUBLIC_CARD_BUFFER));
+    }
+
+    @Test
+    public void keepsTheGridRowThatHoldsTheMembersOnlyCardAndPublicCards() {
+        // The container of the cards holds the badge of one card, and hiding it would hide the other cards.
+        assertFalse(isFiltered(GRID_ROW, GRID_ROW + FIRST_CONTAINER, () -> GRID_ROW_BUFFER));
+        assertFalse(isFiltered(GRID_ROW, GRID_ROW + FIRST_CONTAINER, () -> GRID_WIDE_ROW_BUFFER));
+        assertFalse(isFiltered(GRID_ROW, GRID_ROW + FIRST_CONTAINER, () -> GRID_PUBLIC_ROW_BUFFER));
+        assertFalse(isFiltered(GRID_ROW, GRID_ROW + ROOT, () -> GRID_ROW_BUFFER));
+    }
+
+    @Test
+    public void keepsTheComponentsBelowTheCardOfAGridRow() {
+        // The metadata that holds the badge is part of the card. Hiding it would leave the thumbnail.
+        String card = GRID_ROW + FIRST_CONTAINER + "video_lockup.eml-js-fe|d97472ca7ce8cd1f|ContainerType|";
+        byte[] metadata = ascii("metadata.eml-fe|dc226b50c5f22c30* Members only :)"
+                + "yt_fill_experimental_star_circle_black_36H Members only8");
+
+        assertFalse(isFiltered(GRID_ROW, card, () -> metadata));
+        assertFalse(isFiltered(GRID_ROW, card + "video_lockup_metadata.eml-fe|11c6617be287a6a0|ContainerType|",
+                () -> metadata));
+    }
+
+    @Test
+    public void keepsTheMembersOnlyCardOfAGridRowWhileTheSwitchIsOff() {
+        Settings.HIDE_MEMBERS_ONLY_VIDEOS.save(false);
+
+        assertFalse(isFiltered(GRID_ROW, GRID_ROW + FIRST_CONTAINER, UNEXPECTED_ENCODE));
     }
 
     @Test

@@ -19,8 +19,7 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `androidUserDataExportEnabled` and `androidCopyLinkEnabled`.
@@ -28,22 +27,16 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * `PrivacyAndDataSheet` and enables direct 1-tap Copy Profile Link inside the Share/Invite sheet.
  * Constraint: Toggleable via `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val accountExportAndLinkPatch = patch(
-    name = "Account export & copy link",
-    description = "Unlocks Account Data Export in Privacy settings and 1-tap Copy Profile Link in the Invite sheet. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val accountExportAndLinkPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.ACCOUNT_EXPORT_LINK)
-
-        queueBundleMutations(
-            "Account export & copy link",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.ACCOUNT_EXPORT_LINK,
+            label = "Account data export & profile link copy",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidUserDataExportEnabled",
                 configKey = "android_user_data_export_enabled",

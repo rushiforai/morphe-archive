@@ -1,0 +1,19 @@
+[versions]
+desugar_jdk_libs = "2.1.5"
+morphe-patcher = "2.4.0"
+morphe-patches-library = "2.2.0"
+smali = "5eaff5a2c9"
+annotation = "1.10.0"
+ksp = "2.3.6"
+guava = "33.6.0-jre"
+
+[libraries]
+morphe-patches-library = { module = "app.morphe:morphe-patches-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "app.morphe:morphe-extensions-library", version.ref = "morphe-patches-library" }
+annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar_jdk_libs" }
+
+[plugins]
+android-library = { id = "com.android.library" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

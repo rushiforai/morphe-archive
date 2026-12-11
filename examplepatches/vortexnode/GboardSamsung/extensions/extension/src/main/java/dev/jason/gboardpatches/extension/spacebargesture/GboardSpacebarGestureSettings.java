@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.SystemClock;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettings;
 
 /**
  * Persistent settings for the Samsung Spacebar Gestures & Language section.
@@ -161,6 +162,9 @@ public final class GboardSpacebarGestureSettings {
             cachedChevronsEnabled = enabled;
             cachedChevronsTimestampMs = currentTimeMs();
             GboardSpacebarChevronRuntime.onChevronsPreferenceChanged(enabled);
+            if (GboardSpacebarLogoSettings.snapshot(context).enabled) {
+                GboardSpacebarLogoSettings.refreshRuntime(context);
+            }
         }
         return saved;
     }

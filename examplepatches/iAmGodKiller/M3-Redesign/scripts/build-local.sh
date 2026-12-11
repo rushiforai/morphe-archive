@@ -186,6 +186,7 @@ for cand in candidates:
     has_yt_nav_cls = any("YouTubeNavigationPatches" in n and n.endswith(".class") for n in names)
     has_yt_tab_cls = any("YouTubeTabletWatchPatch" in n and n.endswith(".class") for n in names)
     has_yt_sleep_cls = any("YouTubeSleepTimerPatch" in n and n.endswith(".class") for n in names)
+    has_yt_unified_cls = any("YouTubeUnifiedMenusPatch" in n and n.endswith(".class") for n in names)
     has_ig_patch_cls = any("InstagramSavedTabPatch" in n and n.endswith(".class") for n in names)
     has_tsb_cls = any("TransparentStatusBarPatch" in n and n.endswith(".class") for n in names)
     has_asi_cls = any("AudioStreamInfoPatch" in n and n.endswith(".class") for n in names)
@@ -194,14 +195,15 @@ for cand in candidates:
         f"Candidate: {cand.name} (size={cand.stat().st_size}, "
         f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, ig_ext={has_ig_ext}, "
         f"m3_patch_cls={has_patch_cls}, yt_patch_cls={has_yt_patch_cls}, yt_nav_cls={has_yt_nav_cls}, "
-        f"yt_tab_cls={has_yt_tab_cls}, yt_sleep_cls={has_yt_sleep_cls}, ig_patch_cls={has_ig_patch_cls}, "
-        f"tsb_patch_cls={has_tsb_cls}, asi_patch_cls={has_asi_cls}, plb_patch_cls={has_plb_cls}, prerelease={include_prerelease})",
+        f"yt_tab_cls={has_yt_tab_cls}, yt_sleep_cls={has_yt_sleep_cls}, yt_unified_cls={has_yt_unified_cls}, "
+        f"ig_patch_cls={has_ig_patch_cls}, tsb_patch_cls={has_tsb_cls}, asi_patch_cls={has_asi_cls}, "
+        f"plb_patch_cls={has_plb_cls}, prerelease={include_prerelease})",
         file=sys.stderr,
     )
     if (
         has_root_dex and has_ext and has_yt_ext and has_ig_ext
         and has_patch_cls and has_yt_patch_cls and has_yt_nav_cls and has_yt_tab_cls
-        and has_yt_sleep_cls and has_ig_patch_cls and has_tsb_cls and has_asi_cls and has_plb_cls
+        and has_yt_sleep_cls and has_yt_unified_cls and has_ig_patch_cls and has_tsb_cls and has_asi_cls and has_plb_cls
     ):
         chosen = cand
         break

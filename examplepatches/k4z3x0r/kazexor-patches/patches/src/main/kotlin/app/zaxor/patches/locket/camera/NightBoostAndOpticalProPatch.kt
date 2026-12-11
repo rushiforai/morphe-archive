@@ -11,9 +11,7 @@
 
 package app.zaxor.patches.locket.camera
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -22,35 +20,23 @@ import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.ensureHybridPreviewViewTracked
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import com.android.tools.smali.dexlib2.Opcode
 
 private const val LOCKET_CAMERA_HARDWARE_PRO_CLASS =
     "Lapp/zaxor/extension/locket/LocketCameraHardwarePro;"
-
-private val opticalControllerSetZoomFingerprint = Fingerprint(
-    name = "setZoom",
-    parameters = listOf("D"),
-    returnType = "Lcom/margelo/nitro/core/Promise;",
-    filters = listOf(opcode(Opcode.NEW_INSTANCE)),
-)
 
 /**
  * Unlocks VisionCamera 5's hidden optical hardware controls via `HybridCameraControllerSpec`:
  * Night Low-Light Boost (opt-in), Smooth Continuous Auto-Focus, Optical Lens Distortion Correction,
  * Android 13+ Dimmable LED Torch (10–100%), and live AE/AF Exposure+Focus Lock via Camera Hardware Pro Studio.
  */
-@Suppress("unused")
-val nightBoostAndOpticalProPatch = patch(
-    name = "Night Low-Light Boost & optical pro controls",
-    description = "Unlocks VisionCamera 5 hardware Night Low-Light Boost (opt-in), Smooth Auto-Focus, Lens Distortion Correction, adjustable LED Torch strength (10–100%), and live AE/AF Lock in Camera Hardware Pro Studio. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val nightBoostAndOpticalProPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -112,7 +98,7 @@ val nightBoostAndOpticalProPatch = patch(
 
         // Intercept VisionCamera 5's concrete HybridCameraControllerSpec.setTorchMode(TorchMode)
         // so OPTICAL_TORCH_STRENGTH_PCT controls real LED flashlight output whenever torch turns ON.
-        val controllerClass = mutableClassDefBy(opticalControllerSetZoomFingerprint.classDef.type)
+        val controllerClass = mutableClassDefBy(LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type)
         val setTorchMethod = controllerClass.methods.firstOrNull { m ->
             m.name == "setTorchMode" &&
                 m.parameterTypes.size == 1 &&

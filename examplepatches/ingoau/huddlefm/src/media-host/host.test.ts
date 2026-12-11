@@ -128,6 +128,29 @@ describe("media host", () => {
     expect(child.ended).toBe(true);
   });
 
+  test("a media event whose handler throws does not cost the ones after it", async () => {
+    const { client, children } = await setup();
+    const messages: MediaMessage[] = [];
+    const media = new NativeMediaSession(
+      (message) => {
+        messages.push(message);
+        if (message.type === "transition") throw new Error("disk is full");
+      },
+      () => undefined,
+      client,
+    );
+    await media.start(bootstrap());
+    await until(() => children.length === 1);
+    children[0]!.say({ type: "transition", sessionId: "media-1" });
+    children[0]!.say({ type: "track_ended", sessionId: "media-1" });
+    await until(() => messages.length === 2);
+    expect(messages.map((message) => message.type)).toEqual([
+      "transition",
+      "track_ended",
+    ]);
+    await media.close();
+  });
+
   test("keeps the media playing while the app is away, and replays what it said", async () => {
     const { client, children, session } = await setup();
     const first = session([]);

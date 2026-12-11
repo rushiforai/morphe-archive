@@ -101,6 +101,7 @@ public final class LyricsSettings {
 
         LinearLayout controls = new LinearLayout(context);
         controls.setOrientation(LinearLayout.VERTICAL);
+        controls.setSaveFromParentEnabled(false);
         page.addView(controls, new LinearLayout.LayoutParams(-1, -2));
         render(controls, sources(context));
         return true;

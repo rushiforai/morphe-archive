@@ -15,6 +15,7 @@ import android.widget.EditText;
 import android.widget.Toast;
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
@@ -142,7 +143,7 @@ public final class OnlineSearch {
         final Object differ;
         final String authority;
         List<?> local;
-        List<Object> online = List.of();
+        List<Object> online = Collections.emptyList();
         String query = "";
         Future<?> pending;
         Runnable debounce;
@@ -172,7 +173,7 @@ public final class OnlineSearch {
             query = next;
             cancel();
             if (!online.isEmpty()) {
-                online = List.of();
+                online = Collections.emptyList();
                 submit();
             }
             if (next.length() < 2 || next.length() > 180) return;
@@ -201,7 +202,7 @@ public final class OnlineSearch {
                 input = null;
             }
             local = null;
-            online = List.of();
+            online = Collections.emptyList();
             query = "";
         }
 
@@ -236,7 +237,7 @@ public final class OnlineSearch {
     }
 
     private static List<Object> modelRows(List<OnlineTrack> tracks, String authority) {
-        if (tracks.isEmpty()) return List.of();
+        if (tracks.isEmpty()) return Collections.emptyList();
         try {
             Class<?> audioType = Class.forName("com.piyush.music.models.AudioProperties");
             Constructor<?> audio = audioType.getConstructor(String.class, String.class, long.class,
@@ -257,7 +258,7 @@ public final class OnlineSearch {
                 Object properties = audio.newInstance("", "", track.seconds * 1000, duration, "", "M4A", "");
                 results.add(song.newInstance(id, track.title, 0, 0, 0, 0, 0, uri, 0L, id,
                         "YouTube Music", track.artist, 0L, "", track.artist, "", properties,
-                        List.of(track.artist), List.of(track.artist), List.of(), false, 0f, 0f,
+                        Collections.singletonList(track.artist), Collections.singletonList(track.artist), Collections.emptyList(), false, 0f, 0f,
                         !track.artwork.isEmpty(), ""));
             }
             if (results.isEmpty()) return results;
@@ -267,7 +268,7 @@ public final class OnlineSearch {
             return results;
         } catch (ReflectiveOperationException error) {
             android.util.Log.w("OtoOnline", "Impossibile creare i risultati della ricerca", error);
-            return List.of();
+            return Collections.emptyList();
         }
     }
 

@@ -34,6 +34,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.zaxor.aurora.AuroraBackGuard;
+
 import java.lang.ref.WeakReference;
 
 /**
@@ -801,45 +803,27 @@ public final class LocketAppLock {
         if (BACK_INVOKED_CALLBACKS.containsKey(activity)) {
             return;
         }
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
-            if (dispatcher == null) {
-                return;
-            }
-            final WeakReference<Activity> hostRef = new WeakReference<>(activity);
-            Object callback = java.lang.reflect.Proxy.newProxyInstance(
-                    cbClass.getClassLoader(),
-                    new Class<?>[]{cbClass},
-                    (proxy, method, args) -> {
-                        String name = method.getName();
-                        if ("onBackInvoked".equals(name)) {
-                            Activity act = hostRef.get();
-                            if (act != null && !act.isFinishing() && !act.isDestroyed()) {
-                                boolean isChatOnly;
-                                synchronized (LOCK) {
-                                    isChatOnly = chatLocked && !appLocked;
-                                }
-                                if (isChatOnly) {
-                                    onChatLockCancelledOnUi(act);
-                                } else {
-                                    act.moveTaskToBack(true);
-                                }
-                            }
-                            return null;
+        final WeakReference<Activity> hostRef = new WeakReference<>(activity);
+        Object callback = AuroraBackGuard.registerPredictiveBack(
+                activity,
+                AuroraBackGuard.PRIORITY_OVERLAY,
+                "LocketAppLockBackGuard",
+                () -> {
+                    Activity act = hostRef.get();
+                    if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                        boolean isChatOnly;
+                        synchronized (LOCK) {
+                            isChatOnly = chatLocked && !appLocked;
                         }
-                        if ("hashCode".equals(name)) return System.identityHashCode(proxy);
-                        if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
-                        if ("toString".equals(name)) return "LocketAppLockBackGuard";
-                        return null;
+                        if (isChatOnly) {
+                            onChatLockCancelledOnUi(act);
+                        } else {
+                            act.moveTaskToBack(true);
+                        }
                     }
-            );
-            java.lang.reflect.Method reg = dispatcher.getClass()
-                    .getMethod("registerOnBackInvokedCallback", int.class, cbClass);
-            // PRIORITY_OVERLAY (1000000) prevents API 33-35 predictive back from dismissing lock shield.
-            reg.invoke(dispatcher, 1000000, callback);
+                });
+        if (callback != null) {
             BACK_INVOKED_CALLBACKS.put(activity, callback);
-        } catch (Throwable ignored) {
         }
     }
 
@@ -848,19 +832,7 @@ public final class LocketAppLock {
             return;
         }
         Object cb = BACK_INVOKED_CALLBACKS.remove(activity);
-        if (cb == null) {
-            return;
-        }
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(activity);
-            if (dispatcher != null) {
-                java.lang.reflect.Method unreg = dispatcher.getClass()
-                        .getMethod("unregisterOnBackInvokedCallback", cbClass);
-                unreg.invoke(dispatcher, cb);
-            }
-        } catch (Throwable ignored) {
-        }
+        AuroraBackGuard.unregisterPredictiveBack(activity, cb);
     }
 
     private static void updateShieldCopy(View shield, boolean chatOnly) {

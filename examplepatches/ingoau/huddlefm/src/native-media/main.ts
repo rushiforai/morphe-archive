@@ -439,7 +439,7 @@ function handle(message: Record<string, any>) {
     const swap = ++trackSwap;
     lyrics = undefined;
     noLyrics = undefined;
-    card?.beginChange(message.artwork);
+    card?.beginChange(message.artwork, message.artworkProxy);
     setTimeout(() => {
       if (swap !== trackSwap || engine?.current !== message.entryId) return;
       shownEntry = message.entryId;
@@ -449,6 +449,7 @@ function handle(message: Record<string, any>) {
           ? `${message.artist} — ${message.requesterLabel}`
           : String(message.artist ?? ""),
         message.artwork,
+        message.artworkProxy,
       );
       if (lyrics && lyrics.entryId === message.entryId)
         card?.setLyrics(lyrics.lines, lyrics.credits);

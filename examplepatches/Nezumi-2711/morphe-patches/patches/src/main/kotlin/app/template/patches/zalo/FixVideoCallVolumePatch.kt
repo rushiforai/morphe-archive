@@ -65,7 +65,7 @@ private object HasRouteFingerprint : Fingerprint(
 
 // VoipSession establish (26.11.01: wos.j(Z)V). The group session has the same log string but no
 // parameter and no zrtc_peer_set_call_state call.
-private object EstablishCallFingerprint : Fingerprint(
+internal object EstablishCallFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Z"),
@@ -77,7 +77,7 @@ private object EstablishCallFingerprint : Fingerprint(
 
 // Zalo's own audio handling for the 1-1 switch to video (26.11.01: qms.D2()V): earpiece -> speaker,
 // then stat 40010. The only other method with 40010 (the speaker toggle) is not static.
-private object SwitchToVideoAudioFingerprint : Fingerprint(
+internal object SwitchToVideoAudioFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
     parameters = listOf(),
@@ -89,7 +89,7 @@ private object SwitchToVideoAudioFingerprint : Fingerprint(
     ),
 )
 
-private object VideoCallServiceDestroyFingerprint : Fingerprint(
+internal object VideoCallServiceDestroyFingerprint : Fingerprint(
     definingClass = "Lzm/voip/service/CallService;",
     name = "onDestroy",
     returnType = "V",
@@ -161,34 +161,7 @@ val fixVideoCallVolumePatch = patch(
         // --- Hooks. ---
         val establish = EstablishCallFingerprint.method
         val setCallStateIndex = EstablishCallFingerprint.instructionMatches[1].index
-        val establishCode = establish.implementation!!.instructions.toList()
-
-        // Native peer pointer, read the same way establish reads it right before zrtc_peer_set_call_state:
-        // static holder getter -> object field -> long field.
-        fun fieldBefore(opcode: Opcode, end: Int, predicate: (FieldReference) -> Boolean): Pair<Int, FieldReference> {
-            val index = (end - 1 downTo 0).first { index ->
-                val instruction = establishCode[index]
-                instruction.opcode == opcode &&
-                    predicate((instruction as ReferenceInstruction).reference as FieldReference)
-            }
-            return index to (establishCode[index] as ReferenceInstruction).reference as FieldReference
-        }
-        val (pointerIndex, pointerField) = fieldBefore(Opcode.IGET_WIDE, setCallStateIndex) { it.type == "J" }
-        val (peerIndex, peerField) = fieldBefore(Opcode.IGET_OBJECT, pointerIndex) {
-            it.type == pointerField.definingClass
-        }
-        val holderGetter = (peerIndex - 1 downTo 0).firstNotNullOf { index ->
-            val instruction = establishCode[index]
-            if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOf null
-            ((instruction as ReferenceInstruction).reference as MethodReference).takeIf {
-                it.returnType == peerField.definingClass && it.parameterTypes.isEmpty()
-            }
-        }
-        check(setCallStateIndex - pointerIndex <= 3) { "Fix video call volume: peer pointer read moved" }
-        check(classDefBy(PEER_JNI).methods.any {
-            it.name == "zrtc_peer_is_in_video_call" && it.returnType == "Z" &&
-                it.parameterTypes.map { type -> type.toString() } == listOf("J")
-        })
+        val peerHandleBody = peerHandleStubBody()
 
         // Zalo's own switch-to-video handling must call the same route method the hook re-applies.
         val switchToVideo = SwitchToVideoAudioFingerprint.method
@@ -201,47 +174,33 @@ val fixVideoCallVolumePatch = patch(
         }) { "Fix video call volume: switch-to-video no longer routes through ${routeTo.reference()}" }
 
         // --- Fill the extension bridge stubs (parameters double as scratch registers). ---
-        val extension = mutableClassDefBy(VIDEO_CALL_AUDIO_FIX)
-        fun fillStub(name: String, parameterCount: Int, body: String) {
-            val stub = extension.methods.single { it.name == name }
-            check(stub.parameterTypes.size == parameterCount) { "Unexpected $name stub signature" }
-            val oldSize = stub.implementation!!.instructions.size
-            stub.addInstructions(0, body.trimIndent())
-            stub.removeInstructions(stub.implementation!!.instructions.size - oldSize, oldSize)
-        }
-        fillStub("peerHandle", 3, """
-            invoke-static {}, ${holderGetter.definingClass}->${holderGetter.name}()${holderGetter.returnType}
-            move-result-object p2
-            iget-object p2, p2, ${peerField.definingClass}->${peerField.name}:${peerField.type}
-            iget-wide p0, p2, ${pointerField.definingClass}->${pointerField.name}:${pointerField.type}
-            return-wide p0
-        """)
-        fillStub("audioHelper", 1, """
+        fillStub(VIDEO_CALL_AUDIO_FIX, "peerHandle", 3, peerHandleBody)
+        fillStub(VIDEO_CALL_AUDIO_FIX, "audioHelper", 1, """
             sget-object p0, $helper->${companionField.name}:$companion
             invoke-virtual {p0}, $companion->${companionGetter.name}()$helper
             move-result-object p0
             return-object p0
         """)
-        fillStub("routeType", 1, """
+        fillStub(VIDEO_CALL_AUDIO_FIX, "routeType", 1, """
             invoke-static {p0}, $route->valueOf(Ljava/lang/String;)$route
             move-result-object p0
             return-object p0
         """)
-        fillStub("isCurrentRoute", 2, """
+        fillStub(VIDEO_CALL_AUDIO_FIX, "isCurrentRoute", 2, """
             check-cast p0, $helper
             check-cast p1, $route
             invoke-virtual {p0, p1}, ${isCurrentRoute.reference()}
             move-result p0
             return p0
         """)
-        fillStub("hasRoute", 2, """
+        fillStub(VIDEO_CALL_AUDIO_FIX, "hasRoute", 2, """
             check-cast p0, $helper
             check-cast p1, $route
             invoke-virtual {p0, p1}, ${hasRoute.reference()}
             move-result p0
             return p0
         """)
-        fillStub("routeTo", 2, """
+        fillStub(VIDEO_CALL_AUDIO_FIX, "routeTo", 2, """
             check-cast p0, $helper
             check-cast p1, $route
             invoke-virtual {p0, p1}, ${routeTo.reference()}
@@ -258,4 +217,55 @@ val fixVideoCallVolumePatch = patch(
 
         registerHooks(PatchId.FIX_VIDEO_CALL_VOLUME, establish, switchToVideo, serviceDestroy)
     }
+}
+
+/**
+ * Smali body for an extension `peerHandle(Object, Object, Object)J` stub: the native peer pointer of
+ * the current 1-1 call, read the same way VoipSession establish reads it right before
+ * zrtc_peer_set_call_state (static holder getter -> object field -> long field).
+ */
+internal fun peerHandleStubBody(): String {
+    val establishCode = EstablishCallFingerprint.originalMethod.implementation!!.instructions.toList()
+    val setCallStateIndex = EstablishCallFingerprint.instructionMatches[1].index
+
+    fun fieldBefore(opcode: Opcode, end: Int, predicate: (FieldReference) -> Boolean): Pair<Int, FieldReference> {
+        val index = (end - 1 downTo 0).first { index ->
+            val instruction = establishCode[index]
+            instruction.opcode == opcode &&
+                predicate((instruction as ReferenceInstruction).reference as FieldReference)
+        }
+        return index to (establishCode[index] as ReferenceInstruction).reference as FieldReference
+    }
+    val (pointerIndex, pointerField) = fieldBefore(Opcode.IGET_WIDE, setCallStateIndex) { it.type == "J" }
+    val (peerIndex, peerField) = fieldBefore(Opcode.IGET_OBJECT, pointerIndex) {
+        it.type == pointerField.definingClass
+    }
+    val holderGetter = (peerIndex - 1 downTo 0).firstNotNullOf { index ->
+        val instruction = establishCode[index]
+        if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOf null
+        ((instruction as ReferenceInstruction).reference as MethodReference).takeIf {
+            it.returnType == peerField.definingClass && it.parameterTypes.isEmpty()
+        }
+    }
+    check(setCallStateIndex - pointerIndex <= 3) { "Video call: peer pointer read moved" }
+    check(classDefBy(PEER_JNI).methods.any {
+        it.name == "zrtc_peer_is_in_video_call" && it.returnType == "Z" &&
+            it.parameterTypes.map { type -> type.toString() } == listOf("J")
+    })
+    return """
+        invoke-static {}, ${holderGetter.definingClass}->${holderGetter.name}()${holderGetter.returnType}
+        move-result-object p2
+        iget-object p2, p2, ${peerField.definingClass}->${peerField.name}:${peerField.type}
+        iget-wide p0, p2, ${pointerField.definingClass}->${pointerField.name}:${pointerField.type}
+        return-wide p0
+    """
+}
+
+/** Replaces the body of an extension bridge stub (its parameters double as scratch registers). */
+internal fun fillStub(extensionClass: String, name: String, parameterCount: Int, body: String) {
+    val stub = mutableClassDefBy(extensionClass).methods.single { it.name == name }
+    check(stub.parameterTypes.size == parameterCount) { "Unexpected $name stub signature" }
+    val oldSize = stub.implementation!!.instructions.size
+    stub.addInstructions(0, body.trimIndent())
+    stub.removeInstructions(stub.implementation!!.instructions.size - oldSize, oldSize)
 }

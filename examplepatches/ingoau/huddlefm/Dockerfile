@@ -47,6 +47,8 @@ COPY --chown=bun:bun patches ./patches
 RUN bun install --frozen-lockfile --production
 COPY --chown=bun:bun index.ts tsconfig.json ./
 COPY --chown=bun:bun src ./src
+# A volume takes its mount point's owner, and the app writes there as bun.
+RUN mkdir -p /app/data && chown bun:bun /app/data
 
 USER bun
 VOLUME ["/app/data"]

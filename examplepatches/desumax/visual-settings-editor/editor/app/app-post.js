@@ -13,6 +13,7 @@ import { evalRule, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker } from "./list.js";
 import { setPicker } from "./list-menu.js";
+import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
 import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
@@ -478,7 +479,7 @@ if (INAPP) {
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
-  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list-dialogs.js ACTION_ROWS run)
+  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter", "morphe_caption_appearance_editor"]); // (list-dialogs.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
   // imported text on Save (AbstractPreferenceFragment.importSettingsText, Setting.importFromJSON),
   // and Morphe may add more such rows. When the editor gets the screen back after one (its dialog or a
@@ -496,6 +497,16 @@ if (INAPP) {
   let nativeDlg = 0;
   window.morpheNativeDialog = d => {
     if (!d || !Array.isArray(d.buttons) || !d.buttons.length) return false;
+    // A pick list built on Morphe's shared MultiChoiceDialog (Known languages, Caption language order, the translation
+    // menu, and any new one): the app hands over the dialog's own entries (NativeDialogMirror choices), the editor's
+    // choices dialog shows them, and Save presses Morphe's Save with what was picked, so Morphe saves it as it always does.
+    if (d.choices && Array.isArray(d.choices.choices)) {
+      const save = Math.max(0, d.buttons.findIndex(b => b.primary));
+      nativeDlg = d.id;
+      choicesDialog({ title: d.title, ...d.choices }, r => { nativeDlg = 0; try { MorpheApp.dialogButton(d.id, save, JSON.stringify(r)); } catch (e) { /* older app */ } },
+        { onCancel: () => { nativeDlg = 0; try { MorpheApp.dialogCancel(d.id); } catch (e) { /* older app */ } } });
+      return true;
+    }
     const fields = (d.inputs || []).map((f, i) => f.multi
       ? `<textarea class="ndin" data-ni="${i}" placeholder="${esc(f.hint || "")}" aria-label="${esc(f.hint || d.title || "")}">${esc(f.value || "")}</textarea>`
       : `<input class="ndin" data-ni="${i}" type="text" ${f.number ? 'inputmode="decimal"' : ""} value="${esc(f.value || "")}" placeholder="${esc(f.hint || "")}" aria-label="${esc(f.hint || d.title || "")}" autocomplete="off">`).join("");

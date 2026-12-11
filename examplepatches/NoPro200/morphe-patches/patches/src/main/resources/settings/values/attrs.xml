@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The settings framework emits app:iconSpaceReserved on preferences with icons.
+         The official apps get this attribute from androidx.preference, which Carly does
+         not bundle, so it is declared here. -->
+    <attr name="iconSpaceReserved" format="boolean" />
+</resources>

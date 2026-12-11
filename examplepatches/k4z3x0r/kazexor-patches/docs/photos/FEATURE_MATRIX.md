@@ -1,37 +1,27 @@
-# Google Photos X0R — Cross-Repository Feature-Parity Matrix
+# Google Photos X0R — Curated 19-Patch / 43-Feature Clean-Room Matrix
 
-| Feature ID | Feature Name | Sources | Disposition | Non-Root | Verified on `8.3.0.1035852144` |
-| :--- | :--- | :--- | :--- | :---: | :---: |
-| `settings_menu` | Aurora X0R v2 Settings Hub | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `hide_ai_tools` | Hide AI & Gemini tools | bearinmindcat (GPL-3.0) + KazeXor | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `hide_storage_promos` | Hide Google One & storage promos | bearinmindcat (GPL-3.0) + KazeXor | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `hide_memories_nags` | Hide Memories & Creations nags | bearinmindcat (GPL-3.0) + KazeXor | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `hide_print_shop_offers` | Hide print & photo-book offers | bearinmindcat (GPL-3.0) + KazeXor | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `remove_telemetry` | Remove telemetry & analytics | bearinmindcat (GPL-3.0) + KazeXor | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `only_real_camera_dcim` | Only DCIM/Camera counts as Camera | bearinmindcat / lokesh-sparrow (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `enable_dcim_backup_control` | Enable DCIM folders backup control | ReVanced / bearinmindcat (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `fix_dcim_classification` | Fix DCIM folder classification | bearinmindcat (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `independent_media_scanner` | Independent local media scanner | bearinmindcat (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `lift_200mb_media_cap` | Lift 200 MiB local file cap | bearinmindcat (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `amoled_dark_theme` | AMOLED pure black dark theme | rushiforai (GPL-3.0) + KazeXor | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `viewer_max_brightness` | Viewer brightness boost | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `keep_screen_on_viewer` | Keep screen on in viewer | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `high_refresh_rate` | 120Hz high refresh rate | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `oled_night_dimmer` | OLED night comfort dimmer | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `disable_haptics` | Disable haptic feedback | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `biometric_app_lock` | Biometric & PIN app lock | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `privacy_recents_shield` | Privacy recents shield | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `exif_privacy_scrubber` | EXIF & GPS privacy scrubber | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `sanitize_shared_links` | Sanitize shared links | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `double_back_exit` | Double-back exit guard | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `cache_diagnostics_cleaner` | Storage & cache cleaner | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `floating_settings_pill` | Floating X0R quick-access pill | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `fix_selected_account` | Fix selected account persistence | De-Vanced / ReVanced (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `gmscore_support` | GmsCore / MicroG-RE support | ReVanced / bearinmindcat (GPL-3.0) | **PORT + IMPROVE** | Yes | PASS (Dual-Device) |
-| `change_package_name` | Install beside stock Photos (Clone) | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `custom_app_name` | Custom app name | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `disable_play_auto_updates` | Disable Play Store auto-updates | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| `crash_handler_logs` | CrashGuard & redacted logs | KazeXor Original | **NEW FEATURE** | Yes | PASS (Dual-Device) |
-| *Pixel / Unlimited Backup Spoof* | `SpoofBuildInfo` / `NEXUS_PRELOAD` / `PIXEL_2016_PRELOAD` | ReVanced / Akash-Sriram / others | **EXCLUDED (Policy)** | N/A | Strictly prohibited (paid-storage entitlement spoof) |
-| *Google One Paid Quota Unlock* | Paid storage / AI quota bypass | External repos | **EXCLUDED (Policy)** | N/A | Strictly prohibited (paid-entitlement bypass) |
-| *Akash-Sriram Unlicensed Code* | `Akash-Sriram/morphe-google-photos` | Unlicensed repo | **LICENSE-RESTRICTED** | N/A | No LICENSE file; zero code copied |
+> **Suite Architecture:** `19` zero-overlap flagship patches (`15` Recommended default-ON, `4` system/packaging opt-in OFF) · `43` live in-app feature switches · `36` Quick Studios · `0` dead Hub controls (`isApplied` gated) · `0` external patch-name collisions · `0` root / `0` invasive permissions.
+
+| Patch (19 Total) | Feature IDs (43 Total) | Origin | Non-Root | Notes |
+| :--- | :--- | :--- | :---: | :--- |
+| **Photos X0R settings hub** | `floating_settings_pill`, `crash_handler_logs`, `cache_diagnostics_cleaner`, `storage_hygiene_cleaner` | **KazeXor Original** | Yes | Aurora X0R v5.0 hub (222 langs / 17 RTL, **36 Quick Studios**): **Wave 24 Sovereign Suite (Trip Story ST-DBSCAN + KML/GPX/ZIP, Smart Burst Best-Shot Laplacian Picker, Receipt/Bill & Warranty Vault + PDF, JPEG DQT % & Visual ELA Forensics, Lossless 4K MP4 Merger, Before/After & Geo Polaroid Film-Strip, 8-Preset Film Color-Grade Lab, Hybrid 0-MB Quota Watchdog Radar, Batch Geo-Preserving Optimizer)**, Offline Search/Size/Missing-Metadata, Tinder Swipe Cleaner, Pure-Java ISO QR/VietQR/Phishing & 6-Color Median-Cut Palette, Quick Crop/Rotate/Flip, Ambient OLED Frame & Guest Showcase Lock, Pure-Java **24-bit Animated WebP Muxer (Cloud Map Pin Ready)** + GIF89a LZW & 3×3/4×4 Storyboard, `#Tags` Vault (JSON + JPEG COM) & Clean Album `.ZIP`, Edit-Clone `~2.jpg` & Auto-Expire Screenshots, **Universal Capture Location Studio (JPG/MP4/WebP/PNG/GIF · Live Fused GPS + Geocoder + API 30+ In-Place Stamp + Multi-Format Takeout Restore)**, 8-Pattern Filename→EXIF Date Recovery, Clone/MicroG Resilience Audit, Privacy Mosaic/CCCD, RAW `.dng`, Photos Wrapped, Doc/PDF, A/B 8× Loupe, Target-KB/Stitch, `.nomedia`/Renamer, Motion/HDR, `.kxv` Vault, Converter/4K Frame |
+| **Hide AI & Gemini tools** | `hide_ai_tools` | **Clean-Room KazeXor** | Yes | Live runtime gating for Ask Photos, Gemini, Magic Editor, Remix, Photo-to-Video & AI Create tools |
+| **Hide promos, upsells & nags** | `hide_storage_promos`, `hide_memories_nags`, `hide_memories_carousel`, `hide_print_shop_offers` | **Clean-Room KazeXor** | Yes | 4 independent live toggles (incl. reversible Memories/Spotlight Carousel hide); preserves legal & storage-full alerts |
+| **Customize bottom navigation tabs** | `customize_bottom_nav` | **KazeXor Original** | Yes | Debounced `HomeActivity` tab hiding (`Ask`/`Create`/`Updates`/`Collections`/`Search`), protects `Photos` tab |
+| **Remove telemetry & analytics** | `remove_telemetry` | **Clean-Room KazeXor** | Yes | Strips Clearcut/Primes/Surveys/AD_ID/Cronet/GrowthKit while keeping `BackupService` & `INTERNET` |
+| **DCIM & camera backup control** | `only_real_camera_dcim`, `enable_dcim_backup_control`, `fix_dcim_classification` | **Clean-Room KazeXor** | Yes | Unified DCIM folder isolation + opt-in per-subfolder toggles & accurate `LocalMedia` classification |
+| **Independent local media scanner** | `independent_media_scanner` | **Clean-Room KazeXor** | Yes | Relaxes `ContentResolverWrapper` read guards without root |
+| **4K video upload cap & smart backup filter** | `lift_200mb_media_cap`, `smart_video_backup_cap`, `smart_power_network_backup` | **KazeXor Original** | Yes | 10 GiB 4K cap + Smart Video Backup Cap + Smart Power & Network Backup Gate (Charging-Only, Min Battery %, Block Metered/Roaming) |
+| **Timeline folder filter** | `timeline_folder_filter` | **KazeXor Original** | Yes | Live MediaStore folder discovery + finite-state SQLite tokenizer supporting Blocklist (`NOT IN`) & Allowlist (`IN`) |
+| **AMOLED pure black dark theme** | `amoled_dark_theme` | **Clean-Room KazeXor** | Yes | Semantic luminance `#000000` dark surfaces; Light Mode untouched |
+| **Viewer controls, MX gestures & EXIF HUD** | `high_refresh_rate`, `keep_screen_on_viewer`, `viewer_swipe_gestures`, `live_exif_hud`, `double_back_exit`, `viewer_max_brightness`, `oled_night_dimmer`, `disable_ultra_hdr_boost`, `hide_confirm_cast_button` | **KazeXor Original** | Yes | 120Hz thermal guard, Keep Screen On, MX swipe gestures, Live EXIF + 256-bin RGB Histogram + **12-Studio Quick-Action Bridge HUD** (incl. Stamp GPS, Quick Folder Mover, Live DQT/ELA Forensics, 8-Preset Film Lab), Double-Back Exit, Brightness Boost, OLED Night Dimmer, **Disable Ultra HDR Flashbang Boost**, and **Hide / 2-Tap Confirm TV Cast Button Guard** |
+| **Video playback speed, loop & autoplay guard** | `video_playback_controls`, `disable_grid_video_autoplay` | **KazeXor Original** | Yes | `0.5×–2.0×` speed, hold-2× boost, loop, start muted, **Auto-Landscape Video Lock**, viewer mini-bar & embedded-viewer-aware grid autoplay guard |
+| **Clean share & EXIF privacy guard** | `auto_scrub_exif_on_share`, `exif_privacy_scrubber`, `sanitize_shared_links` | **KazeXor Original** | Yes | Lossless ITU-T T.81 JPEG Auto-Scrub via owned read-only `PhotosCleanShareProvider` + URL sanitizer + SAF EXIF Lab + **Real-Time Auto-Geo Upload Interceptor (Zero-Tap Live Fused GPS for JPG/MP4/PNG/WebP)** |
+| **App lock & recents privacy shield** | `biometric_app_lock`, `privacy_recents_shield`, `safe_delete_cloud_guard` | **KazeXor Original** | Yes | Fail-closed `BIOMETRIC_STRONG` + PBKDF2-100k PIN + Predictive Back trap + owned `FLAG_SECURE` Recents shield + **Safe Delete & Cloud-Sync 2-Tap Guard** |
+| **Spoof Pixel device profile** | `device_profile_spoof` | **KazeXor Original** | Yes | Wait-free `PhotosDeviceProfileEngine` with **Single-App Hybrid (`hybrid_4k_ai`: Backup=`Pixel XL/marlin` 4K Unlimited + AI Editor=`Pixel 10 Pro XL/mustang` `PIXEL_2025`, `0` backup leak)** + `Auto 4K XL` + `Pixel 10 Pro XL`, Media3/ExoPlayer/CameraX/WorkManager excluded |
+| **GmsCore / MicroG-RE support** | `gmscore_support`, `fix_selected_account` | **Clean-Room KazeXor** | Yes | MicroG-RE routing + active account persistence across cold restarts |
+| **Install beside stock Photos (Clone)** | `change_package_name` | **KazeXor Original** | Yes | Full package, permissions, 17+ authorities (incl. Samsung sync, Locked Folder, CleanShare) & DEX literal rewrite |
+| **Custom app name & launcher icons** | `custom_app_name` | **KazeXor Original** | Yes | Custom label + 6 real clean-room Vector Adaptive Icons with Material You monochrome & live `<activity-alias>` switching |
+| **Disable Play Store auto-updates** | `disable_play_auto_updates` | **Clean-Room KazeXor** | Yes | `Int.MAX_VALUE` `versionCode` protection for non-Clone builds |
+| *Google One Paid Quota / Server Editing Unlock* | — | **Excluded (Policy)** | N/A | Strictly prohibited under `AGENTS.md` Rule 35 |
+| *Unlicensed External Code (`NONE`/`NOASSERTION`)* | — | **License-Restricted** | N/A | Enforced programmatically by `feature_gap_gate.py --strict` |

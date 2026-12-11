@@ -19,12 +19,7 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 
-@Suppress("unused")
-val highContrastCameraHudPatch = patch(
-    name = "High-contrast outdoor camera HUD",
-    description = "Boosts camera HUD pill scrim opacity and WCAG AA contrast so zoom, timer, flash, and horizon overlays remain legible in direct sunlight. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val highContrastCameraHudPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

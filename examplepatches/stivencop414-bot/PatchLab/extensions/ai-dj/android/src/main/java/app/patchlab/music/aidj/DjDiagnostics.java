@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class DjDiagnostics {
 
-    public static final String MODULE_VERSION = "2.4.0";
+    public static final String MODULE_VERSION = "3.0.0";
     private static final String TAG = "PatchLabAIDJ";
     private static final int MAX_EVENTS = 18;
 
@@ -159,7 +159,9 @@ public final class DjDiagnostics {
         sb.append("Frecuencia: ").append(DjSettings.getFrequency().labelEs)
                 .append(" · Pistas detectadas: ").append(getMetadataEventsCount()).append("\n");
         sb.append("Audio enlazado: ").append(mixer != null ? mixer.getActiveTrackCount() : 0)
-                .append(" · Duck: ").append(DjSettings.getMusicDuckPercent()).append("%\n");
+                .append(" · Duck: ").append(DjSettings.getMusicDuckPercent()).append("%")
+                .append(" · Cross-fade: ").append(DjSettings.isSmoothTrackFadesEnabled() ? "ON" : "OFF")
+                .append(" · ").append(DjSettings.getInterventionStyle().name()).append("\n");
         sb.append("Cerebro: ").append(getBrainCallsCount()).append(" llamadas (")
                 .append(getLastBrainLatencyMs()).append(" ms) · Voz: ").append(getPlayedCount())
                 .append(" reproducidas (prefetch: ").append(getPrefetchHitsCount()).append(")\n");

@@ -25,7 +25,7 @@ internal object DataHelperClinitFingerprint : Fingerprint(
 )
 
 /**
- * Matches `App.<init>()V`, which seeds fallback `pc.a` config fields (including default promo marquee text).
+ * Matches `App.<init>()V`.
  */
 internal object AppInitFingerprint : Fingerprint(
     definingClass = "Lcom/pro/cricztv/app/App;",
@@ -42,13 +42,13 @@ internal object AppInitFingerprint : Fingerprint(
 // ============================================================================
 
 /**
- * Matches `vc.b.v(Context, App, JSONObject)pc.a`, the central `app.txt` JSON parser that populates
+ * Matches `sc.d.w(Context, App, JSONObject)mc.a`, the central `app.txt` JSON parser that populates
  * `banner_ad`, `banner_ad_action`, `supportAd`, `external_ad_*`, `player_text`, `message`, and `app_version`.
  */
 internal object ParseAppConfigFingerprint : Fingerprint(
-    definingClass = "Lvc/b;",
-    name = "v",
-    returnType = "Lpc/a;",
+    definingClass = "Lsc/d;",
+    name = "w",
+    returnType = "Lmc/a;",
     parameters = listOf(
         "Landroid/content/Context;",
         "Lcom/pro/cricztv/app/App;",
@@ -63,11 +63,11 @@ internal object ParseAppConfigFingerprint : Fingerprint(
 )
 
 /**
- * Matches `vc.b.A(Context)V`, which launches external Chrome / CustomTabs popunder ads before playback.
+ * Matches `sc.d.B(Context)V`, which launches external Chrome / CustomTabs popunder ads before playback.
  */
 internal object LaunchExternalAdFingerprint : Fingerprint(
-    definingClass = "Lvc/b;",
-    name = "A",
+    definingClass = "Lsc/d;",
+    name = "B",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
     filters = listOf(
@@ -82,8 +82,8 @@ internal object LaunchExternalAdFingerprint : Fingerprint(
  * banner cards and starts the local `qc.k` (`NanoHTTPD` port `1120`) ad server.
  */
 internal object MatchAdapterBannerEnabledFingerprint : Fingerprint(
-    definingClass = "Lhc/h;",
-    name = "g",
+    definingClass = "Lec/b;",
+    name = "i",
     returnType = "Z",
     parameters = emptyList(),
     filters = listOf(
@@ -93,12 +93,12 @@ internal object MatchAdapterBannerEnabledFingerprint : Fingerprint(
 )
 
 /**
- * Matches `kc.k.T(h.j, String, String, int, boolean, boolean)V`, which intercepts stream opens
+ * Matches `hc.l.U(h.j, String, String, int, boolean, boolean)V`, which intercepts stream opens
  * to launch the 10-second `SupportActivity` sponsor countdown gate before `PlayerActivity`.
  */
 internal object OpenPlayerOrSupportGateFingerprint : Fingerprint(
-    definingClass = "Lkc/k;",
-    name = "T",
+    definingClass = "Lhc/l;",
+    name = "U",
     returnType = "V",
     parameters = listOf(
         "Lh/j;",
@@ -120,11 +120,11 @@ internal object OpenPlayerOrSupportGateFingerprint : Fingerprint(
 )
 
 /**
- * Matches `mc.i.E()V` (Events home fragment setup), which binds the top scrolling promo marquee card.
+ * Matches `jc.j.F()V` (Events home fragment setup), which binds the top scrolling promo marquee card.
  */
 internal object EventsFragmentSetupFingerprint : Fingerprint(
-    definingClass = "Lmc/i;",
-    name = "E",
+    definingClass = "Ljc/j;",
+    name = "F",
     returnType = "V",
     parameters = emptyList(),
     filters = listOf(
@@ -155,7 +155,7 @@ internal object SplashOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * Matches `SplashActivity.z()V`, which compares `pc.a.q` (`app_version`) against `versionCode`
+ * Matches `SplashActivity.z()V`, which compares the saved app version against `versionCode`
  * and diverts startup to `mc.z` (forced/optional update fragment) instead of `MainActivity`/`TvActivity`.
  */
 internal object SplashUpdateCheckFingerprint : Fingerprint(
@@ -166,7 +166,7 @@ internal object SplashUpdateCheckFingerprint : Fingerprint(
     filters = listOf(
         opcode(Opcode.IF_LE),
         methodCall(
-            definingClass = "La7/j;",
+            definingClass = "Laa/k0;",
             name = "p",
         ),
     ),
@@ -179,17 +179,11 @@ internal object SplashUpdateCheckFingerprint : Fingerprint(
  * - `[4]` startup `"Join Telegram"` dialog check (`"tg_hide"` / `dialog_telegram`).
  */
 internal object MainActivityOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/pro/cricztv/activities/MainActivity;",
-    name = "onCreate",
-    returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
-    filters = listOf(
-        opcode(Opcode.IF_LT),
-        string("android.permission.POST_NOTIFICATIONS", location = MatchAfterImmediately()),
-        string("is_tv"),
-        opcode(Opcode.IF_EQZ),
-        string("tg_hide"),
-    ),
+ definingClass = "Lcom/pro/cricztv/activities/MainActivity;", name = "onCreate", returnType = "V",
+ parameters = listOf("Landroid/os/Bundle;"), filters = listOf(
+ opcode(Opcode.IF_LT), string("android.permission.POST_NOTIFICATIONS", location = MatchAfterImmediately()),
+ methodCall(definingClass = "Lsc/d;", name = "t"), opcode(Opcode.IF_EQZ), string("tg_hide"),
+ ),
 )
 
 /**
@@ -222,7 +216,7 @@ internal object PlayerActivityOnCreateFingerprint : Fingerprint(
 
 /**
  * Matches `PlayerActivity.v()V`, which intercepts back/exit navigation from deeplink playback
- * if `pc.a.q != versionCode` to show `update_fragment_container` instead of `MainActivity`.
+ * if the saved app version differs from versionCode to show `update_fragment_container` instead of `MainActivity`.
  */
 internal object PlayerActivityExitUpdateCheckFingerprint : Fingerprint(
     definingClass = "Lcom/pro/cricztv/activities/PlayerActivity;",
@@ -246,7 +240,7 @@ internal object PushServiceMessageReceivedFingerprint : Fingerprint(
     definingClass = "Lcom/pro/cricztv/firebase/PushService;",
     name = "c",
     returnType = "V",
-    parameters = listOf("Lsb/o;"),
+    parameters = listOf("Lpb/o;"),
 )
 
 /**
@@ -268,13 +262,13 @@ internal object PushServiceNewTokenFingerprint : Fingerprint(
  * plus shell `getprop`/`mount`/`which su` checks and blocks network requests on rooted devices.
  */
 internal object RootCheckRequestWrapperFingerprint : Fingerprint(
-    definingClass = "Lb8/h;",
-    name = "r",
+    definingClass = "Lca/b;",
+    name = "j",
     returnType = "V",
     parameters = listOf(
         "Lh/j;",
         "Ljava/lang/String;",
-        "Lqc/j;",
+        "Lnc/k;",
         "Z",
     ),
     filters = listOf(
@@ -288,7 +282,7 @@ internal object RootCheckRequestWrapperFingerprint : Fingerprint(
  * the `rc.b.a` / `rc.b.b` anti-tamper canary flags read by `MainActivity`.
  */
 internal object SnifferDetectorClinitFingerprint : Fingerprint(
-    definingClass = "Lrc/b;",
+    definingClass = "Loc/b;",
     name = "<clinit>",
     returnType = "V",
     parameters = emptyList(),
@@ -302,12 +296,12 @@ internal object SnifferDetectorClinitFingerprint : Fingerprint(
  * root-patching apps and populates `App.P.K`.
  */
 internal object SnifferDetectorScanFingerprint : Fingerprint(
-    definingClass = "Lrc/b;",
+    definingClass = "Loc/b;",
     name = "a",
     returnType = "V",
     parameters = listOf("Lh/j;"),
     filters = listOf(
-        string("is_tv"),
+        methodCall(definingClass = "Lsc/d;", name = "t"),
     ),
 )
 
@@ -316,7 +310,7 @@ internal object SnifferDetectorScanFingerprint : Fingerprint(
  * `App.P.K` is non-null.
  */
 internal object PlayerSnifferGateFingerprint : Fingerprint(
-    definingClass = "Lp4/v;",
+    definingClass = "Lc8/h;",
     name = "O",
     returnType = "Z",
     parameters = listOf("Lcom/pro/cricztv/activities/PlayerActivity;"),
@@ -330,7 +324,7 @@ internal object PlayerSnifferGateFingerprint : Fingerprint(
  * if any certificate SubjectDN mentions HttpCanary, SSLCapture, or Packet Capture.
  */
 internal object TrustManagerCheckClientFingerprint : Fingerprint(
-    definingClass = "Lqc/b;",
+    definingClass = "Lnc/b;",
     name = "checkClientTrusted",
     returnType = "V",
     parameters = listOf(
@@ -348,7 +342,7 @@ internal object TrustManagerCheckClientFingerprint : Fingerprint(
  * if any certificate SubjectDN mentions HttpCanary, SSLCapture, or Packet Capture.
  */
 internal object TrustManagerCheckServerFingerprint : Fingerprint(
-    definingClass = "Lqc/b;",
+    definingClass = "Lnc/b;",
     name = "checkServerTrusted",
     returnType = "V",
     parameters = listOf(
@@ -366,7 +360,7 @@ internal object TrustManagerCheckServerFingerprint : Fingerprint(
  * isolating the `ka.c.G(externalFilesDir)` wipe and `"cHJvX2lzX3Bybw=="` permanent error lockout.
  */
 internal object SplashCallbackErrorTrapFingerprint : Fingerprint(
-    definingClass = "Landroidx/fragment/app/e;",
+    definingClass = "Landroidx/fragment/app/d;",
     name = "c",
     returnType = "V",
     parameters = listOf(
@@ -376,8 +370,8 @@ internal object SplashCallbackErrorTrapFingerprint : Fingerprint(
     filters = listOf(
         string("app_versions"),
         methodCall(
-            definingClass = "Lka/c;",
-            name = "G",
+            definingClass = "Ls5/d;",
+            name = "H",
         ),
         string("cHJvX2lzX3Bybw=="),
         opcode(Opcode.IF_NEZ),

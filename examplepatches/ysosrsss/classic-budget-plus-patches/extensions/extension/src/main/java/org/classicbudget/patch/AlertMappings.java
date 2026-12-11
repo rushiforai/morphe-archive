@@ -115,6 +115,10 @@ final class AlertMappings {
         }
     }
 
+    static String describe(PayeeRules.Rule r) {
+        return tr("Name contains „", "Nazwa zawiera „") + r.pattern + "” → " + r.payee;
+    }
+
     private static String hash(String text) throws Exception {
         StringBuilder out = new StringBuilder();
         for (byte b : MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))) out.append(String.format(Locale.ROOT,"%02x",b & 255));
@@ -130,17 +134,9 @@ final class AlertMappings {
                 int idx = m.guids.indexOf(m.notifications.getString(key,""));
                 if (idx >= 0) account = m.names.get(idx);
             }
-            JSONArray rules = new JSONArray(m.bank.getString("payee_rules","[]"));
-            int best = 0;
-            String payee = hit.payee, source = normalized(hit.payee);
-            for (int i = 0; i < rules.length(); i++) {
-                JSONObject r = rules.getJSONObject(i);
-                String key = normalized(r.getString("pattern"));
-                if (key.length() >= 3 && key.length() > best && source.contains(key)) {
-                    best = key.length();
-                    payee = r.getString("payee");
-                }
-            }
+            // Same matching as Add expense.
+            PayeeRules.Rule rule = PayeeRules.find(hit.payee, RuleDialog.load(activity));
+            String payee = rule == null ? hit.payee : rule.payee;
             return "\n\nYNAB · " + payee + "\n" + tr("Account","Konto") + " · "
                 + (account.isEmpty() ? tr("Choose manually","Wybieraj ręcznie") : account);
         } catch (Exception unavailable) {

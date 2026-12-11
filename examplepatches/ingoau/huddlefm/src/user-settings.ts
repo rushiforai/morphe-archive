@@ -123,6 +123,8 @@ export async function deleteUserData(
     store: Store;
     jellyfinUi?: Pick<JellyfinUi, "forget">;
     wrapped?: { forget(userId: string): Promise<void> };
+    /** Takes the user's name off songs running sessions have played. */
+    forgetAdded?(userId: string): void;
   },
   userId: string,
   kind: UserDataKind,
@@ -146,6 +148,7 @@ export async function deleteUserData(
     const forgetJellyfin = services.jellyfinUi?.forget(userId);
     const forgetWrapped = services.wrapped?.forget(userId);
     store.forgetUser(userId);
+    services.forgetAdded?.(userId);
     await Promise.all([forgetJellyfin, forgetWrapped]);
     return {
       count: 0,
@@ -163,6 +166,8 @@ export async function deleteUserData(
           : kind === "skips"
             ? store.deleteUserSkips(userId)
             : store.deleteUserScrobbles(userId);
+  // Before the slower cleanup below, or a recap posted meanwhile names them.
+  if (kind === "added") services.forgetAdded?.(userId);
   if (
     kind === "plays" ||
     kind === "added" ||
@@ -275,6 +280,8 @@ export type SessionsHook = {
   changed(userId: string, change: { scrobblingEnabled: boolean }): void;
   /** The user's scrobbling default is about to change. */
   keepScrobbling(userId: string): void;
+  /** The user took their name off the songs they added. */
+  addedForgotten?(userId: string): void;
   /** HuddleFM was turned off in a channel: its sessions end. */
   channelBlocked?(channelId: string, userId: string): Promise<void>;
 };
@@ -882,6 +889,8 @@ export class UserSettings {
         store,
         ...(this.jellyfinUi ? { jellyfinUi: this.jellyfinUi } : {}),
         ...(this.services.wrapped ? { wrapped: this.services.wrapped } : {}),
+        forgetAdded: (userId) =>
+          this.services.sessions?.addedForgotten?.(userId),
       },
       userId,
       kind,

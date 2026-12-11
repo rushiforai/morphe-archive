@@ -23,8 +23,8 @@ public enum NetflixPatchFeature {
             false,
             "Vượt bảo vệ chống sửa đổi (Tamper)",
             "Bypass tamper protection",
-            "Nạp libnfkill.so lúc khởi động để bản vá chạy ổn định không cần root (giữ nguyên Widevine L1).",
-            "Loads libnfkill.so at startup so re-signed builds run without root (Widevine L1 preserved)."
+            "Nạp libkxguard.so (W^X clean-room KazeXor) lúc khởi động để bản vá chạy ổn định không cần root (giữ nguyên Widevine L1).",
+            "Loads KazeXor's clean-room W^X libkxguard.so at startup so re-signed builds run without root (Widevine L1 preserved)."
     ),
     AUTO_SKIP(
             "auto_skip",
@@ -199,8 +199,8 @@ public enum NetflixPatchFeature {
             false,
             "Trình duyệt thể loại ẩn & Ngẫu nhiên",
             "Hidden categories & Surprise me",
-            "Tra cứu hơn 4.700 mã thể loại ẩn của Netflix và mở trực tiếp trong app.",
-            "Search 4,700+ hidden Netflix genre codes and launch them inside the app."
+            "Tra cứu hơn 260 mã thể loại tuyển chọn theo 12 nhóm của Netflix và mở trực tiếp trong app.",
+            "Browse 260+ curated Netflix genre codes across 12 groups with multi-token search and Surprise Me."
     ),
     AMOLED_DARK_THEME(
             "amoled_dark_theme",
@@ -406,10 +406,10 @@ public enum NetflixPatchFeature {
             false,
             Section.PLAYBACK,
             false,
-            "Khuếch đại âm lượng (Loudness Enhancer)",
-            "Audio volume boost (Loudness Enhancer)",
-            "Tăng âm lượng phim nhỏ tiếng thêm +3 dB đến +15 dB bằng bộ khuếch đại chuẩn Android (LoudnessEnhancer), chỉnh trực tiếp không cần khởi động lại.",
-            "Boosts quiet movies by +3 dB to +15 dB using Android's LoudnessEnhancer effect, live-adjustable without restart."
+            "Khuếch đại âm lượng & Night DRC (Loudness Enhancer)",
+            "Audio volume boost & Night DRC",
+            "Tăng âm lượng phim nhỏ tiếng (+3 dB đến +15 dB) và nén dải động lời thoại ban đêm (Night DRC / Dialogue / Cinema Bass), chỉnh trực tiếp không cần khởi động lại.",
+            "Boosts quiet movies (+3 dB to +15 dB) and adds Night Mode DRC, Dialogue Clarity, and Cinema Bass DSP presets, live-adjustable without restart."
     ),
     HIDE_PLAYER_BUTTONS(
             "hide_player_buttons",
@@ -725,10 +725,10 @@ public enum NetflixPatchFeature {
             false,
             Section.APPEARANCE,
             false,
-            "Sổ tay phim & Ghi chú tập đang xem (Ngoại tuyến)",
-            "Local watchlist & episode notes",
-            "Lưu tối đa 64 ghi chú phim/tập phim, chấm điểm 1–5 sao và thẻ xem lại hoàn toàn cục bộ trên máy, kèm tìm kiếm và xuất TXT 1 chạm.",
-            "Stores up to 64 offline show/episode notes, 1–5 star personal ratings, and rewatch reminders locally with search and 1-tap text export."
+            "Sổ tay phim, Ghi chú tập & Mốc thời gian (Ngoại tuyến)",
+            "Local watchlist, episode & timecode notes",
+            "Lưu ghi chú phim/tập phim, chấm điểm 1–5 sao và mốc thời gian phân cảnh (HH:MM:SS) dạng JSON/TXT hoàn toàn cục bộ trên máy.",
+            "Stores offline show/episode notes, 1–5 star ratings, and HH:MM:SS scene timecode vaults locally with search and TXT/JSON export."
     ),
     GRAYSCALE_BROWSE_MODE(
             "grayscale_browse_mode",
@@ -763,28 +763,6 @@ public enum NetflixPatchFeature {
             "Dọn nhanh bộ nhớ đệm ảnh bìa & thumbnail chỉ với 1 chạm, kiểm tra chống symlink và bảo vệ tuyệt đối phim tải Offline, khóa Widevine DRM & đăng nhập.",
             "1-tap symlink-safe artwork & thumbnail cache cleaner that strictly protects Widevine DRM licenses, offline downloads, and login state."
     ),
-    NF_NIGHT_DIALOGUE_LEVELER(
-            "nf_night_dialogue_leveler",
-            "nf_wavev_night_dialogue",
-            false,
-            Section.PLAYBACK,
-            false,
-            "Cân bằng dải động lời thoại ban đêm (Night DRC)",
-            "Night-mode dynamic audio range leveler",
-            "Bật bộ nén dải động Night DRC làm rõ lời thoại nhỏ và giảm tiếng nổ lớn khi xem phim đêm khuya (giữ nguyên Widevine L1).",
-            "Applies multi-band Night Mode dynamic range leveling to clarify quiet dialogue and tame loud peaks without affecting Widevine L1."
-    ),
-    NF_BINGE_SESSION_BREAK_GUARD(
-            "nf_binge_session_break_guard",
-            "nf_wavev_binge_break",
-            false,
-            Section.APPEARANCE,
-            false,
-            "Hẹn giờ cày phim & Nhắc nghỉ mắt cục bộ",
-            "Binge-watch session timer & eye-break notice",
-            "Theo dõi thời gian xem phim liên tục hoàn toàn trên máy và nhắc nghỉ mắt nhẹ nhàng khi chạm ngưỡng phiên.",
-            "Tracks continuous foreground playback duration locally and displays a gentle eye-break notice when your binge budget is reached."
-    ),
     NF_HIGH_CONTRAST_SUBTITLE_BOX(
             "nf_high_contrast_subtitle_box",
             "nf_wavev_hc_subtitles",
@@ -806,17 +784,6 @@ public enum NetflixPatchFeature {
             "Thermal-aware UI refresh governor during playback",
             "Tự động hạ tần số quét giao diện về 60Hz khi máy nóng mức trung bình trở lên để giữ mát máy và ổn định giải mã Widevine L1.",
             "Steps UI refresh rate down to 60Hz under moderate+ thermal pressure during playback and restores automatically when cool or OFF."
-    ),
-    NF_LOCAL_WATCH_NOTES_VAULT(
-            "nf_local_watch_notes_vault",
-            "nf_wavev_watch_notes",
-            true,
-            Section.APPEARANCE,
-            false,
-            "Kho lưu mốc thời gian tập phim & Ghi chú offline",
-            "Offline episode timecode & watch-notes vault",
-            "Lưu trữ mốc thời gian phân cảnh (HH:MM:SS) và ghi chú tập phim dạng JSON cục bộ hoàn toàn trên máy, không tải lên mạng.",
-            "Stores episode timecodes (HH:MM:SS) and private watch notes locally in UTF-8 JSON with zero telemetry or cloud upload."
     );
 
     public enum Section {
@@ -876,11 +843,53 @@ public enum NetflixPatchFeature {
     }
 
     public String title() {
-        return NetflixI18n.isVietnamese() ? titleVi : titleEn;
+        return NetflixI18n.t(titleVi, titleEn);
     }
 
     public String desc() {
-        return NetflixI18n.isVietnamese() ? descVi : descEn;
+        return NetflixI18n.t(descVi, descEn);
+    }
+
+    /** Exact behavioral explanation when this Netflix feature is turned ON. */
+    public String getWhenOnDescription() {
+        return desc();
+    }
+
+    /** Exact behavioral explanation when this Netflix feature is turned OFF (restoring stock behavior). */
+    public String getWhenOffDescription() {
+        if (!isToggleable()) {
+            return NetflixI18n.t(
+                    "Tính năng này được áp dụng cố định ở cấp độ APK nên luôn duy trì hoạt động.",
+                    "This build-time patch stays active at the APK level and has no runtime OFF toggle."
+            );
+        }
+        switch (section) {
+            case PLAYBACK:
+                return NetflixI18n.t(
+                        "Trả trình phát Netflix về hành vi mặc định gốc cho mục \"" + titleVi + "\" (không can thiệp tốc độ, âm thanh hay cử chỉ).",
+                        "Restores stock Netflix player behavior for \"" + titleEn + "\" without modifying playback, audio or gestures."
+                );
+            case ADS_DECLUTTER:
+                return NetflixI18n.t(
+                        "Hiển thị lại nguyên bản các thành phần/gợi ý mặc định của Netflix cho mục \"" + titleVi + "\".",
+                        "Restores default Netflix UI elements and prompts for \"" + titleEn + "\" without filtering."
+                );
+            case APPEARANCE:
+                return NetflixI18n.t(
+                        "Giữ nguyên giao diện và hành vi điều hướng mặc định của Netflix cho mục \"" + titleVi + "\".",
+                        "Restores stock Netflix visual appearance and navigation behavior for \"" + titleEn + "\"."
+                );
+            case PRIVACY:
+                return NetflixI18n.t(
+                        "Ngừng chặn/ẩn mục \"" + titleVi + "\" và để Netflix hoạt động theo cấu hình mạng & riêng tư mặc định.",
+                        "Disables \"" + titleEn + "\" so Netflix runs with its stock network and privacy behavior."
+                );
+            default:
+                return NetflixI18n.t(
+                        "Khôi phục hành vi mặc định nguyên bản của Netflix (tính năng này hoàn toàn không chạy ngầm).",
+                        "Restores stock Netflix default behavior (this hook stays completely inactive)."
+                );
+        }
     }
 
     public static NetflixPatchFeature byId(String id) {

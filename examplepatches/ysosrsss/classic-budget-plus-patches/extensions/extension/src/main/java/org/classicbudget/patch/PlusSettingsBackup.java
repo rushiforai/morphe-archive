@@ -28,7 +28,7 @@ final class PlusSettingsBackup {
     static final int EXPORT = 701;
     static final int IMPORT = 702;
     private static final String FORMAT = "classic-budget-plus-settings";
-    private static final int MAX_BYTES = 512 * 1024;
+    private static final int MAX_BYTES = 2 * 1024 * 1024;
 
     private final Context context;
     private final Map<String, Group> groups = new LinkedHashMap<>();
@@ -56,6 +56,19 @@ final class PlusSettingsBackup {
         accounts.fields.put("extra_devices", PlusSettingsBackup::validateDeviceList);
         accounts.fields.put("rules", PlusSettingsBackup::validateRules);
         group("location", null).bool("useGps");
+        // Notification and bank names → YNAB payee (Notification profiles → Accounts and payees, rule creator).
+        Group payees = group("payees", "cb-enable-banking");
+        payees.fields.put("payee_rules", PlusSettingsBackup::validatePayeeRules);
+        // Bank text → always a transfer between two accounts (by account GUID).
+        payees.fields.put(TransferRules.KEY, PlusSettingsBackup::validateTransferRules);
+        // Notification profiles with their switches; the notification samples and catalog state stay on the phone.
+        Group profiles = group("notification_profiles", AlertProfileListener.STORE).bool(AlertProfilesActivity.ASK_SHARE_OFF);
+        profiles.prefixes.put("profile/", PlusSettingsBackup::validateProfile);
+        for (String key : new String[]{"on/", "inbox/", AlertProfilesActivity.CONFIRM}) {
+            profiles.prefixes.put(key, (pkg, value) -> { requirePackage(pkg); require(value instanceof Boolean); });
+        }
+        // Account mask → YNAB account, per budget (hashed); the list of seen notifications is not exported.
+        group("notification_accounts", "cb-merchant-names").prefixes.put("notification_account:", PlusSettingsBackup::validateMask);
     }
 
     static void pick(Activity activity, int request) {
@@ -82,8 +95,10 @@ final class PlusSettingsBackup {
                         if (activity.isFinishing() || activity.isDestroyed()) return;
                         new PlusTheme.Alert(activity)
                             .setTitle(tr("Import Plus settings?", "Zaimportować ustawienia Plus?"))
-                            .setMessage(tr("The file will replace the Plus settings it contains, including any payee rules it contains.",
-                                "Plik zastąpi zapisane w nim ustawienia Plus, w tym zapisane w nim reguły płatników."))
+                            .setMessage(tr("The file will replace the Plus settings it contains, including the account and payee rules. "
+                                    + "Notification profiles and account masks from the file are added or updated; others stay.",
+                                "Plik zastąpi zapisane w nim ustawienia Plus, w tym reguły kont i płatników. "
+                                    + "Profile powiadomień i maski rachunków z pliku zostaną dodane lub zaktualizowane, pozostałe zostają."))
                             .setNegativeButton(tr("Cancel", "Anuluj"), null)
                             .setPositiveButton(tr("Import", "Importuj"), (dialog, which) -> {
                                 try {
@@ -147,11 +162,20 @@ final class PlusSettingsBackup {
             Group group = entry.getValue();
             JSONObject source = settings.getJSONObject(entry.getKey());
             JSONObject valid = new JSONObject();
-            for (Map.Entry<String, Validator> field : group.fields.entrySet()) {
-                String key = field.getKey();
-                if (!source.has(key)) continue;
+            java.util.Iterator<String> keys = source.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
                 Object value = source.get(key);
-                if (value != JSONObject.NULL) field.getValue().validate(value);
+                Validator field = group.fields.get(key);
+                if (field != null) {
+                    if (value != JSONObject.NULL) field.validate(value);
+                    valid.put(key, value);
+                    continue;
+                }
+                String prefix = group.prefixOf(key);
+                if (prefix == null) continue;
+                require(value != JSONObject.NULL);
+                group.prefixes.get(prefix).validate(key.substring(prefix.length()), value);
                 valid.put(key, value);
             }
             if (valid.length() != 0) result.put(group, valid);
@@ -167,10 +191,10 @@ final class PlusSettingsBackup {
         try {
             for (Map.Entry<Group, JSONObject> entry : values.entrySet()) {
                 applied.add(entry.getKey());
-                if (!entry.getKey().save(entry.getValue())) throw new IOException("Settings write failed");
+                if (!entry.getKey().save(entry.getValue(), false)) throw new IOException("Settings write failed");
             }
         } catch (Exception failure) {
-            for (Group group : applied) group.save(originals.get(group));
+            for (Group group : applied) group.save(originals.get(group), true);
             throw failure;
         }
     }
@@ -179,9 +203,15 @@ final class PlusSettingsBackup {
         void validate(Object value) throws Exception;
     }
 
+    private interface KeyValidator {
+        void validate(String suffix, Object value) throws Exception;
+    }
+
     private static final class Group {
         final SharedPreferences preferences;
         final Map<String, Validator> fields = new LinkedHashMap<>();
+        /** Keys made of a prefix and a name (one per package or account mask); import adds or updates them. */
+        final Map<String, KeyValidator> prefixes = new LinkedHashMap<>();
 
         Group(SharedPreferences preferences) {
             this.preferences = preferences;
@@ -205,12 +235,34 @@ final class PlusSettingsBackup {
                 if (value instanceof java.util.Set) value = new JSONArray((java.util.Set<?>) value);
                 result.put(key, value == null ? JSONObject.NULL : value);
             }
+            for (Map.Entry<String, ?> entry : new java.util.TreeMap<>(all).entrySet()) {
+                if (prefixOf(entry.getKey()) != null && entry.getValue() != null) result.put(entry.getKey(), entry.getValue());
+            }
             return result;
         }
 
-        boolean save(JSONObject values) throws Exception {
+        String prefixOf(String key) {
+            for (String prefix : prefixes.keySet()) {
+                if (key.startsWith(prefix) && key.length() > prefix.length()) return prefix;
+            }
+            return null;
+        }
+
+        /** exact: also remove prefixed keys missing from values (used to roll back a failed import). */
+        boolean save(JSONObject values, boolean exact) throws Exception {
             SharedPreferences.Editor editor = preferences.edit();
-            for (String key : fields.keySet()) {
+            List<String> keys = new ArrayList<>(fields.keySet());
+            java.util.Iterator<String> names = values.keys();
+            while (names.hasNext()) {
+                String key = names.next();
+                if (!fields.containsKey(key) && prefixOf(key) != null) keys.add(key);
+            }
+            if (exact) {
+                for (String key : preferences.getAll().keySet()) {
+                    if (prefixOf(key) != null && !values.has(key)) editor.remove(key);
+                }
+            }
+            for (String key : keys) {
                 if (!values.has(key)) continue;
                 Object value = values.get(key);
                 if (value == JSONObject.NULL) editor.remove(key);
@@ -261,6 +313,40 @@ final class PlusSettingsBackup {
             require(Arrays.asList("is", "contains").contains(rule.get("match")));
             require(rule.get("account") instanceof String && rule.get("category") instanceof String);
         }
+    }
+
+    private static void validatePayeeRules(Object value) throws Exception {
+        require(value instanceof String);
+        String text = (String) value;
+        if (text.isEmpty()) return;
+        JSONArray rules = new JSONArray(text);
+        require(rules.length() <= 500 && PayeeRules.decode(text).size() == rules.length());
+    }
+
+    private static void validateTransferRules(Object value) throws Exception {
+        require(value instanceof String);
+        String text = (String) value;
+        if (text.isEmpty()) return;
+        JSONArray rules = new JSONArray(text);
+        require(rules.length() <= TransferRules.MAX && TransferRules.decode(text).size() == rules.length());
+    }
+
+    private static void validateProfile(String pkg, Object value) throws Exception {
+        requirePackage(pkg);
+        require(value instanceof String);
+        new AlertProfile((String) value);
+    }
+
+    /** notification_account:{package}:{sha-256 of the budget}:{mask or @} → YNAB account id. */
+    private static void validateMask(String suffix, Object value) throws Exception {
+        String[] parts = suffix.split(":", 3);
+        require(parts.length == 3 && parts[1].matches("[0-9a-f]{64}") && ("@".equals(parts[2]) || NotificationRules.validMask(parts[2])));
+        requirePackage(parts[0]);
+        require(value instanceof String && ((String) value).matches("[A-Za-z0-9-]{1,64}"));
+    }
+
+    private static void requirePackage(String pkg) throws IOException {
+        require(pkg.length() <= 255 && pkg.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+"));
     }
 
     private static void require(boolean valid) throws IOException {

@@ -1,6 +1,5 @@
 package oto.album;
 
-import android.os.SystemClock;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -18,24 +18,24 @@ import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import oto.catalog.MusicBrainzRequests;
 
 final class MusicBrainz {
     private static final String API = "https://musicbrainz.org/ws/2/release";
     private static final String AGENT = "OtoAlbumTracks/1.0 (https://github.com/SimpleDevPerson/oto-patches)";
-    private static long nextRequest;
 
     private MusicBrainz() {}
 
     static List<Tracklist.CatalogTrack> find(String album, String artist, int year, int trackTotal,
             List<Tracklist.LocalTrack> local, BooleanSupplier canceled) throws IOException, JSONException, InterruptedException {
-        String query = "release:" + phrase(album) + " AND artist:" + phrase(artist);
+        String query = "release:" + MusicBrainzRequests.phrase(album) + " AND artist:" + MusicBrainzRequests.phrase(artist);
         String encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name());
         JSONObject search = get(API + "/?fmt=json&limit=18&query=" + encoded, canceled);
         JSONArray results = search.optJSONArray("releases");
-        if (results == null) return List.of();
+        if (results == null) return Collections.emptyList();
         int discCount = local.stream().mapToInt(track -> track.disc).max().orElse(1);
         List<Release> choices = releases(results, new Tracklist.Credit(album, artist), year, trackTotal, Math.max(1, discCount));
-        List<Tracklist.CatalogTrack> best = List.of();
+        List<Tracklist.CatalogTrack> best = Collections.emptyList();
         int bestOverlap = 0;
         for (int i = 0; i < Math.min(choices.size(), 3); i++) {
             if (canceled.getAsBoolean()) break;
@@ -63,7 +63,7 @@ final class MusicBrainz {
         for (int i = 0; i < results.length(); i++) {
             JSONObject candidate = results.optJSONObject(i);
             if (candidate == null) continue;
-            Tracklist.Credit key = new Tracklist.Credit(candidate.optString("title"), credits(candidate));
+            Tracklist.Credit key = new Tracklist.Credit(candidate.optString("title"), MusicBrainzRequests.credits(candidate));
             if (!key.equals(wanted)) continue;
             String id;
             try { id = UUID.fromString(candidate.optString("id")).toString(); }
@@ -98,8 +98,8 @@ final class MusicBrainz {
                 String title = entry.optString("title");
                 if (title.isEmpty() && recording != null) title = recording.optString("title");
                 if (title.isEmpty()) continue;
-                String artist = credits(entry);
-                if (artist.isEmpty() && recording != null) artist = credits(recording);
+                String artist = MusicBrainzRequests.credits(entry);
+                if (artist.isEmpty() && recording != null) artist = MusicBrainzRequests.credits(recording);
                 if (artist.isEmpty()) artist = albumArtist;
                 long duration = entry.optLong("length");
                 if (duration <= 0 && recording != null) duration = recording.optLong("length");
@@ -108,25 +108,6 @@ final class MusicBrainz {
             }
         }
         return tracks;
-    }
-
-    private static String credits(JSONObject item) {
-        JSONArray credits = item.optJSONArray("artist-credit");
-        if (credits == null) return "";
-        StringBuilder text = new StringBuilder();
-        for (int i = 0; i < credits.length(); i++) {
-            JSONObject credit = credits.optJSONObject(i);
-            if (credit == null) continue;
-            String name = credit.optString("name");
-            JSONObject artist = credit.optJSONObject("artist");
-            if (name.isEmpty() && artist != null) name = artist.optString("name");
-            text.append(name).append(credit.optString("joinphrase"));
-        }
-        return text.toString();
-    }
-
-    private static String phrase(String input) {
-        return '"' + input.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
     }
 
     private static JSONObject get(String address, BooleanSupplier canceled)
@@ -144,9 +125,7 @@ final class MusicBrainz {
     }
 
     private static JSONObject request(String address) throws IOException, JSONException, InterruptedException {
-        long delay = nextRequest - SystemClock.elapsedRealtime();
-        if (delay > 0) Thread.sleep(delay);
-        nextRequest = SystemClock.elapsedRealtime() + 1050;
+        MusicBrainzRequests.awaitStart();
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setRequestProperty("User-Agent", AGENT);
         connection.setRequestProperty("Accept", "application/json");
@@ -160,7 +139,7 @@ final class MusicBrainz {
                     int wait = 2;
                     try { wait = Math.max(wait, Integer.parseInt(connection.getHeaderField("Retry-After"))); }
                     catch (NumberFormatException ignored) {}
-                    nextRequest = SystemClock.elapsedRealtime() + wait * 1000L;
+                    MusicBrainzRequests.delay(wait * 1000L);
                 }
                 throw error;
             }

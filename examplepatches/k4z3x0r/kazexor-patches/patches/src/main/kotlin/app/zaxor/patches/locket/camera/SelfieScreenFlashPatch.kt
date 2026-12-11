@@ -22,10 +22,8 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 internal val VALID_SELFIE_FLASH_TONES = setOf(
     "white", "warm", "rose", "gold",
@@ -55,12 +53,7 @@ internal const val SELFIE_FLASH_BRIGHTNESS_DEFAULT_PCT = 100
  * Constraint: Peak brightness boost toggles live; tone tint and warm-up delay read the startup
  * `RNFBConfigModule` snapshot.
  */
-@Suppress("unused")
-val selfieScreenFlashPatch = patch(
-    name = "Selfie screen-flash boost",
-    description = "Boosts display brightness to 100% before front-camera capture (with configurable warm-up delay and guaranteed restore) and lets you customize the softbox flash color tone. [Toggle in Settings: Live (peak brightness) / Restart (tone & delay)]",
-    default = true,
-) {
+internal val selfieScreenFlashPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -140,14 +133,15 @@ val selfieScreenFlashPatch = patch(
             )
         }
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.SELFIE_SCREEN_FLASH)
-        applyPatchDefaultInMainApplication(PatchOptionId.SELFIE_FLASH_TONE, resolvedTone)
-        applyPatchDefaultInMainApplication(PatchOptionId.SELFIE_FLASH_BRIGHTNESS_PCT, resolvedBrightnessPct.toString())
-        applyPatchDefaultInMainApplication(PatchOptionId.SELFIE_FLASH_PEAK_BRIGHTNESS, resolvedBoost.toString())
-        applyPatchDefaultInMainApplication(PatchOptionId.SELFIE_FLASH_SETTLE_MS, resolvedSettleDelayMs.toString())
-
-        queueBundleMutations(
-            "Selfie screen-flash boost",
+        LocketPolicyKernel.bindHermesMultiOptionPolicy(
+            featureId = PatchFeatureId.SELFIE_SCREEN_FLASH,
+            defaults = listOf(
+                PatchOptionId.SELFIE_FLASH_TONE to resolvedTone,
+                PatchOptionId.SELFIE_FLASH_BRIGHTNESS_PCT to resolvedBrightnessPct.toString(),
+                PatchOptionId.SELFIE_FLASH_PEAK_BRIGHTNESS to resolvedBoost.toString(),
+                PatchOptionId.SELFIE_FLASH_SETTLE_MS to resolvedSettleDelayMs.toString(),
+            ),
+            label = "Soft-box selfie screen illumination",
             HermesMutation.SelfieScreenFlash(
                 configKey = "HomeFauxFlash",
                 toneValueKey = "fauxFlash",

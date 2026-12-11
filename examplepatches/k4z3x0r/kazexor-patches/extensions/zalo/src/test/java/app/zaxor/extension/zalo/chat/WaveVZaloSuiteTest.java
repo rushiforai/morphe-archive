@@ -15,6 +15,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import app.zaxor.extension.zalo.media.VoiceNoteTools;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.HashMap;
@@ -44,9 +46,9 @@ public class WaveVZaloSuiteTest {
 
     @Test
     public void voiceSpeedMemoryDraftsCleanCopyPinnedAndCompactBarWork() {
-        assertEquals(1.5f, WaveVZaloSuite.resolveRememberedVoiceSpeedPure(true, 1.0f, 1.5f), 0.001f);
-        assertEquals(2.0f, WaveVZaloSuite.resolveRememberedVoiceSpeedPure(true, 2.0f, 1.5f), 0.001f);
-        assertEquals(1.0f, WaveVZaloSuite.resolveRememberedVoiceSpeedPure(false, 1.0f, 1.5f), 0.001f);
+        assertEquals(1.5f, VoiceNoteTools.resolveRememberedVoiceSpeedPure(true, 1.0f, 1.5f), 0.001f);
+        assertEquals(2.0f, VoiceNoteTools.resolveRememberedVoiceSpeedPure(true, 2.0f, 1.5f), 0.001f);
+        assertEquals(1.0f, VoiceNoteTools.resolveRememberedVoiceSpeedPure(false, 1.0f, 1.5f), 0.001f);
 
         WaveVZaloSuite.saveDraft("chat_42", "Tin nháp Đại Ca");
         assertEquals("Tin nháp Đại Ca", WaveVZaloSuite.getDraft("chat_42"));

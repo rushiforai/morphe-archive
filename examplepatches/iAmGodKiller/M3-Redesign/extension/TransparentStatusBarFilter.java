@@ -206,6 +206,7 @@ public final class TransparentStatusBarFilter {
             ensureIdsResolved(activity);
             trackedMusicActivityRef = new WeakReference<>(activity);
             registerActivityLifecycle(activity);
+            Logger.printDebug(() -> "MusicTransparentStatusBar initialized activity=" + activity.getClass().getSimpleName());
         } catch (Exception ex) {
             Logger.printException(() -> "onMusicActivityCreated failure", ex);
         }
@@ -224,6 +225,7 @@ public final class TransparentStatusBarFilter {
             trackMusicActivity(activity);
             registerActivityLifecycle(activity);
             attachToActivity(activity);
+            Logger.printDebug(() -> "MusicTransparentStatusBar attached anchor=" + anchorView.getClass().getSimpleName());
             Window window = activity.getWindow();
             View decor = (window != null) ? window.peekDecorView() : null;
             if (decor != null) {

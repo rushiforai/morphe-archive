@@ -116,15 +116,12 @@ private val widgetResources = resourcePatch {
     }
 }
 
-@Suppress("unused")
-val newTransactionWidgetPatch = bytecodePatch(
-    name = "New transaction widget",
-    description = "Adds two home-screen widgets for the current budget: a 2×1 New transaction button and a " +
-        "1×1 plus button. Both open the original Add Transaction form through the normal app and passcode flow.",
-    default = true,
-) {
+/**
+ * Routing shared by the widget and the launcher shortcuts: the request survives the original navigation (forward) and
+ * the category screen opens its target once the budget is ready (ready). Applied only as a dependency.
+ */
+internal val launchRoutingPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
-    dependsOn(widgetResources)
     extendWith("extensions/extension.mpe")
     execute {
         val navigation = mutableClassDefBy("Lcom/youneedabudget/ynab/app/a/a;").methods.single {
@@ -157,4 +154,16 @@ val newTransactionWidgetPatch = bytecodePatch(
         category.addInstruction(listener + 1,
             "invoke-static {v$activity, v$button}, $TYPE->ready(Landroid/app/Activity;Landroid/view/View;)V")
     }
+}
+
+@Suppress("unused")
+val newTransactionWidgetPatch = bytecodePatch(
+    name = "New transaction widget",
+    description = "Adds two home-screen widgets for the current budget: a 2×1 New transaction button and a " +
+        "1×1 plus button. Both open the original Add Transaction form through the normal app and passcode flow.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
+    dependsOn(widgetResources, launchRoutingPatch)
+    extendWith("extensions/extension.mpe")
 }

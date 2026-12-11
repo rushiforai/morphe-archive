@@ -1,3 +1,57 @@
+## [0.32.0](https://github.com/stivencop-lab/PatchLab/compare/v0.31.0...v0.32.0) (2026-12-11)
+
+### ✨ New Features
+
+* **music/aidj:** add curated Gemini, ElevenLabs, Deepgram ES/EN, and OpenAI voice pickers + cross-fade toggle in Settings ([3ae4e1f](https://github.com/stivencop-lab/PatchLab/commit/3ae4e1f0eb9cf48425b0dc5b1e7434bc601122f9))
+* **music/aidj:** add ElevenLabs settings, curated voice presets, mood personality engine, and warm Android Neural TTS ([167035f](https://github.com/stivencop-lab/PatchLab/commit/167035fa8c5014e29b96dd90f75876bb86f09dc2))
+* **music/aidj:** clean speech metadata, mood-adaptive scripts, LLM fallback, and artist-interleaved curation ([41da2fb](https://github.com/stivencop-lab/PatchLab/commit/41da2fb69fc324263a20f417d4ae8e920ee9fd18))
+* **music/aidj:** fix missing ducking slider, add mix steering strip, and upgrade live voice/mix preview ([1ed8e87](https://github.com/stivencop-lab/PatchLab/commit/1ed8e87e1082f82594e82d97c8574c0cf703bb16))
+* **music/aidj:** integrate smooth track cross-fades, non-pumping sidechain, and mood-aware cache/fallback in DjOrchestrator ([eb58b36](https://github.com/stivencop-lab/PatchLab/commit/eb58b3669d6b60e109892bad6fdc3c668aad2407))
+* **music/aidj:** rebuild broadcast vocal DSP, musical stingers, and dual-bus dB mixer ([eb4c497](https://github.com/stivencop-lab/PatchLab/commit/eb4c4973f0165bd920ea23b2d3b6760f9d023f08))
+* **music/aidj:** upgrade Gemini dual-protocol TTS, ElevenLabs pcm_24000, OpenAI gpt-4o-mini-tts, and multi-tier fallback ([6bcc7c8](https://github.com/stivencop-lab/PatchLab/commit/6bcc7c81c9d1f474ec3cf168de72e5db97096ead))
+* **youtube:** accelerate DownloadsEngine with parallel segmented Range chunks, concurrent video+audio and pause/resume ([eb7717c](https://github.com/stivencop-lab/PatchLab/commit/eb7717cb46116f422b9653faf2fdd5c83c278549))
+* **youtube:** add interactive Download Manager panel, floating pill and cached PatchLabHttp ([57bbb00](https://github.com/stivencop-lab/PatchLab/commit/57bbb003476333054a59712a24d1208d3daafaba))
+* **youtube:** block all YouTube Premium upsells, dialogs, Settings rows and fullscreen promos ([575420c](https://github.com/stivencop-lab/PatchLab/commit/575420cef38ed4a6c54dd8bfee6b0e39151f74b8))
+
+### 🔧 Improvements
+
+* **youtube:** add lock-free PatchLabPrefs caching and menu controls for Download Manager & PerformanceEngine v2 ([5e5a8b3](https://github.com/stivencop-lab/PatchLab/commit/5e5a8b3999f6ffeb12c433bb8fb87a2b9cf9eacf))
+* **youtube:** deepen PerformanceEngine with Cronet disk cache, telemetry skip, RAM scaling and zero-alloc SmartFeed ([82c789e](https://github.com/stivencop-lab/PatchLab/commit/82c789e7a3659228dfebce336571a12f130d530f))
+
+### 🐛 Bug Fixes
+
+* **youtube:** fix RYD likes visibility, prevent wrapping/clipping, exclude comments and reconcile stale video counts ([b91b243](https://github.com/stivencop-lab/PatchLab/commit/b91b2433aa442f0a2d24148e2c70d60a4ae865bd))
+
+## [0.31.0](https://github.com/stivencop-lab/PatchLab/compare/v0.30.3...v0.31.0) (2026-12-10)
+
+### ✨ New Features
+
+* **youtube:** rewrite DownloadsEngine with VISIONOS-first, 403 fallback, protobuf command interception & native MP4/WebM muxer ([a12d5de](https://github.com/stivencop-lab/PatchLab/commit/a12d5de0d4bd1cbef35705485f84a0f07a7ab658))
+
+### 🔧 Improvements
+
+* **youtube:** optimize RydEngine hot-path cache reads, ThreadLocal Paint & trimMemoryCache ([40cf209](https://github.com/stivencop-lab/PatchLab/commit/40cf209db2db45714c31945daf52e5312dec6f26))
+* **youtube:** wire AudioEngine stereo balance, PerformanceEngine Cronet/trimMemory, SmartFeed, Diagnostics & zero-alloc Icons ([ca2a635](https://github.com/stivencop-lab/PatchLab/commit/ca2a635733bd925c82f8968fed6579f9c9e75d65))
+
+### 🐛 Bug Fixes
+
+* **youtube:** align SponsorBlock category keys with PatchLabMenu ([8d96374](https://github.com/stivencop-lab/PatchLab/commit/8d96374f0b6f502ca514537b9fd03ffc6ea8c703))
+* **youtube:** fix spoof labels, translations, custom playback speed, loop fallback & live stats HUD ([886faa4](https://github.com/stivencop-lab/PatchLab/commit/886faa4e5e8811875db05f7512d676495007b64b))
+* **youtube:** restore PatchLab settings menu and fix download, audio, player & performance patches ([38d3bc7](https://github.com/stivencop-lab/PatchLab/commit/38d3bc73c15fe753df63cb5d425eb72e10333267))
+* **youtube:** update PatchLabMenu spoof selector, downloads launcher, SponsorBlock & remove unwired controls ([0126434](https://github.com/stivencop-lab/PatchLab/commit/0126434308ca03f77298f654c0a35c8931cba403))
+
+## [0.30.3](https://github.com/stivencop-lab/PatchLab/compare/v0.30.2...v0.30.3) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **youtube:** refresh expired stream URLs instead of failing the download ([5b8c89a](https://github.com/stivencop-lab/PatchLab/commit/5b8c89a9eb4ada9ff0d2bbc319019dedc064df31))
+
+## [0.30.2](https://github.com/stivencop-lab/PatchLab/compare/v0.30.1...v0.30.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* **youtube:** fetch the player response off the main thread ([8144ce8](https://github.com/stivencop-lab/PatchLab/commit/8144ce8156e740370e567b82b40f5f29a19c606e))
+
 ## [0.30.1](https://github.com/stivencop-lab/PatchLab/compare/v0.30.0...v0.30.1) (2026-12-10)
 
 ### 🐛 Bug Fixes

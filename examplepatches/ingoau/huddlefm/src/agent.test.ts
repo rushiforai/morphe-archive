@@ -188,15 +188,17 @@ test("RateLimiter allows each window's limit, then says how long to wait", () =>
   expect(limiter.retryAfter("U1")).toBe(0);
 });
 
-test("runAgentCommand stops a user after a few requests a minute", async () => {
+test("runAgentCommand turns away who can't use the player, and stops a user after a few requests a minute", async () => {
   const previous = process.env.OPENROUTER_API_KEY;
   delete process.env.OPENROUTER_API_KEY;
   resetAgentRateLimits();
+  const allowed = new Set<string>();
   const coordinator = {
     id: "S1",
     videoMode: false,
     communismMode: false,
     primeManager: async () => {},
+    mayUseAgent: async (userId: string) => allowed.has(userId),
   } as unknown as Coordinator;
   const ask = (userId: string) =>
     runAgentCommand({
@@ -206,6 +208,12 @@ test("runAgentCommand stops a user after a few requests a minute", async () => {
       botUserId: "UBOT",
     });
   try {
+    // Turning someone away costs them none of their requests.
+    for (let index = 0; index < 5; index++)
+      expect((await ask("U1")).text).toBe(
+        "Join the huddle before using the player.",
+      );
+    allowed.add("U1").add("U2");
     // Without a key each request fails, but still counts.
     for (let index = 0; index < 3; index++)
       expect((await ask("U1")).text).not.toContain("asked me a lot");
@@ -235,4 +243,17 @@ test("an empty rate limit setting is the default, not zero", async () => {
     if (previous === undefined) delete process.env[name];
     else process.env[name] = previous;
   }
+});
+
+test("add_tracks takes a bounded list of references", () => {
+  const tools = agentTools(
+    { videoMode: false } as unknown as Coordinator,
+    "U1",
+  ) as unknown as Record<string, { inputSchema: z.ZodObject }>;
+  const parse = (count: number) =>
+    tools.add_tracks!.inputSchema.safeParse({
+      references: Array.from({ length: count }, (_, index) => `ref-${index}`),
+    }).success;
+  expect(parse(25)).toBe(true);
+  expect(parse(26)).toBe(false);
 });

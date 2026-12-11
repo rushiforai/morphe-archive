@@ -1,3 +1,17 @@
+## [5.0.0-jp.2](https://github.com/c-ardinal/Gboard-patches-jp/compare/v5.0.0-jp.1...v5.0.0-jp.2) (2026-12-11)
+
+### ✨ New Features
+
+* **Gboard:** **Japanese QWERTY Glide**: add romaji glide on the kana layout of the Japanese QWERTY keyboard. Strokes are decoded into Japanese readings by the bundled sumire-glide model and converted by Mozc like typed input; the other readings and English words appear in the candidate row marked with ▷. Follows Gboard's glide typing setting.
+* **Gboard:** new **Japanese Conversion** patch (disabled by default). After patching, turn each feature on under **Japanese Conversion** in the `Patches` settings.
+  * **Live conversion**: when typing pauses (300 ms by default, adjustable from 100 to 1,500 ms), the reading is shown converted with the first candidate. Enter commits it; keep typing to continue the reading.
+  * **Reorder candidates by context**: the bundled Zenz model (zenz-v3.2-xsmall) scores the top candidates using the text before the cursor and moves a clearly better one to the front. It runs on the device only (arm64-v8a) and adds about 21 MB to the app.
+* **Gboard:** **Extended Dictionary**: pick several dictionary files (.txt or .zip) at once to import them together, up to 1,000,000 words per import. Large dictionaries are imported in batches of 100,000 words with overall progress and remaining time, and if the import is cancelled or fails, the words added so far are kept.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** include the license texts of the bundled third-party components (sumire-glide, llama.cpp, the Zenz model, QuickJS-ng, and Gson) in the patch bundle and in the patched app (`assets/gboard_patches/THIRD_PARTY_NOTICES.txt`).
+
 ## [5.0.0-jp.1](https://github.com/c-ardinal/Gboard-patches-jp/compare/v5.0.0...v5.0.0-jp.1) (2026-12-09)
 
 ### ✨ New Features

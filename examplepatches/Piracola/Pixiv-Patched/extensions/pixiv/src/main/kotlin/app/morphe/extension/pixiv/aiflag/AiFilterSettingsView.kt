@@ -102,9 +102,6 @@ object AiFilterSettingsView {
             ) { isChecked ->
                 AiFilterConfig.setHideCompletely(activity, isChecked)
             }
-            displayCard.addView(hideSwitchRow)
-
-            displayCard.addView(createDivider(activity, dividerColor))
 
             val autoBlockSwitchRow = createSwitchRow(
                 activity,
@@ -116,7 +113,31 @@ object AiFilterSettingsView {
             ) { isChecked ->
                 AiFilterConfig.setAutoBlockArtists(activity, isChecked)
             }
+
+            val enabledSwitchRow = createSwitchRow(
+                activity,
+                Strings.aiEnabled,
+                Strings.aiEnabledDesc,
+                textPrimaryColor,
+                textSecondaryColor,
+                AiFilterConfig.getEnabled(activity)
+            ) { isChecked ->
+                AiFilterConfig.setEnabled(activity, isChecked)
+                // The two rows below only steer a filter that is now off; grey them out rather than
+                // leaving switches that look live but do nothing.
+                setRowEnabled(hideSwitchRow, isChecked)
+                setRowEnabled(autoBlockSwitchRow, isChecked)
+            }
+
+            displayCard.addView(enabledSwitchRow)
+            displayCard.addView(createDivider(activity, dividerColor))
+            displayCard.addView(hideSwitchRow)
+            displayCard.addView(createDivider(activity, dividerColor))
             displayCard.addView(autoBlockSwitchRow)
+
+            val enabled = AiFilterConfig.getEnabled(activity)
+            setRowEnabled(hideSwitchRow, enabled)
+            setRowEnabled(autoBlockSwitchRow, enabled)
 
             content.addView(displayCard)
 
@@ -331,6 +352,20 @@ object AiFilterSettingsView {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dpToPx(context, 1f).toInt()
             )
+        }
+    }
+
+    /** Greys a row out and stops it taking touches, including the switch it holds one level down. */
+    private fun setRowEnabled(row: LinearLayout, enabled: Boolean) {
+        row.alpha = if (enabled) 1f else 0.4f
+        row.isEnabled = enabled
+        row.isClickable = enabled
+        for (index in 0 until row.childCount) {
+            val child = row.getChildAt(index)
+            child.isEnabled = enabled
+            if (child is ViewGroup) {
+                for (inner in 0 until child.childCount) child.getChildAt(inner).isEnabled = enabled
+            }
         }
     }
 

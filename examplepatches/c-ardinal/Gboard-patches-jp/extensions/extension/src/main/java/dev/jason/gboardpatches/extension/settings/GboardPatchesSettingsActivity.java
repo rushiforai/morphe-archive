@@ -131,6 +131,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final int REQUEST_RUNTIME_PERMISSION = 0x4747;
     private static final int REQUEST_CREATE_BINARY_DOCUMENT = 0x4748;
     private static final int REQUEST_OPEN_BINARY_DOCUMENT = 0x4749;
+    private static final int REQUEST_OPEN_BINARY_DOCUMENTS = 0x474A;
     private static final int TOOLBAR_HEIGHT_DP = 56;
     private static final int TOOLBAR_SCROLLED_THRESHOLD_DP = 24;
     private static final long TOOLBAR_SCROLL_TRANSITION_MS = 200L;
@@ -241,6 +242,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private PendingBinaryDocumentWrite pendingBinaryDocumentWrite;
     private GboardPatchesSettingsContract.BinaryDocumentConsumer pendingBinaryDocumentReader;
     private int pendingBinaryDocumentLimit = Integer.MAX_VALUE;
+    private GboardPatchesSettingsContract.BinaryDocumentsConsumer pendingBinaryDocumentsReader;
+    private int pendingBinaryDocumentsLimit = Integer.MAX_VALUE;
     private GboardPatchesSettingsContract.StringValueConsumer pendingDocumentTreeConsumer;
     private GboardPatchesSettingsContract.Feature lifecycleVisibleFeature;
     private boolean featureLifecycleEnabled;
@@ -1389,6 +1392,36 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    public void openBinaryDocuments(String[] mimeTypes, int maxTotalBytes,
+            GboardPatchesSettingsContract.BinaryDocumentsConsumer documentsConsumer) {
+        if (documentsConsumer == null) {
+            return;
+        }
+        if (maxTotalBytes <= 0) {
+            throw new IllegalArgumentException("Document limit must be positive");
+        }
+        pendingBinaryDocumentsReader = documentsConsumer;
+        pendingBinaryDocumentsLimit = maxTotalBytes;
+        String[] normalizedMimeTypes = normalizeMimeTypes(mimeTypes);
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                .setType(normalizedMimeTypes.length == 1 ? normalizedMimeTypes[0] : "*/*");
+        if (normalizedMimeTypes.length > 1) {
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, normalizedMimeTypes);
+        }
+        try {
+            startActivityForResult(intent, REQUEST_OPEN_BINARY_DOCUMENTS);
+        } catch (Throwable throwable) {
+            pendingBinaryDocumentsReader = null;
+            Log.w(TAG, "Failed to launch multiple document open picker", throwable);
+            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
     public void requestTargetRestart() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             runOnUiThread(this::requestTargetRestart);
@@ -1543,6 +1576,10 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
         if (requestCode == REQUEST_OPEN_BINARY_DOCUMENT) {
             handleOpenBinaryDocumentResult(resultCode, data);
+            return;
+        }
+        if (requestCode == REQUEST_OPEN_BINARY_DOCUMENTS) {
+            handleOpenBinaryDocumentsResult(resultCode, data);
         }
     }
 
@@ -1920,6 +1957,72 @@ public final class GboardPatchesSettingsActivity extends Activity
                 reportBinaryDocumentReadFailure(failure);
             }
         }
+    }
+
+    private void handleOpenBinaryDocumentsResult(int resultCode, Intent data) {
+        GboardPatchesSettingsContract.BinaryDocumentsConsumer reader =
+                pendingBinaryDocumentsReader;
+        pendingBinaryDocumentsReader = null;
+        int maxTotalBytes = pendingBinaryDocumentsLimit;
+        pendingBinaryDocumentsLimit = Integer.MAX_VALUE;
+        List<Uri> uris = selectedDocumentUris(data);
+        if (resultCode != RESULT_OK || uris.isEmpty() || reader == null) {
+            return;
+        }
+        Runnable read = () -> {
+            try {
+                List<GboardPatchesSettingsContract.BinaryDocument> documents =
+                        new ArrayList<>(uris.size());
+                int remaining = maxTotalBytes;
+                for (Uri uri : uris) {
+                    if (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    byte[] bytes = readBinaryDocument(uri, remaining);
+                    remaining -= bytes.length;
+                    documents.add(new GboardPatchesSettingsContract.BinaryDocument(
+                            queryDisplayName(uri), getContentResolver().getType(uri), bytes));
+                }
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    try {
+                        reader.accept(documents);
+                    } catch (Throwable failure) {
+                        reportBinaryDocumentReadFailure(failure);
+                    }
+                });
+            } catch (Throwable throwable) {
+                reportBinaryDocumentReadFailure(throwable);
+            }
+        };
+        try {
+            if (!isFinishing() && !isDestroyed()) boundedDocumentExecutor.execute(read);
+        } catch (Throwable failure) {
+            reportBinaryDocumentReadFailure(failure);
+        }
+    }
+
+    /** Every picked document, in pick order (ClipData for several, getData for one). */
+    private static List<Uri> selectedDocumentUris(Intent data) {
+        List<Uri> uris = new ArrayList<>();
+        if (data == null) {
+            return uris;
+        }
+        ClipData clipData = data.getClipData();
+        if (clipData != null) {
+            for (int index = 0; index < clipData.getItemCount(); index++) {
+                ClipData.Item item = clipData.getItemAt(index);
+                if (item != null && item.getUri() != null) {
+                    uris.add(item.getUri());
+                }
+            }
+        }
+        if (uris.isEmpty() && data.getData() != null) {
+            uris.add(data.getData());
+        }
+        return uris;
     }
 
     private void reportBinaryDocumentReadFailure(Throwable failure) {

@@ -995,4 +995,113 @@ public class AuroraDesignSystemTest {
         assertNull(AuroraConfig.decodeShareCodeOrNull(tampered));
         assertFalse(AuroraConfig.importJson(null, tampered));
     }
+
+    @Test
+    public void unifiedAutoDetectLanguageBadgeAndSupportFeedbackGuideContracts() {
+        java.util.Locale prev = java.util.Locale.getDefault();
+        try {
+            // Auto mode detects Vietnamese device cleanly (compact ISO code prevents half-width pill truncation)
+            java.util.Locale.setDefault(new java.util.Locale("vi", "VN"));
+            String viAutoBadge = AuroraI18n.formatUnifiedLanguageBadge(AuroraI18n.LANG_AUTO);
+            assertTrue("Expected Vietnamese auto badge, got: " + viAutoBadge,
+                viAutoBadge.contains("T\u1ef1 \u0111\u1ed9ng") && viAutoBadge.contains("VI"));
+
+            // Auto mode detects foreign/international devices cleanly
+            java.util.Locale.setDefault(java.util.Locale.US);
+            String enAutoBadge = AuroraI18n.formatUnifiedLanguageBadge(AuroraI18n.LANG_AUTO);
+            assertTrue("Expected English auto badge, got: " + enAutoBadge,
+                enAutoBadge.startsWith("Auto") && enAutoBadge.contains("EN"));
+
+            java.util.Locale.setDefault(java.util.Locale.JAPAN);
+            String jaAutoBadge = AuroraI18n.formatUnifiedLanguageBadge(AuroraI18n.LANG_AUTO);
+            assertTrue("Expected Japanese auto badge, got: " + jaAutoBadge,
+                jaAutoBadge.startsWith("Auto") && jaAutoBadge.contains("JA"));
+
+            // Explicit overrides show native name + BCP-47 code
+            assertEquals("Ti\u1ebfng Vi\u1ec7t \u2022 VI", AuroraI18n.formatUnifiedLanguageBadge("vi"));
+            assertEquals("\u65e5\u672c\u8a9e \u2022 JA", AuroraI18n.formatUnifiedLanguageBadge("ja"));
+
+            // Unified subtitle hints are concise, non-truncating & localized
+            assertTrue(AuroraI18n.formatUnifiedLanguageHint("vi").contains("\u0110\u1ed5i"));
+            assertTrue(AuroraI18n.formatUnifiedLanguageHint("en").contains("Switch"));
+            assertTrue(AuroraI18n.formatUnifiedLanguageHint("de").contains("Sprachen"));
+            assertTrue(AuroraI18n.formatUnifiedLanguageHint("tr").contains("De\u011fi\u015ftir"));
+            assertTrue(AuroraI18n.formatUnifiedLanguageHint("ja").contains("+"));
+            assertEquals("Support & Logs", AuroraI18n.formatCompactSupportTitle("en"));
+            assertEquals("Hilfe & Logs", AuroraI18n.formatCompactSupportTitle("de"));
+            assertEquals("\u30b5\u30dd\u30fc\u30c8\u3068\u30ed\u30b0", AuroraI18n.formatCompactSupportTitle("ja"));
+
+            // Hero version compaction prevents 120Hz truncation & perf badge removes bilingual duplication
+            assertEquals("8.3.0", AuroraHubChrome.compactHostVersion("8.3.0.1035852144"));
+            assertEquals("9.95.0", AuroraHubChrome.compactHostVersion("9.95.0 build 3 74836"));
+            assertEquals("C\u00e2n b\u1eb1ng", AuroraHubChrome.compactPerfBadge("BALANCED \u2022 C\u00e2n b\u1eb1ng"));
+        } finally {
+            java.util.Locale.setDefault(prev);
+        }
+
+        // Localized troubleshooting checklists (VI, TR, EN)
+        String viChecks = AuroraDiagnosticReport.buildTroubleshootingChecklist("vi");
+        String trChecks = AuroraDiagnosticReport.buildTroubleshootingChecklist("tr");
+        String enChecks = AuroraDiagnosticReport.buildTroubleshootingChecklist("en");
+        assertTrue(viChecks.length() > 40);
+        assertTrue(trChecks.length() > 40);
+        assertTrue(enChecks.length() > 40);
+        assertFalse(viChecks.equals(enChecks));
+        assertFalse(trChecks.equals(enChecks));
+
+        // Clear 3-step GitHub + Telegram log export guide (zero fabricated t.me URLs)
+        String viGuide = AuroraDiagnosticReport.buildFeedbackGuideText("vi", "com.google.android.apps.photos");
+        String enGuide = AuroraDiagnosticReport.buildFeedbackGuideText("en", "com.netflix.mediaclient");
+        assertTrue(viGuide.contains("GitHub") && viGuide.contains("Telegram") && viGuide.contains("KazeXorDiagnostics"));
+        assertTrue(viGuide.contains("com.google.android.apps.photos"));
+        assertTrue(enGuide.contains("GitHub") && enGuide.contains("Telegram") && enGuide.contains("com.netflix.mediaclient"));
+        assertFalse("Guide must never fabricate t.me URLs", viGuide.toLowerCase(java.util.Locale.ROOT).contains("t.me/"));
+        assertFalse("Guide must never fabricate t.me URLs", enGuide.toLowerCase(java.util.Locale.ROOT).contains("t.me/"));
+
+        // Export location hint formatting
+        java.io.File sample = new java.io.File("kazexor-diagnostic-sample.zip");
+        String hint = AuroraDiagnosticReport.formatExportLocationHint(null, sample);
+        assertTrue(hint.contains("kazexor-diagnostic-sample.zip"));
+
+        // Per-app SupportDiagnosticsProvider registration and removal
+        AuroraSupportCenterDialog.registerDiagnosticsProvider("UnitTestApp",
+            new AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
+                @Override public String getNonSensitiveFlagsSummary() { return "paused=false, active=10/19"; }
+                @Override public String getLastErrorExcerpt() { return "sample redacted error"; }
+            });
+        AuroraSupportCenterDialog.registerDiagnosticsProvider("UnitTestApp", null);
+    }
+
+    @Test
+    public void auroraV5MultilingualOnOffBehaviorLabelsAndFallbacks() {
+        String[] langs = { "vi", "en", "tr", "de", "fr", "es", "ja", "ko", "zh-CN", "zh-TW", "ar", "ru", "id", "th" };
+        for (String lang : langs) {
+            String on = AuroraI18n.labelWhenOn(lang);
+            String off = AuroraI18n.labelWhenOff(lang);
+            String stOn = AuroraI18n.labelStateOn(lang);
+            String stOff = AuroraI18n.labelStateOff(lang);
+            String rst = AuroraI18n.labelRestartPill(lang);
+            String live = AuroraI18n.labelInstantPill(lang);
+            String inUse = AuroraI18n.labelInUsePill(lang);
+            String sel = AuroraI18n.labelSelectedCount(lang, 3, 5);
+            String fb = AuroraI18n.defaultWhenOffFallback(lang, "Photos");
+
+            assertNotNull(on); assertFalse("Empty whenOn for " + lang, on.trim().isEmpty());
+            assertNotNull(off); assertFalse("Empty whenOff for " + lang, off.trim().isEmpty());
+            assertNotEquals("whenOn and whenOff must differ for " + lang, on, off);
+            assertNotEquals("stateOn and stateOff must differ for " + lang, stOn, stOff);
+            assertFalse(rst.trim().isEmpty());
+            assertFalse(live.trim().isEmpty());
+            assertFalse(inUse.trim().isEmpty());
+            assertTrue("Selected counter missing fraction for " + lang + ": " + sel, sel.contains("3 / 5"));
+            assertTrue("Fallback must reference app name for " + lang, fb.contains("Photos"));
+        }
+        // Verify distinct localized scripts (non-English fallback leak check)
+        assertEquals("Khi B\u1eacT", AuroraI18n.labelWhenOn("vi"));
+        assertEquals("Khi T\u1eaeT", AuroraI18n.labelWhenOff("vi"));
+        assertEquals("Wenn EIN", AuroraI18n.labelWhenOn("de"));
+        assertEquals("Wenn AUS", AuroraI18n.labelWhenOff("de"));
+        assertEquals("\u30aa\u30f3\u6642", AuroraI18n.labelWhenOn("ja"));
+        assertEquals("\u0639\u0646\u062f \u0627\u0644\u062a\u0634\u063a\u064a\u0644", AuroraI18n.labelWhenOn("ar"));
+    }
 }

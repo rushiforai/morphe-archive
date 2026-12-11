@@ -37,12 +37,7 @@ internal val VALID_LENS_FX_MODES = setOf(
  * `LocketPhotoProcessor`: pure-pixel `0.5× Fisheye` barrel distortion, Portrait Radial Bokeh,
  * Tilt-Shift Miniature, Disposable plastic lens, and Auto-HDR Backlight Rescue.
  */
-@Suppress("unused")
-val opticalLensFxPatch = patch(
-    name = "Optical Lens FX (0.5× Fisheye, Bokeh & Auto-HDR)",
-    description = "Adds pure-pixel 0.5× Fisheye barrel lens distortion, Portrait radial bokeh, Tilt-Shift miniature, Disposable lens & Backlight Auto-HDR rescue with interactive preview Studio #25. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val opticalLensFxPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

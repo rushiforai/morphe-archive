@@ -11,9 +11,6 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -40,23 +37,11 @@ private val DELETE_FOR_ME_MARKER_FIELDS = setOf(
     "str_dialog_confirm_delete_msg_content",
 )
 
-@Suppress("unused")
-val instantDeleteEffectPatch = patch(
-    name = "Instant delete effect",
-    description = "Opt-in toggles in Zaxor Settings to skip the 'Delete for me' confirmation dialog & undo snackbar and play a smooth Thanos dust particle disintegration animation when deleting messages.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val instantDeleteEffectPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.INSTANT_DELETE_EFFECT)
@@ -154,11 +139,11 @@ val instantDeleteEffectPatch = patch(
                         "str_snackbar_title_undo_deleting_multiple_messages"
                 } == true
         }
-        check(snackbarMethod.implementation!!.registerCount <= 16)
+        check(snackbarMethod.implementation!!.registerCount <= 255)
         snackbarMethod.addInstructions(
             0,
             """
-                invoke-static {p2}, $INSTANT_DELETE_EFFECT->filterShowDeleteSnackbar(Z)Z
+                invoke-static/range {p2 .. p2}, $INSTANT_DELETE_EFFECT->filterShowDeleteSnackbar(Z)Z
                 move-result p2
             """.trimIndent(),
         )

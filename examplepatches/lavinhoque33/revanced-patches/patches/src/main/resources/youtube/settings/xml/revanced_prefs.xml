@@ -703,7 +703,21 @@
                 <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_hide_videos_by_duration_minimum_title" android:key="morphe_hide_videos_by_duration_minimum" android:summary="@string/morphe_hide_videos_by_duration_minimum_summary" android:inputType="number" />
                 <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_hide_videos_by_duration_maximum_title" android:key="morphe_hide_videos_by_duration_maximum" android:summary="@string/morphe_hide_videos_by_duration_maximum_summary" android:inputType="number" />
                 <Preference android:title="@string/morphe_hide_videos_by_duration_about_title" android:selectable="false" android:summary="@string/morphe_hide_videos_by_duration_about_summary" />
-            </PreferenceCategory>
+            </PreferenceCategory>SETTINGS: HIDE_FEED_COMPONENTS -->
+        <!-- SETTINGS: UNWATCHED_VIDEOS_FILTER
+            <PreferenceCategory android:title="@string/morphe_unwatched_videos_category_title" android:layout="@layout/revanced_settings_preferences_category">
+                <SwitchPreference android:title="@string/morphe_hide_watched_videos_title" android:key="morphe_hide_watched_videos" android:summary="@string/morphe_hide_watched_videos_summary" />
+                <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_watched_video_percentage_title" android:key="morphe_watched_video_percentage" android:summary="@string/morphe_watched_video_percentage_summary" android:inputType="number" />SETTINGS: UNWATCHED_VIDEOS_FILTER -->
+                <!-- SETTINGS: UNWATCHED_VIDEOS_TOGGLE
+                <SwitchPreference android:title="@string/morphe_unwatched_videos_button_title" android:key="morphe_unwatched_videos_button" android:summary="@string/morphe_unwatched_videos_button_summary" />SETTINGS: UNWATCHED_VIDEOS_TOGGLE -->
+        <!-- SETTINGS: UNWATCHED_VIDEOS_FILTER
+                <SwitchPreference android:title="@string/morphe_unwatched_videos_home_title" android:key="morphe_unwatched_videos_home" />
+                <SwitchPreference android:title="@string/morphe_unwatched_videos_subscriptions_title" android:key="morphe_unwatched_videos_subscriptions" />
+                <SwitchPreference android:title="@string/morphe_unwatched_videos_search_title" android:key="morphe_unwatched_videos_search" />
+                <SwitchPreference android:title="@string/morphe_unwatched_videos_channels_title" android:key="morphe_unwatched_videos_channels" />
+                <Preference android:title="@string/morphe_unwatched_videos_about_title" android:selectable="false" android:summary="@string/morphe_unwatched_videos_about_summary" />
+            </PreferenceCategory>SETTINGS: UNWATCHED_VIDEOS_FILTER -->
+        <!-- SETTINGS: HIDE_FEED_COMPONENTS
         </PreferenceScreen>SETTINGS: HIDE_FEED_COMPONENTS -->
 
         <!-- SETTINGS: PLAYBACK_IN_FEEDS
@@ -907,6 +921,7 @@
             <SwitchPreference android:title="@string/morphe_fullscreen_video_alignment_button_title" android:key="morphe_fullscreen_video_alignment_button" android:summary="@string/morphe_fullscreen_video_alignment_button_summary" />SETTINGS: FULLSCREEN_VIDEO_SCALE -->
 
             <!-- SETTINGS: OVERLAY_BUTTONS
+            <app.morphe.extension.youtube.settings.preference.OverlayButtonOrderPreference android:title="@string/revanced_overlay_buttons_order_title" android:key="revanced_overlay_buttons_order" android:summary="@string/revanced_overlay_buttons_order_summary" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_overlay_buttons_max_portrait_title" android:key="revanced_overlay_buttons_max_portrait" android:summary="@string/revanced_overlay_buttons_max_portrait_summary" android:inputType="number" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_overlay_buttons_max_landscape_title" android:key="revanced_overlay_buttons_max_landscape" android:summary="@string/revanced_overlay_buttons_max_landscape_summary" android:inputType="number" />
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_overlay_buttons_icon_type_entries" android:title="@string/revanced_overlay_buttons_icon_type_title" android:key="revanced_overlay_buttons_icon_type" android:summary="@string/revanced_overlay_buttons_icon_type_summary" android:entryValues="@array/revanced_overlay_buttons_icon_type_entry_values" />
@@ -979,6 +994,7 @@
             <SwitchPreference android:title="@string/morphe_enhanced_ambient_mode_readable_text_title" android:key="morphe_enhanced_ambient_mode_readable_text" android:summary="@string/morphe_enhanced_ambient_mode_readable_text_summary" />
             <SwitchPreference android:title="@string/morphe_enhanced_ambient_mode_dim_while_scrolling_title" android:key="morphe_enhanced_ambient_mode_dim_while_scrolling" android:summary="@string/morphe_enhanced_ambient_mode_dim_while_scrolling_summary" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:key="morphe_enhanced_ambient_mode_dim_duration" android:title="@string/morphe_enhanced_ambient_mode_dim_duration_title" android:summary="@string/morphe_enhanced_ambient_mode_dim_duration_summary" android:inputType="number" />
+            <SwitchPreference android:title="@string/morphe_interface_ambient_colors_title" android:key="morphe_interface_ambient_colors" android:summary="@string/morphe_interface_ambient_colors_summary" />
             <SwitchPreference android:title="@string/revanced_bypass_ambient_mode_restrictions_title" android:key="revanced_bypass_ambient_mode_restrictions" android:summaryOn="@string/revanced_bypass_ambient_mode_restrictions_summary_on" android:summaryOff="@string/revanced_bypass_ambient_mode_restrictions_summary_off" />
             <SwitchPreference android:title="@string/revanced_disable_ambient_mode_title" android:key="revanced_disable_ambient_mode" android:summaryOn="@string/revanced_disable_ambient_mode_summary_on" android:summaryOff="@string/revanced_disable_ambient_mode_summary_off" />
             <SwitchPreference android:title="@string/revanced_disable_ambient_mode_in_fullscreen_title" android:key="revanced_disable_ambient_mode_in_fullscreen" android:summaryOn="@string/revanced_disable_ambient_mode_in_fullscreen_summary_on" android:summaryOff="@string/revanced_disable_ambient_mode_in_fullscreen_summary_off" />
@@ -1092,7 +1108,7 @@
         <!-- SETTINGS: FULLSCREEN_COMPONENTS
         <PreferenceScreen android:title="@string/revanced_preference_screen_fullscreen_title" android:key="revanced_preference_screen_fullscreen" android:summary="@string/revanced_preference_screen_fullscreen_summary">
             <SwitchPreference android:title="@string/revanced_disable_engagement_panel_title" android:key="revanced_disable_engagement_panel" android:summaryOn="@string/revanced_disable_engagement_panel_summary_on" android:summaryOff="@string/revanced_disable_engagement_panel_summary_off" />
-            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_open_videos_fullscreen_entries" android:title="@string/morphe_open_videos_fullscreen_title" android:key="morphe_open_videos_fullscreen" android:entryValues="@array/morphe_open_videos_fullscreen_entry_values" />
+            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_open_videos_fullscreen_entries" android:title="@string/morphe_open_videos_fullscreen_title" android:key="morphe_open_videos_fullscreen" android:summary="@string/morphe_open_videos_fullscreen_summary" android:entryValues="@array/morphe_open_videos_fullscreen_entry_values" />
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_exit_fullscreen_entries" android:title="@string/revanced_exit_fullscreen_title" android:key="revanced_exit_fullscreen" android:entryValues="@array/revanced_exit_fullscreen_entry_values" />
             <SwitchPreference android:title="@string/revanced_show_video_title_section_title" android:key="revanced_show_video_title_section" android:summary="@string/revanced_show_video_title_section_summary" />
             <SwitchPreference android:title="@string/revanced_hide_autoplay_preview_title" android:key="revanced_hide_autoplay_preview" android:summaryOn="@string/revanced_hide_autoplay_preview_summary_on" android:summaryOff="@string/revanced_hide_autoplay_preview_summary_off" />
@@ -1151,6 +1167,9 @@
 
             <!-- SETTINGS: DISABLE_RESUMING_MINIPLAYER
             <app.morphe.extension.shared.settings.preference.HtmlSwitchPreference android:title="@string/revanced_disable_resuming_miniplayer_title" android:key="revanced_disable_resuming_miniplayer" android:summaryOn="@string/revanced_disable_resuming_miniplayer_summary_on" android:summaryOff="@string/revanced_disable_resuming_miniplayer_summary_off" />DISABLE_RESUMING_MINIPLAYER -->
+
+            <!-- SETTINGS: MINIPLAYER_RESTORE_SESSION
+            <app.morphe.extension.shared.settings.preference.HtmlSwitchPreference android:title="@string/revanced_miniplayer_restore_session_title" android:key="revanced_miniplayer_restore_session" android:summaryOn="@string/revanced_miniplayer_restore_session_summary_on" android:summaryOff="@string/revanced_miniplayer_restore_session_summary_off" />MINIPLAYER_RESTORE_SESSION -->
 
             <!-- SETTINGS: MINIPLAYER_TYPE_19_14
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_miniplayer_type_19_14_entries" android:title="@string/revanced_miniplayer_type_title" android:key="revanced_miniplayer_type" android:entryValues="@array/revanced_miniplayer_type_19_14_entry_values" />SETTINGS: MINIPLAYER_TYPE_19_14 -->
@@ -1271,17 +1290,19 @@
             <SwitchPreference android:title="@string/revanced_hide_seekbar_title" android:key="revanced_hide_seekbar" android:summaryOn="@string/revanced_hide_seekbar_summary_on" android:summaryOff="@string/revanced_hide_seekbar_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_seekbar_thumbnail_title" android:key="revanced_hide_seekbar_thumbnail" android:summaryOn="@string/revanced_hide_seekbar_thumbnail_summary_on" android:summaryOff="@string/revanced_hide_seekbar_thumbnail_summary_off" />SETTINGS: SEEKBAR_COMPONENTS -->
 
-            <!-- SETTINGS: HIDE_TIME_BAR_ENTRY_POINT_BUTTONS
+            <!-- SETTINGS: HIDE_CHAPTERS_BUTTON
             <SwitchPreference
                 android:key="morphe_hide_chapters_button"
                 android:title="@string/morphe_hide_chapters_button_title"
                 android:summaryOn="@string/morphe_hide_chapters_button_summary_on"
-                android:summaryOff="@string/morphe_hide_chapters_button_summary_off" />
+                android:summaryOff="@string/morphe_hide_chapters_button_summary_off" />SETTINGS: HIDE_CHAPTERS_BUTTON -->
+
+            <!-- SETTINGS: HIDE_IN_THIS_VIDEO_BUTTON
             <SwitchPreference
                 android:key="morphe_hide_in_this_video_button"
                 android:title="@string/morphe_hide_in_this_video_button_title"
                 android:summaryOn="@string/morphe_hide_in_this_video_button_summary_on"
-                android:summaryOff="@string/morphe_hide_in_this_video_button_summary_off" />SETTINGS: HIDE_TIME_BAR_ENTRY_POINT_BUTTONS -->
+                android:summaryOff="@string/morphe_hide_in_this_video_button_summary_off" />SETTINGS: HIDE_IN_THIS_VIDEO_BUTTON -->
 
             <!-- SETTINGS: LIVESTREAM_DVR
             <app.morphe.extension.youtube.settings.preference.LivestreamDVRPreference android:title="@string/morphe_livestream_dvr_title" android:key="morphe_livestream_dvr" />
@@ -1450,6 +1471,12 @@
 
             <!-- SETTINGS: SHORTS_CLEAR_SCREEN_BUTTON
             <SwitchPreference android:title="@string/revanced_shorts_clear_screen_button_title" android:key="revanced_shorts_clear_screen_button" android:summaryOn="@string/revanced_shorts_clear_screen_button_summary_on" android:summaryOff="@string/revanced_shorts_clear_screen_button_summary_off" />SETTINGS: SHORTS_CLEAR_SCREEN_BUTTON -->
+            <!-- SETTINGS: SHORTS_DOWNLOAD_BUTTON
+            <SwitchPreference android:title="@string/revanced_shorts_download_button_title" android:key="revanced_shorts_download_button" android:summaryOn="@string/revanced_shorts_download_button_summary_on" android:summaryOff="@string/revanced_shorts_download_button_summary_off" />SETTINGS: SHORTS_DOWNLOAD_BUTTON -->
+            <!-- SETTINGS: SHORTS_DESCRIPTION_BUTTON
+            <SwitchPreference android:title="@string/revanced_shorts_description_button_title" android:key="revanced_shorts_description_button" android:summaryOn="@string/revanced_shorts_description_button_summary_on" android:summaryOff="@string/revanced_shorts_description_button_summary_off" />SETTINGS: SHORTS_DESCRIPTION_BUTTON -->
+            <!-- SETTINGS: SHORTS_QUALITY_BUTTON
+            <SwitchPreference android:title="@string/revanced_shorts_quality_button_title" android:key="revanced_shorts_quality_button" android:summaryOn="@string/revanced_shorts_quality_button_summary_on" android:summaryOff="@string/revanced_shorts_quality_button_summary_off" />SETTINGS: SHORTS_QUALITY_BUTTON -->
 
             <!-- SETTINGS: SHORTS_MENU_ITEMS
             <PreferenceCategory android:title="@string/revanced_preference_category_shorts_menu_items" android:layout="@layout/revanced_settings_preferences_category"/>
@@ -1790,6 +1817,9 @@
             <app.morphe.extension.youtube.settings.preference.VoiceOverTranslationOpenRouterInfoPreference android:title="@string/morphe_vot_service_openrouter" android:key="morphe_vot_openrouter_info" android:dependency="morphe_vot_enabled" android:selectable="true" />
             <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:title="@string/morphe_vot_openrouter_api_key_title" android:key="morphe_vot_openrouter_api_key" android:summary="@string/morphe_vot_openrouter_api_key_summary" android:dependency="morphe_vot_enabled" />
             <app.morphe.extension.youtube.settings.preference.VoiceOverTranslationModelPreference android:title="@string/morphe_vot_openrouter_model_title" android:key="morphe_vot_openrouter_model" android:dependency="morphe_vot_enabled" />
+            <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:title="@string/morphe_vot_custom_base_url_title" android:key="morphe_vot_custom_base_url" android:summary="@string/morphe_vot_custom_base_url_summary" android:dependency="morphe_vot_enabled" android:inputType="textUri" />
+            <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:title="@string/morphe_vot_custom_api_key_title" android:key="morphe_vot_custom_api_key" android:summary="@string/morphe_vot_custom_api_key_summary" android:dependency="morphe_vot_enabled" />
+            <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:title="@string/morphe_vot_custom_model_title" android:key="morphe_vot_custom_model" android:summary="@string/morphe_vot_custom_model_summary" android:dependency="morphe_vot_enabled" android:inputType="text" />
             <app.morphe.extension.youtube.settings.preference.VoiceOverTranslationMyMemoryInfoPreference android:title="@string/morphe_vot_service_mymemory" android:key="morphe_vot_mymemory_info" android:dependency="morphe_vot_enabled" android:selectable="true" />
             <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:title="@string/morphe_vot_mymemory_email_title" android:key="morphe_vot_mymemory_email" android:summary="@string/morphe_vot_mymemory_email_summary" android:dependency="morphe_vot_enabled" />
         </PreferenceScreen>

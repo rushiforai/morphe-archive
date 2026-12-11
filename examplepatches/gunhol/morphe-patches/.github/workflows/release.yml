@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: write
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release
+        uses: cycjimmy/semantic-release-action@v8
+        id: release
+        with:
+          # The action bundles its own semantic-release pinned to ^25;
+          # override it to match the project's devDependency.
+          semantic_version: ^26.0.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify compilation when no release was needed
+        if: steps.release.outputs.new_release_published != 'true'
+        env:
+          # The Morphe plugin resolves from MorpheApp's GitHub Packages
+          # registry, which the repo-scoped GITHUB_TOKEN cannot read.
+          GITHUB_TOKEN: ${{ secrets.MORPHE_REGISTRY_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon

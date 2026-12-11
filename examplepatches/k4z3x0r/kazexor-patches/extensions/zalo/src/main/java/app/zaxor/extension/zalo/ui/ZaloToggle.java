@@ -45,8 +45,8 @@ public final class ZaloToggle extends CompoundButton {
         this.palette = ZaloUi.auroraPalette(context, darkMode);
         this.onStart = palette.accent;
         this.onEnd = palette.accentSecondary;
-        this.offFill = palette.dark ? 0xFF282E42 : 0xFFCBD5E1;
-        this.offBorder = palette.cardBorder;
+        this.offFill = palette.dark ? 0xFF282E42 : 0xFFE2E8F0;
+        this.offBorder = palette.dark ? 0xFF475569 : 0xFF94A3B8;
         borderPaint.setStyle(Paint.Style.STROKE);
         setButtonDrawable(null);
         setBackground(null);
@@ -149,6 +149,11 @@ public final class ZaloToggle extends CompoundButton {
         thumbPaint.setColor(0xFFFFFFFF);
         thumbPaint.setAlpha(isEnabled() ? 255 : 180);
         canvas.drawCircle(cx, cy, knobR, thumbPaint);
+        if (!palette.dark && clamped < 0.35f) {
+            borderPaint.setStrokeWidth(Math.max(1f, ZaloUi.px(getContext(), 0.75f)));
+            borderPaint.setColor(0x280F172A);
+            canvas.drawCircle(cx, cy, knobR, borderPaint);
+        }
         if (clamped > 0.4f) {
             thumbPaint.setColor(AuroraTokens.withAlpha(onStart, Math.round((clamped - 0.4f) * 140f)));
             canvas.drawCircle(cx, cy, knobR * 0.34f, thumbPaint);

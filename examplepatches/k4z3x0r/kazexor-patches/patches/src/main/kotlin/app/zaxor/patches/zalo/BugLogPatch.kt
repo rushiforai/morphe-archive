@@ -9,9 +9,6 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
@@ -21,9 +18,8 @@ private const val DEFAULT_FEEDBACK_ENDPOINT = "https://zaxor-feedback.k4z3x0r.wo
 
 @Suppress("unused")
 val bugLogPatch = patch(
-    name = "Bug log",
-    description = "Adds a Debugging section to Zaxor Settings with a local log, 1-tap feedback/bug reporting, " +
-        "and 1-tap log sharing. Errors, crashes and ANRs are always recorded and named by patch.",
+    name = "Zalo X0R Core & Aurora Hub",
+    description = "[11 Features] • ARM64 ELF64 Native Signature Fix • Aurora X0R v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In X0R Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
     default = true,
 ) {
     val feedbackEndpoint by stringOption(
@@ -33,17 +29,10 @@ val bugLogPatch = patch(
         description = "Cloudflare Worker endpoint for 1-tap bug reports & feedback.",
     )
 
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+    compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    dependsOn(nativeSignaturePatch, restoreDevToolsMenuPatch, chatMediaCacheBreakdownPatch)
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.BUG_LOG, selfReportedHook = true)

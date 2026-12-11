@@ -526,6 +526,7 @@ public final class DriveTokenRecovery {
 
     private static boolean postNotification(Context context, NotificationManager manager, int id, Intent target,
                                             String title, String text) {
+        if (Build.VERSION.SDK_INT < 26) return false;
         boolean vietnamese = ZaloEnv.isVietnamese(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, context);
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,

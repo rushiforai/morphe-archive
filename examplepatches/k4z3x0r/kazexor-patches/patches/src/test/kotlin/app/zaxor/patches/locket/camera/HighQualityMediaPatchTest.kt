@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class HighQualityMediaPatchTest {
     @Test
     fun `patch metadata, defaults, dependencies, and options are configured properly`() {
-        assertEquals("High-quality media", highQualityMediaPatch.name)
+        assertEquals(null, highQualityMediaPatch.name)
         assertTrue(highQualityMediaPatch.default)
         assertEquals("com.locket.Locket", highQualityMediaPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in highQualityMediaPatch.dependencies)

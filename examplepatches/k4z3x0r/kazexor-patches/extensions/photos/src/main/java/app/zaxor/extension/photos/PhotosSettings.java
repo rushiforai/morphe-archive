@@ -24,6 +24,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @SuppressWarnings("unused")
 public final class PhotosSettings {
@@ -35,6 +36,8 @@ public final class PhotosSettings {
     public static final String KEY_DIMMER_INTENSITY_PCT = "photos_dimmer_intensity_pct";
     public static final String KEY_DIMMER_WARM = "photos_dimmer_warm";
     public static final String KEY_DIMMER_AUTO_NIGHT = "photos_dimmer_auto_night";
+    public static final String KEY_DIMMER_VIEWER_ONLY = "photos_dimmer_viewer_only";
+    public static final String KEY_DOUBLE_BACK_VIEWER = "photos_double_back_viewer";
     public static final String KEY_PILL_X = "photos_pill_x";
     public static final String KEY_PILL_Y = "photos_pill_y";
     public static final String KEY_LOCK_TIMEOUT_SEC = "photos_lock_timeout_sec";
@@ -45,14 +48,34 @@ public final class PhotosSettings {
     public static final String KEY_PIN_LOCKOUT_BOOT = "photos_pin_lockout_boot";
     public static final String KEY_PIN_LOCKOUT_WALL_MS = "photos_pin_lockout_wall_ms";
     public static final String KEY_PIN_LOCKOUT_DUR_MS = "photos_pin_lockout_dur_ms";
-    public static final String KEY_FLOATING_TAB_BAR_STYLE = "photos_floating_tab_bar_style";
-    public static final String KEY_AI_MODELS_BYPASS_MODE = "photos_ai_models_bypass_mode";
-    public static final String KEY_BRANDING_STYLE = "photos_branding_style";
-    public static final String KEY_VIEWER_ORIENTATION = "photos_viewer_orientation"; // 0=Auto, 1=Portrait, 2=Landscape, 3=SensorLandscape
-    public static final String KEY_VIDEO_LOUDNESS_MB = "photos_video_loudness_mb"; // 0..800 mB
-    public static final String KEY_SESSION_REMINDER_MIN = "photos_session_reminder_min"; // 15..180 min
-    public static final String KEY_ORIENTATION_MODE = "photos_orientation_mode";
-    public static final String KEY_FONT_SCALE_PCT = "photos_font_scale_pct";
+    public static final String KEY_ICON_PRESET = "photos_icon_preset";
+    public static final String KEY_DEVICE_PROFILE = "photos_device_profile";
+    public static final String KEY_VIDEO_BACKUP_CAP_MB = "photos_video_backup_cap_mb";
+    public static final String KEY_VIDEO_SPEED_X100 = "photos_video_speed_x100";
+    public static final String KEY_VIDEO_LOOP = "photos_video_loop";
+    public static final String KEY_VIDEO_START_MUTED = "photos_video_start_muted";
+    public static final String KEY_VIDEO_HOLD_2X = "photos_video_hold_2x";
+    public static final String KEY_VIDEO_AUTO_LANDSCAPE = "photos_video_auto_landscape";
+    public static final String KEY_HEADPHONE_AUTO_PAUSE = "photos_headphone_auto_pause";
+    public static final String KEY_VIDEO_LOUDNESS_MB = "photos_video_loudness_mb";
+    public static final String KEY_VIEWER_ORIENTATION_LOCK = "photos_viewer_orientation_lock";
+    public static final String KEY_GRAYSCALE_VIEWING = "photos_grayscale_viewing";
+    public static final String KEY_DECOY_PIN_HASH = "photos_decoy_pin_hash";
+    public static final String KEY_PIN_AUDIT_LOG = "photos_pin_audit_log";
+    public static final String KEY_HIDDEN_NAV_TABS = "photos_hidden_nav_tabs";
+    public static final String KEY_BACKUP_CHARGING_ONLY = "photos_backup_charging_only";
+    public static final String KEY_BACKUP_MIN_BATTERY_PCT = "photos_backup_min_battery_pct";
+    public static final String KEY_BACKUP_BLOCK_METERED_ROAMING = "photos_backup_block_metered_roaming";
+    public static final String KEY_CAST_GUARD_MODE = "photos_cast_guard_mode";
+    public static final String KEY_SCREENSHOT_EXPIRE_DAYS = "photos_screenshot_expire_days";
+    public static final String KEY_PHOTO_TAGS_JSON = "photos_offline_tags_json";
+    public static final String KEY_GEO_AUTO_STAMP = "photos_geo_auto_stamp";
+    public static final String KEY_GEO_PRESERVE_ON_EXPORT = "photos_geo_preserve_on_export";
+    public static final String KEY_GEO_PIN_LAT = "photos_geo_pin_lat";
+    public static final String KEY_GEO_PIN_LON = "photos_geo_pin_lon";
+    public static final String KEY_GEO_PIN_PLACE = "photos_geo_pin_place";
+    public static final String KEY_GEO_LAST_LIVE_JSON = "photos_geo_last_live_json";
+    public static final String KEY_RECEIPT_LEDGER_JSON = "photos_receipt_ledger_json";
 
     // Security keys strictly excluded from JSON export/import & preserved across reset/profiles.
     private static final Set<String> NON_EXPORTABLE_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -60,14 +83,16 @@ public final class PhotosSettings {
             KEY_LOCK_TIMEOUT_SEC,
             KEY_RECENTS_WITH_LOCK,
             KEY_PIN_HASH,
+            KEY_DECOY_PIN_HASH,
+            KEY_PIN_AUDIT_LOG,
             KEY_PIN_FAIL_COUNT,
             KEY_PIN_LOCKOUT_UNTIL,
             KEY_PIN_LOCKOUT_BOOT,
             KEY_PIN_LOCKOUT_WALL_MS,
             KEY_PIN_LOCKOUT_DUR_MS,
+            KEY_GEO_LAST_LIVE_JSON,
             "feat_" + PhotosPatchFeature.BIOMETRIC_APP_LOCK.id,
-            "feat_" + PhotosPatchFeature.PRIVACY_RECENTS_SHIELD.id,
-            PhotosNotesVault.KEY_NOTES_JSON
+            "feat_" + PhotosPatchFeature.PRIVACY_RECENTS_SHIELD.id
     )));
 
     private static final Set<String> EXPORTABLE_BOOL_KEYS;
@@ -76,27 +101,44 @@ public final class PhotosSettings {
             KEY_DIMMER_INTENSITY_PCT,
             KEY_PILL_X,
             KEY_PILL_Y,
-            KEY_VIEWER_ORIENTATION,
+            KEY_VIDEO_BACKUP_CAP_MB,
+            KEY_VIDEO_SPEED_X100,
             KEY_VIDEO_LOUDNESS_MB,
-            KEY_SESSION_REMINDER_MIN,
-            KEY_FONT_SCALE_PCT,
-            PhotosSessionGuard.KEY_REMINDER_MIN
+            KEY_VIEWER_ORIENTATION_LOCK,
+            KEY_BACKUP_MIN_BATTERY_PCT,
+            KEY_CAST_GUARD_MODE,
+            KEY_SCREENSHOT_EXPIRE_DAYS
     )));
     private static final Set<String> EXPORTABLE_STRING_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             KEY_LANGUAGE,
-            KEY_FLOATING_TAB_BAR_STYLE,
-            KEY_AI_MODELS_BYPASS_MODE,
-            KEY_BRANDING_STYLE,
-            KEY_ORIENTATION_MODE,
+            KEY_ICON_PRESET,
+            KEY_DEVICE_PROFILE,
+            KEY_HIDDEN_NAV_TABS,
+            KEY_PHOTO_TAGS_JSON,
+            KEY_GEO_PIN_LAT,
+            KEY_GEO_PIN_LON,
+            KEY_GEO_PIN_PLACE,
+            KEY_RECEIPT_LEDGER_JSON,
             PhotosTimelineFilter.KEY_MODE,
-            PhotosTimelineFilter.KEY_FOLDERS,
-            PhotosPhenotypeManager.KEY_PRESET
+            PhotosTimelineFilter.KEY_FOLDERS
     )));
 
     static {
         Set<String> bools = new HashSet<>();
         bools.add(KEY_DIMMER_WARM);
         bools.add(KEY_DIMMER_AUTO_NIGHT);
+        bools.add(KEY_DIMMER_VIEWER_ONLY);
+        bools.add(KEY_DOUBLE_BACK_VIEWER);
+        bools.add(KEY_VIDEO_LOOP);
+        bools.add(KEY_VIDEO_START_MUTED);
+        bools.add(KEY_VIDEO_HOLD_2X);
+        bools.add(KEY_VIDEO_AUTO_LANDSCAPE);
+        bools.add(KEY_HEADPHONE_AUTO_PAUSE);
+        bools.add(KEY_GRAYSCALE_VIEWING);
+        bools.add(KEY_BACKUP_CHARGING_ONLY);
+        bools.add(KEY_BACKUP_BLOCK_METERED_ROAMING);
+        bools.add(KEY_GEO_AUTO_STAMP);
+        bools.add(KEY_GEO_PRESERVE_ON_EXPORT);
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             String key = "feat_" + f.id;
             if (!NON_EXPORTABLE_KEYS.contains(key)) {
@@ -108,12 +150,23 @@ public final class PhotosSettings {
 
     private static final Set<String> APPLIED_FEATURES = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Map<String, String> BUILD_DEFAULTS = new ConcurrentHashMap<>();
+    private static final AtomicBoolean BUILD_METADATA_REGISTERED = new AtomicBoolean(false);
     private static volatile String buildMetadataAnchorKey;
     private static volatile String buildMetadataAnchorValue;
     private static volatile SharedPreferences prefs;
     private static volatile Map<String, Object> lastProfileUndoSnapshot;
 
     private PhotosSettings() {
+    }
+
+    /**
+     * Idempotent bootstrap so early cold-start hooks (such as static {@code <clinit>} reads of
+     * {@code android.os.Build} before {@code Application.onCreate()}) immediately observe patch defaults.
+     */
+    public static void ensureBuildMetadataRegistered() {
+        if (BUILD_METADATA_REGISTERED.compareAndSet(false, true)) {
+            registerBuildMetadata();
+        }
     }
 
     /**
@@ -137,47 +190,17 @@ public final class PhotosSettings {
         if (prefs != null) return;
         try {
             prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            PhotosDeviceProfileEngine.invalidateCache();
         } catch (Throwable ignored) {
-        }
-    }
-
-    public static String getOrientationMode() {
-        SharedPreferences sp = prefs;
-        String val = sp != null ? sp.getString(KEY_ORIENTATION_MODE, "auto") : "auto";
-        if (val == null) return "auto";
-        String n = val.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("portrait".equals(n) || "landscape".equals(n) || "sensor_landscape".equals(n)) return n;
-        return "auto";
-    }
-
-    public static void setOrientationMode(String mode) {
-        String n = "auto";
-        if (mode != null) {
-            String s = mode.trim().toLowerCase(java.util.Locale.ROOT);
-            if ("portrait".equals(s) || "landscape".equals(s) || "sensor_landscape".equals(s)) n = s;
-        }
-        SharedPreferences sp = prefs;
-        if (sp != null) {
-            sp.edit().putString(KEY_ORIENTATION_MODE, n).apply();
-        }
-    }
-
-    public static int getFontScalePct() {
-        SharedPreferences sp = prefs;
-        int raw = sp != null ? sp.getInt(KEY_FONT_SCALE_PCT, 100) : 100;
-        return clamp(raw, 85, 130);
-    }
-
-    public static void setFontScalePct(int pct) {
-        SharedPreferences sp = prefs;
-        if (sp != null) {
-            sp.edit().putInt(KEY_FONT_SCALE_PCT, clamp(pct, 85, 130)).apply();
         }
     }
 
     public static void markApplied(String featureId) {
         if (featureId != null && !featureId.isEmpty()) {
             APPLIED_FEATURES.add(featureId);
+            if (PhotosPatchFeature.DEVICE_PROFILE_SPOOF.id.equals(featureId)) {
+                PhotosDeviceProfileEngine.invalidateCache();
+            }
         }
     }
 
@@ -188,6 +211,9 @@ public final class PhotosSettings {
     public static void setBuildDefault(String key, String value) {
         if (key != null && value != null) {
             BUILD_DEFAULTS.put(key, value);
+            if (KEY_DEVICE_PROFILE.equals(key)) {
+                PhotosDeviceProfileEngine.invalidateCache();
+            }
         }
     }
 
@@ -217,13 +243,29 @@ public final class PhotosSettings {
         if (sp != null) {
             sp.edit().putBoolean(KEY_MASTER_PAUSE, paused).apply();
         }
+        PhotosDeviceProfileEngine.invalidateCache();
     }
 
     public static boolean isFeatureToggledOn(PhotosPatchFeature feature) {
         if (feature == null) return false;
         SharedPreferences sp = prefs;
-        if (sp == null) return feature.defaultEnabled;
-        return sp.getBoolean("feat_" + feature.id, feature.defaultEnabled);
+        boolean def = feature.defaultEnabled;
+        if (feature == PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP && BUILD_DEFAULTS.containsKey(KEY_VIDEO_BACKUP_CAP_MB)) {
+            int buildCap = parseIntOrDefault(BUILD_DEFAULTS.get(KEY_VIDEO_BACKUP_CAP_MB), -1);
+            if (buildCap >= 0) {
+                def = true;
+            }
+        }
+        if (feature == PhotosPatchFeature.HIDE_AI_TOOLS && BUILD_DEFAULTS.containsKey(KEY_DEVICE_PROFILE)) {
+            String buildProfile = PhotosDeviceProfileEngine.normalizeProfileId(BUILD_DEFAULTS.get(KEY_DEVICE_PROFILE));
+            if (PhotosDeviceProfileEngine.PROFILE_HYBRID_4K_AI.equals(buildProfile)
+                    || PhotosDeviceProfileEngine.PROFILE_PIXEL_10_PRO_XL.equals(buildProfile)
+                    || PhotosDeviceProfileEngine.PROFILE_PIXEL_9_PRO_XL.equals(buildProfile)) {
+                def = false;
+            }
+        }
+        if (sp == null) return def;
+        return sp.getBoolean("feat_" + feature.id, def);
     }
 
     public static void setFeatureToggledOn(PhotosPatchFeature feature, boolean enabled) {
@@ -231,6 +273,9 @@ public final class PhotosSettings {
         SharedPreferences sp = prefs;
         if (sp != null) {
             sp.edit().putBoolean("feat_" + feature.id, enabled).apply();
+        }
+        if (feature == PhotosPatchFeature.DEVICE_PROFILE_SPOOF) {
+            PhotosDeviceProfileEngine.invalidateCache();
         }
     }
 
@@ -313,6 +358,30 @@ public final class PhotosSettings {
         }
     }
 
+    public static boolean isDimmerViewerOnly() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_DIMMER_VIEWER_ONLY, false);
+    }
+
+    public static void setDimmerViewerOnly(boolean viewerOnly) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_DIMMER_VIEWER_ONLY, viewerOnly).apply();
+        }
+    }
+
+    public static boolean isDoubleBackViewerEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_DOUBLE_BACK_VIEWER, true);
+    }
+
+    public static void setDoubleBackViewerEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_DOUBLE_BACK_VIEWER, enabled).apply();
+        }
+    }
+
     public static int getPillX(int def) {
         SharedPreferences sp = prefs;
         return sp != null ? sp.getInt(KEY_PILL_X, def) : def;
@@ -355,91 +424,405 @@ public final class PhotosSettings {
         }
     }
 
-    public static String getFloatingTabBarStyle() {
-        SharedPreferences sp = prefs;
-        String def = BUILD_DEFAULTS.getOrDefault(KEY_FLOATING_TAB_BAR_STYLE, "stock");
-        String val = sp != null ? sp.getString(KEY_FLOATING_TAB_BAR_STYLE, def) : def;
-        if (val == null) return "stock";
-        String norm = val.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("compact".equals(norm) || "minimal".equals(norm)) return norm;
-        return "stock";
+    public static Context getAppContext() {
+        return appContext;
     }
 
-    public static void setFloatingTabBarStyle(String style) {
-        String norm = "stock";
-        if (style != null) {
-            String s = style.trim().toLowerCase(java.util.Locale.ROOT);
-            if ("compact".equals(s) || "minimal".equals(s)) norm = s;
-        }
+    public static String getIconPreset() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_ICON_PRESET, "stock");
+        String val = sp != null ? sp.getString(KEY_ICON_PRESET, def) : def;
+        return PhotosIconManager.normalizePresetKey(val);
+    }
+
+    public static void setIconPreset(String preset) {
+        String clean = PhotosIconManager.normalizePresetKey(preset);
         SharedPreferences sp = prefs;
         if (sp != null) {
-            sp.edit().putString(KEY_FLOATING_TAB_BAR_STYLE, norm).apply();
+            sp.edit().putString(KEY_ICON_PRESET, clean).apply();
         }
     }
 
-    public static String getAiModelsBypassMode() {
+    /**
+     * Video backup cap in MiB: {@code -1} = unlimited (up to 10 GiB), {@code 0} = photos only (skip all videos),
+     * positive value (e.g. 50, 200, 500) = skip videos larger than N MiB.
+     */
+    public static int getVideoBackupCapMb() {
         SharedPreferences sp = prefs;
-        String def = BUILD_DEFAULTS.getOrDefault(KEY_AI_MODELS_BYPASS_MODE, "auto_seed");
-        String val = sp != null ? sp.getString(KEY_AI_MODELS_BYPASS_MODE, def) : def;
-        if (val == null) return "auto_seed";
-        String norm = val.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("bypass_mdd_wait".equals(norm) || "stock".equals(norm)) return norm;
-        return "auto_seed";
+        int def = parseIntOrDefault(BUILD_DEFAULTS.get(KEY_VIDEO_BACKUP_CAP_MB), 0);
+        int raw = sp != null ? sp.getInt(KEY_VIDEO_BACKUP_CAP_MB, def) : def;
+        if (raw < 0) return -1;
+        return Math.min(raw, 10_240);
     }
 
-    public static void setAiModelsBypassMode(String mode) {
-        String norm = "auto_seed";
-        if (mode != null) {
-            String s = mode.trim().toLowerCase(java.util.Locale.ROOT);
-            if ("bypass_mdd_wait".equals(s) || "stock".equals(s)) norm = s;
-        }
+    public static void setVideoBackupCapMb(int capMb) {
         SharedPreferences sp = prefs;
         if (sp != null) {
-            sp.edit().putString(KEY_AI_MODELS_BYPASS_MODE, norm).apply();
+            int clean = capMb < 0 ? -1 : Math.min(capMb, 10_240);
+            sp.edit().putInt(KEY_VIDEO_BACKUP_CAP_MB, clean).apply();
         }
     }
 
-    public static String getBrandingStyle() {
+    public static int getVideoSpeedX100() {
         SharedPreferences sp = prefs;
-        String def = BUILD_DEFAULTS.getOrDefault(KEY_BRANDING_STYLE, "stock");
-        String val = sp != null ? sp.getString(KEY_BRANDING_STYLE, def) : def;
-        return val != null ? val.trim().toLowerCase(java.util.Locale.ROOT) : "stock";
+        int def = parseIntOrDefault(BUILD_DEFAULTS.get(KEY_VIDEO_SPEED_X100), 100);
+        int raw = sp != null ? sp.getInt(KEY_VIDEO_SPEED_X100, def) : def;
+        return clamp(raw, 50, 200);
     }
 
-    public static int getViewerOrientationMode() {
-        SharedPreferences sp = prefs;
-        return clamp(sp != null ? sp.getInt(KEY_VIEWER_ORIENTATION, 0) : 0, 0, 3);
-    }
-
-    public static void setViewerOrientationMode(int mode) {
+    public static void setVideoSpeedX100(int speedX100) {
         SharedPreferences sp = prefs;
         if (sp != null) {
-            sp.edit().putInt(KEY_VIEWER_ORIENTATION, clamp(mode, 0, 3)).apply();
+            sp.edit().putInt(KEY_VIDEO_SPEED_X100, clamp(speedX100, 50, 200)).apply();
         }
     }
 
-    public static int getVideoLoudnessMb() {
+    public static boolean isVideoLoopEnabled() {
         SharedPreferences sp = prefs;
-        return clamp(sp != null ? sp.getInt(KEY_VIDEO_LOUDNESS_MB, 300) : 300, 0, 800);
+        boolean def = "true".equalsIgnoreCase(BUILD_DEFAULTS.get(KEY_VIDEO_LOOP));
+        return sp != null ? sp.getBoolean(KEY_VIDEO_LOOP, def) : def;
     }
 
-    public static void setVideoLoudnessMb(int mb) {
+    public static void setVideoLoopEnabled(boolean loop) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_VIDEO_LOOP, loop).apply();
+        }
+    }
+
+    public static boolean isVideoStartMuted() {
+        SharedPreferences sp = prefs;
+        boolean def = "true".equalsIgnoreCase(BUILD_DEFAULTS.get(KEY_VIDEO_START_MUTED));
+        return sp != null ? sp.getBoolean(KEY_VIDEO_START_MUTED, def) : def;
+    }
+
+    public static void setVideoStartMuted(boolean muted) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_VIDEO_START_MUTED, muted).apply();
+        }
+    }
+
+    public static boolean isVideoHold2xEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_VIDEO_HOLD_2X, true);
+    }
+
+    public static void setVideoHold2xEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_VIDEO_HOLD_2X, enabled).apply();
+        }
+    }
+
+    public static boolean isVideoAutoLandscapeEnabled() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_VIDEO_AUTO_LANDSCAPE, false);
+    }
+
+    public static void setVideoAutoLandscapeEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_VIDEO_AUTO_LANDSCAPE, enabled).apply();
+        }
+    }
+
+    public static boolean isHeadphoneAutoPauseEnabled() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_HEADPHONE_AUTO_PAUSE, false);
+    }
+
+    public static void setHeadphoneAutoPauseEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_HEADPHONE_AUTO_PAUSE, enabled).apply();
+        }
+    }
+
+    /** Session-local video loudness boost in millibels (0 = OFF, up to +800 mB). */
+    public static int getVideoLoudnessBoostMb() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_VIDEO_LOUDNESS_MB, 0) : 0;
+        return clamp(raw, 0, 800);
+    }
+
+    public static void setVideoLoudnessBoostMb(int mb) {
         SharedPreferences sp = prefs;
         if (sp != null) {
             sp.edit().putInt(KEY_VIDEO_LOUDNESS_MB, clamp(mb, 0, 800)).apply();
         }
     }
 
-    public static int getSessionReminderMinutes() {
+    /** Viewer orientation lock: 0 = Auto, 1 = Portrait, 2 = Landscape, 3 = Sensor Landscape. */
+    public static int getViewerOrientationLockMode() {
         SharedPreferences sp = prefs;
-        return clamp(sp != null ? sp.getInt(KEY_SESSION_REMINDER_MIN, 45) : 45, 15, 180);
+        int raw = sp != null ? sp.getInt(KEY_VIEWER_ORIENTATION_LOCK, 0) : 0;
+        return clamp(raw, 0, 3);
     }
 
-    public static void setSessionReminderMinutes(int mins) {
+    public static void setViewerOrientationLockMode(int mode) {
         SharedPreferences sp = prefs;
         if (sp != null) {
-            sp.edit().putInt(KEY_SESSION_REMINDER_MIN, clamp(mins, 15, 180)).apply();
+            sp.edit().putInt(KEY_VIEWER_ORIENTATION_LOCK, clamp(mode, 0, 3)).apply();
         }
+    }
+
+    public static boolean isGrayscaleViewingEnabled() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_GRAYSCALE_VIEWING, false);
+    }
+
+    public static void setGrayscaleViewingEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_GRAYSCALE_VIEWING, enabled).apply();
+        }
+    }
+
+    public static boolean isBackupChargingOnly() {
+        SharedPreferences sp = prefs;
+        return sp != null && sp.getBoolean(KEY_BACKUP_CHARGING_ONLY, false);
+    }
+
+    public static void setBackupChargingOnly(boolean chargingOnly) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_BACKUP_CHARGING_ONLY, chargingOnly).apply();
+        }
+    }
+
+    public static int getBackupMinBatteryPct() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_BACKUP_MIN_BATTERY_PCT, 0) : 0;
+        return clamp(raw, 0, 90);
+    }
+
+    public static void setBackupMinBatteryPct(int pct) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_BACKUP_MIN_BATTERY_PCT, clamp(pct, 0, 90)).apply();
+        }
+    }
+
+    public static boolean isBackupBlockMeteredOrRoaming() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_BACKUP_BLOCK_METERED_ROAMING, true);
+    }
+
+    public static void setBackupBlockMeteredOrRoaming(boolean block) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_BACKUP_BLOCK_METERED_ROAMING, block).apply();
+        }
+    }
+
+    /** Cast button guard mode: 1 = Hide Cast button completely (default), 0 = 2-tap confirmation guard. */
+    public static int getCastGuardMode() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_CAST_GUARD_MODE, 1) : 1;
+        return raw == 0 ? 0 : 1;
+    }
+
+    public static void setCastGuardMode(int mode) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_CAST_GUARD_MODE, mode == 0 ? 0 : 1).apply();
+        }
+    }
+
+    /** Screenshot auto-expire reminder threshold in days (0 = disabled, otherwise 7/14/30/60..365). */
+    public static int getScreenshotExpireDays() {
+        SharedPreferences sp = prefs;
+        int raw = sp != null ? sp.getInt(KEY_SCREENSHOT_EXPIRE_DAYS, 0) : 0;
+        return clamp(raw, 0, 365);
+    }
+
+    public static void setScreenshotExpireDays(int days) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putInt(KEY_SCREENSHOT_EXPIRE_DAYS, clamp(days, 0, 365)).apply();
+        }
+    }
+
+    public static String getPhotoTagsJson() {
+        SharedPreferences sp = prefs;
+        String raw = sp != null ? sp.getString(KEY_PHOTO_TAGS_JSON, "{}") : "{}";
+        return raw != null && !raw.isEmpty() ? raw : "{}";
+    }
+
+    public static void setPhotoTagsJson(String json) {
+        SharedPreferences sp = prefs;
+        if (sp != null && json != null && json.length() <= 32 * 1024) {
+            sp.edit().putString(KEY_PHOTO_TAGS_JSON, json).apply();
+        }
+    }
+
+    public static boolean isGeoAutoStampEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_GEO_AUTO_STAMP, true);
+    }
+
+    public static void setGeoAutoStampEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_GEO_AUTO_STAMP, enabled).apply();
+        }
+    }
+
+    public static boolean isGeoPreserveOnExportEnabled() {
+        SharedPreferences sp = prefs;
+        return sp == null || sp.getBoolean(KEY_GEO_PRESERVE_ON_EXPORT, true);
+    }
+
+    public static void setGeoPreserveOnExportEnabled(boolean enabled) {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_GEO_PRESERVE_ON_EXPORT, enabled).apply();
+        }
+    }
+
+    public static String getGeoPinLat() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_PIN_LAT, "") : "";
+    }
+
+    public static String getGeoPinLon() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_PIN_LON, "") : "";
+    }
+
+    public static String getGeoPinPlace() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_PIN_PLACE, "") : "";
+    }
+
+    public static void setGeoPin(double lat, double lon, String placeLabel) {
+        SharedPreferences sp = prefs;
+        if (sp == null) return;
+        if (Double.isNaN(lat) || Double.isNaN(lon)
+                || Math.abs(lat) > 90.0 || Math.abs(lon) > 180.0
+                || (Math.abs(lat) < 1e-6 && Math.abs(lon) < 1e-6)) {
+            sp.edit()
+                    .remove(KEY_GEO_PIN_LAT)
+                    .remove(KEY_GEO_PIN_LON)
+                    .remove(KEY_GEO_PIN_PLACE)
+                    .apply();
+            return;
+        }
+        String safePlace = placeLabel != null ? placeLabel.trim() : "";
+        if (safePlace.length() > 160) safePlace = safePlace.substring(0, 160);
+        sp.edit()
+                .putString(KEY_GEO_PIN_LAT, String.format(java.util.Locale.US, "%.6f", lat))
+                .putString(KEY_GEO_PIN_LON, String.format(java.util.Locale.US, "%.6f", lon))
+                .putString(KEY_GEO_PIN_PLACE, safePlace)
+                .apply();
+    }
+
+    public static void clearGeoPin() {
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit()
+                    .remove(KEY_GEO_PIN_LAT)
+                    .remove(KEY_GEO_PIN_LON)
+                    .remove(KEY_GEO_PIN_PLACE)
+                    .apply();
+        }
+    }
+
+    public static String getGeoLastLiveJson() {
+        SharedPreferences sp = prefs;
+        return sp != null ? sp.getString(KEY_GEO_LAST_LIVE_JSON, "") : "";
+    }
+
+    public static void setGeoLastLiveJson(String json) {
+        SharedPreferences sp = prefs;
+        if (sp != null && json != null && json.length() <= 4096) {
+            sp.edit().putString(KEY_GEO_LAST_LIVE_JSON, json).apply();
+        }
+    }
+
+    public static String getReceiptLedgerJson() {
+        SharedPreferences sp = prefs;
+        String raw = sp != null ? sp.getString(KEY_RECEIPT_LEDGER_JSON, "[]") : "[]";
+        return raw != null && !raw.isEmpty() ? raw : "[]";
+    }
+
+    public static void setReceiptLedgerJson(String json) {
+        SharedPreferences sp = prefs;
+        if (sp != null && json != null && json.length() <= 48 * 1024) {
+            sp.edit().putString(KEY_RECEIPT_LEDGER_JSON, json).apply();
+        }
+    }
+
+    public static Set<String> getHiddenNavTabs() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_HIDDEN_NAV_TABS, PhotosBottomNavController.TAB_ASK);
+        String raw = sp != null ? sp.getString(KEY_HIDDEN_NAV_TABS, def) : def;
+        Set<String> out = new HashSet<>();
+        if (raw != null && !raw.trim().isEmpty()) {
+            for (String p : raw.split(",")) {
+                String k = p.trim().toLowerCase(java.util.Locale.ROOT);
+                if (!k.isEmpty()) out.add(k);
+            }
+        }
+        return out;
+    }
+
+    public static void setHiddenNavTabs(Set<String> tabs) {
+        SharedPreferences sp = prefs;
+        if (sp == null) return;
+        if (tabs == null || tabs.isEmpty()) {
+            sp.edit().putString(KEY_HIDDEN_NAV_TABS, "").apply();
+            return;
+        }
+        java.util.List<String> list = new java.util.ArrayList<>();
+        for (String t : tabs) {
+            if (t == null) continue;
+            String k = t.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!k.isEmpty() && !list.contains(k)) list.add(k);
+        }
+        sp.edit().putString(KEY_HIDDEN_NAV_TABS, String.join(",", list)).apply();
+    }
+
+    public static boolean toggleHiddenNavTab(String tabKey) {
+        if (tabKey == null || tabKey.trim().isEmpty()) return false;
+        String k = tabKey.trim().toLowerCase(java.util.Locale.ROOT);
+        Set<String> cur = new HashSet<>(getHiddenNavTabs());
+        boolean hidden;
+        if (cur.contains(k)) {
+            cur.remove(k);
+            hidden = false;
+        } else {
+            cur.add(k);
+            hidden = true;
+        }
+        setHiddenNavTabs(cur);
+        return hidden;
+    }
+
+    private static int parseIntOrDefault(String raw, int fallback) {
+        if (raw == null || raw.trim().isEmpty()) return fallback;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    public static String getDeviceProfile() {
+        SharedPreferences sp = prefs;
+        String def = BUILD_DEFAULTS.getOrDefault(KEY_DEVICE_PROFILE, PhotosDeviceProfileEngine.PROFILE_AUTO);
+        String val = sp != null ? sp.getString(KEY_DEVICE_PROFILE, def) : def;
+        return PhotosDeviceProfileEngine.normalizeProfileId(val);
+    }
+
+    public static void setDeviceProfile(String profile) {
+        String norm = PhotosDeviceProfileEngine.normalizeProfileId(profile);
+        SharedPreferences sp = prefs;
+        if (sp != null) {
+            sp.edit().putString(KEY_DEVICE_PROFILE, norm).apply();
+        }
+        PhotosDeviceProfileEngine.invalidateCache();
     }
 
     public static SharedPreferences rawPrefs() {
@@ -490,9 +873,10 @@ public final class PhotosSettings {
             ed.putBoolean("feat_" + PhotosPatchFeature.OLED_NIGHT_DIMMER.id, true);
             ed.putInt(KEY_DIMMER_INTENSITY_PCT, 32);
             ed.putBoolean(KEY_DIMMER_WARM, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE.id, true);
             ed.putBoolean("feat_" + PhotosPatchFeature.SANITIZE_SHARED_LINKS.id, true);
             ed.putBoolean("feat_" + PhotosPatchFeature.EXIF_PRIVACY_SCRUBBER.id, true);
-            ed.putBoolean("feat_" + PhotosPatchFeature.DISABLE_HAPTICS.id, true);
+            ed.putBoolean("feat_" + PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY.id, true);
         }
         ed.apply();
     }
@@ -520,6 +904,7 @@ public final class PhotosSettings {
         }
         ed.apply();
         lastProfileUndoSnapshot = null;
+        PhotosDeviceProfileEngine.invalidateCache();
         return true;
     }
 
@@ -535,6 +920,7 @@ public final class PhotosSettings {
         }
         ed.apply();
         lastProfileUndoSnapshot = null;
+        PhotosDeviceProfileEngine.invalidateCache();
     }
 
     // ---- Strict Positive Typed JSON Backup & Restore ----
@@ -610,11 +996,13 @@ public final class PhotosSettings {
                             if (KEY_VIEWER_BRIGHTNESS_PCT.equals(k)) n = clamp(n, 40, 100);
                             else if (KEY_DIMMER_INTENSITY_PCT.equals(k)) n = clamp(n, 0, 65);
                             else if (KEY_PILL_X.equals(k) || KEY_PILL_Y.equals(k)) n = clamp(n, 0, 10000);
-                            else if (KEY_VIEWER_ORIENTATION.equals(k)) n = clamp(n, 0, 3);
+                            else if (KEY_VIDEO_SPEED_X100.equals(k)) n = clamp(n, 50, 200);
                             else if (KEY_VIDEO_LOUDNESS_MB.equals(k)) n = clamp(n, 0, 800);
-                            else if (KEY_SESSION_REMINDER_MIN.equals(k)) n = clamp(n, 15, 180);
-                            else if (KEY_FONT_SCALE_PCT.equals(k)) n = clamp(n, 85, 130);
-                            else if (PhotosSessionGuard.KEY_REMINDER_MIN.equals(k)) n = clamp(n, 5, 180);
+                            else if (KEY_VIEWER_ORIENTATION_LOCK.equals(k)) n = clamp(n, 0, 3);
+                            else if (KEY_VIDEO_BACKUP_CAP_MB.equals(k)) n = n < 0 ? -1 : Math.min(n, 10_240);
+                            else if (KEY_BACKUP_MIN_BATTERY_PCT.equals(k)) n = clamp(n, 0, 90);
+                            else if (KEY_CAST_GUARD_MODE.equals(k)) n = n == 0 ? 0 : 1;
+                            else if (KEY_SCREENSHOT_EXPIRE_DAYS.equals(k)) n = clamp(n, 0, 365);
                             ed.putInt(k, n);
                         }
                     }
@@ -638,18 +1026,29 @@ public final class PhotosSettings {
                                         app.zaxor.aurora.AuroraConfig.setLanguageMode(appContext, nl);
                                     }
                                 }
-                            } else if (KEY_FLOATING_TAB_BAR_STYLE.equals(k)) {
-                                String ns = sv.trim().toLowerCase(java.util.Locale.ROOT);
-                                if ("stock".equals(ns) || "compact".equals(ns) || "minimal".equals(ns)) {
-                                    ed.putString(k, ns);
-                                }
-                            } else if (KEY_AI_MODELS_BYPASS_MODE.equals(k)) {
-                                String nm = sv.trim().toLowerCase(java.util.Locale.ROOT);
-                                if ("auto_seed".equals(nm) || "bypass_mdd_wait".equals(nm) || "stock".equals(nm)) {
-                                    ed.putString(k, nm);
-                                }
-                            } else if (KEY_BRANDING_STYLE.equals(k)) {
+                            } else if (KEY_ICON_PRESET.equals(k)) {
+                                ed.putString(k, PhotosIconManager.normalizePresetKey(sv));
+                            } else if (KEY_HIDDEN_NAV_TABS.equals(k)) {
                                 ed.putString(k, sv.trim().toLowerCase(java.util.Locale.ROOT));
+                            } else if (KEY_PHOTO_TAGS_JSON.equals(k)) {
+                                if (sv.length() <= 32 * 1024 && sv.trim().startsWith("{")) {
+                                    ed.putString(k, sv.trim());
+                                }
+                            } else if (KEY_GEO_PIN_LAT.equals(k) || KEY_GEO_PIN_LON.equals(k)) {
+                                String trimmed = sv.trim();
+                                if (trimmed.isEmpty() || trimmed.matches("[+-]?\\d{1,3}(?:\\.\\d{1,8})?")) {
+                                    ed.putString(k, trimmed);
+                                }
+                            } else if (KEY_GEO_PIN_PLACE.equals(k)) {
+                                String trimmed = sv.trim();
+                                ed.putString(k, trimmed.length() > 160 ? trimmed.substring(0, 160) : trimmed);
+                            } else if (KEY_RECEIPT_LEDGER_JSON.equals(k)) {
+                                String trimmed = sv.trim();
+                                if (trimmed.length() <= 48 * 1024 && trimmed.startsWith("[")) {
+                                    ed.putString(k, trimmed);
+                                }
+                            } else if (KEY_DEVICE_PROFILE.equals(k)) {
+                                ed.putString(k, PhotosDeviceProfileEngine.normalizeProfileId(sv));
                             } else if (PhotosTimelineFilter.KEY_MODE.equals(k)) {
                                 String fm = sv.trim().toLowerCase(java.util.Locale.ROOT);
                                 ed.putString(k, PhotosTimelineFilter.MODE_ALLOWLIST.equals(fm)
@@ -657,19 +1056,13 @@ public final class PhotosSettings {
                                         : PhotosTimelineFilter.MODE_BLOCKLIST);
                             } else if (PhotosTimelineFilter.KEY_FOLDERS.equals(k)) {
                                 ed.putString(k, sv.trim());
-                            } else if (PhotosPhenotypeManager.KEY_PRESET.equals(k)) {
-                                ed.putString(k, PhotosPhenotypeManager.normalizePreset(sv));
-                            } else if (KEY_ORIENTATION_MODE.equals(k)) {
-                                String om = sv.trim().toLowerCase(java.util.Locale.ROOT);
-                                if ("auto".equals(om) || "portrait".equals(om) || "landscape".equals(om) || "sensor_landscape".equals(om)) {
-                                    ed.putString(k, om);
-                                }
                             }
                         }
                     }
                 }
             }
             ed.apply();
+            PhotosDeviceProfileEngine.invalidateCache();
             return true;
         } catch (Throwable e) {
             PhotosLogger.warn("JSON import failed", e);
@@ -681,10 +1074,9 @@ public final class PhotosSettings {
         prefs = mockPrefs;
         APPLIED_FEATURES.clear();
         BUILD_DEFAULTS.clear();
+        BUILD_METADATA_REGISTERED.set(false);
         lastProfileUndoSnapshot = null;
-        PhotosPhenotypeManager.resetForTesting();
-        PhotosToolkit.resetForTesting();
-        PhotosSessionGuard.resetForTesting();
+        PhotosDeviceProfileEngine.resetForTesting();
     }
 
     private static int clamp(int v, int min, int max) {

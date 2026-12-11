@@ -8,7 +8,6 @@
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/ui/CustomAppFontPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Global React Native & Studio Custom Font + .TTF/.OTF Importer
-// Clean-room dynamic fingerprint patch inspired by toidicakhia/morphe-app-patches & MorpheApp/morphe-patches (GPL-3.0).
 
 package app.zaxor.patches.locket.ui
 
@@ -54,12 +53,7 @@ private val reactFontLoaderFingerprint = Fingerprint(
  * Mechanism: Returns `LocketCustomFontManager.resolveOverride(style)` when a custom built-in
  * typeface or imported `.ttf`/`.otf` file is selected, cleanly falling through to stock fonts otherwise.
  */
-@Suppress("unused")
-val customAppFontPatch = patch(
-    name = "Global custom app font",
-    description = "Replaces Locket's typography globally with 6 curated styles or your own imported .ttf / .otf font file via Font Studio. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val customAppFontPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_GOLD_APPEARANCE)
 

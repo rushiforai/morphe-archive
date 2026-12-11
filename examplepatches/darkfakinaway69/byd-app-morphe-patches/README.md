@@ -11,6 +11,8 @@ services.
 | Google Maps Automotive + YouTube Music | [Now Playing Card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
+| Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
+| Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in the background, like native Google Assistant. |
 | All three | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
@@ -19,11 +21,13 @@ How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Now Playing Card - ongoing updates, main cause of daily updates
-2. Files by Google: USB Drives - just started working on Android 10 BYD Destroyer 05 Dilink 3.0
-3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
+2. Files by Google: USB Drives - just recently started to work on Android 10 BYD Destroyer 05 Dilink 3.0
+3. Files by Google: Disable Safe Folder - still not working
+4. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
-1. Spotify support for Now Playing Cards patch (After I have finalized the Youtube Music patch)
+1. Spotify support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
+2. Spotify support for Now Playing Cards patch (After I have finalized the Youtube music now playing cards patch)
 
 ## INSTALLATION
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-app-morphe-patches`
@@ -38,20 +42,20 @@ Use it **with** [fangkampanat/google-maps-automotive-patches](https://github.com
 2. Select fangkampanat's patches **except Navigation speech**, and **Navigation voice engine** from this source.
 3. In Maps' **Settings → Voice engine**: choose the engine (Maps restarts).
 ### Saved Home and Work
-When another app asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
+When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
 searching for places called "Home". Home and Work must be set in Maps.
 ### Assistant button
 Maps' own **Gemini** button opens the
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
 only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, in Maps'
-own Gemini look (its Gemini logo and listening animation) instead of the old mic.
+own Gemini look instead of the old mic.
 ### Now playing card
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
 
-Select **Now playing card** when patching **both** Maps and YouTube Music. In YouTube Music it does nothing on its
-own: it only lets Maps patched with these patches show the card. For lyrics, also select Morphe's
-**Third-party lyrics** for YouTube Music.
+Select **Now playing card** when patching **both** Maps and YouTube Music. In YouTube Music it is a compatibility
+fix, not a feature: see [Now playing card (compatibility)](#now-playing-card-compatibility). For lyrics, also select
+Morphe's **Third-party lyrics** for YouTube Music.
 
 | Large | Small |
 |---|---|
@@ -82,14 +86,28 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 ## Files by Google
 
 Install **MicroG-RE** ([MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)) first, then patch Files by Google
-with both patches.
+with both patches. **Disable Recents** and **Disable Safe folder** are optional: select them if you want them.
 
 - **MicroG-RE support**: runs without Google Play services. The patched app replaces the original (uninstall the
   original first if Android refuses).
 - **USB drives**: the drive appears under **USB storage**; Files asks once for access to it. To eject, use the car's
   settings or just unplug it.
+- **Disable Recents**: the Browse screen no longer shows the Recents row of recently added and opened files.
+- **Disable Safe folder**: no Safe folder card in Browse's Collections, no Safe folder row in Settings, and no "Move
+  to Safe folder", "Move out of Safe folder" or "Show/Hide Safe folder" in the menus. Files already in Safe folder
+  stay there: move them out before patching if you want them.
 
 ## YouTube Music
+
+### Now playing card (compatibility)
+
+The same **Now playing card** patch, selected for YouTube Music. It adds nothing you can see in YouTube Music; it
+lets the patched Maps talk to YouTube Music's player:
+
+- YouTube Music only lets apps on its own list connect to its player (as Android Auto does). Google's Maps is on
+  that list because of Google's signature, and a patched Maps loses that signature, so YouTube Music turns it away.
+  The patch adds the patched Maps to the list. Without it, Maps' card stays empty.
+- With **Third-party lyrics** also selected, it passes the line being sung on to Maps, for the card's lyrics.
 
 ### Assistant autoplay
 

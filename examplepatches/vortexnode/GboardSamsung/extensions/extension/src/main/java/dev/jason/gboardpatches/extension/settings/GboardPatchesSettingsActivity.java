@@ -3784,8 +3784,24 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         String localeTag = currentLocaleTag();
-        for (GboardPatchesSettingsContract.Section section : screen.getSections()) {
-            for (GboardPatchesSettingsContract.Row row : section.getItems()) {
+        GboardPatchesSettingsContract.Feature currentFeature =
+                settingsOrchestrator != null && settingsOrchestrator.snapshot() != null
+                        ? settingsOrchestrator.snapshot().getCurrent()
+                        : null;
+        String featureKey = currentFeature != null
+                ? currentFeature.getClass().getName()
+                : String.valueOf(screen.getToolbarTitle());
+        boolean skipAuto = currentFeature instanceof GboardMoreSettingsGroupFeature
+                || (currentFeature != null && currentFeature.getClass().getName().endsWith(
+                        ".GboardTypingStatsSettingsFeature"));
+        List<GboardPatchesSettingsContract.Section> sections = screen.getSections();
+        for (int sIdx = 0; sIdx < sections.size(); sIdx++) {
+            List<GboardPatchesSettingsContract.Row> items = sections.get(sIdx).getItems();
+            for (int rIdx = 0; rIdx < items.size(); rIdx++) {
+                GboardPatchesSettingsContract.Row row = items.get(rIdx);
+                if (!skipAuto && !row.isRestartRequired() && isAutoRestartTrackable(row)) {
+                    row.setRestartRequired("auto:" + featureKey + ":s" + sIdx + ":r" + rIdx);
+                }
                 observeRestartRequiredRow(row, localeTag);
                 GboardPatchesSettingsContract.RowDecoration decoration = row.getDecoration();
                 if (decoration != null) {
@@ -3793,6 +3809,19 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }
             }
         }
+    }
+
+    private static boolean isAutoRestartTrackable(GboardPatchesSettingsContract.Row row) {
+        if (row instanceof GboardPatchesSettingsContract.ToggleRow
+                || row instanceof GboardPatchesSettingsContract.SwitchRow
+                || row instanceof GboardPatchesSettingsContract.SelectorRow
+                || row instanceof GboardPatchesSettingsContract.SliderRow) {
+            return true;
+        }
+        if (row instanceof GboardPatchesSettingsContract.ActionRow actionRow) {
+            return actionRow.getSummary() != null && !actionRow.getSummary().isEmpty();
+        }
+        return false;
     }
 
     private static void observeRestartRequiredRow(GboardPatchesSettingsContract.Row row,
@@ -3812,6 +3841,12 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
         if (row instanceof GboardPatchesSettingsContract.SelectorRow selectorRow) {
             return selectorRow.getCurrentValue() == null ? "" : selectorRow.getCurrentValue();
+        }
+        if (row instanceof GboardPatchesSettingsContract.SliderRow sliderRow) {
+            return Integer.toString(sliderRow.getValue());
+        }
+        if (row instanceof GboardPatchesSettingsContract.ActionRow actionRow) {
+            return actionRow.getSummary() == null ? "" : actionRow.getSummary();
         }
         return null;
     }
@@ -4530,6 +4565,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (row instanceof GboardPatchesSettingsContract.SelectorRow selectorRow) {
             return createSelectorRow(selectorRow);
         }
+        if (row instanceof GboardPatchesSettingsContract.SliderRow sliderRow) {
+            return createSliderRow(sliderRow);
+        }
         if (row instanceof GboardPatchesSettingsContract.DetailRow detailRow) {
             return createDetailRow(detailRow);
         }
@@ -4736,6 +4774,49 @@ public final class GboardPatchesSettingsActivity extends Activity
                 runSafely("handle selector row", rowModel.getAction());
             }
         });
+        return row;
+    }
+
+    private View createSliderRow(GboardPatchesSettingsContract.SliderRow rowModel) {
+        GboardPatchesSliderRowView.Colors sliderColors = new GboardPatchesSliderRowView.Colors(
+                palette.surface,
+                palette.textPrimary,
+                palette.textSecondary,
+                palette.textTertiary,
+                palette.accent,
+                palette.onAccent,
+                palette.accentContainer,
+                palette.onAccentContainer,
+                palette.pressedOverlay);
+        LinearLayout row = GboardPatchesSliderRowView.create(
+                this,
+                rowModel,
+                sliderColors,
+                committedValue -> {
+                    boolean restartRequired = rowModel.isRestartRequired();
+                    String localeTag = restartRequired ? currentLocaleTag() : "";
+                    try {
+                        backgroundStateExecutor.execute(() -> {
+                            try {
+                                if (rowModel.getChangeAction() != null) {
+                                    rowModel.getChangeAction().accept(committedValue);
+                                }
+                                if (restartRequired) {
+                                    GboardRestartPendingChanges.observe(
+                                            rowModel.getRestartKey(),
+                                            Integer.toString(committedValue),
+                                            localeTag);
+                                    postToDecorView(this::renderCurrentScreenSafely);
+                                }
+                            } catch (Throwable throwable) {
+                                Log.w(TAG, "Failed to persist slider row value", throwable);
+                            }
+                        });
+                    } catch (RejectedExecutionException ignored) {
+                        // Activity is already tearing down.
+                    }
+                });
+        addPreviewBelowSummary(row, rowModel);
         return row;
     }
 

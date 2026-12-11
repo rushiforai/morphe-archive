@@ -157,6 +157,9 @@ public final class PatchTests {
         eq(MANUAL | 10, QueueOrder.restoreOccurrenceId(tagged, 10));
         eq(MANUAL | QueueOrder.PLAYED | 10,
                 QueueOrder.restoreOccurrenceId(QueueOrder.storeTrackId(42L, y | QueueOrder.PLAYED), 10));
+        eq(y, QueueOrder.coverOccurrenceId(y | QueueOrder.PLAYED | QueueOrder.HISTORY_END));
+        eq(SHUFFLE | 11, QueueOrder.coverOccurrenceId(SHUFFLE | 11 | QueueOrder.HISTORY_END));
+        eq(-1L, QueueOrder.coverOccurrenceId(-1L));
         eq(SHUFFLE | 11, QueueOrder.restoreOccurrenceId(QueueOrder.storeTrackId(42L, a), 11));
     }
 

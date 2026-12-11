@@ -13,32 +13,40 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.TextView;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
  * Runtime controller for Chat Reaction Controls:
  * <ul>
- *   <li>Hide reaction bar & suppress accidental quick-heart gestures.</li>
- *   <li>Custom arbitrary Unicode emoji reaction picker button on {@code ReactionPickerInContextMenuView},
- *   dispatching through Zalo's native Unicode reaction factory ({@code type=100, uid=0}).</li>
+ *   <li>Hide reaction bar &amp; suppress accidental quick-heart gestures.</li>
+ *   <li>Custom arbitrary Unicode emoji reaction picker button on all {@code ReactionPickerView}
+ *   surfaces (both message long-press context menu and bubble quick-reaction popup), dispatching
+ *   through Zalo's native Unicode reaction factory ({@code type=100, uid=0}) with full touch
+ *   isolation from {@code ReactionPickerContainerView} outside-tap dismissal.</li>
  * </ul>
  */
 public final class ReactionControls {
     private static final String TAG = "ReactionControls";
     private static final String BTN_TAG = "zaxor_custom_emoji_btn";
-    private static final int RESERVE_DP = 42;
+    private static final int RESERVE_DP = 44;
+    private static final int TOUCH_SLOP_DP = 8;
     private static final int UNICODE_REACTION_TYPE = 100;
+    private static final String DEFAULT_SOURCE = "csc_msg_bubble";
     private static volatile Method setMeasuredDimensionMethod;
 
     private ReactionControls() { }
@@ -46,6 +54,16 @@ public final class ReactionControls {
     /** Baked by {@code ReactionControlsPatch}: reaction model class name (e.g. "m9l"). */
     public static String bakedReactionModelClass() {
         return "m9l";
+    }
+
+    /** Baked by {@code ReactionControlsPatch}: static factory {@code (int, int, String, long) -> model} (e.g. "b"). */
+    public static String bakedReactionFactoryMethod() {
+        return "b";
+    }
+
+    /** Baked by {@code ReactionControlsPatch}: {@code ReactionPickerView}'s String source field (e.g. "d"). */
+    public static String bakedPickerSourceField() {
+        return "d";
     }
 
     /** Baked by {@code ReactionControlsPatch}: reaction listener send method name (e.g. "t4"). */
@@ -72,14 +90,54 @@ public final class ReactionControls {
         return !hideBar && customEmojiEnabled;
     }
 
+    /** Enabled by default (non-destructive UX pill) whenever the reaction bar itself is visible. */
     public static boolean isCustomEmojiEnabled(Context context) {
         return isCustomEmojiButtonActive(
             isReactionBarHidden(context),
-            ZaxorPrefs.bool(context, ZaxorPrefs.CUSTOM_EMOJI_REACTION, false)
+            ZaxorPrefs.bool(context, ZaxorPrefs.CUSTOM_EMOJI_REACTION, true)
         );
     }
 
-    /** Hooked at exit of {@code ReactionPickerView.<init>} (also handles {@code ReactionPickerInContextMenuView} subclass). */
+    /**
+     * Hooked at entry of {@code ReactionPickerContainerView}'s outside-tap dismissal hit test.
+     * Returns {@code true} when {@code event} lands inside our {@code + Emoji bất kỳ} pill so
+     * Zalo's container does NOT dismiss the popup before the button's {@code OnClickListener} fires.
+     */
+    public static boolean isTouchOnCustomEmojiButton(ViewGroup container, MotionEvent event) {
+        if (container == null || event == null) return false;
+        try {
+            View btn = container.findViewWithTag(BTN_TAG);
+            if (btn == null || btn.getVisibility() != View.VISIBLE) return false;
+            int w = btn.getWidth();
+            int h = btn.getHeight();
+            if (w <= 0 || h <= 0) return false;
+            int[] btnLoc = new int[2];
+            btn.getLocationOnScreen(btnLoc);
+            int slop = ZaloUi.px(container.getContext(), TOUCH_SLOP_DP);
+            float rx = event.getRawX();
+            float ry = event.getRawY();
+            if (isPointInsideRect(rx, ry, btnLoc[0], btnLoc[1], btnLoc[0] + w, btnLoc[1] + h, slop)) {
+                return true;
+            }
+            // Fallback for container-local MotionEvent coordinates (e.g. hover/synthetic dispatch).
+            int[] containerLoc = new int[2];
+            container.getLocationOnScreen(containerLoc);
+            float localX = event.getX() + containerLoc[0];
+            float localY = event.getY() + containerLoc[1];
+            return isPointInsideRect(localX, localY, btnLoc[0], btnLoc[1], btnLoc[0] + w, btnLoc[1] + h, slop);
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "isTouchOnCustomEmojiButton failed", failure);
+            return false;
+        }
+    }
+
+    /** Pure-JVM bounds hit-test helper for unit testing button touch isolation. */
+    static boolean isPointInsideRect(float x, float y, int left, int top, int right, int bottom, int slopPx) {
+        int s = Math.max(0, slopPx);
+        return x >= (left - s) && x <= (right + s) && y >= (top - s) && y <= (bottom + s);
+    }
+
+    /** Hooked at exit of {@code ReactionPickerView.<init>} (covers both base picker & context-menu subclass). */
     public static void onReactionPickerCreated(View picker) {
         if (picker == null) return;
         try {
@@ -87,15 +145,13 @@ public final class ReactionControls {
                 picker.setVisibility(View.GONE);
                 return;
             }
-            if ("com.zing.zalo.ui.widget.reaction.ReactionPickerInContextMenuView".equals(picker.getClass().getName())) {
-                onContextMenuPickerCreated(picker);
-            }
+            onContextMenuPickerCreated(picker);
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "onReactionPickerCreated failed", failure);
         }
     }
 
-    /** Hooked at exit of {@code ReactionPickerInContextMenuView.<init>}. */
+    /** Attaches the Aurora "+ Emoji bất kỳ" pill to any {@code ReactionPickerView} with a valid listener. */
     public static void onContextMenuPickerCreated(View picker) {
         if (!(picker instanceof ViewGroup)) return;
         try {
@@ -112,17 +168,28 @@ public final class ReactionControls {
             boolean vi = ZaloEnv.isVietnamese(Patch.REACTION_CONTROLS, context);
             TextView btn = new TextView(context);
             btn.setTag(BTN_TAG);
-            btn.setText(vi ? "+ Emoji bất kỳ" : "+ Any emoji");
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            btn.setText(vi ? "✨ + Emoji bất kỳ" : "✨ + Any emoji");
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             btn.setTypeface(Typeface.DEFAULT_BOLD);
             btn.setGravity(Gravity.CENTER);
-            btn.setTextColor(dark ? 0xFFEAF0FF : 0xFF0068FF);
+            btn.setClickable(true);
+            btn.setFocusable(true);
+            btn.setTextColor(dark ? 0xFFF2F6FF : 0xFF005CE6);
             GradientDrawable pill = new GradientDrawable();
-            pill.setCornerRadius(ZaloUi.px(context, 16));
-            pill.setColor(dark ? 0xFF222938 : 0xFFEBF3FF);
-            pill.setStroke(ZaloUi.px(context, 1), dark ? 0xFF33415C : 0xFFC5DCFF);
+            pill.setCornerRadius(ZaloUi.px(context, 18));
+            pill.setColor(dark ? 0xEE1D2536 : 0xF5EFF6FF);
+            pill.setStroke(ZaloUi.px(context, 1), dark ? 0xFF3E5278 : 0xFFB8D4FF);
             btn.setBackground(pill);
-            btn.setPadding(ZaloUi.px(context, 14), ZaloUi.px(context, 6), ZaloUi.px(context, 14), ZaloUi.px(context, 6));
+            btn.setElevation(ZaloUi.px(context, 3));
+            btn.setPadding(ZaloUi.px(context, 16), ZaloUi.px(context, 6), ZaloUi.px(context, 16), ZaloUi.px(context, 6));
+            // Prevent ReactionPickerView.onInterceptTouchEvent from stealing slow taps (>100ms).
+            btn.setOnTouchListener((v, ev) -> {
+                if (ev != null && ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    ViewParent parent = v.getParent();
+                    if (parent != null) parent.requestDisallowInterceptTouchEvent(true);
+                }
+                return false;
+            });
             btn.setOnClickListener(v -> openEmojiPicker(vg, dark, vi));
 
             int h = ZaloUi.px(context, 34);
@@ -176,30 +243,66 @@ public final class ReactionControls {
 
     private static void openEmojiPicker(ViewGroup picker, boolean dark, boolean vi) {
         try {
-            Object listener = findMethod(picker.getClass(), "getListener").invoke(picker);
-            if (listener == null) return;
+            Method getListener = ZaloReflectCache.findMethod(picker.getClass(), "getListener");
+            Object listener = getListener != null ? getListener.invoke(picker) : null;
+            if (listener == null) {
+                ZaxorLog.w(Patch.REACTION_CONTROLS, TAG, "reaction listener unavailable on picker");
+                return;
+            }
             EmojiReactionDialog.show(picker.getContext(), dark, vi, emoji -> sendCustomEmoji(picker, listener, emoji));
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "openEmojiPicker failed", failure);
         }
     }
 
+    private static String resolvePickerSource(ViewGroup picker) {
+        try {
+            String fieldName = bakedPickerSourceField();
+            if (fieldName != null && !fieldName.isEmpty()) {
+                Field f = ZaloReflectCache.findField(picker.getClass(), fieldName);
+                if (f != null) {
+                    Object val = f.get(picker);
+                    if (val instanceof String && !((String) val).trim().isEmpty()) {
+                        return (String) val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        return DEFAULT_SOURCE;
+    }
+
+    private static Object buildReactionModel(Class<?> modelCls, String emoji) throws Exception {
+        long now = System.currentTimeMillis();
+        String factoryName = bakedReactionFactoryMethod();
+        if (factoryName != null && !factoryName.isEmpty()) {
+            Method factory = ZaloReflectCache.findMethod(modelCls, factoryName,
+                int.class, int.class, String.class, long.class);
+            if (factory != null) {
+                Object built = factory.invoke(null, UNICODE_REACTION_TYPE, 0, emoji, now);
+                if (built != null) return built;
+            }
+        }
+        Constructor<?> ctor = ZaloReflectCache.findConstructor(modelCls,
+            int.class, int.class, int.class, long.class, String.class);
+        if (ctor == null) return null;
+        return ctor.newInstance(UNICODE_REACTION_TYPE, 0, 1, now, emoji);
+    }
+
     private static void sendCustomEmoji(ViewGroup picker, Object listener, String emoji) {
         try {
             if (listener == null || emoji == null || emoji.isEmpty()) return;
             ClassLoader cl = picker.getClass().getClassLoader();
-            Class<?> modelCls = Class.forName(bakedReactionModelClass(), false, cl);
-            Constructor<?> ctor = modelCls.getDeclaredConstructor(
-                int.class, int.class, int.class, long.class, String.class);
-            ctor.setAccessible(true);
-            Object reactionObj = ctor.newInstance(
-                UNICODE_REACTION_TYPE, 0, 1, System.currentTimeMillis(), emoji);
-            Method sendMethod = findMethod(listener.getClass(),
+            Class<?> modelCls = ZaloReflectCache.findClass(cl, bakedReactionModelClass());
+            if (modelCls == null) return;
+            Object reactionObj = buildReactionModel(modelCls, emoji);
+            if (reactionObj == null) return;
+            Method sendMethod = ZaloReflectCache.findMethod(listener.getClass(),
                 bakedListenerSendMethod(), modelCls, String.class);
-            sendMethod.invoke(listener, reactionObj, "csc_msg_bubble");
+            if (sendMethod == null) return;
+            sendMethod.invoke(listener, reactionObj, resolvePickerSource(picker));
             try {
-                Method dismissMethod = findMethod(listener.getClass(), bakedListenerDismissMethod());
-                dismissMethod.invoke(listener);
+                Method dismissMethod = ZaloReflectCache.findMethod(listener.getClass(), bakedListenerDismissMethod());
+                if (dismissMethod != null) dismissMethod.invoke(listener);
             } catch (Throwable ignored) { }
             ZaxorLog.i(Patch.REACTION_CONTROLS, TAG, "sent custom emoji reaction");
         } catch (Throwable failure) {
@@ -207,27 +310,11 @@ public final class ReactionControls {
         }
     }
 
-    private static Method findMethod(Class<?> cls, String name, Class<?>... params) throws NoSuchMethodException {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name, params);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) { }
-        }
-        throw new NoSuchMethodException(cls.getName() + "." + name);
-    }
-
     private static Method resolveSetMeasuredDimension() {
         Method cached = setMeasuredDimensionMethod;
         if (cached != null) return cached;
-        try {
-            Method m = View.class.getDeclaredMethod("setMeasuredDimension", int.class, int.class);
-            m.setAccessible(true);
-            setMeasuredDimensionMethod = m;
-            return m;
-        } catch (Throwable ignored) {
-            return null;
-        }
+        Method m = ZaloReflectCache.findMethod(View.class, "setMeasuredDimension", int.class, int.class);
+        if (m != null) setMeasuredDimensionMethod = m;
+        return m;
     }
 }

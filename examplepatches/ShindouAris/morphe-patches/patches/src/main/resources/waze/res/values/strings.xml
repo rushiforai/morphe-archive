@@ -53,4 +53,16 @@
   <string name="mod_report_speed_mph_70">70 mph</string>
   <string name="mod_report_speed_mph_75">75 mph</string>
   <string name="mod_report_speed_mph_80">80 mph</string>
+  <string name="mod_report_end_speed">End of speed limit</string>
+  <string name="mod_report_end_speed_10">10 km/h</string>
+  <string name="mod_report_end_speed_20">20 km/h</string>
+  <string name="mod_report_end_speed_30">30 km/h</string>
+  <string name="mod_report_end_speed_40">40 km/h</string>
+  <string name="mod_report_end_speed_50">50 km/h</string>
+  <string name="mod_report_end_speed_60">60 km/h</string>
+  <string name="mod_report_end_speed_70">70 km/h</string>
+  <string name="mod_report_end_speed_80">80 km/h</string>
+  <string name="mod_report_end_speed_90">90 km/h</string>
+  <string name="mod_report_end_speed_100">100 km/h</string>
+  <string name="mod_report_end_speed_unknown">Unknown speed</string>
 </resources>

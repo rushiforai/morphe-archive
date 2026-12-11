@@ -32,6 +32,16 @@ internal enum class GboardSoftKeyFamilyFeature(
             RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_PATCH_METADATA,
         ),
     ),
+    SPACEBAR_LOGO(
+        beforeOrder = 400,
+        afterOrder = 100,
+        beforeRuntimeCalls = listOf(
+            RuntimeCallId.SPACEBAR_LOGO_RUNTIME_BEFORE_SOFT_KEY_BOUND,
+        ),
+        afterRuntimeCalls = listOf(
+            RuntimeCallId.SPACEBAR_LOGO_RUNTIME_AFTER_SOFT_KEY_BOUND,
+        ),
+    ),
     CUSTOM_SYMBOLS(
         beforeOrder = 700,
         afterOrder = null,
@@ -314,12 +324,16 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
         metadataTransformDelegate(beforeRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS ->
         metadataTransformDelegate(beforeRuntimeCalls.single(), "p1, p0")
+    GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
+        emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
     GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS ->
         error("$this has no before-stock contribution")
 }
 
 internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
+    GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
+        emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
     GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS ->
         afterRuntimeCalls.joinToString("\n") { call ->
@@ -393,6 +407,7 @@ private fun MutableMethod.stripExpectedSoftKeyFamilySlots(
 
 private fun GboardSoftKeyFamilyFeature.beforeInstructionCount(): Int = when {
     beforeOrder == null -> 0
+    this == GboardSoftKeyFamilyFeature.SPACEBAR_LOGO -> 1
     else -> 3
 }
 

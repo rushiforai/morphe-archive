@@ -15,6 +15,11 @@ on:
       - ".github/workflows/client-plugins.yml"
   workflow_dispatch:
   workflow_call:
+    inputs:
+      # Set only by a call: github.event_name there is the caller's event.
+      called:
+        type: boolean
+        default: true
 
 env:
   # The Taut and Slick commits the plugins are checked and built against.
@@ -111,7 +116,7 @@ jobs:
   morphe:
     name: Morphe patch for Android
     # the website doesn't serve the bundle, so its deploy doesn't wait on this
-    if: github.event_name != 'workflow_call'
+    if: ${{ !inputs.called }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -111,13 +111,14 @@ public final class AuroraLanguagePickerDialog {
         titleCol.addView(title);
 
         TextView sub = new TextView(activity);
-        sub.setText(AuroraI18n.sf(uiLang, AuroraGlobalStrings.K_LANG_BROWSE_ALL_DESC,
-            AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT,
-            AuroraGlobalStrings.REGIONAL_VARIANT_COUNT));
+        boolean isViUi = AuroraI18n.LANG_VI.equals(uiLang);
+        sub.setText(isViUi
+            ? ("\u2066" + AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT + "+\u2069 ng\u00f4n ng\u1eef \u2022 100% ngo\u1ea1i tuy\u1ebfn")
+            : ("\u2066" + AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT + "+\u2069 languages \u2022 100% offline"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         sub.setTextColor(p.textSecondary);
         sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        sub.setMaxLines(2);
+        sub.setMaxLines(1);
         sub.setEllipsize(TextUtils.TruncateAt.END);
         titleCol.addView(sub);
         header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -143,35 +144,52 @@ public final class AuroraLanguagePickerDialog {
             if (listener != null) listener.onSelected(norm);
         };
 
-        // --- Mandatory Pinned 1-Tap Primary Languages: Tiếng Việt & English (§15.4) ---
-        TextView primaryHeading = new TextView(activity);
-        primaryHeading.setText(AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_QUICK_SWITCH));
-        primaryHeading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        primaryHeading.setTypeface(Typeface.DEFAULT_BOLD);
-        primaryHeading.setTextColor(p.textSecondary);
-        primaryHeading.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams phLp = new LinearLayout.LayoutParams(
+        // --- Featured Auto-Detect Banner (Vietnamese / International System Auto-Detection) ---
+        String sysDetectedCode = AuroraI18n.resolveSystemLanguage();
+        AuroraGlobalStrings.LocaleInfo sysDetectedInfo = AuroraGlobalStrings.findLocale(sysDetectedCode);
+        boolean isAutoInitial = AuroraI18n.LANG_AUTO.equals(initialMode);
+        String autoCardTitle = AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_FOLLOW_SYSTEM);
+        String autoCardSub = isViUi
+            ? ("T\u1ef1 nh\u1eadn di\u1ec7n m\u00e1y: " + AuroraI18n.bidiIsolate(sysDetectedInfo.nativeName + " \u2022 " + sysDetectedInfo.code.toUpperCase(Locale.ROOT)))
+            : ("Auto-detected: " + AuroraI18n.bidiIsolate(sysDetectedInfo.nativeName + " \u2022 " + sysDetectedInfo.code.toUpperCase(Locale.ROOT)));
+        View autoHeroCard = buildLocaleRow(
+            activity, p, uiLang,
+            autoCardTitle, autoCardSub,
+            "AUTO",
+            AuroraI18n.LANG_VI.equals(sysDetectedCode) ? "VN" : "INTL",
+            sysDetectedInfo.rtl, isAutoInitial, false, null,
+            v -> commitSelection.onSelected(AuroraI18n.LANG_AUTO));
+        LinearLayout.LayoutParams ahLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        phLp.bottomMargin = AuroraMotion.dp(activity, 6);
-        root.addView(primaryHeading, phLp);
+        ahLp.bottomMargin = AuroraMotion.dp(activity, 8);
+        root.addView(autoHeroCard, ahLp);
+
+        // --- Pinned 1-Tap Primary Languages: Tiếng Việt & English ---
+        TextView primaryHeading = AuroraComponents.makeSectionHeading(
+            activity, p, AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_QUICK_SWITCH));
+        primaryHeading.setPadding(AuroraMotion.dp(activity, 2), AuroraMotion.dp(activity, 6),
+            AuroraMotion.dp(activity, 2), AuroraMotion.dp(activity, 6));
+        root.addView(primaryHeading);
 
         LinearLayout pinnedRow = new LinearLayout(activity);
         pinnedRow.setOrientation(LinearLayout.HORIZONTAL);
+        pinnedRow.setBaselineAligned(false);
+        pinnedRow.setMeasureWithLargestChildEnabled(true);
         pinnedRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         prLp.bottomMargin = AuroraMotion.dp(activity, 10);
 
-        boolean viSel = AuroraI18n.LANG_VI.equals(uiLang) && !AuroraI18n.LANG_AUTO.equals(initialMode);
-        boolean enSel = AuroraI18n.LANG_EN.equals(uiLang) && !AuroraI18n.LANG_AUTO.equals(initialMode);
-        View viCard = buildPrimaryOneTapCard(activity, p, "Tiếng Việt", "Vietnamese • VI", viSel,
+        boolean viSel = AuroraI18n.LANG_VI.equals(uiLang) && !isAutoInitial;
+        boolean enSel = AuroraI18n.LANG_EN.equals(uiLang) && !isAutoInitial;
+        View viCard = buildPrimaryOneTapCard(activity, p, "Ti\u1ebfng Vi\u1ec7t", "Vietnamese \u2022 VI", viSel,
             v -> commitSelection.onSelected(AuroraI18n.LANG_VI));
-        View enCard = buildPrimaryOneTapCard(activity, p, "English", "Tiếng Anh • EN", enSel,
+        View enCard = buildPrimaryOneTapCard(activity, p, "English", "Ti\u1ebfng Anh \u2022 EN", enSel,
             v -> commitSelection.onSelected(AuroraI18n.LANG_EN));
-        LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         p1Lp.setMarginEnd(AuroraMotion.dp(activity, 8));
         pinnedRow.addView(viCard, p1Lp);
-        pinnedRow.addView(enCard, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pinnedRow.addView(enCard, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         root.addView(pinnedRow, prLp);
 
         final LinearLayout listContainer = new LinearLayout(activity);
@@ -280,10 +298,10 @@ public final class AuroraLanguagePickerDialog {
             Set<String> favs = AuroraConfig.getFavoriteLanguages(activity);
             List<String> recents = AuroraConfig.getRecentLanguages(activity);
 
-            // Follow System Card
-            boolean showAuto = q.isEmpty()
-                || AuroraI18n.foldForSearch(AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_FOLLOW_SYSTEM)).contains(q)
-                || "auto".contains(q) || "system".contains(q);
+            // Auto card is already featured permanently at top of dialog; only show here during search queries
+            boolean showAuto = !q.isEmpty()
+                && (AuroraI18n.foldForSearch(AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_FOLLOW_SYSTEM)).contains(q)
+                    || "auto".contains(q) || "system".contains(q));
             if (showAuto) {
                 boolean isAutoSel = AuroraI18n.LANG_AUTO.equals(initialMode);
                 View autoRow = buildLocaleRow(
@@ -338,21 +356,30 @@ public final class AuroraLanguagePickerDialog {
             // Expand / Collapse "Browse All Languages" Toggle Card (§15.5)
             if (q.isEmpty()) {
                 String toggleTitle = expanded
-                    ? ("▾ " + AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_COLLAPSE_ALL))
-                    : ("▸ " + AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_BROWSE_ALL));
-                String toggleSub = AuroraI18n.sf(uiLang, AuroraGlobalStrings.K_LANG_BROWSE_ALL_DESC,
-                    AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT,
-                    AuroraGlobalStrings.REGIONAL_VARIANT_COUNT);
+                    ? AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_COLLAPSE_ALL)
+                    : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_BROWSE_ALL);
+                String toggleSub = isViUi
+                    ? ("Ch\u1ecdn t\u1eeb " + AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT + "+ ng\u00f4n ng\u1eef (" + AuroraGlobalStrings.LOCALE_COUNT + " v\u00f9ng)")
+                    : ("Choose from " + AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT + "+ languages (" + AuroraGlobalStrings.LOCALE_COUNT + " locales)");
                 View toggleCard = buildLocaleRow(
                     activity, p, uiLang, toggleTitle, toggleSub,
                     AuroraGlobalStrings.DISTINCT_LANGUAGE_COUNT + "+",
-                    AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_OFFLINE_BADGE),
+                    null,
                     false, expanded, false, null,
                     v -> {
                         listExpanded[0] = !listExpanded[0];
                         limitHolder[0] = PAGE_SIZE;
                         renderList[0].run();
                     });
+                if (toggleCard instanceof LinearLayout) {
+                    AuroraGraphics.IconMedallionView chev = new AuroraGraphics.IconMedallionView(
+                        activity, AuroraGraphics.Icon.CHEVRON, p.textSecondary, p);
+                    int cSz = AuroraMotion.dp(activity, 24);
+                    LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(cSz, cSz);
+                    cLp.setMarginStart(AuroraMotion.dp(activity, 6));
+                    if (expanded) chev.setRotation(90f);
+                    ((LinearLayout) toggleCard).addView(chev, cLp);
+                }
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.bottomMargin = gap;
@@ -360,6 +387,29 @@ public final class AuroraLanguagePickerDialog {
             }
 
             if (!expanded) {
+                // Show popular international languages below so there is zero empty dead space
+                TextView popHead = AuroraComponents.makeSectionHeading(activity, p,
+                    isViUi ? "Ng\u00f4n ng\u1eef qu\u1ed1c t\u1ebf ph\u1ed5 bi\u1ebfn" : "Popular international languages");
+                popHead.setPadding(AuroraMotion.dp(activity, 2), AuroraMotion.dp(activity, 6),
+                    AuroraMotion.dp(activity, 2), AuroraMotion.dp(activity, 6));
+                listContainer.addView(popHead);
+                String[] popularCodes = { "ja", "ko", "zh-CN", "es", "fr", "de", "tr", "ar" };
+                for (String code : popularCodes) {
+                    AuroraGlobalStrings.LocaleInfo info = AuroraGlobalStrings.findLocale(code);
+                    if (info == null) continue;
+                    boolean sel = info.code.equalsIgnoreCase(initialMode);
+                    String subPop = info.englishName
+                        + (info.vietnameseName.isEmpty() || info.vietnameseName.equals(info.englishName)
+                            ? "" : (" \u2022 " + info.vietnameseName));
+                    View row = buildLocaleRow(activity, p, uiLang, info.nativeName, subPop,
+                        info.code.toUpperCase(Locale.ROOT), null, info.rtl, sel,
+                        favs.contains(info.code), null,
+                        v -> commitSelection.onSelected(info.code));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.bottomMargin = gap;
+                    listContainer.addView(row, lp);
+                }
                 return;
             }
 
@@ -446,18 +496,27 @@ public final class AuroraLanguagePickerDialog {
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(AuroraMotion.dp(activity, 16));
         scroll.addView(listContainer);
         root.addView(scroll, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // --- Bottom Bar: Report Translation Issue + Restore System + Close ---
+        // --- Bottom Bar (Clean hierarchy: subtle secondary actions + single Primary Close CTA) ---
+        View footerDiv = new View(activity);
+        footerDiv.setBackgroundColor(p.divider);
+        LinearLayout.LayoutParams fdLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, AuroraMotion.dp(activity, 1f)));
+        fdLp.topMargin = AuroraMotion.dp(activity, 4);
+        root.addView(footerDiv, fdLp);
+
         boolean stackedFooter = activity.getResources().getConfiguration().fontScale >= 1.5f;
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(stackedFooter ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         footer.setPadding(0, AuroraMotion.dp(activity, 10), 0, AuroraMotion.dp(activity, 6));
 
         TextView reportBtn = AuroraComponents.makeButton(activity, p,
-            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CAT_TRANSLATION), 0,
+            isViUi ? "B\u00e1o l\u1ed7i d\u1ecbch" : "Report issue", 1,
             v -> {
                 dialog.dismiss();
                 AuroraSupportCenterDialog.show(activity, brand, 0, 0, uiLang,
@@ -465,26 +524,26 @@ public final class AuroraLanguagePickerDialog {
             });
         LinearLayout.LayoutParams repLp = stackedFooter
             ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         if (stackedFooter) repLp.bottomMargin = AuroraMotion.dp(activity, 6);
-        else repLp.setMarginEnd(AuroraMotion.dp(activity, 6));
+        else repLp.setMarginEnd(AuroraMotion.dp(activity, 8));
         footer.addView(reportBtn, repLp);
 
         TextView resetBtn = AuroraComponents.makeButton(activity, p,
-            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_LANG_RESET_SYSTEM), 1,
+            isViUi ? "M\u1eb7c \u0111\u1ecbnh" : "System", 1,
             v -> commitSelection.onSelected(AuroraI18n.LANG_AUTO));
         LinearLayout.LayoutParams rlp = stackedFooter
             ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         if (stackedFooter) rlp.bottomMargin = AuroraMotion.dp(activity, 6);
-        else rlp.setMarginEnd(AuroraMotion.dp(activity, 6));
+        else rlp.setMarginEnd(AuroraMotion.dp(activity, 8));
         footer.addView(resetBtn, rlp);
 
         TextView closeFooterBtn = AuroraComponents.makeButton(activity, p,
             AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 0, v -> dialog.dismiss());
         LinearLayout.LayoutParams cflp = stackedFooter
             ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.8f);
+            : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f);
         footer.addView(closeFooterBtn, cflp);
         root.addView(footer);
 
@@ -509,8 +568,15 @@ public final class AuroraLanguagePickerDialog {
         int hPad = AuroraMotion.dp(activity, 14);
         int vPad = AuroraMotion.dp(activity, 10);
         card.setPaddingRelative(hPad, vPad, hPad, vPad);
-        card.setBackground(AuroraGraphics.makeGlassCard(
-            activity, p, selected, true, selected ? p.accent : 0));
+        if (selected) {
+            GradientDrawable selBg = new GradientDrawable();
+            selBg.setColor(AuroraTokens.withAlpha(p.accent, p.dark ? 44 : 24));
+            selBg.setCornerRadius(AuroraMotion.dp(activity, 16));
+            selBg.setStroke(Math.max(2, AuroraMotion.dp(activity, 1.8f)), p.accent);
+            card.setBackground(selBg);
+        } else {
+            card.setBackground(AuroraGraphics.makeRoundedSurface(activity, p, 16f, false, true, 0));
+        }
         card.setSelected(selected);
         card.setClickable(true);
         card.setFocusable(true);
@@ -583,7 +649,7 @@ public final class AuroraLanguagePickerDialog {
         textCol.addView(secondary);
 
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tlp.setMarginEnd(AuroraMotion.dp(activity, 8));
+        tlp.setMarginEnd(AuroraMotion.dp(activity, 12));
         row.addView(textCol, tlp);
 
         if (isRtl) {

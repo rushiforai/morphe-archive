@@ -15,9 +15,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -260,26 +257,11 @@ private fun MutableMethod.insertExternalOpen(
 private fun MutableMethod.registersWrittenBetween(from: Int, until: Int) =
     code.toList().subList(from, until).flatMap { it.registerAccess().second }.toSet()
 
-@Suppress("unused")
-val openLinksExternallyPatch = patch(
-    name = "Open links in external browser",
-    description = "Applies Zalo's \"Mở bằng trình duyệt web\" choice (Settings > Privacy > Chọn cách mở link) to all " +
-        "links, including link-preview video cards, feed and comment links, group board/My Cloud links and " +
-        "scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select " +
-        "\"Mở bằng trình duyệt web\" in that setting; with the default \"Mở bằng Zalo\" nothing changes.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val openLinksExternallyPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch, browserQueriesPatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.OPEN_LINKS_IN_EXTERNAL_BROWSER)

@@ -19,12 +19,7 @@ import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 
-@Suppress("unused")
-val widgetBatteryThrottlePatch = patch(
-    name = "Battery-aware widget refresh throttle",
-    description = "Automatically relaxes home-screen widget background polling to 60 minutes when Android Battery Saver is active or battery drops to <=15%, without mutating your saved refresh interval. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val widgetBatteryThrottlePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

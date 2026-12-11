@@ -31,12 +31,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * (`LocketScheduleDialog` + `LocketScheduleStore`) for scheduling photos & captions with rich
  * `BigPictureStyle` reminders and 1-tap camera staging + caption clipboard copy.
  */
-@Suppress("unused")
-val scheduledLocketQueuePatch = patch(
-    name = "Scheduled Locket Queue & 1-Tap Reminders",
-    description = "Schedule photos & captions for exact times (00:00, 23:00, or daily streak guard) with BigPicture notifications that auto-copy captions and stage the photo in 1 tap (Studio #28). [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val scheduledLocketQueuePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

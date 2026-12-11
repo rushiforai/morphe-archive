@@ -35,12 +35,7 @@ private val ALLOWED_ARCHIVAL_FRAMES = setOf("off", "leica_white", "leica_black",
  * 3. Built-in 2x2 / 1x2 / 4-Strip / Polaroid Duo Photobooth collage creator exporting 1440x1440px
  *    JPEGs directly to `DCIM/Locket`.
  */
-@Suppress("unused")
-val proCameraStudioPatch = patch(
-    name = "Pro-Mist glow, Leica frames & Photobooth studio",
-    description = "Adds optical Pro-Mist highlight bloom (1/8, 1/4, 1/2), Leica archival & 35mm Kodak film frames, and an interactive 2x2 / 4-Strip Photobooth collage studio. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val proCameraStudioPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

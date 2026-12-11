@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Interaction } from "../slack-app.ts";
 import { Store } from "../store.ts";
-import { Images } from "./assets.ts";
+import { cachedFetcher, Images } from "./assets.ts";
 import {
   clock,
   dayMonth,
@@ -1464,4 +1464,49 @@ test("presence intervals handle suspends, orphan leaves, capped tracks, deletion
   expect(alice.totals.plays).toBe(2);
 
   db.close();
+});
+
+test("fetches pictures only through the public network proxy", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "wrapped-proxy-"));
+  // Stands in for the public network proxy, which gets the whole URL.
+  const proxied: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(request) {
+      proxied.push(request.url);
+      return request.url.endsWith("/moved.png")
+        ? Response.redirect("http://127.0.0.1/secret.png", 302)
+        : new Response(new Uint8Array([1, 2, 3]), {
+            headers: { "content-type": "image/png" },
+          });
+    },
+  });
+  try {
+    let proxy: string | undefined;
+    const fetcher = cachedFetcher(dir, () => proxy);
+    // An address, so nothing here waits on DNS.
+    const art = "http://93.184.216.34/art.png";
+    // Without a proxy nothing is fetched, and that is not kept as a failure.
+    expect(await fetcher(art)).toBeUndefined();
+    expect(proxied).toEqual([]);
+
+    proxy = server.url.href;
+    const download = await fetcher(art);
+    expect(download?.type).toBe("image/png");
+    expect([...(download?.body ?? [])]).toEqual([1, 2, 3]);
+    expect(proxied).toEqual([art]);
+
+    // A redirect into the host's network is refused before it is followed.
+    expect(await fetcher("http://93.184.216.34/moved.png")).toBeUndefined();
+    expect(proxied).toEqual([art, "http://93.184.216.34/moved.png"]);
+
+    // What was downloaded is served from disk, proxy or not.
+    proxy = undefined;
+    expect((await fetcher(art))?.type).toBe("image/png");
+    expect(proxied).toHaveLength(2);
+  } finally {
+    server.stop(true);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

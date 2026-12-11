@@ -2,7 +2,7 @@
 // Stories: Series Tracker.
 import "./screens-car.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, AV, state, slid } from "../core.js";
+import { I, ART, AV, state, slid, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
   fingerTo, tapF } from "./kit.js";
@@ -10,7 +10,7 @@ import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7,
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7,
   fingerOn, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { watch7 } from "./playback.js";
@@ -422,19 +422,28 @@ scen("shorts", "shorts_disable_background_playback", (box, on) => {
   });
   return "";
 });
+// Remember Shorts speed (RememberPlaybackSpeedPatch): a speed picked in the Shorts player carries to every following
+// Short until the Shorts player closes, whatever this setting (shortsSelectedPlaybackSpeed). On also saves it as the
+// Shorts default (userSelectedPlaybackSpeed, with the "Changed default playback speed to" snackbar when that message is on),
+// so the Shorts player opened again later starts at it; Off opens it at the default again. The phone sets 1.5x, swipes
+// (both keep it), leaves the Shorts for Home and opens a Short again.
+SCN_HOLD.morphe_shorts_remember_playback_speed = 4800;
 scen("shorts", "shorts_remember_playback_speed", (box, on) => {
-  situation("Changing speed on a Short, then swiping"); // no blue line
-  // the whole story: the Short plays at 1×, you set 1.5× on it (both phones), then swipe. The next
-  // Short brings its own readout: still 1.5× when remembered, back to 1× when not.
   const sp = (t, cls = "") => `<div class="sp7 toastin ${cls}" style="top:8px">${t}</div>`;
   box.innerHTML = device("port", sv7(ART[5], 0, sp("1×", "chg7")) + shortsNav7());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(400, () => { fingerTo(f, W * .5, 13); tapF(f); });
-  at(700, () => { dev.querySelector(".sp7").textContent = "1.5×"; });
-  at(880, () => f.classList.remove("show"));
-  at(1700, () => fingerTo(f, W * .5, H * .7)); at(1900, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp(on ? "1.5×" : "1×"), 1); });
-  at(2400, () => { f.classList.remove("show"); flash7([...dev.querySelectorAll(".sp7")].pop()); });
-  return on ? "The next Short keeps your speed" : "Every Short starts at normal speed (stock)";
+  at(0, KEEP);
+  at(500, () => { fingerTo(f, W * .5, 13); tapF(f); });
+  at(800, () => { dev.querySelector(".sp7").textContent = "1.5×"; });
+  at(980, () => f.classList.remove("show"));
+  at(1300, () => { if (on && V("morphe_remember_playback_speed_last_selected_toast") !== false) { toast7(dev, "Changed default playback speed to: 1.50x", "42%"); const t = dev.querySelector(".t7"); if (t) t.dataset.stay = ""; } }); // (over the video: moved off the words below, it landed on the "1.5×" pill)
+  at(1900, () => fingerTo(f, W * .5, H * .7)); at(2050, () => dev.querySelectorAll(".t7").forEach(e => e.remove())); // (the snackbar goes before the swipe: the next Short's "1.5×" slid up through it)
+  at(2100, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp("1.5×"), 1); });
+  at(2600, () => f.classList.remove("show"));
+  // out of the Shorts player (Home), then a Short again: the speed it opens at
+  at(3000, () => { dev.innerHTML = pageRows(top7() + row7(3, "") + row7(4, "")) + nav7(); });
+  at(3700, () => { dev.innerHTML = sv7(ART[2], 0, sp(on ? "1.5×" : "1×")) + shortsNav7(); flash7(dev.querySelector(".sp7")); });
+  return "";
 });
 scen("shorts", "hide_shorts_live_streams", (box, on) => {
   box.innerHTML = device("port", sv7(ART[5], 0) + shortsNav7());
@@ -453,7 +462,7 @@ scen("shorts", "hide_shorts_live_streams", (box, on) => {
 // sequence; Morphe takes it out of the server's answer, so the swipe brings the next Short instead. Off shows the
 // post page: the channel line, the post's words and picture, its like and comment counts
 const POST7 = `<div style="position:absolute;inset:0;background:#0f0f0f;display:grid;align-content:center;padding:0 7px;gap:4px;font-size:6px">
-  <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]}"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
+  <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]};flex:none"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
   <div style="line-height:1.3">Roof is on! Which colour for the door?</div>
   <div style="height:58px;border-radius:4px;background:${ART[2]}"></div>
   <div style="display:flex;gap:7px;align-items:center;color:#ccc">${ico7("like", 7)}<span>1.2K</span>${ico7("dislike", 7)}${ico7("comment", 7)}<span>86</span></div></div>`;
@@ -483,6 +492,22 @@ scen("shorts", "disable_shorts_horizontal_swiping", (box, on) => {
     const d = Math.round(400 * scStretch), o = { duration: d, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
     dev.querySelector(".hz7").animate([{ transform: "none" }, { transform: "translateX(-100%)" }], o);
     dev.querySelector(".hz7n").animate([{ transform: "translateX(100%)" }, { transform: "none" }], o);
+  });
+  at(1500, () => f.classList.remove("show"));
+  return "";
+});
+// Disable vertical swiping (ShortsFilter.allowVerticalSwiping, Morphe 2.6): the Shorts pager no longer drags or flings up
+// and down, and pull to refresh is off too. Off a swipe up brings the next Short in from below; On the Short stays.
+scen("shorts", "disable_shorts_vertical_swiping", (box, on) => {
+  box.innerHTML = device("port", `<div class="vt7" style="position:absolute;inset:0;background:${ART[5]}">${shortUI7(0)}</div><div class="vt7n" style="position:absolute;inset:0;background:${ART[6]};transform:translateY(100%)">${shortUI7(1)}</div>` + shortsNav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP); at(800, () => fingerTo(f, W * .5, H * .72));
+  at(1000, () => {
+    fingerTo(f, W * .5, H * .3, 400);
+    if (on) return;
+    const d = Math.round(400 * scStretch), o = { duration: d, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
+    dev.querySelector(".vt7").animate([{ transform: "none" }, { transform: "translateY(-100%)" }], o);
+    dev.querySelector(".vt7n").animate([{ transform: "translateY(100%)" }, { transform: "none" }], o);
   });
   at(1500, () => f.classList.remove("show"));
   return "";
@@ -541,13 +566,16 @@ scen("watch", "quick_actions_top_margin", (box, v) => {
   });
   return "";
 });
+// Ignore swipes when locked (BaseGestureController): On drops the swipe while the player is locked, with no message,
+// so nothing changes. Off: the swipe still changes the volume, the level climbing with the finger as it moves
+// (Dec 11, Max: the volume "just pops in at the end, which is not how it works").
 scen("fullscreen", "swipe_ignore_when_locked", (box, on) => {
-  situation("Swiping while the screen is locked"); // no blue line
-  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div><div class="vl7 badge7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;padding:.25em .7em;display:flex;gap:.3em;align-items:center;white-space:nowrap;opacity:0;transition:opacity .15s"></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vl = dev.querySelector(".vl7"); const W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => fingerTo(f, W * .82, H * .7)); at(500, () => fingerTo(f, W * .82, H * .3, 500));
-  at(1100, () => { f.classList.remove("show"); if (on) { toast7(dev, "Ignored while locked", "50%"); } else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">${ico7("vol", 11)} 80%</div>`); });
-  return on ? "Swipe gestures do nothing while locked" : "Swipes still change volume when locked (stock)";
+  if (!on) for (let i = 0; i <= 8; i++) at(520 + 480 * i / 8, () => { vl.style.opacity = 1; vl.innerHTML = `${ico7("vol", 11)} ${40 + 5 * i}%`; });
+  at(1100, () => f.classList.remove("show"));
+  return "";
 });
 scen("fullscreen", "swipe_lowest_value_enable_auto_brightness", (box, on) => {
   situation("Swiping brightness all the way down");
@@ -557,12 +585,100 @@ scen("fullscreen", "swipe_lowest_value_enable_auto_brightness", (box, on) => {
   at(1300, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">${ico7("bright", 8)} ${on ? "Auto" : "0%"}</div>`); if (on) dev.querySelector(".br7").style.filter = "brightness(.8)"; });
   return on ? "Below the lowest level, brightness switches to automatic" : "It stays at the lowest level (stock)";
 });
+// Save and restore brightness (SwipeControlsHostActivity.onPlayerTypeChanged): leaving fullscreen puts the screen back to
+// the system brightness either way (restoreDefaultBrightness). On also saves the level swiped in fullscreen and puts it
+// back the next time fullscreen opens (screen.save / screen.restore); Off opens fullscreen at the system brightness again.
+// The phone dims the video in fullscreen, leaves it (bright on both phones) and opens fullscreen again.
+SCN_HOLD.morphe_swipe_save_and_restore_brightness = 3800;
 scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
-  situation("Leaving fullscreen after dimming the video"); // no blue line
-  box.innerHTML = device("land", `<div class="br7" style="position:absolute;inset:0;background:${ART[3]};filter:brightness(.45)"></div>`);
+  situation("Dimmed in fullscreen, then out and back in"); // no blue line
+  const fs = dim => `<div class="br7" style="position:absolute;inset:0;background:${ART[3]};filter:brightness(${dim ? .45 : 1});transition:filter .4s"></div>`;
+  box.innerHTML = device("land", fs(true));
   const dev = box.querySelector(".dev");
-  at(600, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); dev.querySelector(".pg7").style.filter = on ? "none" : "brightness(.45)"; toast7(dev, on ? "Bright again" : "Still dimmed", "72%"); }); // short words, no row titles: these turned phones are small and the pill covered them
-  return on ? "Brightness goes back to your system level outside fullscreen" : "The swipe brightness stays everywhere (stock)";
+  at(0, KEEP);
+  at(1000, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); });
+  at(2400, () => { rotate(dev, "land"); dev.innerHTML = fs(on); });
+  return "";
+});
+// Show light in (AmbientLightPolicy.allowsPlacement): Enhanced Ambient mode lights the watch page
+// (WATCH_WHILE_MAXIMIZED), fullscreen (WATCH_WHILE_FULLSCREEN), or both. The phone shows the watch page, turns
+// to fullscreen and back; the light is there only where the choice allows it. No sentences: the light says it.
+const AMB_FS = op => `<div style="position:absolute;inset:0;background:#000"></div><div class="am7" style="position:absolute;inset:0;background:linear-gradient(180deg,#ff8a3d 0%,#e2456f 45%,#3b2a7a 100%);filter:blur(2px) saturate(1.3);opacity:${op};-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35),#000 10%,#000 90%,rgba(0,0,0,.35));transition:opacity .5s"></div><div class="fsv7" style="position:absolute;top:0;bottom:0;left:10%;right:10%;background:${AMB_ART}"></div>`;
+SCN_HOLD.morphe_enhanced_ambient_mode_placement = 5200;
+scen("ambient", "enhanced_ambient_mode_placement", (box, v) => {
+  const watch = v !== "FULLSCREEN_ONLY", full = v !== "WATCH_PAGE_ONLY";
+  box.innerHTML = device("port", ambPage(true));
+  const dev = box.querySelector(".dev");
+  if (!watch) dev.querySelector(".aml7").style.opacity = 0;
+  at(1700, () => { rotate(dev, "land"); dev.innerHTML = AMB_FS(full ? ".8" : "0"); });
+  at(3700, () => { rotate(dev, "port"); dev.innerHTML = ambPage(true); if (!watch) dev.querySelector(".aml7").style.opacity = 0; });
+  return "";
+});
+// Battery saving (AmbientLightController.BatterySaving): the video is read every 66 ms (Off), 132 ms (Balanced)
+// or 198 ms (Maximum), and each new light comes in over 1, 2 or 3 frames, so the light changes as smoothly but
+// follows the video a little later. A sun moves across the film; the light under the player follows its place.
+// The strip under the player marks each reading of the video (one tick a capture): it thins out 2x and 3x.
+const AMB_SAVE = { OFF: [66, 1], BALANCED: [132, 2], MAXIMUM: [198, 3] };
+SCN_HOLD.morphe_enhanced_ambient_mode_battery_saving = 6000;
+scen("ambient", "enhanced_ambient_mode_battery_saving", (box, v) => {
+  // (Dec 11, Max: "make the difference a bit more obvious": the sun crosses twice as fast, so each reading jumps
+  // further, and the strip of readings is taller with thicker ticks)
+  const [every, steps] = AMB_SAVE[v] || AMB_SAVE.OFF, SWEEP = 1500;
+  box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
+    <div class="bsl7" style="position:absolute;left:-20%;right:-20%;top:20px;height:110px;filter:blur(9px);opacity:.85"></div>
+    <div style="position:relative;height:44px;overflow:hidden"><div class="bsv7" style="position:absolute;inset:7px 0;background:linear-gradient(180deg,#27325e,#b3657f 60%,#f3b27a)"><i class="bss7" style="position:absolute;top:30%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 8px #ffd36b"></i></div></div>
+    <div class="bst7" style="position:relative;height:10px;margin:3px 6px 0;overflow:hidden"></div>
+    <div style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Sunset timelapse</b>${row7(3, "Up next · Fjord drive")}${row7(5, "Up next · Coffee jazz")}</div></div>`);
+  const dev = box.querySelector(".dev"), sun = dev.querySelector(".bss7"), lit = dev.querySelector(".bsl7"), strip = dev.querySelector(".bst7");
+  lit.dataset.film7 = sun.dataset.film7 = strip.dataset.film7 = "";
+  const t0 = performance.now(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+  let last = -1e9, from = 0, to = 0, n = 0, shownX = px(0), ticks = [];
+  const draw = x => { lit.style.background = `radial-gradient(ellipse 35% 60% at ${(20 + x * 60).toFixed(1)}% 18%,#ffd36b 0%,#e2456f 45%,rgba(59,42,122,.6) 75%,transparent 100%)`; };
+  const tick = () => {
+    if (!lit.isConnected) return;
+    const t = performance.now() - t0, x = px(t);
+    sun.style.left = (8 + x * 84).toFixed(1) + "%";
+    if (t - last >= every) { last = t; from = shownX; to = x; n = 0; ticks.push(t); } // a capture: the new light comes in over `steps` frames
+    if (n < steps) { n += 1; shownX = from + (to - from) * n / steps; draw(shownX); }
+    ticks = ticks.filter(s => t - s < 1500);
+    strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:2px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
+    requestAnimationFrame(tick);
+  };
+  tick();
+  return "";
+});
+// Shorts ambient mode (ShortsAmbientColors): a Short that does not fill the screen (a wide video) has black bars
+// above and below it, and the bar behind the navigation bar; with this on they fill with a glow of the colours of
+// the top and of the bottom of the video, strongest next to it (ALPHA_NEAR) and weaker at the screen's edge
+// (ALPHA_FAR), fading in over 400 ms (FADE_MS). Off: the bars stay black. No sentences.
+scen("ambient", "shorts_ambient_mode", (box, on) => {
+  const top = "#ff8a3d", bot = "#3b2a7a";
+  box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#000">
+    <div class="sag7" style="position:absolute;left:0;right:0;top:0;height:36%;background:linear-gradient(0deg,${top}d0,${top}90);opacity:0;transition:opacity .4s"></div>
+    <div class="sag7" style="position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(180deg,${bot}d0,${bot}90);opacity:0;transition:opacity .4s"></div>
+    <div style="position:absolute;left:0;right:0;top:36%;bottom:36%;background:${AMB_ART}"></div>${shortUI7(2)}
+    <div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${["home", "shorts", "plus", "subs", "you"].map(n => ico7(n, 8)).join("")}</div></div>`);
+  const dev = box.querySelector(".dev");
+  at(700, () => { if (on) dev.querySelectorAll(".sag7").forEach(g => (g.style.opacity = 1)); });
+  return "";
+});
+// Interface ambient colors (PageAmbientColors): the top of the home page glows with the main colour of the
+// thumbnails near the top of the screen, and follows them when the page scrolls (taken again while scrolling
+// and once more when it stops); the glow is the background of the whole page and the bar of chips goes
+// transparent. Off: the plain dark page. The page scrolls one video down; the glow takes the next one's colour.
+const IAC_COL = ["#e2456f", "#2f7fd0"];
+SCN_HOLD.morphe_interface_ambient_colors = 4200;
+scen("ambient", "interface_ambient_colors", (box, on) => {
+  box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
+    <div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[0]}b0,${IAC_COL[0]}40 45%,transparent);opacity:${on ? 1 : 0}"></div><div class="iag7 iag7b" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent);opacity:0;transition:opacity 1s"></div>
+    <div style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
+    <div class="iaf7" style="position:relative;padding:4px 6px;display:grid;gap:6px;transition:transform .7s var(--ease),clip-path .7s var(--ease);clip-path:inset(0 0 0 0)">${big7(1, "Night drive mix")}${big7(2, "Ocean in 4K")}${big7(4, "City lights")}</div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP);
+  at(900, () => fingerTo(f, W * .5, H * .8));
+  at(1200, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .45, 700); const fd = dev.querySelector(".iaf7"); fd.style.transform = "translateY(-56px)"; fd.style.clipPath = "inset(56px 0 0 0)"; }); // the rows go out of sight under the chips
+  at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7b").style.opacity = 1; }); // (the next colour fades in over the first: a gradient background does not transition, it was swapped in place)
+  return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
@@ -570,5 +686,5 @@ expose({ serCard: () => serCard, seriesRows7: () => seriesRows7, seriesRowsUnrec
   serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
   AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
   ambDim: () => ambDim, POST7: () => POST7, INCOG7: () => INCOG7, DEV_INNER: () => DEV_INNER,
-  devInnerH: () => devInnerH },
+  devInnerH: () => devInnerH, AMB_FS: () => AMB_FS, AMB_SAVE: () => AMB_SAVE, IAC_COL: () => IAC_COL },
   { serMove: v => (serMove = v), ambFilm: v => (ambFilm = v) });

@@ -101,6 +101,11 @@ public final class ChatWallpaperPage {
         return luma >= 150 ? 0xFF111827 : 0xFFFFFFFF;
     }
 
+    /** Public entry point for Aurora X0R v5.0 Command Studios Deck. */
+    public static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
+        showStudioPage(context, darkMode, vietnamese, onChanged != null ? onChanged : () -> {});
+    }
+
     private static void showStudioPage(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
         Dialog page = ZaloUi.page(context, vietnamese ? "Hình nền khung chat" : "Chat wallpaper studio", darkMode);
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");

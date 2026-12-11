@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **17 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.0** (`main`) · **25 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -45,5 +45,31 @@
 |---|---|
 | **Disable analytics and crash reports** | Turns off Firebase Analytics, crash reports and the advertising ID, which the app collects without asking. |
 | **Remove ads** | Removes banners, full-screen ads and reward videos, like the paid version. |
+
+---
+
+## Le Monde (com.lemonde.androidapp)
+
+**Supported versions:** `9.30`
+
+| Patch | Details |
+|---|---|
+| **Add link to read full article under paywalls** | Adds a button under the paywall of articles for subscribers that opens the article on archive.is. |
+| **Disable analytics and tracking** | Turns off Amplitude, AppsFlyer, Piano, Firebase Analytics and Le Monde's own tracking, in the app and in the articles, and hides the advertising ID. |
+| **Disable cookie notice** | Never shows the cookie and consent notice. |
+| **Remove ads** | Removes the ads and sponsored content from the home page, the sections and the articles, and the full screen ad at launch. |
+
+---
+
+## WeatherPro (com.mg.android)
+
+**Supported versions:** `5.6.14`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics and tracking** | Turns off Microsoft Clarity, Firebase Analytics, Crashlytics, Teragence and hides the advertising ID. |
+| **Hide Go Premium promotions** | Removes the Go Premium page at the end of the welcome pages and the promotion cards of the home screen. |
+| **Remove ads** | Removes the banner and the ad cards, and the consent form that comes with them. |
+| **Skip welcome pages** | Skips the "Welcome to the brand-new WeatherPro app!" and "Fresh Interface and Modern Maps" pages of the first launch. |
 
 ---

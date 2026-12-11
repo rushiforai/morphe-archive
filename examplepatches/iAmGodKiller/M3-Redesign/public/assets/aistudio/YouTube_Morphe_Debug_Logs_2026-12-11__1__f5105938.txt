@@ -1,0 +1,252 @@
+BaseSearchViewController: Search query: 
+BaseSearchViewController: Search is not active, skipping query processing
+ExternalPoTokenProviderPreference: onActivityResumed
+PoTokenProviderPatch: App installed: app.morphe.pot.helper
+ExternalPoTokenProviderAboutPreference: onActivityResumed
+PoTokenProviderPatch: App installed: app.morphe.pot.helper [x9]
+LithoFilterPatch: LayoutComponentsFilter filtered path: featured_channel_watermark_overlay.e-wb|bf6a09b605ea6d23|ContainerType|
+SwipeControlsHostActivity: attaching swipe controls overlay
+ToolBarPatch: enum: TAB_ACTIVITY_CAIRO
+ToolBarPatch: enum: SEARCH_CAIRO
+ToolBarPatch: enum: SETTINGS_CAIRO
+LithoFilterPatch: LayoutComponentsFilter filtered path: featured_channel_watermark_overlay.e-wb|bf6a09b605ea6d23|ContainerType|
+RememberVideoQualityPatch: initialVideoQuality: 1080
+SpoofVideoStreamsPatch: useMediaSessionFeatureFlag is set on
+VideoInformation: New player response video ID: tQaldNVv-lo
+RememberVideoQualityPatch: Default quality 1080 is used as is, the qualities of the video loaded (0C5NvPPdcw7RyuiN) are not known
+FixBackToExitGesturePatch: Views are scrolling
+RememberVideoQualityPatch: initialVideoQuality: 1080
+VideoInformation: newVideoStarted
+VideoInformation: Current quality changed to: null
+PreferredCaptionLanguagePatch: newVideoStarted, user interaction locked startTime: 19004467
+RememberPlaybackSpeedPatch: newVideoStarted
+SegmentCategory: updateEnabledCategories
+SegmentPlaybackController: Initialized SponsorBlock
+SpoofVideoStreamsPatch: useMediaSessionFeatureFlag is set on
+PlayerType: Changed to: WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED
+CaptionPlaybackTrace: CP player at=19004473 video=_9SR0YxFXDc type=WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED compact=false
+DisableFullscreenGesturesPatch: The next player gesture will be: MAXIMIZED
+VideoInformation: Current video length: 1694035
+VideoState: VideoState changed to: PAUSED
+VoiceOverTranslationPatch: Pausing Edge TTS for video state: PAUSED
+PlayerType: Changed to: WATCH_WHILE_MAXIMIZED
+CaptionPlaybackTrace: CP player at=19004822 video=_9SR0YxFXDc type=WATCH_WHILE_MAXIMIZED compact=false
+SegmentPlaybackController: setSeekbarRectangle left: 0 right: 1080
+CaptionPlaybackTrace: CP layout at=19004841 video=_9SR0YxFXDc type=WATCH_WHILE_MAXIMIZED viewport=1eef46f measured=1080x608 layout=0,0+1080x608 shown=false visibility=4 windowVisibility=0 activeWindows=0/0
+RememberVideoQualityPatch: Video formats of tQaldNVv-lo height/width: 0.5625: 137=1920x1080 video/mp4; codecs="avc1 248=1920x1080 video/webm; codecs="vp9" 399=1920x1080 video/mp4; codecs="av01 136=1280x720 video/mp4; codecs="avc1 247=1280x720 video/webm; codecs="vp9" 398=1280x720 video/mp4; codecs="av01 135=854x480 video/mp4; codecs="avc1 244=854x480 video/webm; codecs="vp9" 397=854x480 video/mp4; codecs="av01 134=640x360 video/mp4; codecs="avc1 243=640x360 video/webm; codecs="vp9" 396=640x360 video/mp4; codecs="av01 133=426x240 video/mp4; codecs="avc1 242=426x240 video/webm; codecs="vp9" 395=426x240 video/mp4; codecs="av01 160=256x144 video/mp4; codecs="avc1 278=256x144 video/webm; codecs="vp9" 394=256x144 video/mp4; codecs="av01 598=256x144 video/webm; codecs="vp9"
+FullscreenVideoScalePatch: Video aspect ratio: 1.7777778, videoId: tQaldNVv-lo
+CaptionPlaybackTrace: CP audio-catalog at=19004956 original=en-us evidence=VERIFIED tracks=[ar.10, bn.10, de-DE.10, es-US.10, fr-FR.10, hi.10, id.10, it.10, iw.10, ja.10, ko.10, ml.10, nl-NL.10, pa.10, pl.10, pt-BR.10]
+AdsFilter: Hiding video ads of channel: 
+VideoInformation: Extracted Channel ID: UCZFCDIHTe9HGxtIuVDpBz7g
+VideoInformation: Extracted Channel Name: Glenn Diesen
+VideoInformation: Extracted Video Title: Vijay Prashad: The West Goes to War to Reverse Its Decline
+AdsFilter: Hiding video ads of channel: UCZFCDIHTe9HGxtIuVDpBz7g [x2]
+CaptionPlaybackTrace: CP cc-native-selection at=19004967 video=_9SR0YxFXDc type=WATCH_WHILE_MAXIMIZED manager=7f7b860 reason=2 sessionBound=true trackPresent=true
+CaptionPlaybackTrace: CP cc-auto at=19004967 video=_9SR0YxFXDc type=WATCH_WHILE_MAXIMIZED mode=BOTH_DISABLED memory=ON automatic=true reason=2 native=false decision=false
+RememberVideoQualityPatch: Default quality 1080 is used as is, the qualities are not known yet
+RememberVideoQualityPatch: Default quality 1080 is used as is, the qualities of the video loaded (0C5NvPPdcw7RyuiN) are not known
+RememberVideoQualityPatch: Default quality 1080 is used as is, the qualities are not known yet
+ForceOriginalAudioPatch: default: false id: ar.10    name:Arabic
+ForceOriginalAudioPatch: default: false id: bn.10    name:Bangla
+ForceOriginalAudioPatch: default: false id: de-DE.10 name:German (DE)
+ForceOriginalAudioPatch: default: false id: es-US.10 name:Spanish (US)
+ForceOriginalAudioPatch: default: false id: fr-FR.10 name:French (FR)
+ForceOriginalAudioPatch: default: false id: hi.10    name:Hindi
+ForceOriginalAudioPatch: default: false id: id.10    name:Indonesian
+ForceOriginalAudioPatch: default: false id: it.10    name:Italian
+ForceOriginalAudioPatch: default: false id: iw.10    name:Hebrew
+ForceOriginalAudioPatch: default: false id: ja.10    name:Japanese
+ForceOriginalAudioPatch: default: false id: ko.10    name:Korean
+ForceOriginalAudioPatch: default: false id: ml.10    name:Malayalam
+ForceOriginalAudioPatch: default: false id: nl-NL.10 name:Dutch (NL)
+ForceOriginalAudioPatch: default: false id: pa.10    name:Punjabi
+ForceOriginalAudioPatch: default: false id: pl.10    name:Polish
+ForceOriginalAudioPatch: default: false id: pt-BR.10 name:Portuguese (BR)
+ForceOriginalAudioPatch: default: false id: ru.10    name:Russian
+ForceOriginalAudioPatch: default: false id: ta.10    name:Tamil
+ForceOriginalAudioPatch: default: false id: te.10    name:Telugu
+ForceOriginalAudioPatch: default: false id: uk.10    name:Ukrainian
+ForceOriginalAudioPatch: default: true  id: en-US.4  name:English (US) original
+ForceOriginalAudioPatch: Using audio: en-US.4
+PoTokenProviderPatch: App installed: app.morphe.pot.helper [x2]
+VideoInformation: New video ID: tQaldNVv-lo
+SegmentPlaybackController: New video ID: tQaldNVv-lo
+VideoState: VideoState changed to: PLAYING
+VoiceOverTranslationPatch: preloadTranslations newVideoLoaded
+VoiceOverTranslationPatch: stopTts
+VideoInformation: Current video length: 3540694
+CaptionWidthTrace: CW diag-request at=19005013 owner=4d53fe5 request=8f05bbe timeline=0 status=disabled
+VideoInformation: VideoQualities: [Auto, 2160p, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p]
+CaptionPlaybackTrace: CP layout at=19005017 video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED viewport=1eef46f measured=1080x608 layout=0,0+1080x608 shown=false visibility=4 windowVisibility=0 activeWindows=0/0
+CaptionPlaybackTrace: CP player at=19005017 video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED compact=false
+RememberVideoQualityPatch: Video format playing: 248 video/webm; codecs="vp9" video: tQaldNVv-lo
+CaptionPlaybackTrace: CP audio-format at=19005047 sessionBound=true video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED track=en-US.4
+CaptionPlaybackTrace: CP cc-native-selection at=19005047 video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED manager=7f7b860 reason=0 sessionBound=true trackPresent=true
+CaptionPlaybackTrace: CP cc-auto at=19005047 video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED mode=BOTH_DISABLED memory=ON automatic=true reason=0 native=false decision=false
+VideoInformation: VideoQualities: [Auto, 1080p, 720p, 480p, 360p, 240p, 144p]
+VideoInformation: Current quality changed to: 1080p
+VideoInformation: Video speed changed: 1.0
+PlaybackSpeedDialogButton: Updated playback speed button text to: 1.0
+CaptionPlaybackTrace: CP audio-accepted at=19005157 source=audio-track-write owner=active-media-period sessionBound=true path=sabr identity=labelled video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED track=en-us.4
+CaptionWidthTrace: CW diag-parser at=19005212 request=8f05bbe path=response track=a.en language=en
+CaptionWidthTrace: CW capture at=19005244 request=8f05bbe state=0 automatic=false stableSetting=false xml=timedtext noPolicy
+CaptionWidthTrace: CW diag-timeline at=19005289 request=8f05bbe timeline=33af6f5 state=0 transferred=false policy=false captured=false
+CaptionWidthTrace: CW diag-result at=19005289 owner=4d53fe5 request=8f05bbe timeline=33af6f5 status=disabled
+CaptionWidthTrace: CW diag-install at=19005289 owner=4d53fe5 request=8f05bbe timeline=33af6f5 status=native-handler-returned
+SBRequester: No segments found for video: tQaldNVv-lo
+AdsFilter: Hiding video ads of channel: UCZFCDIHTe9HGxtIuVDpBz7g [x8]
+PlayerControlsVisibility: Changed to: PLAYER_CONTROLS_VISIBILITY_SHOWN
+CaptionWidthTrace: CW placement at=19006207 window=569fc09 video=Bounds[left=0.0, top=0.0, right=1080.0, bottom=608.0] x=372->371 width=337
+CaptionPlaybackTrace: CP layout at=19006207 video=tQaldNVv-lo type=WATCH_WHILE_MAXIMIZED viewport=1eef46f measured=1080x608 layout=0,0+1080x608 shown=true visibility=0 windowVisibility=0 activeWindows=1/1
+DisablePlayerPopupPanelsPatch: disablePlayerPopupPanels: Popup panels blocked!
+RestoreOldVideoActionBarPatch: Button id.video.like.button has no icon, using: yt_outline_experimental_thumb_up_black_24
+RestoreOldVideoActionBarPatch: Button id.video.like.button (toggled) has no icon, using: yt_fill_experimental_thumb_up_black_24
+RestoreOldVideoActionBarPatch: Button id.video.dislike.button has no icon, using: yt_outline_experimental_thumb_down_black_24
+RestoreOldVideoActionBarPatch: Button id.video.dislike.button (toggled) has no icon, using: yt_fill_experimental_thumb_down_black_24
+RestoreOldVideoActionBarPatch: Button id.video.like.button has no icon, using: yt_outline_experimental_thumb_up_black_24
+RestoreOldVideoActionBarPatch: Button id.video.like.button (toggled) has no icon, using: yt_fill_experimental_thumb_up_black_24
+RestoreOldVideoActionBarPatch: Button id.video.dislike.button has no icon, using: yt_outline_experimental_thumb_down_black_24
+RestoreOldVideoActionBarPatch: Button id.video.dislike.button (toggled) has no icon, using: yt_fill_experimental_thumb_down_black_24
+FixBackToExitGesturePatch: Views are scrolling
+RememberVideoQualityPatch: SABR quality: 1080 (default) viewport: 1080x608 sent: 1919x1080 vertical height/width: null
+ForceOriginalAudioPatch: default: false id: ta.10    name:Tamil
+ForceOriginalAudioPatch: default: false id: ko.10    name:Korean
+ForceOriginalAudioPatch: default: true  id: en-US.4  name:English (US) original
+ForceOriginalAudioPatch: Using audio: en-US.4
+ForceOriginalAudioPatch: default: false id: ja.10    name:Japanese
+ForceOriginalAudioPatch: default: false id: pa.10    name:Punjabi
+ForceOriginalAudioPatch: default: false id: fr-FR.10 name:French (FR)
+ForceOriginalAudioPatch: default: false id: hi.10    name:Hindi
+ForceOriginalAudioPatch: default: false id: ru.10    name:Russian
+ForceOriginalAudioPatch: default: false id: pl.10    name:Polish
+ForceOriginalAudioPatch: default: false id: iw.10    name:Hebrew
+ForceOriginalAudioPatch: default: false id: te.10    name:Telugu
+ForceOriginalAudioPatch: default: false id: de-DE.10 name:German (DE)
+ForceOriginalAudioPatch: default: false id: es-US.10 name:Spanish (US)
+ForceOriginalAudioPatch: default: false id: it.10    name:Italian
+ForceOriginalAudioPatch: default: false id: nl-NL.10 name:Dutch (NL)
+ForceOriginalAudioPatch: default: false id: uk.10    name:Ukrainian
+ForceOriginalAudioPatch: default: false id: id.10    name:Indonesian
+ForceOriginalAudioPatch: default: false id: ar.10    name:Arabic
+ForceOriginalAudioPatch: default: false id: pt-BR.10 name:Portuguese (BR)
+ForceOriginalAudioPatch: default: false id: ml.10    name:Malayalam
+ForceOriginalAudioPatch: default: false id: bn.10    name:Bangla
+FixRecycledBitmapPatch: Bitmap copied
+AskPanelCommand: Saved Ask panel of video: tQaldNVv-lo size: 14028
+DisablePlayerPopupPanelsPatch: disablePlayerPopupPanels: Popup panels blocked!
+ChaptersHookPatch: TimelineMarkers: [TimelineMarker[title=Introduction to Global Shifts, startMillis=0, endMillis=150000, markerIndex=0, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=The Sahel's Sovereignty and Development, startMillis=150000, endMillis=493000, markerIndex=1, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Economic Decline and Militarization, startMillis=493000, endMillis=1091000, markerIndex=2, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Understanding Hyperimperialism, startMillis=1091000, endMillis=1795000, markerIndex=3, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Media Control and Propaganda, startMillis=1795000, endMillis=1848000, markerIndex=4, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=The Shift in War Rhetoric, startMillis=1848000, endMillis=1905000, markerIndex=5, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=China's Unique Economic Development, startMillis=1905000, endMillis=1950000, markerIndex=6, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=The Thucydides Trap and China's Perspective, startMillis=1950000, endMillis=2039000, markerIndex=7, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=China's Global Initiatives and Historical Context, startMillis=2039000, endMillis=2157000, markerIndex=8, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Industrialization and Its Cruelty, startMillis=2157000, endMillis=2242000, markerIndex=9, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=China's Planned Industrialization, startMillis=2242000, endMillis=2355000, markerIndex=10, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=China's Non-Hegemonic Approach, startMillis=2355000, endMillis=2441000, markerIndex=11, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Global South Perspectives on Threat Assessments, startMillis=2441000, endMillis=2594000, markerIndex=12, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Unpacking Threat Narratives, startMillis=2594000, endMillis=2680000, markerIndex=13, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=BRICS and Economic Sovereignty, startMillis=2680000, endMillis=2809000, markerIndex=14, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=The Evolution of BRICS, startMillis=2809000, endMillis=2948000, markerIndex=15, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=BRICS Plus and Peace Initiatives, startMillis=2948000, endMillis=3145000, markerIndex=16, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Security Agreements and Regional Cooperation, startMillis=3145000, endMillis=3338000, markerIndex=17, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=Comparing Economic Architectures, startMillis=3338000, endMillis=3475000, markerIndex=18, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty], TimelineMarker[title=The Importance of Serious Discussions, startMillis=3475000, endMillis=3541000, markerIndex=19, displayProperties=null, displayStartMillis=Optional.empty, timeSpace=Optional.empty]]
+FeedCardLayoutPatch: Template of an element: video_lockup_with_attachment.e-wb|5660476e54f7d4a4 theme field: 6 capabilities field: 29
+AdsFilter: Hiding YouTube Premium promotions
+FixBackToExitGesturePatch: Views are scrolling
+LithoFilterPatch: LayoutComponentsFilter filtered identifier: cell_divider.e-wb|b5da91a4fa776aa4 [x6]
+LithoFilterPatch: Removed list item of hidden element: avdh@cd023455
+LithoFilterPatch: Removed list item of hidden element: avdh@137c1ec8
+LithoFilterPatch: List item of hidden element not found: avdh@137c1ec8
+LithoFilterPatch: LayoutComponentsFilter filtered identifier: cell_divider.e-wb|b5da91a4fa776aa4 [x2]
+LithoFilterPatch: Removed list item of hidden element: avdh@e73ff92a
+LithoFilterPatch: List item of hidden element not found: avdh@e73ff92a
+LithoFilterPatch: Removed list item of hidden element: avdh@13a53815
+LithoFilterPatch: List item of hidden element not found: avdh@13a53815
+LithoFilterPatch: Removed list item of hidden element: avdh@9f8b2d89
+LithoFilterPatch: List item of hidden element not found: avdh@9f8b2d89
+LithoFilterPatch: LayoutComponentsFilter filtered identifier: cell_divider.e-wb|b5da91a4fa776aa4 [x2]
+LithoFilterPatch: Removed list item of hidden element: avdh@3c6667ad
+LithoFilterPatch: List item of hidden element not found: avdh@3c6667ad
+LithoFilterPatch: AdsFilter filtered path: video_lockup_with_attachment.e-wb|5660476e54f7d4a4|CellType|video_lockup_attachments.e-wb|93969ac24c6b8f0a|ContainerType|expandable_metadata.e-wb|b8f0f12cf9494266|
+LithoFilterPatch: LayoutComponentsFilter filtered identifier: cell_divider.e-wb|b5da91a4fa776aa4 [x2]
+LithoFilterPatch: Removed list item of hidden element: avdh@963ad3a9
+LithoFilterPatch: List item of hidden element not found: avdh@963ad3a9
+LithoFilterPatch: LayoutComponentsFilter filtered path: video_lockup_with_attachment.e-wb|5660476e54f7d4a4|CellType|video_lockup.e-wb|b317c349edd67f4a|ContainerType|video_lockup_metadata.e-wb|97b6437313590f9c|ContainerType|ContainerType|lockup_metadata.e-wb|d67411f02f2b6d0c|ContainerType|ContainerType|ContainerType|ContainerType| [x2]
+AdsFilter: Hiding video ads of channel: UCZFCDIHTe9HGxtIuVDpBz7g
+VideoState: VideoState changed to: PAUSED
+VoiceOverTranslationPatch: Pausing Edge TTS for video state: PAUSED
+DisableFullscreenGesturesPatch: The next player gesture will be: MINIPLAYER
+PlayerType: Changed to: WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED
+CaptionPlaybackTrace: CP player at=19007276 video=tQaldNVv-lo type=WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED compact=false
+CaptionPlaybackTrace: CP layout at=19007288 video=tQaldNVv-lo type=WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED viewport=1eef46f measured=1061x597 layout=0,0+1061x597 shown=true visibility=0 windowVisibility=0 activeWindows=1/1
+PlayerType: Changed to: WATCH_WHILE_MINIMIZED
+CaptionPlaybackTrace: CP player at=19007656 video=tQaldNVv-lo type=WATCH_WHILE_MINIMIZED compact=true
+SegmentPlaybackController: setSeekbarRectangle left: 0 right: 519
+DisableFullscreenGesturesPatch: The next player gesture will be: DISMISSED_BOTTOM
+PlayerType: Changed to: WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED
+VoiceOverTranslationPatch: Stopping TTS for player type: WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED
+VoiceOverTranslationPatch: stopTts
+CaptionPlaybackTrace: CP player at=19008555 video=tQaldNVv-lo type=WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED compact=false
+PlayerType: Changed to: WATCH_WHILE_MINIMIZED
+CaptionPlaybackTrace: CP player at=19008587 video=tQaldNVv-lo type=WATCH_WHILE_MINIMIZED compact=true
+DisableFullscreenGesturesPatch: The next player gesture will be: DISMISSED_BOTTOM
+PlayerType: Changed to: WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED
+VoiceOverTranslationPatch: Stopping TTS for player type: WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED
+VoiceOverTranslationPatch: stopTts
+CaptionPlaybackTrace: CP player at=19008589 video=tQaldNVv-lo type=WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED compact=false
+AdsFilter: Hiding video ads of channel: UCZFCDIHTe9HGxtIuVDpBz7g
+CaptionPlaybackTrace: CP cc-native-selection at=19008948 video=tQaldNVv-lo type=WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED manager=7f7b860 reason=0 sessionBound=true trackPresent=false
+PlayerType: Changed to: NONE
+VoiceOverTranslationPatch: Stopping TTS for player type: NONE
+VoiceOverTranslationPatch: stopTts
+CaptionPlaybackTrace: CP player at=19008961 video=tQaldNVv-lo type=NONE compact=false
+PlayerControlsVisibility: Changed to: PLAYER_CONTROLS_VISIBILITY_HIDDEN
+ColorPickerPreference: setText: #38BDF8
+ColorPickerPreference: setText: #FFFFFF
+ColorPickerPreference: setText: #FF0033
+ColorPickerPreference: setText: #FF2791
+ColorPickerPreference: setText: #BFFFFFFF [x2]
+ColorPickerPreference: setText: #BFFF9100
+ColorPickerPreference: setText: #CC00D400
+ColorPickerPreference: setText: #CCFFFF00
+ColorPickerPreference: setText: #CCCC00FF
+ColorPickerPreference: setText: #CCFF1684
+ColorPickerPreference: setText: #CC00FFFF
+ColorPickerPreference: setText: #CC0202ED
+ColorPickerPreference: setText: #CC008FD6
+ColorPickerPreference: setText: #CC395699
+ColorPickerPreference: setText: #CC7300FF
+ColorPickerPreference: setText: #CCFF9900
+ColorPickerPreference: setText: #000000
+ColorPickerPreference: setText: #F1F1F1
+ColorPickerPreference: setText: #00000000
+ColorPickerPreference: setText: #0F0F0F
+ColorPickerPreference: setText: #FFFFFF
+SpoofVideoStreamsSideEffectsPreference: Updating spoof stream side effects preference
+PoTokenProviderPatch: App installed: app.morphe.pot.helper [x2]
+ToolbarPreferenceFragment: Removing preference: morphe_about
+NewSettingsIndicator: New settings: [morphe_change_start_page|YOUR_VIDEOS, morphe_dearrow_unblur_thumbnails, morphe_download_mode|EXPORT, morphe_feed_thumbnail_scrub, morphe_change_start_page|PREMIUM_MEMBER_HUB, morphe_change_start_page|PURCHASES, morphe_yt_unified_menus_entry]
+ColorPickerPreference: setText: #38BDF8
+ColorPickerPreference: setText: #FFFFFF
+ColorPickerPreference: setText: #FF0033
+ColorPickerPreference: setText: #FF2791
+ColorPickerPreference: setText: #BFFFFFFF [x2]
+ColorPickerPreference: setText: #BFFF9100
+ColorPickerPreference: setText: #CC00D400
+ColorPickerPreference: setText: #CCFFFF00
+ColorPickerPreference: setText: #CCCC00FF
+ColorPickerPreference: setText: #CCFF1684
+ColorPickerPreference: setText: #CC00FFFF
+ColorPickerPreference: setText: #CC0202ED
+ColorPickerPreference: setText: #CC008FD6
+ColorPickerPreference: setText: #CC395699
+ColorPickerPreference: setText: #CC7300FF
+ColorPickerPreference: setText: #CCFF9900
+ColorPickerPreference: setText: #000000
+ColorPickerPreference: setText: #F1F1F1
+ColorPickerPreference: setText: #00000000
+ColorPickerPreference: setText: #0F0F0F
+ColorPickerPreference: setText: #FFFFFF
+PoTokenProviderPatch: App installed: app.morphe.pot.helper [x2]
+BaseSearchViewController: Collected 959 searchable preferences
+ExternalPoTokenProviderPreference: onActivityResumed
+PoTokenProviderPatch: App installed: app.morphe.pot.helper
+ExternalPoTokenProviderAboutPreference: onActivityResumed
+PoTokenProviderPatch: App installed: app.morphe.pot.helper
+zma26: Created embedding engine in 532ms
+BaseSearchViewController: Search query: e
+BaseSearchViewController: Search query: ex
+BaseSearchViewController: Search query: exp
+PoTokenProviderPatch: App installed: app.morphe.pot.helper
+BaseSearchViewController: Search query: expo
+BaseSearchViewController: Search query: expor
+zma4: Searched in 196ms
+zma48: Local search "expor": morphe_hide_explore_section=0.698 morphe_debug_export_logs=0.693 morphe_external_potoken_provider_about=0.692
+BaseSearchViewController: Search query: export
+zma4: Searched in 151ms
+zma48: Local search "export": morphe_debug_export_logs=0.768 morphe_download_mode=0.755 morphe_export_download_folder=0.725

@@ -21,10 +21,8 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 internal const val TORCH_HOLD_DELAY_MIN_MS = 200
 internal const val TORCH_HOLD_DELAY_MAX_MS = 1000
@@ -43,12 +41,7 @@ internal const val TORCH_HOLD_DELAY_DEFAULT_MS = 350
  * Constraint: Reads startup `RNFBConfigModule` snapshot (`torchMode`, `delayLongPress`, `enableTorch`);
  * toggleable in `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val alwaysOnTorchPatch = patch(
-    name = "Always-on flash (hold icon)",
-    description = "Hold the camera flash icon to latch continuous hardware LED torch on across live preview, photo capture, and video recording, with automatic pause on review/background and 1-tap off. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val alwaysOnTorchPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -85,12 +78,13 @@ val alwaysOnTorchPatch = patch(
         }
         val resolvedAutoOff = autoOffAfterCapture ?: false
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.ALWAYS_ON_TORCH)
-        applyPatchDefaultInMainApplication(PatchOptionId.TORCH_HOLD_DELAY_MS, resolvedHoldDelayMs.toString())
-        applyPatchDefaultInMainApplication(PatchOptionId.TORCH_AUTO_OFF_AFTER_CAPTURE, resolvedAutoOff.toString())
-
-        queueBundleMutations(
-            "Always-on flash (hold icon)",
+        LocketPolicyKernel.bindHermesMultiOptionPolicy(
+            featureId = PatchFeatureId.ALWAYS_ON_TORCH,
+            defaults = listOf(
+                PatchOptionId.TORCH_HOLD_DELAY_MS to resolvedHoldDelayMs.toString(),
+                PatchOptionId.TORCH_AUTO_OFF_AFTER_CAPTURE to resolvedAutoOff.toString(),
+            ),
+            label = "Continuous hold-to-torch LED",
             HermesMutation.AlwaysOnTorch(
                 configKey = "torchMode",
                 holdDelayValueKey = "delayLongPress",

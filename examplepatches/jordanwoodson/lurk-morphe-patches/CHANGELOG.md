@@ -1,3 +1,55 @@
+## [1.25.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-10)
+
+### Kick
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.9 ([6de7856](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6de785621fb4b7814c9f37a23b154de7d04a1ffc))
+
+### Rumble
+
+#### 🚀 Updated App Support
+
+* support Rumble 3.25.0 ([70f365a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/70f365aeebc91deffa2830408cb9f7872d1d155b))
+
+### Twitch
+
+#### ✨ New Features
+
+* **Audio button in picture-in-picture** closes the window and keeps the stream playing ([5497e11](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5497e11253ec7432b129ce495c99df67edfca07a))
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.4.0 ([9ee9140](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9ee91403feffdb4baa732d1ca45ccf430cecc199))
+
+## [1.25.0-dev.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.0-dev.1...v1.25.0-dev.2) (2026-12-10)
+
+### Kick
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.9 ([6de7856](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6de785621fb4b7814c9f37a23b154de7d04a1ffc))
+
+### Rumble
+
+#### 🚀 Updated App Support
+
+* support Rumble 3.25.0 ([70f365a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/70f365aeebc91deffa2830408cb9f7872d1d155b))
+
+### Twitch
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.4.0 ([9ee9140](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9ee91403feffdb4baa732d1ca45ccf430cecc199))
+
+## [1.25.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.24.0...v1.25.0-dev.1) (2026-12-04)
+
+### Twitch
+
+#### ✨ New Features
+
+* **Audio button in picture-in-picture** closes the window and keeps the stream playing ([5497e11](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5497e11253ec7432b129ce495c99df67edfca07a))
+
 ## [1.24.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.1...v1.24.0) (2026-12-04)
 
 ### Kick

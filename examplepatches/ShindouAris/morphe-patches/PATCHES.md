@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **40 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **40 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -23,7 +23,7 @@
 | **Change app name** | Sets the launcher and in-app app name.<br><sub>Options: App name</sub> |
 | **Change package name** | Installs alongside stock Google Maps under its own package name. On by default, because stock Maps comes built into most phones and cannot be replaced by a patched copy.<br><sub>Options: Package name</sub> |
 | **Customization screen** | Adds a Customization row under Settings on the account sheet and at the top of Settings, with switches for the patches here that can be turned back off inside the app. |
-| **Debug log export** | Adds a row in Customization to save the last minute of Maps logs as a ZIP file. |
+| **Debug log export** | Adds a row in Customization to save the last five minutes of Maps logs as a ZIP file. |
 | **Follow playing media** | Navigation's media controls show what any app is playing (needs notification access). |
 | **Hide ads and clutter** | Hides promoted map pins (on the map, in search results and along a route) and "Sponsored" search results, Gemini's AI summaries ("Know before you go" and the review summary), the row of businesses under an address on its place sheet, the home tab's Explore feed and the Explore / Contribute / You tabs. Each can be switched back on on the Customization screen. |
 | **Legacy icon** | Uses the flat multicolour pin Maps had before the 2025 gradient icon as the launcher icon and on the screen Maps opens with. With Add microG-RE support, microG's C sits in the pin's circle. |

@@ -304,8 +304,8 @@ public final class Pins {
             // bind at oc/d.e reads Lyc/b->a for the title and Loc/c->u for the card.
             app = new App("yc.b", "a", "a", "e", "u", "v", "h", null, false, true);
         } else if (which == PROFILE_CRICZ) {
-            // pc.b has one string that is both the label and the only stable value: a.
-            app = new App("pc.b", "a", "a", "g", "u", "v");
+            // mc.b uses a as both the label and the stable value.
+            app = new App("mc.b", "a", "a", "e", "u", "v", "j", null, false, true);
         } else if (which == PROFILE_CRICFY) {
             // gt: int a is the JSON catId, String b the label, c the logo url.
             //
@@ -894,6 +894,15 @@ public final class Pins {
      * registered once by seeAdapter() at its constructor, which is the moment it becomes the
      * object the app will draw from. If nothing has been registered this is a passthrough.
      */
+    public static List onCricZSubmit(Object adapter, List list) {
+        if (adapter == null || !"ec.d".equals(adapter.getClass().getName()) || list == null) return list;
+        try {
+            ArrayList clean = new ArrayList(list.size());
+            for (Object item : list) if (item != null) clean.add(item);
+            return onSubmit(adapter, clean);
+        } catch (Throwable ignored) { return list; }
+    }
+
     public static List onSubmitList(List list) {
         return onSubmit(lastAdapter.get(), list);
     }

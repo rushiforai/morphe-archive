@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavinhoque33, 2026-12-11.
  */
 
 package app.morphe.patches.youtube.player.seekbar
@@ -120,6 +121,45 @@ class TimeBarEntryPointInstallerTest {
         val before = method.opcodes()
 
         assertFalse(method.hookTimeBarEntryPointVisibility(isChapterResultIndex = 1, setVisibilityIndex = 7))
+        assertEquals(before, method.opcodes())
+    }
+
+    private val hideHook = "Lapp/morphe/extension/youtube/patches/TimeBarEntryPointPatch;->showTimeBarChapterTitle(Z)Z"
+
+    /** The tail of the chapter title of YouTube 20.05: a branch that skips the text jumps to the visibility call. */
+    private val legacyTitleTail = """
+        if-nez v2, :set
+        if-eqz v0, :apply
+        :set
+        invoke-virtual {v3, v0}, LTest;->text(Z)V
+        :apply
+        invoke-virtual {v3, v2, v4}, LWrapper;->m(ZZ)V
+        return-void
+    """
+
+    @Test
+    fun legacyTextFlagIsDecidedRightBeforeTheVisibilityCallForEveryPathThatReachesIt() {
+        val method = method(legacyTitleTail)
+
+        assertTrue(method.hookShownFlag(index = 3, shownRegister = 2, hook = hideHook))
+
+        val instructions = method.implementation!!.instructions.toList()
+        assertEquals(Opcode.INVOKE_STATIC, instructions[3].opcode)
+        assertEquals(hideHook, instructions[3].getReference<MethodReference>()?.toString())
+        assertEquals(2, (instructions[3] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.MOVE_RESULT, instructions[4].opcode)
+        assertEquals(2, (instructions[4] as OneRegisterInstruction).registerA)
+        assertEquals("LWrapper;->m(ZZ)V", instructions[5].getReference<MethodReference>()?.toString())
+        // The branch that skips the text must reach the hook, not the call behind it.
+        assertEquals(listOf(2, 3), method.branchTargets())
+    }
+
+    @Test
+    fun legacyTextFlagInARegisterThatAnInvokeStaticCannotAddressLeavesTheMethodAsItWas() {
+        val method = method(legacyTitleTail.replace("v2", "v16"), registers = 20)
+        val before = method.opcodes()
+
+        assertFalse(method.hookShownFlag(index = 3, shownRegister = 16, hook = hideHook))
         assertEquals(before, method.opcodes())
     }
 }

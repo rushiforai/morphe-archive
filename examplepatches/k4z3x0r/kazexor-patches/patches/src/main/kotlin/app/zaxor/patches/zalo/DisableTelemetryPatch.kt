@@ -10,18 +10,12 @@ package app.zaxor.patches.zalo
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
 
 private const val FIREBASE_CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
 private const val ADTIMA = "Lcom/adtima/Adtima;"
@@ -44,72 +38,29 @@ private val CRASHLYTICS_VOID_SINKS = setOf(
     "setCrashlyticsCollectionEnabled",
 )
 
-@Suppress("unused")
-val disableTelemetryPatch = patch(
-    name = "Disable telemetry & Ad ID",
-    description = "Strips Google Advertising ID permissions, disables Firebase Crashlytics telemetry uploads, " +
-        "forces Adtima Limit Ad Tracking (LAT), and removes third-party AdMob/DFP/IMA ad networks.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val disableTelemetryPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.DISABLE_TELEMETRY_AD_ID)
 
         // 1. Manifest hardening: remove AD_ID permissions and disable Crashlytics collection at startup.
-        document("AndroidManifest.xml").use { doc ->
-            val manifest = doc.documentElement
-            val permissions = manifest.getElementsByTagName("uses-permission")
-            val toRemove = (0 until permissions.length)
-                .map { permissions.item(it) as Element }
-                .filter { it.getAttribute("android:name") in AD_ID_PERMISSIONS }
-            toRemove.forEach { it.parentNode.removeChild(it) }
-
-            val application = manifest.getElementsByTagName("application").item(0) as Element
-            val metas = application.getElementsByTagName("meta-data")
-            val existing = (0 until metas.length)
-                .map { metas.item(it) as Element }
-                .firstOrNull { it.getAttribute("android:name") == "firebase_crashlytics_collection_enabled" }
-            if (existing != null) {
-                existing.setAttribute("android:value", "false")
-            } else {
-                val meta = doc.createElement("meta-data")
-                meta.setAttribute("android:name", "firebase_crashlytics_collection_enabled")
-                meta.setAttribute("android:value", "false")
-                application.appendChild(meta)
-            }
-        }
+        ZaloPolicyKernel.applyManifestPrivacyPolicy(
+            permissionsToStrip = AD_ID_PERMISSIONS,
+            metaData = mapOf("firebase_crashlytics_collection_enabled" to "false"),
+        )
 
         // 2. FirebaseCrashlytics bytecode sinks.
-        val crashlytics = mutableClassDefBy(FIREBASE_CRASHLYTICS)
-        var crashlyticsPatched = 0
-        crashlytics.methods.forEach { method ->
-            if (method.implementation == null) return@forEach
-            if (method.name in CRASHLYTICS_VOID_SINKS && method.returnType == "V") {
-                method.addInstructions(0, "return-void")
-                registerTouched(PatchId.DISABLE_TELEMETRY_AD_ID, method)
-                crashlyticsPatched++
-            } else if (method.name == "isCrashlyticsCollectionEnabled" &&
-                method.parameterTypes.isEmpty() && method.returnType == "Z"
-            ) {
-                method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-                registerTouched(PatchId.DISABLE_TELEMETRY_AD_ID, method)
-                crashlyticsPatched++
-            }
-        }
-        check(crashlyticsPatched >= 6) {
-            "Expected >=6 FirebaseCrashlytics telemetry methods, patched $crashlyticsPatched"
-        }
+        ZaloPolicyKernel.neutralizeSinksOnClass(
+            classDescriptor = FIREBASE_CRASHLYTICS,
+            voidMethods = CRASHLYTICS_VOID_SINKS,
+            falseBoolMethods = setOf("isCrashlyticsCollectionEnabled"),
+            patchId = PatchId.DISABLE_TELEMETRY_AD_ID,
+            minExpected = 6,
+        )
 
         // 3. Adtima: always strip admob/dfp/ima networks and force mIsLat = 1 without fetching GAID.
         val adtima = mutableClassDefBy(ADTIMA)
@@ -171,54 +122,12 @@ val disableTelemetryPatch = patch(
             check(adIdPatched >= 1) { "Expected >=1 AdvertisingIdClient methods patched, found $adIdPatched" }
         }
 
-        // 5. Neutralize AnalyticsRoomDatabase_Impl DAO @Insert transactions structurally (never
-        // touching @Delete/@Update cleanup methods or R8 horizontally merged switch methods).
-        val analyticsDb = classDefByOrNull(ANALYTICS_ROOM_DB_IMPL)
-        if (analyticsDb != null) {
-            val analyticsSuper = analyticsDb.superclass?.let { classDefByOrNull(it) }
-            val roomDbType = analyticsSuper?.superclass
-            val daoTypes = analyticsDb.methods
-                .filter {
-                    it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
-                        !it.returnType.startsWith("Ljava/") && !it.returnType.startsWith("Landroid/") &&
-                        !it.returnType.startsWith("Landroidx/")
-                }
-                .map { it.returnType }
-                .distinct()
-            var daoInsertsPatched = 0
-            for (daoType in daoTypes) {
-                if (classDefByOrNull(daoType) == null) continue
-                val daoClass = mutableClassDefBy(daoType)
-                for (method in daoClass.methods) {
-                    val insns = method.implementation?.instructions?.toList() ?: continue
-                    if (method.name == "<init>" || method.returnType != "V") continue
-                    // Reject any R8 horizontally merged method containing switch dispatch.
-                    if (insns.any { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }) continue
-                    val refsAnalyticsDb = insns.any { ins ->
-                        (ins as? ReferenceInstruction)?.reference?.toString()?.contains(ANALYTICS_ROOM_DB_IMPL) == true
-                    }
-                    // Strictly match EntityInsertionAdapter insert calls returning rowId (J), NOT @Delete/@Update (I).
-                    val invokesEntityInsert = insns.any { ins ->
-                        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                        ref != null && ref.parameterTypes.size == 1 &&
-                            ref.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
-                            ref.returnType == "J"
-                    }
-                    val commitsRoomTx = insns.any { ins ->
-                        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                        ref != null && ref.parameterTypes.isEmpty() && ref.returnType == "V" &&
-                            (roomDbType == null || ref.definingClass == roomDbType)
-                    }
-                    if (!refsAnalyticsDb || !invokesEntityInsert || !commitsRoomTx) continue
-                    method.addInstructions(0, "return-void")
-                    registerTouched(PatchId.DISABLE_TELEMETRY_AD_ID, method)
-                    daoInsertsPatched++
-                }
-            }
-            check(daoInsertsPatched >= 2) {
-                "Expected >=2 AnalyticsRoomDatabase DAO @Insert methods, patched $daoInsertsPatched"
-            }
-        }
+        // 5. Neutralize AnalyticsRoomDatabase_Impl DAO @Insert transactions structurally.
+        ZaloPolicyKernel.neutralizeRoomAnalyticsInserts(
+            roomDbImplDescriptor = ANALYTICS_ROOM_DB_IMPL,
+            patchId = PatchId.DISABLE_TELEMETRY_AD_ID,
+            minExpected = 2,
+        )
 
         registerHooks(PatchId.DISABLE_TELEMETRY_AD_ID, updateSupport, getIsLat)
     }

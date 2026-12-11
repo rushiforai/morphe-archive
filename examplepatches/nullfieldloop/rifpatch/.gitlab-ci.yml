@@ -1,0 +1,95 @@
+include:
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/SAST.gitlab-ci.yml
+
+# GitLab is a read-only mirror; GitHub Actions runs CI for every push and PR. Pipelines run here
+# only when GitHub's release workflow triggers one for a v* tag (to create the GitLab Release) or
+# when started manually from the GitLab UI, so the mirror doesn't spend the namespace's CI minutes.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_COMMIT_TAG =~ /^v/'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+stages:
+  - test
+  - build
+  - release
+
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+
+# Template security scans: manual runs only (GitHub runs secret scanning and CodeQL).
+secret_detection:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+semgrep-sast:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+check-components:
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  image: python:3.12-alpine
+  script:
+    - python3 scripts/check_components.py
+
+vulnerability-scan:
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  allow_failure: true
+  script:
+    - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format json --output trivy-report.json --exit-code 0 .
+    - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format table --exit-code 1 .
+  artifacts:
+    paths:
+      - trivy-report.json
+    expire_in: 30 days
+    when: always
+
+build-and-verify:
+  stage: build
+  image: eclipse-temurin:17-jdk
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip curl > /dev/null
+    - export ANDROID_HOME="$CI_PROJECT_DIR/.android-sdk"
+    - export ANDROID_SDK_ROOT="$ANDROID_HOME"
+    - mkdir -p "$ANDROID_HOME/cmdline-tools"
+    - curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+    - unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+    - mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    - '(yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null'
+    - '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.1.0" > /dev/null'
+  script:
+    - ./gradlew :patches:buildAndroid :patches:checkStringResources :patches:generatePatchesList --no-daemon
+  artifacts:
+    paths:
+      - patches/build/libs/*.mpp
+      - patches-list.json
+    expire_in: 30 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+# Started by .github/workflows/release.yml (pipeline trigger token) after it has uploaded the
+# release files to the package registry. Uses CI_JOB_TOKEN, so no account token is needed.
+gitlab-release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_COMMIT_TAG =~ /^v/'
+  script:
+    - VERSION="${CI_COMMIT_TAG#v}"
+    - PKG="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/rifpatch/${VERSION}"
+    - >-
+      release-cli create
+      --name "rifpatch ${CI_COMMIT_TAG}"
+      --tag-name "${CI_COMMIT_TAG}"
+      --description "Morphe patch bundle for RIF is fun 5.6.22 (${CI_COMMIT_TAG}). Primary release: https://github.com/nullfieldloop/rifpatch/releases/tag/${CI_COMMIT_TAG}"
+      --assets-link "{\"name\":\"patches-${VERSION}.mpp\",\"url\":\"${PKG}/patches-${VERSION}.mpp\",\"link_type\":\"package\"}"
+      --assets-link "{\"name\":\"patches-list.json\",\"url\":\"${PKG}/patches-list.json\",\"link_type\":\"other\"}"

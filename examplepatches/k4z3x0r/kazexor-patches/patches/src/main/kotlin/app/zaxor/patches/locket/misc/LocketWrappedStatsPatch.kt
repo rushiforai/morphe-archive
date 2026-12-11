@@ -26,12 +26,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * analytics over `LocketBulkSaveManager`'s indexed moment stream and `LocketFriendMuteStore`'s
  * cached friend names, plus 1-tap export of a 1080x1080 dark-gold Locket Wrapped PNG share card.
  */
-@Suppress("unused")
-val locketWrappedStatsPatch = patch(
-    name = "Locket Wrapped & activity analytics",
-    description = "Adds an offline Locket Wrapped dashboard inside Settings (Top 10 Friends leaderboard, longest streak, photo/video ratio, peak hour) with 1-tap 1080x1080 Wrapped card export. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val locketWrappedStatsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

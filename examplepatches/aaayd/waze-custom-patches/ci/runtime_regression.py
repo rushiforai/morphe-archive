@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from build import ROOT, DESKTOP_HASH, fetch_fixture, run
+from build import ROOT, DESKTOP_HASH, fetch_fixture, gradle, run
 from release_config import BUNDLE_SERIES
 
 
@@ -19,9 +19,7 @@ def main():
     }, desktop)
     fixtures = json.loads((ROOT / "ci/compatibility_fixtures.json").read_text())
     version = f"{BUNDLE_SERIES}.0"
-    gradle = [str(ROOT / "gradlew.bat")] if os.name == "nt" else ["bash", str(ROOT / "gradlew")]
-    run(*gradle, "themesJar", "--no-daemon", "--console=plain",
-        f"-PwazeVersion={fixtures[-1]['version']}", f"-PbundleVersion={version}")
+    gradle("themesJar", f"-PwazeVersion={fixtures[-1]['version']}", f"-PbundleVersion={version}")
     jar = ROOT / f"build/libs/waze-theme-selector-{version}.jar"
     java_bin = Path(os.environ["JAVA_HOME"]) / "bin"
     suffix = ".exe" if os.name == "nt" else ""

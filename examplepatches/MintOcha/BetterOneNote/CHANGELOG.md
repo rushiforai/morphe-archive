@@ -1,3 +1,15 @@
+## [1.4.1](https://github.com/MintOcha/BetterOneNote/compare/v1.4.0...v1.4.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* clear subscript/superscript in Clear Formatting and add Ctrl+=/Ctrl+Shift+= shortcuts ([b605d27](https://github.com/MintOcha/BetterOneNote/commit/b605d27869d19780e2b9004e7c011e6110762541))
+
+## [1.4.0](https://github.com/MintOcha/BetterOneNote/compare/v1.3.1...v1.4.0) (2026-12-11)
+
+### ✨ New Features
+
+* horizontal discrete font size picker with live readout & custom pt input ([74f59cf](https://github.com/MintOcha/BetterOneNote/commit/74f59cf20b19346f4697d4ab858bb8a7bb358ea5))
+
 ## [1.3.1](https://github.com/MintOcha/BetterOneNote/compare/v1.3.0...v1.3.1) (2026-12-10)
 
 ### 🐛 Bug Fixes

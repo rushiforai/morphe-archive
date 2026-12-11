@@ -28,12 +28,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * Mechanism: Native Canvas touch editor offering 8-color freehand doodle brush, real block-average
  * mosaic privacy blur brush (for faces/plates), text stamps, undo stack, and DCIM/Locket export.
  */
-@Suppress("unused")
-val doodleBlurEditorPatch = patch(
-    name = "Doodle & privacy mosaic blur studio",
-    description = "Built-in touch photo editor to freehand draw, mosaic-blur sensitive faces or license plates, add text stamps & save straight to DCIM/Locket. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val doodleBlurEditorPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

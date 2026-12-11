@@ -74,6 +74,12 @@ public final class ProjectionRenderer {
     private int moves, dumps;
     private long lastDump, lastScaleLog;
     private final Runnable endScroll = () -> guard(this::finishTouch);
+    /**
+     * A two-finger gesture in progress. The host reports a pinch as a stream of small scale steps;
+     * the fingers stay down across them (and follow two-finger drags) until the stream stops.
+     */
+    private boolean pinching;
+    private float pinchX, pinchY, pinchRadius;
     private final Runnable bindTimeout = () -> fail(new IllegalStateException("Maps' native car service did not connect"));
     private final ServiceConnection connection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -307,6 +313,14 @@ public final class ProjectionRenderer {
     public void endGesture() { guard(this::finishTouch); }
     public void scroll(float distanceX, float distanceY) {
         guard(() -> {
+            if (pinching) { // two-finger drag: move both fingers together
+                pinchX = Math.max(pinchRadius + 1, Math.min(width - pinchRadius - 1, pinchX - distanceX));
+                pinchY = Math.max(1, Math.min(height - 1, pinchY - distanceY));
+                twoPointers(MotionEvent.ACTION_MOVE, pinchX, pinchY, pinchRadius, 2);
+                main.removeCallbacks(endScroll);
+                main.postDelayed(endScroll, 150);
+                return;
+            }
             if (tapPending) finishTouch();
             if (downTime == 0) {
                 // The host reports how far a drag moved, never where it is. Start it in the part
@@ -340,7 +354,6 @@ public final class ProjectionRenderer {
     public void scale(float hostFocusX, float hostFocusY, float factor) {
         guard(() -> {
             if (!Float.isFinite(factor) || factor <= 0) return;
-            finishTouch();
             // The host reports a negative focus when it has none (zoom from a button or a knob).
             // Pinching around an off-screen point does nothing, so use the uncovered centre.
             Rect area = usable();
@@ -349,15 +362,47 @@ public final class ProjectionRenderer {
             float focusY = known ? hostFocusY : area.isEmpty() ? height / 2f : area.exactCenterY();
             long logged = SystemClock.uptimeMillis();
             if (logged - lastScaleLog > 500) { lastScaleLog = logged; DebugLog.log("scale " + factor + " at " + Math.round(focusX) + "," + Math.round(focusY)); }
-            downTime = SystemClock.uptimeMillis();
-            float radius = Math.min(width, height) / 8f;
-            twoPointers(MotionEvent.ACTION_DOWN, focusX, focusY, radius, 1);
-            twoPointers(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), focusX, focusY, radius, 2);
-            twoPointers(MotionEvent.ACTION_MOVE, focusX, focusY, radius * factor, 2);
-            twoPointers(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), focusX, focusY, radius * factor, 2);
-            twoPointers(MotionEvent.ACTION_UP, focusX, focusY, radius * factor, 1);
-            downTime = 0;
+            float smallest = Math.min(width, height) / 16f, largest = Math.min(width, height) / 2f - 2;
+            if (!pinching) {
+                // Put two fingers down and keep them there for the rest of the gesture. A separate
+                // down-spread-up per step reads to Maps as a two-finger tap, which zooms out.
+                finishTouch();
+                pinching = true;
+                pinchX = focusX; pinchY = focusY;
+                pinchRadius = Math.min(width, height) / 6f;
+                // Zooming far out from the start would collapse the fingers: start them wider.
+                if (factor < 1) pinchRadius = Math.min(largest, pinchRadius * 1.5f);
+                downTime = SystemClock.uptimeMillis();
+                twoPointers(MotionEvent.ACTION_DOWN, pinchX, pinchY, pinchRadius, 1);
+                twoPointers(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), pinchX, pinchY, pinchRadius, 2);
+            }
+            if (known) { pinchX = focusX; pinchY = focusY; }
+            float next = pinchRadius * factor;
+            if (next < smallest || next > largest) {
+                // The fingers would meet or leave the screen: lift them (cancelled, so no tap or
+                // fling) and put them down again in the middle of the range, then carry on.
+                cancelPinch();
+                pinching = true;
+                pinchRadius = (smallest + largest) / 2f / (factor > 1 ? factor : 1);
+                downTime = SystemClock.uptimeMillis();
+                twoPointers(MotionEvent.ACTION_DOWN, pinchX, pinchY, pinchRadius, 1);
+                twoPointers(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), pinchX, pinchY, pinchRadius, 2);
+                next = Math.max(smallest, Math.min(largest, pinchRadius * factor));
+            }
+            pinchRadius = next;
+            pinchX = Math.max(pinchRadius + 1, Math.min(width - pinchRadius - 1, pinchX));
+            twoPointers(MotionEvent.ACTION_MOVE, pinchX, pinchY, pinchRadius, 2);
+            main.removeCallbacks(endScroll);
+            main.postDelayed(endScroll, 150); // the host sends no "pinch ended": stop when the steps do
         });
+    }
+
+    /** Ends a pinch with ACTION_CANCEL: the zoom it made stays, but Maps sees no tap and no fling. */
+    private void cancelPinch() throws Exception {
+        if (!pinching) return;
+        pinching = false;
+        twoPointers(MotionEvent.ACTION_CANCEL, pinchX, pinchY, pinchRadius, 2);
+        downTime = 0;
     }
 
     private ComponentName originalComponent() { return new ComponentName(service.getPackageName(), ORIGINAL); }
@@ -460,6 +505,7 @@ public final class ProjectionRenderer {
     }
     private void finishTouch() throws Exception {
         main.removeCallbacks(endScroll);
+        if (pinching) { cancelPinch(); tapPending = false; return; }
         if (downTime != 0) {
             boolean handled = touch(MotionEvent.ACTION_UP, touchX, touchY); downTime = 0;
             DebugLog.log((tapPending ? "tap released handled=" : "drag end moves=" + moves + " handled=") + handled);

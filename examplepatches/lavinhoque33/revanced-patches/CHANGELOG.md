@@ -1,3 +1,82 @@
+## Unreleased
+
+### Features
+
+* **YouTube – Seekbar:** **Hide Chapters button** and **Hide 'In this video' button** now also work on
+  YouTube 20.05.46 and 21.13.164, where the chapter title and "In this video" next to the timestamp are two
+  separate texts. Each switch hides only its own text, and the other one stays.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Hide feed components:** Turn on **Hide watched videos** in **RVX → Feed → Hide feed
+  components → Video filter → Watched videos filter** to hide the videos whose watch progress bar
+  reaches the **Watched percentage** you choose (90% by default). It works on Home, Subscriptions, search
+  results and channel pages, in every feed card layout, and you can turn off any of these screens.
+  Videos without a progress bar, Shorts, playlists, mixes and live streams are never hidden.
+  **Show toolbar toggle** adds a toggle to the toolbar of these screens that switches between all and
+  unwatched videos and reloads the page, and an **Unwatched** chip next to the sort chips of the Videos tab
+  of a channel. Requires YouTube 20.22 or newer. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Miniplayer:** Turn on **Continue watching on startup** in **RVX → Player → Miniplayer** to reopen
+  the last regular video you watched, paused at the position you left it, in the miniplayer when YouTube starts.
+  It shows a play button and YouTube's "Continue watching" label until you play it; nothing starts playing by
+  itself.
+  The video, position and playlist are kept only on your device, for the account that watched them. Shorts, live
+  streams, downloaded files, Ghost Play and Incognito are never saved, opening a link or a notification takes
+  priority, and closing the miniplayer forgets the session. Requires YouTube 21.39 or newer.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+
+## [1.64.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.63.0...v1.64.0) (2026-12-10)
+
+### Features
+
+* **YouTube – Shorts:** On YouTube 21.39 and newer, turn on **Download button**, **Description button**
+  or **Quality button** in **RVX → Shorts → Shorts player → Action buttons** to add them above the Like
+  button of Shorts, each with its own switch. Download uses the downloader you chose, Description opens the
+  description of the Short, and Quality opens the quality menu. The buttons follow the Shorts icon style,
+  and a long label is made smaller so it keeps clear of the edge of the screen.
+  ([#141](https://github.com/lavinhoque33/revanced-patches/issues/141))
+* **YouTube – Ambient mode:** Turn on **Interface ambient colors** to add a soft glow from the content
+  to the top of Home, Subscriptions and channel pages. Requires YouTube 21.30 or newer.
+  ([#147](https://github.com/lavinhoque33/revanced-patches/issues/147))
+* **YouTube – Voice over translation:** Added a **Custom (OpenAI-compatible)** translation provider with
+  its own base URL, API key and model name.
+  ([#152](https://github.com/lavinhoque33/revanced-patches/issues/152))
+* **YouTube – Overlay buttons:** Use **Button order** to rearrange the overlay buttons at the bottom of
+  the player. ([#146](https://github.com/lavinhoque33/revanced-patches/issues/146))
+* **YouTube and YouTube Music – Translations:** Added about 1,100 Turkish strings for the RVX settings in YouTube
+  and about 560 in YouTube Music, and corrected a few mistranslated messages, including the SponsorBlock
+  segment confirmation. Translation by BlackDamage-Plugin.
+  ([#136](https://github.com/lavinhoque33/revanced-patches/pull/136))
+* **YouTube – Translations:** Updated the Japanese translation of the RVX settings with about 530 new
+  strings and about 340 reworded ones. Translation by riolove1.
+  ([#138](https://github.com/lavinhoque33/revanced-patches/pull/138))
+
+### Bug Fixes
+
+* **YouTube Music – Player:** **Disable player gesture** now blocks swiping between tracks in the full
+  player on newer YouTube Music versions, including 9.40.
+  ([#154](https://github.com/lavinhoque33/revanced-patches/issues/154))
+* **YouTube – Miniplayer:** With **Hide overlay buttons** on, a short downward drag no longer closes a
+  miniplayer that can be dragged around. Drag it down off the screen to close it.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Minimal miniplayer:** Keep the title, **Play/Pause** and **Close** shown after switching
+  videos, including when the next video starts on its own while the bar is minimized and its title stayed
+  empty. The title and channel stay those of the video that plays after a Short is closed, also when
+  YouTube loads another video in advance, and the title of the next video is shown with **Restore original
+  titles** on.
+  ([#158](https://github.com/lavinhoque33/revanced-patches/issues/158))
+* **YouTube – Fullscreen:** **Open videos in fullscreen mode** now has its own option names and a
+  description. It opens every video in the chosen fullscreen orientation, however the device is held.
+  ([#155](https://github.com/lavinhoque33/revanced-patches/issues/155))
+* **YouTube – Shorts swipe gestures:** **Horizontal overlay (minimal - top)** now appears below the status
+  bar and camera cutout in Shorts.
+  ([#156](https://github.com/lavinhoque33/revanced-patches/issues/156))
+* **YouTube – Feed:** **Hide 'Members only' videos** now also hides them where a channel's videos show
+  as a grid, such as on foldables and tablets. The videos beside them stay.
+  ([#150](https://github.com/lavinhoque33/revanced-patches/issues/150))
+* **YouTube – Feed card layout:** On music videos and Mix cards with a two-line title, the darker band
+  behind the channel row no longer overlaps the last line of the title. The band now takes the color of
+  the card with a dark theme such as **Amoled Black**, a custom theme color, or **Dynamic card colors**.
+  ([#157](https://github.com/lavinhoque33/revanced-patches/issues/157))
+
 ## [1.63.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.62.0...v1.63.0) (2026-12-08)
 
 ### Features

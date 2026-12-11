@@ -34,12 +34,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private const val PLAYER_ACTIVITY_DESC = "Lcom/netflix/mediaclient/ui/player/PlayerActivity;"
 private const val MOTION_EVENT_DESC = "Landroid/view/MotionEvent;"
 
-@Suppress("unused")
-val playerSwipeGesturesPatch = patch(
-    name = "Swipe brightness & volume gestures",
-    description = "Adds MX-Player-style vertical swipe gestures to PlayerActivity: left half adjusts brightness, right half adjusts media volume with a translucent HUD. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val playerSwipeGesturesPatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

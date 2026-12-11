@@ -279,6 +279,10 @@ MicroG 앱 배터리 최적화를 비활성화(제한 없음)하더라도, 배�
     <string name="morphe_oauth2_toast_reset">\'Android VR\'에서 로그아웃되었습니다</string>
     <string name="morphe_open_channel_of_live_avatar_summary">채널 아바타를 탭했을 경우에 실시간 스트림이 재생되지 않도록 합니다</string>
     <string name="morphe_open_channel_of_live_avatar_title">라이브 아바타 채널 열기</string>
+    <string name="morphe_open_videos_fullscreen_entry_1">사용 안함</string>
+    <string name="morphe_open_videos_fullscreen_entry_2">세로 전체 화면으로 열기</string>
+    <string name="morphe_open_videos_fullscreen_entry_3">가로 전체 화면으로 열기</string>
+    <string name="morphe_open_videos_fullscreen_summary">기기를 잡은 방향과 상관없이 모든 동영상을 선택한 방향의 전체 화면으로 바로 엽니다</string>
     <string name="morphe_open_videos_fullscreen_title">전체 화면 모드로 동영상 열기</string>
     <string name="morphe_override_youtube_music_buttons_summary">기본 YouTube Music 앱 대신 사용자가 사용하고 싶은 Music 앱을 열 수 있도록 설정합니다</string>
     <string name="morphe_override_youtube_music_buttons_title">YouTube Music 버튼 재정의하기</string>

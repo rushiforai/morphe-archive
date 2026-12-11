@@ -12,10 +12,13 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 /**
  * Adds a "Default to back camera" switch to Locket Extra. The switch defaults
- * to the rear lens. In 2.2.0 the camera screen state carries the facing as a
- * boolean (`frontFacing`); the first state created after launch is rewritten
- * to the back camera while the switch is active, so later flips by the user
- * are left untouched. Pausing Locket Extra restores the stock front camera.
+ * to the rear lens. In 2.2.0 the camera controller carries the facing as a
+ * boolean (`frontFacing`); the first controller created after launch starts
+ * on the back camera while the switch is active. Every later camera state
+ * update records the facing the user selected, so a controller re-created by
+ * Locket (for example after visiting the History or Chat tab) resumes that
+ * lens instead of Locket's stock front camera. Pausing Locket Extra restores
+ * the stock front camera.
  */
 @Suppress("unused")
 val locketDefaultBackCameraPatch = bytecodePatch(
@@ -36,16 +39,25 @@ val locketDefaultBackCameraPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markBackCameraPatchApplied()V")
         }
 
-        // p4 is the `frontFacing` constructor parameter (this=p0, phase=p1,
-        // mode=p2, bindingGeneration=p3, frontFacing=p4).
-        LocketCameraStateInitFingerprint.matchSingle().method.apply {
+        // p2 is the `frontFacing` constructor parameter (this=p0,
+        // context=p1, frontFacing=p2). Pick the lens for every new controller
+        // before its first camera state is built. The method's p2 register
+        // maps above v15, so the range form keeps the assembler happy.
+        LocketCameraControllerInitFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
                 """
-                    invoke-static {p4}, $SETTINGS->applyDefaultFacing(Z)Z
-                    move-result p4
+                    invoke-static/range {p2 .. p2}, $SETTINGS->applyInitialFacing(Z)Z
+                    move-result p2
                 """.trimIndent()
             )
+        }
+
+        // p4 is the `frontFacing` constructor parameter (this=p0, phase=p1,
+        // mode=p2, bindingGeneration=p3, frontFacing=p4). Record every state,
+        // including the copies Locket makes for manual flips and recovery.
+        LocketCameraStateInitFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p4}, $SETTINGS->noteCameraState(Z)V")
         }
     }
 }

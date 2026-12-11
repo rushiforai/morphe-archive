@@ -1,38 +1,36 @@
-# GboardTweaks
+# Gboard Tweaks
 
-Standalone [Morphe](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMorpheApp%2Fmorphe-patcher) add-on patch bundle for **Gboard** (`com.google.android.inputmethod.latin`), designed to run alongside [GboardWu](https://github.com/jasonwu1994/Gboard-patches) without forking the upstream repository.
+Standalone [Morphe](https://github.com/MorpheApp/morphe-patcher) patch bundle for **Gboard** (`com.google.android.inputmethod.latin`), designed to work standalone or alongside [GboardWu](https://github.com/jasonwu1994/Gboard-patches) without forking the upstream repository.
 
-Inspired by classic jailbreak keyboard tweaks, **GboardTweaks** layers **KeyShortcut** (A–Z editing actions + 0–9 private snippets), **SwipeSelection** (continuous cursor and selection gestures), a native **Custom Settings** hub, and **Snippets & Scripts** theme overrides directly on top of Gboard and GboardWu.
+Inspired by classic jailbreak keyboard tweaks, **Gboard Tweaks** adds **SwipeSelection** (continuous cursor and selection gestures), **KeyShortcut** (A–Z editing actions + 0–9 private snippets), and **Favemoji** (pinned favorite emojis), with an auto-included native **Tweaks** settings screen inside Gboard Settings.
 
 ## Installation (Morphe Manager)
 
-1. Make sure **GboardWu** (`jasonwu1994/Gboard-patches`) is already added as a patch source in Morphe Manager.
-2. Add this repository's bundle URL as an additional patch source in Morphe Manager:
+1. *(Optional)* Add **GboardWu** (`jasonwu1994/Gboard-patches`) as a patch source **only if** you plan to enable **KeyShortcut** (which requires GboardWu's **Long-Press Editing Shortcuts** patch). **SwipeSelection** and **Favemoji** work completely standalone on stock Gboard.
+2. Add this repository's bundle URL as a patch source in Morphe Manager:
 
 ```text
 https://raw.githubusercontent.com/leverageinventions/GboardTweaks/main/patches-bundle.json
 ```
 
-3. Select **Gboard** (`18.5.4+`), enable the GboardWu patches you use (including **Long-Press Editing Shortcuts** and **Snippets & Scripts**), and enable the patches you want from **GboardTweaks**.
+3. Select **Gboard** (`18.5.4+`), enable the patches you want from **Gboard Tweaks** (plus **Long-Press Editing Shortcuts** from GboardWu only if you enable **KeyShortcut**).
 4. Patch and install Gboard as usual.
 
 ## Included Patches
 
+> **Note:** The native **Tweaks** settings page (`CustomSettingsPatch`) is automatically included whenever **KeyShortcut** or **Favemoji** is selected, and only shows settings for the patches you installed (plus JSON file backup/restore).
+
 ### 1. SwipeSelection
 
-Modeled on the classic iOS keyboard tweak **SwipeSelection**, this patch hooks `SoftKeyboardView.dispatchTouchEvent` to provide continuous cursor movement and text selection across the entire Gboard typing surface (letter keys, Spacebar, Shift, and Delete).
+Modeled on the classic iOS keyboard tweak **SwipeSelection**, this patch hooks `SoftKeyboardView.dispatchTouchEvent` to provide continuous cursor movement and grapheme-accurate text selection across the Gboard typing surface (letter keys, Spacebar, Shift, Delete, and the Emoji panel, including tap-to-space on emoji category headers and empty grid slots).
 
-### 1. KeyShortcut
+### 2. KeyShortcut
 
-Named in homage to the classic iOS keyboard tweak, **KeyShortcut** extends GboardWu's **Long-Press Editing Shortcuts** across all **26 Latin letter keys (A–Z)** and adds dynamic **0–9 number key snippets (`★₀`–`★₉`)** on the `?123` keyboard.
+Named in homage to the classic iOS keyboard tweak, **KeyShortcut** extends GboardWu's **Long-Press Editing Shortcuts** across all **26 Latin letter keys (A–Z)** and adds dynamic **0–9 number key snippets (`★₀`–`★₉`)** on the `?123` keyboard, plus optional **Hide Undo/Redo suggestions**, configured via **Gboard Settings → Tweaks**.
 
-### 3. Custom Settings
+### 3. Favemoji
 
-Injects a native **Customization** entry directly onto the root screen of Gboard Settings (using Gboard's native `HeaderPreference` styling).
-
-### 4. Snippets & Scripts Panel Custom Colors
-
-Overrides the hardcoded ARGB color constants inside GboardWu's **Snippets & Scripts** floating panel (`GboardTopRowFloatingPanelRuntime$Palette.from`) during Morphe's `finalize` phase.
+Pins your favorite emojis in Gboard's Recent Emojis tab in exact order, renames **Recent Emoji** to **Favorite Emoji** when active, supports custom emoji grid column counts, and optionally keeps **Emoji Kitchen** collapsed at the top of the emoji panel, configured via **Gboard Settings → Tweaks**.
 
 ## Repository Structure
 
@@ -44,7 +42,9 @@ Overrides the hardcoded ARGB color constants inside GboardWu's **Snippets & Scri
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       └── java/com/custom/gboard/extension/
+│           ├── CustomSettingsActivity.java
 │           ├── CustomSettingsHelper.java
+│           ├── FavemojiHelper.java
 │           ├── KeyShortcutHelper.java
 │           └── SwipeSelectionHelper.java
 ├── gradle/libs.versions.toml
@@ -52,8 +52,8 @@ Overrides the hardcoded ARGB color constants inside GboardWu's **Snippets & Scri
 │   ├── build.gradle.kts
 │   └── src/main/kotlin/com/custom/gboard/
 │       ├── CustomSettingsPatch.kt
+│       ├── FavemojiPatch.kt
 │       ├── KeyShortcutPatch.kt
-│       ├── SnippetsPanelThemePatch.kt
 │       └── SwipeSelectionPatch.kt
 ├── gradle.properties
 ├── patches-bundle.json
@@ -73,6 +73,6 @@ Every push to `main` triggers `.github/workflows/build-and-release.yml`, which a
 
 ## Credits
 
-- Built to extend [GboardWu](https://github.com/jasonwu1994/Gboard-patches) by `jasonwu1994`.
-- Powered by [Morphe Patcher](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMorpheApp%2Fmorphe-patcher).
+- Built to run standalone or alongside [GboardWu](https://github.com/jasonwu1994/Gboard-patches) by `jasonwu1994`.
+- Powered by [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher).
 - Inspired by classic iOS keyboard tweaks **SwipeSelection** and **KeyShortcut**.

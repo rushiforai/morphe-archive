@@ -314,6 +314,14 @@ public final class RomajiDetector {
         StringBuilder pending = new StringBuilder();
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
+            if (pending.length() == 1 && pending.charAt(0) == 'z') {
+                String zSym = mozcZSymbol(c);
+                if (zSym != null) {
+                    pending.setLength(0);
+                    units.add(new CompositionUnit(zSym, "z" + c));
+                    continue;
+                }
+            }
             if (Chars.isAsciiLetter(c)) {
                 pending.append(c);
                 normalizePending(units, pending, false);
@@ -373,6 +381,22 @@ public final class RomajiDetector {
             units.add(new CompositionUnit(ch, ch));
             pending.setLength(0);
             pending.append(original.substring(pos + 1));
+        }
+    }
+
+    private static String mozcZSymbol(char c) {
+        switch (c) {
+            case 'h': return "←";
+            case 'j': return "↓";
+            case 'k': return "↑";
+            case 'l': return "→";
+            case '-': return "〜";
+            case '.': return "…";
+            case ',': return "‥";
+            case '/': return "・";
+            case '[': return "『";
+            case ']': return "』";
+            default: return null;
         }
     }
 

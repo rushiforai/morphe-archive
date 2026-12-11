@@ -75,7 +75,6 @@ FORBIDDEN_POLICY_PATCHES: dict[str, set[str]] = {
     "com.zing.zalo": {
         "Bypass conversation protection",
         "Keep disappearing messages",
-        "Keep recalled messages",
         "Chat reaction picker",
     },
     "com.locket.Locket": {

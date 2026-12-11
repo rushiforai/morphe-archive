@@ -6,6 +6,7 @@
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-03: Morphe's icon for the idle and searching states, tinted to the theme.
  * Modified by lavinhoque33, 2026-11-17: support older versions and reset the button on every panel header bind.
+ * Modified by lavinhoque33, 2026-12-11: the section lists are tracked by SectionList.
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -22,7 +23,6 @@ import android.util.Pair;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -35,14 +35,12 @@ import androidx.annotation.Nullable;
 
 import org.apache.commons.lang3.StringUtils;
 
-import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -57,6 +55,7 @@ import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
+import app.morphe.extension.youtube.shared.SectionList;
 import app.morphe.extension.youtube.utils.ThemeUtils;
 
 /**
@@ -69,20 +68,6 @@ import app.morphe.extension.youtube.utils.ThemeUtils;
  */
 @SuppressWarnings("unused")
 public final class CommentsSearchFilter extends LazyBufferFilter {
-
-    /**
-     * Added during patching to the controller of section lists, such as the list of the comments panel.
-     */
-    public interface SectionListAccess {
-        View patch_getListView();
-
-        /**
-         * Reloads the list as when its sort order is changed, if the list can be reloaded.
-         *
-         * @return If the list is reloaded.
-         */
-        boolean patch_reload();
-    }
 
     private static final String SEARCH_BUTTON_TAG = "morphe_search_comments_button";
 
@@ -144,12 +129,6 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
      */
     private static final Map<String, CommentDecision> commentIds = Collections.synchronizedMap(
             Utils.createSizeRestrictedMap(MAX_IDS));
-
-    /**
-     * Section lists by their list view, to reload the comments of the panel that is searched.
-     */
-    private static final Map<View, WeakReference<SectionListAccess>> sectionLists =
-            Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Marks an id found in comments that are shown and in comments that are hidden,
@@ -414,78 +393,6 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
 
     /**
      * Injection point.
-     * Called when the controller of a section list is created.
-     */
-    public static void onSectionListCreated(SectionListAccess sectionList) {
-        if (!Settings.SEARCH_COMMENTS.get()) {
-            return;
-        }
-
-        // Older controllers initialize their view in a subclass, after this constructor hook.
-        Utils.runOnMainThread(() -> {
-            try {
-                View listView = sectionList.patch_getListView();
-                if (listView != null) {
-                    sectionLists.put(listView, new WeakReference<>(sectionList));
-                }
-            } catch (Exception ex) {
-                Logger.printException(() -> "onSectionListCreated failure", ex);
-            }
-        });
-    }
-
-    /**
-     * Reloads the list of the panel of the search button, as when its sort order is changed,
-     * so the search applies to all of its comments.
-     *
-     * @return If the list is reloaded.
-     */
-    private static boolean reloadPanelList(View searchButton) {
-        SectionListAccess sectionList = findPanelList(searchButton);
-        if (sectionList == null) {
-            Logger.printDebug(() -> "Panel list not found");
-            return false;
-        }
-        return sectionList.patch_reload();
-    }
-
-    /**
-     * @return The shown section list closest to the view, which is the list of the panel of the view.
-     */
-    @Nullable
-    private static SectionListAccess findPanelList(View view) {
-        List<ViewParent> ancestors = new ArrayList<>();
-        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
-            ancestors.add(parent);
-        }
-
-        SectionListAccess closestList = null;
-        int closestDistance = Integer.MAX_VALUE;
-        synchronized (sectionLists) {
-            for (Map.Entry<View, WeakReference<SectionListAccess>> entry : sectionLists.entrySet()) {
-                View listView = entry.getKey();
-                SectionListAccess sectionList = entry.getValue().get();
-                if (sectionList == null || !listView.isShown()) {
-                    continue;
-                }
-                // The distance to the first ancestor of the view that is also an ancestor of the list.
-                for (ViewParent parent = listView.getParent(); parent != null; parent = parent.getParent()) {
-                    final int distance = ancestors.indexOf(parent);
-                    if (distance >= 0) {
-                        if (distance < closestDistance) {
-                            closestDistance = distance;
-                            closestList = sectionList;
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-        return closestList;
-    }
-
-    /**
-     * Injection point.
      * Called on the main thread for every engagement-panel header, including panels without a subheader.
      */
     public static void onPanelHeaderBound(@Nullable View closeButton) {
@@ -632,7 +539,7 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
                         String newText = editText.getText().toString();
                         setSearch(newText);
                         updateSearchButtonIcon(searchButton);
-                        if (!reloadPanelList(searchButton)) {
+                        if (!SectionList.reloadClosest(searchButton)) {
                             // Such as only quotes, which are not a search.
                             Utils.showToastLong(str(!isSearching()
                                     ? "morphe_search_comments_cleared"
@@ -644,7 +551,7 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
                     () -> {
                         setSearch("");
                         updateSearchButtonIcon(searchButton);
-                        if (!reloadPanelList(searchButton)) {
+                        if (!SectionList.reloadClosest(searchButton)) {
                             Utils.showToastLong(str("morphe_search_comments_cleared"));
                         }
                     },

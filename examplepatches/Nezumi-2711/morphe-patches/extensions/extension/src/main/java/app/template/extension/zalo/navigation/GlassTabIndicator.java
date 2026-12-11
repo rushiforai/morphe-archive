@@ -22,9 +22,16 @@ import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
  *
  * <p>Any tab bar works that holds a LinearLayout of tab views where the selected tab is wider than
  * the rest (the extra width is the selection weight) and a tab's {@code performClick} selects it;
- * the customize dialog's preview uses a drawn stand-in bar.
+ * the customize dialog's preview uses a drawn stand-in bar. A bar that implements {@link Selection}
+ * names its selected tab instead, and may scroll horizontally.
  */
 final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, View.OnTouchListener {
+    /** A tab bar that tells which tab is selected rather than widening it. */
+    interface Selection {
+        /** Index in the tabs row, or -1 for none. */
+        int selectedTab();
+    }
+
     /** Smoothing time constants: settling after a jump, and following a finger. */
     private static final float SETTLE_TAU_MS = 75f;
     private static final float DRAG_TAU_MS = 28f;
@@ -203,9 +210,15 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
             int index = tabAt(row, fingerX);
             float tabWidth = row.getChildAt(Math.max(0, index)).getWidth();
             targetWidth = tabWidth;
-            float min = row.getLeft() + tabBar.getLeft();
+            float min = rowOffset(row);
             float max = min + row.getWidth() - targetWidth;
             targetLeft = Math.max(min, Math.min(max, fingerX - targetWidth / 2f));
+        } else if (tabBar instanceof Selection) {
+            int index = ((Selection) tabBar).selectedTab();
+            if (index < 0 || index >= count) return;
+            View child = row.getChildAt(index);
+            targetWidth = child.getWidth();
+            targetLeft = rowOffset(row) + child.getLeft();
         } else {
             // CustomMainTab widens the selected tab (TabMainView.setProgess: width = narrow +
             // (wide - narrow) * progress) and drives the progress from the pager's scroll, so the
@@ -224,7 +237,7 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
                 size += extra * child.getWidth();
             }
             if (weight <= 0f) return;
-            float offset = row.getLeft() + tabBar.getLeft();
+            float offset = rowOffset(row);
             targetWidth = size / weight;
             targetLeft = offset + center / weight - targetWidth / 2f;
         }
@@ -326,13 +339,18 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
 
     /** Index of the tab under {@code x} (pill coordinates), clamped to the row. */
     private int tabAt(LinearLayout row, float x) {
-        float local = x - row.getLeft() - tabBar.getLeft();
+        float local = x - rowOffset(row);
         int count = row.getChildCount();
         for (int index = 0; index < count; index++) {
             View child = row.getChildAt(index);
             if (local < child.getRight()) return index;
         }
         return count - 1;
+    }
+
+    /** Left of the tabs row in pill coordinates, following a scrolling bar. */
+    private float rowOffset(LinearLayout row) {
+        return row.getLeft() + tabBar.getLeft() - tabBar.getScrollX();
     }
 
     /** CustomMainTab holds a RevealView and the LinearLayout of TabMainViews. */

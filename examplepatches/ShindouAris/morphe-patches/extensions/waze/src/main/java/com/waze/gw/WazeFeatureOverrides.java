@@ -67,12 +67,13 @@ final class WazeFeatureOverrides {
     static synchronized void refresh() {
         lastCheckMs = SystemClock.elapsedRealtime();
         try {
-            if (!Gateway.modEnabled()) return;
             SharedPreferences prefs = prefs();
             if (prefs == null) {
                 logStatus("no SharedPreferences yet");
                 return;
             }
+            restoreLegacyCameraSettings(prefs);
+            if (!Gateway.modEnabled()) return;
             Boolean selector = readBool(VEHICLE_SELECTOR);
             boolean vehicleOn = prefs.getBoolean(PREF_VEHICLE_SELECTOR, VEHICLE_SELECTOR_DEFAULT);
             logStatus("switch vehicle=" + vehicleOn + " | config vehicleSelector=" + selector);
@@ -296,11 +297,8 @@ final class WazeFeatureOverrides {
     };
 
     private static final String CAMERA_SOUND_ANY_SPEED = "CONFIG_VALUE_ALERTS_PLAY_SPEED_CAMERA_SOUND_BELOW_SPEED_LIMIT";
-    /**
-     * Cameras that catch phone use and cameras that check the following distance, always held on: show on the map,
-     * notify on the route, play the sound.
-     */
-    private static final String[] CAMERAS_ALWAYS_ON = {
+    /** Previous releases forced these camera settings on. Keep the keys to migrate existing installs. */
+    private static final String[] LEGACY_FORCED_CAMERA_SETTINGS = {
             "CONFIG_VALUE_MAP_SHOW_MOBILE_PHONE_CAMERAS",
             "CONFIG_VALUE_NOTIFICATIONS_ON_ROUTE_MOBILE_PHONE_CAMERAS",
             "CONFIG_VALUE_NOTIFICATIONS_ON_ROUTE_MOBILE_PHONE_CAMERAS_SOUND_ENABLED",
@@ -343,6 +341,13 @@ final class WazeFeatureOverrides {
             "CONFIG_VALUE_SIGNUP_STATS_UNAUTHENTICATED_MODULE_ON",
     };
 
+    /** Release previous camera overrides and leave subsequent changes to Waze's own settings. */
+    private static void restoreLegacyCameraSettings(SharedPreferences prefs) {
+        for (String field : LEGACY_FORCED_CAMERA_SETTINGS) {
+            pinConfig(prefs, false, field, Boolean.TRUE);
+        }
+    }
+
     /** Applies every switch below; returns true when a config value was written. */
     private static boolean syncPinnedConfig(SharedPreferences prefs) {
         boolean changed = false;
@@ -353,7 +358,6 @@ final class WazeFeatureOverrides {
         // With it on the server limits an alert to what the car drives in ~22 s, so longer distances never show.
         changed |= pinConfig(prefs, true, ALERT_MAX_TRIGGER_TIME, Boolean.FALSE);
         changed |= pinConfig(prefs, Gateway.pref("camera_sound_any_speed", false), CAMERA_SOUND_ANY_SPEED, Boolean.TRUE);
-        for (String field : CAMERAS_ALWAYS_ON) changed |= pinConfig(prefs, true, field, Boolean.TRUE);
         changed |= pinConfig(prefs, Gateway.pref("keep_background_long", false), BACKGROUND_TIMEOUT_MS,
                 Long.valueOf(Gateway.prefInt("background_minutes", 30) * 60000L));
         boolean ads = Gateway.pref("block_ads", false);
@@ -385,14 +389,15 @@ final class WazeFeatureOverrides {
             return !now.equals(value);
         }
         String text = prefs.getString(originalKey, null);
-        prefs.edit().remove(originalKey).apply();
-        setConfigLocked(field, false);
+        if (!applyConfigLock(field, false)) return false;
         Object original = text == null ? null
                 : value instanceof Boolean ? (Object) Boolean.valueOf(text)
                 : value instanceof Long ? (Object) parseLong(text) : text;
-        if (original == null || original.equals(now) || !writeConfig(field, original)) return false;
-        Log.i(TAG, field + " override off -> restored " + original);
-        return true;
+        boolean restore = original != null && !original.equals(now);
+        if (restore && !writeConfig(field, original)) return false;
+        prefs.edit().remove(originalKey).apply();
+        if (restore) Log.i(TAG, field + " override off -> restored " + original);
+        return restore;
     }
 
     private static Long parseLong(String text) {
@@ -456,15 +461,17 @@ final class WazeFeatureOverrides {
         }
     }
 
-    private static void applyConfigLock(String field, boolean locked) {
+    private static boolean applyConfigLock(String field, boolean locked) {
         try {
             Integer id = configId(field);
             Object manager = configManager();
-            if (id == null || manager == null) return;
+            if (id == null || manager == null) return false;
             manager.getClass().getMethod("setConfigValueLockedNTV", int.class, boolean.class)
                     .invoke(manager, id, locked);
+            return true;
         } catch (Throwable t) {
             Log.w(TAG, "lock " + field + " failed", t);
+            return false;
         }
     }
 

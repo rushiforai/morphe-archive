@@ -24,8 +24,8 @@ import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.installVideoTransformerAndEncoderHooks
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `androidUploadThumbnailImageQuality`, `androidUploadThumbnailImageSize`,
@@ -35,12 +35,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * intermediate snapshot compression.
  * Constraint: Values bounded to valid camera/encoder ceilings; toggleable via `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val highQualityMediaPatch = patch(
-    name = "High-quality media",
-    description = "Uploads high-quality photos (92% WebP/JPEG, 1440px+), unlocks 1080p extended camera video recording, and loads full-res photos in History. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val highQualityMediaPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -120,7 +115,7 @@ val highQualityMediaPatch = patch(
     ) { value -> value == null || value == 0 || value in 600..6000 }
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.HIGH_QUALITY_MEDIA)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.HIGH_QUALITY_MEDIA)
         installVideoTransformerAndEncoderHooks()
 
         val imgPx = imageUploadSizePx ?: 1440
@@ -148,7 +143,7 @@ val highQualityMediaPatch = patch(
         applyPatchDefaultInMainApplication(PatchOptionId.HQ_VIDEO_BITRATE_KBPS, bitrateKbps.toString())
 
         queueBundleMutations(
-            "High-quality media",
+            "High-bitrate photo & video capture",
             HermesMutation.GuardDoubleWithRNFBConfig(
                 functionName = "androidUploadThumbnailImageQuality",
                 configKey = "android_use_thumbnails_in_timeline",

@@ -32,12 +32,7 @@ private val ALLOWED_SIGNATURE_POSITIONS = setOf("bottom_left", "top_left", "top_
  * Mechanism: Reads genuine Android `ExifInterface` lens/exposure metadata and normalized
  * `Build.MODEL` for Leica/35mm archival frames, plus optional corner-safe custom signatures.
  */
-@Suppress("unused")
-val exifWatermarkAndSignaturePatch = patch(
-    name = "Real EXIF camera metadata & signature",
-    description = "Replaces static Leica/35mm header text with real device model & EXIF lens specs (focal length, aperture, ISO) plus optional corner photography signature. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val exifWatermarkAndSignaturePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

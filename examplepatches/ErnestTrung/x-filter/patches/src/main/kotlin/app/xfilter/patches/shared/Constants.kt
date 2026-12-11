@@ -12,7 +12,9 @@ object Constants {
         appIconColor = 0x000000,
         targets = listOf(
             AppTarget(version = "12.19.1-release.0"),
-            // The only hook is a Jackson method, so newer versions will likely work.
+            // NewX only: the legacy app is removed. Hooks OkHttp and the HomeTimeline query instead.
+            AppTarget(version = "12.48.1-prod.01"),
+            // The NewX hooks are OkHttp's own names and query strings, so nearby versions will likely work.
             AppTarget(version = null, isExperimental = true),
         ),
     )

@@ -365,6 +365,8 @@ Tap here to open DeArrow.ajay.app"</string>
     <string name="morphe_enhanced_ambient_mode_strength_summary">How strong the light is on the watch page and the black bars</string>
     <string name="morphe_enhanced_ambient_mode_strength_title">Light strength</string>
     <string name="morphe_enhanced_ambient_mode_title">Enhanced Ambient mode</string>
+    <string name="morphe_interface_ambient_colors_summary">Colors the top of the Home, Subscriptions and channel pages with a soft glow from their thumbnails, banner or avatar</string>
+    <string name="morphe_interface_ambient_colors_title">Interface ambient colors</string>
     <string name="morphe_expand_livestream_dvr_duration_not_available">"\'Expand livestream DVR duration\' may not be available
 
 To fix this, turn on \'Spoof video streams\' and change the \'Default client\' to \'TV Simply\' or \'visionOS\'"</string>
@@ -548,6 +550,8 @@ Limitations:
     <string name="morphe_hide_videos_by_duration_subscriptions_title">Hide Subscriptions videos by duration</string>
     <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
     <string name="morphe_hide_videos_by_duration_toast_broad">Duration filter will hide all videos</string>
+    <string name="morphe_hide_watched_videos_summary">Hide videos whose watch progress reaches the selected percentage</string>
+    <string name="morphe_hide_watched_videos_title">Hide watched videos</string>
     <string name="morphe_hide_youtube_create_menu_title">Hide YouTube Create menu</string>
     <string name="morphe_hide_youtube_kids_menu_title">Hide YouTube Kids menu</string>
     <string name="morphe_hide_youtube_music_menu_title">Hide YouTube Music menu</string>
@@ -643,6 +647,10 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_offline_video_quality_2160p">4K (2160p)</string>
     <string name="morphe_open_channel_of_live_avatar_summary">Prevents the live stream from opening when tapping the channel\'s avatar</string>
     <string name="morphe_open_channel_of_live_avatar_title">Open channel from live avatar</string>
+    <string name="morphe_open_videos_fullscreen_entry_1">Off</string>
+    <string name="morphe_open_videos_fullscreen_entry_2">Fullscreen in portrait</string>
+    <string name="morphe_open_videos_fullscreen_entry_3">Fullscreen in landscape</string>
+    <string name="morphe_open_videos_fullscreen_summary">Opens every video in fullscreen right away, in the chosen orientation. This does not depend on how the device is held</string>
     <string name="morphe_open_videos_fullscreen_title">Open videos in fullscreen mode</string>
     <string name="morphe_override_youtube_music_buttons_summary">Opens your preferred music app instead of the stock YouTube Music app</string>
     <string name="morphe_override_youtube_music_buttons_title">Override YouTube Music buttons</string>
@@ -973,6 +981,23 @@ If you are a YouTube Premium user, this setting may not be required"</string>
     <string name="morphe_theme_entry_white">White</string>
     <string name="morphe_theme_settings_summary">Customize the app theme, appearance, and branding</string>
     <string name="morphe_theme_settings_title">Theme settings</string>
+    <string name="morphe_unwatched_videos_about_summary">"Videos are hidden by the watch progress bar of their thumbnail
+Videos without a progress bar are always shown. Shorts, playlists, mixes and live streams are never hidden
+The selected screens are filtered and show the toolbar toggle
+The toolbar toggle reloads the page. After changing the filter here, refresh or reopen a page to filter it again"</string>
+    <string name="morphe_unwatched_videos_about_title">About watched videos filtering</string>
+    <string name="morphe_unwatched_videos_button_summary">Switch between all videos and unwatched videos from the toolbar</string>
+    <string name="morphe_unwatched_videos_button_title">Show toolbar toggle</string>
+    <string name="morphe_unwatched_videos_category_title">Watched videos filter</string>
+    <string name="morphe_unwatched_videos_channels_title">Channel pages</string>
+    <string name="morphe_unwatched_videos_chip">Unwatched</string>
+    <string name="morphe_unwatched_videos_home_title">Home</string>
+    <string name="morphe_unwatched_videos_refresh">Refresh or reopen this page to apply the video filter</string>
+    <string name="morphe_unwatched_videos_screens_title">Show the toggle and filter on</string>
+    <string name="morphe_unwatched_videos_search_title">Search results</string>
+    <string name="morphe_unwatched_videos_show_all">Show all videos</string>
+    <string name="morphe_unwatched_videos_show_unwatched">Show unwatched videos</string>
+    <string name="morphe_unwatched_videos_subscriptions_title">Subscriptions</string>
     <string name="morphe_video_delay_bluetooth_only_summary">Only delays the video while Bluetooth audio is connected, so the phone speaker stays in sync</string>
     <string name="morphe_video_delay_bluetooth_only_title">Only delay with Bluetooth audio</string>
     <string name="morphe_video_delay_button_flyout_title">Show Video delay menu</string>
@@ -1027,10 +1052,19 @@ Turn off Premium-style queue to use Unlock queue"</string>
     <string name="morphe_vot_caption_language_title">Language</string>
     <string name="morphe_vot_cost_free">Free</string>
     <string name="morphe_vot_cost_per_hour">%s per 100 video hours</string>
+    <string name="morphe_vot_custom_api_key_summary">API key sent as a Bearer token. Leave empty for servers that need no key, such as a local server</string>
+    <string name="morphe_vot_custom_api_key_title">Custom API key</string>
+    <string name="morphe_vot_custom_base_url_summary">Base URL of an OpenAI-compatible server, for example https://api.openai.com/v1 or http://192.168.1.10:11434/v1. Requests go to the chat/completions path below it</string>
+    <string name="morphe_vot_custom_base_url_title">Custom base URL</string>
+    <string name="morphe_vot_custom_error">Custom provider translation failed (HTTP %s)</string>
+    <string name="morphe_vot_custom_model_summary">Model name the server expects, for example gpt-4o-mini</string>
+    <string name="morphe_vot_custom_model_title">Custom model name</string>
+    <string name="morphe_vot_custom_not_configured_message">Select Custom as the translation provider in the voice over translation settings, then enter a valid base URL and a model name there</string>
+    <string name="morphe_vot_custom_not_configured_title">Custom provider not configured</string>
     <string name="morphe_vot_enabled_title">Voice over translation</string>
-    <string name="morphe_vot_export_api_key_warning">"Your settings contain an OpenRouter API key
+    <string name="morphe_vot_export_api_key_warning">"Your settings contain a translation provider API key
 
-Your API key should never be shared. Anyone with access to it can use your OpenRouter credits"</string>
+Your API key should never be shared. Anyone with access to it can use your OpenRouter or custom provider credits"</string>
     <string name="morphe_vot_http_error_message">"The translation service returned HTTP error %s. Your IP address has likely been rate-limited for up to 24 hours
 
 To continue using translations, switch to a different translation provider in settings or use a VPN"</string>
@@ -1064,6 +1098,7 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_vot_openrouter_not_configured_title">OpenRouter not configured</string>
     <string name="morphe_vot_openrouter_open_website">Open OpenRouter.ai</string>
     <string name="morphe_vot_original_audio_volume_summary">Volume of the original YouTube audio while the translation is speaking</string>
+    <string name="morphe_vot_service_custom" translatable="false">Custom (OpenAI-compatible)</string>
     <string name="morphe_vot_service_google" translatable="false">Google Translate</string>
     <string name="morphe_vot_service_mymemory" translatable="false">MyMemory</string>
     <string name="morphe_vot_service_openrouter" translatable="false">OpenRouter</string>
@@ -1385,6 +1420,9 @@ Possible effects include:
     <string name="revanced_disable_resuming_miniplayer_summary_off">&lt;b&gt;Continue watching&lt;/b&gt; will resume on app startup.&lt;br&gt;&lt;br&gt;Info:&lt;br&gt;• &lt;b&gt;Continue watching&lt;/b&gt; is the YouTube Premium feature&lt;br&gt;• This setting does not force &lt;b&gt;Continue watching&lt;/b&gt; to be enabled</string>
     <string name="revanced_disable_resuming_miniplayer_summary_on">&lt;b&gt;Continue watching&lt;/b&gt; will not resume on app startup</string>
     <string name="revanced_disable_resuming_miniplayer_title">Disable resuming Miniplayer</string>
+    <string name="revanced_miniplayer_restore_session_summary_off">The last watched video is not reopened on app startup.</string>
+    <string name="revanced_miniplayer_restore_session_summary_on">The last watched video opens &lt;b&gt;paused&lt;/b&gt; in the miniplayer when the app starts.&lt;br&gt;&lt;br&gt;Info:&lt;br&gt;• The video, position and playlist are saved only on this device&lt;br&gt;• Nothing plays until you press play or expand the miniplayer&lt;br&gt;• Shorts, live streams, downloaded files, Ghost Play and Incognito are not saved&lt;br&gt;• Opening a link or a notification, or closing the miniplayer, discards it&lt;br&gt;• Not available on YouTube 21.13 and older</string>
+    <string name="revanced_miniplayer_restore_session_title">Continue watching on startup</string>
     <string name="revanced_disable_resuming_shorts_player_summary_off">Shorts player will resume on app startup</string>
     <string name="revanced_disable_resuming_shorts_player_summary_on">Shorts player will not resume on app startup</string>
     <string name="revanced_disable_resuming_shorts_player_title">Disable resuming Shorts player</string>
@@ -2722,6 +2760,26 @@ Only for the old player button style, the new player has no space to change</str
     <string name="revanced_overlay_buttons_max_landscape_title">Max buttons in landscape</string>
     <string name="revanced_overlay_buttons_max_portrait_summary">Maximum number of overlay buttons to show in portrait mode (excluding Fullscreen button). Enter 0 to hide all\n\nSwipe horizontally to reveal any buttons exceeding this limit</string>
     <string name="revanced_overlay_buttons_max_portrait_title">Max buttons in portrait</string>
+    <string name="revanced_overlay_buttons_order_drag_handle">Drag to move %s</string>
+    <string name="revanced_overlay_buttons_order_instructions">Drag a handle to move a button. Buttons that are turned off in their own settings stay hidden, and keep their place in this order for when they are turned on</string>
+    <string name="revanced_overlay_buttons_order_item_always_repeat">Always repeat</string>
+    <string name="revanced_overlay_buttons_order_item_copy_video_url">Copy video URL</string>
+    <string name="revanced_overlay_buttons_order_item_copy_video_url_timestamp">Copy video URL with timestamp</string>
+    <string name="revanced_overlay_buttons_order_item_external_download">External downloader</string>
+    <string name="revanced_overlay_buttons_order_item_fullscreen_video_alignment">Video alignment</string>
+    <string name="revanced_overlay_buttons_order_item_fullscreen_video_scale">Video scale</string>
+    <string name="revanced_overlay_buttons_order_item_gemini">Gemini</string>
+    <string name="revanced_overlay_buttons_order_item_ghost_play">Ghost mode</string>
+    <string name="revanced_overlay_buttons_order_item_google_vot">Voice Over Translation (Google)</string>
+    <string name="revanced_overlay_buttons_order_item_loop_segment">Loop segment</string>
+    <string name="revanced_overlay_buttons_order_item_mute_volume">Mute volume</string>
+    <string name="revanced_overlay_buttons_order_item_play_all">Play all</string>
+    <string name="revanced_overlay_buttons_order_item_speed_dialog">Playback speed</string>
+    <string name="revanced_overlay_buttons_order_item_video_quality">Video quality</string>
+    <string name="revanced_overlay_buttons_order_item_vot">Voice Over Translation</string>
+    <string name="revanced_overlay_buttons_order_item_whitelist">Whitelist</string>
+    <string name="revanced_overlay_buttons_order_summary">Drag to reorder the buttons below the player</string>
+    <string name="revanced_overlay_buttons_order_title">Button order</string>
     <string name="revanced_overlay_buttons_wider_space_summary">Adds more space between the overlay buttons, to prevent pressing the wrong one</string>
     <string name="revanced_overlay_buttons_wider_space_title">Wider between-buttons space</string>
     <string name="revanced_override_play_next_in_queue_summary_off">Play next in queue uses YouTube's native queue</string>
@@ -3215,6 +3273,8 @@ Tap and hold to open YouTube settings"</string>
     <string name="morphe_video_action_bar_layout_entry_3">Classic Two-Rows</string>
     <string name="morphe_video_action_bar_layout_entry_4">Minimal</string>
     <string name="morphe_video_action_bar_layout_user_dialog_message">Limitation: Classic layouts revert to the old style \'More videos\' overlay.</string>
+    <string name="morphe_watched_video_percentage_summary">Minimum watch progress for a video to count as watched</string>
+    <string name="morphe_watched_video_percentage_title">Watched percentage</string>
     <string name="revanced_restore_shorts_old_player_layout_summary_off">Old player layout is not used</string>
     <string name="revanced_restore_shorts_old_player_layout_summary_on">"Old player layout is used
 No margins on top and bottom of player"</string>
@@ -3636,18 +3696,36 @@ RVX > General > Hook buttons > Built-in downloader selects the built-in or exter
     <string name="revanced_shorts_custom_actions_voice_over_translation_summary_off">Voice-over translation menu is hidden. Custom actions in Shorts settings should be enabled</string>
     <string name="revanced_shorts_custom_actions_voice_over_translation_summary_on">Voice-over translation menu is shown. Custom actions in Shorts settings should be enabled</string>
     <string name="revanced_shorts_custom_actions_voice_over_translation_title">Voice-over translation in Shorts</string>
+    <string name="revanced_shorts_description_button_label">Description</string>
+    <string name="revanced_shorts_description_button_summary_off">Description button is not added to the Shorts buttons</string>
+    <string name="revanced_shorts_description_button_summary_on">"Description button is added above the Like button of Shorts
+
+Tap it to open the description of the Short, the same as Description in the Shorts menu"</string>
+    <string name="revanced_shorts_description_button_title">Description button</string>
     <string name="revanced_shorts_double_tap_to_like_animation_entry_1">Original</string>
     <string name="revanced_shorts_double_tap_to_like_animation_entry_2">Thumbs up</string>
     <string name="revanced_shorts_double_tap_to_like_animation_entry_3">Thumbs up (Cairo)</string>
     <string name="revanced_shorts_double_tap_to_like_animation_entry_4">Heart</string>
     <string name="revanced_shorts_double_tap_to_like_animation_entry_5">Heart (Tint)</string>
     <string name="revanced_shorts_double_tap_to_like_animation_title">Double-tap animation</string>
+    <string name="revanced_shorts_download_button_label">Download</string>
+    <string name="revanced_shorts_download_button_summary_off">Download button is not added to the Shorts buttons</string>
+    <string name="revanced_shorts_download_button_summary_on">"Download button is added above the Like button of Shorts
+
+Tap it to download the Short with the downloader chosen in the download settings"</string>
+    <string name="revanced_shorts_download_button_title">Download button</string>
     <string name="revanced_shorts_navigation_bar_height_percentage_invalid_toast">Height percentage must be between 0-100 (%)</string>
     <string name="revanced_shorts_navigation_bar_height_percentage_summary">Configure the height percentage of the empty space left when the navigation bar is hidden, between 0 and 100 (%)</string>
     <string name="revanced_shorts_navigation_bar_height_percentage_title">Height percentage of empty space</string>
     <string name="revanced_shorts_player_type_regular_player">Regular player</string>
     <string name="revanced_shorts_player_type_regular_player_fullscreen">Regular player fullscreen</string>
     <string name="revanced_shorts_player_type_title">Open Shorts with</string>
+    <string name="revanced_shorts_quality_button_label">Quality</string>
+    <string name="revanced_shorts_quality_button_summary_off">Quality button is not added to the Shorts buttons</string>
+    <string name="revanced_shorts_quality_button_summary_on">"Quality button is added above the Like button of Shorts
+
+Tap it to change the video quality of the Short, the same as Quality in the Shorts menu"</string>
+    <string name="revanced_shorts_quality_button_title">Quality button</string>
     <string name="revanced_show_search_button_summary_off">Search button is not shown</string>
     <string name="revanced_show_search_button_title">Show Search</string>
     <string name="revanced_show_settings_button_summary_off">Settings button is not shown</string>

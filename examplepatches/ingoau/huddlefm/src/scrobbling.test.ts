@@ -657,3 +657,76 @@ test("does not remember listens for someone who opted out of the mix", () => {
   );
   expect(store.recentPlays(["private"], 0)).toEqual([]);
 });
+
+test("resuming tells only the listeners still in the huddle what is playing", async () => {
+  const playingNow: string[] = [];
+  const store = new Store(":memory:");
+  for (const userId of ["stays", "leaves"]) {
+    store.setListenBrainzToken(userId, userId, userId);
+    store.setListenBrainzEnabled(userId, true);
+  }
+  const dispatcher = new ScrobbleDispatcher(store, {}, (async (
+    _input,
+    init,
+  ) => {
+    if (JSON.parse(String(init?.body)).listen_type === "playing_now")
+      playingNow.push(
+        new Headers(init?.headers).get("authorization")!.slice(6),
+      );
+    return Response.json({ status: "ok" });
+  }) as typeof fetch);
+  const playback = dispatcher.playback("session", "bot");
+  const track = { id: "t", requesterId: "stays", title: "T", artist: "A" };
+  playback.start({ ...track, duration: 120 }, ["stays", "leaves"]);
+  await until(() => playingNow.length === 2);
+  playback.memberLeft("leaves");
+  playback.pause();
+  playback.resume();
+  await until(() => playingNow.length === 3);
+  await Bun.sleep(10);
+  expect(playingNow.slice(2)).toEqual(["stays"]);
+  // Coming back makes them a listener again.
+  playback.memberJoined("leaves");
+  await until(() => playingNow.length === 4);
+  expect(playingNow[3]).toBe("leaves");
+  store.close();
+});
+
+test("a provider that never answers fails the request, and a queued scrobble keeps only what it needs", async () => {
+  const silent = ((_input, init) =>
+    new Promise((_resolve, reject) => {
+      const signal = init?.signal;
+      signal?.addEventListener("abort", () => reject(signal.reason));
+    })) as typeof fetch;
+  const store = new Store(":memory:");
+  const dispatcher = new ScrobbleDispatcher(
+    store,
+    { lastFmApiKey: "api-key", lastFmSharedSecret: "secret" },
+    silent,
+    20,
+  );
+  await expect(dispatcher.beginLastFm("user")).rejects.toThrow(
+    "Last.fm did not answer in time",
+  );
+  await expect(
+    dispatcher.setListenBrainz("user", "token", true),
+  ).rejects.toThrow("ListenBrainz did not answer in time");
+  expect(dispatcher.settings("user").listenBrainzConnected).toBeFalse();
+
+  // A scrobble is kept to send later, with only what sending it reads of the
+  // track: the coordinator's queue entry also has a stream URL with a token.
+  store.setListenBrainzToken("user", "token", "user");
+  store.setListenBrainzEnabled("user", true);
+  const track = { id: "track", requesterId: "user", title: "T", artist: "A" };
+  dispatcher.queueListen(
+    "session",
+    "user",
+    { ...track, stream: { url: "https://jf.test/1?api_key=secret" } } as never,
+    1_000,
+  );
+  await dispatcher.flush();
+  expect(
+    store.db.query("SELECT status, attempts, track FROM scrobbles").all(),
+  ).toEqual([{ status: "pending", attempts: 1, track: JSON.stringify(track) }]);
+  store.close();
+});

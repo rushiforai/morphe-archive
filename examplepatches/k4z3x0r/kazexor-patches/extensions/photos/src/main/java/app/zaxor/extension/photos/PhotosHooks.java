@@ -11,14 +11,21 @@
 
 package app.zaxor.extension.photos;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Typeface;
+import android.media.MediaPlayer;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
-import android.os.VibrationAttributes;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
-import android.view.View;
+
+import java.io.File;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -218,10 +225,6 @@ public final class PhotosHooks {
 
         // 4. Memories & Creations launch nags
         if (PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_MEMORIES_NAGS)) {
-            if (PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU)
-                    && (lowerId.contains("made_for_you") || lowerId.contains("creation"))) {
-                return false;
-            }
             if ("GTM".equals(catName) || "FREE_FEATURES".equals(catName)) {
                 recordHit("hide_memories_nag");
                 return true;
@@ -312,59 +315,180 @@ public final class PhotosHooks {
         return active;
     }
 
-    // ---- Auto-Download AI Models (MDD), Made for You, Upload Photos Only, Timeline Filter, Floating Bar, Story Fonts, Exynos, Phenotype ----
-
-    public static boolean shouldAutoSeedAiModels() {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_DOWNLOAD_AI_MODELS)) {
-            return false;
-        }
-        String mode = PhotosSettings.getAiModelsBypassMode();
-        boolean active = "auto_seed".equals(mode) || "bypass_mdd_wait".equals(mode);
-        if (active) recordHit("auto_download_ai_models");
-        return active;
-    }
-
-    public static boolean shouldBypassMddWait() {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_DOWNLOAD_AI_MODELS)) {
-            return false;
-        }
-        recordHit("mdd_wait_bypass");
-        return true;
-    }
-
-    public static boolean shouldRestoreMadeForYou() {
-        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU);
-        if (active) recordHit("restore_made_for_you");
-        return active;
-    }
-
-    public static boolean shouldAllowLocalCreationDownload() {
-        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.RESTORE_MADE_FOR_YOU);
-        if (active) recordHit("creation_local_download");
-        return active;
-    }
+    // ---- Smart Video Backup Cap & Timeline Folder Filter ----
 
     public static boolean shouldUploadPhotosOnly() {
-        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.UPLOAD_PHOTOS_ONLY);
-        if (active) recordHit("upload_photos_only");
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP)
+                && PhotosSettings.getVideoBackupCapMb() == 0;
+        if (active) recordHit("smart_video_backup_photos_only");
         return active;
     }
 
     public static boolean shouldSkipVideoBackup(String mimeOrPath) {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.UPLOAD_PHOTOS_ONLY)) {
+        return shouldSkipVideoBackupWithSize(mimeOrPath, -1L);
+    }
+
+    public static boolean shouldSkipVideoBackupWithSize(String mimeOrPath, long knownSizeBytes) {
+        if (shouldDeferBackupByPowerOrNetwork()) {
+            return true;
+        }
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP)) {
             return false;
         }
-        if (mimeOrPath == null) return false;
+        int capMb = PhotosSettings.getVideoBackupCapMb();
+        if (capMb < 0) return false; // unlimited (up to 10 GiB)
+        if (!isVideoMimeOrPath(mimeOrPath)) {
+            return false;
+        }
+        if (capMb == 0) {
+            recordHit("smart_video_backup_skip_all");
+            return true;
+        }
+        long size = knownSizeBytes;
+        if (size < 0L && mimeOrPath != null && mimeOrPath.startsWith("/")) {
+            try {
+                File f = new File(mimeOrPath);
+                if (f.isFile()) size = f.length();
+            } catch (Throwable ignored) {
+            }
+        }
+        long limitBytes = capMb * 1024L * 1024L;
+        if (size > limitBytes) {
+            recordHit("smart_video_backup_skip_oversize");
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean isVideoMimeOrPath(String mimeOrPath) {
+        if (mimeOrPath == null || mimeOrPath.isEmpty()) return false;
         String lower = mimeOrPath.toLowerCase(Locale.ROOT);
-        boolean isVideo = lower.startsWith("video/")
+        return lower.startsWith("video/")
                 || lower.endsWith(".mp4")
                 || lower.endsWith(".mkv")
                 || lower.endsWith(".mov")
                 || lower.endsWith(".webm")
                 || lower.endsWith(".3gp")
                 || lower.endsWith(".avi");
-        if (isVideo) recordHit("upload_photos_only_skip_video");
-        return isVideo;
+    }
+
+    // ---- Smart Charging-Only, Battery Floor & Anti-Roaming Backup Guard (#11) ----
+
+    /**
+     * Pure deterministic evaluator for the Power &amp; Network Backup Gate.
+     *
+     * @return {@code null} when upload is permitted, or a machine-readable defer reason
+     * ({@code "not_charging"}, {@code "low_battery"}, {@code "roaming"}, {@code "metered"}).
+     */
+    public static String evaluateBackupPowerNetworkGate(
+            boolean featureActive,
+            boolean chargingOnly,
+            int minBatteryPct,
+            boolean blockMeteredOrRoaming,
+            boolean isCharging,
+            int batteryPct,
+            boolean isMetered,
+            boolean isRoaming
+    ) {
+        if (!featureActive) return null;
+        if (chargingOnly && !isCharging) {
+            return "not_charging";
+        }
+        if (!isCharging && minBatteryPct > 0 && batteryPct >= 0 && batteryPct < minBatteryPct) {
+            return "low_battery";
+        }
+        if (blockMeteredOrRoaming) {
+            if (isRoaming) return "roaming";
+            if (isMetered) return "metered";
+        }
+        return null;
+    }
+
+    public static String probeCurrentPowerNetworkDeferReason(Context ctx) {
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SMART_POWER_NETWORK_BACKUP)) {
+            return null;
+        }
+        boolean isCharging = false;
+        int batteryPct = -1;
+        boolean isMetered = false;
+        boolean isRoaming = false;
+        if (ctx != null) {
+            try {
+                Intent bat = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (bat != null) {
+                    int plugged = bat.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+                    int status = bat.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                    isCharging = plugged != 0
+                            || status == BatteryManager.BATTERY_STATUS_CHARGING
+                            || status == BatteryManager.BATTERY_STATUS_FULL;
+                    int lvl = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                    int scale = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                    if (lvl >= 0 && scale > 0) {
+                        batteryPct = Math.round((lvl * 100f) / scale);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm != null) {
+                    Network activeNet = cm.getActiveNetwork();
+                    NetworkCapabilities caps = activeNet != null ? cm.getNetworkCapabilities(activeNet) : null;
+                    if (caps != null) {
+                        isMetered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+                        if (Build.VERSION.SDK_INT >= 28) {
+                            isRoaming = Api28NetworkRoaming.isRoaming(caps);
+                        }
+                    } else {
+                        isMetered = cm.isActiveNetworkMetered();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return evaluateBackupPowerNetworkGate(
+                true,
+                PhotosSettings.isBackupChargingOnly(),
+                PhotosSettings.getBackupMinBatteryPct(),
+                PhotosSettings.isBackupBlockMeteredOrRoaming(),
+                isCharging,
+                batteryPct,
+                isMetered,
+                isRoaming
+        );
+    }
+
+    public static boolean shouldDeferBackupByPowerOrNetwork() {
+        String reason = probeCurrentPowerNetworkDeferReason(PhotosSettings.getAppContext());
+        if (reason != null) {
+            recordHit("backup_defer_" + reason);
+            return true;
+        }
+        return false;
+    }
+
+    private static final class Api28NetworkRoaming {
+        static boolean isRoaming(NetworkCapabilities caps) {
+            return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
+        }
+    }
+
+    // ---- Clone / MicroG Safe Typeface Fallback Guard (#4) ----
+
+    public static Typeface safeFallbackTypeface(Typeface candidate) {
+        if (candidate != null) return candidate;
+        recordHit("clone_font_fallback");
+        return Typeface.DEFAULT;
+    }
+
+    // ---- Media3 / ExoPlayer & MediaPlayer Video Speed, Loop & Grid Autoplay Hooks ----
+
+    public static boolean onExoSetPlayWhenReady(Object player, boolean playWhenReady) {
+        return PhotosVideoPlaybackController.onExoSetPlayWhenReady(player, playWhenReady);
+    }
+
+    public static void onMediaPlayerStart(MediaPlayer mp) {
+        PhotosVideoPlaybackController.onMediaPlayerStart(mp);
     }
 
     public static boolean shouldShowFolderInTimeline(String folderPathOrBucket) {
@@ -375,45 +499,66 @@ public final class PhotosHooks {
         return PhotosTimelineFilter.rewriteTimelineSql(sql);
     }
 
-    public static int getFloatingTabBarStyleCode() {
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_TAB_BAR)) {
-            return 0;
-        }
-        String style = PhotosSettings.getFloatingTabBarStyle();
-        recordHit("floating_tab_bar_" + style);
-        if ("compact".equals(style)) return 1;
-        if ("minimal".equals(style)) return 2;
-        return 0;
+    // ---- Clean-Room Pixel Device Profile & Capability Matrix ----
+
+    public static String resolveDeviceManufacturer(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_MANUFACTURER, original);
     }
 
-    public static boolean shouldEnableStoryFontsAndCarousel() {
-        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.STORY_FONTS_MEMORY_CAROUSEL);
-        if (active) recordHit("story_fonts_memory_carousel");
-        return active;
+    public static String resolveDeviceBrand(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_BRAND, original);
     }
 
-    public static boolean shouldApplyExynosVideoCompat() {
-        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.EXYNOS_VIDEO_COMPAT);
-        if (active) recordHit("exynos_video_compat");
-        return active;
+    public static String resolveDeviceModel(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_MODEL, original);
     }
 
-    public static boolean isExynosEncoderName(String codecName) {
-        if (codecName == null) return false;
-        String lower = codecName.toLowerCase(Locale.ROOT);
-        return lower.startsWith("omx.exynos.") || lower.startsWith("c2.exynos.");
+    public static String resolveDeviceCodename(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_DEVICE, original);
     }
 
-    public static boolean filterPhenotypeBool(String flagName, boolean original) {
-        return PhotosPhenotypeManager.resolveBooleanFlag(flagName, original);
+    public static String resolveDeviceProduct(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_PRODUCT, original);
     }
 
-    public static long filterPhenotypeLong(String flagName, long original) {
-        return PhotosPhenotypeManager.resolveLongFlag(flagName, original);
+    public static String resolveDeviceFingerprint(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_FINGERPRINT, original);
     }
 
-    public static String filterPhenotypeString(String flagName, String original) {
-        return PhotosPhenotypeManager.resolveStringFlag(flagName, original);
+    public static String resolveDeviceBuildId(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_ID, original);
+    }
+
+    public static String resolveDeviceBuildTags(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_TAGS, original);
+    }
+
+    public static String resolveDeviceBuildType(String original) {
+        return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_TYPE, original);
+    }
+
+    public static String resolveAiDeviceModel(String original) {
+        return PhotosDeviceProfileEngine.resolveAiBuildIdentity(PhotosDeviceProfileEngine.SLOT_MODEL, original);
+    }
+
+    public static String resolveAiDeviceCodename(String original) {
+        return PhotosDeviceProfileEngine.resolveAiBuildIdentity(PhotosDeviceProfileEngine.SLOT_DEVICE, original);
+    }
+
+    public static Object resolveAiPixelGeneration(Object currentGen) {
+        return PhotosDeviceProfileEngine.resolveAiPixelGeneration(currentGen);
+    }
+
+    public static boolean evaluateSystemFeature(PackageManager pm, String featureName) {
+        return PhotosDeviceProfileEngine.evaluateSystemFeature(pm, featureName);
+    }
+
+    public static boolean evaluateSystemFeature(PackageManager pm, String featureName, int version) {
+        return PhotosDeviceProfileEngine.evaluateSystemFeature(pm, featureName, version);
+    }
+
+    public static FeatureInfo[] filterAvailableSystemFeatures(PackageManager pm) {
+        return PhotosDeviceProfileEngine.filterAvailableSystemFeatures(pm);
     }
 
     public static boolean shouldFixSelectedAccount() {
@@ -428,10 +573,25 @@ public final class PhotosHooks {
         return active;
     }
 
-    // ---- Share Link Sanitizer ----
+    public static void registerCompiledModelFlag(String flagId, String base64Payload) {
+        PhotosMicroGMddBridge.registerCompiledFlagDefault(flagId, base64Payload);
+    }
+
+    public static Map<String, String> augmentMicrogPhenotypeMap(Uri uri, Map<String, String> flags) {
+        return PhotosMicroGMddBridge.augmentPhenotypeFlagMap(uri, flags);
+    }
+
+    // ---- Clean Share Pipeline (Auto-Scrub EXIF/GPS + Share Link Sanitizer) ----
 
     public static void sanitizeOutgoingIntent(Intent intent) {
-        if (intent == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.SANITIZE_SHARED_LINKS)) {
+        if (intent == null) {
+            return;
+        }
+        Context ctx = PhotosSettings.getAppContext();
+        if (ctx != null && PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE)) {
+            PhotosCleanShareProvider.scrubShareIntentStreams(ctx, intent);
+        }
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SANITIZE_SHARED_LINKS)) {
             return;
         }
         try {
@@ -513,6 +673,14 @@ public final class PhotosHooks {
                 || c == ')' || c == ']' || c == '}' || c == '>' || c == '"' || c == '\'';
     }
 
+    public static Uri prepareGeoStampedUploadUri(Context ctx, Uri uploadUri) {
+        try {
+            return PhotosGeoCaptureGuardian.prepareGeoStampedUploadUri(ctx, uploadUri);
+        } catch (Throwable ignored) {
+            return uploadUri;
+        }
+    }
+
     public static String sanitizeSingleUrl(String url) {
         if (url == null || url.isEmpty()) return "";
         int qIdx = url.indexOf('?');
@@ -541,54 +709,5 @@ public final class PhotosHooks {
             return base + frag;
         }
         return base + "?" + kept + frag;
-    }
-
-    // ---- Zero-Scratch Haptics Call-Site Wrappers ----
-
-    public static boolean performHapticFeedback(View view, int feedbackConstant) {
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_HAPTICS)) {
-            recordHit("disable_haptics");
-            return false;
-        }
-        return view != null && view.performHapticFeedback(feedbackConstant);
-    }
-
-    public static boolean performHapticFeedback(View view, int feedbackConstant, int flags) {
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_HAPTICS)) {
-            recordHit("disable_haptics");
-            return false;
-        }
-        return view != null && view.performHapticFeedback(feedbackConstant, flags);
-    }
-
-    @SuppressWarnings("deprecation")
-    public static void vibrate(Vibrator vibrator, long millis) {
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_HAPTICS)) {
-            recordHit("disable_haptics");
-            return;
-        }
-        if (vibrator != null) vibrator.vibrate(millis);
-    }
-
-    public static void vibrate(Vibrator vibrator, VibrationEffect effect) {
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_HAPTICS)) {
-            recordHit("disable_haptics");
-            return;
-        }
-        if (vibrator != null && effect != null) vibrator.vibrate(effect);
-    }
-
-    public static void vibrate(Vibrator vibrator, VibrationEffect effect, VibrationAttributes attrs) {
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_HAPTICS)) {
-            recordHit("disable_haptics");
-            return;
-        }
-        if (vibrator != null && effect != null) {
-            if (Build.VERSION.SDK_INT >= 33 && attrs != null) {
-                vibrator.vibrate(effect, attrs);
-            } else {
-                vibrator.vibrate(effect);
-            }
-        }
     }
 }

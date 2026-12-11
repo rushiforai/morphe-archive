@@ -24,7 +24,12 @@ public final class GboardFeatureEntryState {
         }
         try {
             GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
-            return new GboardFeatureEntryState(masterToggle(screen));
+            GboardPatchesSettingsContract.ToggleRow toggle = masterToggle(screen);
+            if (toggle != null && !toggle.isRestartRequired()
+                    && !(feature instanceof GboardMoreSettingsGroupFeature)) {
+                toggle.setRestartRequired("auto:" + feature.getClass().getName() + ":s0:r0");
+            }
+            return new GboardFeatureEntryState(toggle);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to inspect settings entry state: "
                     + feature.getClass().getName(), throwable);

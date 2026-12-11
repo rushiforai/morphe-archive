@@ -25,3 +25,11 @@ updates:
     ignore:
       - dependency-name: "gradle"
         versions: [">=9"]
+      # Gradle 9.7+ breaks the app.morphe.patches plugin (provider API change).
+      # The wrapper is named "gradle-wrapper", not "gradle", so the rule above
+      # never matched it. Hold the wrapper on the 9.6.x line (patch only) until
+      # the Morphe plugin supports newer Gradle.
+      - dependency-name: "gradle-wrapper"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"

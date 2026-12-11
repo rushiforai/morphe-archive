@@ -18,8 +18,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `BasicCaptionOverlayWrapperForSentOverlayItem` (sent History moment captions ONLY)
@@ -31,22 +30,16 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * Locket's built-in group message Copy action also copies group moment captions.
  * Constraint: Composes cleanly with `UnlimitedCaptionsPatch` on `BasicCaptionOverlayWrapperForSentOverlayItem`.
  */
-@Suppress("unused")
-val copyTextPatch = patch(
-    name = "Long-press copy captions",
-    description = "Long-press any moment caption to copy it to your clipboard, and enables copying captions on Group Chat moments from the chat menu. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val copyTextPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.COPY_TEXT)
-
-        queueBundleMutations(
-            "Long-press copy captions",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.COPY_TEXT,
+            label = "Hold caption text to copy",
             HermesMutation.CopyText(configKey = "getBodyText"),
         )
     }

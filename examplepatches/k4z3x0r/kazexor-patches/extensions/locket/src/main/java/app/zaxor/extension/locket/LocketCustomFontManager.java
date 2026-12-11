@@ -8,7 +8,6 @@
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCustomFontManager.java
 // Java / Android API 26+ / Global React Native & native Studio custom Typeface manager + .ttf/.otf SAF importer
-// Clean-room architecture inspired by toidicakhia/morphe-app-patches & MorpheApp/morphe-patches (GPL-3.0).
 
 package app.zaxor.extension.locket;
 

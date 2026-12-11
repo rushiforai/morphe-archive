@@ -272,7 +272,7 @@
 /* an outcome told as an info pill under the phone (kit.js footPill): black with the edge of the pills under phones,
    a little smaller than a caption (Autoplay Shorts) */
 .sf7:has(> .fp7) { display: block; overflow: visible; -webkit-line-clamp: none; min-width: 0; } /* as wide as the phone, two lines at .74em: a caption's 110 px held the pair as wide as the preview and left black under it; now the phones fill the height (Autoplay Shorts: "the bottom black bar margin empty space not being utilized") */
-.sf7 > .fp7 { display: inline-block; max-width: 100%; box-sizing: border-box; font-size: .74em; line-height: 1.25; font-weight: 500; color: #fff; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); border-radius: .75em; padding: .42em .8em; text-wrap: balance; } /* no caption: the phones get its room */
+.sf7 > .fp7, .canvas .foot > .fp7 { display: inline-block; max-width: 100%; box-sizing: border-box; font-size: .74em; line-height: 1.25; font-weight: 500; color: #fff; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); border-radius: .75em; padding: .42em .8em; text-wrap: balance; } /* no caption: the phones get its room */
 .dev.buzz { animation: buzz 40ms linear 3; } /* 120 ms, the same as navigator.vibrate(120) */
 @keyframes buzz { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-3.5px,1px) rotate(-1.2deg); } 50% { transform: translate(3px,-1px) rotate(1deg); } 75% { transform: translate(-2px,-.8px) rotate(-.6deg); } }
 /* a zoomed-in phone (crop7, wide and filling its band) trembles sideways only: turned a degree, its corners swept 3-4 px

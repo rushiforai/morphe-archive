@@ -7,6 +7,8 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/HiddenCategoriesActivity.java
+// Java / Android API 26+ / Clean-room KazeXor curated genre explorer with multi-token search & group tabs
+
 package app.zaxor.extension.netflix;
 
 import android.app.Activity;
@@ -33,47 +35,38 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
 /**
- * Searchable Netflix hidden genre browser reading {@code assets/netflix_hidden_genres.tsv},
- * with persistent Favorites (long-press to star/unstar), Popular Genre Quick Chips, and Android 15+ WindowInsets.
- * Ported & upgraded from semicoloncolonel/mobile-morphe-patches (GPL-3.0).
+ * Clean-room KazeXor Netflix Genre Explorer backed by {@link NetflixGenreCatalog}
+ * ({@code assets/kazexor_genre_catalog.json}), providing grouped category tabs,
+ * multi-token ranked search, persistent star favorites, and 1-tap Surprise Me launch.
  */
 @SuppressWarnings("unused")
 public final class HiddenCategoriesActivity extends Activity {
 
-    private static final String ASSET = "netflix_hidden_genres.tsv";
-    private static final String GENRE_URL = "https://www.netflix.com/browse/genre/";
-    private static final int BG_DARK = 0xFF141414;
-    private static final int BG_CARD = 0xFF1E1E1E;
-    private static final int BG_CHIP = 0xFF2B2B2B;
-    private static final int ACCENT_RED = 0xFFE50914;
+    private static final int SURFACE_BG = 0xFF0E0E12;
+    private static final int CARD_BG = 0xFF1A1A22;
+    private static final int CHIP_IDLE = 0xFF262632;
+    private static final int ACCENT_CRIMSON = 0xFFE50914;
+    private static final int STAR_GOLD = 0xFFFFD54F;
+    private static final int TEXT_PRIMARY = 0xFFFFFFFF;
+    private static final int TEXT_MUTED = 0xFFA5A5B2;
 
-    private static final class Category {
-        final String id;
-        final String name;
-        final String folded;
-
-        Category(String id, String name) {
-            this.id = id;
-            this.name = name;
-            this.folded = NetflixI18n.fold(name + " " + id);
-        }
-    }
-
-    private final List<Category> all = new ArrayList<>();
-    private final List<Category> shown = new ArrayList<>();
+    private final List<NetflixGenreCatalog.GenreEntry> visible = new ArrayList<>();
+    private final List<Button> groupChips = new ArrayList<>();
+    private final List<String> groupChipValues = new ArrayList<>();
+    private NetflixGenreCatalog.CatalogData catalog;
     private Set<String> favorites;
+    private String selectedGroup = NetflixGenreCatalog.GROUP_ALL;
     private boolean favoritesOnly;
-    private String currentQuery = "";
-    private ArrayAdapter<Category> adapter;
+    private String queryText = "";
+    private ArrayAdapter<NetflixGenreCatalog.GenreEntry> listAdapter;
+    private TextView headerTitle;
+    private Button favoritesChip;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -88,232 +81,271 @@ public final class HiddenCategoriesActivity extends Activity {
             return;
         }
         favorites = NetflixSettings.getFavoriteGenres();
-        loadGenres();
+        catalog = NetflixGenreCatalog.loadFromAssets(this);
+        if (catalog.entries.isEmpty()) {
+            Toast.makeText(this, NetflixI18n.t(
+                    "Không thể tải danh mục thể loại.",
+                    "Could not load genre catalog."), Toast.LENGTH_SHORT).show();
+        }
 
-        final int pad = Math.round(14 * getResources().getDisplayMetrics().density);
+        final int unit = dp(14);
         final LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG_DARK);
-        root.setPadding(pad, pad, pad, pad);
+        root.setBackgroundColor(SURFACE_BG);
+        root.setPadding(unit, unit, unit, unit);
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 v.setPadding(
-                        pad + insets.getSystemWindowInsetLeft(),
-                        pad + insets.getSystemWindowInsetTop(),
-                        pad + insets.getSystemWindowInsetRight(),
-                        pad + insets.getSystemWindowInsetBottom());
+                        unit + insets.getSystemWindowInsetLeft(),
+                        unit + insets.getSystemWindowInsetTop(),
+                        unit + insets.getSystemWindowInsetRight(),
+                        unit + insets.getSystemWindowInsetBottom());
                 return insets;
             }
         });
 
+        root.addView(buildHeaderBar(unit));
+        root.addView(buildSearchBox(unit));
+        root.addView(buildGroupFilterBar(unit));
+        root.addView(buildGenreList());
+
+        setContentView(root);
+        root.requestApplyInsets();
+        refreshVisibleEntries();
+    }
+
+    private LinearLayout buildHeaderBar(int unit) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = new TextView(this);
-        title.setText(NetflixI18n.t("Thể loại ẩn (" + all.size() + ")", "Hidden Categories (" + all.size() + ")"));
-        title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(title);
+        headerTitle = new TextView(this);
+        headerTitle.setTextColor(TEXT_PRIMARY);
+        headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        headerTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(headerTitle);
 
-        Button surpriseBtn = new Button(this);
-        surpriseBtn.setText(NetflixI18n.t("Ngẫu nhiên", "Surprise Me"));
-        surpriseBtn.setAllCaps(false);
-        surpriseBtn.setTextColor(0xFFFFFFFF);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ACCENT_RED);
-        bg.setCornerRadius(pad * 0.5f);
-        surpriseBtn.setBackground(bg);
-        surpriseBtn.setOnClickListener(new View.OnClickListener() {
+        Button surprise = new Button(this);
+        surprise.setText(NetflixI18n.t("Ngẫu nhiên", "Surprise Me"));
+        surprise.setAllCaps(false);
+        surprise.setTextColor(TEXT_PRIMARY);
+        surprise.setBackground(pillDrawable(ACCENT_CRIMSON, unit * 0.55f));
+        surprise.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!all.isEmpty()) {
-                    openGenre(all.get(new Random().nextInt(all.size())).id);
+                List<NetflixGenreCatalog.GenreEntry> pool = visible.isEmpty() ? catalog.entries : visible;
+                NetflixGenreCatalog.GenreEntry picked = NetflixGenreCatalog.pickRandom(pool, new Random());
+                if (picked != null) {
+                    launchGenre(picked.id);
                 }
             }
         });
-        header.addView(surpriseBtn);
-        root.addView(header);
+        header.addView(surprise);
+        return header;
+    }
 
-        final EditText search = new EditText(this);
-        search.setHint(NetflixI18n.t("Tìm trong " + all.size() + " thể loại (nhấn giữ để lưu ★)...",
-                "Search " + all.size() + " categories (long-press to ★ star)..."));
-        search.setHintTextColor(0xFFB3B3B3);
-        search.setTextColor(0xFFFFFFFF);
+    private EditText buildSearchBox(int unit) {
+        EditText search = new EditText(this);
+        search.setHint(NetflixI18n.t(
+                "Tìm nhiều từ khóa hoặc mã thể loại (nhấn giữ ★)...",
+                "Search keywords or code (long-press to ★ star)..."));
+        search.setHintTextColor(TEXT_MUTED);
+        search.setTextColor(TEXT_PRIMARY);
         search.setSingleLine(true);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        GradientDrawable sbg = new GradientDrawable();
-        sbg.setColor(BG_CARD);
-        sbg.setCornerRadius(pad * 0.6f);
-        search.setBackground(sbg);
-        search.setPadding(pad, pad / 2, pad, pad / 2);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+        search.setBackground(pillDrawable(CARD_BG, unit * 0.65f));
+        search.setPadding(unit, unit / 2, unit, unit / 2);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = pad / 2;
-        slp.bottomMargin = pad / 3;
-        search.setLayoutParams(slp);
-        root.addView(search);
-
-        // Quick Filter & Popular Genre Chips (Favorites + Anime / Korean / Sci-Fi / Horror / Action / Comedy)
-        HorizontalScrollView hsv = new HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
-        LinearLayout chipRow = new LinearLayout(this);
-        chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        final Button favChip = makeChip(NetflixI18n.t("★ Yêu thích", "★ Favorites"), false);
-        favChip.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                favoritesOnly = !favoritesOnly;
-                GradientDrawable d = new GradientDrawable();
-                d.setColor(favoritesOnly ? ACCENT_RED : BG_CHIP);
-                d.setCornerRadius(pad * 0.6f);
-                favChip.setBackground(d);
-                applyFilter();
-            }
-        });
-        chipRow.addView(favChip);
-        String[][] quickGenres = {
-                {"Anime", "Anime"},
-                {"K-Drama", "Korean"},
-                {"Sci-Fi", "Sci-Fi"},
-                {"Horror", "Horror"},
-                {"Action", "Action"},
-                {"Comedy", "Comedy"},
-        };
-        for (final String[] qg : quickGenres) {
-            Button b = makeChip(qg[0], true);
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    favoritesOnly = false;
-                    search.setText(qg[1]);
-                    search.setSelection(qg[1].length());
-                }
-            });
-            chipRow.addView(b);
-        }
-        hsv.addView(chipRow);
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = pad / 3;
-        hsv.setLayoutParams(hlp);
-        root.addView(hsv);
-
-        ListView list = new ListView(this);
-        list.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        adapter = new ArrayAdapter<Category>(this, android.R.layout.simple_list_item_1, shown) {
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                TextView tv = (TextView) super.getView(position, convertView, parent);
-                Category c = shown.get(position);
-                boolean starred = favorites != null && favorites.contains(c.id);
-                tv.setText((starred ? "★ " : "") + c.name + "  [" + c.id + "]");
-                tv.setTextColor(starred ? 0xFFFFD54F : 0xFFFFFFFF);
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                return tv;
-            }
-        };
-        list.setAdapter(adapter);
-        root.addView(list);
-        setContentView(root);
-        root.requestApplyInsets();
-
+        lp.topMargin = unit / 2;
+        lp.bottomMargin = unit / 3;
+        search.setLayoutParams(lp);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                currentQuery = s == null ? "" : s.toString();
-                applyFilter();
+                queryText = s == null ? "" : s.toString();
+                refreshVisibleEntries();
             }
             @Override public void afterTextChanged(Editable s) {}
         });
+        return search;
+    }
 
+    private HorizontalScrollView buildGroupFilterBar(int unit) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        favoritesChip = createChip(NetflixI18n.t("★ Yêu thích", "★ Favorites"), false);
+        favoritesChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                favoritesOnly = !favoritesOnly;
+                updateChipHighlights();
+                refreshVisibleEntries();
+            }
+        });
+        row.addView(favoritesChip);
+
+        addGroupChip(row, NetflixI18n.t("Tất cả", "All"), NetflixGenreCatalog.GROUP_ALL);
+        for (String group : catalog.groups) {
+            addGroupChip(row, group, group);
+        }
+
+        scroll.addView(row);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = unit / 3;
+        scroll.setLayoutParams(lp);
+        updateChipHighlights();
+        return scroll;
+    }
+
+    private void addGroupChip(LinearLayout row, String label, final String groupKey) {
+        Button chip = createChip(label, true);
+        chip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectedGroup = groupKey;
+                updateChipHighlights();
+                refreshVisibleEntries();
+            }
+        });
+        groupChips.add(chip);
+        groupChipValues.add(groupKey);
+        row.addView(chip);
+    }
+
+    private ListView buildGenreList() {
+        ListView list = new ListView(this);
+        list.setDividerHeight(dp(6));
+        list.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        listAdapter = new ArrayAdapter<NetflixGenreCatalog.GenreEntry>(this, 0, visible) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                LinearLayout card;
+                TextView primary;
+                TextView secondary;
+                if (convertView instanceof LinearLayout && convertView.getTag() instanceof TextView[]) {
+                    card = (LinearLayout) convertView;
+                    TextView[] refs = (TextView[]) convertView.getTag();
+                    primary = refs[0];
+                    secondary = refs[1];
+                } else {
+                    card = new LinearLayout(HiddenCategoriesActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    int p = dp(11);
+                    card.setPadding(p, dp(9), p, dp(9));
+                    card.setBackground(pillDrawable(CARD_BG, dp(10)));
+                    primary = new TextView(HiddenCategoriesActivity.this);
+                    primary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                    primary.setTypeface(Typeface.DEFAULT_BOLD);
+                    secondary = new TextView(HiddenCategoriesActivity.this);
+                    secondary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                    secondary.setTextColor(TEXT_MUTED);
+                    card.addView(primary);
+                    card.addView(secondary);
+                    card.setTag(new TextView[]{primary, secondary});
+                }
+                NetflixGenreCatalog.GenreEntry entry = visible.get(position);
+                boolean starred = favorites != null && favorites.contains(entry.id);
+                primary.setText((starred ? "★ " : "") + entry.name);
+                primary.setTextColor(starred ? STAR_GOLD : TEXT_PRIMARY);
+                secondary.setText(NetflixGenreCatalog.formatRowSubtitle(entry));
+                return card;
+            }
+        };
+        list.setAdapter(listAdapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                openGenre(shown.get(position).id);
+                if (position >= 0 && position < visible.size()) {
+                    launchGenre(visible.get(position).id);
+                }
             }
         });
         list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                Category c = shown.get(position);
-                boolean added = NetflixSettings.toggleFavoriteGenre(c.id);
+                if (position < 0 || position >= visible.size()) return false;
+                NetflixGenreCatalog.GenreEntry entry = visible.get(position);
+                boolean added = NetflixSettings.toggleFavoriteGenre(entry.id);
                 favorites = NetflixSettings.getFavoriteGenres();
                 Toast.makeText(HiddenCategoriesActivity.this,
-                        added ? NetflixI18n.t("Đã lưu ★ " + c.name, "Starred ★ " + c.name)
-                                : NetflixI18n.t("Đã bỏ lưu " + c.name, "Unstarred " + c.name),
+                        added ? NetflixI18n.t("Đã lưu ★ " + entry.name, "Starred ★ " + entry.name)
+                                : NetflixI18n.t("Đã bỏ lưu " + entry.name, "Unstarred " + entry.name),
                         Toast.LENGTH_SHORT).show();
-                applyFilter();
+                refreshVisibleEntries();
                 return true;
             }
         });
+        return list;
     }
 
-    private Button makeChip(String label, boolean marginLeft) {
-        int pad = Math.round(10 * getResources().getDisplayMetrics().density);
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextColor(0xFFFFFFFF);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(BG_CHIP);
-        d.setCornerRadius(pad * 0.8f);
-        b.setBackground(d);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setPadding(pad, pad / 2, pad, pad / 2);
+    private void refreshVisibleEntries() {
+        visible.clear();
+        visible.addAll(NetflixGenreCatalog.filter(
+                catalog.entries, selectedGroup, queryText, favorites, favoritesOnly));
+        if (headerTitle != null) {
+            headerTitle.setText(NetflixI18n.t(
+                    "Thể loại ẩn (" + visible.size() + "/" + catalog.entries.size() + ")",
+                    "Genre Explorer (" + visible.size() + "/" + catalog.entries.size() + ")"));
+        }
+        if (listAdapter != null) {
+            listAdapter.notifyDataSetChanged();
+        }
+    }
+
+    private void updateChipHighlights() {
+        float radius = dp(8);
+        if (favoritesChip != null) {
+            favoritesChip.setBackground(pillDrawable(favoritesOnly ? ACCENT_CRIMSON : CHIP_IDLE, radius));
+        }
+        for (int i = 0; i < groupChips.size(); i++) {
+            boolean active = selectedGroup.equals(groupChipValues.get(i));
+            groupChips.get(i).setBackground(pillDrawable(active ? ACCENT_CRIMSON : CHIP_IDLE, radius));
+        }
+    }
+
+    private Button createChip(String label, boolean addStartMargin) {
+        int pad = dp(10);
+        Button btn = new Button(this);
+        btn.setText(label);
+        btn.setAllCaps(false);
+        btn.setTextColor(TEXT_PRIMARY);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        btn.setBackground(pillDrawable(CHIP_IDLE, dp(8)));
+        btn.setMinHeight(0);
+        btn.setMinimumHeight(0);
+        btn.setMinWidth(0);
+        btn.setMinimumWidth(0);
+        btn.setPadding(pad, dp(5), pad, dp(5));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (marginLeft) {
-            lp.leftMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+        if (addStartMargin) {
+            lp.leftMargin = dp(6);
         }
-        b.setLayoutParams(lp);
-        return b;
+        btn.setLayoutParams(lp);
+        return btn;
     }
 
-    private void loadGenres() {
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(getAssets().open(ASSET), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                int tab = line.indexOf('\t');
-                if (tab > 0 && tab < line.length() - 1) {
-                    all.add(new Category(line.substring(0, tab), line.substring(tab + 1)));
-                }
-            }
-            applyFilter();
-        } catch (Throwable t) {
-            NetflixLogger.error("Could not load hidden genres asset", t);
-            Toast.makeText(this, NetflixI18n.t("Không thể tải danh sách thể loại ẩn.", "Could not load hidden genres."), Toast.LENGTH_SHORT).show();
-        }
+    private static GradientDrawable pillDrawable(int fillColor, float radiusPx) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fillColor);
+        d.setCornerRadius(radiusPx);
+        return d;
     }
 
-    private void applyFilter() {
-        String q = NetflixI18n.fold(currentQuery.trim());
-        shown.clear();
-        for (Category c : all) {
-            if (favoritesOnly && (favorites == null || !favorites.contains(c.id))) {
-                continue;
-            }
-            if (!q.isEmpty() && !c.folded.contains(q)) {
-                continue;
-            }
-            shown.add(c);
-        }
-        if (adapter != null) {
-            adapter.notifyDataSetChanged();
-        }
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private void openGenre(String genreId) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(GENRE_URL + genreId));
+    private void launchGenre(String genreId) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(NetflixGenreCatalog.buildGenreUrl(genreId)));
         intent.setPackage(getPackageName());
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {

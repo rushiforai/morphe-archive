@@ -31,12 +31,7 @@ private val ALLOWED_SHAKE_SENS = setOf("light", "medium", "strong")
  * (for Bluetooth headset / remote shutter keycodes) and `LocketLifecycle` foreground callbacks
  * (for zero-background-drain accelerometer wrist-shake gestures).
  */
-@Suppress("unused")
-val cameraGesturesAndRemotePatch = patch(
-    name = "Bluetooth headset shutter & shake gestures",
-    description = "Triggers hands-free camera capture via Bluetooth headset / remote buttons and adds foreground-only wrist-shake gestures (shutter, filter cycle, brightness boost). [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val cameraGesturesAndRemotePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

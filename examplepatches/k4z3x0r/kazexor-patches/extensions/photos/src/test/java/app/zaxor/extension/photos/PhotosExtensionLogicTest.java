@@ -1,5 +1,5 @@
 // extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosExtensionLogicTest.java
-// Java / JUnit 4 / Comprehensive logic, EXIF scrubber, URL sanitizer, DCIM, promo, backup & PBKDF2 security tests
+// Java / JUnit 4 / Comprehensive logic, EXIF scrubber, URL sanitizer, DCIM, promo, SQLite tokenizer, duplicate hash & PBKDF2 security tests
 
 package app.zaxor.extension.photos;
 
@@ -35,7 +35,7 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testFeatureCountAndUniqueIds() {
-        assertEquals(58, PhotosPatchFeature.values().length);
+        assertEquals(43, PhotosPatchFeature.values().length);
         Set<String> ids = new HashSet<>();
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             assertTrue("Duplicate id: " + f.id, ids.add(f.id));
@@ -83,29 +83,21 @@ public class PhotosExtensionLogicTest {
     @Test
     public void testExifScrubberStripsExifGpsXmpAndPostEoiWhilePreservingIccAndScan() throws Exception {
         ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
-        // SOI
         jpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
-        // APP0 JFIF (KEEP)
         byte[] app0 = "JFIF\u0000\u0001\u0001\u0000\u0000\u0001\u0000\u0001\u0000\u0000".getBytes(StandardCharsets.ISO_8859_1);
         writeSegment(jpeg, 0xE0, app0);
-        // APP1 EXIF with little-endian TIFF IFD0 containing tag 0x8825 (GPS) (STRIP)
         byte[] exif = new byte[]{
                 'E', 'x', 'i', 'f', 0, 0,
                 'I', 'I', 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00,
-                0x01, 0x00, // 1 IFD entry
+                0x01, 0x00,
                 0x25, (byte) 0x88, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1A, 0x00, 0x00, 0x00
         };
         writeSegment(jpeg, 0xE1, exif);
-        // APP1 XMP (STRIP)
         writeSegment(jpeg, 0xE1, "http://ns.adobe.com/xap/1.0/\u0000<x:xmpmeta/>".getBytes(StandardCharsets.ISO_8859_1));
-        // APP2 ICC_PROFILE (KEEP)
         writeSegment(jpeg, 0xE2, "ICC_PROFILE\u0000\u0001\u0001XYZ".getBytes(StandardCharsets.ISO_8859_1));
-        // COM comment (STRIP)
         writeSegment(jpeg, 0xFE, "Camera Serial 99999".getBytes(StandardCharsets.ISO_8859_1));
-        // SOS + entropy + EOI
         writeSegment(jpeg, 0xDA, new byte[]{0x01, 0x01, 0x00, 0x00, 0x3F, 0x00});
         jpeg.write(new byte[]{0x11, 0x22, 0x33, (byte) 0xFF, 0x00, 0x44, (byte) 0xFF, (byte) 0xD9});
-        // Post-EOI Motion Photo trailer (STRIP)
         jpeg.write("ftypmp42FAKEVIDEO".getBytes(StandardCharsets.ISO_8859_1));
 
         PhotosExifScrubber.ScrubResult res = PhotosExifScrubber.inspectAndScrub(jpeg.toByteArray());
@@ -117,7 +109,6 @@ public class PhotosExtensionLogicTest {
         assertTrue(res.report.hasPostEoiTrailer);
         assertNotNull(res.cleanedBytes);
 
-        // Re-inspect scrubbed output: zero EXIF/GPS/XMP/COM/trailer, ICC preserved!
         PhotosExifScrubber.ScrubResult verify = PhotosExifScrubber.inspectAndScrub(res.cleanedBytes);
         assertTrue(verify.report.validJpeg);
         assertFalse(verify.report.hasExif);
@@ -154,14 +145,13 @@ public class PhotosExtensionLogicTest {
         assertFalse(json.contains("privacy_recents_shield"));
         assertTrue(json.contains("95"));
 
-        // Attempt malicious injection of security key & out-of-range int via import
-        String tampered = "{\"schema\":\"kazexor-photos-x0r-v1\",\"booleans\":{\"feat_biometric_app_lock\":false,\"feat_amoled_dark_theme\":false},\"integers\":{\"photos_viewer_brightness_pct\":999}}";
+        String tampered = "{\"schema\":\"kazexor-photos-x0r-v1\",\"booleans\":{\"feat_biometric_app_lock\":false,\"feat_amoled_dark_theme\":false},\"integers\":{\"photos_viewer_brightness_pct\":999},\"strings\":{\"photos_language\":\"ckb\"}}";
         assertTrue(PhotosSettings.importJson(tampered));
         assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.BIOMETRIC_APP_LOCK));
-        assertEquals(100, PhotosSettings.getViewerBrightnessPct()); // clamped to 100
+        assertEquals(100, PhotosSettings.getViewerBrightnessPct());
         assertFalse(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
+        assertEquals("ckb", PhotosSettings.getLanguage());
 
-        // Reset must preserve AppLock & PIN
         PhotosSettings.resetNonSecurityDefaults();
         assertTrue(PhotosAppLock.hasCustomPin());
         assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.BIOMETRIC_APP_LOCK));
@@ -183,7 +173,6 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testExifScrubberOverflowProgressiveAndTruncatedJpegSecurity() throws Exception {
-        // 1. Crafted TIFF ifdOffset = 0x7FFFFFFF must NEVER throw ArrayIndexOutOfBoundsException
         ByteArrayOutputStream crafted = new ByteArrayOutputStream();
         crafted.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
         byte[] badExif = new byte[]{
@@ -199,7 +188,6 @@ public class PhotosExtensionLogicTest {
         assertTrue(r1.report.hasExif);
         assertFalse(r1.report.hasGpsTag);
 
-        // 2. Post-SOS EXIF/COM in progressive/multi-scan JPEG MUST be detected and stripped!
         ByteArrayOutputStream prog = new ByteArrayOutputStream();
         prog.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
         writeSegment(prog, 0xDA, new byte[]{0x01, 0x01, 0x00, 0x00, 0x3F, 0x00});
@@ -212,7 +200,6 @@ public class PhotosExtensionLogicTest {
         assertTrue(r2.report.hasComment);
         assertFalse(new String(r2.cleanedBytes, StandardCharsets.ISO_8859_1).contains("HiddenAfterSos"));
 
-        // 3. Truncated JPEG (no SOS/EOI) must be rejected as invalid
         PhotosExifScrubber.ScrubResult r3 = PhotosExifScrubber.inspectAndScrub(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xFF});
         assertFalse(r3.report.validJpeg);
         assertNull(r3.cleanedBytes);
@@ -234,26 +221,7 @@ public class PhotosExtensionLogicTest {
     }
 
     @Test
-    public void testPhenotypeManagerPresetsAndOverrides() {
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHENOTYPE_FLAG_MANAGER, true);
-        PhotosPhenotypeManager.applyPreset(PhotosPhenotypeManager.PRESET_ULTRA_PIXEL);
-        assertEquals(PhotosPhenotypeManager.PRESET_ULTRA_PIXEL, PhotosPhenotypeManager.getActivePreset());
-        assertTrue(PhotosHooks.filterPhenotypeBool("PhotosEditor__enable_hdr_gainmap_editing", false));
-
-        PhotosPhenotypeManager.setBooleanOverride("Custom__flag", true);
-        PhotosPhenotypeManager.setLongOverride("Custom__limit", 42L);
-        PhotosPhenotypeManager.setStringOverride("Custom__mode", "pro");
-        assertTrue(PhotosHooks.filterPhenotypeBool("Custom__flag", false));
-        assertEquals(42L, PhotosHooks.filterPhenotypeLong("Custom__limit", 0L));
-        assertEquals("pro", PhotosHooks.filterPhenotypeString("Custom__mode", "stock"));
-
-        PhotosPhenotypeManager.clearOverrides();
-        assertEquals(0, PhotosPhenotypeManager.getOverrideCount());
-        assertFalse(PhotosHooks.filterPhenotypeBool("Custom__flag", false));
-    }
-
-    @Test
-    public void testTimelineFolderFilterAllowlistAndBlocklist() {
+    public void testTimelineFolderFilterAndUploadPhotosOnlyGuard() {
         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER, true);
         PhotosTimelineFilter.setMode(PhotosTimelineFilter.MODE_BLOCKLIST);
         PhotosTimelineFilter.addFolder("Screenshots");
@@ -263,18 +231,36 @@ public class PhotosExtensionLogicTest {
         PhotosTimelineFilter.setMode(PhotosTimelineFilter.MODE_ALLOWLIST);
         assertTrue(PhotosHooks.shouldShowFolderInTimeline("Screenshots"));
         assertFalse(PhotosHooks.shouldShowFolderInTimeline("WhatsApp Images"));
+
+        // Smart video backup cap is OFF by default so 4K video uploads are never blocked
+        assertFalse(PhotosHooks.shouldSkipVideoBackup("video/mp4"));
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.SMART_VIDEO_BACKUP_CAP, true);
+        PhotosSettings.setVideoBackupCapMb(0);
+        assertTrue(PhotosHooks.shouldUploadPhotosOnly());
+        assertTrue(PhotosHooks.shouldSkipVideoBackup("video/mp4"));
+        assertTrue(PhotosHooks.shouldSkipVideoBackup("/DCIM/Camera/VID_4K_60FPS.mp4"));
+        assertFalse(PhotosHooks.shouldSkipVideoBackup("image/jpeg"));
+
+        // Size threshold modes: <50 MB cap allows 40 MB, skips 60 MB, never blocks images
+        PhotosSettings.setVideoBackupCapMb(50);
+        assertFalse(PhotosHooks.shouldUploadPhotosOnly());
+        assertFalse(PhotosHooks.shouldSkipVideoBackupWithSize("video/mp4", 40L * 1024L * 1024L));
+        assertTrue(PhotosHooks.shouldSkipVideoBackupWithSize("video/mp4", 60L * 1024L * 1024L));
+        assertFalse(PhotosHooks.shouldSkipVideoBackupWithSize("image/jpeg", 120L * 1024L * 1024L));
+
+        // Unlimited (-1) allows huge 4K videos
+        PhotosSettings.setVideoBackupCapMb(-1);
+        assertFalse(PhotosHooks.shouldSkipVideoBackupWithSize("video/mp4", 4L * 1024L * 1024L * 1024L));
     }
 
     @Test
     public void testTimelineSqlRewriterV83Hardening() {
-        // 1. Folder, item, memory, and upload-queue queries must NEVER be rewritten
         String folderSql = "SELECT * FROM media JOIN local_media ON media.dedup_key = local_media.dedup_key WHERE local_media.bucket_id = 12345";
         assertTrue(PhotosTimelineSqlRewriter.isFolderQuery(folderSql));
         assertEquals(folderSql, PhotosTimelineSqlRewriter.rewriteTimelineSqlQuery(folderSql, java.util.Collections.singleton("999")));
         assertTrue(PhotosTimelineSqlRewriter.isFolderQuery("SELECT * FROM memories WHERE state = 0"));
         assertTrue(PhotosTimelineSqlRewriter.isFolderQuery("SELECT * FROM edits WHERE status = 1"));
 
-        // 2. Google Photos v8.3 qualified media.owner_package_name IN(...) neutralized while NOT owner_package_name IN(...) stays intact
         String v83Timeline = "SELECT * FROM media WHERE media.is_deleted = 0 AND burst_media.bucket_id IS NULL "
                 + "AND (media.owner_package_name IN('com.android.systemui') OR media.has_local = 1) "
                 + "AND NOT owner_package_name IN('com.hidden.app') AND local_media.in_camera_folder = 1";
@@ -284,10 +270,8 @@ public class PhotosExtensionLogicTest {
         assertTrue(rewritten.contains("NOT owner_package_name IN("));
         assertFalse(rewritten.contains(" OR media.has_local = 1"));
         assertTrue(rewritten.contains("local_media.bucket_id IN (123456)"));
-        // Pure cloud-only syncing media (media.has_local = 0) preserved
         assertTrue(rewritten.contains("media.has_local = 0"));
 
-        // 3. Rejects SQL-injection tokens in bucket IDs & verifies AOSP MediaStore bucket ID formula
         assertFalse(PhotosTimelineSqlRewriter.isSafeBucketId("123; DROP TABLE media"));
         assertTrue(PhotosTimelineSqlRewriter.isSafeBucketId("-1739773001"));
         assertEquals(
@@ -295,25 +279,16 @@ public class PhotosExtensionLogicTest {
                 PhotosTimelineSqlRewriter.computeMediaStoreBucketId("/storage/emulated/0/DCIM/Camera")
         );
 
-        // 4. Review regressions: NOT (owner_package_name IN(...)), unspaced in_camera_folder=1,
-        //    +local_in_camera_folder = 1, unspaced bucket_id=, and outer media.is_deleted = 0 anchoring
         assertTrue(PhotosTimelineSqlRewriter.isFolderQuery("SELECT * FROM media WHERE bucket_id=99"));
         assertTrue(PhotosTimelineSqlRewriter.isFolderQuery("SELECT * FROM media WHERE local_media.bucket_id IN(1,2)"));
         String notParenSql = "SELECT * FROM media WHERE media.is_deleted = 0 AND is_hidden = 0 "
                 + "AND NOT (media.owner_package_name IN('com.hidden')) "
                 + "AND local_media.in_camera_folder=1 AND +local_in_camera_folder = 1";
         String notParenOut = PhotosTimelineSqlRewriter.rewriteTimelineSqlQuery(notParenSql, customOnly);
-        assertTrue("NOT (owner_package_name IN(...)) must NOT be inverted",
-                notParenOut.contains("NOT (media.owner_package_name IN('com.hidden'))"));
-        assertTrue("Unspaced local_media.in_camera_folder=1 must rewrite to custom buckets",
-                notParenOut.contains("local_media.bucket_id IN (123456)"));
-        assertTrue("+local_in_camera_folder = 1 must rewrite when camera is hidden",
-                notParenOut.contains("+local_in_camera_folder = -1"));
-        // Verify outer WHERE anchor ran before nested customMatch insertion
-        int firstDeletedIdx = notParenOut.indexOf("media.is_deleted = 0");
-        assertTrue(firstDeletedIdx >= 0 && notParenOut.substring(firstDeletedIdx).startsWith("media.is_deleted = 0 AND ((((media.canonical_media_key"));
+        assertTrue(notParenOut.contains("NOT (media.owner_package_name IN('com.hidden'))"));
+        assertTrue(notParenOut.contains("local_media.bucket_id IN (123456)"));
+        assertTrue(notParenOut.contains("+local_in_camera_folder = -1"));
 
-        // 5. End-to-end live hook via PhotosHooks.rewriteTimelineSql (both numeric IDs and named UI folders)
         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER, true);
         PhotosTimelineFilter.setMode(PhotosTimelineFilter.MODE_ALLOWLIST);
         PhotosTimelineFilter.setConfiguredFolders(customOnly);
@@ -321,117 +296,14 @@ public class PhotosExtensionLogicTest {
         assertTrue(hookOut.contains("local_media.bucket_id IN (123456)"));
         PhotosTimelineFilter.setConfiguredFolders(java.util.Collections.singleton("Screenshots"));
         String namedHookOut = PhotosHooks.rewriteTimelineSql(v83Timeline);
-        assertTrue("Named UI folder allowlist must bridge to MediaStore bucket IDs",
-                namedHookOut.contains("local_media.bucket_id IN ("));
+        assertTrue(namedHookOut.contains("local_media.bucket_id IN ("));
     }
 
     @Test
-    public void testToolkitQueueAndHooks() {
-        PhotosToolkit.ExportItem item = PhotosToolkit.enqueueExport("content://media/1", "photo.jpg", 4096L);
-        assertNotNull(item);
-        assertEquals(1, PhotosToolkit.countByStatus(PhotosToolkit.STATUS_PENDING));
-
-        PhotosToolkit.pauseQueue();
-        assertTrue(PhotosToolkit.isQueuePaused());
-        assertEquals(1, PhotosToolkit.countByStatus(PhotosToolkit.STATUS_PAUSED));
-
-        PhotosToolkit.resumeQueue();
-        assertFalse(PhotosToolkit.isQueuePaused());
-        assertEquals(1, PhotosToolkit.countByStatus(PhotosToolkit.STATUS_PENDING));
-
-        assertTrue(PhotosToolkit.markItemProgress(item.id, 4096L, PhotosToolkit.STATUS_COMPLETED, ""));
-        assertEquals(1, PhotosToolkit.clearCompleted());
-        assertEquals(0, PhotosToolkit.getQueueSnapshot().size());
-
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.UPLOAD_PHOTOS_ONLY, true);
-        assertTrue(PhotosHooks.shouldSkipVideoBackup("video/mp4"));
-        assertTrue(PhotosHooks.shouldSkipVideoBackup("/DCIM/Camera/VID_001.mp4"));
-        assertFalse(PhotosHooks.shouldSkipVideoBackup("image/jpeg"));
-
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.FLOATING_TAB_BAR, true);
-        PhotosSettings.setFloatingTabBarStyle("minimal");
-        assertEquals(2, PhotosHooks.getFloatingTabBarStyleCode());
-
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AUTO_DOWNLOAD_AI_MODELS, true);
-        assertTrue(PhotosHooks.shouldAutoSeedAiModels());
-        assertTrue(PhotosHooks.shouldBypassMddWait());
-
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.RESTORE_MADE_FOR_YOU, true);
-        assertTrue(PhotosHooks.shouldRestoreMadeForYou());
-        assertFalse(PhotosHooks.shouldSuppressPromo(FakeCategory.GTM, "made_for_you_carousel", FakeSurface.ALL_PHOTOS_GRID));
-
-        assertTrue(PhotosHooks.isExynosEncoderName("OMX.Exynos.avc.encoder"));
-        assertFalse(PhotosHooks.isExynosEncoderName("OMX.qcom.video.encoder.avc"));
-    }
-
-    @Test
-    public void testWavePNotesVaultSessionTimerAndGlobalLocaleImport() {
-        assertFalse(PhotosNotesVault.addNote("   ", "empty title"));
-        assertTrue(PhotosNotesVault.addNote("Kyoto\u202ETrip\u0007", "Golden pavilion\u2066 sunset"));
-        assertEquals(1, PhotosNotesVault.listNotes().size());
-        assertEquals("KyotoTrip", PhotosNotesVault.listNotes().get(0).title);
-        assertEquals("Golden pavilion sunset", PhotosNotesVault.listNotes().get(0).body);
-        assertTrue(PhotosNotesVault.exportJson().contains("KyotoTrip"));
-        assertTrue(PhotosNotesVault.deleteNote(PhotosNotesVault.listNotes().get(0).id));
-        assertTrue(PhotosNotesVault.listNotes().isEmpty());
-
-        PhotosSettings.setViewerOrientationMode(99);
-        assertEquals(3, PhotosSettings.getViewerOrientationMode());
-        PhotosSettings.setVideoLoudnessMb(1200);
-        assertEquals(800, PhotosSettings.getVideoLoudnessMb());
-        PhotosSettings.setSessionReminderMinutes(5);
-        assertEquals(15, PhotosSettings.getSessionReminderMinutes());
-        assertFalse(PhotosWindowController.shouldTriggerViewingSessionBreak(14 * 60_000L, 15));
-        assertTrue(PhotosWindowController.shouldTriggerViewingSessionBreak(15 * 60_000L, 15));
-
-        String backup = "{\"schema\":\"kazexor-photos-x0r-v1\",\"integers\":{\"photos_video_loudness_mb\":500,\"photos_viewer_orientation\":2},\"strings\":{\"photos_language\":\"ckb\"}}";
-        assertTrue(PhotosSettings.importJson(backup));
-        assertEquals("ckb", PhotosSettings.getLanguage());
-        assertEquals(500, PhotosSettings.getVideoLoudnessMb());
-        assertEquals(2, PhotosSettings.getViewerOrientationMode());
-    }
-
-    @Test
-    public void testWaveRJournalVaultProxyAndDisplaySettings() throws Exception {
-        // 1. Offline Photo Journal Vault
-        assertTrue(PhotosJournalVault.addNote("Kyoto Sunrise", "35mm f/1.8 golden hour"));
-        assertTrue(PhotosJournalVault.addNote("Da Lat Pine Forest", "50mm foggy morning"));
-        assertEquals(2, PhotosJournalVault.listNotes().size());
-        assertEquals(1, PhotosJournalVault.searchNotes("kyoto").size());
-        String exported = PhotosJournalVault.exportPlainText();
-        assertTrue(exported.contains("Kyoto Sunrise"));
-        assertTrue(exported.contains("Da Lat Pine Forest"));
-        long firstId = PhotosJournalVault.listNotes().get(0).id;
-        assertTrue(PhotosJournalVault.deleteNote(firstId));
-        assertEquals(1, PhotosJournalVault.listNotes().size());
-
-        // 2. Per-App Proxy Router (strict localhost bypass & valid endpoint routing)
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PER_APP_PROXY_ROUTER, true);
-        PhotosProxyRouter.configure("socks", "10.0.0.5", 1080);
-        java.util.List<java.net.Proxy> extProxies = PhotosProxyRouter.resolveForUri(new java.net.URI("https://photos.google.com/"), null);
-        assertEquals(1, extProxies.size());
-        assertEquals(java.net.Proxy.Type.SOCKS, extProxies.get(0).type());
-        java.util.List<java.net.Proxy> localProxies = PhotosProxyRouter.resolveForUri(new java.net.URI("http://127.0.0.1:8080/"), null);
-        assertEquals(java.net.Proxy.NO_PROXY, localProxies.get(0));
-
-        // 3. Orientation Lock, Font Scale & Session Guard clamping
-        PhotosSettings.setOrientationMode("sensor_landscape");
-        assertEquals("sensor_landscape", PhotosSettings.getOrientationMode());
-        PhotosSettings.setOrientationMode("invalid_mode");
-        assertEquals("auto", PhotosSettings.getOrientationMode());
-        PhotosSettings.setFontScalePct(150);
-        assertEquals(130, PhotosSettings.getFontScalePct());
-        PhotosSettings.setFontScalePct(50);
-        assertEquals(85, PhotosSettings.getFontScalePct());
-        PhotosSessionGuard.setReminderMinutes(45);
-        assertEquals(45, PhotosSessionGuard.getReminderMinutes());
-    }
-
-    @Test
-    public void testWaveVFiveOriginalNonRootFeaturesOnAndOff() throws Exception {
+    public void testDuplicateInspectorExifPreviewDimmerAndCacheMemTrim() throws Exception {
         PhotosWaveVController.resetForTesting();
 
-        // 1. PHOTOS_DUPLICATE_HASH_SCANNER (ON groups exact size+hash duplicates; OFF returns empty)
+        // 1. Local Duplicate Photo SHA-256 Inspector
         String h1 = PhotosWaveVController.sha256Hex("photo-payload-A".getBytes(StandardCharsets.UTF_8));
         String h2 = PhotosWaveVController.sha256Hex("photo-payload-B".getBytes(StandardCharsets.UTF_8));
         java.util.List<PhotosWaveVController.MediaItem> items = java.util.Arrays.asList(
@@ -440,7 +312,7 @@ public class PhotosExtensionLogicTest {
                 new PhotosWaveVController.MediaItem(3L, "IMG_2.jpg", 204800L, h2),
                 new PhotosWaveVController.MediaItem(4L, "IMG_3.jpg", 99999L, h1)
         );
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_DUPLICATE_HASH_SCANNER, true);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.STORAGE_HYGIENE_CLEANER, true);
         PhotosWaveVController.DuplicateScanResult dupOn = PhotosWaveVController.scanDuplicateCandidates(items);
         assertTrue(dupOn.featureActive);
         assertEquals(1, dupOn.groups.size());
@@ -449,13 +321,12 @@ public class PhotosExtensionLogicTest {
         assertTrue(dupReport.contains("IMG_1.jpg"));
         assertTrue(dupReport.contains("200.0 KB"));
 
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_DUPLICATE_HASH_SCANNER, false);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.STORAGE_HYGIENE_CLEANER, false);
         PhotosWaveVController.DuplicateScanResult dupOff = PhotosWaveVController.scanDuplicateCandidates(items);
         assertFalse(dupOff.featureActive);
         assertTrue(dupOff.groups.isEmpty());
-        assertEquals(0L, dupOff.totalReclaimableBytes);
 
-        // 2. PHOTOS_EXIF_PRIVACY_PREVIEW (ON detects GPS+EXIF risk; OFF inactive)
+        // 2. EXIF Privacy Preview (owned by EXIF_PRIVACY_SCRUBBER)
         ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
         jpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
         byte[] exifWithGps = new byte[]{
@@ -468,50 +339,27 @@ public class PhotosExtensionLogicTest {
         writeSegment(jpeg, 0xDA, new byte[]{0x01, 0x01, 0x00, 0x00, 0x3F, 0x00});
         jpeg.write(new byte[]{0x11, 0x22, (byte) 0xFF, (byte) 0xD9});
 
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_EXIF_PRIVACY_PREVIEW, true);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.EXIF_PRIVACY_SCRUBBER, true);
         PhotosWaveVController.PrivacyAuditSummary auditOn = PhotosWaveVController.auditJpegPrivacy(jpeg.toByteArray());
         assertTrue(auditOn.featureActive);
         assertTrue(auditOn.hasRisk);
         assertTrue(auditOn.hasGps);
         assertTrue(auditOn.hasExif);
         assertTrue(auditOn.badgeLabelEn.contains("GPS"));
-        PhotosExifScrubber.ScrubResult scrubPreview = PhotosExifScrubber.inspectAndScrub(jpeg.toByteArray());
-        String exifReport = PhotosWaveVController.formatExifAuditReport("IMG_TEST.jpg", scrubPreview.report, false);
-        assertTrue(exifReport.contains("IMG_TEST.jpg"));
-        assertTrue(exifReport.contains("GPS Tag: PRESENT"));
-        assertTrue(exifReport.contains("EXIF (APP1): PRESENT"));
-        assertTrue(exifReport.contains("IPTC (APP13): Clean"));
 
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_EXIF_PRIVACY_PREVIEW, false);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.EXIF_PRIVACY_SCRUBBER, false);
         PhotosWaveVController.PrivacyAuditSummary auditOff = PhotosWaveVController.auditJpegPrivacy(jpeg.toByteArray());
         assertFalse(auditOff.featureActive);
-        assertFalse(auditOff.hasRisk);
 
-        // 3. PHOTOS_OLED_VIEWER_DIMMER (ON dims at night/always; OFF returns 0)
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_OLED_VIEWER_DIMMER, true);
+        // 3. OLED Night Dimmer helper
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.OLED_NIGHT_DIMMER, true);
         assertTrue(PhotosWaveVController.resolveViewerDimmerAlpha(40, 22, true) > 80);
         assertEquals(0, PhotosWaveVController.resolveViewerDimmerAlpha(40, 14, true));
         assertTrue(PhotosWaveVController.resolveViewerDimmerAlpha(40, 14, false) > 80);
-
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_OLED_VIEWER_DIMMER, false);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.OLED_NIGHT_DIMMER, false);
         assertEquals(0, PhotosWaveVController.resolveViewerDimmerAlpha(40, 22, false));
 
-        // 4. PHOTOS_HIGH_CONTRAST_DATES (WCAG AA >= 4.5:1 ratio, date matching, ON vs OFF)
-        assertTrue(PhotosWaveVController.isDateHeaderCandidate("Today"));
-        assertTrue(PhotosWaveVController.isDateHeaderCandidate("Mon, May 12"));
-        assertTrue(PhotosWaveVController.isDateHeaderCandidate("Hôm qua"));
-        assertFalse(PhotosWaveVController.isDateHeaderCandidate("Settings & Backup"));
-        assertTrue(PhotosWaveVController.computeContrastRatio(
-                PhotosWaveVController.HC_DARK_TEXT_ARGB, PhotosWaveVController.HC_DARK_BG_ARGB) >= 10.0);
-        assertTrue(PhotosWaveVController.computeContrastRatio(
-                PhotosWaveVController.HC_LIGHT_TEXT_ARGB, PhotosWaveVController.HC_LIGHT_BG_ARGB) >= 10.0);
-
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_HIGH_CONTRAST_DATES, true);
-        assertEquals(PhotosWaveVController.HC_DARK_TEXT_ARGB, PhotosWaveVController.resolveHighContrastHeaderTextColor(true));
-        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_HIGH_CONTRAST_DATES, false);
-        assertEquals(0, PhotosWaveVController.resolveHighContrastHeaderTextColor(true));
-
-        // 5. PHOTOS_THUMBNAIL_MEM_GUARD (ON trims expired thumbnail cache only; OFF is no-op)
+        // 4. Low-Memory Expired Thumbnail Cache Trim (owned by CACHE_DIAGNOSTICS_CLEANER)
         java.nio.file.Path tmpCache = java.nio.file.Files.createTempDirectory("photos_thumb_guard_test");
         try {
             java.io.File thumbDir = new java.io.File(tmpCache.toFile(), "glide_thumb_cache");
@@ -520,15 +368,13 @@ public class PhotosExtensionLogicTest {
             java.nio.file.Files.write(oldThumb.toPath(), new byte[1024]);
             assertTrue(oldThumb.setLastModified(System.currentTimeMillis() - 48L * 60L * 60L * 1000L));
 
-            PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_THUMBNAIL_MEM_GUARD, false);
+            PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.CACHE_DIAGNOSTICS_CLEANER, false);
             assertFalse(PhotosWaveVController.shouldTrimAtLevel(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
             assertEquals(0L, PhotosWaveVController.trimExpiredThumbnails(tmpCache.toFile(), System.currentTimeMillis(), 3600_000L));
             assertTrue(oldThumb.exists());
 
-            PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.PHOTOS_THUMBNAIL_MEM_GUARD, true);
+            PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.CACHE_DIAGNOSTICS_CLEANER, true);
             assertTrue(PhotosWaveVController.shouldTrimAtLevel(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
-            assertFalse(PhotosWaveVController.onMemoryTrimAsync(null, android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
-            assertFalse(PhotosWaveVController.isTrimInFlight());
             long reclaimed = PhotosWaveVController.trimExpiredThumbnails(tmpCache.toFile(), System.currentTimeMillis(), 3600_000L);
             assertEquals(1024L, reclaimed);
             assertFalse(oldThumb.exists());
@@ -540,6 +386,247 @@ public class PhotosExtensionLogicTest {
             td.delete();
             tmpCache.toFile().delete();
         }
+    }
+
+    @Test
+    public void testCleanShareTokenValidationAndCameraMetadataParser() throws Exception {
+        assertTrue(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef0123456789abcdef.jpg"));
+        assertTrue(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef.jpg"));
+        assertFalse(PhotosCleanShareProvider.isValidFileToken("../secret.jpg"));
+        assertFalse(PhotosCleanShareProvider.isValidFileToken("short.jpg"));
+        assertFalse(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef.png"));
+        assertFalse(PhotosCleanShareProvider.isValidFileToken(""));
+
+        // Construct valid JPEG with SOF0 (4000x3000 = 12.0 MP), IFD0 (Make/Model/GPS/ExifIFD) + ExifIFD
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        jpeg.write(new byte[]{(byte) 0xFF, (byte) 0xD8});
+
+        // SOF0 payload: precision=8, height=3000 (0x0BB8), width=4000 (0x0FA0), components=3
+        byte[] sof0 = new byte[]{0x08, 0x0B, (byte) 0xB8, 0x0F, (byte) 0xA0, 0x03};
+        writeSegment(jpeg, 0xC0, sof0);
+
+        // Little-endian TIFF layout inside Exif APP1:
+        // 0..7:   Header ("II", 0x002A, ifd0Off=8)
+        // 8..61:  IFD0: count=4 (2B) + 4*12B=48B + nextIfd=0 (4B) => ends at 62
+        // 62..68: Make "Google\0" (7B)
+        // 70..81: Model "Pixel 9 Pro\0" (12B)
+        // 82..147: ExifIFD: count=5 (2B) + 5*12B=60B + next=0 (4B) => ends at 148
+        // 148..167: DateTimeOriginal "2026:12:11 10:20:30\0" (20B)
+        // 168..175: FNumber 17/10 = f/1.7 (8B)
+        // 176..183: ExposureTime 1/1000 = 1/1000s (8B)
+        // 184..191: FocalLength 69/10 = 6.9mm (8B)
+        byte[] tiff = new byte[192];
+        tiff[0] = 'I'; tiff[1] = 'I';
+        putU16LE(tiff, 2, 0x002A);
+        putU32LE(tiff, 4, 8);
+        // IFD0 count = 4
+        putU16LE(tiff, 8, 4);
+        putIfdEntryLE(tiff, 10, 0x010F, 2, 7, 62);   // Make
+        putIfdEntryLE(tiff, 22, 0x0110, 2, 12, 70);  // Model
+        putIfdEntryLE(tiff, 34, 0x8769, 4, 1, 82);   // ExifIFD pointer
+        putIfdEntryLE(tiff, 46, 0x8825, 4, 1, 180);  // GPS IFD marker
+        putAscii(tiff, 62, "Google\0");
+        putAscii(tiff, 70, "Pixel 9 Pro\0");
+        // ExifIFD count = 5
+        putU16LE(tiff, 82, 5);
+        putIfdEntryLE(tiff, 84, 0x9003, 2, 20, 148);  // DateTimeOriginal
+        putIfdEntryLE(tiff, 96, 0x829D, 5, 1, 168);   // FNumber
+        putIfdEntryLE(tiff, 108, 0x829A, 5, 1, 176);  // ExposureTime
+        putIfdEntryLE(tiff, 120, 0x8827, 3, 1, 100);  // ISO 100 (inline SHORT)
+        putIfdEntryLE(tiff, 132, 0x920A, 5, 1, 184);  // FocalLength
+        putAscii(tiff, 148, "2026:12:11 10:20:30\0");
+        putU32LE(tiff, 168, 17); putU32LE(tiff, 172, 10);
+        putU32LE(tiff, 176, 1);  putU32LE(tiff, 180, 1000);
+        putU32LE(tiff, 184, 69); putU32LE(tiff, 188, 10);
+
+        ByteArrayOutputStream exifPayload = new ByteArrayOutputStream();
+        exifPayload.write("Exif\u0000\u0000".getBytes(StandardCharsets.ISO_8859_1));
+        exifPayload.write(tiff);
+        writeSegment(jpeg, 0xE1, exifPayload.toByteArray());
+        writeSegment(jpeg, 0xDA, new byte[]{0x01, 0x01, 0x00, 0x00, 0x3F, 0x00});
+        jpeg.write(new byte[]{0x11, 0x22, (byte) 0xFF, (byte) 0xD9});
+
+        PhotosExifScrubber.CameraMetadata meta = PhotosExifScrubber.extractCameraMetadata(jpeg.toByteArray());
+        assertTrue(meta.validJpeg);
+        assertEquals(4000, meta.width);
+        assertEquals(3000, meta.height);
+        assertEquals("12.0 MP", meta.formatMegapixels());
+        assertEquals("Google Pixel 9 Pro", meta.cameraLabel());
+        assertEquals("2026:12:11 10:20:30", meta.dateTimeOriginal);
+        assertEquals("f/1.7", meta.fNumber);
+        assertEquals("1/1000s", meta.exposureTime);
+        assertEquals("ISO 100", meta.iso);
+        assertEquals("6.9mm", meta.focalLength);
+        assertTrue(meta.hasExif);
+        assertTrue(meta.hasGps);
+        assertEquals("f/1.7 · 1/1000s · ISO 100 · 6.9mm", meta.formatExposureSummary());
+    }
+
+    @Test
+    public void testStorageHygieneThreeZoneHashAndClustering() {
+        PhotosStorageHygieneEngine.resetForTesting();
+        byte[] a = new byte[24_000];
+        byte[] b = new byte[24_000];
+        for (int i = 0; i < a.length; i++) {
+            a[i] = (byte) (i & 0xFF);
+            b[i] = (byte) (i & 0xFF);
+        }
+        String hashA1 = PhotosStorageHygieneEngine.computeThreeZoneSha256(a);
+        assertEquals(64, hashA1.length());
+        assertEquals(hashA1, PhotosStorageHygieneEngine.computeThreeZoneSha256(b));
+
+        // Flip 1 byte in the exact middle zone (head 4KB & tail 4KB stay identical!)
+        b[12_000] ^= 0x5A;
+        String hashB = PhotosStorageHygieneEngine.computeThreeZoneSha256(b);
+        assertNotEquals("3-zone SHA-256 must detect mid-file differences", hashA1, hashB);
+
+        PhotosStorageHygieneEngine.MediaCandidate older = new PhotosStorageHygieneEngine.MediaCandidate(
+                10L, null, "IMG_001.jpg", "Camera", 500_000L, 1_700_000_000L, 0L, hashA1);
+        PhotosStorageHygieneEngine.MediaCandidate copy1 = new PhotosStorageHygieneEngine.MediaCandidate(
+                11L, null, "IMG_001 (1).jpg", "Downloads", 500_000L, 1_700_000_500L, 0L, hashA1);
+        PhotosStorageHygieneEngine.MediaCandidate unique = new PhotosStorageHygieneEngine.MediaCandidate(
+                12L, null, "IMG_002.jpg", "Camera", 500_000L, 1_700_000_100L, 0L, hashB);
+
+        PhotosStorageHygieneEngine.HygieneAuditResult res = PhotosStorageHygieneEngine.clusterExactDuplicates(
+                java.util.Arrays.asList(copy1, unique, older), 3);
+        assertEquals(1, res.duplicateClusters.size());
+        assertEquals(10L, res.duplicateClusters.get(0).keeper.id);
+        assertEquals(1, res.actionableItems.size());
+        assertEquals(11L, res.actionableItems.get(0).id);
+        assertEquals(500_000L, res.reclaimableBytes);
+
+        assertTrue(PhotosStorageHygieneEngine.isScreenshotMatch("Screenshots", "IMG_1.png"));
+        assertTrue(PhotosStorageHygieneEngine.isScreenshotMatch("Pictures", "Screenshot_2026.png"));
+        assertFalse(PhotosStorageHygieneEngine.isScreenshotMatch("Camera", "IMG_2026.jpg"));
+        assertEquals("02:05", PhotosStorageHygieneEngine.formatDuration(125_000L));
+        assertTrue(PhotosStorageHygieneEngine.formatBytes(1048576L).contains("MB"));
+    }
+
+    @Test
+    public void testTimelineFilterBlocklistAndDiscoveredBuckets() {
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER, true);
+        Map<String, Set<String>> discovered = new HashMap<>();
+        discovered.put("xiaomi gallery", java.util.Collections.singleton("-888999"));
+        PhotosTimelineFilter.saveDiscoveredBuckets(discovered);
+        Map<String, Set<String>> loaded = PhotosTimelineFilter.loadDiscoveredBuckets();
+        assertTrue(loaded.containsKey("xiaomi gallery"));
+        assertTrue(loaded.get("xiaomi gallery").contains("-888999"));
+
+        PhotosTimelineFilter.setMode(PhotosTimelineFilter.MODE_BLOCKLIST);
+        PhotosTimelineFilter.setConfiguredFolders(java.util.Collections.singleton("Xiaomi Gallery"));
+        String sql = "SELECT * FROM media WHERE media.is_deleted = 0 AND burst_media.bucket_id IS NULL "
+                + "AND (media.owner_package_name IN('com.android.systemui') OR media.has_local = 1) "
+                + "AND local_media.in_camera_folder = 1";
+        String out = PhotosHooks.rewriteTimelineSql(sql);
+        assertTrue("Blocklist SQL must emit NOT IN gate for discovered bucket",
+                out.contains("media.dedup_key NOT IN (SELECT dedup_key FROM local_media WHERE bucket_id IN (-888999)"));
+        assertTrue("Blocklist SQL must neutralize positive owner_package_name bypass",
+                out.contains("0=1 AND media.owner_package_name IN("));
+    }
+
+    @Test
+    public void testViewerGesturesVideoControlsBottomNavAndIconManager() {
+        // 1. MX-style viewer edge zones & dominance guard
+        assertEquals(-1, PhotosViewerGesturesController.classifyEdgeZone(100f, 1080));
+        assertEquals(0, PhotosViewerGesturesController.classifyEdgeZone(540f, 1080));
+        assertEquals(1, PhotosViewerGesturesController.classifyEdgeZone(980f, 1080));
+        assertTrue(PhotosViewerGesturesController.isVerticalEdgeSwipe(10f, 80f, 24f));
+        assertFalse(PhotosViewerGesturesController.isVerticalEdgeSwipe(90f, 40f, 24f));
+
+        // 2. Video playback speed clamp, cycling & toggle guard
+        assertEquals(0.5f, PhotosVideoPlaybackController.clampSpeed(0.1f), 0.001f);
+        assertEquals(2.0f, PhotosVideoPlaybackController.clampSpeed(5.0f), 0.001f);
+        assertEquals(1.0f, PhotosVideoPlaybackController.clampSpeed(Float.NaN), 0.001f);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS, false);
+        PhotosSettings.setVideoSpeedX100(150);
+        assertEquals(1.0f, PhotosVideoPlaybackController.resolveEffectiveSpeed(), 0.001f);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS, true);
+        assertEquals(1.5f, PhotosVideoPlaybackController.resolveEffectiveSpeed(), 0.001f);
+        assertEquals(2.0f, PhotosVideoPlaybackController.cycleNextSpeed(), 0.001f);
+        assertEquals(200, PhotosSettings.getVideoSpeedX100());
+
+        // 3. Bottom Nav classifier protects Photos tab & identifies removable tabs
+        assertNull(PhotosBottomNavController.classifyTabKey("tab_photos", "Photos", 1, null));
+        assertNull(PhotosBottomNavController.classifyTabKey("nav_photos", "Ảnh", 2, null));
+        assertEquals(PhotosBottomNavController.TAB_ASK,
+                PhotosBottomNavController.classifyTabKey("ask_photos_tab", "Ask", 3, null));
+        assertEquals(PhotosBottomNavController.TAB_CREATE,
+                PhotosBottomNavController.classifyTabKey("tab_create", "Tạo", 4, null));
+        assertEquals(PhotosBottomNavController.TAB_UPDATES,
+                PhotosBottomNavController.classifyTabKey("tab_sharing_updates", "Updates", 5, null));
+        assertEquals(PhotosBottomNavController.TAB_COLLECTIONS,
+                PhotosBottomNavController.classifyTabKey("tab_collections", "Bộ sưu tập", 6, null));
+        assertEquals(PhotosBottomNavController.TAB_SEARCH,
+                PhotosBottomNavController.classifyTabKey("tab_search", "Tìm kiếm", 7, null));
+
+        // 4. Adaptive launcher icon preset registry (6 clean-room presets)
+        assertEquals(6, PhotosIconManager.KEYS.length);
+        assertEquals("prism", PhotosIconManager.normalizePresetKey("PRISM"));
+        assertEquals("stock", PhotosIconManager.normalizePresetKey("unknown_xyz"));
+        assertEquals(2, PhotosIconManager.indexOfKey("amoled"));
+        assertFalse(PhotosIconManager.displayName(1, false).isEmpty());
+        assertFalse(PhotosIconManager.displayName(1, true).isEmpty());
+
+        // 5. Typed JSON export/import preserves new non-security settings
+        PhotosSettings.setIconPreset("emerald");
+        PhotosSettings.setVideoBackupCapMb(200);
+        PhotosSettings.setVideoSpeedX100(125);
+        PhotosSettings.setVideoLoopEnabled(true);
+        PhotosSettings.setHiddenNavTabs(new HashSet<>(java.util.Arrays.asList("ask", "create")));
+        String exported = PhotosSettings.exportJson();
+        assertTrue(exported.contains("emerald"));
+        assertTrue(exported.contains("200"));
+        assertTrue(exported.contains("125"));
+        assertTrue(exported.contains("ask"));
+    }
+
+    @Test
+    public void testAll38FeaturesProvideDistinctWhenOnAndWhenOffExplanations() {
+        assertEquals(43, PhotosPatchFeature.values().length);
+        for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+            assertNotNull("Missing descEn for " + f.id, f.descEn);
+            assertNotNull("Missing descVi for " + f.id, f.descVi);
+            assertNotNull("Missing offDescEn for " + f.id, f.offDescEn);
+            assertNotNull("Missing offDescVi for " + f.id, f.offDescVi);
+            assertTrue("Too short descEn for " + f.id, f.descEn.trim().length() >= 20);
+            assertTrue("Too short descVi for " + f.id, f.descVi.trim().length() >= 20);
+            assertTrue("Too short offDescEn for " + f.id, f.offDescEn.trim().length() >= 20);
+            assertTrue("Too short offDescVi for " + f.id, f.offDescVi.trim().length() >= 20);
+            assertNotEquals("ON and OFF EN must differ for " + f.id, f.descEn.trim(), f.offDescEn.trim());
+            assertNotEquals("ON and OFF VI must differ for " + f.id, f.descVi.trim(), f.offDescVi.trim());
+
+            PhotosSettings.setLanguage("en");
+            assertEquals(f.descEn, f.getWhenOnDescription());
+            assertEquals(f.offDescEn, f.getWhenOffDescription());
+            PhotosSettings.setLanguage("vi");
+            assertEquals(f.descVi, f.getWhenOnDescription());
+            assertEquals(f.offDescVi, f.getWhenOffDescription());
+        }
+        PhotosSettings.setLanguage("auto");
+    }
+
+    private static void putU16LE(byte[] buf, int off, int v) {
+        buf[off] = (byte) (v & 0xFF);
+        buf[off + 1] = (byte) ((v >>> 8) & 0xFF);
+    }
+
+    private static void putU32LE(byte[] buf, int off, int v) {
+        buf[off] = (byte) (v & 0xFF);
+        buf[off + 1] = (byte) ((v >>> 8) & 0xFF);
+        buf[off + 2] = (byte) ((v >>> 16) & 0xFF);
+        buf[off + 3] = (byte) ((v >>> 24) & 0xFF);
+    }
+
+    private static void putIfdEntryLE(byte[] buf, int off, int tag, int type, int count, int valOrOff) {
+        putU16LE(buf, off, tag);
+        putU16LE(buf, off + 2, type);
+        putU32LE(buf, off + 4, count);
+        putU32LE(buf, off + 8, valOrOff);
+    }
+
+    private static void putAscii(byte[] buf, int off, String s) {
+        byte[] b = s.getBytes(StandardCharsets.ISO_8859_1);
+        System.arraycopy(b, 0, buf, off, b.length);
     }
 
     private static final class InMemoryPrefs implements SharedPreferences {

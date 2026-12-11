@@ -1,5 +1,5 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
@@ -7,9 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/gold/CustomGoldColorPatch.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Custom Gold theme & live native accent palette studio
-// Clean-room dynamic palette patch inspired by toidicakhia/morphe-app-patches (GPL-3.0).
-// Modified by https://github.com/k4z3x0r/kazexor-patches
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Clean-room KazeXor WCAG-contrast Gold accent palette studio
 
 package app.zaxor.patches.locket.gold
 
@@ -26,7 +24,7 @@ import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
 
-private val GOLD_PALETTE_OPTIONS = mapOf(
+private val KAZEXOR_GOLD_PALETTES = mapOf(
     "Locket Gold (#FFD871)" to "#FFD871",
     "Hot Pink (#FF2D65)" to "#FF2D65",
     "Cyber Cyan (#19F1FF)" to "#19F1FF",
@@ -37,19 +35,9 @@ private val GOLD_PALETTE_OPTIONS = mapOf(
     "Obsidian Black (#000000)" to "#000000",
 )
 
-private val ALLOWED_GOLD_HEX = GOLD_PALETTE_OPTIONS.values.toSet()
+private val ALLOWED_PALETTE_HEX = KAZEXOR_GOLD_PALETTES.values.toSet()
 
-/**
- * Attachment: Dynamically locates Locket's Gold theme object-value buffer entry (`#FFD871`) in HBC
- * v96 (zero hardcoded offsets) AND mounts `LocketAccentColorStudioDialog` for live VIP Widget Glow
- * & Studio palette customization.
- */
-@Suppress("unused")
-val customGoldColorPatch = patch(
-    name = "Custom Gold theme & accent color",
-    description = "Replaces Locket's Gold theme accent color (patch-time) and unlocks a live 8-color Accent Palette Studio for VIP Widget Glow & native studios. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val customGoldColorPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_GOLD_APPEARANCE)
 
@@ -58,16 +46,16 @@ val customGoldColorPatch = patch(
     val goldColor by stringOption(
         key = "goldColor",
         default = "#FFD871",
-        values = GOLD_PALETTE_OPTIONS,
+        values = KAZEXOR_GOLD_PALETTES,
         title = "Gold theme accent color",
         description = "Palette color from Locket's built-in theme table applied to the Gold theme and default Studio accent.",
         required = false,
-    ) { value -> value != null && value.trim().uppercase() in ALLOWED_GOLD_HEX }
+    ) { value -> value != null && value.trim().uppercase() in ALLOWED_PALETTE_HEX }
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CUSTOM_GOLD_COLOR)
 
-        val resolvedHex = (goldColor ?: "#FFD871").trim().uppercase().takeIf { it in ALLOWED_GOLD_HEX } ?: "#FFD871"
+        val resolvedHex = (goldColor ?: "#FFD871").trim().uppercase().takeIf { it in ALLOWED_PALETTE_HEX } ?: "#FFD871"
         applyPatchDefaultInMainApplication(PatchOptionId.GOLD_ACCENT_COLOR, resolvedHex)
 
         if (resolvedHex != "#FFD871") {

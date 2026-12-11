@@ -18,9 +18,9 @@ Lurk adds privacy, chat and playback controls to Twitch, Kick and Rumble on Andr
 
    | App | Tested variant |
    | --- | --- |
-   | [Twitch 32.3.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-3-0-release/) | Android 12L+, arm64-v8a / x86_64 / x86 |
-   | [Kick 40.35.8](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-8-release/) | Android 12+, all four architectures |
-   | [Rumble 3.24.0](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/) | Android 8+, universal, 120–640 dpi |
+   | [Twitch 32.4.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/) | Android 8.0+, arm64-v8a / x86_64 / x86 |
+   | [Kick 40.35.9](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-9-release/) | Android 7.0+, all four architectures, 160–640 dpi |
+   | [Rumble 3.25.0](https://www.apkmirror.com/apk/rumble-inc/rumble/) | Google Play, arm64-v8a (awaiting APKMirror APKM) |
 
 3. Open the downloaded file in Manager, select your patches and install the patched app.
 
@@ -49,7 +49,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.8 · 43 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.9 · 43 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -100,7 +100,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.24.0 · 45 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.25.0 · 45 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -153,10 +153,11 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.3.0 · 66 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.4.0 · 67 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| Audio button in picture-in-picture | Adds a button to the picture-in-picture window that closes it and keeps the audio playing. |
 | Auto-claim Drops | Claims ready Drops from channel notifications and sends the watch time needed to earn them. |
 | Auto-claim channel points | Claims bonus channel points when the chest appears in chat and sends the watch time needed to earn them. |
 | Avoid stitched ads | Plays an ad-free stream at up to 360p during live ad breaks when one is available. |

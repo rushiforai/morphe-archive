@@ -11,6 +11,9 @@
 
 package app.zaxor.extension.locket;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -400,9 +403,40 @@ final class LocketSheetComponents {
         subtitle.setPadding(0, theme.dp(3), 0, 0);
         textCol.addView(subtitle);
 
+        final LocketToggleView toggle = new LocketToggleView(theme.context, initialChecked);
+        final String uiLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(theme.context, LocketI18n.isVietnamese());
+        final String whenOnDesc = (subtitleText != null && !subtitleText.trim().isEmpty())
+                ? subtitleText.trim()
+                : titleText;
+        final String whenOffDesc = app.zaxor.aurora.AuroraI18n.defaultWhenOffFallback(uiLang, "Locket");
+
+        // Compact interactive "ON / OFF" pill opening the futuristic Spatial Glass Dual Behavior Sheet
+        LinearLayout metaRow = new LinearLayout(theme.context);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
+        metaRow.setPadding(0, theme.dp(5), 0, 0);
+        TextView detailPill = AuroraComponents.makeMicroPill(
+                theme.context, theme.aurora,
+                app.zaxor.aurora.AuroraI18n.labelTapForOnOff(uiLang) + " \u25be",
+                theme.aurora.accent, false);
+        detailPill.setClickable(true);
+        detailPill.setFocusable(true);
+        detailPill.setOnClickListener(v -> {
+            Activity act = unwrapActivity(theme.context);
+            if (act != null) {
+                AuroraMotion.hapticTick(v, theme.aurora);
+                AuroraComponents.showFeatureBehaviorModal(
+                        act, LocketTheme.brandSpec(theme.context),
+                        titleText, toggle.isChecked(), !mode.needsRestart,
+                        whenOnDesc, whenOffDesc,
+                        listener != null ? toggle::toggle : null);
+            }
+        });
+        metaRow.addView(detailPill);
+        textCol.addView(metaRow);
+
         row.addView(textCol);
 
-        LocketToggleView toggle = new LocketToggleView(theme.context, initialChecked);
         if (listener == null) {
             toggle.setEnabled(false);
             toggle.setAlpha(0.45f);
@@ -418,6 +452,15 @@ final class LocketSheetComponents {
         row.addView(toggle);
         card.addView(row);
         return row;
+    }
+
+    private static Activity unwrapActivity(Context ctx) {
+        Context c = ctx;
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) return (Activity) c;
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return c instanceof Activity ? (Activity) c : null;
     }
 
     TextView addActionRow(

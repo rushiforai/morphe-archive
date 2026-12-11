@@ -9,7 +9,7 @@ pluginManagement {
             url = uri("https://maven.pkg.github.com/MorpheApp/registry")
             credentials {
                 username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-                password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
+                password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("MORPHE_PAT")
             }
         }
         maven { url = uri("https://jitpack.io") }

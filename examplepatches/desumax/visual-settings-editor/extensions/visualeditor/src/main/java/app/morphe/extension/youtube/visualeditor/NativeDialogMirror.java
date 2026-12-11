@@ -44,6 +44,12 @@ import java.util.WeakHashMap;
  * click on the real button), so Morphe's own code runs unchanged. Anything that is not simple is
  * left exactly as Morphe shows it, and every failure puts the native dialog back on screen, so the
  * user can never be left with a dialog they cannot see or reach.
+ *
+ * <p>Pick lists built on Morphe's shared {@code MultiChoiceDialog} (Known languages, Caption
+ * language order, the translation menu, and any new pop-up Morphe builds on it) are read the
+ * same way: their entries come from the dialog's own builder, found through the list's adapter
+ * ({@link Choices}), and the page's answer is written back into the dialog's picked list before
+ * its Save button is pressed, so Morphe's own onSave runs unchanged.
  */
 final class NativeDialogMirror {
 
@@ -67,6 +73,7 @@ final class NativeDialogMirror {
         final View root;
         List<EditText> inputs;
         List<Button> buttons;
+        Choices choices;
         boolean confirmed;
         boolean hidden;
         float alpha;
@@ -87,7 +94,134 @@ final class NativeDialogMirror {
         final List<Boolean> textInScroll = new ArrayList<>();
         final List<EditText> inputs = new ArrayList<>();
         final List<Button> buttons = new ArrayList<>();
+        /** A Morphe pick list in this dialog, or null. */
+        Choices choices;
         boolean complex;
+    }
+
+    /**
+     * A pick list built on Morphe's shared MultiChoiceDialog, read by reflection: the list's adapter is an
+     * inner class of the dialog (this$0), whose builder holds what the dialog was built with and whose
+     * picked list is what Save hands to onSave. Duck-typed by field name, so any other list, or a Morphe
+     * that renamed these, reads as null and the dialog stays as Morphe shows it.
+     */
+    static final class Choices {
+        Object owner;
+        List<Object> picked;
+        Object builder;
+        View search;
+        final List<String> values = new ArrayList<>();
+        /** Switches or check boxes Morphe adds above the list (builder.addContent). */
+        final List<CompoundButton> extras = new ArrayList<>();
+
+        @SuppressWarnings("unchecked")
+        static Choices of(AdapterView<?> list) {
+            try {
+                Object adapter = list.getAdapter();
+                if (adapter instanceof android.widget.HeaderViewListAdapter) {
+                    adapter = ((android.widget.HeaderViewListAdapter) adapter).getWrappedAdapter();
+                }
+                if (adapter == null) return null;
+                for (Class<?> c = adapter.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        if (!f.getName().startsWith("this$")) continue;
+                        f.setAccessible(true);
+                        Object owner = f.get(adapter);
+                        Object picked = owner == null ? null : field(owner, "picked");
+                        Object builder = owner == null ? null : field(owner, "builder");
+                        if (!(picked instanceof List) || builder == null || !(field(builder, "choices") instanceof List)) continue;
+                        Choices ch = new Choices();
+                        ch.owner = owner;
+                        ch.picked = (List<Object>) picked;
+                        ch.builder = builder;
+                        Object search = field(owner, "search");
+                        if (search instanceof View) ch.search = (View) search;
+                        return ch;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Not a list we know: the dialog stays as Morphe shows it.
+            }
+            return null;
+        }
+
+        JSONObject toJson() throws Exception {
+            JSONObject o = new JSONObject();
+            JSONArray items = new JSONArray();
+            values.clear();
+            for (Object c : (List<?>) field(builder, "choices")) {
+                String value = String.valueOf(call(c, "value"));
+                Object label = call(c, "label");
+                values.add(value);
+                items.put(new JSONObject().put("value", value).put("label", label == null ? value : label.toString()));
+            }
+            o.put("choices", items);
+            JSONArray now = new JSONArray();
+            for (Object v : picked) now.put(String.valueOf(v));
+            o.put("picked", now);
+            o.put("single", Boolean.TRUE.equals(field(builder, "singleChoice")));
+            o.put("ordered", Boolean.TRUE.equals(field(builder, "ordered")));
+            Object limit = field(builder, "limit");
+            if (limit instanceof Integer && (Integer) limit < Integer.MAX_VALUE) o.put("limit", limit);
+            text(o, "message", field(builder, "message"));
+            text(o, "searchHint", field(builder, "searchHint"));
+            text(o, "noMatches", field(builder, "noMatchesMessage"));
+            text(o, "limitMessage", field(builder, "limitMessage"));
+            text(o, "pickedTitle", field(builder, "pickedTitle"));
+            text(o, "availableTitle", field(builder, "availableTitle"));
+            text(o, "emptyMessage", field(builder, "emptyMessage"));
+            text(o, "saveText", field(builder, "saveText"));
+            JSONArray ex = new JSONArray();
+            for (CompoundButton b : extras) {
+                ex.put(new JSONObject().put("label", b.getText() == null ? "" : b.getText().toString()).put("checked", b.isChecked()));
+            }
+            o.put("extras", ex);
+            return o;
+        }
+
+        /** Writes the page's answer ({picked: [...], extras: [...]}) into the dialog, before its Save is pressed. */
+        void apply(JSONObject answer) {
+            JSONArray now = answer.optJSONArray("picked");
+            if (now != null) {
+                List<Object> next = new ArrayList<>();
+                for (int i = 0; i < now.length(); i++) {
+                    String v = now.optString(i, null);
+                    if (v != null && values.contains(v) && !next.contains(v)) next.add(v);
+                }
+                picked.clear();
+                picked.addAll(next);
+            }
+            JSONArray ex = answer.optJSONArray("extras");
+            for (int i = 0; ex != null && i < ex.length() && i < extras.size(); i++) {
+                boolean on = ex.optBoolean(i, extras.get(i).isChecked());
+                if (extras.get(i).isChecked() != on) extras.get(i).setChecked(on);
+            }
+        }
+
+        private static void text(JSONObject o, String name, Object value) throws Exception {
+            if (value != null && !value.toString().isEmpty()) o.put(name, value.toString());
+        }
+
+        private static Object field(Object target, String name) {
+            for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    Field f = c.getDeclaredField(name);
+                    f.setAccessible(true);
+                    return f.get(target);
+                } catch (NoSuchFieldException e) {
+                    // look in the superclass
+                } catch (Throwable t) {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        private static Object call(Object target, String name) throws Exception {
+            java.lang.reflect.Method m = target.getClass().getMethod(name);
+            m.setAccessible(true);
+            return m.invoke(target);
+        }
     }
 
     private final Context context;
@@ -171,6 +305,10 @@ final class NativeDialogMirror {
             return;
         }
         try {
+            if (m.choices != null && inputsJson != null && inputsJson.trim().startsWith("{")) {
+                m.choices.apply(new JSONObject(inputsJson));
+                inputsJson = null;
+            }
             JSONArray values = inputsJson == null ? null : new JSONArray(inputsJson);
             for (int i = 0; values != null && i < m.inputs.size() && i < values.length(); i++) {
                 EditText e = m.inputs.get(i);
@@ -259,6 +397,7 @@ final class NativeDialogMirror {
         Mirror m = new Mirror(nextId++, root);
         m.inputs = d.inputs;
         m.buttons = d.buttons;
+        m.choices = d.choices;
         String json = toJson(m.id, d);
         if (json == null || !hide(m)) return;
         mirrors.put(m.id, m);
@@ -288,6 +427,7 @@ final class NativeDialogMirror {
         }
         m.inputs = d.inputs;
         m.buttons = d.buttons;
+        m.choices = d.choices;
         try {
             page.show(m.id, json);
         } catch (Throwable t) {
@@ -454,17 +594,43 @@ final class NativeDialogMirror {
     private static Description describe(View root) {
         try {
             Description d = new Description();
+            d.choices = findChoices(root);
             walk(root, d, false);
             if (d.complex || d.buttons.isEmpty() || d.buttons.size() > 3 || d.inputs.size() > 2
-                    || (d.texts.isEmpty() && d.inputs.isEmpty())) return null;
+                    || (d.texts.isEmpty() && d.inputs.isEmpty() && d.choices == null)) return null;
             return d;
         } catch (Throwable t) {
             return null;
         }
     }
 
+    /** The first Morphe pick list in the tree (a ListView whose adapter belongs to a MultiChoiceDialog), or null. */
+    private static Choices findChoices(View v) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof AdapterView) return Choices.of((AdapterView<?>) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                Choices c = findChoices(g.getChildAt(i));
+                if (c != null) return c;
+            }
+        }
+        return null;
+    }
+
     private static void walk(View v, Description d, boolean inScroll) {
         if (d.complex || v.getVisibility() != View.VISIBLE) return;
+        if (d.choices != null) {
+            // The pick list's own parts: its list and search box are drawn by the page from the dialog's
+            // builder; a switch or check box Morphe adds above it is passed on as an extra.
+            if (v == d.choices.search) return;
+            if (v instanceof AdapterView && Choices.of((AdapterView<?>) v) != null) return;
+            if (v instanceof CompoundButton && ((CompoundButton) v).getText() != null
+                    && !((CompoundButton) v).getText().toString().trim().isEmpty()) {
+                d.choices.extras.add((CompoundButton) v);
+                return;
+            }
+        }
         if (v instanceof AdapterView || v instanceof CompoundButton || v instanceof ProgressBar
                 || v instanceof WebView || isRecycler(v)) {
             d.complex = true;
@@ -548,6 +714,11 @@ final class NativeDialogMirror {
                         .put("primary", i == main));
             }
             o.put("buttons", buttons);
+            if (d.choices != null) {
+                o.put("choices", d.choices.toJson());
+                // (the message is drawn with the list; texts would show it twice)
+                o.put("texts", new JSONArray());
+            }
             return o.toString();
         } catch (Throwable t) {
             return null;

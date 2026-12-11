@@ -62,6 +62,7 @@ group = "dev.jason.gboardpatches"
 val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBuildInfo/kotlin/main")
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
 val generatedPreviewAssetsResourcesDir = layout.buildDirectory.dir("generated/resources/previewAssets/main")
+val generatedThirdPartyNoticesResourcesDir = layout.buildDirectory.dir("generated/resources/thirdPartyNotices/main")
 val bindingCompilerSourceSet = sourceSets.create("bindingCompiler") {
     java.srcDir("src/bindingCompiler/kotlin")
 }
@@ -166,6 +167,46 @@ val generatePreviewAssetsIndex = tasks.register("generatePreviewAssetsIndex") {
     }
 }
 
+// Bundles NOTICE, the third-party license texts in licenses/ and this project's LICENSE into one
+// file, which the .mpp carries and the third-party notices patch copies into every patched APK.
+val generateThirdPartyNotices = tasks.register("generateThirdPartyNotices") {
+    val noticeFile = rootProject.file("NOTICE")
+    val projectLicenseFile = rootProject.file("LICENSE")
+    val licensesDir = rootProject.file("licenses")
+    val outputFile = generatedThirdPartyNoticesResourcesDir.map { directory ->
+        directory.file("third-party-notices/THIRD_PARTY_NOTICES.txt")
+    }
+
+    inputs.file(noticeFile)
+    inputs.file(projectLicenseFile)
+    inputs.dir(licensesDir)
+    outputs.file(outputFile)
+
+    doLast {
+        val licenseTexts = licensesDir.listFiles { file -> file.isFile && file.extension == "txt" }
+            .orEmpty()
+            .sortedBy { file -> file.name }
+        if (licenseTexts.isEmpty()) {
+            throw GradleException("No license texts found under $licensesDir")
+        }
+
+        val sections = buildList {
+            add("NOTICE" to noticeFile.readText(Charsets.UTF_8))
+            licenseTexts.forEach { file -> add("licenses/${file.name}" to file.readText(Charsets.UTF_8)) }
+            add("LICENSE (Gboard patches, GNU GPL v3.0)" to projectLicenseFile.readText(Charsets.UTF_8))
+        }
+        val separator = "=".repeat(78)
+        val output = outputFile.get().asFile
+        output.parentFile.mkdirs()
+        output.writeText(
+            sections.joinToString(separator = "\n\n") { (title, text) ->
+                "$separator\n$title\n$separator\n\n${text.trimEnd()}\n"
+            },
+            Charsets.UTF_8
+        )
+    }
+}
+
 val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
     "generateGboardVersionBindings"
 ) {
@@ -213,6 +254,7 @@ sourceSets.named("main") {
     java.srcDir(generatedPatchInfoDir)
     java.srcDir(generatedVersionBindingsDir)
     resources.srcDir(generatedPreviewAssetsResourcesDir)
+    resources.srcDir(generatedThirdPartyNoticesResourcesDir)
 }
 
 dependencies {
@@ -272,14 +314,15 @@ tasks {
     }
 
     named("processResources") {
-        dependsOn(generatePreviewAssetsIndex)
+        dependsOn(generatePreviewAssetsIndex, generateThirdPartyNotices)
     }
 
     named("sourcesJar") {
         dependsOn(
             generatePatchBuildInfo,
             generateGboardVersionBindings,
-            generatePreviewAssetsIndex
+            generatePreviewAssetsIndex,
+            generateThirdPartyNotices
         )
     }
 

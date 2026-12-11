@@ -178,9 +178,33 @@ public final class RefreshProbe {
                     }
                 }
             }
+            playLocally(player);
             // Execute the injected video-registration hooks through the stock chooser entry.
             invoke(videoLoad, player, video);
             ProbeSupport.set(player, sourceField, source);
+        }
+
+        /**
+         * Since 3.25.0 the player keeps where its video plays (LOCAL, REMOTE on a cast device, AD) in a Compose state
+         * that the quality switch's progress report reads, and the fixture's states start as FALSE. The player's own
+         * setter, the one method taking that enum and the cast device's, makes it LOCAL. Earlier versions have none.
+         */
+        private static void playLocally(Object player) throws Exception {
+            for (Method m : playerType.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class || p.length != 2
+                        || !p[0].isEnum() || !p[1].isEnum()) continue;
+                Object local = null;
+                boolean remote = false;
+                for (Object constant : p[0].getEnumConstants()) {
+                    String name = ((Enum<?>) constant).name();
+                    if (name.equals("LOCAL")) local = constant;
+                    if (name.equals("REMOTE")) remote = true;
+                }
+                if (local == null || !remote) continue;
+                invoke(m, player, local, null);
+                return;
+            }
         }
 
         /** ExoPlayer's methods are renamed, so they are told apart by what the quality switch passes them. */

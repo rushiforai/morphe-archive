@@ -351,7 +351,9 @@ val transparentStatusBarYouTubePatch = patch(
             )
         }
 
-        // Re-apply transparent edge-to-edge status bar whenever switching tabs (Home, Shorts, Subscriptions, You).
+        // Track PivotBar tab enums and selection so Shorts enters native pass-through immediately
+        // and non-Shorts tabs re-apply transparent edge-to-edge status bar synchronously.
+        hookPivotBarEnumTrackingIfNeeded()
         hookPivotBarTabSelectedIfNeeded()
 
         // Intercept Window status-bar / edge-to-edge mutations directly at call sites (same proven

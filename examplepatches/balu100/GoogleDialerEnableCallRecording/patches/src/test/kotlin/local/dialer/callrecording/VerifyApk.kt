@@ -80,16 +80,16 @@ fun main(args: Array<String>) {
     val target = originals.values.single { COUNTRY_DISABLED in it.exactStrings() }
     val bundle = File(args[3])
     ZipFile(bundle).use { check(it.getEntry("classes.dex") != null) { "Bundle has no Android DEX" } }
-    val patches = loadPatchesFromJar(setOf(bundle)).filter { it.name == "Enable call recording" }.toSet()
-    check(patches.size == 1) { "Expected only the manual recording patch: ${patches.map { it.name }}" }
+    val patches = loadPatchesFromJar(setOf(bundle))
+    check(patches.map { it.name } == listOf("Clone Google Phone and enable call recording (248 test)")) { "Unexpected patches: ${patches.map { it.name }}" }
     val work = output.resolve("patcher-work").canonicalFile
     check(work.toPath().startsWith(output.canonicalFile.toPath()) && work != output.canonicalFile)
-    val patchedApk = output.resolve("GooglePhone-241-patched-unsigned.apk")
+    val patchedApk = output.resolve("GooglePhone-248-clone-unsigned.apk")
     Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = work,
         useBytecodeMode = BytecodeMode.STRIP_FAST)).use { patcher ->
         val metadata = patcher.context.packageMetadata
         check(metadata.packageName == "com.google.android.dialer")
-        check(metadata.versionName == "241.0.991235506" && metadata.versionCode == "20129558")
+        check(metadata.versionName == "248.0.1022333004" && metadata.versionCode == "20264708")
         output.resolve("package-metadata.txt").writeText(
             "package=${metadata.packageName}\nversion=${metadata.versionName}\nversionCode=${metadata.versionCode}\nsha256=$inputHash\n",
         )
@@ -102,7 +102,12 @@ fun main(args: Array<String>) {
     val modified = readMethods(patchedApk)
     check(originals.keys == modified.keys) { "Method definitions changed" }
     val changed = originals.keys.filter { originals.getValue(it).instructionDump() != modified.getValue(it).instructionDump() }
-    check(changed == listOf(target.signature())) { "Unexpected changed methods: $changed" }
+    check(changed.size == 4 && target.signature() in changed) { "Unexpected changed methods: $changed" }
+    val changedMethods = changed.map(modified::getValue)
+    check(changedMethods.count { DROIDGUARD_REJECTION_LOG in it.exactStrings() } == 1)
+    val authority = "$CLONED_PHONE_PACKAGE.phonelookuphistory"
+    check(changedMethods.count { authority in it.exactStrings() } == 2)
+    check(changedMethods.count { "content://$authority" in it.exactStrings() } == 1)
     val patchedTarget = modified.getValue(target.signature())
     val instructions = patchedTarget.implementation!!.instructions.toList()
     check(instructions[0].opcode == com.android.tools.smali.dexlib2.Opcode.CONST_4)
@@ -128,7 +133,7 @@ fun main(args: Array<String>) {
             "Duplicate class definitions: none\nPrefix: const/4 v0, 1; return v0\nSource APK: unchanged\n" +
             "APK: patched, unsigned, aligned by Morphe; not installed\nART/device verification: pending\n",
     )
-    println("Verified ${originals.size} methods; exactly one changed: ${target.signature()}")
+    println("Verified ${originals.size} methods; four clone and recording changes")
     println("Patched unsigned APK: $patchedApk")
 }
 

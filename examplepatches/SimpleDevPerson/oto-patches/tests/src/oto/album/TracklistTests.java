@@ -3,6 +3,7 @@ package oto.album;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public final class TracklistTests {
     private TracklistTests() {}
@@ -55,7 +56,14 @@ public final class TracklistTests {
         equal(0, Tracklist.overlap(guestCredits, List.of(local(4, "Still D.R.E.", "Dr. Dre", 3, 200_000))));
         equal(0, Tracklist.overlap(guestCredits,
                 List.of(new Tracklist.LocalTrack(4, "Still D.R.E.", "Dr. Dre", 2, 4, 200_000))));
-        return 16;
+        equal(List.of(), Tracklist.additions(List.of(catalog.get(0)), List.of(start), titles -> {
+            throw new AssertionError("Un album completo non richiede una scansione della libreria");
+        }));
+        equal(summarize(forward), summarize(Tracklist.additions(catalog, List.of(start, finish), titles -> {
+            equal(Set.of("un singolo", "terza traccia"), titles);
+            return library;
+        })));
+        return 19;
     }
 
     private static Tracklist.CatalogTrack track(String title, String artist, int number) {

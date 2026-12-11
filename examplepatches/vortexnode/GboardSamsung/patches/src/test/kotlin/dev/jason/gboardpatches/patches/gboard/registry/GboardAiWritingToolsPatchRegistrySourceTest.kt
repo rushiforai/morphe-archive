@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
 import com.google.gson.JsonParser
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsEntrancePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsPreferenceObserverPatch
@@ -42,6 +43,7 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
         assertTrue(source.contains("gboardAiWritingToolsFlagValuePatch"))
         assertTrue(contributionWiring.contains("gboardAiWritingToolsFlagValuePatch"))
         assertTrue(contributionWiring.contains("gboardAiWritingToolsPreferenceObserverPatch"))
+        assertTrue(contributionWiring.contains("gboardAiWritingToolsEntrancePatch"))
         assertFalse(contributionWiring.contains("gboardAiWritingToolsSettingsVisibilityPatch"))
         assertFalse(contributionWiring.contains("gboardAiWritingToolsSignalPatch"))
         assertFalse(contributionWiring.contains("gboardAiWritingToolsVoiceCommandPatch"))
@@ -54,7 +56,7 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
     @Test
     fun formal1853AdmissionKeepsTypedFlagsAndExactPreferenceObservationOnly() {
         assertEquals(
-            setOf("ai_writing_tools.flag", "ai_writing_tools.preference_observer"),
+            setOf("ai_writing_tools.entrance", "ai_writing_tools.flag", "ai_writing_tools.preference_observer"),
             GboardTargetAdmission.admittedContributionIdsByFeature
                 .getValue("ai_writing_tools"),
         )
@@ -64,6 +66,7 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
                 gboardAiWritingToolsFeatureMarkerPatch,
                 gboardAiWritingToolsFlagValuePatch,
                 gboardAiWritingToolsPreferenceObserverPatch,
+                gboardAiWritingToolsEntrancePatch,
             ),
             gboardAiWritingToolsPatch.dependencies.toList(),
         )

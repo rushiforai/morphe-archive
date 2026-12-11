@@ -27,47 +27,117 @@ import java.util.List;
 
 /** Exact approved artwork, previewed from the same launcher component that will be enabled. */
 public final class ProfileIconPicker {
-    // Preserve Alpha 7/8 choice indices 0..3 for in-place upgrades.
-    private static final String[] CHOICES = {"DEFAULT", "DEFAULT", "PATCH_HFS", "PATCH_DIWALI",
-        "PATCH_MIDNIGHT", "PATCH_GROCERY", "PATCH_ROSE", "PATCH_FESTIVE"};
-    private static final String[] LABELS = {"Automatic (Blinkit)", "Patch-selected icon", "HFS", "Diwali",
-        "Midnight Gold", "Grocery Classic", "Rose Minimal", "Festive Glow"};
-    private static final String[] ALIASES = {"DEFAULT", "HFS", "DIWALI", "PATCH_HFS", "PATCH_DIWALI",
-        "PATCH_MIDNIGHT", "PATCH_GROCERY", "PATCH_ROSE", "PATCH_FESTIVE"};
-    private ProfileIconPicker() {}
-    private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("blinkit_community_icon", Context.MODE_PRIVATE);
+    // Preserve old preference indices for upgrades, but never display the
+    // duplicate patch-selected DEFAULT or synthetic seasonal aliases.
+    private static final String[] LEGACY={"DEFAULT","DEFAULT","HFS","DIWALI",
+        "PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};
+    private static final String[] COMMUNITY={"PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};
+    private static final String[] COMMUNITY_LABEL={"Midnight Gold","Grocery Classic","Rose Minimal","Festive Glow"};
+    private static final String HOME="com.blinkit.home.HomeActivity";
+    private static final class Choice {
+        final String alias,label;
+        Choice(String alias,String label){this.alias=alias;this.label=label;}
     }
-    private static int choice(Context c) {
-        int n = prefs(c).getInt("choice", 0);
-        return n >= 0 && n < CHOICES.length ? n : 0;
+    private ProfileIconPicker(){}
+    private static SharedPreferences prefs(Context c){
+        return c.getSharedPreferences("blinkit_community_icon",Context.MODE_PRIVATE);
     }
-    public static boolean hasManualChoice(Context c) {
-        try { return Build.VERSION.SDK_INT >= 33 && c != null && choice(c) > 0; }
-        catch (RuntimeException ignored) { return false; }
+    private static String choice(Context c){
+        SharedPreferences p=prefs(c);
+        String saved=p.getString("alias",null);
+        if(saved!=null)return saved;
+        int n=p.getInt("choice",0);
+        return n>=0&&n<LEGACY.length?LEGACY[n]:"DEFAULT";
     }
-    public static String currentLabel(Context c) { return LABELS[choice(c)]; }
-    private static ComponentName component(Context c,String alias) {
-        return new ComponentName(c.getPackageName(), c.getPackageName()+"."+alias);
+    public static boolean hasManualChoice(Context c){
+        try{return Build.VERSION.SDK_INT>=33&&c!=null;}
+        catch(RuntimeException ignored){return false;}
     }
-    private static Drawable preview(Activity a,int index) {
-        try {
+    private static ComponentName component(Context c,String alias){
+        return new ComponentName(c.getPackageName(),c.getPackageName()+"."+alias);
+    }
+    private static String suffix(Context c,String full){
+        String prefix=c.getPackageName()+".";
+        return full!=null&&full.startsWith(prefix)?full.substring(prefix.length()):null;
+    }
+    private static boolean isHomeAlias(ActivityInfo i){
+        return i!=null&&HOME.equals(i.targetActivity);
+    }
+    private static java.util.LinkedHashMap<String,ActivityInfo> launchers(Context c){
+        java.util.LinkedHashMap<String,ActivityInfo> result=new java.util.LinkedHashMap<>();
+        PackageManager pm=c.getPackageManager();
+        android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_MAIN);
+        intent.addCategory(android.content.Intent.CATEGORY_LAUNCHER);intent.setPackage(c.getPackageName());
+        for(android.content.pm.ResolveInfo r:pm.queryIntentActivities(intent,PackageManager.MATCH_DISABLED_COMPONENTS)){
+            ActivityInfo info=r.activityInfo;
+            if(!isHomeAlias(info)||!c.getPackageName().equals(info.packageName))continue;
+            String alias=suffix(c,info.name);
+            if(alias!=null)result.put(alias,info);
+        }
+        // Keep the three verified original aliases and older community choices
+        // discoverable even if a device's query omits a disabled alias.
+        List<String> known=new ArrayList<>();
+        java.util.Collections.addAll(known,"DEFAULT","HFS","DIWALI","PATCH_HFS","PATCH_DIWALI");
+        java.util.Collections.addAll(known,COMMUNITY);
+        for(String alias:known)if(!result.containsKey(alias))try{
+            ActivityInfo info=pm.getActivityInfo(component(c,alias),PackageManager.MATCH_DISABLED_COMPONENTS);
+            if(isHomeAlias(info))result.put(alias,info);
+        }catch(PackageManager.NameNotFoundException ignored){}
+        return result;
+    }
+    private static String officialLabel(String alias){
+        if("DEFAULT".equals(alias))return "Original Blinkit";
+        if("HFS".equals(alias))return "HFS";
+        String[] words=alias.toLowerCase(java.util.Locale.ROOT).split("[_ .-]+");
+        StringBuilder label=new StringBuilder();
+        for(String w:words)if(!w.isEmpty()){
+            if(label.length()>0)label.append(' ');
+            label.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return label.length()==0?alias:label.toString();
+    }
+    private static List<Choice> choices(Context c){
+        java.util.Map<String,ActivityInfo> available=launchers(c);
+        List<Choice> result=new ArrayList<>();
+        for(int n=0;n<COMMUNITY.length;n++)
+            if(available.containsKey(COMMUNITY[n]))result.add(new Choice(COMMUNITY[n],COMMUNITY_LABEL[n]));
+        List<String> stock=new ArrayList<>();
+        for(String a:available.keySet())if(!a.startsWith("PATCH_"))stock.add(a);
+        stock.sort((a,b)->"DEFAULT".equals(a)?("DEFAULT".equals(b)?0:-1):"DEFAULT".equals(b)?1:a.compareTo(b));
+        // Only actual official launcher aliases present in this APK appear here.
+        // Future seasonal aliases appear automatically when a compatible APK includes them.
+        for(String alias:stock)result.add(new Choice(alias,officialLabel(alias)));
+        return result;
+    }
+    public static String currentLabel(Context c){
+        String chosen=choice(c);
+        try{for(Choice item:choices(c))if(item.alias.equals(chosen))return item.label;}
+        catch(RuntimeException ignored){}
+        return "Original Blinkit";
+    }
+    private static Drawable preview(Activity a,String alias){
+        try{
             PackageManager pm=a.getPackageManager();
-            ActivityInfo info=pm.getActivityInfo(component(a,CHOICES[index]),PackageManager.MATCH_DISABLED_COMPONENTS);
-            if(info.icon!=0) {
+            ActivityInfo info=pm.getActivityInfo(component(a,alias),PackageManager.MATCH_DISABLED_COMPONENTS);
+            if(info.icon!=0){
                 Drawable d=pm.getDrawable(a.getPackageName(),info.icon,info.applicationInfo);
                 if(d!=null)return d;
             }
             return info.loadIcon(pm);
-        } catch(Exception ignored) { return null; }
+        }catch(Exception ignored){return null;}
     }
     private static int dp(Context c,int n){return SettingsStyle.dp(c,n);}
     public static void choose(Activity a) { choose(a,null); }
     public static void choose(Activity a,Runnable onApplied) {
         if(Build.VERSION.SDK_INT<33){Toast.makeText(a,"Requires Android 13 or later",Toast.LENGTH_SHORT).show();return;}
-        final int[] selected={choice(a)};
-        final LinearLayout[] cards=new LinearLayout[CHOICES.length];
-        final TextView[] ticks=new TextView[CHOICES.length];
+        final List<Choice> options;
+        try{options=choices(a);}catch(RuntimeException e){Toast.makeText(a,"Icon gallery unavailable",Toast.LENGTH_SHORT).show();return;}
+        if(options.isEmpty()){Toast.makeText(a,"No launcher icons found",Toast.LENGTH_SHORT).show();return;}
+        int initial=0;
+        for(int i=0;i<options.size();i++)if(options.get(i).alias.equals(choice(a)))initial=i;
+        final int[] selected={initial};
+        final LinearLayout[] cards=new LinearLayout[options.size()];
+        final TextView[] ticks=new TextView[options.size()];
         final Dialog dialog=new Dialog(a);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel=new LinearLayout(a);panel.setOrientation(LinearLayout.VERTICAL);
@@ -100,26 +170,33 @@ public final class ProfileIconPicker {
                 ticks[i].setText(chosen?"✓ Selected":"");
             }
         };
-        int[] order={4,5,6,7,0,1,2,3};
-        for(int pos=0;pos<order.length;pos+=2){
-            if(pos==4){
+        int communityCount=0;
+        for(Choice item:options)if(item.alias.startsWith("PATCH_"))communityCount++;
+        for(int pos=0;pos<options.size();){
+            if(pos==communityCount){
                 TextView stock=SettingsStyle.text(a,"Original options",14,SettingsStyle.ink(a),true);
                 stock.setPadding(dp(a,4),dp(a,12),0,dp(a,4));content.addView(stock);
             }
             LinearLayout row=new LinearLayout(a);row.setOrientation(LinearLayout.HORIZONTAL);
             for(int j=0;j<2;j++){
-                final int index=order[pos+j];
+                if(pos>=options.size()||(j>0&&pos==communityCount)){
+                    View space=new View(a);
+                    LinearLayout.LayoutParams blank=new LinearLayout.LayoutParams(0,-2,1);
+                    blank.setMargins(dp(a,4),0,dp(a,4),0);row.addView(space,blank);continue;
+                }
+                final int index=pos++;
+                final Choice item=options.get(index);
                 LinearLayout cell=new LinearLayout(a);cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER);
                 cell.setPadding(dp(a,8),dp(a,10),dp(a,8),dp(a,8));
                 ImageView image=new ImageView(a);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                image.setImageDrawable(preview(a,index));
+                image.setImageDrawable(preview(a,item.alias));
                 cell.addView(image,new LinearLayout.LayoutParams(dp(a,84),dp(a,84)));
-                TextView name=SettingsStyle.text(a,LABELS[index],13,SettingsStyle.ink(a),true);
+                TextView name=SettingsStyle.text(a,item.label,13,SettingsStyle.ink(a),true);
                 name.setGravity(Gravity.CENTER);name.setPadding(0,dp(a,8),0,0);cell.addView(name);
                 TextView tick=SettingsStyle.text(a,"",11,SettingsStyle.green(a),true);tick.setGravity(Gravity.CENTER);
                 tick.setMinHeight(dp(a,18));cell.addView(tick);
                 cards[index]=cell;ticks[index]=tick;
-                cell.setContentDescription(LABELS[index]);cell.setClickable(true);cell.setFocusable(true);
+                cell.setContentDescription(item.label);cell.setClickable(true);cell.setFocusable(true);
                 cell.setOnClickListener(v->{
                     if(selected[0]==index)return;
                     selected[0]=index;repaint.run();
@@ -143,7 +220,7 @@ public final class ProfileIconPicker {
         left.rightMargin=dp(a,10);footer.addView(cancel,left);footer.addView(confirm,new LinearLayout.LayoutParams(0,dp(a,48),1));
         panel.addView(footer);
         cancel.setOnClickListener(v->dialog.dismiss());
-        confirm.setOnClickListener(v->{if(apply(a,selected[0])){dialog.dismiss();if(onApplied!=null)onApplied.run();}});
+        confirm.setOnClickListener(v->{if(apply(a,options.get(selected[0]).alias)){dialog.dismiss();if(onApplied!=null)onApplied.run();}});
         dialog.setContentView(panel);
         dialog.setCanceledOnTouchOutside(true);
         Window window=dialog.getWindow();
@@ -170,26 +247,27 @@ public final class ProfileIconPicker {
         v.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x24ffffff),bg,null));
         return v;
     }
-    private static boolean apply(Activity a,int choice) {
-        if(Build.VERSION.SDK_INT<33||choice<0||choice>=CHOICES.length)return false;
-        SharedPreferences p=prefs(a);int prior=p.getInt("choice",0);
-        try {
+    private static boolean apply(Activity a,String alias){
+        if(Build.VERSION.SDK_INT<33||alias==null)return false;
+        SharedPreferences p=prefs(a);
+        String prior=p.getString("alias",null);
+        try{
             PackageManager pm=a.getPackageManager();
-            String enabled=CHOICES[choice];
+            java.util.Map<String,ActivityInfo> all=launchers(a);
+            if(!all.containsKey(alias))return false;
             List<PackageManager.ComponentEnabledSetting> changes=new ArrayList<>();
-            for(String alias:ALIASES){
-                ComponentName c=component(a,alias);
-                pm.getActivityInfo(c,PackageManager.MATCH_DISABLED_COMPONENTS);
-                int state=alias.equals(enabled)?PackageManager.COMPONENT_ENABLED_STATE_ENABLED:PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                if(choice==0&&!alias.startsWith("PATCH_"))state=PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
-                changes.add(new PackageManager.ComponentEnabledSetting(c,state,PackageManager.DONT_KILL_APP));
+            for(String name:all.keySet()){
+                int state=name.equals(alias)?PackageManager.COMPONENT_ENABLED_STATE_ENABLED:PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+                changes.add(new PackageManager.ComponentEnabledSetting(component(a,name),state,PackageManager.DONT_KILL_APP));
             }
-            if(!p.edit().putInt("choice",choice).commit())throw new IllegalStateException("Preference write failed");
+            if(!p.edit().putString("alias",alias).commit())throw new IllegalStateException("Preference write failed");
             pm.setComponentEnabledSettings(changes);
             Toast.makeText(a,"Icon selected. Launcher may take a moment to refresh.",Toast.LENGTH_SHORT).show();
             return true;
-        } catch(Exception ignored){
-            p.edit().putInt("choice",prior).commit();
+        }catch(Exception ignored){
+            SharedPreferences.Editor edit=p.edit();
+            if(prior==null)edit.remove("alias");else edit.putString("alias",prior);
+            edit.commit();
             Toast.makeText(a,"Could not change icon. Previous choice retained.",Toast.LENGTH_SHORT).show();
             return false;
         }

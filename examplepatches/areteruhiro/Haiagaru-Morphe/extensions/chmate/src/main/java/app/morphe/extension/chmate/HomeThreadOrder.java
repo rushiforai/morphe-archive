@@ -347,7 +347,11 @@ public final class HomeThreadOrder {
             }
             String target=labelForThread.get(id);
             if(id.startsWith("board\n"))continue;
-            if(target==null){target=placements.get(id);if(target==null||!categories.contains(target))target=category;}
+            if(target==null){
+                String saved = placements.get(id);
+                target = saved == null || !categories.contains(saved)
+                        || (mode == 102 && isPromotedFromHistory(row, saved, category)) ? category : saved;
+            }
             buckets.computeIfAbsent(target,k->new ArrayList<>()).add(row);
         }
         Comparator<Object> comparator=Comparator.comparingInt(row->ranks.getOrDefault(keys.key(row),Integer.MAX_VALUE));
@@ -380,6 +384,20 @@ public final class HomeThreadOrder {
         result.addAll(buckets.getOrDefault("",Collections.emptyList()));
         if(respectFolds){expandedForDisplay.set(result);return refold(result,mode);}
         return result;
+    }
+
+    private static boolean isPromotedFromHistory(Object row, String saved, String current) {
+        if (saved.equals(current) || !saved.contains("\n閲覧履歴")) return false;
+        String type = row.getClass().getName();
+        String rating;
+        if (type.equals("o.Yy2$open")) rating = "c";
+        else if (type.equals("o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ")) rating = "h";
+        else return false;
+        try {
+            return NativeFields.find(row.getClass(), rating).getInt(row) > 0;
+        } catch (ReflectiveOperationException unavailable) {
+            return false;
+        }
     }
 
     private static boolean containsBoardSections(List<?> rows,OrderKeys keys){

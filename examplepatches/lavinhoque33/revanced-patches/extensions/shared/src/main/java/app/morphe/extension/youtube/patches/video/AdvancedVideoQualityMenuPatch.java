@@ -9,6 +9,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-10.
  */
 
 package app.morphe.extension.youtube.patches.video;
@@ -231,6 +232,40 @@ public class AdvancedVideoQualityMenuPatch {
     }
 
     /**
+     * Opens the quality menu of the Short that is open, for the Quality button of the Shorts action buttons.
+     * <p>
+     * It opens the menu the Quality row of the Shorts menu opens: the menu of this fork when both advanced quality
+     * menu settings are on, and the list of the qualities of the app otherwise. The menu of this fork needs only
+     * the qualities of the video, so it is also the menu when the app has no list that can be opened.
+     * Main thread only.
+     *
+     * @return If a quality menu was opened.
+     */
+    public static boolean openQualityMenuOfShort() {
+        try {
+            Activity activity = Utils.getActivity();
+            if (!canShowDialog(activity)) {
+                Logger.printDebug(() -> "No activity to show the quality menu in");
+                return false;
+            }
+
+            if (!(Settings.ADVANCED_VIDEO_QUALITY_MENU.get() && Settings.ADVANCED_VIDEO_QUALITY_MENU_TYPE.get())) {
+                QualityMenu availableMenu = findAvailableMenuOfActivity(activity);
+                if (availableMenu != null) {
+                    availableMenu.patch_openAdvancedQualityMenu();
+                    return true;
+                }
+            }
+
+            VideoUtils.showCustomVideoQualityFlyoutMenu(activity);
+            return true;
+        } catch (Exception ex) {
+            Logger.printException(() -> "openQualityMenuOfShort failure", ex);
+        }
+        return false;
+    }
+
+    /**
      * The quick menu of the player menu of a regular video is replaced by the list of the qualities,
      * and Shorts can show the menu of the app instead.
      */
@@ -240,19 +275,28 @@ public class AdvancedVideoQualityMenuPatch {
 
     @Nullable
     private static QualityMenu findAvailableMenuOfActivity(@NonNull QualityMenu menu) {
+        Activity activity = getActivityOfMenu(menu);
+        return activity == null ? null : findAvailableMenuOfActivity(activity, menu);
+    }
+
+    @Nullable
+    private static QualityMenu findAvailableMenuOfActivity(@NonNull Activity activity) {
+        return findAvailableMenuOfActivity(activity, null);
+    }
+
+    /**
+     * @param excluded A menu that is not looked at, as it is known to have no qualities.
+     */
+    @Nullable
+    private static QualityMenu findAvailableMenuOfActivity(@NonNull Activity activity,
+                                                           @Nullable QualityMenu excluded) {
         List<QualityMenu> menus;
-        Activity activity;
         synchronized (qualityMenus) {
-            WeakReference<Activity> activityRef = qualityMenus.get(menu);
-            activity = activityRef == null ? null : activityRef.get();
             menus = new ArrayList<>(qualityMenus.keySet());
-        }
-        if (activity == null) {
-            return null;
         }
 
         for (QualityMenu otherMenu : menus) {
-            if (otherMenu != null && otherMenu != menu && isMenuOfActivity(otherMenu, activity)
+            if (otherMenu != null && otherMenu != excluded && isMenuOfActivity(otherMenu, activity)
                     && otherMenu.patch_isAvailable()) {
                 return otherMenu;
             }

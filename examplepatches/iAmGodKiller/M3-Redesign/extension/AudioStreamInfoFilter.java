@@ -167,6 +167,7 @@ public final class AudioStreamInfoFilter {
             activeActivityRef = new WeakReference<>(activity);
             registerActivityLifecycle(activity);
             attachToActivity(activity);
+            Logger.printDebug(() -> "AudioStreamInfo attached activity=" + activity.getClass().getSimpleName());
         } catch (Exception ex) {
             Logger.printException(() -> "onAttach failure", ex);
         }
@@ -182,6 +183,8 @@ public final class AudioStreamInfoFilter {
         try {
             ParsedStream parsed = extractFromFormatStreamModel(formatStreamModel);
             if (parsed == null || !parsed.isAudio) return;
+            Logger.printDebug(() -> "AudioStreamInfo FormatStreamModel codec=" + parsed.codec
+                    + " bitrate=" + parsed.bitrateBps + " sr=" + parsed.sampleRateHz + " ch=" + parsed.channels);
             commitAuthoritativeStream(
                     parsed.codec,
                     parsed.codecFamily,
@@ -206,6 +209,8 @@ public final class AudioStreamInfoFilter {
             if (TextUtils.isEmpty(str) || !str.startsWith("Format(")) return;
             ParsedStream parsed = parseExoFormatToString(str);
             if (parsed == null || !parsed.isAudio) return;
+            Logger.printDebug(() -> "AudioStreamInfo ExoFormat codec=" + parsed.codec
+                    + " bitrate=" + parsed.bitrateBps + " sr=" + parsed.sampleRateHz + " ch=" + parsed.channels);
             commitAuthoritativeStream(
                     parsed.codec,
                     parsed.codecFamily,

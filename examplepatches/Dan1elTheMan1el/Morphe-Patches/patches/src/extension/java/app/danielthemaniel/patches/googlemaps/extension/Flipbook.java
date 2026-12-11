@@ -273,6 +273,14 @@ public final class Flipbook {
     }
 
     /** Start of d(): the model is being destroyed; destroy the frames and the original entity too. */
+    /**
+     * From Maps' frame-rate regulator, every frame: while a Ditto flipbook is alive, the regulator must
+     * not throttle a still map, or the animation only advances when the map moves.
+     */
+    public static boolean animating() {
+        return !books.isEmpty();
+    }
+
     public static void destroy(Object model) {
         Book book = books.remove(model);
         if (book == null) return;

@@ -30,12 +30,7 @@ private val ALLOWED_SHUTTER_PROFILES = setOf("leica_m6", "nikon_f3", "polaroid_s
  * Nikon F3 titanium mirror-slap, Polaroid SX-70 snap + motor whirr) on camera capture. Defaults OFF
  * in Settings and automatically yields when Force-Silent Shutter is enabled.
  */
-@Suppress("unused")
-val mechanicalShutterSoundPatch = patch(
-    name = "Mechanical camera shutter sounds",
-    description = "Synthesizes realistic 44.1 kHz analog film shutter clicks (Leica M6, Nikon F3, Polaroid SX-70) with live Settings preview; honors Force-Silent Shutter & defaults OFF. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val mechanicalShutterSoundPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

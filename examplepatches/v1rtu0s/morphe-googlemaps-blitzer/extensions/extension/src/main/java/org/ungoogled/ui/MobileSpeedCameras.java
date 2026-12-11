@@ -89,6 +89,31 @@ public final class MobileSpeedCameras {
     public static final String KEY_MOBILE_SOUND = "mobile_speed_cameras_sound";
     public static final String KEY_WATCHER = "mobile_speed_cameras_watcher";
     public static final String KEY_BATTERY_SAVER = "mobile_speed_cameras_battery_saver";
+    public static final String KEY_RENDER_MODE = "mobile_speed_cameras_render_mode";
+    public static final String KEY_MARKER_SIZE = "mobile_speed_cameras_marker_size";
+
+    /** Map marker rendering styles: native Google Maps GL location markers vs classic 2D overlay badges. */
+    public static final int RENDER_NATIVE = 0;
+    public static final int RENDER_OVERLAY = 1;
+
+    public static final String[] RENDER_MODE_LABELS = {
+            "Native map markers (recommended)",
+            "Overlay badges (classic)",
+    };
+
+    /** Marker size & label density presets (applies to native label footprint and overlay badge scale). */
+    public static final int MARKER_SIZE_MINIMAL = 0;
+    public static final int MARKER_SIZE_COMPACT = 1;
+    public static final int MARKER_SIZE_STANDARD = 2;
+    public static final int MARKER_SIZE_LARGE = 3;
+
+    public static final String[] MARKER_SIZE_LABELS = {
+            "Minimal · Icon only (small)",
+            "Compact · Short speed label",
+            "Standard · Speed & type",
+            "Large · Full callout (big)",
+    };
+    private static final float[] OVERLAY_MARKER_SCALES = {0.78f, 0.90f, 1.00f, 1.30f};
 
     private static final double WATCHER_MIN_LOOKAHEAD_M = 380.0;
     private static final double WATCHER_MAX_LOOKAHEAD_M = 1050.0;
@@ -339,6 +364,8 @@ public final class MobileSpeedCameras {
     static volatile int MIN_CONFIRMS_IDX = 0;
     static volatile int SOURCE_MODE = SOURCE_BLITZER_MOBILE;
     static volatile int MOBILE_SOUND = Chime.SOUND_BLITZER_BEEP;
+    static volatile int RENDER_MODE = RENDER_NATIVE;
+    static volatile int MARKER_SIZE = MARKER_SIZE_STANDARD;
 
     private static volatile List<MobileCamera> cached = Collections.emptyList();
     private static volatile List<FetchedRegion> coveredRegions = Collections.emptyList();
@@ -645,20 +672,40 @@ public final class MobileSpeedCameras {
      * speed limit, and confirmation count.
      */
     public static String resolvePlaceName(String original) {
-        if (!ON || original == null || original.isEmpty()) return original;
+        if (!ON) return original;
         try {
-            MobileCamera byCoord = matchCameraForCoordinateText(original);
-            if (byCoord != null) {
-                lastPlaceCam = byCoord;
-                lastPlaceLookupElapsed = SystemClock.elapsedRealtime();
-                return label(byCoord);
+            if (original != null && !original.isEmpty()) {
+                MobileCamera byCoord = matchCameraForCoordinateText(original);
+                if (byCoord != null) {
+                    lastPlaceCam = byCoord;
+                    lastPlaceLookupElapsed = SystemClock.elapsedRealtime();
+                    return label(byCoord);
+                }
             }
             MobileCamera active = activePlaceSheetCamera();
-            if (active != null && isCoordinateOrGenericPinTitle(original)) {
+            if (active != null && (original == null || original.trim().isEmpty()
+                    || isCoordinateOrGenericPinTitle(original)
+                    || isShortNativePinTitle(original, active))) {
                 return label(active);
             }
         } catch (Throwable ignored) {}
         return original;
+    }
+
+    private static boolean isShortNativePinTitle(String original, MobileCamera cam) {
+        if (original == null || cam == null) return false;
+        String t = original.trim();
+        if (t.isEmpty()) return true;
+        if (t.length() <= 28) {
+            if (!cam.vmax.isEmpty() && (t.startsWith(cam.vmax) || t.equals(cam.badgeGlyph))) return true;
+            if (t.startsWith("\uD83D\uDEA8") || t.startsWith("\u26A0")) return true;
+            String low = t.toLowerCase(Locale.ROOT);
+            if (low.contains("mobile") || low.contains("fixed") || low.contains("trailer")
+                    || low.contains("red light") || low.contains("police") || low.contains("on route")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1395,6 +1442,25 @@ public final class MobileSpeedCameras {
         return prefs(c).getBoolean(KEY_BATTERY_SAVER, false);
     }
 
+    public static int renderMode(Context c) {
+        int m = prefs(c).getInt(KEY_RENDER_MODE, RENDER_NATIVE);
+        return Math.max(0, Math.min(RENDER_MODE_LABELS.length - 1, m));
+    }
+
+    public static int markerSize(Context c) {
+        int s = prefs(c).getInt(KEY_MARKER_SIZE, MARKER_SIZE_STANDARD);
+        return Math.max(0, Math.min(MARKER_SIZE_LABELS.length - 1, s));
+    }
+
+    static boolean useOverlayMarkers() {
+        return RENDER_MODE == RENDER_OVERLAY;
+    }
+
+    static float overlayMarkerScale() {
+        int idx = Math.max(0, Math.min(OVERLAY_MARKER_SCALES.length - 1, MARKER_SIZE));
+        return OVERLAY_MARKER_SCALES[idx];
+    }
+
     public static void setEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_ON, on).commit();
         if (!on) resetActiveNavAlert();
@@ -1489,6 +1555,24 @@ public final class MobileSpeedCameras {
         prefs(c).edit().putBoolean(KEY_BATTERY_SAVER, on).commit();
         BATTERY_SAVER = on;
         changedSettings(c, false);
+    }
+
+    public static void setRenderMode(Context c, int mode) {
+        int clamped = Math.max(0, Math.min(RENDER_MODE_LABELS.length - 1, mode));
+        prefs(c).edit().putInt(KEY_RENDER_MODE, clamped).commit();
+        RENDER_MODE = clamped;
+        invalidateMemoizedLists();
+        SavedOnMap.refreshNow();
+        MobileCameraOverlay.onSettingsOrStateChanged();
+    }
+
+    public static void setMarkerSize(Context c, int size) {
+        int clamped = Math.max(0, Math.min(MARKER_SIZE_LABELS.length - 1, size));
+        prefs(c).edit().putInt(KEY_MARKER_SIZE, clamped).commit();
+        MARKER_SIZE = clamped;
+        invalidateMemoizedLists();
+        SavedOnMap.refreshNow();
+        MobileCameraOverlay.onSettingsOrStateChanged();
     }
 
     static int cachedCount() {
@@ -1680,6 +1764,8 @@ public final class MobileSpeedCameras {
         MOBILE_SOUND = mobileSound(c);
         WATCHER = ON && watcher(c);
         BATTERY_SAVER = batterySaver(c);
+        RENDER_MODE = renderMode(c);
+        MARKER_SIZE = markerSize(c);
         if (ON && MOBILE_SOUND == Chime.SOUND_VOICE_BLITZER) {
             Chime.warmUpVoice(c);
         }
@@ -2192,20 +2278,41 @@ public final class MobileSpeedCameras {
     private static long autoPanStableAtElapsed;
     private static long lastAutoPrefetchElapsed;
 
+    private static double nativePanAnchorLat = Double.NaN;
+    private static double nativePanAnchorLng = Double.NaN;
+    private static long lastNativePanRefreshElapsed;
+
     /**
      * Silently prefetches an uncovered regional tile once the user pans outside cached coverage
      * and rests for >= 1.5s (12s cooldown), so speed traps stay populated wherever the map scrolls.
+     * Also keeps native GL map markers anchored to the live viewport when panning inside cached regions.
      */
     static void maybeAutoPrefetchViewport(ViewGroup decor) {
         boolean routePreview = !navigating && Steer.sessionOpen();
-        if (!ON || busy || debugNavActive) return;
-        if (BATTERY_SAVER && !routePreview) return;
+        if (!ON || debugNavActive) return;
         if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
         long now = SystemClock.elapsedRealtime();
-        if (retryAtElapsed > now || (now - lastAutoPrefetchElapsed) < 12_000L) return;
         MapViewport vp = readMapViewportOnly(decor);
         float minZoom = routePreview ? 6.0f : 7.5f;
         if (vp == null || !vp.isLiveCamera || vp.zoom < minZoom) return;
+
+        // Re-center native map markers smoothly when panning across already-cached areas (zero network calls)
+        if (!navigating && !cached.isEmpty() && (now - lastNativePanRefreshElapsed) >= 1_200L) {
+            if (Double.isNaN(nativePanAnchorLat)
+                    || distMeters(nativePanAnchorLat, nativePanAnchorLng, vp.lat, vp.lng) > 2_200.0) {
+                nativePanAnchorLat = vp.lat;
+                nativePanAnchorLng = vp.lng;
+                lastNativePanRefreshElapsed = now;
+                spotlightFocusLat = vp.lat;
+                spotlightFocusLng = vp.lng;
+                mapAnchorEpoch++;
+                SavedOnMap.refresh();
+            }
+        }
+
+        if (busy) return;
+        if (BATTERY_SAVER && !routePreview) return;
+        if (retryAtElapsed > now || (now - lastAutoPrefetchElapsed) < 12_000L) return;
 
         double worldPx = 256.0 * vp.density * Math.pow(2.0, vp.zoom);
         double degLngPerPx = 360.0 / worldPx;
@@ -5407,10 +5514,14 @@ public final class MobileSpeedCameras {
         if (nav && !NAV) return Collections.emptyList();
         if (!nav && !MAP && !WATCHER && !hasScannedInSession && !(routePreview && NAV)) return Collections.emptyList();
 
-        double anchorLat = !Double.isNaN(spotlightFocusLat) ? spotlightFocusLat
-                : (!Double.isNaN(fetchedLat) ? fetchedLat : (lastLocation != null ? lastLocation.getLatitude() : 0.0));
-        double anchorLng = !Double.isNaN(spotlightFocusLng) ? spotlightFocusLng
-                : (!Double.isNaN(fetchedLng) ? fetchedLng : (lastLocation != null ? lastLocation.getLongitude() : 0.0));
+        double anchorLat = !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)
+                ? lastLiveCamLat
+                : (!Double.isNaN(spotlightFocusLat) ? spotlightFocusLat
+                        : (!Double.isNaN(fetchedLat) ? fetchedLat : (lastLocation != null ? lastLocation.getLatitude() : 0.0)));
+        double anchorLng = !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)
+                ? lastLiveCamLng
+                : (!Double.isNaN(spotlightFocusLng) ? spotlightFocusLng
+                        : (!Double.isNaN(fetchedLng) ? fetchedLng : (lastLocation != null ? lastLocation.getLongitude() : 0.0)));
         if (debugNavActive) {
             anchorLat = !Double.isNaN(debugUserLat) ? debugUserLat : debugStartLat;
             anchorLng = !Double.isNaN(debugUserLng) ? debugUserLng : debugStartLng;
@@ -5423,8 +5534,8 @@ public final class MobileSpeedCameras {
         }
         // On nav map, quantize to ~320m + route along bucket so passed/off-route traps prune crisply
         // while SavedOnMap.cachedItem keeps pin identity stable on the GL canvas.
-        long qAnchorLat = nav ? Math.round(anchorLat * 320.0) : (WATCHER ? Math.round(anchorLat * 48.0) : Math.round(anchorLat * 12.0));
-        long qAnchorLng = nav ? Math.round(anchorLng * 320.0) : (WATCHER ? Math.round(anchorLng * 48.0) : Math.round(anchorLng * 12.0));
+        long qAnchorLat = nav ? Math.round(anchorLat * 320.0) : (WATCHER ? Math.round(anchorLat * 48.0) : Math.round(anchorLat * 16.0));
+        long qAnchorLng = nav ? Math.round(anchorLng * 320.0) : (WATCHER ? Math.round(anchorLng * 48.0) : Math.round(anchorLng * 16.0));
         long qNavAlong = nav ? Math.round(lockedRouteAlongM / 250.0) : 0L;
         int navRouteState = (nav || routePreview) ? (candidateRoutes.size() * 31 + lockedRouteIdx) : 0;
         MobileCamera wWake = !nav ? activeWatcherWakeCam() : null;
@@ -5435,6 +5546,7 @@ public final class MobileSpeedCameras {
                 + ":" + (nav ? 1 : 0) + ":" + (routePreview ? 1 : 0) + ":" + (debugNavActive ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
                 + (MAP ? 1 : 0) + ":" + (hasScannedInSession ? 1 : 0) + ":" + MIN_CONFIRMS_IDX + ":" + mapAnchorEpoch + ":"
                 + (FILTER_REDLIGHT ? 1 : 0) + ":" + (POLICE ? 1 : 0) + ":" + SOURCE_MODE + ":"
+                + RENDER_MODE + ":" + MARKER_SIZE + ":"
                 + navRouteState + ":" + qNavAlong + ":" + alertId + ":" + dbgPrimId + ":"
                 + (waze != null ? waze.size() : 0) + ":" + qAnchorLat + ":" + qAnchorLng;
         if (key.equals(memoizedMapItemsKey)) {
@@ -5449,6 +5561,7 @@ public final class MobileSpeedCameras {
             return memoizedMapItems;
         }
         memoizedMapCameras = Collections.unmodifiableList(new ArrayList<>(chosen));
+        List<RouteGeometry> previewRoutes = routePreview ? freshCandidateRoutesForPreview() : Collections.emptyList();
         List<Object> out = new ArrayList<>(chosen.size());
         Map<String, Object> lists = new HashMap<>();
         // Bucket subtitle age to 5-minute intervals so SavedOnMap.cachedItem reuses identical pin instances!
@@ -5456,10 +5569,12 @@ public final class MobileSpeedCameras {
         for (int i = 0; i < chosen.size(); i++) {
             MobileCamera cam = chosen.get(i);
             boolean isAlertPin = !alertId.isEmpty() && alertId.equals(cam.id);
+            boolean onPreviewRoute = routePreview && !previewRoutes.isEmpty()
+                    && isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0);
             String listModeKey;
             String listEmoji;
-            if (isAlertPin) {
-                listModeKey = "ungoogled:mobile:alert:" + cam.kind;
+            if (isAlertPin || onPreviewRoute) {
+                listModeKey = (isAlertPin ? "ungoogled:mobile:alert:" : "ungoogled:mobile:route:") + cam.kind;
                 listEmoji = "\uD83D\uDEA8";
             } else {
                 listModeKey = "ungoogled:mobile:" + cam.kind;
@@ -5474,7 +5589,7 @@ public final class MobileSpeedCameras {
                         listEmoji);
                 lists.put(listModeKey, list);
             }
-            String title = label(cam);
+            String title = nativePinTitle(cam, isAlertPin, onPreviewRoute);
             String subtitle = subtitle(cam, Math.max(bucketedNowMs, Math.max(cam.createdAtMs, cam.confirmedAtMs)));
             Object item = SavedOnMap.cachedItem(0, 0, cam.lat, cam.lng, title, subtitle, 0, list, false);
             if (item != null) out.add(item);
@@ -5483,6 +5598,48 @@ public final class MobileSpeedCameras {
         memoizedMapItems = unmod;
         memoizedMapItemsKey = key;
         return unmod;
+    }
+
+    private static String shortKindWord(int kind) {
+        switch (kind) {
+            case KIND_TRAILER: return "Trailer";
+            case KIND_MOBILE_REDLIGHT: return "Red light";
+            case KIND_MOBILE_DISTANCE: return "Distance";
+            case KIND_POLICE: return "Police";
+            case KIND_FIXED_SPEED: return "Fixed";
+            default: return "Mobile";
+        }
+    }
+
+    private static String nativePinTitle(MobileCamera cam, boolean isAlertPin, boolean onPreviewRoute) {
+        int size = MARKER_SIZE;
+        String speedNum = (!cam.vmax.isEmpty() && !"?".equals(cam.vmax))
+                ? cam.vmax.replace(" km/h", "").trim()
+                : "";
+        if (size == MARKER_SIZE_MINIMAL) {
+            if (isAlertPin || onPreviewRoute) {
+                return !speedNum.isEmpty() ? speedNum : shortKindWord(cam.kind);
+            }
+            return "";
+        }
+        if (size == MARKER_SIZE_COMPACT) {
+            String base = !speedNum.isEmpty() ? speedNum : shortKindWord(cam.kind);
+            return (isAlertPin || onPreviewRoute) ? (base + " · Route") : base;
+        }
+        if (size == MARKER_SIZE_LARGE) {
+            String full = label(cam);
+            if (isAlertPin || onPreviewRoute) {
+                return "\uD83D\uDEA8 " + full + " · ON ROUTE";
+            }
+            return "\u26A0 " + full;
+        }
+        // MARKER_SIZE_STANDARD (balanced, concise native label)
+        String kindWord = shortKindWord(cam.kind);
+        String base = !speedNum.isEmpty() ? (speedNum + " · " + kindWord) : kindWord;
+        if (isAlertPin || onPreviewRoute) {
+            return base + " · On route";
+        }
+        return base;
     }
 
     private static List<MobileCamera> selectVisible(boolean nav) {
@@ -5510,6 +5667,9 @@ public final class MobileSpeedCameras {
             } else if (WATCHER && lastLocation != null) {
                 refLat = lastLocation.getLatitude();
                 refLng = lastLocation.getLongitude();
+            } else if (!Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
+                refLat = lastLiveCamLat;
+                refLng = lastLiveCamLng;
             } else if (!Double.isNaN(spotlightFocusLat) && !Double.isNaN(spotlightFocusLng)) {
                 refLat = spotlightFocusLat;
                 refLng = spotlightFocusLng;

@@ -18,29 +18,22 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Removes the `mutualFriends == 0` guard in `AddFriendFromContact` so every friend search result
  * and contact suggestion shows the account's `@username` under their display name.
  */
-@Suppress("unused")
-val usernameInFriendListsPatch = patch(
-    name = "Show usernames in friend lists",
-    description = "Always displays each account's @username under their display name in friend search results and suggestions. [Patch-time only]",
-    default = true,
-) {
+internal val usernameInFriendListsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.SHOW_USERNAMES)
-
-        queueBundleMutations(
-            "Show usernames in friend lists",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.SHOW_USERNAMES,
+            label = "Display @handles in friend lists",
             HermesMutation.ShowUsernamesInFriendLists,
         )
     }

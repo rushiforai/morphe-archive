@@ -376,7 +376,7 @@ function splashStory(box, style, glowMs, other) {
 }
 // Continue watching on startup (PlaybackSessionPatch, Morphe 2.5.0-dev.8; a new setting, animate): the
 // video you were watching and its queue are saved on the phone; when YouTube is opened again it comes back in the
-// miniplayer where you left it, paused (patch_startSessionPaused). Off, YouTube opens on its home feed alone. The
+// miniplayer where you left it, paused (patch_startSessionPaused). Off, YouTube starts as it would (below). The
 // story opens YouTube from the home screen; the miniplayer is drawn as the picked Miniplayer type draws it (a strip
 // over the navigation bar for the minimal bars, a small floating player otherwise).
 scen("miniplayer", "miniplayer_restore_session", (box, on) => {
@@ -384,8 +384,15 @@ scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   const mini = bar
     ? `<div class="rs7" style="position:absolute;left:4px;right:4px;bottom:20px;height:18px;border-radius:5px;background:#212121;display:flex;gap:4px;align-items:center;padding-right:4px;overflow:hidden;z-index:3;opacity:0"><div style="width:28px;height:18px;background:${ART[1]};flex:none"></div><span style="flex:1;min-width:0;font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span><span class="pp7" style="display:grid">${ico7("play", 8)}</span>${ico7("close", 8)}<i class="pr7" style="position:absolute;left:0;bottom:0;height:1px;width:42%;background:#f03"></i></div>`
     : `<div class="rs7" style="position:absolute;right:6px;bottom:20px;width:44px;height:25px;border-radius:4px;background:${ART[1]};box-shadow:0 2px 6px #000;overflow:hidden;z-index:3;opacity:0"><span class="pp7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("play", 7)}</span><i class="pr7" style="position:absolute;left:0;bottom:0;height:1.5px;width:42%;background:#f03"></i></div>`;
+  // Off, YouTube's own start is left alone (MiniplayerPatch.disableResumingStartupMiniPlayer returns Resuming miniplayer's
+  // value): with Resuming miniplayer on, YouTube Premium's "Continue watching" card comes up on its own, as the
+  // Miniplayer tab's preview draws it; with it off, the home feed alone. On, Morphe's saved session replaces it
+  // (PlaybackSessionPatch.suppressNativeResume), whatever Resuming miniplayer is set to (Max, Dec 10: "the same
+  // regardless of on/off in Resuming miniplayer, intended?")
+  const native = !V("morphe_miniplayer_disable_resuming");
+  const premium = `<div class="rs7" style="position:absolute;left:5px;right:5px;top:24px;border-radius:6px;background:#282828;padding:3px;display:flex;gap:3px;align-items:center;z-index:3;opacity:0;box-shadow:0 2px 6px #000"><div style="width:30px;height:17px;border-radius:3px;background:${ART[1]};flex:none"></div><div style="min-width:0;flex:1"><div style="font-size:4.5px;color:#aaa">Continue watching</div><div style="font-size:5.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin</div></div>${ico7("close", 6)}</div>`;
   box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
-    <div class="app7" style="position:absolute;inset:0;opacity:0;clip-path:circle(0 at 80% 90%)">${pageRows(feed7(big7(2, "Building a tiny cabin") + row7(4, "Rain on a tin roof") + row7(5, "Why ice is slippery")))}${nav7()}${on ? mini : ""}</div>`);
+    <div class="app7" style="position:absolute;inset:0;opacity:0;clip-path:circle(0 at 80% 90%)">${pageRows(feed7(big7(2, "Building a tiny cabin") + row7(4, "Rain on a tin roof") + row7(5, "Why ice is slippery")))}${nav7()}${on ? mini : native ? premium : ""}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
   const r = ic.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / (dev.offsetWidth || 1);
   const ix = (r.left - d.left + r.width / 2) / k - dev.clientLeft, iy = (r.top - d.top + r.height / 2) / k - dev.clientTop;
@@ -419,6 +426,31 @@ scen("look", "custom_filter", (box, on) => {
 });
 // Morphe adds a Series page to History (series/HistoryUi, HistorySwitcher) with the series you follow
 hidePage("look", "series_tracker", "", top7("History", ["search", "more"]) + `<div style="display:flex;gap:3px">${chip7("All", true)}${tgt7(chip7("Series"), 1)}</div>` + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:3px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[3]};flex:none"></div><div style="flex:1;min-width:0;font-size:6px">Cabin build · 3 of 12${bar7(25, "#ff0033", 2)}</div></div>`) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"), { invert: true });
+// Picture-in-picture buttons (ChangePipActionsPatch, Morphe 2.6): YouTube's picture-in-picture window shows three buttons
+// when tapped, Previous video, Play/pause and Next video; each of Left, Center and Right can take another action (Default
+// keeps YouTube's). The window is tapped, the buttons come, the button this setting places is pressed and does its action.
+const PIP_SLOT = { morphe_pip_action_left: 0, morphe_pip_action_center: 1, morphe_pip_action_right: 2 };
+const PIP_DEF = ["PREVIOUS", "PLAY_PAUSE", "NEXT"];
+const pipIco = a => ({ PREVIOUS: ico7("prev", 10), NEXT: ico7("next", 10), PLAY_PAUSE: ico7("pause", 11), REWIND: `<span style="position:relative;display:grid;place-items:center">${ico7("restart", 11)}<b style="position:absolute;font-size:3.5px">10</b></span>`,
+  FAST_FORWARD: `<span style="position:relative;display:grid;place-items:center"><span style="display:grid;transform:scaleX(-1)">${ico7("restart", 11)}</span><b style="position:absolute;font-size:3.5px">10</b></span>`, BACKGROUND_PLAYBACK: ico7("music", 10) })[a] || "";
+for (const k of Object.keys(PIP_SLOT)) scen("screens", k.replace("morphe_", ""), (box, v) => {
+  const slot = PIP_SLOT[k], acts = PIP_DEF.map((d, i) => i === slot && v && v !== "DEFAULT" ? String(v) : d), act = acts[slot];
+  box.innerHTML = device("port", `<div style="position:absolute;inset:0">${homeScreen7()}</div><div class="pw7" style="position:absolute;left:8%;right:8%;top:16%;aspect-ratio:16/9;border-radius:5px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.7);z-index:2"><div class="pv7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="pc7" style="position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:space-evenly;align-items:center;opacity:0;transition:opacity .2s">${acts.map((a, i) => `<span class="pa7${i === slot ? " new7" : ""}" style="display:grid;place-items:center;width:16px;height:16px;border-radius:50%">${pipIco(a)}</span>`).join("")}</div><i class="pt7b" style="position:absolute;left:0;bottom:0;height:1.5px;width:40%;background:#f03;transition:width .3s"></i></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), w = dev.querySelector(".pw7"), b = dev.querySelectorAll(".pa7")[slot];
+  at(400, () => { const [x, y] = midOf(dev, w); fingerTo(f, x, y - 8); }); at(700, () => tapF(f));
+  at(800, () => { f.classList.remove("show"); dev.querySelector(".pc7").style.opacity = "1"; });
+  at(1500, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); }); at(1850, () => tapF(f));
+  at(1950, () => {
+    f.classList.remove("show"); b.animate([{ background: "rgba(255,255,255,.35)" }, { background: "transparent" }], { duration: 400 });
+    const pv = dev.querySelector(".pv7"), bar = dev.querySelector(".pt7b");
+    if (act === "PREVIOUS" || act === "NEXT") { pv.style.background = ART[act === "NEXT" ? 4 : 1]; bar.style.width = "0%"; }
+    else if (act === "REWIND" || act === "FAST_FORWARD") { bar.style.width = act === "REWIND" ? "30%" : "50%"; toast7(dev, act === "REWIND" ? "−10 s" : "+10 s", "50%"); }
+    else if (act === "PLAY_PAUSE") b.innerHTML = ico7("play", 11);
+    else if (act === "BACKGROUND_PLAYBACK") { w.style.transition = "opacity .3s, transform .3s"; w.style.opacity = "0"; w.style.transform = "scale(.8)"; toast7(dev, "Playing in the background", "50%"); }
+  });
+  return "";
+});
+SCN_HOLD.morphe_pip_action_left = SCN_HOLD.morphe_pip_action_center = SCN_HOLD.morphe_pip_action_right = 3400;
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { hsTile, homeScreen7, MORPHE_MARK, nextMarkN };
@@ -426,7 +458,8 @@ expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOO
   spoofStory: () => spoofStory, spoofLabel: () => spoofLabel, hsTile: () => hsTile, homeScreen7: () => homeScreen7,
   MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, nextMarkN: () => nextMarkN, morpheMark: () => morpheMark,
   ytLogo: () => ytLogo, LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark,
-  SPLASH_RIVE: () => SPLASH_RIVE, splashLen: () => splashLen, splashStory: () => splashStory },
+  SPLASH_RIVE: () => SPLASH_RIVE, splashLen: () => splashLen, splashStory: () => splashStory, PIP_SLOT: () => PIP_SLOT,
+  PIP_DEF: () => PIP_DEF, pipIco: () => pipIco },
   { spoofStory: v => (spoofStory = v), homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v),
   nextMarkN: v => (nextMarkN = v), morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v),
   splashStory: v => (splashStory = v) });

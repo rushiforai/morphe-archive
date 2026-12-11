@@ -245,10 +245,20 @@ public final class AuroraTokens {
         int sysAccent1 = 0;
         int sysAccent2 = 0;
         if (context != null && Build.VERSION.SDK_INT >= 31 && (cfg.materialYou || cfg.themePreset == AuroraConfig.THEME_SYSTEM_AURORA)) {
-            sysAccent1 = resolveSystemColor(context, "system_accent1_400");
-            if (sysAccent1 == 0) sysAccent1 = resolveSystemColor(context, "system_accent1_500");
-            sysAccent2 = resolveSystemColor(context, "system_accent2_400");
-            if (sysAccent2 == 0) sysAccent2 = resolveSystemColor(context, "system_accent3_400");
+            if (!hostDarkMode) {
+                // In Light mode prefer Material 3 primary tone 600 (rich vibrant ink for crisp #FFFFFF buttons)
+                sysAccent1 = resolveSystemColor(context, "system_accent1_600");
+                if (sysAccent1 == 0) sysAccent1 = resolveSystemColor(context, "system_accent1_500");
+                if (sysAccent1 == 0) sysAccent1 = resolveSystemColor(context, "system_accent1_400");
+                sysAccent2 = resolveSystemColor(context, "system_accent2_600");
+                if (sysAccent2 == 0) sysAccent2 = resolveSystemColor(context, "system_accent2_500");
+                if (sysAccent2 == 0) sysAccent2 = resolveSystemColor(context, "system_accent3_500");
+            } else {
+                sysAccent1 = resolveSystemColor(context, "system_accent1_400");
+                if (sysAccent1 == 0) sysAccent1 = resolveSystemColor(context, "system_accent1_500");
+                sysAccent2 = resolveSystemColor(context, "system_accent2_400");
+                if (sysAccent2 == 0) sysAccent2 = resolveSystemColor(context, "system_accent3_400");
+            }
         }
         AuroraConfig effectiveCfg = AuroraPerformanceGovernor.adapt(context, cfg);
         return resolvePure(hostDarkMode, sysAccent1, sysAccent2, effectiveCfg, brand);
@@ -526,10 +536,19 @@ public final class AuroraTokens {
         int cardGlow = withAlpha(accent, Math.round(glowPct * (dark ? 0.72f : 0.38f)));
         int divider = withAlpha(dark ? 0xFFFFFFFF : 0xFF0F172A, dark ? 22 : 20);
 
-        // Hero aurora gradient stops.
-        int heroStart = dark ? blend(cardBase, accent, 0.36f) : blend(0xFFFFFFFF, accent, 0.16f);
-        int heroMid = dark ? blend(cardBase, accent2, 0.28f) : blend(0xFFFFFFFF, accent2, 0.14f);
-        int heroEnd = dark ? blend(cardBase, accent3, 0.22f) : blend(0xFFF8FAFF, accent3, 0.10f);
+        // In Light mode, avoid muddy mid-tone button fills (luminance 0.15..0.46) that force dark text
+        // onto medium steel-blue buttons; deepen toward a crisp vibrant tone so white CTA text hits >= 4.8:1.
+        if (!dark && contrastRatio(0xFFFFFFFF, accent) < 4.8) {
+            double lum = relativeLuminance(accent);
+            if (lum >= 0.15 && lum <= 0.48) {
+                accent = ensureReadableInk(accent, 0xFFFFFFFF, 4.8);
+            }
+        }
+
+        // Hero aurora gradient stops (cool iridescent pearl-sky in Light mode; never muddy yellow wash).
+        int heroStart = dark ? blend(cardBase, accent, 0.36f) : blend(0xFFFFFFFF, accent, 0.12f);
+        int heroMid = dark ? blend(cardBase, accent2, 0.28f) : blend(0xFFFFFFFF, accent2, 0.09f);
+        int heroEnd = dark ? blend(cardBase, accent3, 0.22f) : blend(0xFFF3F7FF, accent2, 0.08f);
 
         int chipBg = dark ? withAlpha(cardElevated, 220) : 0xFFEFF3FA;
         int chipSelectedBg = accent;
@@ -559,9 +578,9 @@ public final class AuroraTokens {
         int danger = dark ? 0xFFF87171 : 0xFFDC2626;
         int info = dark ? 0xFF38BDF8 : 0xFF0284C7;
 
-        int rCard = Math.max(8, Math.min(28, c.cornerRadiusDp));
-        int rChip = Math.max(8, Math.min(24, (rCard * 3) / 4));
-        int rBtn = Math.max(8, Math.min(22, (rCard * 7) / 10));
+        int rCard = Math.max(8, Math.min(24, c.cornerRadiusDp));
+        int rChip = Math.max(10, Math.min(20, (rCard * 3) / 4));
+        int rBtn = Math.max(12, Math.min(16, (rCard * 7) / 10));
 
         int padH, padV, gap;
         if (c.density == AuroraConfig.DENSITY_COMPACT) {

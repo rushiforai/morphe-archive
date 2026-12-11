@@ -8,7 +8,6 @@
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/updates/DisablePlayStoreUpdatesPatch.kt
 // Kotlin / Morphe Patcher (JVM 11, Android API 26) / Opt-in Play Store auto-update blocker with in-app versionCode spoofing
-// Clean-room implementation inspired by MorpheApp/morphe-patches (GPL-3.0).
 
 package app.zaxor.patches.locket.updates
 
@@ -49,7 +48,7 @@ private const val PACKAGE_INFO_TYPE = "Landroid/content/pm/PackageInfo;"
 @Suppress("unused")
 val disablePlayStoreUpdatesPatch = patch(
     name = "Disable Play Store auto-updates",
-    description = "Sets manifest versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket, while returning the genuine versionCode inside the app. [Patch-time opt-in]",
+    description = "[Opt-In] • Sets manifest versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket while returning real versionCode in-app",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

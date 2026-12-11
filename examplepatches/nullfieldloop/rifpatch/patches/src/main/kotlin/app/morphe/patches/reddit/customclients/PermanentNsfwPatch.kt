@@ -1,0 +1,65 @@
+/*
+ * Copyright 2026 wchill.
+ *
+ * See the included NOTICE file for GPLv3 section 7 terms.
+ */
+
+package app.morphe.patches.reddit.customclients
+
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patches.all.misc.PatchCategory
+import app.morphe.patches.reddit.customclients.redditisfun.misc.settings.rifMorpheSettingsPatch
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+
+private const val TEST_RECEIVER = "app.morphe.extension.shared.settings.MatureContentLockTestReceiver"
+
+private fun permanentNsfwOption(menu: Patch, compatible: Array<Compatibility>) = patch(
+    name = "Permanently disable NSFW",
+    description = "Adds an NSFW lock that cannot be turned off in app settings. Does not activate it automatically.",
+    default = false,
+) {
+    dependsOn(menu)
+    category(PatchCategory.CONTENT_FILTERING)
+    compatibleWith(*compatible)
+
+    execute {
+        val packageName = document("AndroidManifest.xml").use { manifest ->
+            registerMatureContentLockTestReceiver(manifest)
+            manifest.documentElement.getAttribute("package")
+        }
+        document("res/xml/${morpheMenuResource(packageName)}.xml").use { target ->
+            val section = contentFilteringSection(target)
+            val safety = target.createElement("PreferenceCategory").apply { setAttribute("android:title", "Safety") }
+            section.insertBefore(safety, section.firstChild)
+            safety.appendChild(target.createElement("CheckBoxPreference").apply {
+                setAttribute("android:key", "morphe_enable_mature_content_lock")
+                setAttribute("android:title", "@string/morphe_mature_content_lock_title")
+                setAttribute("android:summary", "@string/morphe_mature_content_lock_summary")
+                setAttribute("android:persistent", "false")
+            })
+        }
+    }
+}
+
+internal fun registerMatureContentLockTestReceiver(manifest: Document) {
+    val application = checkNotNull(manifest.getElementsByTagName("application").item(0) as? Element) {
+        "AndroidManifest.xml has no application element."
+    }
+    val receivers = application.getElementsByTagName("receiver")
+    require((0 until receivers.length).none {
+        (receivers.item(it) as Element).getAttribute("android:name") == TEST_RECEIVER
+    }) { "The app already declares the mature content lock test receiver." }
+    application.appendChild(manifest.createElement("receiver").apply {
+        setAttribute("android:name", TEST_RECEIVER)
+        setAttribute("android:exported", "true")
+        // ADB shell holds this signature-only permission; ordinary apps cannot obtain it.
+        setAttribute("android:permission", "android.permission.INJECT_EVENTS")
+    })
+}
+
+@Suppress("unused")
+val rifNsfwOption = permanentNsfwOption(rifMorpheSettingsPatch, AppCompatibility.RedditIsFun)

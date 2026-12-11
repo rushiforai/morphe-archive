@@ -11,34 +11,25 @@
 
 package app.zaxor.patches.locket.camera
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
-import com.android.tools.smali.dexlib2.Opcode
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.hermes.Wave4HermesRewriter
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 private const val LOCKET_CAMERA_HARDWARE_PRO_CLASS =
     "Lapp/zaxor/extension/locket/LocketCameraHardwarePro;"
-
-private val cameraControllerSetZoomFingerprint = Fingerprint(
-    name = "setZoom",
-    parameters = listOf("D"),
-    returnType = "Lcom/margelo/nitro/core/Promise;",
-    filters = listOf(opcode(Opcode.NEW_INSTANCE)),
-)
 
 /**
  * Attachment: `getNextZoomValue(neutralZoom, currentZoom, minZoom)` in HBC v96 and
@@ -49,12 +40,7 @@ private val cameraControllerSetZoomFingerprint = Fingerprint(
  * `[this.getMinZoom(), this.getMaxZoom()]` so higher stops on lower-maxZoom lenses never reject.
  * Constraint: Toggleable via `Locket Patches` Settings (Restart for JS stops; Live for DEX clamp).
  */
-@Suppress("unused")
-val zoomTapStopsPatch = patch(
-    name = "Extended zoom tap stops",
-    description = "Customize the camera zoom pill stop cycle (e.g. 0.5x / 1x / 3x or 0.5x / 1x / 2x / 3x) with live presets & custom lists, safely clamped to each lens's hardware range. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val zoomTapStopsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -78,7 +64,7 @@ val zoomTapStopsPatch = patch(
     }
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.ZOOM_TAP_STOPS)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.ZOOM_TAP_STOPS)
 
         val parsedStops = Wave4HermesRewriter.parseZoomStops(zoomStops ?: "0.5, 1, 2, 3")
         val canonicalEditable = Wave4HermesRewriter.formatZoomStopsEditable(parsedStops)
@@ -88,8 +74,8 @@ val zoomTapStopsPatch = patch(
         // delegates to LocketCameraHardwarePro.clampNativeZoomRequest(Object, double) which
         // guards NaN/Infinity, handles float-narrowing endpoint precision, and avoids clamping to
         // (1.0, 1.0) when CameraX ZoomState LiveData is not yet populated (Issue #32).
-        val setZoomMethod = cameraControllerSetZoomFingerprint.method
-        val controllerClass = mutableClassDefBy(cameraControllerSetZoomFingerprint.classDef.type)
+        val setZoomMethod = LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.method
+        val controllerClass = mutableClassDefBy(LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type)
         setZoomMethod.addInstructions(
             0,
             """
@@ -112,7 +98,7 @@ val zoomTapStopsPatch = patch(
 
         // 2. Hermes getNextZoomValue customizable stop array.
         queueBundleMutations(
-            "Extended zoom tap stops",
+            "Multi-step optical zoom presets",
             HermesMutation.ZoomTapStops(
                 configKey = "neutralZoom",
                 defaultStops = parsedStops,

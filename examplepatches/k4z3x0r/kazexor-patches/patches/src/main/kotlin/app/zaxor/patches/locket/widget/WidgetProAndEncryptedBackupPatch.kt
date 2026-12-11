@@ -33,12 +33,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * and unlocks AES-256-GCM + PBKDF2WithHmacSHA256 `.zaxor` All-in-One archive backup/restore inside
  * `LocketBackupDialog` (bundling Settings JSON + custom `.cube` LUT + custom `.ttf/.otf` Font).
  */
-@Suppress("unused")
-val widgetProAndEncryptedBackupPatch = patch(
-    name = "Widget Shuffle, Privacy Blur Tile & .zaxor Backup",
-    description = "Adds 1-tap Home Widget memory shuffle, a Quick Settings 'Blur Widget' privacy tile, and passphrase-encrypted AES-256-GCM .zaxor All-in-One archive backup bundling Settings, custom LUTs & Fonts. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val widgetProAndEncryptedBackupPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

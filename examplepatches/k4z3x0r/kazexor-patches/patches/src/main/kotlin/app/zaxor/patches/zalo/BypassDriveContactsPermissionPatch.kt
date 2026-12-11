@@ -9,9 +9,6 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -27,23 +24,11 @@ private const val DRIVE_RESTORE_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/Sy
 private const val DRIVE_ZCLOUD_BS = "Lcom/zing/zalo/ui/zalocloud/migration/ZCloudDriveLoginBS;"
 private val PERMISSION_CALLBACK_PARAMS = listOf("I", "[Ljava/lang/String;", "[I")
 
-@Suppress("unused")
-val bypassDriveContactsPermissionPatch = patch(
-    name = "Bypass Drive Contacts permission",
-    description = "Allows Google Drive backup and restore account selection without requiring the Contacts permission.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val bypassDriveContactsPermissionPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.BYPASS_DRIVE_CONTACTS_PERMISSION)

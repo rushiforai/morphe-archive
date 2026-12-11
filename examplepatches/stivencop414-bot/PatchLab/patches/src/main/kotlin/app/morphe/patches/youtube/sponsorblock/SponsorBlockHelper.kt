@@ -566,9 +566,11 @@ private val SPONSORBLOCK_HELPER_SMALI = """
     .line 81
     const/4 v0, 0x1
 
+    const/4 v1, 0x0
+
     if-nez p0, :cond_a
 
-    const-string p0, "sb_enabled"
+    const-string p0, "sb_sponsor"
 
     invoke-static {p0, v0}, Lapp/patchlab/settings/PatchLabPrefs;->isEnabled(Ljava/lang/String;Z)Z
 
@@ -590,13 +592,13 @@ private val SPONSORBLOCK_HELPER_SMALI = """
 
     .line 83
     :cond_13
-    const/4 v1, 0x2
+    const/4 v0, 0x2
 
-    if-ne p0, v1, :cond_1d
+    if-ne p0, v0, :cond_1d
 
     const-string p0, "sb_interaction"
 
-    invoke-static {p0, v0}, Lapp/patchlab/settings/PatchLabPrefs;->isEnabled(Ljava/lang/String;Z)Z
+    invoke-static {p0, v1}, Lapp/patchlab/settings/PatchLabPrefs;->isEnabled(Ljava/lang/String;Z)Z
 
     move-result p0
 
@@ -604,11 +606,23 @@ private val SPONSORBLOCK_HELPER_SMALI = """
 
     .line 84
     :cond_1d
+    const/4 v0, 0x4
+
+    if-ne p0, v0, :cond_24
+
+    const-string p0, "sb_outro"
+
+    invoke-static {p0, v1}, Lapp/patchlab/settings/PatchLabPrefs;->isEnabled(Ljava/lang/String;Z)Z
+
+    move-result p0
+
+    return p0
+
+    .line 85
+    :cond_24
     const/4 v0, 0x6
 
-    const/4 v1, 0x0
-
-    if-ne p0, v0, :cond_28
+    if-ne p0, v0, :cond_2b
 
     const-string p0, "sb_music_offtopic"
 
@@ -618,9 +632,9 @@ private val SPONSORBLOCK_HELPER_SMALI = """
 
     return p0
 
-    .line 85
-    :cond_28
-    const-string p0, "sb_intro_outro"
+    .line 86
+    :cond_2b
+    const-string p0, "sb_intro"
 
     invoke-static {p0, v1}, Lapp/patchlab/settings/PatchLabPrefs;->isEnabled(Ljava/lang/String;Z)Z
 

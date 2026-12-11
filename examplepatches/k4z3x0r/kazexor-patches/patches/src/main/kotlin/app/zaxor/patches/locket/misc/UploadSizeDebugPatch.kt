@@ -11,7 +11,6 @@
 
 package app.zaxor.patches.locket.misc
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
 import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
@@ -19,44 +18,25 @@ import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_SYSTEM_TOOLS
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_UPLOAD_DEBUG_CLASS
+import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
 import app.zaxor.patches.locket.shared.PatchFeatureId
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import com.android.tools.smali.dexlib2.AccessFlags
-
-private val storagePutFileFingerprint = Fingerprint(
-    definingClass = "Lio/invertase/firebase/storage/ReactNativeFirebaseStorageModule;",
-    name = "putFile",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "I",
-        "Lcom/facebook/react/bridge/Promise;",
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC),
-)
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Hooks `ReactNativeFirebaseStorageModule.putFile(...)` to show a toast and logcat entry reporting
- * the exact photo/video upload byte size before sending. Opt-in (`default = false`) and live-toggleable.
+ * the exact photo/video upload byte size before sending. Included in Recommended (`default = true`)
+ * and defaults OFF inside Locket X0R Settings (live-toggleable without re-patching).
  */
-@Suppress("unused")
-val uploadSizeDebugPatch = patch(
-    name = "Upload size debug",
-    description = "Shows the exact photo/video file size as a toast and log entry right before Firebase Storage upload. [Toggle in Settings: Live, opt-in]",
-    default = false,
-) {
+internal val uploadSizeDebugPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.UPLOAD_SIZE_DEBUG)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.UPLOAD_SIZE_DEBUG)
 
-        storagePutFileFingerprint.method.addInstruction(
+        LocketSharedDexAnchors.firebaseStoragePutFileFingerprint.method.addInstruction(
             0,
             "invoke-static/range { p1 .. p3 }, $LOCKET_UPLOAD_DEBUG_CLASS->onPutFile(" +
                 "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",

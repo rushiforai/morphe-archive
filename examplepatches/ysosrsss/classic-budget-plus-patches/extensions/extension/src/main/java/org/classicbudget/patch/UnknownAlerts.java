@@ -80,7 +80,7 @@ final class UnknownAlerts {
     static List<Entry> fresh(List<Entry> list, long now) {
         List<Entry> out = new ArrayList<>();
         for (Entry e : list) if (e.at <= now + 3600000L && now - e.at <= KEEP_MILLIS) out.add(e);
-        out.sort((a, b) -> Long.compare(a.at, b.at));
+        java.util.Collections.sort(out, (a, b) -> Long.compare(a.at, b.at)); // API 23: no List.sort
         while (out.size() > MAX) out.remove(0);
         return out;
     }
@@ -210,7 +210,7 @@ final class UnknownAlerts {
         List<Entry> out = new ArrayList<>();
         for (Entry e : list(context)) if (e.source.equals(source)) out.add(e);
         for (Entry e : readList(context)) if (e.source.equals(source)) out.add(e);
-        out.sort((a, b) -> Long.compare(b.at, a.at));
+        java.util.Collections.sort(out, (a, b) -> Long.compare(b.at, a.at)); // API 23: no List.sort
         return out;
     }
 

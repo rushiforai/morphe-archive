@@ -157,10 +157,21 @@ public final class RydEngine {
         }
     };
 
+    // Reusable ThreadLocal Paint for Yoga text measurement (avoids per-node Paint allocation on layout thread)
+    private static final ThreadLocal<Paint> YOGA_MEASURE_PAINT = new ThreadLocal<Paint>() {
+        @Override
+        protected Paint initialValue() {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setTypeface(COUNT_TYPEFACE);
+            return p;
+        }
+    };
+
     private static volatile long rateLimitedUntilElapsedMs = 0L;
     private static volatile WeakReference<Activity> hostActivityRef = new WeakReference<Activity>(null);
     private static volatile long lastOfficialLikes = -1L;
     private static volatile String lastOfficialLikesVideoId = null;
+    private static volatile boolean activeDataMismatch = false;
     private static volatile float lastDislikeIconWidthPx = -1f;
     private static volatile int accessibilityTagId = -1;
     private static volatile Method yogaSetMarginMethod = null;
@@ -189,6 +200,7 @@ public final class RydEngine {
         }
         if (videoId == null || videoId.trim().isEmpty()) return;
         final String cleanId = videoId.trim();
+        activeDataMismatch = false;
         String prev = ACTIVE_VIDEO_ID.getAndSet(cleanId);
         if (cleanId.equals(prev)) {
             if (getCachedValid(cleanId) != null) {
@@ -250,11 +262,12 @@ public final class RydEngine {
             if (prev == null) return;
 
             float dp1 = exactDp(1f, dm);
-            float dp2 = exactDp(2f, dm);
-            float dp220 = exactDp(220f, dm);
+            float dp24 = exactDp(24f, dm);
+            float dp260 = exactDp(260f, dm);
 
-            // Pattern inside segmented_like_dislike_button: [like part (2..220dp)] -> [1dp divider] -> [dislike icon (16/18/20/24dp)]
-            boolean afterSeparator = prev[0] > dp2 && prev[0] < dp220 && Math.abs(prev[1] - dp1) < 1.1f;
+            // Pattern inside segmented_like_dislike_button:
+            // [like section (>=24dp..260dp)] -> [1dp vertical divider] -> [dislike icon (16/18/20/24dp)]
+            boolean afterSeparator = prev[0] >= dp24 && prev[0] < dp260 && Math.abs(prev[1] - dp1) < 1.15f;
             prev[0] = prev[1];
             prev[1] = width;
 
@@ -268,22 +281,27 @@ public final class RydEngine {
 
             lastDislikeIconWidthPx = width;
 
-            String sample = buildDislikeDisplayText(true);
+            boolean narrowScreen = dm.widthPixels < exactDp(380f, dm);
+            String sample = buildDislikeDisplayText(!narrowScreen);
             if (sample == null || sample.isEmpty()) {
-                boolean full = PatchLabPrefs.isRydFullNumbers();
+                boolean full = PatchLabPrefs.isRydFullNumbers() && !narrowScreen;
                 sample = full ? "888,888" : "88.8 K";
-                if (PatchLabPrefs.isRydShowPercent()) {
+                if (!narrowScreen && PatchLabPrefs.isRydShowPercent()) {
                     sample = sample + " · 99%";
                 }
             }
 
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setTypeface(COUNT_TYPEFACE);
+            Paint p = YOGA_MEASURE_PAINT.get();
+            if (p == null) {
+                p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setTypeface(COUNT_TYPEFACE);
+            }
             p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, BESIDE_TEXT_SP, dm));
 
             float startGap = exactDp(8f, dm);
             float endGap = exactDp(6f, dm);
-            float margin = startGap + endGap + (float) Math.ceil(p.measureText(sample));
+            float maxMargin = exactDp(narrowScreen ? 72f : 96f, dm);
+            float margin = Math.min(maxMargin, startGap + endGap + (float) Math.ceil(p.measureText(sample)));
 
             int edge = isRtlLocale() ? YOGA_EDGE_LEFT : YOGA_EDGE_RIGHT;
             if (invokeYogaSetMargin(nodePointer, edge, margin)) {
@@ -323,7 +341,24 @@ public final class RydEngine {
     public static CharSequence onComponentHostContentDescription(View host, CharSequence description) {
         try {
             if (host == null) return description;
-            if (!PatchLabPrefs.isRydEnabled() || !PatchLabPrefs.isRydShowDislikes()) {
+            if (!PatchLabPrefs.isRydEnabled()) {
+                detachHostOverlay(host);
+                return description;
+            }
+
+            // If this is the video's native Like button, detach any recycled Dislike overlay,
+            // harvest the exact official like count, and reconcile against any stale video state
+            // (e.g. returning from a Short to a paused Watch video before progress ticks).
+            if (isVideoLikeButtonHost(host, description)) {
+                detachHostOverlay(host);
+                long parsedLikes = extractLikesFromAccessibility(description);
+                if (parsedLikes > 0L) {
+                    reconcileActiveVideoFromOfficialLikes(parsedLikes);
+                }
+                return description;
+            }
+
+            if (!PatchLabPrefs.isRydShowDislikes()) {
                 detachHostOverlay(host);
                 return description;
             }
@@ -378,15 +413,114 @@ public final class RydEngine {
         }
     }
 
+    private static boolean isCommentOrReplyDesc(String descLower) {
+        return descLower.contains("comment")
+                || descLower.contains("reply")
+                || descLower.contains("comentario")
+                || descLower.contains("respuesta")
+                || descLower.contains("commentaire")
+                || descLower.contains("réponse")
+                || descLower.contains("kommentar")
+                || descLower.contains("antwort")
+                || descLower.contains("commento")
+                || descLower.contains("risposta")
+                || descLower.contains("comentário")
+                || descLower.contains("resposta")
+                || descLower.contains("post")
+                || descLower.contains("publicación");
+    }
+
+    private static boolean isVideoLikeButtonHost(View host, CharSequence description) {
+        String accId = getElementsAccessibilityId(host);
+        if (accId != null) {
+            if (accId.startsWith("id.comment") || accId.contains("comment")) return false;
+            if (accId.startsWith("id.video.like") || accId.startsWith("id.reel.like")) {
+                return true;
+            }
+        }
+        if (description != null && description.length() > 0) {
+            String desc = description.toString().toLowerCase(Locale.ROOT);
+            if (isCommentOrReplyDesc(desc)) return false;
+            if (desc.contains("dislike") || desc.contains("no me gusta") || desc.contains("no me gustó")
+                    || desc.contains("não gostei") || desc.contains("je n'aime pas")) {
+                return false;
+            }
+            return desc.contains("like this video")
+                    || desc.contains("me gusta")
+                    || desc.contains("j'aime cette vidéo")
+                    || desc.contains("marcar este video como")
+                    || desc.contains("gostei deste vídeo")
+                    || desc.contains("mag dieses video");
+        }
+        return false;
+    }
+
+    private static long extractLikesFromAccessibility(CharSequence description) {
+        if (description == null || description.length() == 0) return -1L;
+        String s = description.toString();
+        // Extract first number (exact grouped "110,839" / "19.536.115" OR spoken "16 thousand" / "1.2 million")
+        int len = s.length();
+        int start = -1;
+        int end = -1;
+        for (int i = 0; i < len; i++) {
+            char c = s.charAt(i);
+            if (c >= '0' && c <= '9') {
+                if (start < 0) start = i;
+                end = i + 1;
+            } else if (start >= 0) {
+                if ((c == ',' || c == '.' || c == '\u00A0' || c == ' ')
+                        && i + 1 < len && s.charAt(i + 1) >= '0' && s.charAt(i + 1) <= '9') {
+                    continue;
+                }
+                break;
+            }
+        }
+        if (start < 0 || end <= start) return -1L;
+        String numToken = s.substring(start, end);
+        String tail = end < len ? s.substring(end).trim().toLowerCase(Locale.ROOT) : "";
+        double mult = 1.0;
+        if (tail.startsWith("thousand") || tail.startsWith("mil ") || tail.equals("mil") || tail.startsWith("k ")) {
+            mult = 1_000.0;
+        } else if (tail.startsWith("million") || tail.startsWith("millon") || tail.startsWith("millón")) {
+            mult = 1_000_000.0;
+        } else if (tail.startsWith("billion") || tail.startsWith("mil millones")) {
+            mult = 1_000_000_000.0;
+        }
+        try {
+            if (mult > 1.0) {
+                String norm = numToken.replace('\u00A0', ' ').replace(" ", "").replace(',', '.');
+                double v = Double.parseDouble(norm);
+                return v > 0.0 ? Math.round(v * mult) : -1L;
+            }
+            StringBuilder digits = new StringBuilder(numToken.length());
+            for (int i = 0; i < numToken.length(); i++) {
+                char c = numToken.charAt(i);
+                if (c >= '0' && c <= '9') digits.append(c);
+            }
+            if (digits.length() == 0 || digits.length() > 12) return -1L;
+            return Long.parseLong(digits.toString());
+        } catch (Throwable t) {
+            return -1L;
+        }
+    }
+
     private static boolean isDislikeButtonHost(View host, CharSequence description) {
         // 1. Check YouTube Elements accessibility tag ID ("id.video.dislike...")
         String accId = getElementsAccessibilityId(host);
-        if (accId != null && accId.startsWith("id.video.dislike")) {
-            return true;
+        if (accId != null) {
+            if (accId.startsWith("id.comment") || accId.contains("comment") || accId.contains("reply")) {
+                return false;
+            }
+            if (accId.startsWith("id.video.dislike") || accId.startsWith("id.reel.dislike")) {
+                return true;
+            }
         }
-        // 2. Check localized content description
+        // 2. Check localized content description (strictly excluding comments, replies & community posts)
         if (description != null && description.length() > 0) {
             String desc = description.toString().toLowerCase(Locale.ROOT);
+            if (isCommentOrReplyDesc(desc)) {
+                return false;
+            }
             if (desc.contains("dislike")
                     || desc.contains("no me gusta")
                     || desc.contains("no me gustó")
@@ -431,9 +565,11 @@ public final class RydEngine {
     }
 
     private static String buildDislikeDisplayText(boolean allowPercent) {
+        if (activeDataMismatch) return null;
         String activeId = ACTIVE_VIDEO_ID.get();
         if (activeId == null) return null;
-        VoteData data = getCachedValid(activeId);
+        // Hot path (Canvas.draw / Yoga layout): read ONLY in-memory cache (zero SharedPreferences I/O)
+        VoteData data = getMemCachedValid(activeId);
         if (data == null) return null;
         if (!data.available || data.dislikes < 0) return "\u2014";
 
@@ -485,9 +621,12 @@ public final class RydEngine {
                 int h = host.getHeight();
                 if (w <= 0 || h <= 0) return;
 
-                // Ensure Litho didn't recycle this ComponentHost for another button
+                // Ensure Litho didn't recycle this ComponentHost for another button (like or comment)
                 CharSequence curDesc = host.getContentDescription();
-                if (curDesc == null || !TextUtils.equals(curDesc.toString(), expectedDesc)) {
+                if (curDesc == null) return;
+                String curDescStr = curDesc.toString();
+                if (!TextUtils.equals(curDescStr, expectedDesc)
+                        || isCommentOrReplyDesc(curDescStr.toLowerCase(Locale.ROOT))) {
                     return;
                 }
 
@@ -499,7 +638,7 @@ public final class RydEngine {
                 if (!beside && text.length() > 6) {
                     // Compact square button: use abbreviated format so it fits neatly under the icon
                     String activeId = ACTIVE_VIDEO_ID.get();
-                    VoteData data = activeId != null ? getCachedValid(activeId) : null;
+                    VoteData data = activeId != null ? getMemCachedValid(activeId) : null;
                     if (data != null && data.available && data.dislikes >= 0) {
                         text = formatCount(data.dislikes, false);
                     }
@@ -531,7 +670,7 @@ public final class RydEngine {
                 // Optional subtle 2dp hairline along the bottom of the button ONLY when explicitly enabled in Settings
                 if (PatchLabPrefs.isRydShowRatioBar()) {
                     String activeId = ACTIVE_VIDEO_ID.get();
-                    VoteData data = activeId != null ? getCachedValid(activeId) : null;
+                    VoteData data = activeId != null ? getMemCachedValid(activeId) : null;
                     if (data != null && data.available) {
                         long officialOverride = activeId.equals(lastOfficialLikesVideoId) ? lastOfficialLikes : -1L;
                         double pct = data.approvalPercent(officialOverride);
@@ -617,21 +756,26 @@ public final class RydEngine {
         try {
             if (!PatchLabPrefs.isRydEnabled()) return original;
             if (pathBuilder == null && rootTemplate == null) return original;
+            // Zero-alloc fast exit: 99%+ of Litho text nodes are unrelated to like/dislike buttons.
+            if (!quickHasLikeToken(pathBuilder, rootTemplate)) return original;
 
             String pLower = buildLowerPath(pathBuilder, rootTemplate);
             if (!isLikeDislikePathCandidate(pLower)) return original;
 
             String origStr = original != null ? original.toString().trim() : "";
             boolean inSegmented = pLower.contains("segmented_like_dislike");
-            boolean isDislike = pLower.contains("reel_dislike")
+            boolean isExplicitDislike = pLower.contains("reel_dislike")
+                    || pLower.contains("shorts_dislike")
                     || (pLower.contains("dislike_button") && !inSegmented)
-                    || (inSegmented && (origStr.isEmpty() || isDislikeWord(origStr)));
+                    || (inSegmented && isDislikeWord(origStr));
 
-            boolean isLike = !isDislike
-                    && (pLower.contains("like_button") || pLower.contains("reel_like") || inSegmented)
-                    && !origStr.isEmpty();
+            boolean isExplicitLike = !isExplicitDislike
+                    && (pLower.contains("like_button")
+                    || pLower.contains("reel_like")
+                    || pLower.contains("shorts_like")
+                    || inSegmented);
 
-            if (!isDislike && !isLike) return original;
+            if (!isExplicitDislike && !isExplicitLike) return original;
 
             String activeId = ACTIVE_VIDEO_ID.get();
             if (activeId == null) return original;
@@ -640,16 +784,34 @@ public final class RydEngine {
             if (data == null || !data.available) return original;
 
             boolean full = PatchLabPrefs.isRydFullNumbers();
-            if (isDislike && PatchLabPrefs.isRydShowDislikes() && data.dislikes >= 0) {
+            if (isExplicitDislike && PatchLabPrefs.isRydShowDislikes() && !activeDataMismatch && data.dislikes >= 0) {
                 String formatted = formatCount(data.dislikes, full);
                 return copySpansToNewText(original, formatted);
             }
 
-            if (isLike && PatchLabPrefs.isRydShowLikes() && full) {
+            if (isExplicitLike && PatchLabPrefs.isRydShowLikes()) {
+                // Never clobber empty spans or non-count labels unless it's explicitly a "Like"/"Me gusta"
+                // hidden-count placeholder and RYD has a positive like count for the active video.
+                boolean hasDigit = containsDigit(origStr);
+                boolean isLikePlaceholder = !hasDigit && isLikeWord(origStr);
+                if (!hasDigit && !isLikePlaceholder) return original;
+                if (!full && hasDigit) {
+                    // Preserve YouTube's native abbreviated like count untouched.
+                    return original;
+                }
+                if (activeDataMismatch) return original;
                 long officialOverride = activeId.equals(lastOfficialLikesVideoId) ? lastOfficialLikes : -1L;
-                long displayLikes = officialOverride >= 0 ? officialOverride : data.likes;
-                if (displayLikes >= 0) {
-                    return copySpansToNewText(original, formatCount(displayLikes, true));
+                long displayLikes = officialOverride > 0L ? officialOverride : data.likes;
+                if (displayLikes > 0L) {
+                    if (hasDigit) {
+                        // Cross-check against YouTube's own abbreviated label (e.g. "16K") so a stale
+                        // previous video's count (e.g. 110,840) can NEVER overwrite a new Short/video!
+                        long approxOrig = parseApproxAbbreviatedCount(origStr);
+                        if (approxOrig > 0L && !countsRoughlyMatch(approxOrig, displayLikes)) {
+                            return original;
+                        }
+                    }
+                    return copySpansToNewText(original, formatCount(displayLikes, full));
                 }
             }
         } catch (Throwable t) {
@@ -666,12 +828,15 @@ public final class RydEngine {
     ) {
         try {
             if (!PatchLabPrefs.isRydEnabled()) return null;
+            if (!quickHasLikeToken(pathBuilder, rootTemplate)) return null;
+
             String pLower = buildLowerPath(pathBuilder, rootTemplate);
             if (!isLikeDislikePathCandidate(pLower)) return null;
 
             String activeId = ACTIVE_VIDEO_ID.get();
             boolean inSegmented = pLower.contains("segmented_like_dislike");
             boolean isDislike = pLower.contains("reel_dislike")
+                    || pLower.contains("shorts_dislike")
                     || (pLower.contains("dislike_button") && !inSegmented);
 
             if (isDislike) {
@@ -683,24 +848,43 @@ public final class RydEngine {
                 return null;
             }
 
-            // Native Like counter inside segmented_like_dislike_button / like_button!
-            if (comparableValue != null && comparableValue >= 0 && activeId != null) {
-                recordOfficialLikes(activeId, comparableValue);
+            // Native Like counter inside segmented_like_dislike_button / like_button / Shorts!
+            boolean origHasDigit = updatedCount != null && containsDigit(updatedCount);
+            boolean origIsZero = "0".equals(updatedCount != null ? updatedCount.trim() : "");
+            long exactLikes = (comparableValue != null && (comparableValue > 0L || origIsZero))
+                    ? comparableValue : -1L;
+
+            if (exactLikes > 0L) {
+                reconcileActiveVideoFromOfficialLikes(exactLikes);
             }
 
-            if (PatchLabPrefs.isRydShowLikes()) {
-                boolean full = PatchLabPrefs.isRydFullNumbers();
-                long exactLikes = (comparableValue != null && comparableValue >= 0) ? comparableValue : -1L;
-                if (exactLikes < 0 && activeId != null) {
-                    VoteData data = resolveVoteDataForLitho(activeId);
-                    if (data != null && data.available && data.likes >= 0) {
-                        exactLikes = data.likes;
-                    }
+            if (!PatchLabPrefs.isRydShowLikes()) {
+                // Keep YouTube's native Like text visible rather than blanking it out.
+                return null;
+            }
+
+            boolean full = PatchLabPrefs.isRydFullNumbers();
+            // If user prefers abbreviated counts and YouTube already provided a numeric count,
+            // leave YouTube's native RollingNumber string completely untouched.
+            if (!full && origHasDigit) {
+                return null;
+            }
+
+            // If YouTube didn't supply comparableValue (e.g. hidden likes or Shorts), fall back to RYD
+            // ONLY when RYD has a positive like count for the current video.
+            if (exactLikes <= 0L && activeId != null && !origHasDigit) {
+                VoteData data = resolveVoteDataForLitho(activeId);
+                if (data != null && data.available && data.likes > 0L) {
+                    exactLikes = data.likes;
                 }
-                if (exactLikes >= 0) {
-                    String formatted = formatCount(exactLikes, full);
+            }
+
+            if (exactLikes > 0L) {
+                String formatted = formatCount(exactLikes, full);
+                if (formatted != null && !formatted.isEmpty()) {
                     if (LOG_BUDGET.getAndDecrement() > 0) {
-                        Log.i(TAG, "Formatted native Like RollingNumber='" + formatted + "' (id=" + activeId + ")");
+                        Log.i(TAG, "Formatted native Like RollingNumber='" + formatted
+                                + "' (orig='" + updatedCount + "', id=" + activeId + ")");
                     }
                     return formatted;
                 }
@@ -711,6 +895,137 @@ public final class RydEngine {
         return null;
     }
 
+    private static boolean quickHasLikeToken(StringBuilder pb, String root) {
+        if (pb != null && containsIgnoreCase(pb, "like")) return true;
+        return root != null && containsIgnoreCase(root, "like");
+    }
+
+    private static boolean containsIgnoreCase(CharSequence hay, String needleLower) {
+        int hLen = hay.length();
+        int nLen = needleLower.length();
+        if (hLen < nLen) return false;
+        char first = needleLower.charAt(0);
+        char firstUp = Character.toUpperCase(first);
+        int max = hLen - nLen;
+        for (int i = 0; i <= max; i++) {
+            char c = hay.charAt(i);
+            if (c != first && c != firstUp) continue;
+            boolean ok = true;
+            for (int j = 1; j < nLen; j++) {
+                char hc = hay.charAt(i + j);
+                char nc = needleLower.charAt(j);
+                if (hc != nc && Character.toLowerCase(hc) != nc) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) return true;
+        }
+        return false;
+    }
+
+    private static boolean containsDigit(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '0' && c <= '9') return true;
+        }
+        return false;
+    }
+
+    /**
+     * Reconciles ACTIVE_VIDEO_ID against YouTube's authoritative official like count observed in
+     * RollingNumber or Like button accessibility text. Prevents a previous video/Short's cached
+     * counts from ever bleeding onto a newly focused video or paused watch page before playback ticks.
+     */
+    private static void reconcileActiveVideoFromOfficialLikes(long observedLikes) {
+        if (observedLikes <= 0L) return;
+        String activeId = ACTIVE_VIDEO_ID.get();
+        VoteData activeData = activeId != null ? getMemCachedValid(activeId) : null;
+        if (activeData != null && activeData.available && activeData.likes > 0L
+                && !countsRoughlyMatch(observedLikes, activeData.likes)) {
+            // Active video data contradicts the visible Like button! Look for a matching cached video.
+            String bestId = null;
+            double bestErr = Double.MAX_VALUE;
+            for (java.util.Map.Entry<String, VoteData> e : MEM_CACHE.entrySet()) {
+                VoteData v = e.getValue();
+                if (v == null || !v.available || v.likes <= 0L) continue;
+                if (countsRoughlyMatch(observedLikes, v.likes)) {
+                    double err = Math.abs((double) observedLikes - (double) v.likes)
+                            / Math.max(1.0, (double) observedLikes);
+                    if (err < bestErr) {
+                        bestErr = err;
+                        bestId = e.getKey();
+                    }
+                }
+            }
+            if (bestId != null) {
+                ACTIVE_VIDEO_ID.set(bestId);
+                activeDataMismatch = false;
+                recordOfficialLikes(bestId, observedLikes);
+                invalidateDislikeOverlaysOnMain();
+                Log.i(TAG, "Reconciled active video to cached id=" + bestId
+                        + " via official likes=" + observedLikes);
+            } else {
+                activeDataMismatch = true;
+                invalidateDislikeOverlaysOnMain();
+            }
+            return;
+        }
+        if (activeId != null) {
+            activeDataMismatch = false;
+            recordOfficialLikes(activeId, observedLikes);
+        }
+    }
+
+    private static boolean countsRoughlyMatch(long a, long b) {
+        if (a <= 0L || b <= 0L) return true;
+        long diff = Math.abs(a - b);
+        long max = Math.max(a, b);
+        return diff <= Math.max(600L, (long) (max * 0.25));
+    }
+
+    /**
+     * Parses YouTube's abbreviated or formatted count strings ("16K", "110K", "1.2M", "16 mil",
+     * "110,839", "19.536.115") into an approximate integer for stale-video sanity checking.
+     */
+    private static long parseApproxAbbreviatedCount(String raw) {
+        if (raw == null || raw.isEmpty()) return -1L;
+        String s = raw.trim().toLowerCase(Locale.ROOT);
+        double mult = 1.0;
+        if (s.endsWith("mil")) {
+            mult = 1_000.0;
+            s = s.substring(0, s.length() - 3).trim();
+        } else if (s.endsWith("k")) {
+            mult = 1_000.0;
+            s = s.substring(0, s.length() - 1).trim();
+        } else if (s.endsWith("m")) {
+            mult = 1_000_000.0;
+            s = s.substring(0, s.length() - 1).trim();
+        } else if (s.endsWith("b") || s.endsWith("g")) {
+            mult = 1_000_000_000.0;
+            s = s.substring(0, s.length() - 1).trim();
+        }
+        if (s.isEmpty()) return -1L;
+        try {
+            if (mult > 1.0) {
+                // Decimal abbreviated value like "16", "1.2", "19,5"
+                String norm = s.replace('\u00A0', ' ').replace(" ", "").replace(',', '.');
+                double val = Double.parseDouble(norm);
+                return val > 0.0 ? Math.round(val * mult) : -1L;
+            }
+            // Exact grouped integer like "110,839" or "19.536.115"
+            StringBuilder digits = new StringBuilder(s.length());
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c >= '0' && c <= '9') digits.append(c);
+            }
+            return digits.length() > 0 ? Long.parseLong(digits.toString()) : -1L;
+        } catch (Throwable t) {
+            return -1L;
+        }
+    }
+
     private static String buildLowerPath(StringBuilder pb, String root) {
         StringBuilder sb = new StringBuilder(128);
         if (root != null) sb.append(root).append('|');
@@ -719,14 +1034,37 @@ public final class RydEngine {
     }
 
     private static boolean isLikeDislikePathCandidate(String pLower) {
+        // Strictly exclude comment, reply, community post & live chat like/dislike buttons!
+        if (pLower.contains("comment")
+                || pLower.contains("reply")
+                || pLower.contains("thread")
+                || pLower.contains("composer")
+                || pLower.contains("live_chat")
+                || pLower.contains("backstage_post")) {
+            return false;
+        }
         return pLower.contains("segmented_like_dislike")
                 || pLower.contains("like_button")
                 || pLower.contains("dislike_button")
                 || pLower.contains("reel_like")
-                || pLower.contains("reel_dislike");
+                || pLower.contains("reel_dislike")
+                || pLower.contains("shorts_like")
+                || pLower.contains("shorts_dislike");
+    }
+
+    private static boolean isLikeWord(String s) {
+        if (s == null || s.isEmpty()) return false;
+        String l = s.toLowerCase(Locale.ROOT).trim();
+        return l.equals("like")
+                || l.equals("me gusta")
+                || l.equals("gostei")
+                || l.equals("j'aime")
+                || l.equals("mag ich")
+                || l.equals("mi piace");
     }
 
     private static boolean isDislikeWord(String s) {
+        if (s == null || s.isEmpty()) return false;
         String l = s.toLowerCase(Locale.ROOT).trim();
         return l.equals("dislike")
                 || l.equals("no me gusta")
@@ -794,17 +1132,44 @@ public final class RydEngine {
         return MEM_CACHE.size();
     }
 
+    /** Trims expired entries (and excess entries under memory pressure) without touching active video. */
+    public static void trimMemoryCache() {
+        long ttl = getTtlMs();
+        long now = System.currentTimeMillis();
+        String active = ACTIVE_VIDEO_ID.get();
+        for (java.util.Map.Entry<String, VoteData> e : MEM_CACHE.entrySet()) {
+            VoteData v = e.getValue();
+            if (v == null || (now - v.fetchedAtWallMs) > ttl) {
+                MEM_CACHE.remove(e.getKey());
+            }
+        }
+        if (MEM_CACHE.size() > 32) {
+            VoteData keep = active != null ? MEM_CACHE.get(active) : null;
+            MEM_CACHE.clear();
+            if (active != null && keep != null) {
+                MEM_CACHE.put(active, keep);
+            }
+        }
+    }
+
+    private static VoteData getMemCachedValid(String videoId) {
+        if (videoId == null) return null;
+        VoteData mem = MEM_CACHE.get(videoId);
+        if (mem != null && (System.currentTimeMillis() - mem.fetchedAtWallMs) <= getTtlMs()) {
+            return mem;
+        }
+        return null;
+    }
+
     private static long getTtlMs() {
         return PatchLabPrefs.getRydCacheTtlMin() * 60_000L;
     }
 
     private static VoteData getCachedValid(String videoId) {
+        VoteData mem = getMemCachedValid(videoId);
+        if (mem != null) return mem;
         long ttl = getTtlMs();
         long now = System.currentTimeMillis();
-        VoteData mem = MEM_CACHE.get(videoId);
-        if (mem != null && (now - mem.fetchedAtWallMs) <= ttl) {
-            return mem;
-        }
         try {
             Context ctx = PatchLabPrefs.getAppContext();
             if (ctx != null) {
@@ -835,7 +1200,7 @@ public final class RydEngine {
 
     private static void putCache(String videoId, VoteData data) {
         if (MEM_CACHE.size() >= MAX_MEM_CACHE) {
-            MEM_CACHE.clear();
+            trimMemoryCache();
         }
         MEM_CACHE.put(videoId, data);
         try {

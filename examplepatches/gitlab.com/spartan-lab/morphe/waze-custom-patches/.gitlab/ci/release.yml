@@ -1,0 +1,143 @@
+# =============================================================================
+# Nightly release (child pipeline of .gitlab-ci.yml)
+# =============================================================================
+# Included by build/release-pipeline.yml, which ci/gitlab/plan.py writes from
+# the upstream check and which sets BUILD, PUBLISH, RELEASE_TAG, SOURCE_TAG and
+# UPSTREAM_REASON. The rules below pick the jobs from those:
+#
+#   nothing new, published history exists   replicate + source (re-check, usually no-ops)
+#   new Waze build                          download, build, publish, replicate, source
+#   FORCE test build                        download, build (artifacts only)
+# =============================================================================
+
+include:
+  - local: .gitlab/ci/templates.yml
+
+stages:
+  - download
+  - build
+  - publish
+  - replicate
+  - source
+
+default:
+  image: python:3.11-bookworm
+  tags: [docker]
+  interruptible: false
+
+variables:
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  PYTHONUNBUFFERED: "1"
+  FF_USE_FASTZIP: "true"
+  CACHE_COMPRESSION_LEVEL: fastest
+
+download:
+  stage: download
+  extends: .python
+  rules:
+    - if: $BUILD == "true"
+  needs:
+    - pipeline: $PARENT_PIPELINE_ID
+      job: upstream-check
+  timeout: 15m
+  script:
+    - echo "$UPSTREAM_REASON"
+    - python ci/upstream.py download
+  artifacts:
+    expire_in: 7 days
+    paths:
+      - build/upstream.json
+      - downloads/
+
+build:
+  stage: build
+  extends: .android
+  rules:
+    - if: $BUILD == "true"
+  needs: [download]
+  # GitHub allowed 45 minutes on a 4-core, 16 GB runner.
+  timeout: 90m
+  script:
+    - |
+      umask 077
+      export KEYSTORE=/tmp/waze-release.p12
+      if [ -z "$WAZE_KEYSTORE_BASE64" ]; then echo "Missing WAZE_KEYSTORE_BASE64 (protected variable: main only)" >&2; exit 1; fi
+      printf '%s' "$WAZE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+    - set -o pipefail
+    - python ci/build.py --keystore "$KEYSTORE" 2>&1 | tee build/nightly.log
+  after_script:
+    - rm -f /tmp/waze-release.p12
+    - |
+      if [ "$CI_JOB_STATUS" = "failed" ]; then
+        echo "The build failed. Check the failed step and publication status before retrying."
+        echo "The job artifacts hold the input metadata, patch reports and compatibility logs."
+      fi
+  # The fixture cache is filled by runtime-bindings; this job only reads it,
+  # so a new Waze original never lands in the shared cache.
+  cache:
+    - !reference [.cache-pip]
+    - !reference [.cache-toolchain]
+    - !reference [.cache-gradle]
+    - key: !reference [.cache-fixtures, key]
+      paths: !reference [.cache-fixtures, paths]
+      policy: pull
+  artifacts:
+    name: waze-build-$CI_PIPELINE_ID
+    when: always
+    expire_in: 14 days
+    paths:
+      - dist/nightly/
+      - build/upstream.json
+      - build/nightly.log
+      - build/nightly/**/*.json
+      - build/nightly/**/*.log
+      - build/nightly/**/*.txt
+
+publish:
+  stage: publish
+  extends: .python
+  rules:
+    - if: $BUILD == "true" && $PUBLISH == "true"
+  needs: [build]
+  timeout: 30m
+  environment:
+    name: releases
+    url: $CI_PROJECT_URL/-/releases/$RELEASE_TAG
+  script:
+    - mkdir -p build
+    - python ci/publish.py
+
+replicate:
+  stage: replicate
+  rules:
+    - if: $SOURCE_TAG != ""
+  # After a successful publish, or alone on a night with nothing new, where it
+  # repairs a release an earlier run left unfinished on gitlab.com.
+  needs:
+    - job: build
+      optional: true
+      artifacts: false
+    - job: publish
+      optional: true
+      artifacts: false
+  timeout: 15m
+  variables:
+    RELEASE_TAG: $SOURCE_TAG
+  script:
+    - python ci/replicate.py
+
+source:
+  stage: source
+  rules:
+    - if: $SOURCE_TAG != ""
+  # Writes patches-bundle.json (self-hosted downloads) and
+  # patches-bundle-gitlab-com.json (gitlab.com downloads), so it waits for the
+  # release to exist on both.
+  needs:
+    - job: replicate
+      artifacts: false
+  timeout: 10m
+  variables:
+    RELEASE_TAG: $SOURCE_TAG
+  script:
+    - python ci/source.py

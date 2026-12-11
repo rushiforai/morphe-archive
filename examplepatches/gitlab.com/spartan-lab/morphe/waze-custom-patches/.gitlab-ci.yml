@@ -1,0 +1,145 @@
+# =============================================================================
+# CI/CD for the Waze Morphe patches (self-hosted GitLab)
+# =============================================================================
+# Two kinds of pipeline, ported from .github/workflows/{validate,nightly}.yml:
+#
+# Validate: every push and merge request
+#   test     unit-tests          discovery, patch invariants and release gates
+#            runtime-bindings    real-DEX runtime regression across pinned versions
+#
+# Nightly: pipeline schedule at 00:00 UTC on main, or Run pipeline with NIGHTLY=true
+#   test     unit-tests
+#   check    upstream-check      newest Waze on APKMirror vs releases published here
+#   release  release             child pipeline (.gitlab/ci/release.yml), one at a time:
+#              download          original ARM64 package from APKMirror
+#              build             all eight patches, every validation, signing
+#              publish           package registry uploads, then the GitLab release
+#              replicate         the release on gitlab.com: small files copied there,
+#                                the two large packages linked back here
+#              source            patches-bundle.json, patches-bundle-gitlab-com.json
+#                                and CHANGELOG.md on main (gitlab.com gets them by mirror)
+#
+# A release is published only when Waze's versionCode is higher than every
+# release here. A bumped BUNDLE_SERIES ships with the next newer Waze build.
+# FORCE=true builds artifacts only and never publishes.
+#
+# Secrets (Settings > CI/CD > Variables, protected so main only):
+#   WAZE_KEYSTORE_BASE64, WAZE_STORE_PASSWORD, WAZE_KEY_PASSWORD   signing
+#   WAZE_RELEASE_CERT_SHA256   expected signer; the build fails if it changes
+#   WAZE_CI_TOKEN              project access token: packages, releases, commits
+#   GITLAB_API_URL             LAN API address (uploads bypass Cloudflare's 100 MB cap)
+#   MIRROR_TOKEN               gitlab.com token for releases and packages on the mirror
+# =============================================================================
+
+workflow:
+  name: $PIPELINE_NAME
+  rules:
+    # Mirrored to gitlab.com, which has neither a runner nor the secrets.
+    - if: $CI_SERVER_HOST == "gitlab.com"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      variables:
+        NIGHTLY: "true"
+        PIPELINE_NAME: Nightly Waze release
+    - if: ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api") && $NIGHTLY == "true"
+      variables:
+        PIPELINE_NAME: Nightly Waze release (manual)
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_COMMIT_BRANCH
+  auto_cancel:
+    on_new_commit: interruptible
+
+include:
+  - local: .gitlab/ci/templates.yml
+
+variables:
+  NIGHTLY:
+    value: "false"
+    options: ["false", "true"]
+    description: "true = run the nightly release check, as the schedule does (main only). false = validate."
+  FORCE:
+    value: "false"
+    options: ["false", "true"]
+    description: "Nightly only. Force a test build: artifacts only, never publishes a release."
+  FIXTURE_VERSION:
+    value: ""
+    description: "Nightly with FORCE only. A pinned Waze version from ci/compatibility_fixtures.json, instead of APKMirror."
+  PIPELINE_NAME: ""
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  PYTHONUNBUFFERED: "1"
+  FF_USE_FASTZIP: "true"
+  CACHE_COMPRESSION_LEVEL: fastest
+
+stages:
+  - test
+  - check
+  - release
+
+default:
+  image: python:3.11-bookworm
+  tags: [docker]
+  interruptible: true
+
+unit-tests:
+  stage: test
+  extends: .python
+  timeout: 15m
+  script:
+    - python -m unittest discover -s ci/tests -v
+
+runtime-bindings:
+  stage: test
+  extends: .android
+  rules:
+    - if: $NIGHTLY != "true"
+  # GitHub allowed 15m; the first run here also fills the fixture cache.
+  timeout: 30m
+  script:
+    - python ci/runtime_regression.py
+  artifacts:
+    name: runtime-binding-matrix
+    when: always
+    expire_in: 14 days
+    paths:
+      - build/runtime-regression/*.log
+      - build/runtime-regression/matrix.json
+
+upstream-check:
+  stage: check
+  extends: .python
+  rules:
+    - if: $NIGHTLY == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs: [unit-tests]
+  interruptible: false
+  timeout: 10m
+  script:
+    - args=()
+    - if [ "$FORCE" = "true" ]; then args+=(--force); fi
+    - if [ -n "$FIXTURE_VERSION" ]; then args+=(--fixture-version "$FIXTURE_VERSION"); fi
+    - python ci/upstream.py check "${args[@]}"
+    - python ci/gitlab/plan.py build/upstream.json build/release-pipeline.yml
+    - cat build/release-pipeline.yml
+  artifacts:
+    expire_in: 14 days
+    paths:
+      - build/upstream.json
+      - build/release-pipeline.yml
+
+release:
+  stage: release
+  rules:
+    - if: $NIGHTLY == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs: [upstream-check]
+  interruptible: false
+  # Holds the lock for the whole child pipeline: nightly runs never overlap
+  # (GitHub's "concurrency: waze-nightly, cancel-in-progress: false").
+  resource_group: waze-release
+  trigger:
+    include:
+      - artifact: build/release-pipeline.yml
+        job: upstream-check
+    strategy: depend
+  variables:
+    PARENT_PIPELINE_ID: $CI_PIPELINE_ID

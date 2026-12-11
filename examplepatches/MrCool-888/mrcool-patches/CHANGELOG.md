@@ -1,3 +1,29 @@
+## [1.7.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.1...v1.7.0) (2026-12-11)
+
+### ✨ New Features
+
+* **IconPackStudio:** support 2.5 build 007 ([b2c92cb](https://github.com/MrCool-888/mrcool-patches/commit/b2c92cb139c8b5f30e852bd8355f306adc66c1b3))
+* **Smart Launcher:** auto-lock home screen editing ([#29](https://github.com/MrCool-888/mrcool-patches/issues/29)) ([0678180](https://github.com/MrCool-888/mrcool-patches/commit/067818041ad15edf696b2d6933a0d6589feb49e4))
+* **Smart Launcher:** configure auto-lock in settings ([#29](https://github.com/MrCool-888/mrcool-patches/issues/29)) ([535bd73](https://github.com/MrCool-888/mrcool-patches/commit/535bd73b73754fba89348b1f049500c46800cfb2))
+
+## [1.7.0-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-11)
+
+### ✨ New Features
+
+* **Smart Launcher:** configure auto-lock in settings ([#29](https://github.com/MrCool-888/mrcool-patches/issues/29)) ([535bd73](https://github.com/MrCool-888/mrcool-patches/commit/535bd73b73754fba89348b1f049500c46800cfb2))
+
+## [1.7.0-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-11)
+
+### ✨ New Features
+
+* **Smart Launcher:** auto-lock home screen editing ([#29](https://github.com/MrCool-888/mrcool-patches/issues/29)) ([0678180](https://github.com/MrCool-888/mrcool-patches/commit/067818041ad15edf696b2d6933a0d6589feb49e4))
+
+## [1.7.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.1...v1.7.0-dev.1) (2026-12-09)
+
+### ✨ New Features
+
+* **IconPackStudio:** support 2.5 build 007 ([b2c92cb](https://github.com/MrCool-888/mrcool-patches/commit/b2c92cb139c8b5f30e852bd8355f306adc66c1b3))
+
 ## [1.6.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.0...v1.6.1) (2026-12-06)
 
 ### 🐛 Bug Fixes

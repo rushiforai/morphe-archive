@@ -461,10 +461,6 @@ public final class ZaxorSettings {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CONFIRM_UNFRIEND_LEAVE);
     }
 
-    public static void attachVoiceSpeedMemory(View root, View anchor) {
-        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_VOICE_SPEED_MEMORY);
-    }
-
     public static void attachAutoSaveChatDrafts(View root, View anchor) {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_AUTO_SAVE_CHAT_DRAFTS);
     }
@@ -511,5 +507,13 @@ public final class ZaxorSettings {
 
     public static void attachOledNightDimmer(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_OLED_NIGHT_DIMMER);
+    }
+
+    public static void attachRecalledMessageVault(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_RECALLED_MESSAGE_VAULT);
+    }
+
+    public static void attachChatHeads(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CHAT_HEADS);
     }
 }

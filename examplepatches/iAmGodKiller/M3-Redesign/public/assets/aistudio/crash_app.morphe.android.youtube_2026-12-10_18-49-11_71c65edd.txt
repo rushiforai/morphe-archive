@@ -1,0 +1,39 @@
+Morphe crash log
+
+Time: 2026-12-10 18:49:11.637 UTC
+App: app.morphe.android.youtube 21.49.127-SECONDARY (1561319605, sig: 8702fe3725f635a2)
+Patches: 2.6.0-dev.9
+Manager: 2.10.2 (39948237, sig: 0b6c9515afb195fa)
+MicroG: 7.4.0 (255070319, sig: 0b6c9515afb195fa)
+Device: samsung SM-M356B (m35x)
+Android: 17 (SDK 37)
+ABIs: [arm64-v8a, armeabi-v7a, armeabi]
+Process: 64-bit
+RAM: 2621 MB available / 7435 MB
+Heap: 61 MB used / 512 MB
+Thread: main
+
+Stack trace:
+java.lang.IllegalArgumentException: The key must be an application-specific resource id.
+	at android.os.Debug$$ExternalSyntheticBUOutline2.m$3(D8$$SyntheticClass:0)
+	at android.view.View.setTag(View.java:30208)
+	at app.morphe.extension.youtube.patches.fullscreen.YouTubeUnifiedMenusHelper.tryInjectIntoFlyout(YouTubeUnifiedMenusHelper.java:401)
+	at app.morphe.extension.youtube.patches.fullscreen.YouTubeUnifiedMenusHelper.-$$Nest$smtryInjectIntoFlyout(YouTubeUnifiedMenusHelper.java:0)
+	at app.morphe.extension.youtube.patches.fullscreen.YouTubeUnifiedMenusHelper$1.$r8$lambda$pEM2BYEKAeFP-1yM99chl9Vx4BI(YouTubeUnifiedMenusHelper.java:226)
+	at app.morphe.extension.youtube.patches.fullscreen.YouTubeUnifiedMenusHelper$1$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+	at android.os.Handler.handleCallback(Handler.java:1095)
+	at android.os.Handler.dispatchMessageImpl(Handler.java:135)
+	at android.os.Handler.dispatchMessage(Handler.java:125)
+	at android.os.Looper.loopOnce(Looper.java:321)
+	at android.os.Looper.loop(Looper.java:422)
+	at android.app.ActivityThread.main(ActivityThread.java:10619)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:635)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:982)
+
+Morphe logs:
+Utils: Set context: android.app.ContextImpl@fba1890
+Utils: Set context: com.google.android.apps.youtube.app.YouTubeTikTokRoot_Application@1df8f2 [x2]
+Utils: Set context: com.google.android.apps.youtube.app.watchwhile.MainActivity@617e098
+Utils: Set activity: com.google.android.apps.youtube.app.watchwhile.MainActivity@617e098
+CustomBrandingPatch: Enabling:  app.morphe.android.youtube.morphe_original_1

@@ -6,7 +6,7 @@
 // nothing. (tools/esm/seams.js writes the hook() lines; keep HOOK_NAMES in step with its HOOKED.)
 import "./text-plan.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-const HOOK_NAMES = ["setPicker", "openResult", "classicParentsOk", "screenMark"];
+const HOOK_NAMES = ["setPicker", "openResult", "classicParentsOk", "screenMark", "newFresh"];
 const HOOKS = Object.create(null);
 function hook(name, set) {
   if (!HOOK_NAMES.includes(name)) throw new Error(`hook: ${name} is not in HOOK_NAMES (hooks.js)`);

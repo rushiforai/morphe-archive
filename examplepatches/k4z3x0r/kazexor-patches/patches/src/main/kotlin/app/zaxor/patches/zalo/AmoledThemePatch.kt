@@ -15,9 +15,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
 import com.android.tools.smali.dexlib2.Opcode
@@ -105,17 +102,8 @@ private val zdesignDarkTokens = mapOf(
     "divider_regular" to DIVIDER_REGULAR,
 )
 
-private val amoledCompatibility = Compatibility(
-    name = "Zalo",
-    packageName = "com.zing.zalo",
-    description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-)
-
 private val amoledThemeResourcePatch = patch{
-    compatibleWith(amoledCompatibility)
+    compatibleWith(ZALO_COMPATIBILITY)
 
     execute {
         document("res/values/colors.xml").use { document ->
@@ -202,13 +190,13 @@ private object GroupCallOnCreateFingerprint : Fingerprint(
 
 @Suppress("unused")
 val amoledThemePatch = patch(
-    name = "AMOLED dark theme",
-    description = "Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Zaxor Settings.",
+    name = "True-Black OLED Static Theme",
+    description = "[Opt-In] • Static resource-level True-Black #000000 dark mode backgrounds with subtly lifted sheets/bubbles and optional pure-black call screen",
     default = false,
 ) {
-    compatibleWith(amoledCompatibility)
+    compatibleWith(ZALO_COMPATIBILITY)
     dependsOn(nativeSignaturePatch, amoledThemeResourcePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.AMOLED_DARK_THEME)

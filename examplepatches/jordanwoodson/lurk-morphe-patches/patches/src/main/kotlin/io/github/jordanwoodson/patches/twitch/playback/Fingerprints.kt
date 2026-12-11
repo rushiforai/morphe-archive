@@ -3,10 +3,13 @@ package io.github.jordanwoodson.patches.twitch.playback
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import io.github.jordanwoodson.patches.twitch.layout.LANDING_ACTIVITY
 
 // Twitch's read of its saved autoplay choice. Since 32.3.0 the "" it falls back to is no longer in the reader: the
 // preferences' getString(key, default = "") is called through its default-argument bridge, a static method taking
@@ -66,6 +69,45 @@ internal object RecommendationCountdownFingerprint : Fingerprint(
 internal object BackgroundAudioSettingFingerprint : Fingerprint(
     returnType = "L", parameters = emptyList(),
     strings = listOf("background_audio_setting", "never", "headphones_speaker", "always"),
+)
+
+// Twitch's picture-in-picture actions (pause or play, none behind a mature-content warning): built into a list and
+// set on the activity's picture-in-picture parameters each time playback starts or stops.
+internal object PipActionsFingerprint : Fingerprint(
+    returnType = "V", parameters = listOf("Z", "Z"),
+    strings = listOf("tv.twitch.android.media.action.pause_playback", "tv.twitch.android.media.action.resume_playback"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/app/PictureInPictureParams\$Builder;", name = "setActions"),
+    ),
+)
+
+// The theatre being left (its activity stopped). It asks its player for background audio unless a Chromecast
+// hand-off is under way, the activity is finishing, background audio was turned down for this leave, or the
+// theatre is in picture-in-picture: the last flag it reads, right before the player's mode.
+internal object TheatreLeftFingerprint : Fingerprint(
+    returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Lcom/comscore/Analytics;", name = "notifyExitForeground"),
+        methodCall(definingClass = "Landroid/app/Activity;", name = "isFinishing"),
+        opcode(Opcode.IGET_BOOLEAN),
+        opcode(Opcode.IF_EQZ, MatchAfterImmediately()),
+        opcode(Opcode.IGET_BOOLEAN, MatchAfterImmediately()),
+        opcode(Opcode.IF_NEZ, MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_STATIC, returnType = "Z", location = MatchAfterWithin(3)),
+    ),
+)
+
+// The main activity told that picture-in-picture began or ended. When it ends while the activity is stopped
+// (the window was closed), it notes that, and closes the theatre the next time it starts.
+internal object PipClosedFingerprint : Fingerprint(
+    definingClass = LANDING_ACTIVITY, name = "onPictureInPictureModeChanged",
+    returnType = "V", parameters = listOf("Z", "Landroid/content/res/Configuration;"),
+    filters = listOf(
+        fieldAccess(definingClass = LANDING_ACTIVITY, type = "Z", opcode = Opcode.IGET_BOOLEAN),
+        opcode(Opcode.IF_EQZ, MatchAfterImmediately()),
+        fieldAccess(definingClass = LANDING_ACTIVITY, type = "Z", opcode = Opcode.IPUT_BOOLEAN,
+            location = MatchAfterWithin(1)),
+    ),
 )
 
 // Whether the native player's video stats panel is available: staff accounts with a debug preference.

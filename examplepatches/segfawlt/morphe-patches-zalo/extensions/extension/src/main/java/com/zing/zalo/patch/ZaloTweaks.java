@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Process;
 import com.zing.zalocore.CoreUtility;
+import java.util.ArrayList;
 
 public final class ZaloTweaks {
     public static final String PREFS_NAME = "zalo_patch_tweaks";
@@ -20,6 +21,9 @@ public final class ZaloTweaks {
     public static final String KEY_HIDE_ZALO_VIDEO = "hide_zalo_video";
     public static final String KEY_HIDE_FEED_CARDS = "hide_feed_cards";
     public static final String KEY_HIDE_MY_SEEN = "hide_my_seen";
+    public static final String KEY_HIDE_ZBUSINESS = "hide_zbusiness";
+    public static final String KEY_HIDE_ZCLOUD = "hide_zcloud";
+    public static final String KEY_HIDE_ME_ZSTYLE = "hide_me_zstyle";
 
     private static volatile boolean loaded;
     private static volatile boolean sHideZStyle = true;
@@ -31,6 +35,10 @@ public final class ZaloTweaks {
     private static volatile boolean sHideZaloVideo = true;
     private static volatile boolean sHideFeedCards = true;
     private static volatile boolean sHideMySeen = false;
+    private static volatile boolean sHideZBusiness = true;
+    private static volatile boolean sHideZCloud = true;
+    private static volatile boolean sHideMeZStyle = true;
+    private static volatile Boolean sDisableTabMeFullZinstant;
 
     private ZaloTweaks() {
     }
@@ -57,6 +65,9 @@ public final class ZaloTweaks {
             sHideZaloVideo = prefs.getBoolean(KEY_HIDE_ZALO_VIDEO, true);
             sHideFeedCards = prefs.getBoolean(KEY_HIDE_FEED_CARDS, true);
             sHideMySeen = prefs.getBoolean(KEY_HIDE_MY_SEEN, false);
+            sHideZBusiness = prefs.getBoolean(KEY_HIDE_ZBUSINESS, true);
+            sHideZCloud = prefs.getBoolean(KEY_HIDE_ZCLOUD, true);
+            sHideMeZStyle = prefs.getBoolean(KEY_HIDE_ME_ZSTYLE, true);
             ZaloRestartTracker.track(KEY_HIDE_TAB_CONTACTS, sHideTabContacts);
             ZaloRestartTracker.track(KEY_HIDE_TAB_DISCOVERY, sHideTabDiscovery);
             ZaloRestartTracker.track(KEY_HIDE_TAB_TIMELINE, sHideTabTimeline);
@@ -110,6 +121,73 @@ public final class ZaloTweaks {
         return sHideMySeen;
     }
 
+    public static boolean hideZBusiness() {
+        ensureLoaded();
+        return sHideZBusiness;
+    }
+
+    public static boolean hideZCloud() {
+        ensureLoaded();
+        return sHideZCloud;
+    }
+
+    public static boolean hideMeZStyle() {
+        ensureLoaded();
+        return sHideMeZStyle;
+    }
+
+    public static boolean shouldDisableTabMeFullZinstant() {
+        Boolean cached = sDisableTabMeFullZinstant;
+        if (cached == null) {
+            cached = hideMeZStyle();
+            sDisableTabMeFullZinstant = cached;
+        }
+        return cached;
+    }
+
+    // Populated at patch time by HideZStylePatch / HideMediaAndBusinessBoxPatch / HideMeTabItemsPatch.
+    public static boolean isZStylePatchActive() {
+        return false;
+    }
+
+    public static boolean isMediaAndBizBoxPatchActive() {
+        return false;
+    }
+
+    public static boolean isMeTabItemsPatchActive() {
+        return false;
+    }
+
+    public static String extractTabMeItemKey(Object item) {
+        return null;
+    }
+
+    public static void addTabMeItemIfAllowed(ArrayList<Object> list, Object item) {
+        if (list == null) {
+            return;
+        }
+        if (item != null) {
+            try {
+                String key = extractTabMeItemKey(item);
+                if (hideZBusiness() && ("tab_me_business_tools".equals(key)
+                    || "tab_me_promote_ba".equals(key)
+                    || "tab_me_ba_iap".equals(key))) {
+                    return;
+                }
+                if (hideZCloud() && "tab_me_z_cloud".equals(key)) {
+                    return;
+                }
+            } catch (Throwable t) {
+                ZaloBugLog.e("ZaloTweaks", "addTabMeItemIfAllowed failed", t);
+            }
+        }
+        list.add(item);
+    }
+
+    public static boolean isTabMeDynamicSectionEmpty(ArrayList<?> items) {
+        return hideMeZStyle() || items == null || items.isEmpty();
+    }
+
     public static boolean get(String key) {
         ensureLoaded();
         if (KEY_HIDE_ZSTYLE.equals(key)) return sHideZStyle;
@@ -121,6 +199,9 @@ public final class ZaloTweaks {
         if (KEY_HIDE_ZALO_VIDEO.equals(key)) return sHideZaloVideo;
         if (KEY_HIDE_FEED_CARDS.equals(key)) return sHideFeedCards;
         if (KEY_HIDE_MY_SEEN.equals(key)) return sHideMySeen;
+        if (KEY_HIDE_ZBUSINESS.equals(key)) return sHideZBusiness;
+        if (KEY_HIDE_ZCLOUD.equals(key)) return sHideZCloud;
+        if (KEY_HIDE_ME_ZSTYLE.equals(key)) return sHideMeZStyle;
         return true;
     }
 
@@ -144,6 +225,12 @@ public final class ZaloTweaks {
             sHideFeedCards = value;
         } else if (KEY_HIDE_MY_SEEN.equals(key)) {
             sHideMySeen = value;
+        } else if (KEY_HIDE_ZBUSINESS.equals(key)) {
+            sHideZBusiness = value;
+        } else if (KEY_HIDE_ZCLOUD.equals(key)) {
+            sHideZCloud = value;
+        } else if (KEY_HIDE_ME_ZSTYLE.equals(key)) {
+            sHideMeZStyle = value;
         }
         ZaloRestartTracker.changed(key, value);
 

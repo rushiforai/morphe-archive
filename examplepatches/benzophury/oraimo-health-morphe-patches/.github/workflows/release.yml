@@ -41,6 +41,7 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_PAT: ${{ secrets.MORPHE_PAT }}
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'
@@ -55,4 +56,5 @@ jobs:
         if: steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_PAT: ${{ secrets.MORPHE_PAT }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon

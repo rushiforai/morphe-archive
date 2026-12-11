@@ -38,6 +38,7 @@ public final class QueueSettings {
         page.addView(heading);
 
         LinearLayout group = new LinearLayout(context);
+        group.setSaveFromParentEnabled(false);
         group.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable surface = new GradientDrawable();
         surface.setCornerRadius(24 * context.getResources().getDisplayMetrics().density);

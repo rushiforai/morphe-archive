@@ -25,4 +25,14 @@ public final class Compat {
         if (context == null) return false;
         return context.checkCallingOrSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
+
+    /**
+     * From target SDK 24 Android stops the app when an Intent carries a file:// address. The original opens its
+     * licences in its own WebViewActivity with file:///android_asset/licenses.html (Settings → Licences), which then
+     * crashed (FileUriExposedException, found by the 1.0.6 monkey runs). The app was built for an older Android that
+     * had no such check: drop it again, at the start of Application.onCreate.
+     */
+    public static void allowFileUris() {
+        android.os.StrictMode.setVmPolicy(android.os.StrictMode.VmPolicy.LAX);
+    }
 }

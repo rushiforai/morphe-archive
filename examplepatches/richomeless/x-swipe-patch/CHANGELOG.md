@@ -1,3 +1,9 @@
+## [1.5.8](https://github.com/richomeless/x-swipe-patch/compare/v1.5.7...v1.5.8) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* select all X patches by default except Bypass withheld, empty relay URL by default ([9e66c34](https://github.com/richomeless/x-swipe-patch/commit/9e66c348fcbf60503fd5dc90f9555598a65a9427))
+
 ## [1.5.7](https://github.com/richomeless/x-swipe-patch/compare/v1.5.6...v1.5.7) (2026-12-09)
 
 ### 🐛 Bug Fixes

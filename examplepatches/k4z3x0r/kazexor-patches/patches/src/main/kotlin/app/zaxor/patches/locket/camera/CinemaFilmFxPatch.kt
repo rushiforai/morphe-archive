@@ -29,12 +29,7 @@ private val ALLOWED_CINEMA_FX = setOf("off", "halation_800t", "light_leak_warm",
  * Adds optical analog film post-processing inside `LocketPhotoProcessor`: CineStill 800T crimson
  * highlight halation bloom, vintage warm light leak edge bleed, and edge-weighted RGB prism shift.
  */
-@Suppress("unused")
-val cinemaFilmFxPatch = patch(
-    name = "CineStill 800T Halation, Light Leak & RGB FX",
-    description = "Applies authentic analog film optical effects to captured Locket snapshots: CineStill 800T crimson highlight Halation, warm Light Leaks, RGB Prism dispersion, or full pack. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val cinemaFilmFxPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

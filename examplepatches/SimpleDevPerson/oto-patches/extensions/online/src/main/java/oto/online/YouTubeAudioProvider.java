@@ -39,11 +39,10 @@ public final class YouTubeAudioProvider extends ContentProvider {
     private static final LruCache<String, Boolean> ALLOWED = new LruCache<>(128);
     private static final int LOOKAHEAD = 2;
     private static final long STREAM_CACHE_MS = 5 * 60 * 1000;
-    private static final LruCache<String, Streams> RESOLVED = new LruCache<>(12);
+    private static final StreamResolver STREAMS = new StreamResolver(Executors.newFixedThreadPool(2),
+            YouTubeAudioProvider::resolveStreams, SystemClock::elapsedRealtime, STREAM_CACHE_MS, 12);
     private static final ExecutorService PREFETCH = Executors.newFixedThreadPool(4);
-    private static final ExecutorService RESOLVE_NEXT = Executors.newSingleThreadExecutor();
     private static final AtomicInteger READ_INDEX = new AtomicInteger();
-    private static Future<?> nextResolution;
     private final Handler[] reads = new Handler[2];
 
     static void allow(String video) { ALLOWED.put(video, true); }
@@ -86,31 +85,25 @@ public final class YouTubeAudioProvider extends ContentProvider {
     static List<String> sources(Uri uri) throws IOException {
         String video = OnlineSearch.videoId(uri);
         if (video == null || ALLOWED.get(video) == null) throw new FileNotFoundException("Brano online assente dalla coda");
-        Streams cached = RESOLVED.get(video);
-        if (cached != null && SystemClock.elapsedRealtime() - cached.at < STREAM_CACHE_MS) return cached.urls;
+        return STREAMS.resolve(video);
+    }
+
+    private static List<String> resolveStreams(String video) throws IOException {
         try {
-            List<String> urls = YouTubeMusic.streams("https://www.youtube.com/watch?v=" + video);
-            if (!urls.isEmpty()) RESOLVED.put(video, new Streams(SystemClock.elapsedRealtime(), urls));
-            return urls;
+            return YouTubeMusic.streams("https://www.youtube.com/watch?v=" + video);
         } catch (ExtractionException | RuntimeException | LinkageError error) {
             throw new IOException("Sorgente YouTube non disponibile", error);
         }
     }
 
-    static synchronized void warm(Uri uri) {
-        if (nextResolution != null) nextResolution.cancel(true);
-        nextResolution = RESOLVE_NEXT.submit(() -> {
-            try {
-                sources(uri);
-            } catch (IOException ignored) {
-                // The normal player can retry when the track becomes current.
-            }
-        });
+    static void warm(Uri uri) {
+        String video = OnlineSearch.videoId(uri);
+        if (video != null && ALLOWED.get(video) != null) STREAMS.warm(video);
     }
 
     static void invalidate(Uri uri) {
         String video = OnlineSearch.videoId(uri);
-        if (video != null) RESOLVED.remove(video);
+        if (video != null) STREAMS.invalidate(video);
     }
 
     @Override public String getType(Uri uri) { return "audio/mp4"; }
@@ -195,7 +188,7 @@ public final class YouTubeAudioProvider extends ContentProvider {
 
         private byte[] fetchBlock(long key) throws IOException {
             long start = key * BLOCK_SIZE;
-            Block block = load(stream, start, Math.min(start + BLOCK_SIZE - 1, size - 1));
+            Block block = load(stream, start, start + (Math.min(BLOCK_SIZE, size - start) - 1));
             if (block.total != size) throw new IOException("Lo stream audio è cambiato");
             return block.data;
         }
@@ -207,7 +200,8 @@ public final class YouTubeAudioProvider extends ContentProvider {
                 entry.getValue().cancel(true);
                 return true;
             });
-            for (long key = current + 1; key <= current + LOOKAHEAD && key * BLOCK_SIZE < size; key++) {
+            long lastBlock = (size - 1) / BLOCK_SIZE;
+            for (long key = current + 1; key <= Math.min(current + LOOKAHEAD, lastBlock); key++) {
                 if (blocks.get(key) == null) pending.computeIfAbsent(key, next -> PREFETCH.submit(() -> fetchBlock(next)));
             }
         }
@@ -216,16 +210,6 @@ public final class YouTubeAudioProvider extends ContentProvider {
             for (Future<byte[]> read : pending.values()) read.cancel(true);
             pending.clear();
             blocks.evictAll();
-        }
-    }
-
-    private static final class Streams {
-        final long at;
-        final List<String> urls;
-
-        Streams(long at, List<String> urls) {
-            this.at = at;
-            this.urls = urls;
         }
     }
 
@@ -240,13 +224,16 @@ public final class YouTubeAudioProvider extends ContentProvider {
             }
             String header = connection.getHeaderField("Content-Range");
             Matcher range = RANGE.matcher(header == null ? "" : header);
-            if (!range.matches() || Long.parseLong(range.group(1)) != from) throw new IOException("Range non valido");
-            long end = Long.parseLong(range.group(2));
-            long total = Long.parseLong(range.group(3));
+            if (!range.matches()) throw new IOException("Range non valido");
+            long start = rangeNumber(range.group(1));
+            long end = rangeNumber(range.group(2));
+            long total = rangeNumber(range.group(3));
+            if (start != from) throw new IOException("Range non valido");
             if (total <= from || end != Math.min(to, total - 1)) throw new IOException("Lunghezza non valida");
             byte[] data = new byte[(int) (end - from + 1)];
             try (InputStream input = connection.getInputStream()) {
                 for (int read = 0; read < data.length;) {
+                    if (Thread.currentThread().isInterrupted()) throw new IOException("Lettura audio interrotta");
                     int count = input.read(data, read, data.length - read);
                     if (count < 0) throw new EOFException("Risposta audio troncata");
                     read += count;
@@ -255,6 +242,14 @@ public final class YouTubeAudioProvider extends ContentProvider {
             return new Block(total, data);
         } finally {
             connection.disconnect();
+        }
+    }
+
+    private static long rangeNumber(String value) throws IOException {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException malformed) {
+            throw new IOException("Range non valido", malformed);
         }
     }
 

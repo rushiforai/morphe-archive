@@ -1,8 +1,8 @@
 {
- "source": "MorpheApp/morphe-patches@31d5e09be 2026-12-09",
+ "source": "MorpheApp/morphe-patches@3cbceb6bf 2026-12-10",
  "youtubeVersions": [
   {
-   "version": "21.49.124",
+   "version": "21.49.127-SECONDARY",
    "experimental": true
   },
   {
@@ -15,10 +15,6 @@
   },
   {
    "version": "21.35.448",
-   "experimental": false
-  },
-  {
-   "version": "21.30.216",
    "experimental": false
   },
   {
@@ -36,9 +32,9 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 929,
-  "settingsDeclared": 986,
-  "internalOnly": 146,
+  "preferences": 949,
+  "settingsDeclared": 995,
+  "internalOnly": 137,
   "unresolvedScreen": 7
  },
  "screens": {
@@ -394,6 +390,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_general_category",
+   "categoryTitle": "General",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -421,6 +418,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -453,6 +451,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -480,6 +479,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -509,6 +509,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_general_category",
+   "categoryTitle": "General",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -534,10 +535,179 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_submitting_category",
+   "categoryTitle": "Submitting titles and thumbnails",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_home",
+   "title": "Home tab",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_library",
+   "title": "You tab",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_player",
+   "title": "Player playlists & recommendations",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_search",
+   "title": "Search results",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
   },
   {
    "key": "morphe_dearrow_thumbnail_stills_about",
@@ -557,6 +727,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -582,6 +753,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -604,6 +776,48 @@
    "availabilityParents": []
   },
   {
+   "key": "morphe_dearrow_thumbnail_subscription",
+   "title": "Subscriptions tab",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "categoryTitle": "DeArrow thumbnails",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
    "key": "morphe_dearrow_titles_home",
    "title": "Home tab",
    "summary": null,
@@ -621,6 +835,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -646,6 +861,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -673,6 +889,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -696,6 +913,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -719,6 +937,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -742,6 +961,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -765,6 +985,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
@@ -793,6 +1014,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_dearrow_submitting_category",
+   "categoryTitle": "Submitting titles and thumbnails",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "onChange": {
@@ -864,7 +1086,7 @@
    "summaryOff": null,
    "widget": "ListPreference",
    "type": "enum",
-   "default": null,
+   "default": "YOUTUBE_MORPHE",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -874,7 +1096,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? ActivityName.YT_MUSIC_MORPHE : ActivityName.YOUTUBE_MORPHE",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -912,7 +1133,7 @@
    "summaryOff": null,
    "widget": "TextPreference",
    "type": "string",
-   "default": null,
+   "default": "Watch on YouTube",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -926,7 +1147,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? \"Listen on YouTube Music\" : \"Watch on YouTube\"",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -946,7 +1166,7 @@
    "summaryOff": null,
    "widget": "TextPreference",
    "type": "string",
-   "default": null,
+   "default": "{video.name}",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -956,7 +1176,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? \"{song.name}\" : \"{video.name}\"",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -1086,7 +1305,7 @@
    "summaryOff": null,
    "widget": "TextPreference",
    "type": "string",
-   "default": null,
+   "default": "{channel.name}",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -1096,7 +1315,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? \"{artist.name}\" : \"{channel.name}\"",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -6864,7 +7082,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Force animations",
-   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus.",
+   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, to animate the floating menus, and to move the seekbar progress continuously while the video plays.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/animations/ForceAnimationsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -8816,6 +9034,7 @@
    "subScreen": "morphe_ghost_play_screen",
    "subScreenTitle": "Ghost mode",
    "category": "morphe_ghost_play_cat_general",
+   "categoryTitle": "General",
    "patch": "Ghost mode",
    "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
@@ -9046,6 +9265,7 @@
    "subScreen": "morphe_ghost_play_screen",
    "subScreenTitle": "Ghost mode",
    "category": "morphe_ghost_play_cat_general",
+   "categoryTitle": "General",
    "patch": "Ghost mode",
    "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
@@ -9079,6 +9299,7 @@
    "subScreen": "morphe_ghost_play_screen",
    "subScreenTitle": "Ghost mode",
    "category": "morphe_ghost_play_cat_general",
+   "categoryTitle": "General",
    "patch": "Ghost mode",
    "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
@@ -9651,6 +9872,39 @@
    }
   },
   {
+   "key": "morphe_hide_you_button",
+   "title": "Hide You button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": "This hides the 'You' button, which is used to access Settings.\n\nTo access Settings, enable the Settings button via:\n• Navigation → Navigation bar → Show Settings button\n• Navigation → Toolbar → Show Settings button",
+   "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_navigation_bar_screen",
+    "category": null
+   }
+  },
+  {
    "key": "morphe_narrow_navigation_buttons",
    "title": "Enable narrow navigation buttons",
    "summary": "Reduces the horizontal spacing between buttons. Not available with the glass navigation bar, which has its own button spacing",
@@ -9896,13 +10150,10 @@
    "default": false,
    "rebootApp": true,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_hide_navigation_bar",
-     "mode": "not"
-    }
+   "parents": [],
+   "customAvailability": [
+    "YouButtonAccountSwitcherAvailability"
    ],
-   "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": "morphe_navigation_bar_screen",
@@ -9912,6 +10163,11 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable",
+   "availability": "(!S(\"morphe_hide_navigation_bar\") && !S(\"morphe_hide_you_button\"))",
+   "availabilityParents": [
+    "morphe_hide_navigation_bar",
+    "morphe_hide_you_button"
+   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
     "subScreen": "morphe_navigation_bar_screen",
@@ -16160,9 +16416,2024 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "pick": {
+    "choices": [
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "message": "Hide automatic captions when the audio is in a language you select here.",
+    "save": "morphe_caption_known_audio_languages",
+    "join": ","
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
    "locationConfidence": "variable",
    "when": "((V(21,30)))",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_language_order",
+   "title": "Preferred languages",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "string",
+   "default": "legacy",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "pick": {
+    "choices": [
+     {
+      "value": "default",
+      "label": "App language"
+     },
+     {
+      "value": "video",
+      "label": "Original video language"
+     },
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "message": "Your first available language is used.",
+    "ordered": true,
+    "limit": 3,
+    "limitMessage": "Up to 3 languages. Remove one to add another.",
+    "pickedTitle": "Selected languages",
+    "availableTitle": "Available languages",
+    "emptyMessage": "YouTube chooses the language",
+    "save": "morphe_caption_language_order",
+    "join": ","
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_reset_cc",
+   "title": "Reset manual caption choices",
+   "summary": "Forget the saved on or off choice and return to the current visibility mode",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "file-screen",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_translation_menu",
+   "title": "Auto-translate menu",
+   "summary": "Favorites, recent languages, and additional languages",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "pick": {
+    "choices": [
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "ordered": true,
+    "limit": 3,
+    "limitMessage": "Up to 3 languages. Remove one to add another.",
+    "pickedTitle": "Favorite languages",
+    "availableTitle": "Available languages",
+    "emptyMessage": "No favorite languages",
+    "save": "morphe_caption_favorites",
+    "join": ",",
+    "extras": [
+     {
+      "label": "Show recent languages",
+      "key": "morphe_caption_show_recent_languages",
+      "default": false
+     },
+     {
+      "label": "Show more languages",
+      "key": "morphe_auto_translate_additional_languages",
+      "default": false
+     }
+    ],
+    "saveDefault": "legacy"
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "file-screen",
    "morpheScreen": {
     "screen": "CAPTIONS",
     "subScreen": null,
@@ -16498,6 +18769,650 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "pick": {
+    "choices": [
+     {
+      "value": "off",
+      "label": "Off"
+     },
+     {
+      "value": "default",
+      "label": "App language"
+     },
+     {
+      "value": "video",
+      "label": "Original video language"
+     },
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "single": true,
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "save": "morphe_secondary_caption_language"
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/StableCaptionBlocksPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
@@ -21856,6 +24771,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -21890,8 +24806,87 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_video_types_category",
+   "categoryTitle": "Video types",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_niconico_comments_filter",
+   "title": "Comment filter",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ALL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "All comments",
+     "value": "ALL"
+    },
+    {
+     "label": "Text only",
+     "value": "TEXT_ONLY"
+    },
+    {
+     "label": "Emoji only",
+     "value": "EMOJI_ONLY"
+    }
+   ]
+  },
+  {
+   "key": "morphe_niconico_comments_font_color",
+   "title": "Comment font color",
+   "summary": "Set the hex color of regular comments",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "#FFFFFF",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -21918,6 +24913,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -21952,6 +24948,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -21980,6 +24977,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_video_types_category",
+   "categoryTitle": "Video types",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22008,6 +25006,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_video_types_category",
+   "categoryTitle": "Video types",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22036,6 +25035,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22070,6 +25070,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22104,6 +25105,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22166,6 +25168,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
+   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22202,6 +25205,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
+   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22244,6 +25248,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
+   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22286,6 +25291,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
+   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22324,6 +25330,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
+   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22352,6 +25359,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_video_types_category",
+   "categoryTitle": "Video types",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -22384,10 +25392,566 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_video_types_category",
+   "categoryTitle": "Video types",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_niconico_comments_translate",
+   "title": "Translate comments",
+   "summary": "Translates foreign language comments before showing them on screen",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_deepl_api_key",
+   "title": "DeepL API key",
+   "summary": "Your DeepL API key. Google Translate is used if DeepL fails, such as when the monthly limit of the key is reached",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "TranslateDeepLAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_niconico_comments\") && S(\"morphe_niconico_comments_translate\") && S(\"morphe_niconico_comments_translate_provider\") === \"DEEPL\")",
+   "availabilityParents": [
+    "morphe_niconico_comments",
+    "morphe_niconico_comments_translate",
+    "morphe_niconico_comments_translate_provider"
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_exclude",
+   "title": "Excluded languages",
+   "summary": "Comma separated language codes such as id,en. Messages in these languages are not translated",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_language",
+   "title": "Translation language",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "string",
+   "default": "default",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "App language",
+     "value": "default"
+    },
+    {
+     "label": "한국어",
+     "value": "ko"
+    },
+    {
+     "label": "English",
+     "value": "en"
+    },
+    {
+     "label": "日本語",
+     "value": "ja"
+    },
+    {
+     "label": "Afrikaans",
+     "value": "af"
+    },
+    {
+     "label": "Azərbaycan",
+     "value": "az"
+    },
+    {
+     "label": "Bahasa Melayu",
+     "value": "ms"
+    },
+    {
+     "label": "Basa Jawa",
+     "value": "jv"
+    },
+    {
+     "label": "Basa Sunda",
+     "value": "su"
+    },
+    {
+     "label": "Bokmål",
+     "value": "nb"
+    },
+    {
+     "label": "Български",
+     "value": "bg"
+    },
+    {
+     "label": "Bosanski",
+     "value": "bs"
+    },
+    {
+     "label": "Català",
+     "value": "ca"
+    },
+    {
+     "label": "Čeština",
+     "value": "cs"
+    },
+    {
+     "label": "Српски",
+     "value": "sr"
+    },
+    {
+     "label": "Cymraeg",
+     "value": "cy"
+    },
+    {
+     "label": "Dansk",
+     "value": "da"
+    },
+    {
+     "label": "Deutsch",
+     "value": "de"
+    },
+    {
+     "label": "Eesti",
+     "value": "et"
+    },
+    {
+     "label": "Ελληνικά",
+     "value": "el"
+    },
+    {
+     "label": "Español",
+     "value": "es"
+    },
+    {
+     "label": "Filipino",
+     "value": "fil"
+    },
+    {
+     "label": "Français",
+     "value": "fr"
+    },
+    {
+     "label": "Gaeilge",
+     "value": "ga"
+    },
+    {
+     "label": "Galego",
+     "value": "gl"
+    },
+    {
+     "label": "Hrvatski",
+     "value": "hr"
+    },
+    {
+     "label": "Indonesia",
+     "value": "id"
+    },
+    {
+     "label": "isiZulu",
+     "value": "zu"
+    },
+    {
+     "label": "Íslenska",
+     "value": "is"
+    },
+    {
+     "label": "Italiano",
+     "value": "it"
+    },
+    {
+     "label": "Kiswahili",
+     "value": "sw"
+    },
+    {
+     "label": "Қазақша",
+     "value": "kk"
+    },
+    {
+     "label": "Latviešu",
+     "value": "lv"
+    },
+    {
+     "label": "Lietuvių",
+     "value": "lt"
+    },
+    {
+     "label": "Македонски",
+     "value": "mk"
+    },
+    {
+     "label": "Magyar",
+     "value": "hu"
+    },
+    {
+     "label": "Malti",
+     "value": "mt"
+    },
+    {
+     "label": "Монгол",
+     "value": "mn"
+    },
+    {
+     "label": "Nederlands",
+     "value": "nl"
+    },
+    {
+     "label": "Oʻzbekcha",
+     "value": "uz"
+    },
+    {
+     "label": "Polski",
+     "value": "pl"
+    },
+    {
+     "label": "Português (Brasil)",
+     "value": "pt-BR"
+    },
+    {
+     "label": "Português (Portugal)",
+     "value": "pt-PT"
+    },
+    {
+     "label": "Română",
+     "value": "ro"
+    },
+    {
+     "label": "Shqip",
+     "value": "sq"
+    },
+    {
+     "label": "Slovenčina",
+     "value": "sk"
+    },
+    {
+     "label": "Slovenščina",
+     "value": "sl"
+    },
+    {
+     "label": "Soomaali",
+     "value": "so"
+    },
+    {
+     "label": "Suomi",
+     "value": "fi"
+    },
+    {
+     "label": "Svenska",
+     "value": "sv"
+    },
+    {
+     "label": "Tiếng Việt",
+     "value": "vi"
+    },
+    {
+     "label": "Türkçe",
+     "value": "tr"
+    },
+    {
+     "label": "Русский",
+     "value": "ru"
+    },
+    {
+     "label": "Українська",
+     "value": "uk"
+    },
+    {
+     "label": "አማርኛ",
+     "value": "am"
+    },
+    {
+     "label": "বাংলা",
+     "value": "bn"
+    },
+    {
+     "label": "ગુજરાતી",
+     "value": "gu"
+    },
+    {
+     "label": "हिन्दी",
+     "value": "hi"
+    },
+    {
+     "label": "ᐃᓄᒃᑎᑐᑦ",
+     "value": "iu"
+    },
+    {
+     "label": "ქართული",
+     "value": "ka"
+    },
+    {
+     "label": "ភាសាខ្មែរ",
+     "value": "km"
+    },
+    {
+     "label": "ಕನ್ನಡ",
+     "value": "kn"
+    },
+    {
+     "label": "ລາວ",
+     "value": "lo"
+    },
+    {
+     "label": "മലയാളം",
+     "value": "ml"
+    },
+    {
+     "label": "मराठी",
+     "value": "mr"
+    },
+    {
+     "label": "မြန်မာစာ",
+     "value": "my"
+    },
+    {
+     "label": "नेपाली",
+     "value": "ne"
+    },
+    {
+     "label": "සිංහල",
+     "value": "si"
+    },
+    {
+     "label": "தமிழ்",
+     "value": "ta"
+    },
+    {
+     "label": "తెలుగు",
+     "value": "te"
+    },
+    {
+     "label": "ไทย",
+     "value": "th"
+    },
+    {
+     "label": "中文 (简体)",
+     "value": "zh-CN"
+    },
+    {
+     "label": "中文 (繁體)",
+     "value": "zh-TW"
+    },
+    {
+     "label": "العربية",
+     "value": "ar"
+    },
+    {
+     "label": "فارسی",
+     "value": "fa"
+    },
+    {
+     "label": "עברית",
+     "value": "he"
+    },
+    {
+     "label": "پښتو",
+     "value": "ps"
+    },
+    {
+     "label": "اردو",
+     "value": "ur"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_provider",
+   "title": "Translation provider",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "GOOGLE",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Google Translate",
+     "value": "GOOGLE"
+    },
+    {
+     "label": "DeepL",
+     "value": "DEEPL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_style",
+   "title": "Translation style",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "TRANSLATED_ONLY",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Translated only",
+     "value": "TRANSLATED_ONLY"
+    },
+    {
+     "label": "Original (translated)",
+     "value": "ORIGINAL_AND_TRANSLATED"
+    },
+    {
+     "label": "(Translated) original",
+     "value": "TRANSLATED_AND_ORIGINAL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
   },
   {
    "key": "morphe_niconico_comments_travel_duration",
@@ -22412,6 +25976,7 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -23595,6 +27160,165 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_pip_action_center",
+   "title": "Center button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DEFAULT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_pip_actions_screen",
+   "subScreenTitle": "Picture-in-picture actions",
+   "category": null,
+   "patch": "Change picture-in-picture actions",
+   "patchDescription": "Adds options to change the buttons shown in picture-in-picture mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/pictureinpicture/ChangePipActionsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Previous video",
+     "value": "PREVIOUS"
+    },
+    {
+     "label": "Next video",
+     "value": "NEXT"
+    },
+    {
+     "label": "Rewind 10 seconds",
+     "value": "REWIND"
+    },
+    {
+     "label": "Fast forward 10 seconds",
+     "value": "FAST_FORWARD"
+    },
+    {
+     "label": "Play/pause",
+     "value": "PLAY_PAUSE"
+    },
+    {
+     "label": "Background playback",
+     "value": "BACKGROUND_PLAYBACK"
+    }
+   ]
+  },
+  {
+   "key": "morphe_pip_action_left",
+   "title": "Left button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DEFAULT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_pip_actions_screen",
+   "subScreenTitle": "Picture-in-picture actions",
+   "category": null,
+   "patch": "Change picture-in-picture actions",
+   "patchDescription": "Adds options to change the buttons shown in picture-in-picture mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/pictureinpicture/ChangePipActionsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Previous video",
+     "value": "PREVIOUS"
+    },
+    {
+     "label": "Next video",
+     "value": "NEXT"
+    },
+    {
+     "label": "Rewind 10 seconds",
+     "value": "REWIND"
+    },
+    {
+     "label": "Fast forward 10 seconds",
+     "value": "FAST_FORWARD"
+    },
+    {
+     "label": "Play/pause",
+     "value": "PLAY_PAUSE"
+    },
+    {
+     "label": "Background playback",
+     "value": "BACKGROUND_PLAYBACK"
+    }
+   ]
+  },
+  {
+   "key": "morphe_pip_action_right",
+   "title": "Right button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DEFAULT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_pip_actions_screen",
+   "subScreenTitle": "Picture-in-picture actions",
+   "category": null,
+   "patch": "Change picture-in-picture actions",
+   "patchDescription": "Adds options to change the buttons shown in picture-in-picture mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/pictureinpicture/ChangePipActionsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Previous video",
+     "value": "PREVIOUS"
+    },
+    {
+     "label": "Next video",
+     "value": "NEXT"
+    },
+    {
+     "label": "Rewind 10 seconds",
+     "value": "REWIND"
+    },
+    {
+     "label": "Fast forward 10 seconds",
+     "value": "FAST_FORWARD"
+    },
+    {
+     "label": "Play/pause",
+     "value": "PLAY_PAUSE"
+    },
+    {
+     "label": "Background playback",
+     "value": "BACKGROUND_PLAYBACK"
+    }
+   ]
+  },
+  {
    "key": "morphe_ryd_attribution",
    "title": null,
    "summary": "Return YouTube Dislike restores the dislike counts YouTube hid in 2021. Counts come from data archived before the removal and are estimated for newer videos from the votes of its users, so they are approximate and update every few days\n\nThe ID of the video you watch is sent to the Return YouTube Dislike API, and your likes and dislikes are sent anonymously to improve the estimates",
@@ -24227,29 +27951,6 @@
    }
   },
   {
-   "key": "morphe_smooth_seekbar",
-   "title": "Enable smooth seekbar",
-   "summary": "The seekbar progress moves continuously while the video plays, instead of jumping once per second",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "SEEKBAR",
-   "screenTitle": "Seekbar",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": null,
-   "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/SmoothSeekbarPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
    "key": "morphe_tap_to_seek",
    "title": "Enable tap to seek",
    "summary": "Tap anywhere on the seekbar to jump to that position instead of dragging",
@@ -24322,6 +28023,29 @@
    "patch": "Disable Shorts resuming on startup",
    "patchDescription": "Adds an option to disable Shorts from resuming on app startup when Shorts were last being watched.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsnoresume/DisableShortsResumingOnStartupPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_disable_shorts_vertical_swiping",
+   "title": "Disable vertical swiping",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -25931,6 +29655,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "onChange": {
@@ -25967,6 +29692,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -25995,6 +29721,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26065,6 +29792,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26093,6 +29821,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26139,6 +29868,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26278,6 +30008,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26306,6 +30037,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26338,6 +30070,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "onChange": {
@@ -26367,6 +30100,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26395,6 +30129,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26423,6 +30158,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26451,6 +30187,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26483,6 +30220,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26553,6 +30291,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26581,6 +30320,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
+   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26609,6 +30349,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -26637,6 +30378,7 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -29826,7 +33568,6 @@
   "morphe_caption_favorite_language_2",
   "morphe_caption_favorite_language_3",
   "morphe_caption_favorites",
-  "morphe_caption_language_order",
   "morphe_caption_position",
   "morphe_caption_recent_languages",
   "morphe_caption_scale",
@@ -29838,11 +33579,6 @@
   "morphe_check_watch_history_domain_name",
   "morphe_custom_branding_icon_patched",
   "morphe_dearrow_seen_guidelines",
-  "morphe_dearrow_thumbnail_home",
-  "morphe_dearrow_thumbnail_library",
-  "morphe_dearrow_thumbnail_player",
-  "morphe_dearrow_thumbnail_search",
-  "morphe_dearrow_thumbnail_subscription",
   "morphe_debug_spannable",
   "morphe_disabled_feature_flags",
   "morphe_discord_rpc_access_token",
@@ -29879,9 +33615,6 @@
   "morphe_niconico_comments_shown",
   "morphe_oauth2_refresh_token",
   "morphe_patches_update_notice_dismissed_version",
-  "morphe_pip_action_center",
-  "morphe_pip_action_left",
-  "morphe_pip_action_right",
   "morphe_playback_in_feeds_imported",
   "morphe_preferred_caption_language",
   "morphe_queue_playlist_id",
@@ -30065,59 +33798,175 @@
   "functions": "const float PI = 3.14159265;\n\n// Color at a point of the picture, where (0, 0) is the bottom left and (1, 1) the top right.\nvec3 pick(vec2 uv) {\n    uv = clamp(uv, 0.0, 1.0);\n    vec3 c = texture2D(texture, vTexOrigin + uv.x * vTexAxisX + uv.y * vTexAxisY).rgb;\n    if (uVideoTransfer == 0) return c;\n    c = hdrNitsToEffect(hdrVideoToNits(c));\n    hdrBrightest = max(hdrBrightest, max(c.r, max(c.g, c.b)));\n    return c;\n}\n\nfloat luma(vec3 c) {\n    return dot(c, vec3(0.2126, 0.7152, 0.0722));\n}\n\nfloat rand(vec2 co) {\n    return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);\n}\n\nfloat vignette(vec2 uv, float strength) {\n    vec2 d = uv - 0.5;\n    return clamp(1.0 - dot(d, d) * strength, 0.0, 1.0);\n}\n\nvec3 adjustSaturation(vec3 c, float amount) {\n    return clamp(mix(vec3(luma(c)), c, amount), 0.0, 1.0);\n}\n\nvec3 hueRotate(vec3 c, float angle) {\n    const vec3 k = vec3(0.57735);\n    float cosAngle = cos(angle);\n    return c * cosAngle + cross(k, c) * sin(angle) + k * dot(k, c) * (1.0 - cosAngle);\n}\n\nvec3 hue(float h) {\n    return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n}\n\n// Strength of the edges around a point, with a Sobel filter of the brightness.\nfloat edges(vec2 uv, float width) {\n    vec2 px = width / uResolution;\n    float tl = luma(pick(uv + vec2(-px.x, px.y)));\n    float t = luma(pick(uv + vec2(0.0, px.y)));\n    float tr = luma(pick(uv + vec2(px.x, px.y)));\n    float l = luma(pick(uv + vec2(-px.x, 0.0)));\n    float r = luma(pick(uv + vec2(px.x, 0.0)));\n    float bl = luma(pick(uv + vec2(-px.x, -px.y)));\n    float b = luma(pick(uv + vec2(0.0, -px.y)));\n    float br = luma(pick(uv + vec2(px.x, -px.y)));\n    float gx = tr + 2.0 * r + br - tl - 2.0 * l - bl;\n    float gy = tl + 2.0 * t + tr - bl - 2.0 * b - br;\n    return length(vec2(gx, gy));\n}\n\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 contrast(vec3 c, float amount) {\n    return mix(c, c * c * (3.0 - 2.0 * c), amount);\n}\n\n// Point with the center of the picture at (0, 0) and the same scale on both axes.\nvec2 centered(vec2 uv) {\n    return (uv - 0.5) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);\n}\n\nvec2 uncentered(vec2 p) {\n    return p / vec2(uResolution.x / max(uResolution.y, 1.0), 1.0) + 0.5;\n}\n\nvec2 rotate(vec2 p, float angle) {\n    float c = cos(angle);\n    float s = sin(angle);\n    return vec2(c * p.x - s * p.y, s * p.x + c * p.y);\n}\n",
   "presets": "@Enhance (low)\n// Sharpens the picture and adds a little color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    // 1.0 is the strength of Enhance (high).\n    float strength = 0.33;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Enhance (medium)\n// Sharpens the picture and adds color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    // 1.0 is the strength of Enhance (high).\n    float strength = 0.67;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Enhance (high)\n// Sharpens the picture and adds more color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    float strength = 1.0;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Vivid colors\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n@More contrast\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 customEffect(vec2 uv) {\n    return contrast(pick(uv), 0.55);\n}\n@Sharpen\n// Unsharp mask with the 4 neighbor pixels.\nvec3 customEffect(vec2 uv) {\n    float amount = 0.7;\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    return clamp(c + (c - blur) * amount, 0.0, 1.0);\n}\n@Brighten dark scenes\n// Brightens the dark parts with a gamma curve and keeps the bright parts the same.\n// No channel is made brighter than full, so the colors don't change.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    float l = max(luma(c), 0.001);\n    float brightened = mix(pow(l, 0.6), l, smoothstep(0.2, 0.7, l));\n    float brightest = max(c.r, max(c.g, c.b));\n    return c * min(min(brightened / l, 1.0 / max(brightest, 0.001)), 4.0);\n}\n@Warm colors (less blue light)\n// Less blue and a little less green.\nvec3 customEffect(vec2 uv) {\n    return pick(uv) * vec3(1.0, 0.86, 0.66);\n}\n@Color blind assist (deuteranopia)\n// Moves the colors that a viewer without green cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(0.367322, 0.860646, -0.227968)),\n        dot(c, vec3(0.280085, 0.672501, 0.047413)),\n        dot(c, vec3(-0.011820, 0.042940, 0.968881)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(0.0, 0.7 * error.r + error.g, 0.7 * error.r + error.b), 0.0, 1.0);\n}\n@Color blind assist (protanopia)\n// Moves the colors that a viewer without red cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(0.152286, 1.052583, -0.204868)),\n        dot(c, vec3(0.114503, 0.786281, 0.099216)),\n        dot(c, vec3(-0.003882, -0.048116, 1.051998)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(0.0, 0.7 * error.r + error.g, 0.7 * error.r + error.b), 0.0, 1.0);\n}\n@Color blind assist (tritanopia)\n// Moves the colors that a viewer without blue cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(1.255528, -0.076749, -0.178779)),\n        dot(c, vec3(-0.078411, 0.930809, 0.147602)),\n        dot(c, vec3(0.004733, 0.691367, 0.303900)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(error.r + 0.7 * error.b, error.g + 0.7 * error.b, 0.0), 0.0, 1.0);\n}\n@Black and white\n// Only the brightness of the colors.\nvec3 customEffect(vec2 uv) {\n    return vec3(luma(pick(uv)));\n}\n@Alien colors\n// The red, green and blue channels swapped around.\nvec3 customEffect(vec2 uv) {\n    return adjustSaturation(pick(uv).brg, 1.3);\n}\n@ASCII art\n// Green text characters on black, picked by the brightness.\n// 5x5 bitmaps of the characters, from dark to bright. Bits 0 to 14 hold the top 3 rows,\n// and bits 0 to 9 of the second number the bottom 2 rows, starting at the top left.\nvec2 myGlyph(float level) {\n    if (level < 0.5) return vec2(0.0, 0.0);         // space\n    if (level < 1.5) return vec2(0.0, 128.0);       // .\n    if (level < 2.5) return vec2(128.0, 4.0);       // :\n    if (level < 3.5) return vec2(14336.0, 0.0);     // -\n    if (level < 4.5) return vec2(14464.0, 4.0);     // +\n    if (level < 5.5) return vec2(448.0, 14.0);      // =\n    if (level < 6.5) return vec2(4565.0, 686.0);    // *\n    if (level < 7.5) return vec2(4467.0, 826.0);    // %\n    if (level < 8.5) return vec2(11242.0, 351.0);   // #\n    return vec2(30254.0, 973.0);                    // @\n}\n\nvec3 customEffect(vec2 uv) {\n    // Each character cell is 6x7 dots with the 5x5 character in it.\n    float dotSize = max(1.0, floor(uResolution.x / 480.0));\n    vec2 cellSize = vec2(6.0, 7.0) * dotSize;\n    vec2 p = vec2(uv.x, 1.0 - uv.y) * uResolution;\n    vec2 cell = floor(p / cellSize);\n    vec2 local = floor(mod(p, cellSize) / dotSize);\n    vec2 center = (cell + 0.5) * cellSize / uResolution;\n    float l = clamp((luma(pick(vec2(center.x, 1.0 - center.y))) - 0.04) * 1.2, 0.0, 1.0);\n    float row = local.y - 1.0;\n    if (local.x > 4.0 || row < 0.0 || row > 4.0) return vec3(0.0);\n    vec2 bitmap = myGlyph(floor(l * 9.999));\n    float bits = row < 3.0 ? bitmap.x : bitmap.y;\n    float index = (row < 3.0 ? row : row - 3.0) * 5.0 + local.x;\n    float on = mod(floor(bits / exp2(index)), 2.0);\n    return vec3(0.2, 1.0, 0.35) * on * (0.55 + 0.45 * l);\n}\n@Comic book\n// Ink outlines, flat colors and halftone dots in the shadows.\nvec3 customEffect(vec2 uv) {\n    vec3 c = adjustSaturation(pick(uv), 1.5);\n    float l = luma(c);\n    // 5 brightness levels with soft steps, each as bright as the top of its range.\n    float steps = l * 5.0;\n    float level = (floor(steps) + smoothstep(0.8, 1.0, fract(steps)) + 1.0) / 5.0;\n    vec3 flatColor = clamp(c * level / max(l, 0.04), 0.0, 1.0);\n    // Halftone dots only in the dark parts.\n    float dotSize = max(3.0, floor(uResolution.x / 140.0));\n    vec2 p = uv * uResolution / dotSize;\n    vec2 grid = fract(vec2(p.x + p.y, p.y - p.x) * 0.7071) - 0.5;\n    float radius = 0.45 * smoothstep(0.6, 1.0, 1.0 - l);\n    float halftone = 1.0 - smoothstep(radius - 0.08, radius + 0.08, length(grid));\n    flatColor *= 1.0 - 0.35 * halftone;\n    float ink = smoothstep(0.3, 0.6, edges(uv, 2.0));\n    return mix(flatColor, vec3(0.03), ink);\n}\n@CRT TV\n// A curved tube TV screen with scanlines and red, green and blue phosphor stripes.\nvec3 customEffect(vec2 uv) {\n    vec2 cc = uv - 0.5;\n    vec2 curved = uv + cc * dot(cc, cc) * 0.35;\n    if (curved.x < 0.0 || curved.x > 1.0 || curved.y < 0.0 || curved.y > 1.0) return vec3(0.0);\n    vec3 c = pick(curved);\n    float lineSize = max(2.0, floor(uResolution.y / 240.0));\n    float scanline = 0.7 + 0.3 * abs(sin(curved.y * uResolution.y * PI / lineSize));\n    float column = mod(gl_FragCoord.x, 3.0);\n    vec3 mask = column < 1.0 ? vec3(1.0, 0.7, 0.7) : (column < 2.0 ? vec3(0.7, 1.0, 0.7) : vec3(0.7, 0.7, 1.0));\n    vec2 edge = smoothstep(0.0, 0.03, curved) * smoothstep(0.0, 0.03, 1.0 - curved);\n    return clamp(c * scanline * mask * 1.35 * edge.x * edge.y * vignette(uv, 0.8), 0.0, 1.0);\n}\n@Fisheye\n// Magnifies the middle and squeezes the sides, like a wide angle lens.\nvec3 customEffect(vec2 uv) {\n    vec2 p = centered(uv);\n    float radius = 0.45 * length(vec2(uResolution.x / max(uResolution.y, 1.0), 1.0));\n    float r = length(p) / radius;\n    if (r < 1.0) p *= mix(0.45, 1.0, r * r);\n    return pick(uncentered(p));\n}\n@Inverted colors\nvec3 customEffect(vec2 uv) {\n    return 1.0 - pick(uv);\n}\n@Kaleidoscope\n// Mirrored slices of the middle of the video that slowly turn around.\nvec3 customEffect(vec2 uv) {\n    float aspect = uResolution.x / max(uResolution.y, 1.0);\n    vec2 p = uv - 0.5;\n    p.x *= aspect;\n    float radius = length(p);\n    float segment = PI / 3.0;\n    float angle = mod(atan(p.y, p.x) + uTime * 0.2, segment);\n    angle = abs(angle - segment * 0.5);\n    p = radius * vec2(cos(angle), sin(angle));\n    p.x /= aspect;\n    vec2 mirrored = 1.0 - abs(1.0 - mod(p + 0.5, 2.0));\n    return pick(mirrored);\n}\n@Mirror image\nvec3 customEffect(vec2 uv) {\n    return pick(vec2(1.0 - uv.x, uv.y));\n}\n@Neon edges\n// Glowing outlines in colors that move across the video.\nvec3 customEffect(vec2 uv) {\n    float edge = smoothstep(0.08, 0.5, edges(uv, 1.5));\n    return hue(uv.x * 0.5 + uv.y * 0.5 + uTime * 0.15) * edge * 1.4;\n}\n@Night vision\n// Green and grainy, with scanlines.\nvec3 customEffect(vec2 uv) {\n    float l = pow(luma(pick(uv)), 0.65) * 1.3;\n    float noise = (rand(uv * 900.0 + floor(uTime * 30.0)) - 0.5) * 0.18;\n    float scanline = 0.88 + 0.12 * sin(gl_FragCoord.y * 2.0);\n    vec3 c = vec3(0.12, 1.0, 0.22) * (l + noise) * scanline;\n    return clamp(c * vignette(uv, 2.6), 0.0, 1.0);\n}\n@Old film\n// Sepia with film grain and flicker.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 sepia = vec3(\n        dot(c, vec3(0.393, 0.769, 0.189)),\n        dot(c, vec3(0.349, 0.686, 0.168)),\n        dot(c, vec3(0.272, 0.534, 0.131)));\n    float frame = floor(uTime * 18.0);\n    float grain = (rand(uv * 1000.0 + frame) - 0.5) * 0.12;\n    float flicker = 0.94 + 0.06 * rand(vec2(frame, 7.0));\n    return clamp((sepia + grain) * flicker * vignette(uv, 1.8), 0.0, 1.0);\n}\n@Pencil sketch\n// Pencil lines on paper, with hatching in the dark parts that is redrawn a few times per second.\nvec3 customEffect(vec2 uv) {\n    float l = luma(pick(uv));\n    float line = smoothstep(0.1, 0.45, edges(uv, 1.0));\n    vec2 p = uv * uResolution;\n    float spacing = max(4.0, floor(uResolution.x / 150.0));\n    float frame = floor(uTime * 8.0);\n    float wobble = 1.5 * sin(p.y * 0.05 + frame);\n    float offset = rand(vec2(frame, 3.0)) * spacing;\n    float d1 = abs(fract((p.x + p.y + wobble + offset) / spacing) - 0.5) * 2.0;\n    float d2 = abs(fract((p.x - p.y - wobble + offset) / spacing) - 0.5) * 2.0;\n    float hatch1 = (1.0 - smoothstep(0.15, 0.4, d1)) * smoothstep(0.6, 0.3, l);\n    float hatch2 = (1.0 - smoothstep(0.15, 0.4, d2)) * smoothstep(0.35, 0.1, l);\n    float grain = (rand(floor(p)) - 0.5) * 0.06;\n    float value = 1.0 - 0.15 * (1.0 - l) - 0.85 * line - 0.4 * hatch1 - 0.4 * hatch2 + grain;\n    return mix(vec3(0.22, 0.22, 0.25), vec3(0.97, 0.95, 0.89), clamp(value, 0.0, 1.0));\n}\n@Pop art\n// Strong colors with only a few levels each.\nvec3 customEffect(vec2 uv) {\n    vec3 c = adjustSaturation(pick(uv), 1.8);\n    return floor(c * 3.0 + 0.5) / 3.0;\n}\n@Puzzle\n// The picture cut into 4x4 pieces that fly to mixed up places and back again.\nvec3 customEffect(vec2 uv) {\n    float cycle = floor(uTime / 10.0);\n    float phase = fract(uTime / 10.0);\n    // Piece j goes to place j * k + offset (mod 16), which is a different place for every\n    // piece when k is odd.\n    float k = 3.0 + 2.0 * floor(rand(vec2(cycle, 1.0)) * 6.0);\n    float offset = floor(rand(vec2(cycle, 2.0)) * 16.0);\n    vec3 result = vec3(0.05);\n    bool found = false;\n    for (int i = 0; i < 16; i++) {\n        float j = float(i);\n        float delay = rand(vec2(j, cycle)) * 0.08;\n        float scatter = smoothstep(0.2 + delay, 0.3 + delay, phase)\n                - smoothstep(0.65 + delay, 0.75 + delay, phase);\n        float away = mod(j * k + offset, 16.0);\n        vec2 home = vec2(mod(j, 4.0), floor(j / 4.0));\n        vec2 pos = mix(home, vec2(mod(away, 4.0), floor(away / 4.0)), scatter) / 4.0;\n        vec2 local = (uv - pos) * 4.0;\n        if (local.x >= 0.0 && local.x < 1.0 && local.y >= 0.0 && local.y < 1.0) {\n            // A moving piece is drawn on top of the pieces that don't move.\n            bool moving = scatter > 0.0 && scatter < 1.0;\n            if (!found || moving) {\n                float edge = min(min(local.x, 1.0 - local.x), min(local.y, 1.0 - local.y));\n                float outline = mix(1.0, smoothstep(0.0, 0.02, edge), min(scatter * 4.0, 1.0));\n                result = pick((home + local) / 4.0) * outline;\n                found = true;\n            }\n        }\n    }\n    return result;\n}\n@Rainbow\n// The colors keep turning around the color wheel.\nvec3 customEffect(vec2 uv) {\n    return clamp(hueRotate(adjustSaturation(pick(uv), 1.4), uTime * 1.2), 0.0, 1.0);\n}\n@Retro handheld\n// 160 pixels wide with 4 shades of green, like an old handheld game console.\nvec3 customEffect(vec2 uv) {\n    float pixel = max(1.0, floor(uResolution.x / 160.0));\n    vec2 cell = floor(uv * uResolution / pixel);\n    vec2 cellUv = (cell + 0.5) * pixel / uResolution;\n    float l = luma(pick(cellUv));\n    vec2 dither = mod(cell, 2.0);\n    float threshold = dither.x * 0.5 + dither.y * 0.25 - 0.375;\n    float level = clamp(floor(l * 3.999 + threshold), 0.0, 3.0);\n    if (level < 0.5) return vec3(0.06, 0.22, 0.06);\n    if (level < 1.5) return vec3(0.19, 0.38, 0.19);\n    if (level < 2.5) return vec3(0.55, 0.67, 0.06);\n    return vec3(0.61, 0.74, 0.06);\n}\n@Retro PC\n// 320 pixels wide with the 32 colors of the DawnBringer 32 pixel art palette, and ordered dithering.\n// Ordered dithering thresholds from 0 to 15/16 in a 4x4 pattern.\nfloat myBayer2(vec2 a) {\n    a = mod(floor(a), 2.0);\n    return fract(dot(a, vec2(0.5, a.y * 0.75)));\n}\n\nfloat myBayer4(vec2 a) {\n    return myBayer2(0.5 * a) * 0.25 + myBayer2(a);\n}\n\n// Keeps the palette color that is closest to c. The colors are from 0 to 255.\nvoid myCloserColor(vec3 c, vec3 color, inout float best, inout vec3 result) {\n    vec3 diff = c - color / 255.0;\n    float d = dot(diff * diff, vec3(2.0, 4.0, 3.0));\n    if (d < best) {\n        best = d;\n        result = color / 255.0;\n    }\n}\n\nvec3 customEffect(vec2 uv) {\n    float pixel = max(1.0, floor(uResolution.x / 320.0));\n    vec2 cell = floor(uv * uResolution / pixel);\n    vec3 c = adjustSaturation(pick((cell + 0.5) * pixel / uResolution), 1.2);\n    c += (myBayer4(cell) - 0.47) * 0.2;\n    float best = 100.0;\n    vec3 result = vec3(0.0);\n    myCloserColor(c, vec3(0.0, 0.0, 0.0), best, result);\n    myCloserColor(c, vec3(34.0, 32.0, 52.0), best, result);\n    myCloserColor(c, vec3(69.0, 40.0, 60.0), best, result);\n    myCloserColor(c, vec3(102.0, 57.0, 49.0), best, result);\n    myCloserColor(c, vec3(143.0, 86.0, 59.0), best, result);\n    myCloserColor(c, vec3(223.0, 113.0, 38.0), best, result);\n    myCloserColor(c, vec3(217.0, 160.0, 102.0), best, result);\n    myCloserColor(c, vec3(238.0, 195.0, 154.0), best, result);\n    myCloserColor(c, vec3(251.0, 242.0, 54.0), best, result);\n    myCloserColor(c, vec3(153.0, 229.0, 80.0), best, result);\n    myCloserColor(c, vec3(106.0, 190.0, 48.0), best, result);\n    myCloserColor(c, vec3(55.0, 148.0, 110.0), best, result);\n    myCloserColor(c, vec3(75.0, 105.0, 47.0), best, result);\n    myCloserColor(c, vec3(82.0, 75.0, 36.0), best, result);\n    myCloserColor(c, vec3(50.0, 60.0, 57.0), best, result);\n    myCloserColor(c, vec3(63.0, 63.0, 116.0), best, result);\n    myCloserColor(c, vec3(48.0, 96.0, 130.0), best, result);\n    myCloserColor(c, vec3(91.0, 110.0, 225.0), best, result);\n    myCloserColor(c, vec3(99.0, 155.0, 255.0), best, result);\n    myCloserColor(c, vec3(95.0, 205.0, 228.0), best, result);\n    myCloserColor(c, vec3(203.0, 219.0, 252.0), best, result);\n    myCloserColor(c, vec3(255.0, 255.0, 255.0), best, result);\n    myCloserColor(c, vec3(155.0, 173.0, 183.0), best, result);\n    myCloserColor(c, vec3(132.0, 126.0, 135.0), best, result);\n    myCloserColor(c, vec3(105.0, 106.0, 106.0), best, result);\n    myCloserColor(c, vec3(89.0, 86.0, 82.0), best, result);\n    myCloserColor(c, vec3(118.0, 66.0, 138.0), best, result);\n    myCloserColor(c, vec3(172.0, 50.0, 50.0), best, result);\n    myCloserColor(c, vec3(217.0, 87.0, 99.0), best, result);\n    myCloserColor(c, vec3(215.0, 123.0, 186.0), best, result);\n    myCloserColor(c, vec3(143.0, 151.0, 74.0), best, result);\n    myCloserColor(c, vec3(138.0, 111.0, 48.0), best, result);\n    return result;\n}\n@Thermal camera\n// Dark is cold purple, bright is hot yellow and white.\nvec3 customEffect(vec2 uv) {\n    float t = clamp(luma(pick(uv)), 0.0, 1.0) * 5.0;\n    if (t < 1.0) return mix(vec3(0.0, 0.0, 0.1), vec3(0.25, 0.0, 0.6), t);\n    if (t < 2.0) return mix(vec3(0.25, 0.0, 0.6), vec3(0.9, 0.0, 0.45), t - 1.0);\n    if (t < 3.0) return mix(vec3(0.9, 0.0, 0.45), vec3(1.0, 0.45, 0.0), t - 2.0);\n    if (t < 4.0) return mix(vec3(1.0, 0.45, 0.0), vec3(1.0, 0.95, 0.2), t - 3.0);\n    return mix(vec3(1.0, 0.95, 0.2), vec3(1.0), t - 4.0);\n}\n@Tilt-shift (miniature)\n// Blurs the top and bottom and adds color, so the video looks like a miniature model.\nvec3 customEffect(vec2 uv) {\n    float blur = smoothstep(0.12, 0.45, abs(uv.y - 0.5)) * 0.012;\n    float aspect = uResolution.x / max(uResolution.y, 1.0);\n    vec3 sum = vec3(0.0);\n    for (int i = 0; i < 16; i++) {\n        float fi = float(i);\n        float r = sqrt((fi + 0.5) / 16.0) * blur;\n        float a = fi * 2.39996;\n        sum += pick(uv + vec2(cos(a) / aspect, sin(a)) * r);\n    }\n    return contrast(adjustSaturation(sum / 16.0, 1.4), 0.2);\n}\n@Tiny planet\n// The bottom of the picture in the middle and the top all around, like a little planet.\nvec3 customEffect(vec2 uv) {\n    vec2 p = centered(uv);\n    float angle = atan(p.x, -p.y) / (2.0 * PI) + 0.5 + uTime * 0.02;\n    // Two mirrored copies around the circle, so there is no seam.\n    return pick(vec2(abs(fract(angle) * 2.0 - 1.0), length(p) * 2.0));\n}\n@Underwater\n// Blue green colors and a wavy picture.\nvec3 customEffect(vec2 uv) {\n    vec2 wave = vec2(sin(uv.y * 22.0 + uTime * 2.0), cos(uv.x * 18.0 + uTime * 1.6)) * 0.006;\n    return clamp(pick(uv + wave) * vec3(0.7, 0.92, 1.1), 0.0, 1.0);\n}\n@VHS tape\n// Shaky lines, color fringes, noise and scanlines, like an old video tape.\nvec3 customEffect(vec2 uv) {\n    float frame = floor(uTime * 30.0);\n    float row = floor(uv.y * 240.0);\n    float shift = (rand(vec2(row, frame)) - 0.5) * 0.002;\n    float r = pick(uv + vec2(shift + 0.004, 0.0)).r;\n    float g = pick(uv + vec2(shift, 0.0)).g;\n    float b = pick(uv + vec2(shift - 0.004, 0.0)).b;\n    vec3 c = adjustSaturation(vec3(r, g, b), 0.8);\n    c += (rand(uv * 700.0 + frame) - 0.5) * 0.08;\n    c *= 0.92 + 0.08 * step(0.5, fract(gl_FragCoord.y * 0.25));\n    return clamp(c, 0.0, 1.0);\n}\n@Video wall\n// The video on a wall of 3x3 screens.\nvec3 customEffect(vec2 uv) {\n    vec2 tile = fract(uv * 3.0);\n    vec2 border = 12.0 / uResolution;\n    vec2 inside = step(border, tile) * step(border, 1.0 - tile);\n    return pick(tile) * inside.x * inside.y;\n}\n"
  },
+ "captionEditor": {
+  "settings": {
+   "CAPTION_SCALE": {
+    "key": "morphe_caption_scale",
+    "default": 100
+   },
+   "BILINGUAL_CAPTION_SCALE": {
+    "key": "morphe_bilingual_caption_scale",
+    "default": 100
+   },
+   "CAPTION_WIDTH": {
+    "key": "morphe_caption_width_native_percent",
+    "default": 100
+   },
+   "BILINGUAL_CAPTION_WIDTH": {
+    "key": "morphe_bilingual_caption_width",
+    "default": 100
+   },
+   "CAPTION_WIDTH_MODE": {
+    "key": "morphe_caption_width_mode",
+    "default": -1
+   },
+   "BILINGUAL_CAPTION_WIDTH_MODE": {
+    "key": "morphe_bilingual_caption_width_mode",
+    "default": -1
+   },
+   "CAPTION_POSITION": {
+    "key": "morphe_caption_position",
+    "default": -1
+   },
+   "BILINGUAL_CAPTION_POSITION": {
+    "key": "morphe_bilingual_caption_position",
+    "default": -1
+   },
+   "CAPTION_STYLE": {
+    "key": "morphe_caption_style_profile",
+    "default": ""
+   },
+   "BILINGUAL_CAPTION_STYLE": {
+    "key": "morphe_bilingual_caption_style_profile",
+    "default": ""
+   },
+   "BILINGUAL_CAPTION_INDEPENDENT": {
+    "key": "morphe_bilingual_caption_independent",
+    "default": false
+   },
+   "BILINGUAL_SECONDARY_CAPTION_STYLE": {
+    "key": "morphe_bilingual_secondary_caption_style",
+    "default": ""
+   },
+   "BILINGUAL_SECONDARY_CAPTION_SCALE": {
+    "key": "morphe_bilingual_secondary_caption_scale",
+    "default": -1
+   },
+   "BILINGUAL_CAPTION_GAP": {
+    "key": "morphe_bilingual_caption_gap",
+    "default": -1
+   },
+   "BILINGUAL_PRIMARY_BELOW": {
+    "key": "morphe_bilingual_primary_below",
+    "default": false
+   }
+  },
+  "strings": {
+   "accessibility": "Android caption preferences may override your choices here.",
+   "accessibility_override": "Overridden by Android caption settings.",
+   "auto_save": "Changes save automatically",
+   "automatic_position": "Automatic position",
+   "automatic_width": "Automatic width",
+   "back": "Back",
+   "background": "Background",
+   "black": "Black",
+   "blue": "Blue",
+   "bottom": "Bottom",
+   "color_auto": "Auto",
+   "condensed": "Condensed",
+   "custom_font_invalid": "Could not load the font. Choose a valid TTF or OTF file.",
+   "custom_font_remove_failed": "Could not remove the font.",
+   "custom_font_remove_hint": "Long press to remove font",
+   "custom_font_remove_message": "Remove this font from all caption profiles? Profiles using it will use the default font.",
+   "custom_font_remove_title": "Remove %s?",
+   "cyan": "Cyan",
+   "default": "Default",
+   "default_opacity": "Use default opacity",
+   "edge": "Edge",
+   "edge_default_detail": "Default (use the original edge)",
+   "edge_group": "Text edge",
+   "editor_summary": "Adjust size, colors, and bilingual styles",
+   "editor_title": "Customize captions",
+   "font": "Font family",
+   "gap": "Space between languages (dp)",
+   "green": "Green",
+   "group_title": "Appearance and behavior",
+   "hard_shadow": "Hard shadow",
+   "independent": "Customize each language",
+   "inherit": "Inherit",
+   "layout": "Layout",
+   "line_color": "Line background color",
+   "line_group": "Line background",
+   "line_opacity": "Line background opacity",
+   "match_primary": "Match primary captions",
+   "matches_primary": "Matches primary (%s)",
+   "matches_primary_style": "Matches primary style",
+   "monospace": "Monospace",
+   "none": "None",
+   "opacity": "Opacity",
+   "outline": "Outline",
+   "primary": "Primary",
+   "primary_above": "Primary above",
+   "primary_below": "Primary below",
+   "profile_bilingual": "Bilingual",
+   "profile_single": "Single",
+   "red": "Red",
+   "reset_bilingual": "Reset entire bilingual profile",
+   "reset_primary": "Reset primary style",
+   "reset_primary_detail": "Restore the primary text, size, line background and edge defaults. Shared settings and the secondary appearance stay as they are.",
+   "reset_profile_detail": "Restore all settings for this profile to their defaults.",
+   "reset_secondary": "Reset secondary style",
+   "reset_secondary_detail": "Restore the secondary text, size, line background and edge defaults. Shared settings and the primary appearance stay as they are.",
+   "reset_single": "Reset single profile",
+   "sans_serif": "Sans serif",
+   "secondary": "Secondary",
+   "serif": "Serif",
+   "shadow": "Edge effect",
+   "shadow_color": "Edge color",
+   "shared_layout": "Shared layout",
+   "shared_window": "Window background (shared)",
+   "single": "Single captions",
+   "soft_shadow": "Soft shadow",
+   "style": "Style",
+   "style_summary": "Explicit Android caption styles take priority. Color and opacity can be inherited separately.",
+   "text_color": "Text color",
+   "text_group": "Text",
+   "text_opacity": "Text opacity",
+   "top": "Top",
+   "white": "White",
+   "window_color": "Window background color",
+   "window_group": "Window background",
+   "window_opacity": "Window background opacity",
+   "yellow": "Yellow"
+  },
+  "titles": {
+   "size": "Size",
+   "width": "Width",
+   "position": "Position"
+  },
+  "preview": [
+   "The lake is still this morning.",
+   "El lago está tranquilo esta mañana."
+  ]
+ },
  "newSince": {
   "source": "MorpheApp/morphe-patches@5053fb434 2026-12-03",
   "keys": [
    "morphe_about",
    "morphe_caption_appearance_editor",
    "morphe_caption_known_audio_languages",
+   "morphe_caption_language_order",
+   "morphe_caption_reset_cc",
+   "morphe_caption_translation_menu",
    "morphe_captions_about_$section",
-   "morphe_community_captions",
-   "morphe_copy_transcript_chapters",
-   "morphe_daily_video_limit_enabled",
-   "morphe_daily_video_limit_max",
-   "morphe_daily_video_limit_screen",
-   "morphe_disable_post_history",
-   "morphe_discord_rpc_about",
-   "morphe_discord_rpc_account",
-   "morphe_discord_rpc_activity_name",
-   "morphe_discord_rpc_button_label",
-   "morphe_discord_rpc_details_template",
-   "morphe_discord_rpc_enabled",
-   "morphe_discord_rpc_hide_when_paused",
-   "morphe_discord_rpc_show_buttons",
-   "morphe_discord_rpc_show_timestamps",
-   "morphe_discord_rpc_state_template",
-   "morphe_enhanced_ambient_mode_battery_saving",
-   "morphe_enhanced_ambient_mode_placement",
-   "morphe_ghost_play_player_button_action",
-   "morphe_hide_community_posts_channel",
-   "morphe_hide_community_posts_home",
-   "morphe_hide_community_posts_screen",
-   "morphe_hide_community_posts_subscriptions",
-   "morphe_hide_posts_menu",
-   "morphe_hide_view_channel_button",
-   "morphe_hide_visit_channel_button",
-   "morphe_hide_visit_community_button",
-   "morphe_hide_watched_videos",
-   "morphe_interface_ambient_colors",
-   "morphe_playlist_cleanup",
-   "morphe_playlist_cleanup_open",
+   "morphe_niconico_comments_font_color",
+   "morphe_niconico_comments_translate_deepl_api_key",
+   "morphe_niconico_comments_translate_provider",
    "morphe_settings_ai_search_type",
    "morphe_settings_search_bar",
-   "morphe_shorts_ambient_mode",
-   "morphe_show_live_chat_all_messages",
    "morphe_unwatched_videos_about",
-   "morphe_unwatched_videos_button",
-   "morphe_unwatched_videos_channels",
-   "morphe_unwatched_videos_home",
    "morphe_unwatched_videos_screen",
-   "morphe_unwatched_videos_search",
-   "morphe_unwatched_videos_subscriptions",
-   "morphe_video_bookmarks_button",
-   "morphe_video_bookmarks_library",
-   "morphe_video_bookmarks_library_button",
-   "morphe_watched_video_percentage"
+   "morphe_video_bookmarks_library"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -30148,18 +33997,42 @@
    "morphe_change_form_factor_car_display_any",
    "morphe_change_form_factor_car_display_hide_navigation_bar",
    "morphe_change_form_factor_car_display_hide_navigation_bar_delay",
+   "morphe_community_captions",
    "morphe_copy_transcript",
+   "morphe_copy_transcript_chapters",
    "morphe_copy_transcript_shorts_flyout",
    "morphe_copy_transcript_timestamps",
+   "morphe_daily_video_limit_enabled",
+   "morphe_daily_video_limit_max",
+   "morphe_daily_video_limit_screen",
    "morphe_dearrow_clean_up_titles",
+   "morphe_dearrow_thumbnail_home",
+   "morphe_dearrow_thumbnail_library",
+   "morphe_dearrow_thumbnail_player",
+   "morphe_dearrow_thumbnail_search",
+   "morphe_dearrow_thumbnail_subscription",
    "morphe_disable_comment_replies_collapse",
    "morphe_disable_drc_audio_stream",
    "morphe_disable_home_button_feed_refresh",
    "morphe_disable_loudness_normalization",
+   "morphe_disable_post_history",
    "morphe_disable_shorts_horizontal_swiping",
+   "morphe_disable_shorts_vertical_swiping",
+   "morphe_discord_rpc_about",
+   "morphe_discord_rpc_account",
+   "morphe_discord_rpc_activity_name",
+   "morphe_discord_rpc_button_label",
+   "morphe_discord_rpc_details_template",
+   "morphe_discord_rpc_enabled",
+   "morphe_discord_rpc_hide_when_paused",
+   "morphe_discord_rpc_show_buttons",
+   "morphe_discord_rpc_show_timestamps",
+   "morphe_discord_rpc_state_template",
    "morphe_download_audio_language",
    "morphe_download_quality_about",
    "morphe_enable_shorts_incognito_scrolling",
+   "morphe_enhanced_ambient_mode_battery_saving",
+   "morphe_enhanced_ambient_mode_placement",
    "morphe_fullscreen_video_alignment",
    "morphe_fullscreen_video_alignment_button",
    "morphe_ghost_play_anonymize_requests",
@@ -30174,6 +34047,7 @@
    "morphe_ghost_play_mode_active",
    "morphe_ghost_play_persist_mode",
    "morphe_ghost_play_player_button",
+   "morphe_ghost_play_player_button_action",
    "morphe_ghost_play_screen",
    "morphe_ghost_play_toolbar_button",
    "morphe_ghost_play_view_history",
@@ -30190,12 +34064,17 @@
    "morphe_hide_chapters_button",
    "morphe_hide_comments_topics",
    "morphe_hide_comments_visit_the_community_section",
+   "morphe_hide_community_posts_channel",
+   "morphe_hide_community_posts_home",
+   "morphe_hide_community_posts_screen",
+   "morphe_hide_community_posts_subscriptions",
    "morphe_hide_disabled_comments_button",
    "morphe_hide_in_this_video_button",
    "morphe_hide_keyword_content_posts",
    "morphe_hide_live_chat_emoji_button",
    "morphe_hide_live_chat_shop_button",
    "morphe_hide_live_chat_thanks_button",
+   "morphe_hide_posts_menu",
    "morphe_hide_shorts_action_button_labels",
    "morphe_hide_shorts_posts",
    "morphe_hide_status_bar_avoid_cutout",
@@ -30216,6 +34095,11 @@
    "morphe_hide_videos_by_views_screen",
    "morphe_hide_videos_by_views_search",
    "morphe_hide_videos_by_views_subscriptions",
+   "morphe_hide_view_channel_button",
+   "morphe_hide_visit_channel_button",
+   "morphe_hide_visit_community_button",
+   "morphe_hide_watched_videos",
+   "morphe_hide_you_button",
    "morphe_hold_gesture",
    "morphe_hold_gesture_haptic_feedback",
    "morphe_hold_gesture_launcher",
@@ -30234,6 +34118,7 @@
    "morphe_hold_gesture_speed_step",
    "morphe_hold_gesture_speed_swipe",
    "morphe_hold_gesture_unlock_on_video_change",
+   "morphe_interface_ambient_colors",
    "morphe_live_chat_screen",
    "morphe_mark_as_watched_flyout_button",
    "morphe_miniplayer_disable_auto_move_on_scroll",
@@ -30241,9 +34126,19 @@
    "morphe_miniplayer_snap_to_sides",
    "morphe_navigation_bar_glass_bottom_margin",
    "morphe_navigation_bar_glass_edge",
+   "morphe_niconico_comments_filter",
+   "morphe_niconico_comments_translate",
+   "morphe_niconico_comments_translate_exclude",
+   "morphe_niconico_comments_translate_language",
+   "morphe_niconico_comments_translate_style",
    "morphe_open_post_images_fullscreen",
+   "morphe_pip_action_center",
+   "morphe_pip_action_left",
+   "morphe_pip_action_right",
    "morphe_play_all_button_reverse",
    "morphe_playback_in_feeds_seek_buttons",
+   "morphe_playlist_cleanup",
+   "morphe_playlist_cleanup_open",
    "morphe_playlist_search",
    "morphe_replay_video_button",
    "morphe_replay_video_seconds",
@@ -30257,19 +34152,120 @@
    "morphe_return_youtube_username_screen",
    "morphe_reverse_playlist_autoplay",
    "morphe_sb_chapters",
+   "morphe_shorts_ambient_mode",
    "morphe_shorts_autoplay_flyout_button",
    "morphe_shorts_clear_screen_button",
    "morphe_shorts_download_action_button",
    "morphe_show_full_video_title",
-   "morphe_smooth_seekbar",
+   "morphe_show_live_chat_all_messages",
    "morphe_spoof_video_streams_player_js_quack",
    "morphe_spoof_video_streams_player_js_scriptlets",
    "morphe_spoof_video_streams_website_scriptlets",
    "morphe_ungroup_notifications",
+   "morphe_unwatched_videos_button",
+   "morphe_unwatched_videos_channels",
+   "morphe_unwatched_videos_home",
+   "morphe_unwatched_videos_search",
+   "morphe_unwatched_videos_subscriptions",
+   "morphe_video_bookmarks_button",
+   "morphe_video_bookmarks_library_button",
    "morphe_video_effect",
    "morphe_video_effect_button_flyout",
    "morphe_video_effects_custom",
+   "morphe_watched_video_percentage",
    "morphe_you_button_account_switcher"
-  ]
+  ],
+  "added": {
+   "morphe_about": "2026-12-03",
+   "morphe_caption_appearance_editor": "2026-12-04",
+   "morphe_caption_known_audio_languages": "2026-12-04",
+   "morphe_caption_language_order": "2026-12-04",
+   "morphe_caption_reset_cc": "2026-12-04",
+   "morphe_caption_translation_menu": "2026-12-04",
+   "morphe_captions_about_$section": "2026-12-04",
+   "morphe_community_captions": "2026-12-04",
+   "morphe_copy_transcript_chapters": "2026-12-03",
+   "morphe_daily_video_limit_enabled": "2026-12-08",
+   "morphe_daily_video_limit_max": "2026-12-08",
+   "morphe_daily_video_limit_screen": "2026-12-08",
+   "morphe_dearrow_thumbnail_home": "2026-12-06",
+   "morphe_dearrow_thumbnail_library": "2026-12-10",
+   "morphe_dearrow_thumbnail_player": "2026-12-10",
+   "morphe_dearrow_thumbnail_search": "2026-12-10",
+   "morphe_dearrow_thumbnail_subscription": "2026-12-10",
+   "morphe_disable_post_history": "2026-12-06",
+   "morphe_disable_shorts_vertical_swiping": "2026-12-09",
+   "morphe_discord_rpc_about": "2026-12-09",
+   "morphe_discord_rpc_account": "2026-12-09",
+   "morphe_discord_rpc_activity_name": "2026-12-09",
+   "morphe_discord_rpc_button_label": "2026-12-09",
+   "morphe_discord_rpc_details_template": "2026-12-09",
+   "morphe_discord_rpc_enabled": "2026-12-09",
+   "morphe_discord_rpc_hide_when_paused": "2026-12-09",
+   "morphe_discord_rpc_show_buttons": "2026-12-09",
+   "morphe_discord_rpc_show_timestamps": "2026-12-09",
+   "morphe_discord_rpc_state_template": "2026-12-09",
+   "morphe_enhanced_ambient_mode_battery_saving": "2026-12-09",
+   "morphe_enhanced_ambient_mode_placement": "2026-12-08",
+   "morphe_ghost_play_player_button_action": "2026-12-08",
+   "morphe_hide_community_posts_channel": "2026-12-05",
+   "morphe_hide_community_posts_home": "2026-12-05",
+   "morphe_hide_community_posts_screen": "2026-12-05",
+   "morphe_hide_community_posts_subscriptions": "2026-12-05",
+   "morphe_hide_view_channel_button": "2026-12-08",
+   "morphe_hide_visit_channel_button": "2026-12-08",
+   "morphe_hide_visit_community_button": "2026-12-08",
+   "morphe_hide_watched_videos": "2026-12-05",
+   "morphe_hide_you_button": "2026-12-09",
+   "morphe_interface_ambient_colors": "2026-12-06",
+   "morphe_niconico_comments_filter": "2026-12-09",
+   "morphe_niconico_comments_font_color": "2026-12-09",
+   "morphe_niconico_comments_translate": "2026-12-09",
+   "morphe_niconico_comments_translate_deepl_api_key": "2026-12-09",
+   "morphe_niconico_comments_translate_exclude": "2026-12-09",
+   "morphe_niconico_comments_translate_language": "2026-12-09",
+   "morphe_niconico_comments_translate_provider": "2026-12-09",
+   "morphe_niconico_comments_translate_style": "2026-12-09",
+   "morphe_pip_action_center": "2026-12-06",
+   "morphe_pip_action_left": "2026-12-06",
+   "morphe_pip_action_right": "2026-12-06",
+   "morphe_playlist_cleanup": "2026-12-09",
+   "morphe_playlist_cleanup_open": "2026-12-09",
+   "morphe_settings_ai_search_type": "2026-12-07",
+   "morphe_settings_search_bar": "2026-12-03",
+   "morphe_shorts_ambient_mode": "2026-12-06",
+   "morphe_show_live_chat_all_messages": "2026-12-09",
+   "morphe_unwatched_videos_about": "2026-12-05",
+   "morphe_unwatched_videos_button": "2026-12-05",
+   "morphe_unwatched_videos_channels": "2026-12-05",
+   "morphe_unwatched_videos_home": "2026-12-05",
+   "morphe_unwatched_videos_screen": "2026-12-05",
+   "morphe_unwatched_videos_search": "2026-12-05",
+   "morphe_unwatched_videos_subscriptions": "2026-12-05",
+   "morphe_video_bookmarks_button": "2026-12-07",
+   "morphe_video_bookmarks_library": "2026-12-07",
+   "morphe_video_bookmarks_library_button": "2026-12-07",
+   "morphe_watched_video_percentage": "2026-12-05"
+  },
+  "addedValues": {
+   "morphe_auto_captions_style": {
+    "DEFAULT": "2026-12-03"
+   },
+   "morphe_feed_card_layout": {
+    "CARDS_WITH_AVATAR_GLOW": "2026-12-10",
+    "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW": "2026-12-10"
+   },
+   "morphe_searchbar_type": {
+    "WIDE": "2026-12-04"
+   },
+   "morphe_splash_screen_style": {
+    "RIVE_GLOW": "2026-12-10",
+    "RIVE_GLOW_MORPHE": "2026-12-10",
+    "RIVE_GLOW_MORPHE_2": "2026-12-10"
+   },
+   "morphe_spoof_video_streams_client_type": {
+    "WEB": "2026-12-04"
+   }
+  }
  }
 }

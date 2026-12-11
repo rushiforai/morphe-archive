@@ -43,7 +43,7 @@ def main():
             match_cur = False
             for line in r.stdout.splitlines():
                 if line.strip().startswith("resource "):
-                    match_cur = bool(re.search(r"xml/(settings|settings_legacy|setting_clipboard)\b", line))
+                    match_cur = bool(re.search(r"xml/(settings|settings_legacy|setting_clipboard|setting_jetson_voice|setting_rambler_voice_typing)\b", line))
                 if match_cur:
                     m = re.search(r"\(file\)\s+(\S+\.xml)", line)
                     if m:

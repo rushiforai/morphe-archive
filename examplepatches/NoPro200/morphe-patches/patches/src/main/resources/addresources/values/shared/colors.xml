@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colors of the settings screen icons. The icons are shared with the official bundles,
+         which take these from the YouTube apk; Carly has no such colors. -->
+    <color name="yt_white1">#FFFFFFFF</color>
+    <color name="yt_black0">#FF000000</color>
+</resources>

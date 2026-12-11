@@ -241,8 +241,15 @@ public final class NotificationRules {
         try {
             if (notification == null) return false;
             Context context = ZaloEnv.appContext(Patch.NOTIFICATION_RULES);
+            boolean protectedCall = isProtectedCallOrForeground(notification);
+            if (protectedCall) return false;
+
+            // Exclusive KazeXor Work-Hours Quiet Schedule & VIP Bypass check (runs before keyword rules).
+            if (ZaloWorkQuietSchedule.shouldSilenceNotification(context, notificationId, notification, false)) {
+                return true;
+            }
+
             if (!isEnabled(context)) return false;
-            if (isProtectedCallOrForeground(notification)) return false;
 
             RuleSet rules = load(context);
             if (rules.normBlockKeywords.isEmpty() && rules.normBlockSenders.isEmpty()) return false;

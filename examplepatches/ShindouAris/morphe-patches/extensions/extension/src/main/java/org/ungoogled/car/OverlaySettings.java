@@ -14,7 +14,7 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     private static final String ALERT_RAIL = "alert_rail";
     private static final String ALERT_SCALE = "alert_scale";
     private static final String OVERSPEED_BORDER = "overspeed_border";
-    private static final String OLED_MODE = "oled_mode";
+    private static final String ROTARY_CONTROLS = "rotary_controls";
     private static final String DYNAMIC_SPEEDOMETER = "dynamic_speedometer";
     private static final String IGNORE_SPEEDOMETER_SAFE_ZONE = "ignore_speedometer_safe_zone";
 
@@ -46,12 +46,15 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         preferences(context).edit().putBoolean(OVERSPEED_BORDER, enabled).apply();
     }
 
-    public static boolean oledMode(Context context) {
-        return preferences(context).getBoolean(OLED_MODE, false);
+    static boolean rotaryControls(Context context, boolean defaultEnabled) {
+        return preferences(context).getBoolean(ROTARY_CONTROLS, defaultEnabled);
     }
 
-    public static void setOledMode(Context context, boolean enabled) {
-        preferences(context).edit().putBoolean(OLED_MODE, enabled).apply();
+    static void setRotaryControls(Context context, boolean enabled, boolean defaultEnabled) {
+        SharedPreferences.Editor editor = preferences(context).edit();
+        if (enabled == defaultEnabled) editor.remove(ROTARY_CONTROLS);
+        else editor.putBoolean(ROTARY_CONTROLS, enabled);
+        editor.apply();
     }
 
     static int clampAlertScale(int value) {
@@ -148,7 +151,6 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     volatile boolean alertRail;
     volatile int alertScale;
     volatile boolean overspeedBorder;
-    boolean oledMode;
     volatile boolean dynamicSpeedometer;
     volatile boolean ignoreSpeedometerSafeZone;
 
@@ -173,7 +175,6 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         alertRail = alertRail(context);
         alertScale = alertScale(context);
         overspeedBorder = overspeedBorder(context);
-        oledMode = oledMode(context);
         dynamicSpeedometer = dynamicSpeedometer(context);
         ignoreSpeedometerSafeZone = ignoreSpeedometerSafeZone(context);
     }

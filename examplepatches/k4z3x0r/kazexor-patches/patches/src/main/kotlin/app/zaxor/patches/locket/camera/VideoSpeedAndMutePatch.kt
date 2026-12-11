@@ -37,12 +37,7 @@ internal val VALID_VIDEO_SPEED_PRESETS = setOf("0.5", "0.75", "1.0", "1.5", "2.0
  * cleanly when sending silent videos — automatically bypassing passthrough whenever active.
  * Constraint: 100% live-toggleable in Settings without restarting Locket.
  */
-@Suppress("unused")
-val videoSpeedAndMutePatch = patch(
-    name = "Video Speed (Slow-Mo / 2×) & Mute Export",
-    description = "Change recorded & gallery video speed (0.5× Cinematic Slow-Mo to 2.0× Time-Lapse) or strip video audio cleanly via Media3 Transformer. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val videoSpeedAndMutePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

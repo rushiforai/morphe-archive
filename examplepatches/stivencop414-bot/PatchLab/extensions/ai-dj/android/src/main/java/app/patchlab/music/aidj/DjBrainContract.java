@@ -149,20 +149,72 @@ public final class DjBrainContract {
 
     public static String resolveSystemPrompt(boolean mustSpeak, boolean isMidSongAmbient, String resolvedLang) {
         boolean spanish = resolvedLang == null || !resolvedLang.toLowerCase(java.util.Locale.ROOT).startsWith("en");
+        String moodDirective = buildMoodScriptDirective(DjSettings.getSessionMood(), DjSettings.getEnergyLevel(), spanish);
         String custom = DjSettings.getCustomSystemPrompt();
         if (custom != null && custom.trim().length() >= 30) {
             String langRule = spanish
                     ? "\n\nIDIOMA OBLIGATORIO: Responde el campo script 100% en ESPAÑOL aunque los títulos estén en inglés. No menciones el nombre del usuario si no viene en listener_name."
                     : "\n\nMANDATORY LANGUAGE: Write the script 100% in ENGLISH. Do not mention a listener name unless listener_name is present in the payload.";
-            return custom.trim() + langRule + (mustSpeak
+            return custom.trim() + langRule + "\n" + moodDirective + (mustSpeak
                     ? "\nSpeak NOW (short 4-7s ambient host line): set decision=\"speak\", should_speak=true, and output ONLY valid JSON matching the AI DJ schema."
                     : "\nRemember: output strictly valid JSON matching the AI DJ schema.");
         }
+        String base;
         if (spanish) {
-            return isMidSongAmbient ? MID_SONG_AMBIENT_SYSTEM_PROMPT_ES : SPEAK_NOW_SYSTEM_PROMPT_ES;
+            base = isMidSongAmbient ? MID_SONG_AMBIENT_SYSTEM_PROMPT_ES : SPEAK_NOW_SYSTEM_PROMPT_ES;
+        } else if (isMidSongAmbient) {
+            base = MID_SONG_AMBIENT_SYSTEM_PROMPT;
+        } else {
+            base = mustSpeak ? SPEAK_NOW_SYSTEM_PROMPT : OFFICIAL_SYSTEM_PROMPT;
         }
-        if (isMidSongAmbient) return MID_SONG_AMBIENT_SYSTEM_PROMPT;
-        return mustSpeak ? SPEAK_NOW_SYSTEM_PROMPT : OFFICIAL_SYSTEM_PROMPT;
+        return base + "\n" + moodDirective;
+    }
+
+    static String buildMoodScriptDirective(DjSettings.Mood mood, int energyLevel, boolean spanish) {
+        DjSettings.Mood eff = mood != null ? mood : DjSettings.Mood.AUTO;
+        if (eff == DjSettings.Mood.RELAX || eff == DjSettings.Mood.NIGHT || eff == DjSettings.Mood.FOCUS || energyLevel <= 36) {
+            return spanish
+                    ? "Tono activo: íntimo, cálido, tranquilo y relajado (NO uses exclamaciones exageradas ni grites; frases suaves y cercanas)."
+                    : "Active tone: warm, intimate, calm and unhurried (avoid shouting or excessive exclamation marks; keep phrasing mellow).";
+        }
+        if (eff == DjSettings.Mood.PARTY || eff == DjSettings.Mood.WORKOUT || energyLevel >= 78) {
+            return spanish
+                    ? "Tono activo: vibrante, alegre y con ritmo arriba (puedes usar signos de exclamación naturales para transmitir energía real)."
+                    : "Active tone: upbeat, punchy, and energetic with playful celebratory bounce.";
+        }
+        if (eff == DjSettings.Mood.NOSTALGIA) {
+            return spanish
+                    ? "Tono activo: cálido, cercano y nostálgico, como recordando buenas canciones con un amigo."
+                    : "Active tone: warm, affectionate, and nostalgic like sharing favorite memories with a friend.";
+        }
+        return spanish
+                ? "Tono activo: natural, cálido y conversacional, como un amigo con excelente gusto musical."
+                : "Active tone: natural, warm, conversational host with genuine musical enthusiasm.";
+    }
+
+    /**
+     * Strips YouTube/streaming metadata clutter (`(Official Video)`, `[Remastered 2023]`, `(Lyric Video)`, etc.)
+     * so neither the LLM Brain nor TTS engines read junk suffixes aloud.
+     */
+    public static String cleanTrackTitleForSpeech(String raw) {
+        if (raw == null) return "";
+        String s = DjSecurity.sanitizeMetadata(raw, 120);
+        s = s.replaceAll("(?i)\\s*[(\\[](?:official\\s+(?:music\\s+)?(?:video|audio|visualizer|lyric\\s+video)|video\\s+oficial|audio\\s+oficial|lyric\\s+video|lyrics|visualizer|remastered(?:\\s+\\d{4})?|\\d{4}\\s+remaster(?:ed)?|hd|4k|uhd|explicit|clean(?:\\s+version)?|album\\s+version|radio\\s+edit|audio\\s+only|music\\s+video)[)\\]]", "");
+        s = s.replaceAll("(?i)\\s*[-–|]\\s*(?:official\\s+(?:music\\s+)?(?:video|audio)|video\\s+oficial|audio\\s+oficial|lyric\\s+video|visualizer).*$", "");
+        s = s.replaceAll("\\s+", " ").trim();
+        return s.isEmpty() ? DjSecurity.sanitizeMetadata(raw, 70) : s;
+    }
+
+    /**
+     * Strips auto-generated channel suffixes (` - Topic`, `VEVO`, `Official`) from artist names for speech.
+     */
+    public static String cleanArtistForSpeech(String raw) {
+        if (raw == null) return "";
+        String s = DjSecurity.sanitizeMetadata(raw, 80);
+        s = s.replaceAll("(?i)\\s*[-–]\\s*topic$", "");
+        s = s.replaceAll("(?i)\\s*(?:vevo|official(?:\\s+channel)?)$", "");
+        s = s.replaceAll("\\s+", " ").trim();
+        return s.isEmpty() ? DjSecurity.sanitizeMetadata(raw, 50) : s;
     }
 
     /**
@@ -279,16 +331,16 @@ public final class DjBrainContract {
 
             if (snap != null && snap.current != null) {
                 JSONObject cur = new JSONObject();
-                cur.put("title", snap.current.title);
-                cur.put("artist", snap.current.artist);
-                cur.put("album", snap.current.album);
+                cur.put("title", cleanTrackTitleForSpeech(snap.current.title));
+                cur.put("artist", cleanArtistForSpeech(snap.current.artist));
+                cur.put("album", cleanTrackTitleForSpeech(snap.current.album));
                 cur.put("duration_sec", Math.round(snap.current.durationMs / 1000.0));
                 payload.put("current_track", cur);
             }
             if (snap != null && snap.previous != null) {
                 JSONObject prev = new JSONObject();
-                prev.put("title", snap.previous.title);
-                prev.put("artist", snap.previous.artist);
+                prev.put("title", cleanTrackTitleForSpeech(snap.previous.title));
+                prev.put("artist", cleanArtistForSpeech(snap.previous.artist));
                 payload.put("previous_track", prev);
             }
             // Reactive context hints (#3 — only when user keeps Reactive Context enabled!)
@@ -315,8 +367,8 @@ public final class DjBrainContract {
             }
             if (snap != null && snap.next != null) {
                 JSONObject nxt = new JSONObject();
-                nxt.put("title", snap.next.title);
-                nxt.put("artist", snap.next.artist);
+                nxt.put("title", cleanTrackTitleForSpeech(snap.next.title));
+                nxt.put("artist", cleanArtistForSpeech(snap.next.artist));
                 payload.put("upcoming_user_queue_track", nxt);
             }
 

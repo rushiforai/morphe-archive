@@ -33,7 +33,8 @@ val locketCameraZoomClampPatch = bytecodePatch(
     execute {
         // p0 is the controller, p1 the requested ratio. The range lives on
         // the zoom-state holder in fields d (min) and e (max). The capture
-        // call remembers the controller and range for the zoom button.
+        // call remembers the live controller and range for the zoom button;
+        // every real setter call (pinch, stock UI, button) updates it.
         LocketCameraSetZoomRatioFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
@@ -42,7 +43,7 @@ val locketCameraZoomClampPatch = bytecodePatch(
                     iget v0, v0, Lw5g;->d:F
                     iget-object v1, p0, Ltj1;->i:Lw5g;
                     iget v1, v1, Lw5g;->e:F
-                    invoke-static {p0, v0, v1}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
+                    invoke-static {p0, v0, v1}, $CAMERA_ZOOM->captureActive(Ljava/lang/Object;FF)V
                     invoke-static {p1, v0, v1}, $CAMERA_ZOOM->clampRatio(FFF)F
                     move-result p1
                 """.trimIndent()

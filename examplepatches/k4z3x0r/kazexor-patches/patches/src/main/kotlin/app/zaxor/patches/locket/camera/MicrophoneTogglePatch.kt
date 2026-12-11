@@ -27,7 +27,7 @@ import app.zaxor.patches.locket.shared.PREVIEW_VIEW_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.ensureMainActivityTouchHooked
 import app.zaxor.patches.locket.shared.ensurePreviewGridDrawableHooked
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private val videoOutputGetEnableAudioFingerprint = Fingerprint(
@@ -44,19 +44,14 @@ private val videoOutputGetEnableAudioFingerprint = Fingerprint(
  * Also requests `RECORD_AUDIO` permission automatically so video recording with audio never
  * crashes with a `SecurityException`.
  */
-@Suppress("unused")
-val microphoneTogglePatch = patch(
-    name = "Microphone toggle",
-    description = "Adds a live microphone mute/unmute toggle in the camera viewfinder drawer and Settings to record videos with or without sound, and auto-requests RECORD_AUDIO permission. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val microphoneTogglePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.MICROPHONE_AUDIO)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.MICROPHONE_AUDIO)
 
         videoOutputGetEnableAudioFingerprint.method.apply {
             removeInstructions(0, instructions.count())

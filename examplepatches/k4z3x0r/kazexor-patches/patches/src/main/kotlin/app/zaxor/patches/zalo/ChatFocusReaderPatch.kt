@@ -8,44 +8,16 @@
  */
 package app.zaxor.patches.zalo
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private object FocusReaderChatViewCreatedFingerprint : Fingerprint(
-    definingClass = "Lcom/zing/zalo/ui/chat/ChatView;",
-    returnType = "V",
-    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
-)
-
-@Suppress("unused")
-val chatFocusReaderPatch = patch(
-    name = "Chat focus reader",
-    description = "Opt-in compact floating pill inside ChatView to hide the composer (and optionally header) for distraction-free reading and jump quickly to the top or latest message.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(
-            AppTarget(version = "26.12.01", minSdk = 32),
-            AppTarget(version = null, minSdk = 26, isExperimental = true),
-        ),
-    ))
+internal val chatFocusReaderPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CHAT_FOCUS_READER, selfReportedHook = true)
@@ -94,18 +66,10 @@ val chatFocusReaderPatch = patch(
         bakeStringStub(CHAT_FOCUS_READER, "bakedActionBarField", actionBarFieldName)
         bakeStringStub(CHAT_FOCUS_READER, "bakedScrollToPositionMethod", scrollToPosMethod.name)
 
-        // Hook ChatView.I5(View, Bundle) right after invoke-super (uses 0 local registers).
-        check(FocusReaderChatViewCreatedFingerprint.matchAll(1..1).size == 1)
-        val chatViewCreated = FocusReaderChatViewCreatedFingerprint.method
-        val insns = chatViewCreated.implementation!!.instructions.toList()
-        val superIdx = insns.indexOfFirst { ins ->
-            ins.opcode == Opcode.INVOKE_SUPER &&
-                ((ins as ReferenceInstruction).reference as? MethodReference)?.name == chatViewCreated.name
-        }
-        check(superIdx >= 0) { "ChatView.onViewCreated missing invoke-super" }
-        chatViewCreated.addInstructions(
-            superIdx + 1,
-            "invoke-static/range {p0 .. p1}, $CHAT_FOCUS_READER->attachChat(Ljava/lang/Object;Landroid/view/View;)V",
+        // Hook ChatView.onViewCreated right after invoke-super (uses 0 local registers).
+        val chatViewCreated = ZaloChatViewAnchor.hookAfterSuper(
+            invokeSmali = "invoke-static/range {p0 .. p1}, $CHAT_FOCUS_READER->attachChat(Ljava/lang/Object;Landroid/view/View;)V",
+            matchSameMethodSuper = true,
         )
 
         registerTouched(PatchId.CHAT_FOCUS_READER, chatViewCreated)

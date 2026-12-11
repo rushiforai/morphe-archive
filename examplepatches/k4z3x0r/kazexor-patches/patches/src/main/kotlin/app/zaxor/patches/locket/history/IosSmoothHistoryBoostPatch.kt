@@ -94,12 +94,7 @@ private val firebaseContextProviderErrorLogFingerprint = Fingerprint(
  *    - `androidFriendsCacheThresholdMs`: `24h` -> `7d` (stops daily 100+ friend profile refetches)
  *    - `androidJournalingCachedMonths`: `0` -> `12` (12 months of cached calendar/journal history)
  */
-@Suppress("unused")
-val iosSmoothHistoryBoostPatch = patch(
-    name = "iOS-smooth History & archive boost",
-    description = "Unlocks 5,000-moment local archive (90d cache), 3x faster History pagination, 7-day friend profile cache, 24x parallel CDN downloads (OkHttp), 768 MiB Glide disk cache, and silences App Check stalls for buttery iOS-like scrolling with 100+ friends. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val iosSmoothHistoryBoostPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

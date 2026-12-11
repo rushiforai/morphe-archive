@@ -142,6 +142,10 @@ object AiDetectionHelper {
     }
 
     private fun detect(illust: Any): Boolean {
+        val context = getContext()
+        // Off means Pixiv's own illustAiType is never read: nothing is dimmed, badged or auto-blocked.
+        if (context != null && !AiFilterConfig.getEnabled(context)) return false
+
         val clazz = illust.javaClass
         val meta = illustMetas.getOrPut(clazz) {
             IllustMeta(
@@ -152,7 +156,6 @@ object AiDetectionHelper {
             )
         }
         val userId = readUserId(illust, meta)
-        val context = getContext()
 
         // Whitelist wins over everything, including a native AI flag and a blocked artist.
         val decision = decisionFor(context, illust, meta)

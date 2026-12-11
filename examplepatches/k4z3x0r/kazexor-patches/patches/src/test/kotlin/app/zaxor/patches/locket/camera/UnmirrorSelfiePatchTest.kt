@@ -12,11 +12,11 @@ import kotlin.test.assertTrue
 class UnmirrorSelfiePatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Unmirror front camera", unmirrorSelfiePatch.name)
+        assertEquals(null, unmirrorSelfiePatch.name)
         assertTrue(unmirrorSelfiePatch.default)
         assertEquals("com.locket.Locket", unmirrorSelfiePatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in unmirrorSelfiePatch.dependencies)
         assertTrue(locketSettingsMenuPatch in unmirrorSelfiePatch.dependencies)
-        assertTrue(unmirrorSelfiePatch.description?.contains("defaults OFF") == true)
+        assertEquals(null, unmirrorSelfiePatch.description)
     }
 }

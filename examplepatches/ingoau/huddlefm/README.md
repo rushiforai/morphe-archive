@@ -57,7 +57,13 @@ SLACK_XOXD=xoxd-...   # Browser `d` cookie for that session
 
 `SLACK_XOXP`, `SLACK_XOXC` and `SLACK_XOXD` must belong to the same Slack user; HuddleFM checks on startup. On Enterprise Grid, set `SLACK_ENTERPRISE_XOXC` instead of `SLACK_XOXC`.
 
-3. Start it:
+3. Create the data directory, owned by the user the container runs as (on Linux, Docker would otherwise create it as root, and HuddleFM couldn't write to it):
+
+```sh
+mkdir -p data && sudo chown 1000:1000 data
+```
+
+4. Start it:
 
 ```sh
 docker compose up -d

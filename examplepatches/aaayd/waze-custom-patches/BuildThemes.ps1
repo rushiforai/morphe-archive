@@ -17,7 +17,8 @@ foreach ($extension in @(
     @{ Source = 'aa-extension'; Dex = 'aa-installer.dex' },
     @{ Source = 'icon-extension'; Dex = 'icon-pack.dex' },
     @{ Source = 'alert-extension'; Dex = 'alert-distance.dex' },
-    @{ Source = 'camera-extension'; Dex = 'camera-sound.dex' }
+    @{ Source = 'camera-extension'; Dex = 'camera-sound.dex' },
+    @{ Source = 'music-extension'; Dex = 'youtube-music.dex' }
 )) {
     $extensionDir = Join-Path $extensionBuildRoot $extension.Source
     $classes = Join-Path $extensionDir 'classes'

@@ -4,20 +4,15 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-05: replaced with the anddea version, which supports older app versions too.
+ * Modified by lavinhoque33, 2026-12-11: the section list fingerprints moved to the shared section list patch.
  */
 
 package app.morphe.patches.youtube.interaction.searchcomments
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
-import app.morphe.patcher.InstructionLocation.MatchAfterLast
-import app.morphe.patcher.InstructionLocation.MatchFirst
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.resourceLiteral
-import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -36,70 +31,4 @@ internal object PanelSubheaderFingerprint : Fingerprint(
             name = "removeAllViews"
         )
     )
-)
-
-/**
- * A method of the controller of a section list, such as the list of the comments panel.
- */
-internal object SectionListControllerFingerprint : Fingerprint(
-    filters = listOf(
-        string("Number of sectionList models must be equal to the number of section states")
-    )
-)
-
-/**
- * Creates the controller of a section list. The match is the write of the list view.
- */
-internal object SectionListControllerConstructorFingerprint : Fingerprint(
-    classFingerprint = SectionListControllerFingerprint,
-    name = "<init>",
-    filters = listOf(
-        fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "Landroid/view/View;"),
-        opcode(Opcode.RETURN_VOID, MatchAfterLast())
-    )
-)
-
-/**
- * Refreshes a section list. If the list has a reload continuation, as the comments have
- * for their sort order, the list is reloaded with it.
- * The first match reads the reload continuation type, the second checks that the list has
- * a continuation of the type, and the last reloads the list with it.
- */
-internal object SectionListRefreshFingerprint : Fingerprint(
-    classFingerprint = SectionListControllerFingerprint,
-    accessFlags = listOf(AccessFlags.PUBLIC),
-    returnType = "V",
-    parameters = listOf(),
-    filters = listOf(
-        opcode(opcode = Opcode.SGET_OBJECT, location = MatchFirst()),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            parameters = listOf("L"),
-            returnType = "Z",
-            location = MatchAfterImmediately()
-        ),
-        opcode(opcode = Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        opcode(opcode = Opcode.IF_EQZ, location = MatchAfterImmediately()),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            parameters = listOf(),
-            returnType = "V",
-            location = MatchAfterImmediately()
-        )
-    )
-)
-
-/** Older section-list controllers expose the list through an abstract getter. */
-internal object SectionListViewFingerprint : Fingerprint(
-    classFingerprint = SectionListControllerFingerprint,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.ABSTRACT),
-    returnType = "Landroid/view/View;",
-    parameters = listOf()
-)
-
-/** The older controller has no View field in its constructor. */
-internal object SectionListLegacyConstructorFingerprint : Fingerprint(
-    classFingerprint = SectionListControllerFingerprint,
-    name = "<init>",
-    filters = listOf(opcode(Opcode.RETURN_VOID, MatchAfterLast()))
 )

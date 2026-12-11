@@ -385,14 +385,15 @@ final class LocketHalfFrameDialog extends Dialog {
 
     private void exportHalfFrame() {
         if (!userPickedLeft && !userPickedRight) {
-            new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(LocketI18n.tr("Chưa chọn ảnh thư viện", "Using Placeholder Samples"))
-                    .setMessage(LocketI18n.tr(
+            app.zaxor.aurora.AuroraComponents.showGlassMessageModal(hostActivity, LocketTheme.brandSpec(hostActivity),
+                    LocketI18n.tr("Chưa chọn ảnh thư viện", "Using Placeholder Samples"),
+                    LocketI18n.tr("35mm Half-Frame Diptych", "35mm Half-Frame Diptych"),
+                    LocketI18n.tr(
                             "Bạn chưa chọn ảnh 17A/18A từ thư viện. Bạn vẫn muốn xuất dải phim mẫu minh họa chứ?",
-                            "You haven't picked gallery photos yet. Export the placeholder sample anyway?"))
-                    .setPositiveButton(LocketI18n.tr("Vẫn xuất", "Export Anyway"), (d, w) -> exportHalfFrameAsync())
-                    .setNegativeButton(LocketI18n.tr("Chọn ảnh trước", "Pick Photos First"), null)
-                    .show();
+                            "You haven't picked gallery photos yet. Export the placeholder sample anyway?"),
+                    false,
+                    LocketI18n.tr("Vẫn xuất", "Export Anyway"), this::exportHalfFrameAsync,
+                    LocketI18n.tr("Chọn ảnh trước", "Pick Photos First"), null, null, null);
             return;
         }
         exportHalfFrameAsync();

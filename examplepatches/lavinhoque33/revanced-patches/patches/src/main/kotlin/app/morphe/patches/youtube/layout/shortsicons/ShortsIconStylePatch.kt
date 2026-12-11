@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-30
+ * Modified by lavinhoque33, 2026-12-10
  */
 
 package app.morphe.patches.youtube.layout.shortsicons
@@ -98,6 +99,10 @@ private val styledIconBaseNames = listOf(
     "morphe_shorts_like_fill",
     "morphe_shorts_dislike",
     "morphe_shorts_dislike_fill",
+    // The buttons that this fork adds to the Shorts action buttons.
+    "morphe_shorts_download",
+    "morphe_shorts_description",
+    "morphe_shorts_quality",
 )
 
 // App icon of a Shorts action button and the wrapper that takes its place.

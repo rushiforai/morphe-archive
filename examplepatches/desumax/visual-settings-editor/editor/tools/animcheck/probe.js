@@ -78,7 +78,7 @@
     // end in "…" whose box, or the box holding it, grew wider than the phone, so the phone cut it instead. A
     // carousel's or chip row's cards running off the edge on purpose stay narrower than the phone.
     s.overrun = [];
-    for (const [, root] of roots) for (const dev of root.querySelectorAll(".dev")) {
+    for (const [, root] of roots) for (const dev of root.querySelectorAll(".dev:not(.pt7)")) {
       const d = dev.getBoundingClientRect(), dw = dev.clientWidth * (d.width / (dev.offsetWidth || 1));
       for (const el of dev.querySelectorAll("*")) {
         if (getComputedStyle(el).textOverflow !== "ellipsis") continue;
@@ -99,7 +99,8 @@
       }
     }
     if (shown) {
-      q(".dev", canvas).forEach(dev => {
+      // (a page turn's copy of a phone, .pt7 from kit-more.js pageTurn7, leaves under its own clip-path: not a phone)
+      q(".dev:not(.pt7)", canvas).forEach(dev => {
         const r = rect(dev), cell = dev.closest(".dl7"), side = cell ? [...cell.parentElement.children].indexOf(cell) : -1;
         const raw = rect(dev); // before the faded-half adjustment below (pair-misaligned compares whole phones)
         // a faded half phone (web/js/stories/kit.js CROP7, .crop7): the cut end is masked out and takes no
@@ -357,7 +358,12 @@
         // values that look like the default in every story situation, so both phones are right to match:
         //   Force animations Always on: Default leaves it to YouTube's server, which plays them on most phones (the story's)
         //   Notification icon Original: Match app icon (the default) shows the original glyph while the app icon is the original
-        const SAME_BY_DESIGN = new Set(["force_animations=ALWAYS_ON", "custom_branding_notification_icon=ORIGINAL"]);
+        //   Cast video codecs AV1: CastStreams.videoGroup picks VP9 over AV1 at equal height, and VP9 already reaches 2160p,
+        //   the highest Cast quality, so AV1 sends the same picture as VP9 (the default) unless a video lacks VP9 up high
+        //   Picture-in-picture Left / Center / Right: Default keeps YouTube's Previous video / Play/pause / Next video in that
+        //   place (ChangePipActionsPatch), so picking that same action there is the same button
+        const SAME_BY_DESIGN = new Set(["force_animations=ALWAYS_ON", "custom_branding_notification_icon=ORIGINAL", "cast_ad_free_codecs=AV1",
+          "pip_action_left=PREVIOUS", "pip_action_center=PLAY_PAUSE", "pip_action_right=NEXT"]);
         if (SAME_BY_DESIGN.has(job.key.replace(/^morphe_/, "") + "=" + job.value)) { /* both phones are meant to match */ }
         else if (!duo.some(s => s.sides[0] !== s.sides[1])) add("sides-same", 0, "the two phones never differ");
         else {

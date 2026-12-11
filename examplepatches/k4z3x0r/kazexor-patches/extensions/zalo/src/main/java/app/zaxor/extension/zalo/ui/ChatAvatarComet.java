@@ -19,11 +19,13 @@ import android.os.SystemClock;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.util.WeakHashMap;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /** Draws an animated comet-trail light ring around chat and conversation-list avatars. */
 public final class ChatAvatarComet {
@@ -38,6 +40,9 @@ public final class ChatAvatarComet {
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final SweepGradient[] SHADERS = new SweepGradient[COLORS.length];
     private static final WeakHashMap<Object, WeakReference<View>> LIST_AVATARS = new WeakHashMap<>();
+    private static final ThreadLocal<WeakReference<View>> ACTIVE_ROW_VIEW = new ThreadLocal<>();
+    private static final ThreadLocal<WeakReference<Object>> ACTIVE_LIST_AVATAR = new ThreadLocal<>();
+    private static final ThreadLocal<WeakReference<Canvas>> ACTIVE_LIST_CANVAS = new ThreadLocal<>();
 
     private ChatAvatarComet() { }
 
@@ -59,6 +64,23 @@ public final class ChatAvatarComet {
         }
     }
 
+    /** Captures the active ChatRow view at {@code onDraw(Canvas)} entry so Canvas.restore() never needs {@code p0}. */
+    public static void beginRowDraw(View view) {
+        if (view == null) {
+            ACTIVE_ROW_VIEW.remove();
+        } else {
+            ACTIVE_ROW_VIEW.set(new WeakReference<>(view));
+        }
+    }
+
+    /** Draws the comet border for the active ChatRow captured at entry and guarantees {@code canvas.restore()}. */
+    public static void drawActiveRowAvatarAndRestore(Canvas canvas) {
+        WeakReference<View> ref = ACTIVE_ROW_VIEW.get();
+        ACTIVE_ROW_VIEW.remove();
+        View view = ref == null ? null : ref.get();
+        drawRowAvatarAndRestore(view, canvas);
+    }
+
     public static void drawRowAvatarAndRestore(View view, Canvas canvas) {
         try {
             if (view != null && canvas != null) {
@@ -78,6 +100,43 @@ public final class ChatAvatarComet {
     public static void markListAvatar(View row, Object avatar) {
         if (row == null || avatar == null) return;
         LIST_AVATARS.put(avatar, new WeakReference<>(row));
+    }
+
+    /** Captures the active list avatar node and canvas at {@code draw(Canvas)} entry when parameters are clobbered. */
+    public static void beginListAvatarDraw(Object avatar, Canvas canvas) {
+        if (avatar == null || canvas == null) {
+            ACTIVE_LIST_AVATAR.remove();
+            ACTIVE_LIST_CANVAS.remove();
+            return;
+        }
+        ACTIVE_LIST_AVATAR.set(new WeakReference<>(avatar));
+        ACTIVE_LIST_CANVAS.set(new WeakReference<>(canvas));
+    }
+
+    /** Draws the comet border for the list avatar captured at entry without touching caller scratch registers. */
+    public static void drawActiveListAvatar() {
+        WeakReference<Object> avatarRef = ACTIVE_LIST_AVATAR.get();
+        WeakReference<Canvas> canvasRef = ACTIVE_LIST_CANVAS.get();
+        ACTIVE_LIST_AVATAR.remove();
+        ACTIVE_LIST_CANVAS.remove();
+        if (avatarRef == null || canvasRef == null) return;
+        drawListAvatar(avatarRef.get(), canvasRef.get());
+    }
+
+    /** Resolves cached int width/height bounds fields ({@code l}/{@code m}) on the avatar node and draws the comet. */
+    public static void drawListAvatar(Object avatar, Canvas canvas) {
+        if (avatar == null || canvas == null) return;
+        try {
+            Class<?> cls = avatar.getClass();
+            Field widthField = ZaloReflectCache.findField(cls, "l");
+            Field heightField = ZaloReflectCache.findField(cls, "m");
+            if (widthField == null || heightField == null) return;
+            int width = widthField.getInt(avatar);
+            int height = heightField.getInt(avatar);
+            drawListAvatar(avatar, canvas, width, height);
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CHAT_AVATAR_COMET, TAG, "list comet bounds lookup failed", failure);
+        }
     }
 
     public static void drawListAvatar(Object avatar, Canvas canvas, int width, int height) {

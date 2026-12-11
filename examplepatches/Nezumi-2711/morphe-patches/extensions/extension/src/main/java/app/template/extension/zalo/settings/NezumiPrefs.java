@@ -71,6 +71,12 @@ public final class NezumiPrefs {
     public static final String LIQUID_GLASS_DRAG = "liquid_glass_drag";
     /** Lens press depth and drop lift on touch. */
     public static final String LIQUID_GLASS_PRESS = "liquid_glass_press";
+    /** Conversation folders tab bar on the Messages tab; default on. Read when the screen is created (the Activity is recreated on change). */
+    public static final String CONVERSATION_FOLDERS = "conversation_folders";
+    /** Prefix of one account's folders, tab order and hidden tabs (FolderStore format), followed by the account id. */
+    public static final String CONVERSATION_FOLDERS_DATA = "conversation_folders_data:";
+    /** Prefix of one account's last selected Messages tab, followed by the account id. */
+    public static final String CONVERSATION_FOLDERS_SELECTED = "conversation_folders_selected:";
     public static final String CALL_RECORDING = "call_recording_button";
     /** Start recording calls automatically once they connect (1-1 by voice/video child, group by its own child). Independent of the button toggle. */
     public static final String CALL_RECORDING_AUTO = "call_recording_auto";
@@ -82,6 +88,8 @@ public final class NezumiPrefs {
     public static final String CALL_RECORDING_AUTO_GROUP = "call_recording_auto_group";
     /** Record video calls as mp4 (remote video + local picture-in-picture); default on. Off = audio only. */
     public static final String CALL_RECORDING_VIDEO = "call_recording_video";
+    /** Leave own camera out of video recordings (1-1 picture-in-picture, own group tile / self view); default off. */
+    public static final String CALL_RECORDING_REMOTE_ONLY = "call_recording_remote_only";
     /** Video quality of {@link #CALL_RECORDING_VIDEO}: 0 low (480p 15 fps), 1 standard (720p 20 fps, default), 2 high (720p 30 fps). */
     public static final String CALL_RECORDING_VIDEO_QUALITY = "call_recording_video_quality";
     /** Video codec of {@link #CALL_RECORDING_VIDEO}: "avc" (H.264, default) or "hevc" (H.265); both in mp4. */
@@ -116,6 +124,8 @@ public final class NezumiPrefs {
     /** Header end follows {@link #ACCENT_HEADER_END} instead of being derived from the accent ("Auto"). */
     public static final String ACCENT_HEADER_END_CUSTOM = "accent_header_end_custom";
     public static final String TRUE_BLACK_CALL_SCREEN = "true_black_call_screen";
+    /** Auto skin smoothing in video calls: turn Zalo's "Mịn da" on when a video call connects; default on. */
+    public static final String AUTO_SKIN_FILTER = "auto_skin_filter";
     /** Auto-backup frequency in hours (1, 2, 6 or 12); 0 or absent = Zalo default (no override). Applied as min(server, choice). */
     public static final String BACKUP_FREQUENCY_HOURS = "backup_frequency_hours";
     /** "Detailed logging": info and warning lines go to the bug-log file too. Keeps the key of the old on/off toggle. */
@@ -141,6 +151,14 @@ public final class NezumiPrefs {
     public static final String STAR_DONE = "star_done";
     /** Custom name of the Nezumi's Settings entry and page title; absent means the default. See {@link SettingsLabel}. */
     public static final String SETTINGS_LABEL = "settings_label";
+    /** Share sheet pinned chats: conversation ids (string set) pinned by hand on top of Zalo's own pins. */
+    public static final String SHARE_PINNED_ADDED = "share_pinned_added";
+    /** Share sheet pinned chats: conversation ids (string set) hidden from the section although Zalo pins them. */
+    public static final String SHARE_PINNED_REMOVED = "share_pinned_removed";
+    /** Lock chats: string set of {@code <mode>:<thread id>} entries, see {@code lock.LockStore}. */
+    public static final String LOCKED_CHATS = "locked_chats";
+    /** Lock chats: minutes an unlocked chat stays unlocked after the app left the screen (0, 1 or 5; default 0). */
+    public static final String LOCK_GRACE_MINUTES = "lock_grace_minutes";
     static final String SAVED_ONLINE_SHARING = "saved_online_sharing";
 
     public static SharedPreferences of(Context context) {

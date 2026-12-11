@@ -1,3 +1,10 @@
+## 2.1.0 (2026-12-11)
+
+### ✨ New Features
+
+* **Gboard:** 新增「Custom emoji font」：表情符號面板改用你指定的 emoji 字型檔（例如轉成 Android 格式的 Apple 樣式 emoji）。
+  修補時檢查字型要有 CBDT 或 COLR 表；Apple 原本的 sbix 字型會被擋下並說明原因。支援 Gboard 18.8.3.1022711984，可和 GboardWu 一起套用。
+
 ## 2.0.2 (2026-12-05)
 
 ### ✨ New Features

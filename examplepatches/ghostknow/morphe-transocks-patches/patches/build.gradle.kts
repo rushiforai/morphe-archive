@@ -2,9 +2,9 @@ group = "app.ghostknow"
 
 patches {
     about {
-        name = "ghostknow 穿梭 Patches"
-        description = "穿梭 VPN patches for use with Morphe"
-        source = "git@github.com:ghostknow/morphe-transocks-patches.git"
+        name = "ghostknow Patches"
+        description = "Patches for 穿梭, LIHKG, and myTV SUPER for use with Morphe"
+        source = "git@github.com:ghostknow/morphe-patches.git"
         author = "ghostknow"
         contact = "na"
         website = "na"

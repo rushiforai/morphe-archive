@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class StreakNudgeSilencerPatchTest {
     @Test
     fun `patch metadata, defaults, options, and dependencies are configured properly`() {
-        assertEquals("Streak & nudge silencer", streakNudgeSilencerPatch.name)
+        assertEquals(null, streakNudgeSilencerPatch.name)
         assertTrue(streakNudgeSilencerPatch.default)
         assertEquals("com.locket.Locket", streakNudgeSilencerPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in streakNudgeSilencerPatch.dependencies)

@@ -186,9 +186,7 @@ internal val daylioTrackingManifestPatch = resourcePatch {
 
 internal val removeDaylioTrackingPatch = bytecodePatch(
     name = "Remove tracking & marketing",
-    description = "Daylio ships no ad SDK - this build has none to block. It does ship Firebase Analytics, " +
-        "Tag Manager, Crashlytics and the advertising-ID permissions; this turns " +
-        "those off. Every part is switchable.",
+    description = "Disables selected analytics, tracking and crash reporting. Each part is configurable.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DAYLIO)

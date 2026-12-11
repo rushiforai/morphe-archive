@@ -18,8 +18,15 @@ export type ToVideoWorker =
       share: VideoFormat;
       lyricsOffset: number;
     }
-  | { type: "begin_change"; artwork?: string }
-  | { type: "track"; title: string; artist: string; artwork?: string }
+  // artworkProxy is the app's public network proxy, for remote artwork.
+  | { type: "begin_change"; artwork?: string; artworkProxy?: string }
+  | {
+      type: "track";
+      title: string;
+      artist: string;
+      artwork?: string;
+      artworkProxy?: string;
+    }
   | { type: "reset"; idle?: IdleText }
   | { type: "display_mode"; mode: DisplayMode }
   | { type: "lyrics"; lines: Lyric[]; credits: LyricsCredits }
@@ -117,14 +124,19 @@ export class VideoThread {
     );
   }
 
-  beginChange(artwork?: string) {
+  beginChange(artwork?: string, artworkProxy?: string) {
     this.state.track = undefined;
     this.state.lyrics = undefined;
-    this.send({ type: "begin_change", artwork });
+    this.send({ type: "begin_change", artwork, artworkProxy });
   }
 
-  setTrack(title: string, artist: string, artwork?: string) {
-    this.state.track = { type: "track", title, artist, artwork };
+  setTrack(
+    title: string,
+    artist: string,
+    artwork?: string,
+    artworkProxy?: string,
+  ) {
+    this.state.track = { type: "track", title, artist, artwork, artworkProxy };
     this.state.lyrics = undefined;
     this.send(this.state.track);
   }

@@ -175,6 +175,26 @@ object Constants {
         )
     )
 
+    // WiFi Master 5.6.7 (version code 2611201), distributed as an APKM
+    // bundle with a base APK plus arm64-v8a/armeabi-v7a, density and locale
+    // splits (Android 6.0+).
+    val WIFIMASTER_COMPATIBILITY = Compatibility(
+        name = "WiFi Master",
+        packageName = "com.halo.wifikey.wifilocating",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x30A0FC,
+        signatures = setOf(
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "5.6.7",
+                versionCode = 2611201,
+                minSdk = 23
+            )
+        )
+    )
+
     // 1.1.1.1 6.38.12 (version code 5722), distributed as an APKM.
     val WARP_COMPATIBILITY = Compatibility(
         name = "1.1.1.1",

@@ -1,0 +1,18 @@
+rifpatch — Morphe Patches for RIF is fun 5.6.22
+Copyright 2026 nullfieldloop
+
+This project is licensed under the GNU General Public License v3.0 (GPLv3).
+See the included LICENSE file for the full license text.
+
+This project uses code derived from Patcheddit (https://github.com/wchill/patcheddit),
+which is licensed under GPLv3 with Section 7 additional terms:
+
+1. Distinct Identity (GPLv3 Section 7c):
+   rifpatch is an independent project and is not affiliated with or branded as
+   "Patcheddit" or the official Morphe patches.
+
+2. Required Attribution (GPLv3 Section 7b):
+   "This app uses code from Patcheddit. To learn more, visit https://reddit.com/r/patcheddit"
+
+3. Morphe & ReVanced-derived code:
+   Retains Morphe and ReVanced notices and LICENSE_MORPHE.TXT in the About/Credits screen.

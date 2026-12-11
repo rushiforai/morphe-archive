@@ -12,7 +12,7 @@
 const fs = require("fs"), path = require("path");
 const { analyze, VE } = require("./xref.js");
 const estraverse = (() => { try { return require("estraverse"); } catch (e) { return require("/opt/node-tools/node_modules/estraverse"); } })();
-const HOOKED = ["setPicker", "openResult", "classicParentsOk", "screenMark"]; // keep in step with HOOK_NAMES in web/js/hooks.js
+const HOOKED = ["setPicker", "openResult", "classicParentsOk", "screenMark", "newFresh"]; // keep in step with HOOK_NAMES in web/js/hooks.js
 const DRY = process.argv.includes("--dry");
 // The rest of the step: env.js and hooks.js load first, and the names that exist only in the app become
 // env.js slots (INAPP always defined, ext.adaptCatalogue). [file, old, new]; skipped when new is there.

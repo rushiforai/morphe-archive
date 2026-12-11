@@ -12,9 +12,6 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -44,23 +41,11 @@ private object CommunityAdsGateFingerprint : Fingerprint(
     filters = listOf(string("community.community_ads.enable")),
 )
 
-@Suppress("unused")
-val disableSponsoredAdsPatch = patch(
-    name = "Disable sponsored and offline ads",
-    description = "Disables Story sponsored ads, Community ads, and Adtima offline ad gates while keeping messages and calls untouched.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val disableSponsoredAdsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.DISABLE_SPONSORED_AND_OFFLINE_ADS)
@@ -74,8 +59,7 @@ val disableSponsoredAdsPatch = patch(
             val moveIndex = match.instructionMatches[2].index
             val moveIns = method.implementation!!.instructions.toList()[moveIndex] as OneRegisterInstruction
             val reg = moveIns.registerA
-            check(reg < 16) { "Story ads result register v$reg out of range" }
-            method.addInstructions(moveIndex + 1, "const/4 v$reg, 0x0")
+            method.addInstructions(moveIndex + 1, ZaloPolicyKernel.emitZeroIntRegister(reg))
             patched += method
         }
 

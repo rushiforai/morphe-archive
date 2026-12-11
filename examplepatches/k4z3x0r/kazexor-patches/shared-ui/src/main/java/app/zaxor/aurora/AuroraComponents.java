@@ -180,11 +180,11 @@ public final class AuroraComponents {
             setClickable(true);
             setFocusable(true);
             borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(Math.max(1.5f, AuroraMotion.dp(ctx, 1.5f)));
+            borderPaint.setStrokeWidth(Math.max(1.1f, AuroraMotion.dp(ctx, 1.15f)));
             focusPaint.setStyle(Paint.Style.STROKE);
             focusPaint.setStrokeWidth(Math.max(2f, AuroraMotion.dp(ctx, 2.2f)));
             thumbBorderPaint.setStyle(Paint.Style.STROKE);
-            thumbBorderPaint.setStrokeWidth(Math.max(1f, AuroraMotion.dp(ctx, 1.1f)));
+            thumbBorderPaint.setStrokeWidth(Math.max(0.8f, AuroraMotion.dp(ctx, 0.85f)));
             setOnClickListener(v -> {
                 if (!isEnabled()) return;
                 toggle();
@@ -279,7 +279,7 @@ public final class AuroraComponents {
             float alphaMul = isEnabled() ? 1f : 0.42f;
 
             boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            int offTrack = palette.dark ? 0xFF1E2638 : 0xFFD5DCE8;
+            int offTrack = palette.dark ? 0xFF222C42 : 0xFFDCE3EF;
             trackOffPaint.setColor(AuroraMotion.blendAlpha(offTrack, alphaMul));
             canvas.drawRoundRect(trackRect, r, r, trackOffPaint);
 
@@ -299,10 +299,10 @@ public final class AuroraComponents {
                 canvas.drawRoundRect(trackRect, r, r, trackOnPaint);
             }
 
-            // WCAG 1.4.11 >=3:1 boundary contrast for both ON and OFF switch tracks.
-            int offBorder = AuroraTokens.ensureReadableInk(palette.dark ? 0xFF94A3B8 : 0xFF64748B, palette.cardBase, 3.2);
+            // Sleek M3 Expressive glass pill track border (WCAG 1.4.11 >=3:1 boundary without heavy dark wireframe).
+            int offBorder = AuroraTokens.ensureReadableInk(palette.dark ? 0xFF8192AB : 0xFF7B8BA3, palette.cardBase, 3.05);
             borderPaint.setColor(t > 0.5f
-                ? AuroraTokens.withAlpha(0xFFFFFFFF, Math.round(90 * alphaMul))
+                ? AuroraTokens.withAlpha(0xFFFFFFFF, Math.round(105 * alphaMul))
                 : AuroraMotion.blendAlpha(offBorder, alphaMul));
             canvas.drawRoundRect(trackRect, r, r, borderPaint);
 
@@ -316,15 +316,15 @@ public final class AuroraComponents {
 
             if (palette.glowPct > 10 && t > 0.15f && isEnabled()) {
                 glowPaint.setColor(AuroraTokens.withAlpha(palette.accent,
-                    Math.round(t * palette.glowPct * 0.9f)));
-                canvas.drawCircle(cx, cy, thumbR + AuroraMotion.dp(getContext(), 3.2f), glowPaint);
+                    Math.round(t * palette.glowPct * 0.95f)));
+                canvas.drawCircle(cx, cy, thumbR + AuroraMotion.dp(getContext(), 3.5f), glowPaint);
             }
 
-            int thumbColor = t > 0.5f ? 0xFFFFFFFF : (palette.dark ? 0xFFE2E8F0 : 0xFFFFFFFF);
+            int thumbColor = t > 0.5f ? 0xFFFFFFFF : (palette.dark ? 0xFFE8EEF8 : 0xFFFFFFFF);
             thumbPaint.setColor(AuroraMotion.blendAlpha(thumbColor, alphaMul));
             canvas.drawCircle(cx, cy, thumbR, thumbPaint);
             if (t <= 0.5f && !palette.dark) {
-                thumbBorderPaint.setColor(AuroraMotion.blendAlpha(0xFF475569, alphaMul));
+                thumbBorderPaint.setColor(AuroraTokens.withAlpha(0xFF334155, Math.round(78 * alphaMul)));
                 canvas.drawCircle(cx, cy, thumbR, thumbBorderPaint);
             }
             if (isFocused()) {
@@ -780,27 +780,30 @@ public final class AuroraComponents {
         return tv;
     }
 
-    /** Action button (primary gradient, tonal glass, or danger) with >=48dp height, Button role & haptics. */
+    /** Action button (0=primary, 1=tonal, 2=danger, 3=ghost) with unified radius, >=48dp height & crisp typography. */
     public static TextView makeButton(Context ctx, AuroraTokens.AuroraPalette p,
             String label, int style, View.OnClickListener onClick) {
         TextView btn = new TextView(ctx);
         btn.setText(label);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setIncludeFontPadding(false);
+        btn.setMaxLines(1);
+        btn.setEllipsize(TextUtils.TruncateAt.END);
         btn.setGravity(Gravity.CENTER);
         btn.setMinHeight(AuroraMotion.dp(ctx, 48));
         btn.setPadding(AuroraMotion.dp(ctx, 14), AuroraMotion.dp(ctx, 10),
             AuroraMotion.dp(ctx, 14), AuroraMotion.dp(ctx, 10));
         if (style == 0) {
             btn.setTextColor(p.onAccent);
-            btn.setBackground(AuroraGraphics.makePill(ctx, p, true, true, p.accent));
         } else if (style == 2) {
             btn.setTextColor(AuroraTokens.pickOnAccent(p.danger));
-            btn.setBackground(AuroraGraphics.makePill(ctx, p, true, true, p.danger));
+        } else if (style == 3) {
+            btn.setTextColor(p.accentInk);
         } else {
             btn.setTextColor(p.textPrimary);
-            btn.setBackground(AuroraGraphics.makeGlassCard(ctx, p, true, true, 0));
         }
+        btn.setBackground(AuroraGraphics.makeButtonBackground(ctx, p, style));
         btn.setClickable(true);
         btn.setFocusable(true);
         setButtonRole(btn);
@@ -945,15 +948,20 @@ public final class AuroraComponents {
         private ValueAnimator anim;
 
         public AuroraRingGauge(Context ctx, AuroraTokens.AuroraPalette p, float ratio) {
+            this(ctx, p, ratio, null);
+        }
+
+        public AuroraRingGauge(Context ctx, AuroraTokens.AuroraPalette p, float ratio, String customCenterLabel) {
             super(ctx);
             this.palette = p;
             this.targetRatio = Math.max(0f, Math.min(1f, ratio));
-            this.pctLabel = Math.round(this.targetRatio * 100f) + "%";
-            float stroke = AuroraMotion.dp(ctx, 3.6f);
+            this.pctLabel = (customCenterLabel != null && !customCenterLabel.isEmpty())
+                ? customCenterLabel : (Math.round(this.targetRatio * 100f) + "%");
+            float stroke = AuroraMotion.dp(ctx, 3.8f);
 
             trackPaint.setStyle(Paint.Style.STROKE);
             trackPaint.setStrokeWidth(stroke);
-            trackPaint.setColor(AuroraTokens.withAlpha(p.dark ? 0xFFFFFFFF : 0xFF0F172A, p.dark ? 36 : 26));
+            trackPaint.setColor(AuroraTokens.withAlpha(p.dark ? 0xFFFFFFFF : 0xFF0F172A, p.dark ? 36 : 22));
 
             arcPaint.setStyle(Paint.Style.STROKE);
             arcPaint.setStrokeWidth(stroke);
@@ -979,9 +987,13 @@ public final class AuroraComponents {
             float left = (w - side) * 0.5f + pad;
             float top = (h - side) * 0.5f + pad;
             arcRect.set(left, top, left + side - 2f * pad, top + side - 2f * pad);
+            // Keep ring arc vibrant cool cobalt -> violet -> electric cyan (no muddy warm olive stop in Light mode).
+            int stop3 = palette.dark
+                ? AuroraTokens.blend(palette.accent, 0xFF22D3EE, 0.55f)
+                : AuroraTokens.blend(palette.accent, 0xFF06B6D4, 0.48f);
             arcPaint.setShader(new SweepGradient(
                 arcRect.centerX(), arcRect.centerY(),
-                new int[] { palette.accent, palette.accentSecondary, palette.accentTertiary, palette.accent },
+                new int[] { palette.accent, palette.accentSecondary, stop3, palette.accent },
                 new float[] { 0f, 0.45f, 0.80f, 1f }));
             // Fit percentage label inside inner ring diameter cleanly even at 2.0x font scaling.
             float maxTextW = Math.max(1f, (arcRect.width() - arcPaint.getStrokeWidth()) * 0.82f);
@@ -1247,6 +1259,990 @@ public final class AuroraComponents {
         inheritSecureAndTrack(activity, dialog);
         AuroraMotion.animateEntrance(wrapper, 0, palette);
         return dialog;
+    }
+
+    /** Action descriptor for modern Aurora Glass Bottom Sheets replacing stock AlertDialogs. */
+    public static final class SheetAction {
+        public final String title;
+        public final String subtitle;
+        public final String badge;
+        public final boolean selected;
+        public final int accentOverride;
+        public final Runnable onClick;
+
+        public SheetAction(String title, String subtitle, String badge,
+                boolean selected, int accentOverride, Runnable onClick) {
+            this.title = title;
+            this.subtitle = subtitle;
+            this.badge = badge;
+            this.selected = selected;
+            this.accentOverride = accentOverride;
+            this.onClick = onClick;
+        }
+
+        public static SheetAction of(String title, Runnable onClick) {
+            return new SheetAction(title, null, null, false, 0, onClick);
+        }
+
+        public static SheetAction of(String title, String subtitle, Runnable onClick) {
+            return new SheetAction(title, subtitle, null, false, 0, onClick);
+        }
+
+        public static SheetAction choice(String title, String subtitle, boolean selected, Runnable onClick) {
+            return new SheetAction(title, subtitle, null, selected, 0, onClick);
+        }
+    }
+
+    public interface OnMultiChoiceApply {
+        void onApply(boolean[] checked);
+    }
+
+    public interface OnTextSubmit {
+        void onSubmit(String text);
+    }
+
+    /** Creates a futuristic bottom-anchored Aurora v5.0 Spatial Glass Sheet (API 31+ backdrop blur, kinetic spring motion, halo header). */
+    public static Dialog createGlassBottomSheet(Activity activity, AuroraTokens.AuroraPalette palette,
+            AuroraConfig config, String title, String subtitle, View bodyContent, View footerContent) {
+        return createGlassBottomSheet(activity, palette, config, AuroraGraphics.Icon.SPARKLE, palette.accent,
+            title, subtitle, bodyContent, footerContent);
+    }
+
+    /** Overload allowing a dedicated glowing vector {@link AuroraGraphics.Icon} medallion & accent tint in the sheet header. */
+    public static Dialog createGlassBottomSheet(Activity activity, AuroraTokens.AuroraPalette palette,
+            AuroraConfig config, AuroraGraphics.Icon headerIcon, int headerTint,
+            String title, String subtitle, View bodyContent, View footerContent) {
+        Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        final LinearLayout sheet = new LinearLayout(activity);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        AuroraI18n.applyLayoutDirection(sheet, AuroraI18n.resolveForAurora(activity, false));
+
+        int tint = headerTint != 0 ? headerTint : palette.accent;
+        GradientDrawable sheetBg = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            palette.dark
+                ? new int[] { AuroraTokens.blend(palette.bgMid, tint, 0.14f), palette.bgMid, palette.bgBottom }
+                : new int[] { AuroraTokens.blend(palette.cardBase, tint, 0.05f), palette.cardBase, palette.cardBase }
+        );
+        float topR = AuroraMotion.dp(activity, 28);
+        sheetBg.setCornerRadii(new float[] { topR, topR, topR, topR, 0f, 0f, 0f, 0f });
+        sheetBg.setStroke(Math.max(1, AuroraMotion.dp(activity, 1.1f)),
+            AuroraTokens.withAlpha(tint, palette.dark ? 78 : 42));
+        sheet.setBackground(sheetBg);
+
+        int hPad = AuroraMotion.dp(activity, 18);
+        sheet.setPaddingRelative(hPad, AuroraMotion.dp(activity, 10), hPad, AuroraMotion.dp(activity, 14));
+
+        // Top luminous drag grabber pill
+        View grabber = new View(activity);
+        GradientDrawable gb = new GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[] {
+                AuroraTokens.withAlpha(tint, palette.dark ? 150 : 95),
+                AuroraTokens.withAlpha(palette.accentSecondary, palette.dark ? 150 : 95)
+            });
+        gb.setCornerRadius(AuroraMotion.dp(activity, 4));
+        grabber.setBackground(gb);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+            AuroraMotion.dp(activity, 42), AuroraMotion.dp(activity, 4));
+        glp.gravity = Gravity.CENTER_HORIZONTAL;
+        glp.bottomMargin = AuroraMotion.dp(activity, 14);
+        sheet.addView(grabber, glp);
+
+        // Header row: Glowing 38dp Vector Medallion + Title/Subtitle + Close icon button
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        if (headerIcon != null) {
+            AuroraGraphics.IconMedallionView med = new AuroraGraphics.IconMedallionView(activity, headerIcon, tint, palette);
+            int mSz = AuroraMotion.dp(activity, 38);
+            LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(mSz, mSz);
+            mLp.setMarginEnd(AuroraMotion.dp(activity, 11));
+            header.addView(med, mLp);
+        }
+
+        LinearLayout tCol = new LinearLayout(activity);
+        tCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView tvTitle = new TextView(activity);
+        tvTitle.setText(title != null ? title : "");
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        tvTitle.setTextColor(palette.textPrimary);
+        tvTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        tvTitle.setLineSpacing(AuroraMotion.dp(activity, 1.5f), 1.0f);
+        if (android.os.Build.VERSION.SDK_INT >= 28) tvTitle.setAccessibilityHeading(true);
+        tCol.addView(tvTitle);
+
+        if (subtitle != null && !subtitle.trim().isEmpty()) {
+            TextView tvSub = new TextView(activity);
+            tvSub.setText(subtitle.trim());
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            tvSub.setTextColor(palette.textSecondary);
+            tvSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            tvSub.setPadding(0, AuroraMotion.dp(activity, 3), 0, 0);
+            tCol.addView(tvSub);
+        }
+        LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tcLp.setMarginEnd(AuroraMotion.dp(activity, 10));
+        header.addView(tCol, tcLp);
+
+        FrameLayout closeIcon = makeIconButton(activity, palette, AuroraGraphics.Icon.CLOSE,
+            palette.textSecondary, AuroraI18n.s(AuroraI18n.resolveForAurora(activity, false), AuroraGlobalStrings.K_CLOSE),
+            v -> AuroraMotion.animateBottomSheetDismiss(dialog, sheet, palette));
+        int cSz = AuroraMotion.dp(activity, 44);
+        header.addView(closeIcon, new LinearLayout.LayoutParams(cSz, cSz));
+        sheet.addView(header);
+
+        // Luminous gradient accent divider
+        View div = new View(activity);
+        GradientDrawable divBg = new GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[] {
+                AuroraTokens.withAlpha(tint, palette.dark ? 115 : 70),
+                AuroraTokens.withAlpha(palette.accentSecondary, palette.dark ? 75 : 42),
+                AuroraTokens.withAlpha(tint, 0)
+            });
+        div.setBackground(divBg);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, AuroraMotion.dp(activity, 1.2f)));
+        divLp.topMargin = AuroraMotion.dp(activity, 12);
+        divLp.bottomMargin = AuroraMotion.dp(activity, 12);
+        sheet.addView(div, divLp);
+
+        // Scrollable content area with soft fading edges
+        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+        ScrollView scroller = new ScrollView(activity);
+        scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroller.setVerticalScrollBarEnabled(false);
+        scroller.setVerticalFadingEdgeEnabled(true);
+        scroller.setFadingEdgeLength(AuroraMotion.dp(activity, 16));
+        if (bodyContent != null && bodyContent.getParent() instanceof ViewGroup) {
+            ((ViewGroup) bodyContent.getParent()).removeView(bodyContent);
+        }
+        scroller.addView(bodyContent, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        sheet.addView(scroller, scLp);
+
+        if (footerContent != null) {
+            if (footerContent.getParent() instanceof ViewGroup) {
+                ((ViewGroup) footerContent.getParent()).removeView(footerContent);
+            }
+            View footDiv = new View(activity);
+            footDiv.setBackgroundColor(palette.divider);
+            LinearLayout.LayoutParams fdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, AuroraMotion.dp(activity, 1f)));
+            fdLp.topMargin = AuroraMotion.dp(activity, 8);
+            fdLp.bottomMargin = AuroraMotion.dp(activity, 10);
+            sheet.addView(footDiv, fdLp);
+            sheet.addView(footerContent, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        // Constrain max sheet height to 86% of screen height so it never collides with status bar
+        FrameLayout outer = new FrameLayout(activity) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int maxH = Math.round(screenH * 0.86f);
+                int hSpec = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
+                    ? MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST)
+                    : MeasureSpec.makeMeasureSpec(Math.min(MeasureSpec.getSize(heightMeasureSpec), maxH), MeasureSpec.AT_MOST);
+                super.onMeasure(widthMeasureSpec, hSpec);
+            }
+        };
+        outer.addView(sheet, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dialog.setContentView(outer);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setDimAmount(palette.dark ? 0.62f : 0.42f);
+            w.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            int screenW = AuroraMotion.resolveWindowWidthPx(activity);
+            if (screenW <= 0) screenW = activity.getResources().getDisplayMetrics().widthPixels;
+            int maxW = Math.min(AuroraMotion.dp(activity, 540), screenW);
+            w.setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            AuroraMotion.applyHighRefreshRate(w, config);
+            AuroraMotion.applyWindowBlurIfSupported(w, palette, AuroraMotion.dp(activity, 24));
+        }
+        inheritSecureAndTrack(activity, dialog);
+        sheet.post(() -> AuroraMotion.animateBottomSheetEnter(sheet, palette));
+        return dialog;
+    }
+
+    /** Splits single-line "Title (Subtitle)" or "Title — Subtitle" labels into clean 2-tier typography when subtitle is unset. */
+    private static String[] splitTitleSubtitle(String rawTitle, String explicitSub) {
+        String t = rawTitle != null ? rawTitle.trim() : "";
+        if (explicitSub != null && !explicitSub.trim().isEmpty()) {
+            return new String[] { t, explicitSub.trim() };
+        }
+        int nl = t.indexOf('\n');
+        if (nl > 0) {
+            return new String[] { t.substring(0, nl).trim(), t.substring(nl + 1).trim() };
+        }
+        int emDash = t.indexOf(" \u2014 ");
+        if (emDash > 0 && emDash + 3 < t.length()) {
+            return new String[] { t.substring(0, emDash).trim(), t.substring(emDash + 3).trim() };
+        }
+        if (t.endsWith(")")) {
+            int open = t.lastIndexOf(" (");
+            if (open > 2) {
+                String inside = t.substring(open + 2, t.length() - 1).trim();
+                if (inside.length() >= 10) {
+                    return new String[] { t.substring(0, open).trim(), inside };
+                }
+            }
+        }
+        return new String[] { t, null };
+    }
+
+    /** Shows a futuristic Spatial Glass Action / Single-Choice Sheet (auto-splits subtitles, removes chevron on radio choices, staggers cards). */
+    public static Dialog showGlassActionSheet(Activity activity, AuroraTokens.BrandSpec brand,
+            String title, String subtitle, List<SheetAction> actions,
+            String secondaryLabel, Runnable onSecondary) {
+        AuroraConfig cfg = AuroraConfig.load(activity);
+        AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
+        String uiLang = AuroraI18n.resolveForAurora(activity, false);
+
+        boolean isRadioMode = false;
+        if (actions != null) {
+            for (SheetAction a : actions) {
+                if (a != null && a.selected) {
+                    isRadioMode = true;
+                    break;
+                }
+            }
+        }
+
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, AuroraMotion.dp(activity, 2), 0, AuroraMotion.dp(activity, 4));
+
+        final Dialog[] dlgRef = new Dialog[1];
+        int gap = AuroraMotion.dp(activity, 8);
+        if (actions != null) {
+            for (int i = 0; i < actions.size(); i++) {
+                final SheetAction item = actions.get(i);
+                if (item == null) continue;
+                LinearLayout row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(AuroraMotion.dp(activity, 56));
+                int rpH = AuroraMotion.dp(activity, 14);
+                int rpV = AuroraMotion.dp(activity, 12);
+                row.setPaddingRelative(rpH, rpV, rpH, rpV);
+                int accent = item.accentOverride != 0 ? item.accentOverride : p.accent;
+                if (item.selected) {
+                    GradientDrawable selBg = new GradientDrawable();
+                    selBg.setColor(AuroraTokens.withAlpha(accent, p.dark ? 44 : 20));
+                    selBg.setCornerRadius(AuroraMotion.dp(activity, 18));
+                    selBg.setStroke(Math.max(2, AuroraMotion.dp(activity, 1.7f)), accent);
+                    row.setBackground(selBg);
+                } else {
+                    row.setBackground(AuroraGraphics.makeRoundedSurface(activity, p, 18f, true, true, item.accentOverride));
+                }
+                row.setClickable(true);
+                row.setFocusable(true);
+                setButtonRole(row);
+
+                // Leading indicator: glowing check circle for selected, sleek radio ring for choices, luminous dot for actions
+                TextView lead = new TextView(activity);
+                int lSz = AuroraMotion.dp(activity, isRadioMode ? 24 : 22);
+                lead.setGravity(Gravity.CENTER);
+                lead.setIncludeFontPadding(false);
+                if (item.selected) {
+                    lead.setText("\u2713");
+                    lead.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                    lead.setTypeface(Typeface.DEFAULT_BOLD);
+                    lead.setTextColor(AuroraTokens.pickOnAccent(accent));
+                    GradientDrawable ckBg = new GradientDrawable();
+                    ckBg.setShape(GradientDrawable.OVAL);
+                    ckBg.setColor(accent);
+                    lead.setBackground(ckBg);
+                } else if (isRadioMode) {
+                    lead.setText("");
+                    GradientDrawable ringBg = new GradientDrawable();
+                    ringBg.setShape(GradientDrawable.OVAL);
+                    ringBg.setColor(Color.TRANSPARENT);
+                    ringBg.setStroke(Math.max(2, AuroraMotion.dp(activity, 1.6f)),
+                        AuroraTokens.withAlpha(p.textSecondary, p.dark ? 130 : 105));
+                    lead.setBackground(ringBg);
+                } else {
+                    lead.setText("\u25cf");
+                    lead.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+                    lead.setTextColor(AuroraTokens.ensureReadableInk(accent, p.cardElevated, 4.5));
+                    GradientDrawable dotBg = new GradientDrawable();
+                    dotBg.setShape(GradientDrawable.OVAL);
+                    dotBg.setColor(AuroraTokens.withAlpha(accent, p.dark ? 42 : 24));
+                    lead.setBackground(dotBg);
+                }
+                LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(lSz, lSz);
+                lLp.setMarginEnd(AuroraMotion.dp(activity, 11));
+                row.addView(lead, lLp);
+
+                String[] split = splitTitleSubtitle(item.title, item.subtitle);
+                LinearLayout textCol = new LinearLayout(activity);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+
+                TextView tv = new TextView(activity);
+                tv.setText(split[0]);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.2f);
+                tv.setTypeface(Typeface.DEFAULT_BOLD);
+                tv.setTextColor(item.selected ? p.accentInk : p.textPrimary);
+                tv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                tv.setLineSpacing(AuroraMotion.dp(activity, 1.5f), 1.0f);
+                textCol.addView(tv);
+
+                if (split[1] != null && !split[1].isEmpty()) {
+                    TextView sv = new TextView(activity);
+                    sv.setText(split[1]);
+                    sv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                    sv.setTextColor(p.textSecondary);
+                    sv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                    sv.setLineSpacing(AuroraMotion.dp(activity, 1.5f), 1.02f);
+                    sv.setPadding(0, AuroraMotion.dp(activity, 2.5f), 0, 0);
+                    textCol.addView(sv);
+                }
+                LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (!isRadioMode || item.selected || (item.badge != null && !item.badge.isEmpty())) {
+                    tLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+                }
+                row.addView(textCol, tLp);
+
+                String effectiveBadge = (item.badge != null && !item.badge.isEmpty())
+                    ? item.badge
+                    : (isRadioMode && item.selected ? AuroraI18n.labelInUsePill(uiLang) : null);
+                if (effectiveBadge != null && !effectiveBadge.isEmpty()) {
+                    TextView b = makeMicroPill(activity, p, effectiveBadge, accent, item.selected);
+                    LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    if (!isRadioMode) bLp.setMarginEnd(AuroraMotion.dp(activity, 6));
+                    row.addView(b, bLp);
+                }
+
+                // Only show navigation chevron on action menus, NEVER on single-choice radio selectors.
+                if (!isRadioMode) {
+                    AuroraGraphics.IconMedallionView chev = new AuroraGraphics.IconMedallionView(
+                        activity, AuroraGraphics.Icon.CHEVRON, p.textSecondary, p);
+                    int cSz = AuroraMotion.dp(activity, 24);
+                    row.addView(chev, new LinearLayout.LayoutParams(cSz, cSz));
+                }
+
+                AuroraMotion.attachSpringPress(row, p);
+                row.setOnClickListener(v -> {
+                    AuroraMotion.hapticTick(v, p);
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    if (item.onClick != null) item.onClick.run();
+                });
+
+                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i < actions.size() - 1) rLp.bottomMargin = gap;
+                list.addView(row, rLp);
+            }
+        }
+
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        if (secondaryLabel != null && !secondaryLabel.isEmpty() && onSecondary != null) {
+            TextView secBtn = makeButton(activity, p, secondaryLabel, 1, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                onSecondary.run();
+            });
+            LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            sLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+            footer.addView(secBtn, sLp);
+        }
+        TextView closeBtn = makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 0, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+        footer.addView(closeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Dialog dlg = createGlassBottomSheet(activity, p, cfg,
+            isRadioMode ? AuroraGraphics.Icon.SLIDERS : AuroraGraphics.Icon.LAYERS, p.accent,
+            title, subtitle, list, footer);
+        dlgRef[0] = dlg;
+        dlg.show();
+        list.post(() -> AuroraMotion.animateStaggeredChildren(list, p, 8));
+        return dlg;
+    }
+
+    /** Shows a futuristic Spatial Glass Multi-Choice Sheet with live selected counter & AuroraSwitch toggles. */
+    public static Dialog showGlassMultiChoiceSheet(Activity activity, AuroraTokens.BrandSpec brand,
+            String title, String subtitle, String[] labels, String[] subtitles,
+            boolean[] initialChecked, String applyLabel, OnMultiChoiceApply onApply) {
+        AuroraConfig cfg = AuroraConfig.load(activity);
+        AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
+        String uiLang = AuroraI18n.resolveForAurora(activity, false);
+
+        final int n = labels != null ? labels.length : 0;
+        final boolean[] state = new boolean[n];
+        int initialSelected = 0;
+        if (initialChecked != null) {
+            System.arraycopy(initialChecked, 0, state, 0, Math.min(n, initialChecked.length));
+            for (boolean b : state) if (b) initialSelected++;
+        }
+
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, AuroraMotion.dp(activity, 2), 0, AuroraMotion.dp(activity, 4));
+        int gap = AuroraMotion.dp(activity, 8);
+
+        final TextView countBadge = makeMicroPill(activity, p,
+            AuroraI18n.labelSelectedCount(uiLang, initialSelected, n), p.accent, false);
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cbLp.bottomMargin = AuroraMotion.dp(activity, 10);
+        list.addView(countBadge, cbLp);
+
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            LinearLayout card = new LinearLayout(activity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            int cPad = AuroraMotion.dp(activity, 13);
+            card.setPaddingRelative(cPad, AuroraMotion.dp(activity, 2), cPad, AuroraMotion.dp(activity, 2));
+            card.setBackground(AuroraGraphics.makeRoundedSurface(activity, p, 16f, true, false, 0));
+            String sub = (subtitles != null && idx < subtitles.length) ? subtitles[idx] : null;
+            card.addView(makeSwitchRow(activity, p, labels[idx], sub, state[idx],
+                (sw, checked) -> {
+                    state[idx] = checked;
+                    int selNow = 0;
+                    for (boolean b : state) if (b) selNow++;
+                    countBadge.setText(AuroraI18n.labelSelectedCount(uiLang, selNow, n));
+                }));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i < n - 1) lp.bottomMargin = gap;
+            list.addView(card, lp);
+        }
+
+        final Dialog[] dlgRef = new Dialog[1];
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        TextView cancelBtn = makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CANCEL), 1, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+        footer.addView(cancelBtn, cLp);
+
+        TextView applyBtn = makeButton(activity, p,
+            (applyLabel != null && !applyLabel.isEmpty()) ? applyLabel : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_APPLY),
+            0, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                if (onApply != null) onApply.onApply(state);
+            });
+        footer.addView(applyBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Dialog dlg = createGlassBottomSheet(activity, p, cfg, AuroraGraphics.Icon.CHECK, p.accent,
+            title, subtitle, list, footer);
+        dlgRef[0] = dlg;
+        dlg.show();
+        list.post(() -> AuroraMotion.animateStaggeredChildren(list, p, 9));
+        return dlg;
+    }
+
+    /** Extracts a 0..100 score from a headline like "Điểm Sức Khỏe Sao Lưu: 85/100" without regex allocations. */
+    private static int parseScoreOutOf100(String line) {
+        if (line == null) return -1;
+        int slash = line.indexOf("/100");
+        if (slash <= 0) return -1;
+        int start = slash - 1;
+        while (start >= 0 && Character.isDigit(line.charAt(start))) start--;
+        start++;
+        if (start >= slash) return -1;
+        try {
+            int v = Integer.parseInt(line.substring(start, slash));
+            return (v >= 0 && v <= 100) ? v : -1;
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    /**
+     * Shows a futuristic Spatial Glass Message / Structured Diagnostics Sheet:
+     * automatically upgrades structured {@code • Label: Value} & {@code XX/100} score reports into an
+     * animated Hero Ring Gauge + color-coded frosted KPI rows while keeping raw logs selectable.
+     */
+    public static Dialog showGlassMessageModal(Activity activity, AuroraTokens.BrandSpec brand,
+            String title, String subtitle, String message, boolean monospace,
+            String primaryLabel, Runnable onPrimary,
+            String secondaryLabel, Runnable onSecondary,
+            String neutralLabel, Runnable onNeutral) {
+        AuroraConfig cfg = AuroraConfig.load(activity);
+        AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
+        String uiLang = AuroraI18n.resolveForAurora(activity, false);
+
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+
+        String safeMsg = message != null ? message : "";
+        String[] lines = safeMsg.split("\n");
+        int bulletKvCount = 0;
+        int detectedScore = -1;
+        int scoreLineIdx = -1;
+        if (!monospace) {
+            for (int i = 0; i < lines.length; i++) {
+                String t = lines[i].trim();
+                if (i <= 2 && detectedScore < 0) {
+                    int sc = parseScoreOutOf100(t);
+                    if (sc >= 0) {
+                        detectedScore = sc;
+                        scoreLineIdx = i;
+                    }
+                }
+                if ((t.startsWith("\u2022 ") || t.startsWith("- ") || t.startsWith("\u2013 ")) && t.indexOf(':') > 2) {
+                    bulletKvCount++;
+                }
+            }
+        }
+
+        if (!monospace && bulletKvCount >= 3) {
+            // Render futuristic Structured KPI Telemetry UI!
+            if (detectedScore >= 0) {
+                LinearLayout scoreBanner = new LinearLayout(activity);
+                scoreBanner.setOrientation(LinearLayout.HORIZONTAL);
+                scoreBanner.setGravity(Gravity.CENTER_VERTICAL);
+                int sp = AuroraMotion.dp(activity, 14);
+                scoreBanner.setPaddingRelative(sp, sp, sp, sp);
+                int scTint = detectedScore >= 80 ? p.success : (detectedScore >= 55 ? p.warning : p.danger);
+                scoreBanner.setBackground(AuroraGraphics.makeRoundedSurface(activity, p, 18f, true, false, scTint));
+
+                AuroraRingGauge gauge = new AuroraRingGauge(activity, p, detectedScore / 100f, detectedScore + "%");
+                int gSz = AuroraMotion.dp(activity, 56);
+                LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(gSz, gSz);
+                gLp.setMarginEnd(AuroraMotion.dp(activity, 14));
+                scoreBanner.addView(gauge, gLp);
+
+                LinearLayout scCol = new LinearLayout(activity);
+                scCol.setOrientation(LinearLayout.VERTICAL);
+                TextView scTitle = new TextView(activity);
+                scTitle.setText(detectedScore + " / 100");
+                scTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+                scTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                scTitle.setTextColor(AuroraTokens.ensureReadableInk(scTint, p.cardElevated, 4.6));
+                scTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                scCol.addView(scTitle);
+
+                String rawScoreLabel = lines[scoreLineIdx].trim();
+                int colon = rawScoreLabel.indexOf(':');
+                TextView scSub = new TextView(activity);
+                scSub.setText(colon > 0 ? rawScoreLabel.substring(0, colon).trim() : rawScoreLabel);
+                scSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                scSub.setTextColor(p.textSecondary);
+                scSub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                scCol.addView(scSub);
+                scoreBanner.addView(scCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                sbLp.bottomMargin = AuroraMotion.dp(activity, 10);
+                body.addView(scoreBanner, sbLp);
+            }
+
+            int rowGap = AuroraMotion.dp(activity, 7);
+            for (int i = 0; i < lines.length; i++) {
+                if (i == scoreLineIdx) continue;
+                String t = lines[i].trim();
+                if (t.isEmpty()) continue;
+
+                boolean isBullet = t.startsWith("\u2022 ") || t.startsWith("- ") || t.startsWith("\u2013 ");
+                String clean = isBullet ? t.substring(2).trim() : t;
+                int colon = clean.indexOf(':');
+                if (isBullet && colon > 0 && colon + 1 < clean.length()) {
+                    String k = clean.substring(0, colon).trim();
+                    String val = clean.substring(colon + 1).trim();
+                    boolean isOk = val.contains("\u2713") || val.toUpperCase(java.util.Locale.ROOT).startsWith("ON");
+                    boolean isWarn = val.contains("\u26a0") || val.toUpperCase(java.util.Locale.ROOT).contains("RESTRICTED")
+                        || val.toUpperCase(java.util.Locale.ROOT).contains("B\u1eca GI\u1edaI H\u1ea0N");
+                    int accent = isWarn ? p.warning : (isOk ? p.success : p.accent);
+
+                    LinearLayout kpi = new LinearLayout(activity);
+                    kpi.setOrientation(LinearLayout.VERTICAL);
+                    int kpH = AuroraMotion.dp(activity, 13);
+                    int kpV = AuroraMotion.dp(activity, 10);
+                    kpi.setPaddingRelative(kpH, kpV, kpH, kpV);
+                    kpi.setBackground(AuroraGraphics.makeRoundedSurface(activity, p, 15f, true, false,
+                        isWarn ? p.warning : 0));
+
+                    LinearLayout topLine = new LinearLayout(activity);
+                    topLine.setOrientation(LinearLayout.HORIZONTAL);
+                    topLine.setGravity(Gravity.CENTER_VERTICAL);
+
+                    TextView kTv = new TextView(activity);
+                    kTv.setText(k);
+                    kTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                    kTv.setTypeface(Typeface.DEFAULT_BOLD);
+                    kTv.setTextColor(p.textSecondary);
+                    kTv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                    LinearLayout.LayoutParams kLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    kLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+                    topLine.addView(kTv, kLp);
+
+                    if (isOk || isWarn) {
+                        TextView stPill = makeMicroPill(activity, p, isWarn ? "\u26a0" : "\u2713", accent, false);
+                        topLine.addView(stPill);
+                    }
+                    kpi.addView(topLine);
+
+                    TextView vTv = new TextView(activity);
+                    vTv.setText(val.replace("\u2713 ", "").replace("\u26a0\ufe0f ", "").replace("\u26a0 ", ""));
+                    vTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.2f);
+                    vTv.setTypeface(Typeface.DEFAULT_BOLD);
+                    vTv.setTextColor(isWarn
+                        ? AuroraTokens.ensureReadableInk(p.warning, p.cardElevated, 4.6)
+                        : (isOk ? AuroraTokens.ensureReadableInk(p.success, p.cardElevated, 4.6) : p.textPrimary));
+                    vTv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                    vTv.setLineSpacing(AuroraMotion.dp(activity, 1.5f), 1.03f);
+                    vTv.setPadding(0, AuroraMotion.dp(activity, 3), 0, 0);
+                    kpi.addView(vTv);
+
+                    LinearLayout.LayoutParams kpiLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    kpiLp.bottomMargin = rowGap;
+                    body.addView(kpi, kpiLp);
+                } else {
+                    boolean isWarnLine = t.contains("\u26a0");
+                    TextView note = new TextView(activity);
+                    note.setText(t);
+                    note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                    note.setTypeface(Typeface.DEFAULT_BOLD);
+                    note.setTextColor(isWarnLine
+                        ? AuroraTokens.ensureReadableInk(p.warning, p.cardBase, 4.6) : p.textPrimary);
+                    note.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                    int nPad = AuroraMotion.dp(activity, 12);
+                    note.setPaddingRelative(nPad, AuroraMotion.dp(activity, 9), nPad, AuroraMotion.dp(activity, 9));
+                    if (isWarnLine) {
+                        GradientDrawable wBg = new GradientDrawable();
+                        wBg.setColor(AuroraTokens.withAlpha(p.warning, p.dark ? 40 : 24));
+                        wBg.setCornerRadius(AuroraMotion.dp(activity, 14));
+                        wBg.setStroke(Math.max(1, AuroraMotion.dp(activity, 1f)), AuroraTokens.withAlpha(p.warning, 130));
+                        note.setBackground(wBg);
+                    }
+                    LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    nLp.bottomMargin = rowGap;
+                    body.addView(note, nLp);
+                }
+            }
+        } else {
+            LinearLayout panel = new LinearLayout(activity);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            int pad = AuroraMotion.dp(activity, 14);
+            panel.setPaddingRelative(pad, pad, pad, pad);
+            GradientDrawable panelBg = new GradientDrawable();
+            panelBg.setColor(p.dark
+                ? AuroraTokens.withAlpha(0xFF000000, 72)
+                : AuroraTokens.blend(p.cardElevated, p.accent, 0.04f));
+            panelBg.setCornerRadius(AuroraMotion.dp(activity, 16));
+            panelBg.setStroke(Math.max(1, AuroraMotion.dp(activity, 1f)), p.cardBorder);
+            panel.setBackground(panelBg);
+
+            TextView tv = new TextView(activity);
+            tv.setText(safeMsg);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, monospace ? 11.8f : 13.2f);
+            if (monospace) tv.setTypeface(Typeface.MONOSPACE);
+            tv.setTextColor(p.textPrimary);
+            tv.setTextIsSelectable(true);
+            tv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            tv.setLineSpacing(AuroraMotion.dp(activity, 3.5f), 1.05f);
+            panel.addView(tv);
+            body.addView(panel);
+        }
+
+        final Dialog[] dlgRef = new Dialog[1];
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        int gap = AuroraMotion.dp(activity, 8);
+
+        boolean hasSecondary = secondaryLabel != null && !secondaryLabel.isEmpty();
+        boolean hasNeutral = neutralLabel != null && !neutralLabel.isEmpty() && onNeutral != null;
+        boolean hasPrimary = primaryLabel != null && !primaryLabel.isEmpty();
+
+        if (hasNeutral) {
+            TextView nBtn = makeButton(activity, p, neutralLabel, 1, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                onNeutral.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f);
+            lp.setMarginEnd(gap);
+            footer.addView(nBtn, lp);
+        }
+        if (hasSecondary) {
+            TextView sBtn = makeButton(activity, p, secondaryLabel, 1, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                if (onSecondary != null) onSecondary.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (hasPrimary) lp.setMarginEnd(gap);
+            footer.addView(sBtn, lp);
+        }
+        String pText = hasPrimary ? primaryLabel : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE);
+        TextView pBtn = makeButton(activity, p, pText, 0, v -> {
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+            if (onPrimary != null) onPrimary.run();
+        });
+        footer.addView(pBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        AuroraGraphics.Icon hdrIcon = detectedScore >= 0 ? AuroraGraphics.Icon.SHIELD : AuroraGraphics.Icon.INFO;
+        Dialog dlg = createGlassBottomSheet(activity, p, cfg, hdrIcon, p.accent, title, subtitle, body, footer);
+        dlgRef[0] = dlg;
+        dlg.show();
+        if (!monospace && bulletKvCount >= 3) {
+            body.post(() -> AuroraMotion.animateStaggeredChildren(body, p, 8));
+        }
+        return dlg;
+    }
+
+    /** Compact, WCAG-verified micro-pill badge for feature states (ON / OFF / Restart / Instant / Active). */
+    public static TextView makeMicroPill(Context ctx, AuroraTokens.AuroraPalette p,
+            String label, int tint, boolean filled) {
+        TextView pill = new TextView(ctx);
+        pill.setText(label);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.2f);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setIncludeFontPadding(false);
+        pill.setMaxLines(1);
+        pill.setEllipsize(TextUtils.TruncateAt.END);
+        pill.setPadding(AuroraMotion.dp(ctx, 8), AuroraMotion.dp(ctx, 3.5f),
+            AuroraMotion.dp(ctx, 8), AuroraMotion.dp(ctx, 3.5f));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(AuroraMotion.dp(ctx, 9));
+        if (filled) {
+            bg.setColor(tint);
+            pill.setTextColor(AuroraTokens.pickOnAccent(tint));
+        } else {
+            int composite = AuroraTokens.blend(p.cardBase, tint, p.dark ? 0.18f : 0.10f);
+            bg.setColor(AuroraTokens.withAlpha(tint, p.dark ? 42 : 24));
+            bg.setStroke(Math.max(1, AuroraMotion.dp(ctx, 0.9f)),
+                AuroraTokens.withAlpha(tint, p.dark ? 110 : 75));
+            pill.setTextColor(AuroraTokens.ensureReadableInk(tint, composite, 4.6));
+        }
+        pill.setBackground(bg);
+        return pill;
+    }
+
+    /**
+     * Reusable dual-state behavioral explanation card showing both "When ON" and "When OFF"
+     * side-by-side vertically with live active-state glow, full RTL alignment, and 222+ language badges.
+     */
+    public static LinearLayout makeBehaviorDualBlock(Context ctx, AuroraTokens.AuroraPalette p,
+            String uiLang, boolean isOn, String whenOnText, String whenOffText) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        AuroraI18n.applyLayoutDirection(box, uiLang);
+
+        LinearLayout onCard = buildSingleBehaviorTile(ctx, p, uiLang,
+            AuroraI18n.labelWhenOn(uiLang), whenOnText, p.success, isOn);
+        onCard.setTag("aurora-beh-on");
+        LinearLayout.LayoutParams onLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        onLp.bottomMargin = AuroraMotion.dp(ctx, 6);
+        box.addView(onCard, onLp);
+
+        LinearLayout offCard = buildSingleBehaviorTile(ctx, p, uiLang,
+            AuroraI18n.labelWhenOff(uiLang), whenOffText, p.textSecondary, !isOn);
+        offCard.setTag("aurora-beh-off");
+        box.addView(offCard, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return box;
+    }
+
+    /** Updates active-state highlight inside a {@link #makeBehaviorDualBlock} container live when toggled. */
+    public static void updateBehaviorDualBlockState(View dualBlock, AuroraTokens.AuroraPalette p,
+            String uiLang, boolean isOn) {
+        if (dualBlock == null || p == null) return;
+        View onCard = dualBlock.findViewWithTag("aurora-beh-on");
+        View offCard = dualBlock.findViewWithTag("aurora-beh-off");
+        styleBehaviorTileState(onCard, p, p.success, isOn);
+        styleBehaviorTileState(offCard, p, p.textSecondary, !isOn);
+    }
+
+    private static LinearLayout buildSingleBehaviorTile(Context ctx, AuroraTokens.AuroraPalette p,
+            String uiLang, String badgeLabel, String bodyText, int tint, boolean active) {
+        LinearLayout tile = new LinearLayout(ctx);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        int hPad = AuroraMotion.dp(ctx, 11);
+        int vPad = AuroraMotion.dp(ctx, 9);
+        tile.setPaddingRelative(hPad, vPad, hPad, vPad);
+
+        LinearLayout top = new LinearLayout(ctx);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView pill = makeMicroPill(ctx, p, badgeLabel, tint, active);
+        top.addView(pill);
+
+        View sp = new View(ctx);
+        top.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        TextView activeTag = makeMicroPill(ctx, p, AuroraI18n.labelInUsePill(uiLang), tint, false);
+        activeTag.setTag("aurora-beh-active-tag");
+        activeTag.setVisibility(active ? View.VISIBLE : View.GONE);
+        top.addView(activeTag);
+        tile.addView(top);
+
+        TextView desc = new TextView(ctx);
+        desc.setText(bodyText != null ? bodyText : "");
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        desc.setTextColor(p.textPrimary);
+        desc.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        desc.setLineSpacing(AuroraMotion.dp(ctx, 2f), 1.04f);
+        desc.setPadding(0, AuroraMotion.dp(ctx, 6), 0, 0);
+        tile.addView(desc);
+
+        styleBehaviorTileState(tile, p, tint, active);
+        return tile;
+    }
+
+    private static void styleBehaviorTileState(View tile, AuroraTokens.AuroraPalette p, int tint, boolean active) {
+        if (tile == null) return;
+        Context ctx = tile.getContext();
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(AuroraMotion.dp(ctx, 14));
+        if (active) {
+            bg.setColor(AuroraTokens.withAlpha(tint, p.dark ? 34 : 18));
+            bg.setStroke(Math.max(2, AuroraMotion.dp(ctx, 1.4f)), AuroraTokens.withAlpha(tint, p.dark ? 185 : 150));
+            tile.setAlpha(1f);
+        } else {
+            bg.setColor(p.dark ? AuroraTokens.withAlpha(0xFFFFFFFF, 10) : AuroraTokens.withAlpha(0xFF0F172A, 9));
+            bg.setStroke(Math.max(1, AuroraMotion.dp(ctx, 0.9f)), p.cardBorder);
+            tile.setAlpha(0.80f);
+        }
+        tile.setBackground(bg);
+        View tag = tile.findViewWithTag("aurora-beh-active-tag");
+        if (tag != null) tag.setVisibility(active ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Opens a futuristic Glass Bottom-Sheet explaining a setting's exact behavior when turned ON vs OFF,
+     * with an optional live 1-tap toggle CTA right inside the footer.
+     */
+    public static Dialog showFeatureBehaviorModal(Activity activity, AuroraTokens.BrandSpec brand,
+            String featureTitle, boolean isOn, boolean liveToggle,
+            String whenOnText, String whenOffText, Runnable onToggleRequested) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
+        AuroraConfig cfg = AuroraConfig.load(activity);
+        AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
+        String uiLang = AuroraI18n.resolveForAurora(activity, false);
+
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout badgeRow = new LinearLayout(activity);
+        badgeRow.setOrientation(LinearLayout.HORIZONTAL);
+        badgeRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView statePill = makeMicroPill(activity, p,
+            isOn ? AuroraI18n.labelStateOn(uiLang) : AuroraI18n.labelStateOff(uiLang),
+            isOn ? p.success : p.textSecondary, isOn);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sLp.setMarginEnd(AuroraMotion.dp(activity, 6));
+        badgeRow.addView(statePill, sLp);
+
+        TextView effPill = makeMicroPill(activity, p,
+            liveToggle ? AuroraI18n.labelInstantPill(uiLang) : AuroraI18n.labelRestartPill(uiLang),
+            liveToggle ? p.info : p.warning, false);
+        badgeRow.addView(effPill);
+        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        brLp.bottomMargin = AuroraMotion.dp(activity, 10);
+        body.addView(badgeRow, brLp);
+
+        LinearLayout dual = makeBehaviorDualBlock(activity, p, uiLang, isOn, whenOnText, whenOffText);
+        body.addView(dual);
+
+        final Dialog[] dlgRef = new Dialog[1];
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        if (onToggleRequested != null) {
+            String toggleCta = isOn ? AuroraI18n.labelStateOff(uiLang) : AuroraI18n.labelStateOn(uiLang);
+            TextView tBtn = makeButton(activity, p, toggleCta, 1, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                onToggleRequested.run();
+            });
+            LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+            footer.addView(tBtn, tLp);
+        }
+        TextView closeBtn = makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CLOSE), 0, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+        footer.addView(closeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        String sub = AuroraI18n.labelWhenOn(uiLang) + " \u2022 " + AuroraI18n.labelWhenOff(uiLang);
+        Dialog dlg = createGlassBottomSheet(activity, p, cfg, AuroraGraphics.Icon.INFO,
+            isOn ? p.success : p.accent, featureTitle, sub, body, footer);
+        dlgRef[0] = dlg;
+        dlg.show();
+        body.post(() -> AuroraMotion.animateStaggeredChildren(body, p, 4));
+        return dlg;
+    }
+
+    /** Shows a modern glass Input Bottom Sheet replacing stock AlertDialog.setView(EditText). */
+    public static Dialog showGlassInputModal(Activity activity, AuroraTokens.BrandSpec brand,
+            String title, String subtitle, String hint, String initialValue,
+            int inputType, int maxLength, String confirmLabel, OnTextSubmit onConfirm) {
+        AuroraConfig cfg = AuroraConfig.load(activity);
+        AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
+        String uiLang = AuroraI18n.resolveForAurora(activity, false);
+
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+
+        final EditText input = new EditText(activity);
+        if (hint != null) input.setHint(hint);
+        if (initialValue != null) input.setText(initialValue);
+        if (inputType != 0) input.setInputType(inputType);
+        if (maxLength > 0) input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(maxLength) });
+        input.setTextColor(p.textPrimary);
+        input.setHintTextColor(p.textMuted);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        input.setMinHeight(AuroraMotion.dp(activity, 50));
+        input.setPaddingRelative(AuroraMotion.dp(activity, 14), AuroraMotion.dp(activity, 12),
+            AuroraMotion.dp(activity, 14), AuroraMotion.dp(activity, 12));
+        GradientDrawable inBg = new GradientDrawable();
+        inBg.setColor(p.dark ? AuroraTokens.withAlpha(0xFF000000, 72) : p.cardElevated);
+        inBg.setCornerRadius(AuroraMotion.dp(activity, 14));
+        inBg.setStroke(Math.max(1, AuroraMotion.dp(activity, 1.2f)), AuroraTokens.withAlpha(p.accent, 110));
+        input.setBackground(inBg);
+        body.addView(input, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final Dialog[] dlgRef = new Dialog[1];
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        TextView cancelBtn = makeButton(activity, p,
+            AuroraI18n.s(uiLang, AuroraGlobalStrings.K_CANCEL), 1, v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cLp.setMarginEnd(AuroraMotion.dp(activity, 8));
+        footer.addView(cancelBtn, cLp);
+
+        TextView okBtn = makeButton(activity, p,
+            (confirmLabel != null && !confirmLabel.isEmpty()) ? confirmLabel : AuroraI18n.s(uiLang, AuroraGlobalStrings.K_APPLY),
+            0, v -> {
+                String text = input.getText() != null ? input.getText().toString() : "";
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                if (onConfirm != null) onConfirm.onSubmit(text);
+            });
+        footer.addView(okBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Dialog dlg = createGlassBottomSheet(activity, p, cfg, title, subtitle, body, footer);
+        dlgRef[0] = dlg;
+        dlg.show();
+        return dlg;
     }
 
     public static TextView makeSectionHeading(Context ctx, AuroraTokens.AuroraPalette p, String text) {

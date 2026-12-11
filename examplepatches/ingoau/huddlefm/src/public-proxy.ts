@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { createServer, request as httpRequest } from "node:http";
-import { connect, isIP } from "node:net";
+import { connect, isIP, type Socket } from "node:net";
 import { logger } from "./logger.ts";
 
 const log = logger.child({ component: "public-proxy" });
@@ -40,24 +40,27 @@ export class PublicNetworkProxy {
     server.on("connect", async (request, client, head) => {
       try {
         const url = new URL(`http://${request.url}`);
-        const target = await publicAddress(url.hostname);
-        const upstream = connect(
-          {
-            host: target.address,
-            family: target.family,
-            port: Number(url.port || 443),
-          },
-          () => {
-            client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-            if (head.length) upstream.write(head);
-            upstream.pipe(client);
-            client.pipe(upstream);
-          },
-        );
+        // Stops opening the tunnel if the client goes away meanwhile.
+        const gone = new AbortController();
+        client.on("error", () => gone.abort());
+        client.on("close", () => gone.abort());
+        const addresses = await publicAddresses(url.hostname);
+        const upstream = await connectFirst(
+          addresses,
+          Number(url.port || 443),
+          gone.signal,
+        ).catch(() => undefined);
+        if (!upstream)
+          return void client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
+        if (gone.signal.aborted) return void upstream.destroy();
         upstream.on("error", () => client.destroy());
         upstream.on("close", () => client.destroy());
         client.on("error", () => upstream.destroy());
         client.on("close", () => upstream.destroy());
+        client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+        if (head.length) upstream.write(head);
+        upstream.pipe(client);
+        client.pipe(upstream);
       } catch {
         client.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       }
@@ -103,7 +106,13 @@ export async function assertPublicUrl(url: URL) {
   await publicAddress(url.hostname);
 }
 
+type Address = { address: string; family: number };
+
 async function publicAddress(hostname: string) {
+  return (await publicAddresses(hostname))[0]!;
+}
+
+async function publicAddresses(hostname: string): Promise<Address[]> {
   hostname = hostname.replace(/^\[|\]$/g, "");
   if (hostname === "localhost" || hostname.endsWith(".localhost"))
     throw new Error("Local URLs are not allowed");
@@ -112,7 +121,54 @@ async function publicAddress(hostname: string) {
     : await lookup(hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(({ address }) => !publicIp(address)))
     throw new Error("Private or reserved network destinations are not allowed");
-  return addresses[0]!;
+  return addresses;
+}
+
+const connectAttemptMs = 5_000;
+const connectTotalMs = 15_000;
+
+/**
+ * A connection to the first of a host's addresses that takes one. They have
+ * all passed the check, and the first need not be reachable: a host with no
+ * IPv6 route is still given IPv6 addresses, sometimes ahead of the others.
+ */
+export async function connectFirst(
+  addresses: Address[],
+  port: number,
+  signal?: AbortSignal,
+) {
+  const deadline = Date.now() + connectTotalMs;
+  let failure: unknown = new Error("No address to connect to");
+  for (const { address, family } of addresses) {
+    if (signal?.aborted || Date.now() >= deadline) break;
+    try {
+      return await new Promise<Socket>((resolve, reject) => {
+        const socket = connect({ host: address, family, port });
+        const fail = (error: Error) => {
+          clearTimeout(timer);
+          signal?.removeEventListener("abort", cancel);
+          socket.destroy();
+          reject(error);
+        };
+        const cancel = () => fail(new Error("Connection cancelled"));
+        const timer = setTimeout(
+          () => fail(new Error("Connection timed out")),
+          Math.min(connectAttemptMs, deadline - Date.now()),
+        );
+        signal?.addEventListener("abort", cancel, { once: true });
+        socket.once("error", fail);
+        socket.once("connect", () => {
+          clearTimeout(timer);
+          signal?.removeEventListener("abort", cancel);
+          socket.off("error", fail);
+          resolve(socket);
+        });
+      });
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
 }
 
 export function publicIp(address: string) {

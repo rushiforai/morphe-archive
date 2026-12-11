@@ -32,6 +32,91 @@ internal object IsVipFingerprint : Fingerprint(
 )
 
 /**
+ * AppCache.isVip() — the boxed java.lang.Boolean reader of the in-memory VIP cache.
+ *
+ * Since 4.4.6 the app caches the VIP flag in AppCache.isVip:Ljava/lang/Boolean;,
+ * written by UserRepository from GetMiscInfoResponse.expired / LoginResponse.expired
+ * and read back through this method. Newer UI gates read through it instead of
+ * AppPreferences.isVip():
+ *
+ *  - RouterProxyControlFragment.showRouterIsNotVipDialog (路由器控制页 "非VIP" 弹窗)
+ *  - LineItem.dealItemSelect (线路选择弹窗)
+ *  - ConnectAction.dealSelectLine (auto-VIP line toast)
+ *  - ConnectionLogManager (isVIP log field)
+ *
+ * The cache itself may hold FALSE even for patched accounts, so the reader is
+ * forced to Boolean.TRUE directly.
+ *
+ * Original body (starts with):
+ *     iget-object v0, p0, ...->isVip:Ljava/lang/Boolean;
+ *     if-nez v0, :cond_0
+ *     ...
+ */
+internal object AppCacheIsVipFingerprint : Fingerprint(
+    definingClass = "Lcom/transocks/common/cache/AppCache;",
+    name = "isVip",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Boolean;",
+    parameters = listOf(),
+)
+
+/**
+ * GetMiscInfoResponse.getExpired() — the api/1/app/user/miscinfo model getter.
+ *
+ * The UI compares the result against Boolean.FALSE directly (not through
+ * AppCache/AppPreferences), e.g. AccountFragment and RouterProxyControlFragment
+ * render "已過期" vs "将于 xxx 到期" from it, and UserRepository writes
+ * AppCache.setVip(expired == false) from it. Forcing FALSE (not expired) makes
+ * every direct consumer render the account as VIP.
+ *
+ * Original body:
+ *     iget-object v0, p0, ...->expired:Ljava/lang/Boolean;
+ *     return-object v0
+ */
+internal object GetMiscInfoExpiredFingerprint : Fingerprint(
+    definingClass = "Lcom/transocks/common/repo/model/GetMiscInfoResponse;",
+    name = "getExpired",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Boolean;",
+    parameters = listOf(),
+)
+
+/**
+ * LoginResponse.getExpired() — the login/refresh response getter, a plain boolean.
+ * UserRepository.saveAndUpdateAccount() writes AppCache.setVip(!getExpired()),
+ * so forcing FALSE persists TRUE into the cache on every login/refresh.
+ *
+ * Original body:
+ *     iget-boolean v0, p0, ...->expired:Z
+ *     return v0
+ */
+internal object LoginResponseExpiredFingerprint : Fingerprint(
+    definingClass = "Lcom/transocks/common/repo/model/LoginResponse;",
+    name = "getExpired",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+)
+
+/**
+ * LoginResponse.isVip() — computed as !expired in the same model.
+ * EmailLoginFragment / PhoneCodeLoginFragment use it after login to render the
+ * selected line info. Kept consistent with the forced getExpired() == false.
+ *
+ * Original body:
+ *     iget-boolean v0, p0, ...->expired:Z
+ *     xor-int/lit8 v0, v0, 0x1
+ *     return v0
+ */
+internal object LoginResponseIsVipFingerprint : Fingerprint(
+    definingClass = "Lcom/transocks/common/repo/model/LoginResponse;",
+    name = "isVip",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+)
+
+/**
  * HomeFragment.checkIsNeedShowConnectAd(onAdStatus) — displays a full-screen
  * interstitial ad after connecting to a free line, then calls onAdStatus(DISMISSED)
  * when the user closes it.

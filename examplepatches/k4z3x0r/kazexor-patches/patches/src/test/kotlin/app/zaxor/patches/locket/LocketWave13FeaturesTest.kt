@@ -4,7 +4,7 @@
 package app.zaxor.patches.locket
 
 import app.zaxor.patches.locket.camera.boomerangSlideshowPatch
-import app.zaxor.patches.locket.camera.liveNowPlayingSyncPatch
+import app.zaxor.patches.locket.camera.musicCaptionSpooferPatch
 import app.zaxor.patches.locket.camera.opticalLensFxPatch
 import app.zaxor.patches.locket.camera.proColorToneStudioPatch
 import app.zaxor.patches.locket.camera.stickerOverlayEditorPatch
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class LocketWave13FeaturesTest {
 
     @Test
-    fun `all 10 Wave 13 patches default ON with valid Locket compatibility including 1_247_2`() {
+    fun `all 10 Wave 13 and unified Now-Playing patches default ON with valid Locket compatibility including 1_247_3`() {
         val w13 = listOf(
             proColorToneStudioPatch,
             textStatusStudioPatch,
@@ -30,7 +30,7 @@ class LocketWave13FeaturesTest {
             stickerOverlayEditorPatch,
             boomerangSlideshowPatch,
             videoBgmVoiceFxPatch,
-            liveNowPlayingSyncPatch,
+            musicCaptionSpooferPatch,
             scheduledLocketQueuePatch,
             momentSearchAndVaultPatch,
             widgetProAndEncryptedBackupPatch,

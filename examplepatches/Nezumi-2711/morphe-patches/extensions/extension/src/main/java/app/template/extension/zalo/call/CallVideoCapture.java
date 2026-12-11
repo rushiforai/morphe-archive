@@ -33,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.settings.NezumiPrefs;
 
 /**
  * Video track of a 1-1 video-call recording.
@@ -44,7 +45,8 @@ import app.template.extension.zalo.buglog.Patch;
  * <p>Encoding: a main-thread frame clock copies the two views with {@link TextureView#getBitmap(Bitmap)}
  * into reused bitmaps (skipped while the previous frame is still being drawn). A render thread
  * composes them on the H.264 (or H.265) encoder's input surface with {@link Surface#lockHardwareCanvas()}:
- * portrait canvas, remote center-cropped full frame, local as a rounded picture-in-picture top right.
+ * portrait canvas, remote center-cropped full frame, local as a rounded picture-in-picture top right
+ * (left out with option "Chỉ ghi hình người bên kia").
  * A drain thread writes the encoded samples to a video-only mp4 in the cache; the audio is muxed in
  * at stop by {@link RecordingSaver}. While {@link CallScreen} says the call screen is not full screen
  * the recording is paused: nothing is drawn and the paused time is removed from the timestamps.
@@ -95,7 +97,7 @@ public final class CallVideoCapture {
         if (view == null) return;
         if (GroupVideoScene.isListening()) {
             try {
-                GroupVideoScene.onFrame(view);
+                GroupVideoScene.onFrame(view, name);
             } catch (Throwable failure) {
                 NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "group render hook failed", failure);
             }
@@ -170,6 +172,7 @@ public final class CallVideoCapture {
     private final Handler render;
     private final Thread drainThread;
     private final Scene scene;       // null: the 1-1 layout
+    private final boolean remoteOnly; // 1-1: leave the own picture-in-picture out (read once at start)
 
     private volatile boolean running = true;
     private volatile boolean failed;
@@ -207,6 +210,7 @@ public final class CallVideoCapture {
             String mime, File file, Scene scene) throws IOException {
         this.context = context;
         this.scene = scene;
+        this.remoteOnly = scene == null && NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_REMOTE_ONLY, false);
         this.timeline = timeline;
         this.peerName = peerName == null ? "" : peerName;
         this.periodMs = Math.max(1, 1000 / quality[2]);
@@ -360,7 +364,7 @@ public final class CallVideoCapture {
             }
             long now = System.nanoTime();
             drawRemote = grab(live(REMOTE_FULL, REMOTE_MINI, now), true);
-            drawLocal = grab(live(LOCAL_FULL, LOCAL_MINI, now), false);
+            drawLocal = !remoteOnly && grab(live(LOCAL_FULL, LOCAL_MINI, now), false);
             renderBusy = true;
             render.post(this::drawFrame);
         } catch (Throwable failure) {

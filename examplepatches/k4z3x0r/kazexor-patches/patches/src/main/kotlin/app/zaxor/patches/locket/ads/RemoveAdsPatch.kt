@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/ads/RemoveAdsPatch.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Locket Widget Remove ads patch
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor LocketPolicyKernel ad removal
 
 package app.zaxor.patches.locket.ads
 
@@ -17,12 +17,10 @@ import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketPolicyKernel.bindHermesWithDexVoidGuard
 import app.zaxor.patches.locket.shared.PatchFeatureId
-import app.zaxor.patches.locket.shared.guardVoidEarly
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
 
 private val nimbusAdsInitializeFingerprint = Fingerprint(
     definingClass = "Lcom/locket/Locket/Ads/NimbusAdsModule;",
@@ -31,22 +29,17 @@ private val nimbusAdsInitializeFingerprint = Fingerprint(
     returnType = "V",
 )
 
-@Suppress("unused")
-val removeAdsPatch = patch(
-    name = "Remove ads",
-    description = "Disables history feed ads, ad reporting, client-side ad eligibility gates, and Nimbus ad SDK startup. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val removeAdsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.REMOVE_ADS)
-
-        queueBundleMutations(
-            "Remove ads",
+        bindHermesWithDexVoidGuard(
+            featureId = PatchFeatureId.REMOVE_ADS,
+            label = "Ad-free History & feed",
+            fingerprint = nimbusAdsInitializeFingerprint,
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidHistoryAdsEnabled",
                 configKey = "android_history_ads_enabled",
@@ -64,7 +57,5 @@ val removeAdsPatch = patch(
                 requiredStrings = listOf("historyAdsEarliestLegalNoticeDate"),
             ),
         )
-
-        nimbusAdsInitializeFingerprint.method.guardVoidEarly(PatchFeatureId.REMOVE_ADS)
     }
 }

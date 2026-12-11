@@ -8,7 +8,7 @@ val highFpsPatch = bytecodePatch(
     name = "Unlock 120 FPS",
     description = "Unlocks 120 FPS rendering (vSyncCount=0, targetFrameRate=120) without altering game simulation speed.",
 ) {
-    compatibleWith("com.raongames.growcastle"("1.51.10"))
+    compatibleWith("com.raongames.growcastle"("1.51.11"))
     dependsOn(growCastleExtractNativeLibsPatch, growCastleNativeLibPatch)
     extendWith("growcastle/classes.dex")
 

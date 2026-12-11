@@ -33,7 +33,7 @@ internal object VariablesJsonFingerprint : Fingerprint(
 @Suppress("unused")
 val logRequestsPatch = patch(
     name = "Log requests",
-    description = "For debugging only, don't include it for normal use. Logs every API request URL and " +
+    description = "For debugging only, don't include it for normal use. 12.19.1 only. Logs every API request URL and " +
         "GraphQL query variables to logcat (tag XFilter), which can contain personal data such as searches.",
     default = false,
 ) {

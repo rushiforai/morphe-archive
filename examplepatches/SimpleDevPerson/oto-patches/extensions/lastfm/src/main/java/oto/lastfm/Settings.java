@@ -234,6 +234,7 @@ public final class Settings {
         title.setAccessibilityHeading(true);
         page.addView(title, index);
         LinearLayout group = new LinearLayout(context);
+        group.setSaveFromParentEnabled(false);
         group.setOrientation(LinearLayout.VERTICAL);
         group.setBackground(surface(themeColor(context, 0x7f04017a), dp(context, 24)));
         group.setClipToOutline(true);

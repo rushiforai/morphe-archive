@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * directory entries and indexed History moments to surface dormant Ghost friends, Top Active
  * posters, and late-night Night Owls, with clipboard report copy and 1080×1080 PNG card export.
  */
-@Suppress("unused")
-val ghostFriendsRadarPatch = patch(
-    name = "Ghost Friends detector & activity radar",
-    description = "100% offline Friend Activity Radar identifying dormant Ghost friends (configurable 7–180 day threshold), Top Active posters & Night Owls, with 1080×1080 PNG summary card export. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val ghostFriendsRadarPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

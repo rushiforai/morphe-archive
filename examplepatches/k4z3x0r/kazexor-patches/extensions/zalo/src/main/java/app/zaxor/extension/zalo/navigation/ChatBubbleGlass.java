@@ -26,12 +26,13 @@ import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
+import android.widget.ImageView;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -53,6 +54,7 @@ public final class ChatBubbleGlass {
     private static final int APPLIED_TAG = 0x7e0f0531;
     private static final Map<Class<?>, Field[]> DRAWABLE_FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field[]> MODULE_CONTAINER_FIELDS = new ConcurrentHashMap<>();
+    private static final ThreadLocal<FrostedBubblePainter> DIRECT_PAINTER = new ThreadLocal<>();
 
     private ChatBubbleGlass() { }
 
@@ -61,18 +63,26 @@ public final class ChatBubbleGlass {
             && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true);
     }
 
-    /** Pure translucent fill color helper for JVM unit tests and bubble rendering. */
+    /** Pure translucent fill color helper for JVM unit tests and bubble rendering (visible on both wallpapers & AMOLED). */
     public static int resolveBubbleFillColor(boolean outgoing, boolean darkMode) {
         if (darkMode) {
-            return outgoing ? 0x7212468A : 0x621C2636;
+            return outgoing ? 0x881A5BB8 : 0x782D3C54;
         }
         return outgoing ? 0x7AC4E3FF : 0x78FFFFFF;
+    }
+
+    /** Blends an optional user-chosen custom bubble color with the frosted glass translucency alpha. */
+    public static int resolveTintedBubbleFillColor(boolean outgoing, boolean darkMode, int customBgColor) {
+        int base = resolveBubbleFillColor(outgoing, darkMode);
+        if (customBgColor == 0) return base;
+        int alpha = (base >>> 24) & 0xFF;
+        return (alpha << 24) | (customBgColor & 0x00FFFFFF);
     }
 
     /** Pure glass rim stroke color helper for JVM unit tests and bubble rendering. */
     public static int resolveBubbleRimColor(boolean outgoing, boolean darkMode) {
         if (darkMode) {
-            return outgoing ? 0x4E80C4FF : 0x38FFFFFF;
+            return outgoing ? 0x888CC8FF : 0x68C8DCFF;
         }
         return outgoing ? 0xA6FFFFFF : 0x92FFFFFF;
     }
@@ -89,18 +99,83 @@ public final class ChatBubbleGlass {
         return rowWidth <= 0 || width <= Math.round(rowWidth * 0.92f);
     }
 
+    /**
+     * Pure exclusion guard (Issue #78): ensures avatar, icon, badge, reaction, or sticker fields/views
+     * are never mistaken for chat message bubbles by the reflective fallback walker.
+     */
+    public static boolean isExcludedName(String name) {
+        if (name == null || name.isEmpty()) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.contains("avatar")
+            || lower.contains("icon")
+            || lower.contains("photo")
+            || lower.contains("thumb")
+            || lower.contains("badge")
+            || lower.contains("status")
+            || lower.contains("seen")
+            || lower.contains("reaction")
+            || lower.contains("sticker")
+            || lower.contains("emoji")
+            || lower.contains("check")
+            || lower.contains("select")
+            || lower.contains("profile")
+            || lower.contains("cover");
+    }
+
+    /**
+     * Pure square-avatar guard (Issue #78): skips small roughly-square drawables (<=56dp) such as
+     * chat row avatars and status badges so reflective fallback never frosts user avatars.
+     */
+    public static boolean isLikelyAvatarBounds(int width, int height, int maxAvatarPx) {
+        if (width <= 0 || height <= 0 || maxAvatarPx <= 0) return false;
+        int maxSide = Math.max(width, height);
+        if (maxSide > maxAvatarPx) return false;
+        int minSide = Math.min(width, height);
+        int tolerance = Math.max(4, minSide / 4);
+        return Math.abs(width - height) <= tolerance;
+    }
+
+    /**
+     * Direct zero-allocation frosted-glass renderer invoked from {@code ChatTextColor.drawBubble}
+     * for Zalo's real custom message bubble drawable ({@code ChatRow.R}). Works over both custom
+     * wallpapers and pure {@code #000000} AMOLED dark backgrounds while preserving stickers/media.
+     */
+    public static boolean drawFrostedBubble(
+            Canvas canvas,
+            Rect bounds,
+            boolean outgoing,
+            boolean darkMode,
+            float density,
+            int customBgColor
+    ) {
+        if (canvas == null || bounds == null || bounds.isEmpty()) return false;
+        float safeDensity = density > 0f ? density : 1f;
+        int minW = Math.round(24f * safeDensity);
+        int minH = Math.round(18f * safeDensity);
+        if (bounds.width() < minW || bounds.height() < minH) return false;
+        FrostedBubblePainter painter = DIRECT_PAINTER.get();
+        if (painter == null) {
+            painter = new FrostedBubblePainter();
+            DIRECT_PAINTER.set(painter);
+        }
+        painter.draw(canvas, bounds, outgoing, darkMode, safeDensity, customBgColor);
+        return true;
+    }
+
     static void apply(ViewGroup messageList, boolean darkMode) {
         if (messageList == null) return;
         try {
             float density = messageList.getResources().getDisplayMetrics().density;
             int minW = Math.round(44f * density);
             int minH = Math.round(28f * density);
+            int maxAvatarPx = Math.round(56f * density);
             int listW = messageList.getWidth();
             for (int i = 0; i < messageList.getChildCount(); i++) {
                 View row = messageList.getChildAt(i);
                 if (row == null || !row.isShown()) continue;
                 int rowW = row.getWidth() > 0 ? row.getWidth() : listW;
-                applyToRow(row, rowW, minW, minH, density, darkMode);
+                applyToRow(row, rowW, minW, minH, maxAvatarPx, density, darkMode);
+                row.invalidate();
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CHAT_SCREEN_GLASS, TAG, "bubble glass apply failed", failure);
@@ -113,9 +188,10 @@ public final class ChatBubbleGlass {
             for (int i = 0; i < messageList.getChildCount(); i++) {
                 View row = messageList.getChildAt(i);
                 if (row == null) continue;
-                if (!Boolean.TRUE.equals(row.getTag(APPLIED_TAG))) continue;
-                restoreObject(row, 0);
-                row.setTag(APPLIED_TAG, null);
+                if (Boolean.TRUE.equals(row.getTag(APPLIED_TAG))) {
+                    restoreObject(row, 0);
+                    row.setTag(APPLIED_TAG, null);
+                }
                 row.invalidate();
             }
         } catch (Throwable failure) {
@@ -123,18 +199,20 @@ public final class ChatBubbleGlass {
         }
     }
 
-    private static void applyToRow(View row, int rowW, int minW, int minH, float density, boolean darkMode) {
-        boolean changed = wrapObjectDrawables(row, rowW, minW, minH, density, darkMode, 0);
+    private static void applyToRow(View row, int rowW, int minW, int minH, int maxAvatarPx,
+            float density, boolean darkMode) {
+        boolean changed = wrapObjectDrawables(row, rowW, minW, minH, maxAvatarPx, density, darkMode, 0);
         if (row instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) row;
             for (int i = 0; i < vg.getChildCount(); i++) {
                 View child = vg.getChildAt(i);
-                if (child == null || !child.isShown()) continue;
+                if (child == null || !child.isShown() || isExcludedView(child)) continue;
                 Drawable bg = child.getBackground();
                 if (bg instanceof GlassBubbleDrawable) {
                     if (((GlassBubbleDrawable) bg).updateLook(darkMode)) changed = true;
                 } else if (isBubbleDrawable(bg)
-                        && isEligibleBubbleSize(child.getWidth(), child.getHeight(), rowW, minW, minH)) {
+                        && isEligibleBubbleSize(child.getWidth(), child.getHeight(), rowW, minW, minH)
+                        && !isLikelyAvatarBounds(child.getWidth(), child.getHeight(), maxAvatarPx)) {
                     boolean outgoing = isOutgoingBounds(child.getLeft(), child.getRight(), rowW);
                     child.setBackground(new GlassBubbleDrawable(bg, outgoing, darkMode, density));
                     changed = true;
@@ -159,11 +237,24 @@ public final class ChatBubbleGlass {
         }
     }
 
-    private static boolean wrapObjectDrawables(Object target, int rowW, int minW, int minH,
+    private static boolean isExcludedView(View view) {
+        if (view instanceof ImageView) return true;
+        if (isExcludedName(view.getClass().getSimpleName())) return true;
+        int id = view.getId();
+        if (id != View.NO_ID) {
+            try {
+                if (isExcludedName(view.getResources().getResourceEntryName(id))) return true;
+            } catch (RuntimeException ignored) { }
+        }
+        return false;
+    }
+
+    private static boolean wrapObjectDrawables(Object target, int rowW, int minW, int minH, int maxAvatarPx,
             float density, boolean darkMode, int depth) {
-        if (target == null || depth > 2) return false;
+        if (target == null || depth > 2 || isExcludedName(target.getClass().getSimpleName())) return false;
         boolean changed = false;
         for (Field f : drawableFieldsOf(target.getClass())) {
+            if (isExcludedName(f.getName())) continue;
             try {
                 Drawable d = (Drawable) f.get(target);
                 if (d == null) continue;
@@ -171,9 +262,12 @@ public final class ChatBubbleGlass {
                     if (((GlassBubbleDrawable) d).updateLook(darkMode)) changed = true;
                     continue;
                 }
-                if (!isBubbleDrawable(d)) continue;
+                if (!isBubbleDrawable(d) || isExcludedName(d.getClass().getSimpleName())) continue;
                 Rect b = d.getBounds();
-                if (!isEligibleBubbleSize(b.width(), b.height(), rowW, minW, minH)) continue;
+                if (!isEligibleBubbleSize(b.width(), b.height(), rowW, minW, minH)
+                        || isLikelyAvatarBounds(b.width(), b.height(), maxAvatarPx)) {
+                    continue;
+                }
                 boolean outgoing = isOutgoingBounds(b.left, b.right, rowW);
                 GlassBubbleDrawable wrapped = new GlassBubbleDrawable(d, outgoing, darkMode, density);
                 wrapped.setBounds(b);
@@ -183,23 +277,24 @@ public final class ChatBubbleGlass {
         }
         if (depth < 2) {
             for (Field f : moduleContainerFieldsOf(target.getClass())) {
+                if (isExcludedName(f.getName())) continue;
                 try {
                     Object val = f.get(target);
                     if (val == null) continue;
                     if (val instanceof Collection) {
                         for (Object item : (Collection<?>) val) {
                             if (isModuleLike(item)) {
-                                changed |= wrapObjectDrawables(item, rowW, minW, minH, density, darkMode, depth + 1);
+                                changed |= wrapObjectDrawables(item, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
                             }
                         }
                     } else if (val instanceof Object[]) {
                         for (Object item : (Object[]) val) {
                             if (isModuleLike(item)) {
-                                changed |= wrapObjectDrawables(item, rowW, minW, minH, density, darkMode, depth + 1);
+                                changed |= wrapObjectDrawables(item, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
                             }
                         }
                     } else if (isModuleLike(val)) {
-                        changed |= wrapObjectDrawables(val, rowW, minW, minH, density, darkMode, depth + 1);
+                        changed |= wrapObjectDrawables(val, rowW, minW, minH, maxAvatarPx, density, darkMode, depth + 1);
                     }
                 } catch (Throwable ignored) { }
             }
@@ -390,6 +485,63 @@ public final class ChatBubbleGlass {
         @Override
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /**
+     * Reusable per-UI-thread painter drawing luminous frosted glass directly into Zalo's native
+     * {@code ChatRow} bubble bounds (zero per-frame Paint/RectF allocations at 120Hz).
+     */
+    private static final class FrostedBubblePainter {
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint topCausticPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final RectF innerRect = new RectF();
+
+        FrostedBubblePainter() {
+            rimPaint.setStyle(Paint.Style.STROKE);
+            topCausticPaint.setStyle(Paint.Style.STROKE);
+        }
+
+        void draw(Canvas canvas, Rect b, boolean outgoing, boolean darkMode, float density, int customBgColor) {
+            float strokePx = Math.max(1f, 1.15f * density);
+            float inset = strokePx * 0.5f;
+            rect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+            if (rect.width() <= 2f || rect.height() <= 2f) return;
+            float r = Math.min(18f * density, Math.min(rect.width(), rect.height()) * 0.45f);
+
+            int baseFill = resolveTintedBubbleFillColor(outgoing, darkMode, customBgColor);
+            int topAlpha = Math.min(0xFF, Color.alpha(baseFill) + (darkMode ? 24 : 22));
+            int topFill = (topAlpha << 24) | (baseFill & 0x00FFFFFF);
+            fillPaint.setShader(new LinearGradient(
+                rect.left, rect.top, rect.left, rect.bottom,
+                topFill, baseFill, Shader.TileMode.CLAMP));
+
+            int[] sheen = darkMode
+                ? new int[] { 0x46FFFFFF, 0x0CFFFFFF, 0x24FFFFFF }
+                : new int[] { 0x5CFFFFFF, 0x0AFFFFFF, 0x2AFFFFFF };
+            sheenPaint.setShader(new LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                sheen, new float[] { 0f, 0.48f, 1f }, Shader.TileMode.CLAMP));
+
+            topCausticPaint.setStrokeWidth(Math.max(1f, 0.95f * density));
+            topCausticPaint.setShader(new LinearGradient(
+                rect.left, rect.top, rect.left, rect.top + Math.max(12f, rect.height() * 0.45f),
+                darkMode ? 0x6CFFFFFF : 0x98FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+
+            rimPaint.setStrokeWidth(strokePx);
+            rimPaint.setColor(resolveBubbleRimColor(outgoing, darkMode));
+
+            canvas.drawRoundRect(rect, r, r, fillPaint);
+            canvas.drawRoundRect(rect, r, r, sheenPaint);
+            innerRect.set(rect.left + strokePx, rect.top + strokePx, rect.right - strokePx, rect.bottom - strokePx);
+            if (innerRect.width() > 2f && innerRect.height() > 2f) {
+                float ir = Math.max(0f, r - strokePx);
+                canvas.drawRoundRect(innerRect, ir, ir, topCausticPaint);
+            }
+            canvas.drawRoundRect(rect, r, r, rimPaint);
         }
     }
 }

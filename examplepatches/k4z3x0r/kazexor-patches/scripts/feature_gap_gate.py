@@ -83,6 +83,7 @@ GPL3_COMPATIBLE_LICENSES: Set[str] = {
 REQUIRED_PACKAGES: Set[str] = {
     "com.locket.Locket",
     "com.zing.zalo",
+    "com.google.android.apps.maps",
     "com.netflix.mediaclient",
     "com.google.android.apps.photos",
 }

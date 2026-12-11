@@ -1,4 +1,5 @@
 import {
+  ffmpegEnv,
   FfmpegLog,
   ffmpegLogArgs,
   inputArgs,
@@ -158,7 +159,12 @@ export class FfmpegFrameDecoder implements FrameDecoder {
     this.frameSize = frameBytes(frames);
     this.process = Bun.spawn(
       decoderArgs(url, format, start, subtitles, input),
-      { stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+      {
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+        env: ffmpegEnv(input),
+      },
     );
     this.log = new FfmpegLog(this.process.stderr);
     this.reader = this.process.stdout.getReader();

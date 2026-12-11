@@ -5,6 +5,14 @@
   "language": "en",
   "packageChannels": [
     {
+      "packageName": "com.google.android.apps.maps",
+      "appName": "Google Maps",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.maps&hl=en&gl=us"
+    },
+    {
       "packageName": "com.google.android.apps.photos",
       "appName": "Google Photos",
       "sourceType": "google-play",

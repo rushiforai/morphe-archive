@@ -54,6 +54,8 @@ public final class ZaxorLog {
 
     /** I/W lines while detailed logging is off. */
     private static final RingBuffer RING = new RingBuffer();
+    /** Small non-destructive error/warning tail for instant in-app Support Center diagnostics. */
+    private static final RingBuffer SUPPORT_TAIL = new RingBuffer(32, 1024);
     /** Lines logged before {@link #install} (hooks in early class initialisers), replayed once the store exists. */
     private static final RingBuffer EARLY = new RingBuffer(64, RingBuffer.MAX_LINE_CHARS);
 
@@ -181,6 +183,7 @@ public final class ZaxorLog {
             i(Patch.CORE, "ZaxorLog", "bug log turned off");
             off = true;
             RING.drain();
+            SUPPORT_TAIL.drain();
             if (current != null) current.flush();
         } else {
             off = false;
@@ -268,6 +271,9 @@ public final class ZaxorLog {
             String thread = Thread.currentThread().getName();
             String text = String.valueOf(message);
             String trace = failure == null ? null : stackTrace(failure);
+            if (level == 'E' || level == 'W') {
+                SUPPORT_TAIL.add(now, level, patch.id, tag, thread, text, trace);
+            }
             LogStore current = store;
             if (current == null) {
                 EARLY.add(now, level, patch.id, tag, thread, text, trace);
@@ -327,7 +333,27 @@ public final class ZaxorLog {
     /** Drops the buffered lines, for "Clear log". */
     static void clearBuffered() {
         RING.drain();
+        SUPPORT_TAIL.drain();
         EARLY.drain();
+    }
+
+    /** Fast, zero-disk-I/O redacted tail of recent errors/warnings for Aurora Support Center. */
+    public static String recentRedactedExcerpt(int maxChars) {
+        if (off) return "";
+        java.util.List<RingBuffer.Entry> entries = SUPPORT_TAIL.snapshot();
+        if (entries.isEmpty()) {
+            entries = RING.snapshot();
+        }
+        if (entries.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (RingBuffer.Entry entry : entries) {
+            sb.append(LogLine.timestamp(entry.time)).append(' ').append(render(entry)).append('\n');
+        }
+        String text = sb.toString().trim();
+        if (maxChars > 0 && text.length() > maxChars) {
+            text = text.substring(text.length() - maxChars);
+        }
+        return text;
     }
 
     /**

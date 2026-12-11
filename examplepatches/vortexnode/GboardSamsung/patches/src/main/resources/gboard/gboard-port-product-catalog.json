@@ -170,6 +170,15 @@
     "manual_incognito_start": "method",
     "manual_incognito_start_view": "method",
     "manual_incognito_voice": "method",
+    "ocr_config_availability": "method",
+    "ocr_config_label": "method",
+    "ocr_config_language_hint": "method",
+    "ocr_config_logging_library": "method",
+    "ocr_config_module_id": "method",
+    "ocr_config_optional_module": "method",
+    "ocr_manager_request": "method",
+    "ocr_optional_request": "method",
+    "ocr_thin_init": "method",
     "pointer_cancel": "method",
     "pointer_finish": "method",
     "pointer_owner": "method",
@@ -265,12 +274,15 @@
       "public_patch_name": "Add Gboard Signature Bypass",
       "feature_marker": null,
       "target_family_ids": [
-        "signaturebypass"
+        "signaturebypass",
+        "flag.reader"
       ],
       "migration_scope": "version-sensitive",
       "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/signaturebypass/GboardEdgeToEdgeKeyboardFlagValuePatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/signaturebypass/GboardSignatureBypassBytecodePatch.kt",
-        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt"
       ],
       "contributions": [
         {
@@ -282,6 +294,19 @@
             "signature_check"
           ],
           "runtime_calls": []
+        },
+        {
+          "contribution_id": "add_gboard_signature_bypass.edge_to_edge_flag",
+          "anchor_family_id": "flag_bool_getter",
+          "phase": "after_stock_result",
+          "order": 1700,
+          "required_bindings": [
+            "flag_bool_getter",
+            "flag_name_field"
+          ],
+          "runtime_calls": [
+            "EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE"
+          ]
         }
       ]
     },
@@ -392,6 +417,16 @@
           ],
           "runtime_calls": [
             "AI_WRITING_TOOLS_RUNTIME_NOTE_OFFICIAL_PREFERENCE"
+          ]
+        },
+        {
+          "contribution_id": "ai_writing_tools.entrance",
+          "anchor_family_id": "dedicated_bytecode",
+          "phase": "dedicated",
+          "order": 300,
+          "required_bindings": [],
+          "runtime_calls": [
+            "AI_WRITING_TOOLS_RUNTIME_APPLY_ENTRANCE_HANDLER_TYPE"
           ]
         }
       ]
@@ -798,6 +833,59 @@
       ]
     },
     {
+      "feature_id": "disable_gifs_stickers",
+      "public_patch_name": "Disable GIFs & Stickers",
+      "feature_marker": "dev.jason.gboardpatches.feature.disable_gifs_stickers",
+      "target_family_ids": [
+        "accesspoint.1803",
+        "flag.reader",
+        "symbolfooter"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/disablegifsstickers/GboardDisableGifsStickersFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/disablegifsstickers/GboardDisableGifsStickersFlagValuePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/symbolfooter/GboardSymbolFooterOrderBytecodePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/accesspoint/GboardAccessPointContributionsPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/accesspoint/GboardAccessPointContributionsTargets.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "disable_gifs_stickers.flag",
+          "anchor_family_id": "flag_bool_getter",
+          "phase": "flag_bool_getter",
+          "order": 1050,
+          "required_bindings": [
+            "flag_bool_getter",
+            "flag_name_field"
+          ],
+          "runtime_calls": [
+            "DISABLE_GIFS_STICKERS_RUNTIME_APPLY_FLAG_VALUE"
+          ]
+        },
+        {
+          "contribution_id": "disable_gifs_stickers.runtime",
+          "anchor_family_id": "dedicated_bytecode",
+          "phase": "dedicated",
+          "order": 1055,
+          "required_bindings": [
+            "ap_catalog_copy",
+            "ap_controller_order_field",
+            "ap_master_catalog_set",
+            "editing_access_points_ap_controller",
+            "editing_access_points_ap_order_factory",
+            "symbol_footer_corpus"
+          ],
+          "runtime_calls": [
+            "ACCESS_POINT_CONTRIBUTIONS_AFTER_CONTROLLER_CREATED",
+            "ACCESS_POINT_CONTRIBUTIONS_INCLUDE_ORDER_CATALOG",
+            "SYMBOL_FOOTER_ORDER_RUNTIME_REORDER_EXPRESSION_CORPUS_LIST"
+          ]
+        }
+      ]
+    },
+    {
       "feature_id": "disable_play_store_updates",
       "public_patch_name": "Disable Play Store updates",
       "feature_marker": null,
@@ -932,6 +1020,66 @@
       ]
     },
     {
+      "feature_id": "enable_ocr_scan_text",
+      "public_patch_name": "Enable OCR / Scan Text",
+      "feature_marker": "dev.jason.gboardpatches.feature.ocr_scan_text",
+      "target_family_ids": [
+        "ocr",
+        "flag.reader"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/ocr/GboardOcrFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/ocr/GboardOcrFlagValuePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/ocr/GboardOcrPatchTargets.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/ocr/GboardOcrRuntimePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "enable_ocr_scan_text.flag",
+          "anchor_family_id": "flag_bool_getter",
+          "phase": "after_stock_result",
+          "order": 800,
+          "required_bindings": [
+            "flag_bool_getter",
+            "flag_name_field"
+          ],
+          "runtime_calls": [
+            "OCR_RUNTIME_APPLY_FLAG_VALUE"
+          ]
+        },
+        {
+          "contribution_id": "enable_ocr_scan_text.bytecode",
+          "anchor_family_id": "dedicated_bytecode",
+          "phase": "dedicated",
+          "order": 1000,
+          "required_bindings": [
+            "ocr_config_availability",
+            "ocr_config_label",
+            "ocr_config_language_hint",
+            "ocr_config_logging_library",
+            "ocr_config_module_id",
+            "ocr_config_optional_module",
+            "ocr_manager_request",
+            "ocr_optional_request",
+            "ocr_thin_init"
+          ],
+          "runtime_calls": [
+            "OCR_RUNTIME_AFTER_THIN_INIT",
+            "OCR_RUNTIME_APPLY_CONFIG_LABEL",
+            "OCR_RUNTIME_APPLY_LANGUAGE_HINT",
+            "OCR_RUNTIME_APPLY_LOGGING_LIBRARY",
+            "OCR_RUNTIME_APPLY_MODULE_AVAILABILITY",
+            "OCR_RUNTIME_APPLY_MODULE_ID",
+            "OCR_RUNTIME_APPLY_OPTIONAL_MODULE_NAME",
+            "OCR_RUNTIME_APPLY_OPTIONAL_MODULE_REQUEST"
+          ]
+        }
+      ]
+    },
+    {
       "feature_id": "enable_split_keyboard",
       "public_patch_name": "Enable split keyboard",
       "feature_marker": "dev.jason.gboardpatches.feature.split_keyboard",
@@ -1044,6 +1192,51 @@
             "FROSTED_GLASS_RUNTIME_ON_INPUT_WINDOW_HIDDEN",
             "FROSTED_GLASS_RUNTIME_ON_APPLY_NAV_BAR_ENTRY",
             "FROSTED_GLASS_RUNTIME_ON_APPLY_NAV_BAR_EXIT"
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": "g_logo_on_spacebar",
+      "public_patch_name": "G Logo on Spacebar",
+      "feature_marker": "dev.jason.gboardpatches.feature.spacebar_logo",
+      "target_family_ids": [
+        "softkey.bind",
+        "spacebarlogo"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/spacebarlogo/GboardSpacebarLogoFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/spacebarlogo/GboardSpacebarLogoSoftKeyPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardContributionWiring.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardSoftKeyFamilyComposer.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "g_logo_on_spacebar.before_bind",
+          "anchor_family_id": "soft_key_bind",
+          "phase": "before_stock",
+          "order": 400,
+          "required_bindings": [
+            "soft_key_bind",
+            "soft_key_metadata_type"
+          ],
+          "runtime_calls": [
+            "SPACEBAR_LOGO_RUNTIME_BEFORE_SOFT_KEY_BOUND"
+          ]
+        },
+        {
+          "contribution_id": "g_logo_on_spacebar.after_bind",
+          "anchor_family_id": "soft_key_bind",
+          "phase": "after_stock",
+          "order": 100,
+          "required_bindings": [
+            "soft_key_bind",
+            "soft_key_metadata_type"
+          ],
+          "runtime_calls": [
+            "SPACEBAR_LOGO_RUNTIME_AFTER_SOFT_KEY_BOUND"
           ]
         }
       ]
@@ -1539,6 +1732,60 @@
           "runtime_calls": [
             "SPACEBAR_GESTURE_RUNTIME_AFTER_SOFT_KEY_BIND",
             "SPACEBAR_CHEVRON_RUNTIME_AFTER_SOFT_KEY_BIND"
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": "second_toolbar_row",
+      "public_patch_name": "Second Toolbar Row",
+      "feature_marker": "dev.jason.gboardpatches.feature.second_toolbar",
+      "target_family_ids": [
+        "accesspoint.1803",
+        "editingaccesspoints",
+        "secondtoolbar"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/editingaccesspoints/GboardEditingAccessPointsTargets.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/secondtoolbar/GboardSecondToolbarFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/secondtoolbar/GboardSecondToolbarLifecyclePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/accesspoint/GboardAccessPointContributionsPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/accesspoint/GboardAccessPointContributionsTargets.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "second_toolbar_row.runtime",
+          "anchor_family_id": "dedicated_bytecode",
+          "phase": "dedicated",
+          "order": 1280,
+          "required_bindings": [
+            "ap_catalog_copy",
+            "ap_controller_order_field",
+            "ap_descriptor_action",
+            "ap_descriptor_actions",
+            "ap_descriptor_build",
+            "ap_descriptor_factory",
+            "ap_descriptor_icon",
+            "ap_descriptor_label",
+            "ap_descriptor_register",
+            "ap_descriptor_token",
+            "ap_master_catalog_set",
+            "editing_access_points_ap_controller",
+            "editing_access_points_ap_order_factory",
+            "editing_ap_ondestroy",
+            "editing_ap_onfinishinput",
+            "editing_ap_onfinishinputview",
+            "editing_ap_onstartinput",
+            "editing_ap_onstartinputview",
+            "editing_ap_onwindowhidden"
+          ],
+          "runtime_calls": [
+            "ACCESS_POINT_CONTRIBUTIONS_AFTER_CONTROLLER_CREATED",
+            "ACCESS_POINT_CONTRIBUTIONS_INCLUDE_ORDER_CATALOG",
+            "SECOND_TOOLBAR_START",
+            "SECOND_TOOLBAR_END"
           ]
         }
       ]

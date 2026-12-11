@@ -41,6 +41,11 @@ public final class SyncNoticeView extends TextView {
         super.onAttachedToWindow();
         SyncHealth.prefs(getContext()).registerOnSharedPreferenceChangeListener(changed);
         refresh();
+        if (!reconnect) {
+            // One-time check for deleted transactions that older versions kept (Ghosts), from the budget home screen.
+            Context app = getContext().getApplicationContext();
+            SyncHealth.READER.execute(() -> Ghosts.maybeStart(app));
+        }
     }
 
     @Override protected void onDetachedFromWindow() {

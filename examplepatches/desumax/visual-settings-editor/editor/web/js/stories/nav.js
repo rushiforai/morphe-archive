@@ -4,7 +4,7 @@ import "./shorts.js"; // runs first: the files keep their old order (tools/esm/c
 import { $ } from "../dom.js";
 import { ART, def, PREF, slid, V } from "../core.js";
 import { navBar, glassNavOn, setNavBar, glassPaint } from "../scenes/nav.js";
-import { SCN_HOLD, scen, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 
@@ -71,35 +71,39 @@ scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
 scen("nav", "navigation_bar_animations", (box, on) => {
   // the tabs are visited there and back (Home, Shorts, Subscriptions, Home), so the switch is seen several times, not
   // once (Max: "navigate back and forth to demonstrate what kind of animations are added")
-  const feed = n => [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[(i + n) % ART.length]};border-radius:4px"></div>`).join("");
+  // Played at half speed, both phones (Max, Dec 10 19:50: one pill under both, both slowed), told by one info pill (Max, Dec 10: "animation continues to struggle to
+  // show the transition improvement. how about in the bottom you include 1 single info pill saying animation was slowed
+  // 0.5x and then run it correctly"); the hand taps each icon where it is on the screen (it was placed from the bar's own
+  // offsets) and stays on it through the tap, then lifts off before the pop.
+  const SLOW = 2, feed = n => [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[(i + n) % ART.length]};border-radius:4px"></div>`).join("");
   box.innerHTML = device("port", `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden">${feed(0)}</div>`
     + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:${ART[5]};opacity:0"></div>`
     + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden;opacity:0">${feed(3)}</div>` + nav7());
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pages = [...box.querySelectorAll(".pg")]; const H = dev.clientHeight;
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pages = [...box.querySelectorAll(".pg")];
   const bar = [...dev.querySelectorAll("div")].find(d => d.style.height === "16px" && d.style.bottom === "0px"), icons = bar ? [...bar.children] : [];
   icons.forEach((e, i) => { e.style.opacity = i ? .55 : 1; });
+  const centre = el => { const k = devScale(dev), d = dev.getBoundingClientRect(), r = el.getBoundingClientRect(); return [(r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k]; };
   // tab -> its page: Home, Shorts, Subscriptions (the bar's 1st, 2nd and 4th buttons)
   const TABS = [[0, 0], [1, 1], [3, 2]];
   let at0 = 0;
   const go = ([tab, page], t) => {
     const ic = icons[tab]; if (!ic) return;
-    const x = ic.offsetLeft + ic.offsetWidth / 2;
-    // the hand lifts as it taps: the icon's pop happens where it was (the engine's tap check: the hand hid the pop)
-    at(t - 250, () => fingerTo(f, x, H - 6)); at(t, () => tapF(f));
-    at(t + 50, () => {
-      f.classList.remove("show");
+    at(t - 650, () => { const [x, y] = centre(ic); fingerTo(f, x, y, f.classList.contains("show") ? 300 * SLOW : 0); }); // (the hand slowed on both phones too: the pair is one slowed film)
+    at(t, () => tapF(f));
+    at(t + 60, () => {
       const was = TABS[at0]; at0 = TABS.findIndex(x => x[0] === tab);
       const pin = pages[page], pout = pages[was[1]], iin = ic, iout = icons[was[0]];
       if (!on) { pin.style.opacity = 1; pout.style.opacity = 0; iout.style.opacity = .55; iin.style.opacity = 1; return; }
-      pin.style.transition = pout.style.transition = "opacity .3s var(--ease)"; pin.style.opacity = 1; pout.style.opacity = 0;
-      iout.getAnimations().forEach(a => a.cancel()); iout.style.transition = "opacity .25s"; iout.style.opacity = .55; iin.style.opacity = 1;
-      iin.animate([{ transform: "scale(.8)", opacity: .55 }, { transform: "scale(1.3)", opacity: 1, offset: .45 }, { transform: "scale(1)", opacity: 1 }], { duration: 380 * scStretch, easing: "ease-out", fill: "forwards" });
+      pin.style.transition = pout.style.transition = `opacity ${300 * SLOW}ms var(--ease)`; pin.style.opacity = 1; pout.style.opacity = 0;
+      iout.getAnimations().forEach(a => a.cancel()); iout.style.transition = `opacity ${250 * SLOW}ms`; iout.style.opacity = .55; iin.style.opacity = 1;
+      iin.animate([{ transform: "scale(.8)", opacity: .55 }, { transform: "scale(1.3)", opacity: 1, offset: .45 }, { transform: "scale(1)", opacity: 1 }], { duration: 380 * SLOW * scStretch, easing: "ease-out", fill: "forwards" });
     });
+    at(t + 260, () => f.classList.remove("show"));
   };
-  go(TABS[1], 400); go(TABS[2], 1300); go(TABS[0], 2200);
-  return "";
+  go(TABS[1], 500); go(TABS[2], 1900); go(TABS[0], 3300); go(TABS[1], 4700); // (four switches a round: Nov 25 "loops 4 times")
+  return pairPill("Animation slowed to 0.5x"); // (one pill under both phones: both play at half speed; Off has no transition in Morphe either: useAnimatedNavigationButtons returns the setting, so off YouTube swaps tabs in one frame)
 });
-SCN_HOLD.morphe_navigation_bar_animations = 2900;
+SCN_HOLD.morphe_navigation_bar_animations = 5800;
 
 // Settings button action (NavigationBarPatch): the Settings button Morphe adds to the navigation bar (or the
 // toolbar) takes a tap and a long press. On: tap opens Morphe settings, long press opens YouTube settings;

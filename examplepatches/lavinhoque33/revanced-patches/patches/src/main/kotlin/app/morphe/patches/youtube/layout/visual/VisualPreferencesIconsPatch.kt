@@ -11,6 +11,8 @@
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-08.
+ * Modified by lavinhoque33, 2026-12-10.
+ * Modified by lavinhoque33, 2026-12-11.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -407,6 +409,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_disable_notification_media_seekbar" to "M 686.15 652.31 Q 619.08 652.31 571.77 609.54 T 513.54 495.38 L 269.08 495.38 Q 263.69 523.62 241.42 544.12 Q 219.15 564.62 185.92 564.62 Q 151.08 564.62 126.19 539.73 Q 101.31 514.85 101.31 480 Q 101.31 445.15 126.19 420.27 Q 151.08 395.38 185.92 395.38 Q 219.15 395.38 241.42 415.88 Q 263.69 436.38 269.08 464.62 L 513.54 464.62 Q 524.46 393.23 571.77 350.46 Q 619.08 307.69 686.15 307.69 Q 757.62 307.69 808.04 358.88 Q 858.46 410.08 858.46 481.54 Q 858.46 551.46 808.04 601.88 Q 757.62 652.31 686.15 652.31 Z M 686.15 621.54 Q 745.15 621.54 786.42 580.27 Q 827.69 539 827.69 480 Q 827.69 421 786.42 379.73 Q 745.15 338.46 686.15 338.46 Q 627.15 338.46 585.88 379.73 Q 544.62 421 544.62 480 Q 544.62 539 585.88 580.27 Q 627.15 621.54 686.15 621.54 Z",
     "morphe_disable_scrolling_speed_limit" to "M 480 687.54 L 659.31 507.46 Q 663.69 503.08 669.92 502.69 Q 676.15 502.31 681.31 507.46 Q 686.46 512.62 686.46 518.46 Q 686.46 524.31 681.31 529.46 L 499.46 711.31 Q 495.23 715.54 490.62 717.54 Q 486 719.54 480 719.54 Q 474 719.54 469.38 717.54 Q 464.77 715.54 460.54 711.31 L 278.69 529.46 Q 274.31 525.08 273.92 518.85 Q 273.54 512.62 278.69 507.46 Q 283.85 502.31 289.69 502.31 Q 295.54 502.31 300.69 507.46 L 480 687.54 Z M 480 443 L 659.31 262.92 Q 663.69 258.54 669.92 258.54 Q 676.15 258.54 681.31 262.92 Q 686.46 268.08 686.46 273.92 Q 686.46 279.77 681.31 284.92 L 499.46 466.77 Q 495.23 471 490.62 473.38 Q 486 475.77 480 475.77 Q 474 475.77 469.38 473.38 Q 464.77 471 460.54 466.77 L 278.69 284.92 Q 274.31 280.54 273.92 274.31 Q 273.54 268.08 278.69 262.92 Q 283.85 257.77 289.69 257.77 Q 295.54 257.77 300.69 262.92 L 480 443 Z",
     "morphe_enhanced_ambient_mode" to "revanced_preference_screen_ambient_mode",
+    "morphe_interface_ambient_colors" to "revanced_preference_screen_ambient_mode",
     "morphe_enhanced_ambient_mode_blur" to "revanced_swipe_overlay_style",
     "morphe_enhanced_ambient_mode_smoothing" to "revanced_swipe_overlay_timeout",
     "morphe_enhanced_ambient_mode_strength" to "revanced_swipe_overlay_progress_brightness_color",
@@ -1002,6 +1005,9 @@ private val rvxPreferenceKey = mapOf(
     "revanced_shorts_immersive_status_bar" to "revanced_hide_status_bar",
     "revanced_shorts_ambient_mode" to "revanced_preference_screen_ambient_mode",
     "revanced_shorts_clear_screen_button" to "revanced_preference_screen_fullscreen",
+    "revanced_shorts_description_button" to "revanced_preference_screen_video_description",
+    "revanced_shorts_download_button" to "revanced_overlay_button_external_downloader",
+    "revanced_shorts_quality_button" to "video_quality_settings_key",
     "revanced_show_offline_library_button" to "M 380.77 599.92 L 201.54 419.92 L 223 397.92 L 380.77 556.46 L 737.23 200 L 759.23 222.23 L 380.77 599.92 Z M 240 760 L 240 729.23 L 720 729.23 L 720 760 L 240 760 Z",
     "revanced_show_search_button" to "revanced_hide_shorts_shelf_search",
     "revanced_show_settings_button" to "revanced_preference_screen_settings_menu",
@@ -1126,6 +1132,13 @@ private val rvxPreferenceKey = mapOf(
     "morphe_hide_videos_by_duration_minimum" to "revanced_hide_video_view_counts_less_than",
     "morphe_hide_videos_by_duration_search" to "revanced_hide_video_by_view_counts_search",
     "morphe_hide_videos_by_duration_subscriptions" to "revanced_hide_video_by_view_counts_subscriptions",
+    "morphe_hide_watched_videos" to "history_key",
+    "morphe_unwatched_videos_button" to "revanced_hide_latest_videos_button",
+    "morphe_unwatched_videos_channels" to "account_switcher_key",
+    "morphe_unwatched_videos_home" to "revanced_hide_video_by_view_counts_home",
+    "morphe_unwatched_videos_search" to "revanced_hide_video_by_view_counts_search",
+    "morphe_unwatched_videos_subscriptions" to "revanced_hide_video_by_view_counts_subscriptions",
+    "morphe_watched_video_percentage" to "revanced_hide_video_view_counts_less_than",
     "morphe_smooth_seekbar" to "revanced_preference_screen_seekbar",
     "morphe_light_theme_custom_color" to "morphe_light_theme",
     "morphe_live_chat_translate" to "live_chat_key",
@@ -1208,6 +1221,9 @@ private val rvxPreferenceKey = mapOf(
     "morphe_unlock_queue" to "morphe_local_queue",
     "morphe_video_quality_prioritize" to "video_quality_settings_key",
     "morphe_volume_boost" to "vot_translation_volume",
+    "morphe_vot_custom_api_key" to "morphe_proxy_auth_password",
+    "morphe_vot_custom_base_url" to "sb_api_url",
+    "morphe_vot_custom_model" to "revanced_preference_screen_vot_google",
     "morphe_vot_mymemory_info" to "about_key",
     "morphe_vot_openrouter_api_key" to "morphe_proxy_auth_password",
     "morphe_vot_openrouter_info" to "about_key",
@@ -1277,6 +1293,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_miniplayer_hide_title" to "morphe_custom_branding_name",
     "revanced_miniplayer_horizontal_drag" to "revanced_swipe_horizontal_zone",
     "revanced_miniplayer_opacity" to "revanced_swipe_overlay_background_opacity",
+    "revanced_miniplayer_restore_session" to "revanced_disable_resuming_miniplayer",
     "revanced_miniplayer_rounded_corners" to "morphe_feed_card_layout_corner_radius",
     "revanced_miniplayer_snap_to_sides" to "revanced_swipe_horizontal_zone",
     "revanced_miniplayer_stop_auto_move_on_scroll" to "morphe_disable_scrolling_speed_limit",
@@ -1293,6 +1310,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_overlay_buttons_change_top" to "morphe_player_icon_style",
     "revanced_overlay_buttons_icon_type" to "morphe_player_icon_style",
     "revanced_overlay_buttons_margin" to "revanced_overlay_buttons_max_portrait",
+    "revanced_overlay_buttons_order" to "revanced_navigation_bar_order",
     "revanced_overlay_buttons_wider_space" to "revanced_overlay_buttons_max_landscape",
     "revanced_override_video_download_button_queue_manager" to "morphe_local_queue",
     "revanced_playback_audio_time_stretching" to "revanced_default_playback_audio_pitch",

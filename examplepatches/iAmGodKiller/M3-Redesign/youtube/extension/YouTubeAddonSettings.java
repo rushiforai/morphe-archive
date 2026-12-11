@@ -145,4 +145,26 @@ public final class YouTubeAddonSettings {
     public static final IntegerSetting SUBS_SEARCH_MAX_PAGES =
             new IntegerSetting("morphe_yt_subs_search_max_pages", 6, false,
                     Setting.parent(SUBS_SEARCH_ENABLED));
+
+    // -------------------------------------------------------------------------
+    // 9. Unified menus (Morphe -> Player -> Unified menus)
+    // -------------------------------------------------------------------------
+    public static final BooleanSetting UNIFIED_MENUS_ENABLED =
+            new BooleanSetting("morphe_yt_unified_menus_enabled", false, false);
+    public static final BooleanSetting UNIFIED_MENUS_INCLUDE_PLAYER =
+            new BooleanSetting("morphe_yt_unified_menus_include_player", true, false,
+                    Setting.parent(UNIFIED_MENUS_ENABLED));
+    public static final BooleanSetting UNIFIED_MENUS_FLATTEN_MORE =
+            new BooleanSetting("morphe_yt_unified_menus_flatten_more", true, false,
+                    Setting.parent(UNIFIED_MENUS_ENABLED));
+    public static final BooleanSetting UNIFIED_MENUS_UNIFY_PLAYER_GEAR =
+            new BooleanSetting("morphe_yt_unified_menus_unify_player_gear", false, false,
+                    Setting.parent(UNIFIED_MENUS_ENABLED));
+    public static final BooleanSetting UNIFIED_MENUS_HIDE_PLAYER_GEAR =
+            new BooleanSetting("morphe_yt_unified_menus_hide_player_gear", false, false,
+                    Setting.parent(UNIFIED_MENUS_ENABLED));
+    // "ACTIONS_FIRST" or "PLAYER_FIRST"
+    public static final StringSetting UNIFIED_MENUS_SECTION_ORDER =
+            new StringSetting("morphe_yt_unified_menus_section_order", "ACTIONS_FIRST", false,
+                    Setting.parent(UNIFIED_MENUS_ENABLED));
 }

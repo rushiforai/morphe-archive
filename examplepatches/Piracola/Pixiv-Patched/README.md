@@ -44,7 +44,7 @@
 ## 补丁列表
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/Piracola/Pixiv-Patched/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;13 patches total
+> **[v1.9.0](https://github.com/Piracola/Pixiv-Patched/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;13 patches total
 <details open>
 <summary>📦 Pixiv&nbsp;&nbsp;•&nbsp;&nbsp;13 patches</summary>
 <br>
@@ -53,13 +53,13 @@
 
 **🎯 Supported versions:**
 
-| 6.202.1 | 6.203.0 |
-| :---: | :---: |
+| 6.202.1 | 6.203.0 | 6.207.0 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Pixiv AI Work Flagger](#pixiv-ai-work-flagger) | Identifies AI-generated works from Pixiv's illustAiType field, dims their thumbnails with an [AI] badge or hides them, adds a warning banner and an [AI] title pill on the detail screen, and can auto-block AI artists or drop works whose tags match a blacklist. Adjustable in the Pixiv-Patched page. |  |
-| [Pixiv Adblocker](#pixiv-adblocker) | Removes the bottom banner frame on every screen, blocks AppLovin interstitials, suppresses rate-this-app dialogs, and hides sponsored works in feeds and on the illustration detail screen. |  |
+| [Pixiv AI Work Flagger](#pixiv-ai-work-flagger) | Identifies AI-generated works from Pixiv's illustAiType field, dims their thumbnails with an [AI] badge or hides them, adds a warning banner and an [AI] title pill on the detail screen, and can auto-block AI artists or drop works whose tags match a blacklist. Has an on/off switch and is adjustable in the Pixiv-Patched page. |  |
+| [Pixiv Adblocker](#pixiv-adblocker) | Removes the bottom banner frame on every screen, blocks AppLovin interstitials, suppresses rate-this-app dialogs, and keeps sponsored works out of feeds and off the illustration detail screen. |  |
 | [Pixiv Bookmark Threshold](#pixiv-bookmark-threshold) | Drops works below the chosen bookmark count from search results on the device, for illusts and novels alike, and tops a short page up from the following pages so it does not turn blank. The request itself is left alone, so the floor works with search words in any language. Adjustable in the Pixiv-Patched page. |  |
 | [Pixiv Browsing History](#pixiv-browsing-history) | Records the illustrations, manga and novels opened in the app into a history kept on the device, and takes over Pixiv's history screen with it (manga and novels on separate tabs). |  |
 | [Pixiv Downloader](#pixiv-downloader) | Adds a save button to the illustration and manga detail screen that writes the original artwork to Pictures/Pixiv, named after the work id, title and author. Android 9 and older save into the app's private folder. |  |

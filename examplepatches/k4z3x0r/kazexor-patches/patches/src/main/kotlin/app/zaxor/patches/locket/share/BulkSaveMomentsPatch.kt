@@ -18,8 +18,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment:
@@ -32,22 +31,16 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * Constraint: Dormant until launched from `Locket Patches`; gated live via `LocketPatchesSettings.isActive`
  * with paired `cancelCurrentJob()` cleanup on dialog cancel or teardown.
  */
-@Suppress("unused")
-val bulkSaveMomentsPatch = patch(
-    name = "Bulk save moments",
-    description = "Batch-downloads loaded History photos and videos in full quality to DCIM/Locket with original capture timestamps, friend/scope filters, and duplicate skip tracking. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val bulkSaveMomentsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.BULK_SAVE_MOMENTS)
-
-        queueBundleMutations(
-            "Bulk save moments",
+        LocketPolicyKernel.bindHermesPolicy(
+            featureId = PatchFeatureId.BULK_SAVE_MOMENTS,
+            label = "Batch moment gallery exporter",
             HermesMutation.CommandChannel,
             HermesMutation.FriendDirectorySync,
             HermesMutation.BulkSaveMoments,

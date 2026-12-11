@@ -40,6 +40,7 @@ tasks.jar {
     exclude("local/wazemaps/AndroidAutoPatchKt*.class")
     exclude("local/wazemaps/PoliceAlertDistancePatchKt*.class")
     exclude("local/wazemaps/CameraSoundPatchKt*.class")
+    exclude("local/wazemaps/YouTubeMusicPatchKt*.class")
     exclude("local/wazemaps/AndroidAutoResources*.class")
     exclude("local/wazemaps/IconPackPatchKt*.class")
     exclude("local/wazemaps/IconPackResources*.class")
@@ -76,6 +77,7 @@ tasks.register<Jar>("themesJar") {
     include("local/wazemaps/AndroidAutoPatchKt*.class")
     include("local/wazemaps/PoliceAlertDistancePatchKt*.class")
     include("local/wazemaps/CameraSoundPatchKt*.class")
+    include("local/wazemaps/YouTubeMusicPatchKt*.class")
     include("local/wazemaps/AndroidAutoResources*.class")
     include("local/wazemaps/IconPackPatchKt*.class")
     include("local/wazemaps/IconPackResources*.class")
@@ -88,7 +90,7 @@ tasks.register<Jar>("themesJar") {
     archiveBaseName.set("waze-theme-selector")
     archiveVersion.set(bundleVersion)
     manifest.attributes("Name" to "Waze Theme Selector", "Version" to bundleVersion.get(),
-        "Description" to "Independent themes, icons, sizing, badges, moods, Android Auto setup, alert distance and camera sound",
+        "Description" to "Independent themes, icons, sizing, badges, moods, Android Auto setup, alert distance, camera sound and patched YouTube Music",
         "Author" to "Local custom patches", "License" to "GPL-3.0", "Patcher-Version" to "1.15.0")
 }
 

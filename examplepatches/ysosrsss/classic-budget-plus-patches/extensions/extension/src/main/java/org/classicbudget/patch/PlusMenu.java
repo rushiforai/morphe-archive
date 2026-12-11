@@ -62,7 +62,7 @@ public final class PlusMenu {
                 String[] labels = labels();
                 for (int i = 0; i < ITEMS.length; i++) {
                     Intent intent = intent(activity, ITEMS[i]);
-                    if (intent.resolveActivity(activity.getPackageManager()) == null || menu.findItem(FIRST + i) != null) continue;
+                    if (!declared(activity, intent) || menu.findItem(FIRST + i) != null) continue;
                     menu.add(0, FIRST + i, 100 + i, labels[i]).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
                 }
                 return;
@@ -111,6 +111,15 @@ public final class PlusMenu {
             if (shown != null && !shown.isFinishing()) shown.runOnUiThread(shown::invalidateOptionsMenu);
         };
         activity.getApplicationContext().getSharedPreferences(Display.PREFS, 0).registerOnSharedPreferenceChangeListener(listener);
+    }
+
+    /** Whether this build declares the screen (resolveActivity also answers for an absent own class). */
+    static boolean declared(Context context, Intent intent) {
+        try {
+            return context.getPackageManager().getActivityInfo(intent.getComponent(), 0).enabled;
+        } catch (android.content.pm.PackageManager.NameNotFoundException missing) {
+            return false;
+        }
     }
 
     static Intent intent(Context context, String activity) {
@@ -198,7 +207,7 @@ public final class PlusMenu {
         int shown = 0;
         for (String[] item : items) {
             final Intent intent = intent(activity, item[0]);
-            if (intent.resolveActivity(activity.getPackageManager()) == null) continue;
+            if (!declared(activity, intent)) continue;
             if (shown % 2 == 0) {
                 line = new LinearLayout(activity);
                 line.setBaselineAligned(false);
@@ -259,7 +268,7 @@ public final class PlusMenu {
             int count = 0;
             for (int i = 0; i < CLASSES.length; i++) {
                 final Intent intent = new Intent().setClassName(context.getPackageName(), "org.classicbudget.patch." + CLASSES[i]);
-                if (intent.resolveActivity(context.getPackageManager()) == null) continue;
+                if (!declared(context, intent)) continue;
                 TextView tile = new TextView(context);
                 tile.setText(labels[i]);
                 tile.setTextColor(Color.WHITE);

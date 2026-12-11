@@ -134,7 +134,8 @@ class ZaloExtensionSyncTest {
         val repoRoot = checkNotNull(locateRepoRoot())
         val drivePatch = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/DriveBackupMicroGPatch.kt").readText()
         assertTrue(
-            drivePatch.contains("GMS_TOKEN_API_MIN_VERSION") && drivePatch.contains("replaceBody(pathCheckMethod, 1, \"const/4 v0, 0x0\\nreturn v0\")"),
+            drivePatch.contains("GMS_TOKEN_API_MIN_VERSION") &&
+                drivePatch.contains("overwriteCleanMethodBody(pathCheckMethod, \"const/4 v0, 0x0\\nreturn v0\")"),
             "DriveBackupMicroGPatch must force GoogleAuthUtil GMS path check (17895000) to return false so getToken/clearToken always bind microG-RE",
         )
         assertTrue(
@@ -150,6 +151,59 @@ class ZaloExtensionSyncTest {
             extrasSrc.contains("ZaxorPrefs.bool(context, ZaxorPrefs.RESTORE_GOOGLE_DRIVE_BACKUP, true)"),
             "ZaxorExtras.isRestoreGoogleDriveBackupEnabled must default to true so Drive backup UI is available out of the box (#27)",
         )
+    }
+
+    @Test
+    fun `Zalo Recommended defaults bundle all safe runtime features and reserve default-false strictly for opt-in packaging, static, hardware, or experimental patches`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val patchesRoot = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo")
+        val allowedOptInVars = setOf(
+            "amoledThemePatch",
+            "changeAppNamePatch",
+            "changePhotosPickerPackagePatch",
+            "clonePackagePatch",
+            "fixVideoCallVolumePatch",
+        )
+        val patchDeclRe = Regex("""val\s+(\w+)\s*=\s*patch\s*\(([\s\S]*?)\)\s*\{""")
+        val nameRe = Regex("""name\s*=\s*"([^"]+)"""")
+        val defaultRe = Regex("""default\s*=\s*(true|false)""")
+        var totalNamed = 0
+        val foundOff = mutableSetOf<String>()
+        patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+            val src = f.readText()
+            for (m in patchDeclRe.findAll(src)) {
+                val varName = m.groupValues[1]
+                val header = m.groupValues[2]
+                if (!nameRe.containsMatchIn(header)) continue
+                totalNamed++
+                val isDefaultOn = defaultRe.find(header)?.groupValues?.get(1) != "false"
+                if (!isDefaultOn) {
+                    foundOff += varName
+                }
+            }
+        }
+        assertTrue(totalNamed == 20, "Expected 20 curated flagship Zalo patches (15 default ON, 5 opt-in OFF), found $totalNamed")
+        assertTrue(
+            foundOff == allowedOptInVars,
+            "Zalo default=false patches drifted! Expected $allowedOptInVars, found $foundOff",
+        )
+    }
+
+    @Test
+    fun `RecalledMessageVaultPatch has zero hardcoded R8 descriptors and is wired into Ghost Mode flagship suite`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val patchSrc = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/RecalledMessageVaultPatch.kt").readText()
+        for (forbiddenPin in listOf("Lh04;", "Lz04;", "Lkh7;", "Lsy3;", "Lk4c;")) {
+            assertFalse(patchSrc.contains(forbiddenPin), "Hardcoded R8 descriptor '$forbiddenPin' found in RecalledMessageVaultPatch.kt")
+        }
+        assertTrue(patchSrc.contains("->shouldKeepIncomingRecall("), "Missing single recall hook")
+        assertTrue(patchSrc.contains("->interceptDeferredDeleteBatch("), "Missing deferred batch delete hook")
+        assertTrue(
+            patchSrc.contains("\"drawBubbleFooterText\"") && patchSrc.contains("\"drawMediaPillFooterText\""),
+            "Missing in-place ChatRow bubble & media-pill badge hooks",
+        )
+        val suitesSrc = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt").readText()
+        assertTrue(suitesSrc.contains("recalledMessageVaultPatch"), "recalledMessageVaultPatch must be bundled in ZaloFlagshipSuites.kt")
     }
 
     private fun locateRepoRoot(): File? {

@@ -3,6 +3,7 @@
 Morphe 修補來源，一個來源同時有：
 
 - **LINE**：自訂字型（`[General] Custom font`）
+- **Gboard**：自訂 emoji 字型（`Custom emoji font`），可以跟 GboardWu 一起套用
 - **Spotify**：[Spicetify Android patches](https://github.com/spicetify/morphe-patches) 1.3.0 全部的修補，
   加上 Spicetify 擴充功能「**保持單曲循環**」
 
@@ -14,6 +15,19 @@ https://morphe.software/add-source?github=Sidepeekapp/line-font-patches/tree/mai
 `[General] Custom font` 把手機裡的字型檔設成 LINE 主題的字型。選這個修補，在「Font file」選項填
 `.ttf`、`.otf` 或 `.ttc` 檔的完整路徑（例如 `/storage/emulated/0/Download/MyFont.ttf`）。
 LINE 沒用主題字型畫的文字（例如 Jetpack Compose 畫面）可能還是系統字型。支援 LINE 26.14.0，其他版本是實驗性的。
+
+## Gboard：自訂 emoji 字型
+
+`Custom emoji font` 讓 Gboard 的表情符號面板（含最近使用）改用你手機裡的 emoji 字型檔，例如轉成 Android 格式的
+Apple 樣式 emoji。在「Emoji font file」選項填字型檔的完整路徑（例如 `/storage/emulated/0/Download/AppleColorEmoji.ttf`）。
+
+- 字型檔要自己準備，這個來源不附任何字型。
+- 必須是 Android 畫得出來的彩色字型（CBDT/CBLC 或 COLR 表）。iOS 原本的 `AppleColorEmoji.ttc`（sbix 格式）Android 畫不出來，
+  修補時會直接擋下並說明原因；請用轉成 CBDT 的版本。
+- 只換 Gboard 自己畫的 emoji。送出去的 emoji 在其他 App 裡還是系統樣式；「表情符號廚房」的貼圖是 Google 伺服器的圖片，不會變。
+- 字型讀不到或壞掉時，Gboard 照原本的樣子顯示。
+- 支援 Gboard 18.8.3.1022711984（跟 GboardWu / Gboard Patches 5.0.1 同一版），同一次修補可以兩個來源一起選；
+  其他版本是實驗性的。
 
 ## Spotify：Spicetify + 保持單曲循環
 

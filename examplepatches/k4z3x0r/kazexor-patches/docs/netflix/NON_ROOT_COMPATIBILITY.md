@@ -1,7 +1,7 @@
 # Netflix X0R — Non-Root Compatibility & Security Audit
 
 - **Production Root Requirement:** **NONE (0%)**. Works on ordinary, non-rooted Android devices (no Magisk, KernelSU, APatch, LSPosed, Xposed, ADB, or unlocked bootloader).
-- **Tamper Resilience Without Root:** `BypassTamperProtectionPatch` bundles `arm64-v8a/libnfkill.so` directly inside the patched APK and loads it in `Application.attachBaseContext()` so re-signed builds start cleanly while keeping Widevine L1 intact.
+- **Tamper Resilience Without Root:** `BypassTamperProtectionPatch` bundles KazeXor's clean-room W^X 16 KB BTI/PAC `arm64-v8a/libkxguard.so` (`native/kxguard/`) directly inside the patched APK and loads it in `Application.attachBaseContext()` so re-signed builds start cleanly while keeping Widevine L1 intact and leaving zero `RWX` pages in memory.
 - **API Safety:** All Kotlin patches pass `:patches:checkAndroidApi` (AnimalSniffer Android API 26). Extension code targets `minSdk = 28` (matching Netflix's `minSdk = 28`) and guards API 29+ (`BiometricPrompt` device credential) and API 30+ (`BiometricManager.Authenticators`, `Activity.getDisplay()`) with `Build.VERSION.SDK_INT` checks.
 - **Permissions Audit:** Zero privileged permissions (`SYSTEM_ALERT_WINDOW`, `QUERY_ALL_PACKAGES`, `WRITE_SETTINGS`, `MANAGE_EXTERNAL_STORAGE`). `BlockTelemetryPatch` actively *removes* `AD_ID` and `BIND_GET_INSTALL_REFERRER_SERVICE`.
 - **Credential Hygiene:** `NetflixSettings.exportJson()` explicitly excludes `nf_proxy_user`, `nf_proxy_pass`, and ephemeral `nf_sleep_timer_end_ms` (verified by unit test `NetflixExtensionTest`).

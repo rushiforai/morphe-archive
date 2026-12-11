@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   chaptersFrom,
+  clampName,
   cleanVideoTitle,
   coreTitle,
   formatClock,
@@ -340,4 +341,39 @@ test("reads YouTube's next videos, its autoplay pick first", () => {
       thumbnail: "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg",
     },
   ]);
+});
+
+test("cuts a name to length on a whole character", () => {
+  expect(clampName("a".repeat(300))).toBe("a".repeat(300));
+  expect(clampName("a".repeat(301))).toBe(`${"a".repeat(299)}…`);
+  expect(clampName("one two three", 8)).toBe("one two…");
+  // Emoji are two UTF-16 units each: none is left cut in half.
+  const faces = "😀".repeat(300);
+  expect(clampName(faces)).toBe(faces);
+  expect(clampName(`a${faces}`)).toBe(`a${"😀".repeat(298)}…`);
+});
+
+test("the title patterns never see more than a title's worth", () => {
+  // Each of these takes quadratic time in the pattern it is aimed at: at
+  // this size, seconds each, with every huddle waiting on the same thread.
+  const hashtags = "#a".repeat(120_000);
+  const brackets = "(".repeat(240_000);
+  const dashes = " - ".repeat(80_000);
+  const startedAt = performance.now();
+  for (const title of [hashtags, brackets, dashes]) {
+    expect([...cleanVideoTitle(title, title)].length).toBeLessThanOrEqual(300);
+    expect([...coreTitle(title)].length).toBeLessThanOrEqual(300);
+  }
+  expect(performance.now() - startedAt).toBeLessThan(2_000);
+  // A search result's channel is as long as YouTube says it is.
+  const [video] = parseYouTubeSearch({
+    videoRenderer: {
+      videoId: "aaaaaaaaaaa",
+      title: { simpleText: `Clip ${hashtags}` },
+      ownerText: { simpleText: `Channel ${hashtags}` },
+      lengthText: { simpleText: "4:05" },
+    },
+  });
+  expect([...video!.title].length).toBeLessThanOrEqual(300);
+  expect([...video!.channel].length).toBeLessThanOrEqual(300);
 });

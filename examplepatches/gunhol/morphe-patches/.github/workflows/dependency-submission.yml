@@ -1,0 +1,36 @@
+name: Dependency Submission
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - '**/build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - '.github/workflows/dependency-submission.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dependency-submission:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Generate and submit dependency graph
+        uses: gradle/actions/dependency-submission@v6
+        env:
+          # Feeds the GitHub Packages credentials in settings.gradle.kts
+          GITHUB_ACTOR: gunhol
+          GITHUB_TOKEN: ${{ secrets.MORPHE_REGISTRY_TOKEN }}

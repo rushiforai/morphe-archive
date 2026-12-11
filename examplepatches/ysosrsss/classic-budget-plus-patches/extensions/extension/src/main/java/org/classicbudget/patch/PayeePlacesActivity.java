@@ -34,6 +34,7 @@ public final class PayeePlacesActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        PlusUi.bar(this);
         setTitle(tr("Payee places", "Miejsca płatników"));
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);

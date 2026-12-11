@@ -20,6 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /**
  * Shared coordinator for Zaxor items appended to Zalo's message long-press context menu
@@ -145,9 +146,11 @@ public final class MessageMenuRegistry {
     /** Constructs a native Zalo message context menu item ({@code Lhb6;(int id, String title, int iconRes)}). */
     public static Object createItem(Object menuView, int itemId, String title, int iconResId) throws Exception {
         ClassLoader cl = menuView.getClass().getClassLoader();
-        Class<?> itemCls = cl.loadClass(bakedItemClass());
-        Constructor<?> ctor = itemCls.getDeclaredConstructor(int.class, String.class, int.class);
-        ctor.setAccessible(true);
+        Class<?> itemCls = ZaloReflectCache.findClass(cl, bakedItemClass());
+        Constructor<?> ctor = ZaloReflectCache.findConstructor(itemCls, int.class, String.class, int.class);
+        if (ctor == null) {
+            throw new NoSuchMethodException(bakedItemClass() + ".<init>(int, String, int)");
+        }
         return ctor.newInstance(itemId, title, iconResId);
     }
 
@@ -327,35 +330,20 @@ public final class MessageMenuRegistry {
     }
 
     private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Field f = c.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) { }
-        }
-        throw new NoSuchFieldException(name);
+        Field f = ZaloReflectCache.findField(cls, name);
+        if (f == null) throw new NoSuchFieldException(name);
+        return f;
     }
 
     private static Method findMethod(Class<?> cls, String name) throws NoSuchMethodException {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) { }
-        }
-        throw new NoSuchMethodException(name);
+        Method m = ZaloReflectCache.findMethod(cls, name);
+        if (m == null) throw new NoSuchMethodException(name);
+        return m;
     }
 
     private static Method findMethodWithParam(Class<?> cls, String name, Class<?> param) throws NoSuchMethodException {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name, param);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) { }
-        }
-        throw new NoSuchMethodException(name);
+        Method m = ZaloReflectCache.findMethod(cls, name, param);
+        if (m == null) throw new NoSuchMethodException(name);
+        return m;
     }
 }

@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-10.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -45,13 +46,20 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.general.ToolbarButtonOrder;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
- * Sizes the overlay buttons and the space below them for the selected settings.
+ * Sizes the overlay buttons and the space below them for the selected settings, and arranges the buttons
+ * in the saved order.
  * <p>
  * The layouts of the patch are the default ones, so a setting that is left alone changes nothing.
  */
@@ -89,6 +97,10 @@ public final class OverlayButtonsLayout {
     private static final String FULLSCREEN_BUTTON_ID = "fullscreen_button";
     private static final String FULLSCREEN_BUTTON_STUB_ID = "youtube_controls_fullscreen_button_stub";
 
+    // The bottom controls the buttons were last arranged in, to arrange them again when the order is saved.
+    @Nullable
+    private static WeakReference<View> lastControls;
+
     private OverlayButtonsLayout() {
     }
 
@@ -121,10 +133,28 @@ public final class OverlayButtonsLayout {
     public static void setVisibility(boolean visible, boolean animated) {
     }
 
+    /**
+     * Arranges the buttons of the bottom controls that are showing, after the saved order changed.
+     * The controls that are inflated later are arranged when they are inflated.
+     */
+    public static void refreshButtonOrder() {
+        try {
+            View controlsView = lastControls == null ? null : lastControls.get();
+            if (controlsView == null) return;
+
+            arrangeButtons(findView(controlsView, ROW_ID), true);
+        } catch (Exception ex) {
+            Logger.printException(() -> "refreshButtonOrder failure", ex);
+        }
+    }
+
     private static void applyLayout(View controlsView) {
         boolean widerSpace = Settings.OVERLAY_BUTTONS_WIDER_SPACE.get();
 
         View row = findView(controlsView, ROW_ID);
+        lastControls = new WeakReference<>(controlsView);
+        arrangeButtons(row, false);
+
         boolean legacyControls = row != null && LEGACY_ROW_TAG.equals(row.getTag());
         if (legacyControls) {
             applyBottomMargin(controlsView);
@@ -134,6 +164,87 @@ public final class OverlayButtonsLayout {
         if (widerSpace && controlsView instanceof ViewGroup controls) {
             widenButtons(controls, legacyControls);
         }
+    }
+
+    /**
+     * @param row           The scrolling row of the buttons, or null for controls without it.
+     * @param restoreLayout If the buttons are put back in the order of the layout when no order is saved,
+     *                      which is needed once the buttons of showing controls were arranged.
+     */
+    private static void arrangeButtons(@Nullable View row, boolean restoreLayout) {
+        if (!(row instanceof ViewGroup scroll) || !(scroll.getChildAt(0) instanceof ViewGroup buttons)) return;
+
+        String savedOrder = Settings.OVERLAY_BUTTONS_ORDER.get();
+        if (savedOrder.isEmpty() && !restoreLayout) return;
+
+        Resources resources = row.getResources();
+        arrangeButtons(buttons, view -> getIdName(resources, view), savedOrder);
+    }
+
+    /**
+     * Puts the buttons of a row in the saved order. A button and its placeholder move together, and a view
+     * that is not one of the buttons keeps its place, so the order is only ever applied to the buttons.
+     * <p>
+     * A button that is hidden stays hidden, because only the positions change. Arranging a row again changes
+     * nothing, and a row that is already in order is left alone.
+     *
+     * @param idNameOf The name of the id of a view, or null for a view without one.
+     * @return If the row was changed.
+     */
+    static boolean arrangeButtons(ViewGroup buttons, Function<View, String> idNameOf, String savedOrder) {
+        List<List<View>> units = groupButtons(buttons, idNameOf);
+
+        List<OverlayButton> defaultOrder = presentButtons(units, idNameOf);
+        List<OverlayButton> order = OverlayButtonOrder.editorOrder(savedOrder, defaultOrder);
+
+        List<List<View>> arranged = ToolbarButtonOrder.arrangeByRank(units, unit -> {
+            OverlayButton button = OverlayButton.fromViewIdName(idNameOf.apply(unit.get(0)));
+            return button == null ? null : order.indexOf(button);
+        });
+        if (arranged.equals(units)) return false;
+
+        buttons.removeAllViews();
+        for (List<View> unit : arranged) {
+            for (View view : unit) {
+                buttons.addView(view);
+            }
+        }
+        return true;
+    }
+
+    // A button followed by its placeholder is one unit. Anything else is a unit of its own.
+    private static List<List<View>> groupButtons(ViewGroup buttons, Function<View, String> idNameOf) {
+        List<List<View>> units = new ArrayList<>();
+
+        for (int i = 0; i < buttons.getChildCount(); i++) {
+            View child = buttons.getChildAt(i);
+            List<View> unit = new ArrayList<>(2);
+            unit.add(child);
+
+            OverlayButton button = OverlayButton.fromViewIdName(idNameOf.apply(child));
+            if (button != null && i + 1 < buttons.getChildCount()) {
+                View next = buttons.getChildAt(i + 1);
+                if (button.getPlaceholderIdName().equals(idNameOf.apply(next))) {
+                    unit.add(next);
+                    i++;
+                }
+            }
+            units.add(unit);
+        }
+        return units;
+    }
+
+    // The buttons the row has, in their default order.
+    private static List<OverlayButton> presentButtons(List<List<View>> units, Function<View, String> idNameOf) {
+        List<OverlayButton> present = new ArrayList<>();
+        for (List<View> unit : units) {
+            OverlayButton button = OverlayButton.fromViewIdName(idNameOf.apply(unit.get(0)));
+            if (button != null) present.add(button);
+        }
+
+        List<OverlayButton> defaultOrder = new ArrayList<>(OverlayButton.defaultOrder());
+        defaultOrder.retainAll(present);
+        return defaultOrder;
     }
 
     // The buttons of the modern controls are beside the fullscreen button, and the space below the legacy ones

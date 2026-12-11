@@ -8,7 +8,7 @@ val spoofSignaturePatch = bytecodePatch(
     name = "Spoof signature",
     description = "Spoofs PackageManager.getPackageInfo signatures to the original raongames Play Store certificate (SHA-1: 88e6c6d2542b2ef707f5856031905e7e40a4c474).",
 ) {
-    compatibleWith("com.raongames.growcastle"("1.51.10"))
+    compatibleWith("com.raongames.growcastle"("1.51.11"))
     dependsOn(growCastleExtractNativeLibsPatch, growCastleNativeLibPatch)
     extendWith("growcastle/classes.dex")
 

@@ -1266,7 +1266,7 @@
     <string name="gboard_patches_extended_dictionary_language_title">%1$s (Extended)</string>
     <string name="gboard_patches_extended_dictionary_section_title">Word list</string>
     <string name="gboard_patches_extended_dictionary_import_title">Import word list</string>
-    <string name="gboard_patches_extended_dictionary_import_summary">Gboard dictionary file (.txt or .zip), up to %1$d words</string>
+    <string name="gboard_patches_extended_dictionary_import_summary">Gboard dictionary files (.txt or .zip). Pick several files at once to import them together, up to %1$d words in total</string>
     <string name="gboard_patches_extended_dictionary_remove_title">Remove imported words</string>
     <string name="gboard_patches_extended_dictionary_remove_summary">Only words added by this feature are removed</string>
     <string name="gboard_patches_extended_dictionary_remove_confirm_title">Remove imported words?</string>
@@ -1278,6 +1278,9 @@
     <string name="gboard_patches_extended_dictionary_progress_remaining">About %1$d s remaining</string>
     <string name="gboard_patches_extended_dictionary_progress_cancelling">Cancelling…</string>
     <string name="gboard_patches_extended_dictionary_import_cancelled">Import cancelled. No words were added.</string>
+    <string name="gboard_patches_extended_dictionary_import_cancelled_partial">Import cancelled. The %1$d words added before cancelling were kept; import the same files again to add the rest.</string>
+    <string name="gboard_patches_extended_dictionary_import_partial_kept">The %1$d words added before the failure were kept.</string>
+    <string name="gboard_patches_extended_dictionary_error_in_file">%1$s: %2$s</string>
     <string name="gboard_patches_extended_dictionary_status_unreadable">The list of imported words cannot be read.</string>
     <string name="gboard_patches_extended_dictionary_import_done">Imported %1$d words. Skipped %2$d existing, %3$d failed.</string>
     <string name="gboard_patches_extended_dictionary_import_skipped_reading">%1$d rows skipped: reading not accepted by Mozc</string>
@@ -1306,9 +1309,21 @@
     <string name="gboard_patches_extended_dictionary_error_columns">Line %1$d has the wrong number of columns.</string>
     <string name="gboard_patches_extended_dictionary_error_language_tag">Line %1$d has an invalid language tag.</string>
     <string name="gboard_patches_extended_dictionary_error_too_long">Line %1$d has a column longer than %2$d characters.</string>
-    <string name="gboard_patches_extended_dictionary_error_too_many_lines">The file has more than %1$d lines.</string>
+    <string name="gboard_patches_extended_dictionary_error_too_many_lines">The selected files have more than %1$d lines in total.</string>
     <string name="gboard_patches_extended_dictionary_error_line_too_long">Line %1$d is longer than %2$d characters.</string>
-    <string name="gboard_patches_extended_dictionary_error_input_too_large">The file is larger than %1$d MB after extraction.</string>
-    <string name="gboard_patches_extended_dictionary_error_too_many">The file has more than %1$d words.</string>
+    <string name="gboard_patches_extended_dictionary_error_input_too_large">The selected files are larger than %1$d MB in total after extraction.</string>
+    <string name="gboard_patches_extended_dictionary_error_too_many">The selected files have more than %1$d words in total.</string>
     <string name="gboard_patches_extended_dictionary_error_unreadable">The file could not be read.</string>
+    <string name="gboard_patches_japanese_conversion_title">Japanese Conversion</string>
+    <string name="gboard_patches_japanese_conversion_summary">Live conversion and Zenz context-aware candidate ordering</string>
+    <string name="gboard_patches_japanese_conversion_reset">Reset</string>
+    <string name="gboard_patches_japanese_conversion_live_section">Live conversion</string>
+    <string name="gboard_patches_japanese_conversion_live_title">Live conversion</string>
+    <string name="gboard_patches_japanese_conversion_live_summary">When typing pauses, the reading is shown converted with the first candidate. Enter commits it; keep typing to continue the reading.</string>
+    <string name="gboard_patches_japanese_conversion_delay_title">Delay before converting</string>
+    <string name="gboard_patches_japanese_conversion_delay_summary">How long typing must pause before the reading is converted</string>
+    <string name="gboard_patches_japanese_conversion_delay_value">%1$d ms</string>
+    <string name="gboard_patches_japanese_conversion_zenz_section">Zenz (on-device AI)</string>
+    <string name="gboard_patches_japanese_conversion_zenz_title">Reorder candidates by context</string>
+    <string name="gboard_patches_japanese_conversion_zenz_summary">Scores the top candidates with the bundled Zenz model using the text before the cursor, and moves a clearly better one to the front. Runs on this device only; the first use loads the model.</string>
 </resources>

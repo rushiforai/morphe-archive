@@ -32,42 +32,51 @@ public final class DiagnosticsActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        PlusUi.bar(this);
         setTitle(tr("Diagnostics", "Diagnostyka"));
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        int inset = Math.round(20 * getResources().getDisplayMetrics().density);
+        int inset = Math.round(12 * getResources().getDisplayMetrics().density);
         page.setPadding(inset, inset, inset, inset);
         TextView help = new TextView(this);
         help.setText(tr("Records app events for up to 15 minutes. The report contains event codes and no budget or location data.",
             "Nagrywa zdarzenia aplikacji przez maksymalnie 15 minut. Raport zawiera kody zdarzeń bez danych budżetu i lokalizacji."));
-        page.addView(help);
+        // Texts in a card, buttons full width below it: the same look as the other Plus screens.
+        LinearLayout card = PlusUi.card(this);
+        card.setPadding(PlusUi.dp(this, 14), PlusUi.dp(this, 12), PlusUi.dp(this, 14), PlusUi.dp(this, 12));
+        page.addView(card, PlusUi.cardParams(this));
+        card.addView(help);
         dropboxTls = new TextView(this);
         dropboxTls.setContentDescription("diagnostics-dropbox-tls");
-        page.addView(dropboxTls);
+        card.addView(dropboxTls);
         status = new TextView(this);
-        page.addView(status);
-        recording = new Button(this);
+        status.setPadding(0, PlusUi.dp(this, 6), 0, 0);
+        card.addView(status);
+        recording = PlusUi.button(this, "", true, () -> { });
         recording.setContentDescription("diagnostics-recording");
         recording.setOnClickListener(view -> {
             if (PlusDiagnostics.active(this)) PlusDiagnostics.stop(this);
             else PlusDiagnostics.begin(this);
             refresh();
         });
-        page.addView(recording);
-        export = new Button(this);
+        page.addView(recording, PlusUi.buttonParams(this));
+        export = PlusUi.button(this, "", false, () -> { });
         export.setText(tr("Export short recording…", "Eksportuj krótkie nagranie…"));
         export.setContentDescription("diagnostics-export");
         export.setOnClickListener(view -> destination(SAVE_REPORT, "YNAB-Plus-diagnostics.txt"));
-        page.addView(export);
+        page.addView(export, PlusUi.buttonParams(this));
         TextView fullHelp = new TextView(this);
         fullHelp.setText(tr("The full app log works independently of recording and contains the available entries from the current app process. It may include budget or location data.",
             "Pełny log działa niezależnie od nagrania i zawiera dostępne wpisy bieżącego procesu aplikacji. Może zawierać dane budżetu lub lokalizacji."));
+        fullHelp.setTextSize(13);
+        fullHelp.setTextColor(PlusUi.secondary(this));
+        fullHelp.setPadding(PlusUi.dp(this, 4), PlusUi.dp(this, 18), PlusUi.dp(this, 4), 0);
         page.addView(fullHelp);
-        Button full = new Button(this);
+        Button full = PlusUi.button(this, "", false, () -> { });
         full.setText(tr("Export full app log…", "Eksportuj pełny log aplikacji…"));
         full.setContentDescription("diagnostics-full-export");
         full.setOnClickListener(view -> destination(SAVE_FULL_LOG, "YNAB-Plus-full-log.txt"));
-        page.addView(full);
+        page.addView(full, PlusUi.buttonParams(this));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(page);
         setContentView(scroll);
@@ -92,6 +101,7 @@ public final class DiagnosticsActivity extends Activity {
         recording.setText(active ? tr("Stop recording", "Zatrzymaj nagrywanie") : hasReport
             ? tr("Start a new recording", "Rozpocznij nowe nagranie") : tr("Start recording", "Rozpocznij nagrywanie"));
         export.setEnabled(!active && hasReport);
+        export.setAlpha(export.isEnabled() ? 1f : 0.45f);
         if (active) handler.postDelayed(update, 1000);
     }
 

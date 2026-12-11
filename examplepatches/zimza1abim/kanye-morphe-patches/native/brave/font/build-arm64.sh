@@ -22,9 +22,9 @@ case "${1:-brave}" in
         PORT_OUTPUT="$BRAVE_PROJECT_DIR/patches/src/main/resources/bare/native/arm64-v8a/libfontism_bare_233.so"
         ;;
     titanium)
-        # Titanium keeps the original 2.3.3 fallback locator. Without
-        # FONTISM_SELECT_HAN and with version "2.3.3" this rebuilds the original
-        # engine byte for byte (SHA-256 bc34ee1b...107073d4).
+        # Titanium uses the 2.3.3 prologue locator plus the Chromium 159
+        # stage-dispatch recognizer. Rebuilding no longer reproduces the
+        # historical 2.3.3 engine byte for byte.
         PORT_DEFINES="-DLOG_TAG=\"FontismNative\" -DFONTISM_ENGINE_VERSION=\"2.3.3-titanium2\"
             -DFONTISM_BOOTSTRAP_CLASS=\"app/fontism/extension/FontismBootstrap\"
             -DFONTISM_TITANIUM_LOCATOR -DFONTISM_SELECT_HAN"

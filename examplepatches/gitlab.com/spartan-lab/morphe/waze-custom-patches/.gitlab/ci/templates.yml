@@ -1,0 +1,47 @@
+# Shared job templates, included by .gitlab-ci.yml and by the nightly child
+# pipeline (.gitlab/ci/release.yml).
+
+.cache-pip: &cache-pip
+  key:
+    prefix: pip
+    files: [ci/requirements.txt]
+  paths: [.cache/pip]
+
+.cache-toolchain: &cache-toolchain
+  key:
+    prefix: toolchain
+    files: [ci/gitlab/toolchain.sh]
+  paths: [.cache/toolchain]
+
+.cache-gradle: &cache-gradle
+  key:
+    prefix: gradle
+    files: [gradle/wrapper/gradle-wrapper.properties, build.gradle.kts]
+  paths: [.cache/gradle/caches, .cache/gradle/wrapper]
+
+# Pinned compatibility fixtures (about 900 MB) and the Morphe Desktop jar.
+# Checksums are verified on every use, so a stale cache cannot pass.
+.cache-fixtures: &cache-fixtures
+  key:
+    prefix: fixtures
+    files: [ci/compatibility_fixtures.json]
+  paths: [downloads/, tools/morphe-desktop.jar]
+
+.python:
+  cache:
+    - *cache-pip
+  before_script:
+    - python -m pip install -q --root-user-action=ignore -r ci/requirements.txt
+
+# Python + JDK 21 + Android SDK 36 + Gradle, as ci/build.py expects.
+.android:
+  variables:
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/.cache/gradle
+  cache:
+    - *cache-pip
+    - *cache-toolchain
+    - *cache-gradle
+    - *cache-fixtures
+  before_script:
+    - python -m pip install -q --root-user-action=ignore -r ci/requirements.txt
+    - source ci/gitlab/toolchain.sh

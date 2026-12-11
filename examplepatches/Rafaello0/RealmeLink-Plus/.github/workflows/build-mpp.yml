@@ -152,7 +152,7 @@ jobs:
           name: RealmeLink-Plus_build${{ github.run_number }}_MPP
           path: dist/RealmeLink-Plus_build${{ github.run_number }}.mpp
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
 
   release:

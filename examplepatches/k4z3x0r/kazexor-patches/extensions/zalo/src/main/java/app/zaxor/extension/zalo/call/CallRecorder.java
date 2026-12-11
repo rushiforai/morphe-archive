@@ -44,15 +44,16 @@ public final class CallRecorder {
     private static final String TAG = "CallRecorder";
     private static final long MIN_DURATION_MS = 2000;
 
-    // Obfuscated Zalo 26.12.01 names, kept in one place.
-    private static final String PEER_HOLDER = "l13";     // static a() -> holder, field a -> peer object (kek)
-    private static final String PEER_FIELD = "a";
-    private static final String CALL_CALLBACK = "sgw";   // static d() -> callback, c() -> call model (u8t)
     private static final String CALL_MODEL_CONNECTED = "n"; // boolean, state == connected
     private static final String CALL_MODEL_VIDEO = "v";   // boolean, call type == video
     private static final String CALL_MODEL_PEER_UID = "n"; // long field (not the n() method), -1 when unset
     private static final String CALL_MODEL_NAME = "b";    // String b(Context)
     private static final String CALL_MODEL_NAME_FALLBACK = "d"; // String d()
+
+    private static String bakedPeerHolderClass() { return "l13"; }
+    private static String bakedPeerHolderGetter() { return "a"; }
+    private static String bakedPeerFieldName() { return "a"; }
+    private static String bakedCallCallbackClass() { return "sgw"; }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -145,7 +146,7 @@ public final class CallRecorder {
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "voice call switched to video, continuing as mp4");
             stop();
             start(context);
-            if (isRecording()) toast(text("Đã chuyển sang ghi hình cuộc gọi video", "Switched to video call recording"));
+            if (isRecording()) toastStatus(text("Đã chuyển sang ghi hình cuộc gọi video", "Switched to video call recording"));
         } catch (Throwable failure) {
             ZaxorLog.e(Patch.CALL_RECORDING, TAG, "voice to video switch failed", failure);
         }
@@ -448,9 +449,9 @@ public final class CallRecorder {
 
     private static Object peerHandle() {
         try {
-            Object holder = Class.forName(PEER_HOLDER).getMethod("a").invoke(null);
+            Object holder = Class.forName(bakedPeerHolderClass()).getMethod(bakedPeerHolderGetter()).invoke(null);
             if (holder == null) return null;
-            Field field = holder.getClass().getField(PEER_FIELD);
+            Field field = holder.getClass().getField(bakedPeerFieldName());
             return field.get(holder);
         } catch (Throwable failure) {
             ZaxorLog.e(Patch.CALL_RECORDING, TAG, "peer lookup failed", failure);
@@ -459,7 +460,7 @@ public final class CallRecorder {
     }
 
     private static Object callModel() throws Exception {
-        Object callback = Class.forName(CALL_CALLBACK).getMethod("d").invoke(null);
+        Object callback = Class.forName(bakedCallCallbackClass()).getMethod("d").invoke(null);
         return callback == null ? null : callback.getClass().getMethod("c").invoke(callback);
     }
 
@@ -545,6 +546,12 @@ public final class CallRecorder {
     static String text(String vietnamese, String english) {
         Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
         return context == null || ZaloEnv.isVietnamese(Patch.CALL_RECORDING, context) ? vietnamese : english;
+    }
+
+    static void toastStatus(String message) {
+        Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+        if (!RecordingProgressUi.shouldShowStatusToast(context)) return;
+        toast(message);
     }
 
     static void toast(String message) {

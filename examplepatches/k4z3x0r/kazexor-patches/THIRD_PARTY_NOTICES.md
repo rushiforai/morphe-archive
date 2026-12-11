@@ -18,10 +18,14 @@ KazeXor Patches is an independent community patch bundle compatible with Morphe.
 
 ## 2. Third-Party Libraries & Embedded Datasets (Active 4-App Bundle)
 
-### Liquid-Glass-Android (`MIT License`)
+### Legacy Native Tamper Shim (`libnfkill.so` — `GNU GPL-3.0`, Historical Reference — Replaced)
+- **Source:** https://github.com/semicoloncolonel/mobile-morphe-patches
+- **Status:** Permanently replaced in active code by KazeXor's clean-room W^X 16 KB BTI/PAC AArch64 engine `libkxguard.so` (source in `native/kxguard/`, reproducible builder `native/kxguard/build_kxguard.py`). Retained here for Git history transparency.
+
+### Liquid-Glass-Android (`MIT License` — Historical Reference, Replaced)
 - **Source:** https://github.com/QWEA0/Liquid-Glass-Android
 - **Copyright:** Copyright (c) 2025–2026 pandadog
-- **Used in:** Zalo Liquid Glass navigation bar extensions (`extensions/zalo/src/main/java/app/zaxor/extension/zalo/navigation/liquidglass/`). Full MIT license text is preserved in derived source files.
+- **Status:** Replaced in active code by KazeXor's clean-room `PrismBackdropSampler`, `PrismOpticsRenderer` (`KAZEXOR_PRISM_AGSL`), and `FrostedGlassSurface` modules. Retained here for Git history transparency.
 
 ### ClearURLs Rules (`LGPL-3.0`)
 - **Source:** https://github.com/ClearURLs/Rules

@@ -1,0 +1,30 @@
+# Roadmap
+
+Pending work, highest priority first. Remove items when done.
+
+1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
+2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,
+   Custom). Possible follow-up: placeholder chips inside the Custom text dialog.
+3. **Still New, not yet reviewed**: caption pickers and about notes, AI search type, Flying comments translation provider /
+   DeepL key, Unwatched videos screen / about, All bookmarks screen.
+4. **Flaky check** `glide-end-no-pop` ("the glide never ended" once in a full run; passes alone).
+5. **Engine findings backlog**: codecheck's known false positives (fallback-only toasts, opening < 800 ms on older stories).
+6. **Release**: only through the release thread, after the round's items are approved.
+
+## Older open items (backfilled; may be stale, verify before acting)
+- **Flaky or machine-dependent checks:** `card-opens-with-its-growth-right-after-back` (a few ms over budget, fails on old
+  code too), `toggle-glides-land-without-a-jump`, `value-wheel-upright-beside-the-title` (font width),
+  `glass-lens-bends-only-while-moving` (CI only), `glass-wheel-bend-fades-into-the-resting-number`,
+  `round-7-5-pills-read-well-and-hold-still`, `lists-and-menu-nov30-1259` (Community cut at 360 in the app). Rerun a
+  failing key alone before acting.
+- **Phone-only reports never closed:** Startup animation duration wheel blank on the phone (not reproduced on the
+  emulator); Settings button action preview moving left on the second press (asked back, no answer); colour picker cut
+  off near the bottom (needs a screenshot); ghost scrolling; Glass toggle edge; black frame when returning via Recents on
+  the redesign page; light sliver on quick tab taps.
+- **Native pieces not yet confirmed on a phone build:** `NativeDialogMirror.Choices`, `MorpheApp.icon`, `WebEditorDialog`
+  device/power state, whether Morphe's own snackbar shows above the dialog for action rows.
+- **Performance:** the first unlock after opening the editor can still drop one long frame.
+- **Coverage:** some sub-settings counted as "shown" may still lack their own story (Nov 25 audit listed about 47).
+- **Catalogue watcher:** needs the repo setting that lets Actions open pull requests; never merge a scrambled auto branch.
+- **App icon art** for YouTube's icon variants is guessed (`YT_ICON_ART`).
+- **Engine:** default stories (step 7) still planned.

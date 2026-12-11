@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersPolicy;
+import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersRuntime;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsProvider;
 
 public final class GboardSymbolFooterOrderRuntime {
@@ -55,9 +58,13 @@ public final class GboardSymbolFooterOrderRuntime {
             if (!handles.expressionCorpusManagerClass.isInstance(receiver)) {
                 return corpusList;
             }
-            List<String> configuredOrder = resolveConfiguredOrder(
-                    handles.expressionCorpusManagerContext(receiver));
-            return reorderExpressionCorpusList(handles, corpusList, configuredOrder);
+            Context context = handles.expressionCorpusManagerContext(receiver);
+            List<String> configuredOrder = resolveConfiguredOrder(context);
+            boolean hideGifsStickers = GboardPatchesFeatureAvailability.hasFeature(
+                    context, GboardPatchesFeatureAvailability.FEATURE_DISABLE_GIFS_STICKERS)
+                    && GboardDisableGifsStickersRuntime.isEnabled(context);
+            return reorderExpressionCorpusList(
+                    handles, corpusList, configuredOrder, hideGifsStickers);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to reorder " + LOG_LABEL + " corpus list", throwable);
             return corpusList;
@@ -72,7 +79,8 @@ public final class GboardSymbolFooterOrderRuntime {
 
     private static Object reorderExpressionCorpusList(Handles handles,
             Object corpusList,
-            List<String> configuredOrder) throws Throwable {
+            List<String> configuredOrder,
+            boolean hideGifsStickers) throws Throwable {
         List<?> source = (List<?>) corpusList;
         if (source.size() < 2) {
             return corpusList;
@@ -86,7 +94,20 @@ public final class GboardSymbolFooterOrderRuntime {
                     handles.expressionCorpusTypeName(corpusItem),
                     index));
         }
-        List<OrderEntry> reorderedEntries = new ArrayList<OrderEntry>(entries);
+        List<OrderEntry> reorderedEntries = new ArrayList<OrderEntry>(entries.size());
+        if (hideGifsStickers) {
+            for (OrderEntry entry : entries) {
+                if (!GboardDisableGifsStickersPolicy.isHiddenExpressionTab(
+                        entry.keyboardTypeName)) {
+                    reorderedEntries.add(entry);
+                }
+            }
+            if (reorderedEntries.isEmpty()) {
+                reorderedEntries.addAll(entries);
+            }
+        } else {
+            reorderedEntries.addAll(entries);
+        }
         Collections.sort(reorderedEntries, new java.util.Comparator<OrderEntry>() {
             @Override
             public int compare(OrderEntry left, OrderEntry right) {

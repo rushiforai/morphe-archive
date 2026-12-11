@@ -16,6 +16,11 @@ import android.widget.RemoteViews;
 public class NewTransactionWidget extends AppWidgetProvider {
     private static final String REQUEST = "org.classicbudget.patch.widget.NEW_TRANSACTION";
     private static final String START = "com.youneedabudget.ynab.app.StartActivity";
+    /** What to open once the budget is ready: Add Transaction (default), To review or the bank review. */
+    static final String TARGET = "org.classicbudget.patch.widget.TARGET";
+    static final String TARGET_ADD = "add";
+    static final String TARGET_REVIEW = "review";
+    static final String TARGET_BANK = "bank";
 
     @Override public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
@@ -61,11 +66,17 @@ public class NewTransactionWidget extends AppWidgetProvider {
             PlusDiagnostics.record(this, PlusDiagnostics.Event.WIDGET_LAUNCH);
             // A launcher MAIN intent can simply bring an existing task to the foreground.
             // Route this explicit request through the original budget and passcode startup.
-            Intent request = new Intent(REQUEST).setClassName(getPackageName(), START);
-            request.putExtra(REQUEST, true);
-            startActivity(request);
+            startActivity(request(this, TARGET_ADD));
             finish();
         }
+    }
+
+    /** The explicit request through the original StartActivity: budget, passcode, then the target screen. */
+    static Intent request(Context context, String target) {
+        Intent request = new Intent(REQUEST).setClassName(context.getPackageName(), START);
+        request.putExtra(REQUEST, true);
+        request.putExtra(TARGET, target);
+        return request;
     }
 
     /** Hands its task identity to the native app even when the widget starts a new task. */
@@ -74,10 +85,13 @@ public class NewTransactionWidget extends AppWidgetProvider {
     /** Original navigation reconstructs the Intent at each step, so forward only our request. */
     public static void forward(Activity source, Intent destination) {
         Intent request = source.getIntent();
-        if (request != null && request.getBooleanExtra(REQUEST, false)) destination.putExtra(REQUEST, true);
+        if (request == null || !request.getBooleanExtra(REQUEST, false)) return;
+        destination.putExtra(REQUEST, true);
+        String target = request.getStringExtra(TARGET);
+        if (target != null) destination.putExtra(TARGET, target);
     }
 
-    /** Called after the category screen attaches its normal Add Transaction listener. */
+    /** Called after the category screen attaches its normal Add Transaction listener (the budget is open). */
     public static void ready(Activity activity, View addButton) {
         Intent request = activity.getIntent();
         if (request == null || !request.getBooleanExtra(REQUEST, false)) return;
@@ -90,8 +104,17 @@ public class NewTransactionWidget extends AppWidgetProvider {
                 if (request.getBooleanExtra(REQUEST, false)) {
                     // The original passcode flow can finish and reopen this Activity using the same Intent.
                     request.removeExtra(REQUEST);
-                    PlusDiagnostics.record(activity, PlusDiagnostics.Event.WIDGET_ADD_REQUESTED);
-                    addButton.performClick();
+                    String target = request.getStringExtra(TARGET);
+                    request.removeExtra(TARGET);
+                    if (TARGET_REVIEW.equals(target)) {
+                        activity.startActivity(new Intent(activity, NotificationReviewActivity.class));
+                    } else if (TARGET_BANK.equals(target)) {
+                        activity.startActivity(new Intent(activity, EnableBankingActivity.class)
+                            .putExtra(EnableBankingActivity.EXTRA_FETCH, true));
+                    } else {
+                        PlusDiagnostics.record(activity, PlusDiagnostics.Event.WIDGET_ADD_REQUESTED);
+                        addButton.performClick();
+                    }
                 }
             }
         };

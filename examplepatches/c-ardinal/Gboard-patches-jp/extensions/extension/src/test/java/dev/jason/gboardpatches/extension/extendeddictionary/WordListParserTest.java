@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.extension.extendeddictionary;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -10,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -87,21 +89,87 @@ public final class WordListParserTest {
 
     @Test
     public void enforcesFieldLengthAndRowCap() throws Exception {
-        assertEquals(100_000, WordListParser.MAX_ROWS_PER_IMPORT);
-        assertEquals(120_000, WordListParser.MAX_LINES);
+        assertEquals(100_000, WordListParser.BATCH_ROWS);
+        assertEquals(1_000_000, WordListParser.MAX_ROWS_PER_IMPORT);
+        assertEquals(1_200_000, WordListParser.MAX_LINES);
         String maxWord = "w".repeat(WordListParser.MAX_FIELD_LENGTH);
         assertEquals(1, parse("s\t" + maxWord + "\ten\n").size());
         assertError("s\t" + maxWord + "w\ten\n", WordListParser.Error.FIELD_TOO_LONG, 1);
         assertError("s".repeat(WordListParser.MAX_FIELD_LENGTH + 1) + "\tw\ten\n",
                 WordListParser.Error.FIELD_TOO_LONG, 1);
 
+        WordListParser.Limits limits = new WordListParser.Limits(50, 1000, 1 << 20);
         StringBuilder atCap = new StringBuilder();
-        for (int index = 0; index < WordListParser.MAX_ROWS_PER_IMPORT; index++) {
+        for (int index = 0; index < limits.maxRows; index++) {
             atCap.append("s\tword").append(index).append("\ten-US\n");
         }
-        assertEquals(WordListParser.MAX_ROWS_PER_IMPORT, parse(atCap.toString()).size());
-        assertError(atCap + "s\tover\ten-US\n", WordListParser.Error.TOO_MANY_ROWS,
-                WordListParser.MAX_ROWS_PER_IMPORT + 1);
+        assertEquals(limits.maxRows, WordListParser.parse(
+                List.of(utf8(atCap.toString())), limits, null).size());
+        try {
+            WordListParser.parse(List.of(utf8(atCap + "s\tover\ten-US\n")), limits, null);
+            fail("Expected TOO_MANY_ROWS");
+        } catch (WordListParser.ParseException expected) {
+            assertEquals(WordListParser.Error.TOO_MANY_ROWS, expected.error);
+            assertEquals(limits.maxRows + 1, expected.lineNumber);
+        }
+    }
+
+    @Test
+    public void readsSeveralDocumentsInOrderInBoundedBatches() throws Exception {
+        List<byte[]> documents = List.of(
+                utf8(V2 + FORMAT_4 + "a\tAlpha\tja-JP\t名詞\nb\tBeta\tja-JP\t名詞\n"),
+                zip("dictionary.txt", V2 + FORMAT_3 + "c\tGamma\ten-US\n"),
+                utf8("d\tDelta\tde-DE\ne\tEpsilon\tfr\n"));
+        List<Integer> consumed = new ArrayList<>();
+        assertEquals(5, WordListParser.validate(documents, WordListParser.Limits.DEFAULT,
+                (done, total) -> consumed.add(done)));
+        int totalBytes = 0;
+        for (byte[] document : documents) {
+            totalBytes += document.length;
+        }
+        assertEquals(totalBytes, (int) consumed.get(consumed.size() - 1));
+
+        WordListParser.BatchReader reader = new WordListParser.BatchReader(documents,
+                WordListParser.Limits.DEFAULT, null);
+        List<WordListParser.Row> first = reader.next(2);
+        List<WordListParser.Row> second = reader.next(2);
+        List<WordListParser.Row> third = reader.next(2);
+        assertEquals(2, first.size());
+        assertEquals(2, second.size());
+        assertEquals(1, third.size());
+        assertNull(reader.next(2));
+        assertRow(first.get(0), "a", "Alpha", "ja-JP", "名詞");
+        assertRow(second.get(0), "c", "Gamma", "en-US", "");
+        assertRow(second.get(1), "d", "Delta", "de-DE", "");
+        assertRow(third.get(0), "e", "Epsilon", "fr", "");
+    }
+
+    @Test
+    public void errorsNameTheDocumentAndLineTheyAreIn() {
+        List<byte[]> documents = List.of(utf8(V2 + FORMAT_4 + "a\tAlpha\tja-JP\t名詞\n"),
+                utf8(V2 + FORMAT_4 + "b\tBeta\tja-JP\t名詞\nbad\tline\n"));
+        try {
+            WordListParser.validate(documents, WordListParser.Limits.DEFAULT, null);
+            fail("Expected WRONG_COLUMN_COUNT");
+        } catch (WordListParser.ParseException expected) {
+            assertEquals(WordListParser.Error.WRONG_COLUMN_COUNT, expected.error);
+            assertEquals(1, expected.documentIndex);
+            assertEquals(4, expected.lineNumber);
+        }
+    }
+
+    @Test
+    public void limitsAreSharedByEveryDocumentOfOneImport() {
+        WordListParser.Limits limits = new WordListParser.Limits(3, 100, 1 << 20);
+        List<byte[]> documents = List.of(utf8("a\tA\ten\nb\tB\ten\n"),
+                utf8("c\tC\ten\nd\tD\ten\n"));
+        try {
+            WordListParser.validate(documents, limits, null);
+            fail("Expected TOO_MANY_ROWS");
+        } catch (WordListParser.ParseException expected) {
+            assertEquals(WordListParser.Error.TOO_MANY_ROWS, expected.error);
+            assertEquals(1, expected.documentIndex);
+        }
     }
 
     @Test
@@ -140,20 +208,39 @@ public final class WordListParserTest {
 
     @Test
     public void countsSkippedLinesAgainstTheLineCap() {
-        assertError("\n".repeat(WordListParser.MAX_LINES + 1),
-                WordListParser.Error.TOO_MANY_LINES, WordListParser.MAX_LINES + 1);
+        WordListParser.Limits limits = new WordListParser.Limits(100, 50, 1 << 20);
+        try {
+            WordListParser.parse(List.of(utf8("\n".repeat(limits.maxLines + 1))), limits, null);
+            fail("Expected TOO_MANY_LINES");
+        } catch (WordListParser.ParseException expected) {
+            assertEquals(WordListParser.Error.TOO_MANY_LINES, expected.error);
+            assertEquals(limits.maxLines + 1, expected.lineNumber);
+        }
     }
 
     @Test
     public void rejectsInputThatInflatesBeyondTheByteCap() throws Exception {
+        int cap = 1 << 20;
+        WordListParser.Limits limits = new WordListParser.Limits(100, 100_000, cap);
         String line = "x".repeat(1000) + "\n";
-        String inflated = line.repeat(WordListParser.MAX_INPUT_BYTES / line.length() + 1);
+        String inflated = line.repeat(cap / line.length() + 1);
         byte[] zip = zip("dictionary.txt", inflated);
-        assertTrue(zip.length < WordListParser.MAX_INPUT_BYTES / 100);
+        assertTrue(zip.length < cap / 100);
 
-        assertParseError(zip, WordListParser.Error.INPUT_TOO_LARGE);
-        assertParseError(new byte[WordListParser.MAX_INPUT_BYTES + 1],
+        assertParseError(List.of(zip), limits, WordListParser.Error.INPUT_TOO_LARGE);
+        assertParseError(List.of(new byte[cap + 1]), limits,
                 WordListParser.Error.INPUT_TOO_LARGE);
+        // The budget is per import: two documents under the cap together are over it.
+        assertParseError(List.of(new byte[cap / 2 + 1], new byte[cap / 2 + 1]), limits,
+                WordListParser.Error.INPUT_TOO_LARGE);
+    }
+
+    @Test
+    public void zipIsHeldToTheInflatedBudgetNotToItsArchiveSize() throws Exception {
+        WordListParser.Limits limits = new WordListParser.Limits(100, 10_000, 1024);
+        byte[] first = zip("a.txt", "\n".repeat(980));
+        byte[] second = zip("b.txt", "s\tw\ten\n");
+        assertEquals(1, WordListParser.parse(List.of(first, second), limits, null).size());
     }
 
     @Test
@@ -182,6 +269,20 @@ public final class WordListParserTest {
             assertEquals(line, expected.lineNumber);
         } catch (Exception unexpected) {
             throw new AssertionError(unexpected);
+        }
+    }
+
+    private static byte[] utf8(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static void assertParseError(List<byte[]> data, WordListParser.Limits limits,
+            WordListParser.Error error) {
+        try {
+            WordListParser.parse(data, limits, null);
+            fail("Expected " + error);
+        } catch (WordListParser.ParseException expected) {
+            assertEquals(error, expected.error);
         }
     }
 

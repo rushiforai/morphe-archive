@@ -1,0 +1,38 @@
+version: 2
+
+registries:
+  morphe-github-packages:
+    type: maven-repository
+    url: https://maven.pkg.github.com/MorpheApp/registry
+    username: gunhol
+    password: ${{secrets.MORPHE_REGISTRY_TOKEN}}
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    registries:
+      - morphe-github-packages
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 5

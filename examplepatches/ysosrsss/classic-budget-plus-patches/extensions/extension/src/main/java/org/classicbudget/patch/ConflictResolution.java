@@ -39,9 +39,63 @@ final class ConflictResolution {
         try (SQLiteDatabase db = read(context, id)) {
             int unresolved = 0;
             for (Iterator<String> keys = records.keys(); keys.hasNext();) {
-                if (resolvedVersion(db, keys.next()) == null) unresolved++;
+                String key = keys.next();
+                if (resolvedVersion(db, key) != null) continue;
+                JSONObject record = records.getJSONObject(key);
+                if (settledLater(db, record) || changedSince(db, record)) continue;
+                unresolved++;
             }
             return unresolved;
+        }
+    }
+
+    /**
+     * A saved conflict that a later sync settled without Plus: the row has moved on from the saved
+     * local version and now carries the incoming version itself, or the row was deleted afterwards
+     * (by the incoming deletion, the ghost sweep, Windows or a later deletion on any device). Example: 1.0.6-dev.1 kept a "ghost" (P-63 against deletion P-481); the dev.2 sweep
+     * or a later Windows deletion (H-552) deleted the row, but the record stayed and kept the yellow
+     * warning on. Such a record is kept as evidence but is no longer shown or counted.
+     */
+    static boolean settledLater(SQLiteDatabase db, JSONObject record) {
+        try {
+            JSONObject payload = new JSONObject(record.getString("payload"));
+            JSONObject incoming = payload.getJSONObject("incoming");
+            String guid = incoming.getString("entityId");
+            String saved = payload.getJSONObject("local").getJSONObject("row").getString("version");
+            try (Cursor c = db.rawQuery("SELECT version, deleted FROM txnTable WHERE guid=?", new String[]{guid})) {
+                if (!c.moveToFirst()) return false;
+                String current = c.getString(0);
+                if (current == null || current.equals(saved)) return false;
+                if (current.equals(incoming.optString("entityVersion"))) return true;
+                // Deleted after the conflict, here or on any device: there is nothing left to choose between.
+                return c.getInt(1) != 0;
+            }
+        } catch (Exception unreadable) {
+            // An unreadable record stays visible: the review screen reports it.
+            return false;
+        }
+    }
+
+    /**
+     * A saved conflict whose transaction was edited again afterwards, here or on another device, to a
+     * version that is neither side of the conflict. The newer edit already decided what the transaction
+     * holds, so the record no longer raises the warning; the review screen still lists it, under
+     * "Changed since", for comparison only.
+     */
+    static boolean changedSince(SQLiteDatabase db, JSONObject record) {
+        try {
+            JSONObject payload = new JSONObject(record.getString("payload"));
+            JSONObject incoming = payload.getJSONObject("incoming");
+            String guid = incoming.getString("entityId");
+            String saved = payload.getJSONObject("local").getJSONObject("row").getString("version");
+            try (Cursor c = db.rawQuery("SELECT version, deleted FROM txnTable WHERE guid=?", new String[]{guid})) {
+                if (!c.moveToFirst()) return false;
+                String current = c.getString(0);
+                return current != null && !current.equals(saved) && c.getInt(1) == 0
+                    && !current.equals(incoming.optString("entityVersion"));
+            }
+        } catch (Exception unreadable) {
+            return false;
         }
     }
 

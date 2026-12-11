@@ -35,21 +35,132 @@ public final class NotificationEntry {
                 message(activity, tr("This transaction is already in this budget.", "Ta operacja została już dodana do tego budżetu."));
                 return;
             }
-            Due due = schedule(store, entry);
-            if (due != null) {
-                offerSchedule(activity, store, entry, due);
+            InBudget found = inBudget(store, entry, MerchantStore.claimed(activity, MerchantStore.list(activity)));
+            if (found != null) {
+                offerFound(activity, store, entry, found);
                 return;
             }
-            openEditor(activity, store, entry);
+            continueEntry(activity, store, entry, false);
         } catch (Exception failure) {
             message(activity, error(failure));
         }
     }
 
+    private static void continueEntry(Activity activity, BankImportStore store, MerchantNames.Seen entry, boolean confirmed) {
+        Due due = schedule(store, entry);
+        if (due != null) {
+            offerSchedule(activity, store, entry, due);
+            return;
+        }
+        openEditor(activity, store, entry, confirmed);
+    }
+
     private static void openEditor(Activity activity, BankImportStore store, MerchantNames.Seen entry) {
+        openEditor(activity, store, entry, false);
+    }
+
+    /** [confirmed]: the person already chose to add it next to a similar entry, so the save does not ask again. */
+    private static void openEditor(Activity activity, BankImportStore store, MerchantNames.Seen entry, boolean confirmed) {
         Intent editor = new Intent().setClassName(activity.getPackageName(), EDITOR)
             .putExtra(RECEIPT, entry.id).putExtra(BUDGET, store.key);
+        if (confirmed) editor.putExtra(CONFIRMED, true);
         activity.startActivity(editor);
+    }
+
+    /** A budget entry the notification may already be: entered by hand or imported from the bank. */
+    static final class InBudget {
+        String guid, date, payee;
+        boolean fromBank;
+
+        String describe() {
+            String name = payee == null || payee.isEmpty() ? tr("(no payee)", "(bez płatnika)") : payee;
+            return name + " · " + date + (fromBank ? tr(" · from the bank", " · z banku") : "");
+        }
+    }
+
+    /**
+     * The entry on the notification's mapped account with the same amount, dated from a day before to three days after
+     * it, that no other notification is linked to (a memo marker or a claim in [taken]). The nearest date wins. Without
+     * an account mapping nothing is looked up: the same amount on any account says too little.
+     */
+    /**
+     * Pairs open notifications with budget entries, one entry per notification, oldest notification first. One imported
+     * from the bank (Enable Banking) closes the notification by itself, so the "To review" count drops right after an
+     * import; one entered by hand is returned, keyed by notification id, to be offered on its card.
+     */
+    static synchronized java.util.Map<String, InBudget> match(android.content.Context context, BankImportStore store) {
+        java.util.Map<String, InBudget> manual = new java.util.HashMap<>();
+        List<MerchantNames.Seen> entries = MerchantStore.list(context);
+        Set<String> taken = MerchantStore.claimed(context, entries);
+        for (MerchantNames.Seen entry : entries) {
+            if (entry.reviewed) continue;
+            InBudget found = inBudget(store, entry, taken);
+            if (found == null) continue;
+            taken.add(found.guid);
+            if (found.fromBank) MerchantStore.claim(context, entry.id, found.guid);
+            else manual.put(entry.id, found);
+        }
+        return manual;
+    }
+
+    /** After a bank import, or when the drawer shows the count: closes notifications the import already covers. */
+    static void closeImported(android.content.Context context, BankImportStore store) {
+        try {
+            if (MerchantStore.unread(context) > 0) match(context, store);
+        } catch (Exception ignored) {
+            // Matching is a convenience: "To review" repeats it when opened.
+        }
+    }
+
+    static void closeImported(android.content.Context context) {
+        try {
+            if (MerchantStore.unread(context) == 0) return;
+            closeImported(context, BankImportStore.open(context));
+        } catch (Exception noBudget) {
+            // No unambiguous open budget: nothing to match against yet.
+        }
+    }
+
+    static InBudget inBudget(BankImportStore store, MerchantNames.Seen entry, Set<String> taken) {
+        try {
+            if (entry.date == null || !entry.date.matches("\\d{4}-\\d{2}-\\d{2}")) return null;
+            BankImportStore.Account account = NotificationRules.account(store, entry);
+            if (account == null) return null;
+            long units = store.units(entry.amount, entry.currency);
+            String sql = "SELECT t.guid, substr(t.date,1,10), p.name, instr(COALESCE(t.memo,''),'[bank:')>0"
+                + " FROM txnTable t LEFT JOIN payeeTable p ON p._id=t.payeeId"
+                + " WHERE t.accountId=? AND t.amount=? AND t.deleted=0 AND t.parentId IS NULL"
+                + " AND substr(t.date,1,10) BETWEEN date(?,'-1 day') AND date(?,'+3 days')"
+                + " AND instr(COALESCE(t.memo,''),'[alert:')=0 AND instr(COALESCE(t.memo,''),'[iko:')=0"
+                + " ORDER BY abs(julianday(substr(t.date,1,10))-julianday(?)), t._id";
+            String[] params = {Long.toString(account.id), Long.toString(entry.inflow ? units : -units), entry.date, entry.date, entry.date};
+            try (Cursor rows = store.db.rawQuery(sql, params)) {
+                while (rows.moveToNext()) {
+                    String guid = rows.getString(0);
+                    if (guid == null || taken.contains(guid)) continue;
+                    InBudget found = new InBudget();
+                    found.guid = guid;
+                    found.date = rows.getString(1);
+                    found.payee = rows.getString(2);
+                    found.fromBank = rows.getInt(3) != 0;
+                    return found;
+                }
+            }
+        } catch (Exception unreadable) {
+            // Only a hint: without it the notification is offered as before.
+        }
+        return null;
+    }
+
+    private static void offerFound(Activity activity, BankImportStore store, MerchantNames.Seen entry, InBudget found) {
+        new AlertDialog.Builder(activity)
+            .setTitle(entry.inflow ? tr("This inflow may already be in the budget", "Ten wpływ może już być w budżecie")
+                : tr("This expense may already be in the budget", "Ten wydatek może już być w budżecie"))
+            .setMessage(tr("Same account and amount: ", "To samo konto i kwota: ") + found.describe())
+            .setPositiveButton(tr("That's it", "To ten wpis"), (d, w) -> MerchantStore.claim(activity, entry.id, found.guid))
+            .setNeutralButton(tr("Add anyway", "Dodaj mimo to"), (d, w) -> continueEntry(activity, store, entry, true))
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
+            .show();
     }
 
     /**

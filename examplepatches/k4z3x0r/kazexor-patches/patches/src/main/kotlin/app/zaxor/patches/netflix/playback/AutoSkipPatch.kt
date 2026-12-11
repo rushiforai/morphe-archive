@@ -1,5 +1,5 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
@@ -7,20 +7,20 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoSkipPatch.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Auto-skip Intro & Recap (version-resilient)
-// Portions derived from semicoloncolonel/mobile-morphe-patches (GPL-3.0).
-// Modified by https://github.com/k4z3x0r/kazexor-patches
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor Compose CTA auto-skipper
 
 package app.zaxor.patches.netflix.playback
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.AUTO_SKIPPER_CLASS
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PLAYBACK
@@ -41,16 +41,122 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal object SkipButtonFingerprint : Fingerprint(
-    strings = listOf("skipCreditsButtonTestTag"),
+private const val TAG_SKIP_CREDITS = "skipCreditsButtonTestTag"
+private const val TAG_NEXT_EPISODE = "NextEpisodeButtonTestTag"
+private const val TAG_WATCH_CREDITS = "WatchCreditsButtonTestTag"
+
+private data class SkipCtaBinding(
+    val method: MutableMethod,
+    val lambdaInitIndex: Int,
+    val lambdaInstanceRegister: Int,
+    val introStateRuntimeName: String,
+    val recapStateRuntimeName: String,
+    val stateFieldName: String,
 )
 
-@Suppress("unused")
-val autoSkipPatch = bytecodePatch(
-    name = "Auto-skip intros & recaps",
-    description = "Automatically taps Skip Intro and Skip Recap in Netflix's player. Individually toggleable in Netflix X0R Settings. [Toggle in Settings: Live]",
-    default = false,
-) {
+private fun resolveSkipCtaBinding(): SkipCtaBinding {
+    var ownerType: String? = null
+    var targetSignature: Triple<String, List<String>, String>? = null
+
+    classDefForEach { cls ->
+        if (ownerType != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            if (TAG_SKIP_CREDITS in m.stringConstants() && m.implementation != null) {
+                ownerType = cls.type
+                targetSignature = Triple(m.name, m.parameterTypes.map { it.toString() }, m.returnType)
+                break
+            }
+        }
+    }
+
+    val resolvedOwner = ownerType ?: throw PatchException("Netflix Compose skip CTA composable not found")
+    val sig = targetSignature!!
+    val method = mutableClassDefBy(resolvedOwner).methods.first {
+        it.name == sig.first && it.parameterTypes.map { p -> p.toString() } == sig.second && it.returnType == sig.third
+    }
+    val insns = method.implementation!!.instructions.toList()
+
+    val initIdx = insns.indexOfFirst { ins ->
+        ins.opcode == Opcode.INVOKE_DIRECT &&
+            ((ins as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
+                ref.name == "<init>" &&
+                    ref.parameterTypes.size == 3 &&
+                    ref.parameterTypes[1].toString() == "Ljava/lang/Object;" &&
+                    ref.parameterTypes[2].toString() == "B"
+            } == true
+    }
+    if (initIdx < 0) {
+        throw PatchException("Netflix skip CTA click-handler lambda constructor not found")
+    }
+
+    val lambdaInit = insns[initIdx] as FiveRegisterInstruction
+    val lambdaType = ((insns[initIdx] as ReferenceInstruction).reference as MethodReference).definingClass
+    val anchorIdx = insns.indexOfFirst { it.stringConstantOrNull() == TAG_SKIP_CREDITS }.coerceAtLeast(0)
+
+    val discoveredSingletons = linkedSetOf<String>()
+    for (idx in anchorIdx until initIdx) {
+        val ins = insns[idx]
+        if (ins.opcode != Opcode.SGET_OBJECT) continue
+        val ref = (ins as ReferenceInstruction).reference as FieldReference
+        if (ref.type == ref.definingClass) {
+            discoveredSingletons += ref.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.')
+        }
+    }
+    val states = discoveredSingletons.toList()
+    if (states.size < 2) {
+        throw PatchException("Expected >=2 skip CTA state singletons, found ${states.size}")
+    }
+
+    val stateField = classDefBy(lambdaType).fields
+        .singleOrNull { it.type == "Ljava/lang/Object;" }
+        ?.name
+        ?: throw PatchException("Unable to isolate state field on skip lambda $lambdaType")
+
+    return SkipCtaBinding(
+        method = method,
+        lambdaInitIndex = initIdx,
+        lambdaInstanceRegister = lambdaInit.registerC,
+        introStateRuntimeName = states[1],
+        recapStateRuntimeName = states[0],
+        stateFieldName = stateField,
+    )
+}
+
+private fun bindPostPlayNextEpisodeCtas() {
+    val owners = mutableListOf<Pair<String, String>>()
+    classDefForEach { cls ->
+        if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        for (m in cls.methods) {
+            val lits = m.stringConstants()
+            if (TAG_NEXT_EPISODE in lits && TAG_WATCH_CREDITS in lits) {
+                owners += cls.type to m.name
+            }
+        }
+    }
+    for ((ownerType, methodName) in owners.distinct()) {
+        mutableClassDefBy(ownerType).methods.filter {
+            it.name == methodName && TAG_WATCH_CREDITS in it.stringConstants()
+        }.forEach { mutMethod ->
+            val insns = mutMethod.implementation?.instructions?.toList() ?: return@forEach
+            val watchIdx = insns.indexOfFirst { it.stringConstantOrNull() == TAG_WATCH_CREDITS }
+            if (watchIdx < 0) return@forEach
+            for (idx in (watchIdx + 1) until minOf(insns.size, watchIdx + 18)) {
+                val ins = insns[idx]
+                if (ins.opcode != Opcode.INVOKE_STATIC_RANGE) continue
+                val ref = (ins as ReferenceInstruction).reference as? MethodReference ?: continue
+                if (ref.parameterTypes.size < 12) continue
+                val nextEpReg = (ins as RegisterRangeInstruction).startRegister + 1
+                mutMethod.addInstruction(
+                    idx,
+                    "invoke-static/range { v$nextEpReg .. v$nextEpReg }, $AUTO_SKIPPER_CLASS->onNextEpisodeCta(Ljava/lang/Object;)V",
+                )
+                break
+            }
+        }
+    }
+}
+
+internal val autoSkipPatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)
@@ -84,107 +190,28 @@ val autoSkipPatch = bytecodePatch(
         applyNetflixDefault("nf_skip_recaps", (skipRecaps == true).toString())
         applyNetflixDefault("nf_auto_next_episode", (autoNextEpisode == true).toString())
 
-        val method = SkipButtonFingerprint.methodOrNull
-            ?: throw PatchException("Netflix skip button method not found")
-        val insns = method.implementation!!.instructions.toList()
-
-        // Find the onClick lambda: <init>(interface, Object, B)
-        val initIndex = insns.indexOfFirst { ins ->
-            ins.opcode == Opcode.INVOKE_DIRECT &&
-                ((ins as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
-                    ref.name == "<init>" &&
-                        ref.parameterTypes.map { it.toString() }.let { params ->
-                            params.size == 3 &&
-                                params[1] == "Ljava/lang/Object;" &&
-                                params[2] == "B"
-                        }
-                } == true
-        }
-        if (initIndex < 0) throw PatchException("Netflix skip onClick lambda not found")
-
-        val init = insns[initIndex] as FiveRegisterInstruction
-        val onClickRegister = init.registerC
-        val lambdaType = ((insns[initIndex] as ReferenceInstruction).reference as MethodReference).definingClass
-
-        // Resolve the two singleton state classes (Recap & Intro) loaded via SGET_OBJECT in the
-        // equals(...) checks inside the skipCreditsButtonTestTag method, independent of R8 field names
-        // or shifting R.string hex IDs.
-        val tagIndex = insns.indexOfFirst {
-            it.opcode == Opcode.CONST_STRING &&
-                ((it as ReferenceInstruction).reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string == "skipCreditsButtonTestTag"
-        }.coerceAtLeast(0)
-
-        val singletonClasses = mutableListOf<String>()
-        for (i in tagIndex until initIndex) {
-            val ins = insns[i]
-            if (ins.opcode == Opcode.SGET_OBJECT) {
-                val field = (ins as ReferenceInstruction).reference as FieldReference
-                if (field.type == field.definingClass) {
-                    val runtimeName = field.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.')
-                    if (runtimeName !in singletonClasses) {
-                        singletonClasses += runtimeName
-                    }
-                }
-            }
-        }
-        if (singletonClasses.size < 2) {
-            throw PatchException("Expected >=2 skip state singletons, found ${singletonClasses.size}")
-        }
-        // In 9.95.0 branch 0 is Recap (0x7f140905) and branch 1 is Intro (0x7f140904); if both are enabled
-        // order doesn't matter, and if one is disabled, configure both distinctly.
-        val recapClass = singletonClasses[0]
-        val introClass = singletonClasses[1]
-
-        val stateFieldName = classDefBy(lambdaType).fields
-            .singleOrNull { it.type == "Ljava/lang/Object;" }
-            ?.name
-            ?: throw PatchException("Netflix skip lambda state field not found")
-
-        method.addInstruction(
-            initIndex + 1,
-            "invoke-static/range { v$onClickRegister .. v$onClickRegister }, $AUTO_SKIPPER_CLASS->onSkipCta(Ljava/lang/Object;)V",
+        val binding = resolveSkipCtaBinding()
+        binding.method.addInstruction(
+            binding.lambdaInitIndex + 1,
+            "invoke-static/range { v${binding.lambdaInstanceRegister} .. v${binding.lambdaInstanceRegister} }, $AUTO_SKIPPER_CLASS->onSkipCta(Ljava/lang/Object;)V",
         )
 
         val onCreate = ensureApplicationOnCreateHooked()
-        val insertAt = onCreate.instructions.indexOfFirst {
+        val afterInit = onCreate.instructions.indexOfFirst {
             it.opcode == Opcode.INVOKE_STATIC_RANGE &&
                 ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onApplicationCreate"
         }.let { if (it >= 0) it + 1 else 0 }
 
-        onCreate.addInstruction(
-            insertAt,
-            "invoke-static {v0, v1, v2}, $AUTO_SKIPPER_CLASS->configure(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+        onCreate.addInstructions(
+            afterInit,
+            """
+                const-string v0, "${escapeSmali(binding.introStateRuntimeName)}"
+                const-string v1, "${escapeSmali(binding.recapStateRuntimeName)}"
+                const-string v2, "${escapeSmali(binding.stateFieldName)}"
+                invoke-static {v0, v1, v2}, $AUTO_SKIPPER_CLASS->configure(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+            """.trimIndent(),
         )
-        // Put const-strings right before the invoke-static we just inserted
-        onCreate.addInstruction(insertAt, "const-string v2, \"${escapeSmali(stateFieldName)}\"")
-        onCreate.addInstruction(insertAt, "const-string v1, \"${escapeSmali(recapClass)}\"")
-        onCreate.addInstruction(insertAt, "const-string v0, \"${escapeSmali(introClass)}\"")
 
-        // Also hook Post-Play Next Episode CTA so binge-watchers can skip the countdown immediately
-        classDefForEach { cls ->
-            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            for (m in cls.methods) {
-                val strings = m.stringConstants()
-                if ("NextEpisodeButtonTestTag" !in strings || "WatchCreditsButtonTestTag" !in strings) continue
-                val mutMethod = mutableClassDefBy(cls.type).methods.first {
-                    it.name == m.name && it.parameterTypes == m.parameterTypes && it.returnType == m.returnType
-                }
-                val mInsns = mutMethod.implementation?.instructions?.toList() ?: continue
-                val tagIdx = mInsns.indexOfFirst { it.stringConstantOrNull() == "WatchCreditsButtonTestTag" }
-                if (tagIdx < 0) continue
-                for (i in (tagIdx + 1) until minOf(mInsns.size, tagIdx + 18)) {
-                    val ins = mInsns[i]
-                    if (ins.opcode != Opcode.INVOKE_STATIC_RANGE) continue
-                    val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                    if (ref.parameterTypes.size < 12) continue
-                    val nextEpReg = (ins as RegisterRangeInstruction).startRegister + 1
-                    mutMethod.addInstruction(
-                        i,
-                        "invoke-static/range { v$nextEpReg .. v$nextEpReg }, $AUTO_SKIPPER_CLASS->onNextEpisodeCta(Ljava/lang/Object;)V",
-                    )
-                    break
-                }
-            }
-        }
+        bindPostPlayNextEpisodeCtas()
     }
 }

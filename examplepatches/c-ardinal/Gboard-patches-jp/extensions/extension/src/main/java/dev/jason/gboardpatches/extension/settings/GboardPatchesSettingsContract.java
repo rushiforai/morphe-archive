@@ -138,6 +138,15 @@ public final class GboardPatchesSettingsContract {
             throw new UnsupportedOperationException("Bounded document import is unavailable");
         }
 
+        /**
+         * Lets the user pick one or more documents at once; they are read off the main thread
+         * (together at most maxTotalBytes) and handed over on the main thread, in pick order.
+         */
+        default void openBinaryDocuments(String[] mimeTypes, int maxTotalBytes,
+                BinaryDocumentsConsumer documentsConsumer) {
+            throw new UnsupportedOperationException("Multiple document import is unavailable");
+        }
+
         default void requestTargetRestart() {
             throw new UnsupportedOperationException("Target restart is unavailable");
         }
@@ -252,6 +261,12 @@ public final class GboardPatchesSettingsContract {
         submit(host, adapter -> adapter.openBinaryDocument(mimeTypes, maxBytes, documentConsumer));
     }
 
+    public static void openBinaryDocuments(FeatureHost host, String[] mimeTypes,
+            int maxTotalBytes, BinaryDocumentsConsumer documentsConsumer) {
+        submit(host, adapter ->
+                adapter.openBinaryDocuments(mimeTypes, maxTotalBytes, documentsConsumer));
+    }
+
     public static void requestTargetRestart(FeatureHost host) {
         submit(host, Host::requestTargetRestart);
     }
@@ -344,6 +359,10 @@ public final class GboardPatchesSettingsContract {
 
     public interface BinaryDocumentConsumer {
         void accept(BinaryDocument document);
+    }
+
+    public interface BinaryDocumentsConsumer {
+        void accept(List<BinaryDocument> documents);
     }
 
     public static final class BinaryDocument {

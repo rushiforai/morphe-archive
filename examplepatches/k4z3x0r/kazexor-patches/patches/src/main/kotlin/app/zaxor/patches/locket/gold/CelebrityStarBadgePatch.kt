@@ -26,12 +26,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * moments in History (`RegularHistoryCellMetadata`, strictly gated on `props.itsMe`). Defaults OFF
  * in Locket Patches settings so users opt in intentionally.
  */
-@Suppress("unused")
-val celebrityStarBadgePatch = patch(
-    name = "Celebrity Star badge (self)",
-    description = "Displays Locket's verified Celebrity star badge next to your own moments in History (strictly local & self-only; defaults OFF in Settings). [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val celebrityStarBadgePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_GOLD_APPEARANCE)
 

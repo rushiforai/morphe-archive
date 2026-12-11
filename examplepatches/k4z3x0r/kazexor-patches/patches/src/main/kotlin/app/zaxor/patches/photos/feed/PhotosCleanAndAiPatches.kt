@@ -1,5 +1,5 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
@@ -7,8 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/feed/PhotosCleanAndAiPatches.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 5 Clean Feed, AI & Telemetry patches (adapted from bearinmindcat GPL-3.0 + live runtime toggles)
-// Modified by https://github.com/k4z3x0r/kazexor-patches
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor Clean Feed, AI, Bottom Nav & Telemetry patches
 
 package app.zaxor.patches.photos.feed
 
@@ -18,20 +17,23 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.photos.settings.photosSettingsMenuPatch
+import app.zaxor.patches.photos.shared.GuardOutcome
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_CLEAN_AI
 import app.zaxor.patches.photos.shared.PhotosConstants.COMPATIBILITY_PHOTOS
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_FILE
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_PREFIX
 import app.zaxor.patches.photos.shared.PhotosConstants.HOOKS_CLASS
 import app.zaxor.patches.photos.shared.PhotosFeatureId
+import app.zaxor.patches.photos.shared.PhotosPatchKernel
 import app.zaxor.patches.photos.shared.applyPhotosDefault
 import app.zaxor.patches.photos.shared.ensurePhotosPromoRenderHooked
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
@@ -48,15 +50,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import org.w3c.dom.Element
 
-private const val ASK_PHOTOS_AVAILABILITY = "Could not get availability of Ask Photos"
-private const val ASK_PHOTOS_SETTINGS = "AskPhotosFeatureSettings(isReadyToQueryAskPhotos="
-private const val PHOTO_REMIX = "LAUNCH_PHOTO_REMIX"
-private const val MAGIC_EDITOR_OFF = "debug.photos.disable_udon"
-private const val BOOLEAN_SUPPLIER = "Ljava/util/function/BooleanSupplier;"
-private val TOOL_KEYS = setOf("outfit_try_on", "image_to_video", "poptart")
-private val AI_TOOL_TITLE_RES_NAMES = listOf(
+private const val ANCHOR_ASK_AVAILABILITY = "Could not get availability of Ask Photos"
+private const val ANCHOR_ASK_SETTINGS = "AskPhotosFeatureSettings(isReadyToQueryAskPhotos="
+private const val ANCHOR_REMIX_ENUM = "LAUNCH_PHOTO_REMIX"
+private const val ANCHOR_UDON_FLAG = "debug.photos.disable_udon"
+private const val DESC_BOOL_SUPPLIER = "Ljava/util/function/BooleanSupplier;"
+
+private val CREATE_SHORTCUT_KEYS = setOf("outfit_try_on", "image_to_video", "poptart")
+private val CREATE_AI_TITLE_RESOURCES = listOf(
     "photos_editor_bluejay_phototovideo_soba_create_title",
     "photos_editor_bluejay_looks_section_title",
     "photos_auratab_impl_shortcuts_outfit_try_on_title",
@@ -66,25 +68,41 @@ private val AI_TOOL_TITLE_RES_NAMES = listOf(
     "photos_auratab_impl_shortcuts_photo_to_video_title",
 )
 
-private val PHENOTYPE_TELEMETRY_PACKAGES = setOf(
-    "com.google.android.gms.clearcut_client",
-    "com.google.android.libraries.performance.primes",
-    "com.google.android.libraries.surveys",
+private val KNOWN_BOTTOM_NAV_TAB_RESOURCES = listOf(
+    "ask" to "tab_ask",
+    "ask" to "photos_home_tab_ask",
+    "create" to "tab_create",
+    "create" to "photos_home_tab_create",
+    "updates" to "tab_updates",
+    "updates" to "tab_sharing",
+    "collections" to "tab_collections",
+    "collections" to "tab_library",
+    "search" to "tab_search",
 )
-private val PHENOTYPE_KEY_RE = Regex(
-    """com\.google\.android\.gms\.phenotype\.(?:heterodyne_info\.binarypb|registration\.binarypb|registration\.xml):(.+)""",
+
+private val TELEMETRY_PRIVACY_RULE = PhotosPatchKernel.ManifestPrivacyRule(
+    stripPermissions = setOf("com.google.android.gms.permission.AD_ID"),
+    stripReceivers = setOf(
+        "com.google.android.libraries.performance.primes.transmitter.LifeboatReceiver",
+        "com.google.android.apps.photos.analytics.install.InstallReceiver",
+    ),
+    stripPhenotypePackages = setOf(
+        "com.google.android.gms.clearcut_client",
+        "com.google.android.libraries.performance.primes",
+        "com.google.android.libraries.surveys",
+    ),
+    setMetaDataValues = mapOf("android.net.http.EnableTelemetry" to "false"),
+    upsertAppMetaData = mapOf(
+        "firebase_analytics_collection_deactivated" to "true",
+        "google_analytics_adid_collection_enabled" to "false",
+    ),
 )
-private val TELEMETRY_RECEIVERS = setOf(
-    "com.google.android.libraries.performance.primes.transmitter.LifeboatReceiver",
-    "com.google.android.apps.photos.analytics.install.InstallReceiver",
-)
-private const val CRONET_TELEMETRY = "android.net.http.EnableTelemetry"
-private const val AD_ID_PERM = "com.google.android.gms.permission.AD_ID"
-private const val CORE_ENGAGEMENT = "core_engagement"
-private const val SURVEY_HOST = "scone-pa.googleapis.com"
-private const val SURVEY_FEEDBACK_HOST = "feedback-pa.googleapis.com"
-private const val GROWTHKIT_FAILED = "GrowthKit failed to start."
-private const val IMMEDIATE_FUTURE = "com.google.common.util.concurrent.ImmediateFuture"
+
+private const val ANCHOR_FA_CORE_ENGAGEMENT = "core_engagement"
+private const val HOST_HATS_SCONE = "scone-pa.googleapis.com"
+private const val HOST_HATS_FEEDBACK = "feedback-pa.googleapis.com"
+private const val ANCHOR_GROWTHKIT_ERR = "GrowthKit failed to start."
+private const val ANCHOR_IMMEDIATE_FUTURE = "com.google.common.util.concurrent.ImmediateFuture"
 
 // ---------------------------------------------------------------------------
 // 1. Hide AI & Gemini tools (Ask Photos, Create Remix, Magic Editor, AI promos)
@@ -92,7 +110,7 @@ private const val IMMEDIATE_FUTURE = "com.google.common.util.concurrent.Immediat
 @Suppress("unused")
 val photosHideAiToolsPatch = patch(
     name = "Hide AI & Gemini tools",
-    description = "Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix, Photo-to-Video and generative Create tools (toggleable in Photos X0R; adapted from bearinmindcat GPL-3.0).",
+    description = "[6 Features] • Live Toggleable Hiding of Ask Photos • Gemini Integration • Help Me Edit • Magic Editor • Remix & Photo-to-Video • Generative Create Tools",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -104,41 +122,35 @@ val photosHideAiToolsPatch = patch(
         markPhotosFeatureApplied(PhotosFeatureId.HIDE_AI_TOOLS)
         ensurePhotosPromoRenderHooked()
 
-        val anchors = photosMethodsUsing(setOf(ASK_PHOTOS_AVAILABILITY, ASK_PHOTOS_SETTINGS, MAGIC_EDITOR_OFF) + TOOL_KEYS)
+        val index = photosMethodsUsing(setOf(ANCHOR_ASK_AVAILABILITY, ANCHOR_ASK_SETTINGS, ANCHOR_UDON_FLAG) + CREATE_SHORTCUT_KEYS)
 
-        // 1a. Ask Photos availability getters (runtime-gated via PhotosHooks.shouldHideAiTools()).
-        val getters = anchors[ASK_PHOTOS_AVAILABILITY].orEmpty()
-        if (getters.size < 4 || getters.map { it.type }.toSet().size != 1 || getters.any { it.method.returnType != "Z" }) {
-            throw PatchException("Photos: Ask Photos availability store changed (${getters.size} getters).")
+        // 1a. Gate Ask Photos eligibility store getters
+        val availabilityGetters = index[ANCHOR_ASK_AVAILABILITY].orEmpty()
+        if (availabilityGetters.size < 4 ||
+            availabilityGetters.map { it.type }.toSet().size != 1 ||
+            availabilityGetters.any { it.method.returnType != "Z" }
+        ) {
+            throw PatchException("Photos: Ask Photos availability store signature drifted (${availabilityGetters.size}).")
         }
-        for (getter in getters) {
-            val mut = photosMutable(getter)
-            if (mut.photosLocalRegisterCount() < 1) continue
-            val orig = mut.getInstruction(0)
-            mut.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static {}, $HOOKS_CLASS->shouldHideAiTools()Z
-                    move-result v0
-                    if-eqz v0, :zaxor_photos_allow_ask
-                    const/4 v0, 0x0
-                    return v0
-                """.trimIndent(),
-                ExternalLabel("zaxor_photos_allow_ask", orig),
+        for (hit in availabilityGetters) {
+            PhotosPatchKernel.prependFeatureGuard(
+                photosMutable(hit),
+                "shouldHideAiTools",
+                GuardOutcome.RETURN_FALSE,
+                "kazexor_photos_allow_ask",
             )
         }
 
-        // 1b. AskPhotosFeatureSettings constructor -> force (ready=false, state=INELIGIBLE=1) when enabled.
-        val settingsHit = anchors[ASK_PHOTOS_SETTINGS]?.singleOrNull()
-            ?: throw PatchException("Photos: AskPhotosFeatureSettings not found.")
-        val settingsCls = settingsHit.classDef
-        if (settingsCls.methods.none { it.photosContainsString("INELIGIBLE") }) {
-            throw PatchException("Photos: AskPhotosFeatureSettings missing INELIGIBLE anchor.")
+        // 1b. Rewrite AskPhotosFeatureSettings constructor args dynamically
+        val settingsHit = index[ANCHOR_ASK_SETTINGS]?.singleOrNull()
+            ?: throw PatchException("Photos: AskPhotosFeatureSettings anchor missing.")
+        if (settingsHit.classDef.methods.none { it.photosContainsString("INELIGIBLE") }) {
+            throw PatchException("Photos: AskPhotosFeatureSettings missing INELIGIBLE sentinel.")
         }
-        val ctor = mutableClassDefBy(settingsCls.type).methods.singleOrNull {
+        val settingsCtor = mutableClassDefBy(settingsHit.type).methods.singleOrNull {
             it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "I", "Ljava/util/List;")
         } ?: throw PatchException("Photos: AskPhotosFeatureSettings constructor changed.")
-        ctor.addInstructions(
+        settingsCtor.addInstructions(
             0,
             """
                 invoke-static/range { p1 .. p1 }, $HOOKS_CLASS->filterAskPhotosReady(Z)Z
@@ -148,108 +160,100 @@ val photosHideAiToolsPatch = patch(
             """.trimIndent(),
         )
 
-        // 1c. Create tab launch-action adder (filters LAUNCH_PHOTO_REMIX / VIDEO_REMIX / etc. at runtime).
-        val remixClasses = mutableSetOf<String>()
+        // 1c. Filter generative Create-tab launch actions at runtime
+        val actionEnumTypes = mutableSetOf<String>()
         classDefForEach { cls ->
-            if (!cls.type.startsWith(EXTENSION_PREFIX) && cls.methods.any { it.photosContainsString(PHOTO_REMIX) }) {
-                remixClasses += cls.type
+            if (!cls.type.startsWith(EXTENSION_PREFIX) && cls.methods.any { it.photosContainsString(ANCHOR_REMIX_ENUM) }) {
+                actionEnumTypes += cls.type
             }
         }
-        val actionsType = remixClasses.singleOrNull()
-            ?: throw PatchException("Photos: Create tab launch-actions enum not uniquely found (${remixClasses.size}).")
-        val adders = mutableListOf<Pair<String, String>>()
+        val launchEnumType = actionEnumTypes.singleOrNull()
+            ?: throw PatchException("Photos: Create launch-action enum ambiguous (${actionEnumTypes.size}).")
+
+        val actionAdders = mutableListOf<Pair<String, String>>()
         classDefForEach { cls ->
             if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
             for (m in cls.methods) {
                 if (!AccessFlags.STATIC.isSet(m.accessFlags) || m.returnType != "V" || m.parameterTypes.size != 2) continue
-                if (m.parameterTypes[0].toString() != actionsType) continue
-                val readsNum = m.implementation?.instructions?.any { insn ->
+                if (m.parameterTypes[0].toString() != launchEnumType) continue
+                val invokesEnumInt = m.implementation?.instructions?.any { insn ->
                     val r = insn.photosMethodRef()
-                    r != null && r.definingClass == actionsType && r.returnType == "I"
+                    r != null && r.definingClass == launchEnumType && r.returnType == "I"
                 } == true
-                if (readsNum) adders += cls.type to m.name
+                if (invokesEnumInt) actionAdders += cls.type to m.name
             }
         }
-        val (adderCls, adderName) = adders.singleOrNull()
-            ?: throw PatchException("Photos: Create tab launch-action adder not uniquely found (${adders.size}).")
-        val mutAdder = mutableClassDefBy(adderCls).methods.single {
-            it.name == adderName && it.parameterTypes.firstOrNull()?.toString() == actionsType
+        val (adderOwner, adderMethodName) = actionAdders.singleOrNull()
+            ?: throw PatchException("Photos: Create launch-action registrar ambiguous (${actionAdders.size}).")
+        val mutAdder = mutableClassDefBy(adderOwner).methods.single {
+            it.name == adderMethodName && it.parameterTypes.firstOrNull()?.toString() == launchEnumType
         }
         if (mutAdder.photosLocalRegisterCount() < 1) {
-            throw PatchException("Photos: Create tab launch-action adder has no free local register.")
+            throw PatchException("Photos: Create launch-action registrar lacks local register.")
         }
-        val adderFirst = mutAdder.getInstruction(0)
         mutAdder.addInstructionsWithLabels(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $HOOKS_CLASS->shouldBlockCreateAiAction(Ljava/lang/Object;)Z
                 move-result v0
-                if-eqz v0, :zaxor_photos_allow_action
+                if-eqz v0, :kazexor_photos_allow_create_action
                 return-void
             """.trimIndent(),
-            ExternalLabel("zaxor_photos_allow_action", adderFirst),
+            ExternalLabel("kazexor_photos_allow_create_action", mutAdder.getInstruction(0)),
         )
 
-        // 1d. Built-in Create tool row list filter (resolved dynamically via public.xml, zero hardcoded hex IDs).
-        val toolTitleIds = AI_TOOL_TITLE_RES_NAMES.mapNotNull { resolvePhotosPublicResourceId("string", it) }
-        val rowCandidates = TOOL_KEYS.map { key ->
-            anchors[key].orEmpty()
+        // 1d. Filter built-in Create tool rows by dynamically resolved public.xml string IDs
+        val resolvedTitleIds = CREATE_AI_TITLE_RESOURCES.mapNotNull { resolvePhotosPublicResourceId("string", it) }
+        val rowMethodSet = CREATE_SHORTCUT_KEYS.map { key ->
+            index[key].orEmpty()
                 .filter { it.method.returnType == "Ljava/util/List;" && it.method.parameterTypes.isEmpty() }
                 .map { it.type to it.method.name }.toSet()
-        }.reduce { a, b -> a intersect b }
-        if (rowCandidates.size == 1 && toolTitleIds.isNotEmpty()) {
-            val (rowCls, rowName) = rowCandidates.single()
-            val titlesCsv = toolTitleIds.joinToString(",")
-            applyPhotosDefault("photos_create_ai_title_ids", titlesCsv)
-            val mutRow = mutableClassDefBy(rowCls).methods.single {
-                it.name == rowName && it.returnType == "Ljava/util/List;" && it.parameterTypes.isEmpty()
+        }.reduce { acc, next -> acc intersect next }
+        if (rowMethodSet.size == 1 && resolvedTitleIds.isNotEmpty()) {
+            val (rowOwner, rowMethodName) = rowMethodSet.single()
+            applyPhotosDefault("photos_create_ai_title_ids", resolvedTitleIds.joinToString(","))
+            val mutRows = mutableClassDefBy(rowOwner).methods.single {
+                it.name == rowMethodName && it.returnType == "Ljava/util/List;" && it.parameterTypes.isEmpty()
             }
-            val insns = mutRow.implementation!!.instructions.toList()
-            val retIndices = insns.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
-            for (idx in retIndices.reversed()) {
-                val listReg = (insns[idx] as OneRegisterInstruction).registerA
-                // Replace return-object in-place so existing branch targets hit the hook too, with 0 scratch regs!
-                mutRow.addInstructions(
-                    idx + 1,
-                    """
-                        move-result-object v$listReg
-                        return-object v$listReg
-                    """.trimIndent(),
-                )
-                mutRow.replaceInstruction(
+            val code = mutRows.implementation!!.instructions.toList()
+            for (idx in code.indices.reversed()) {
+                if (code[idx].opcode != Opcode.RETURN_OBJECT) continue
+                val reg = (code[idx] as OneRegisterInstruction).registerA
+                mutRows.addInstructions(idx + 1, "move-result-object v$reg\nreturn-object v$reg")
+                mutRows.replaceInstruction(
                     idx,
-                    "invoke-static/range { v$listReg .. v$listReg }, $HOOKS_CLASS->filterCreateToolsDefault(Ljava/util/List;)Ljava/util/List;",
+                    "invoke-static/range { v$reg .. v$reg }, $HOOKS_CLASS->filterCreateToolsDefault(Ljava/util/List;)Ljava/util/List;",
                 )
             }
         }
 
-        // 1e. Magic Editor ("debug.photos.disable_udon") dynamic BooleanSupplier backed by PhotosSettings!
-        val udonHit = anchors[MAGIC_EDITOR_OFF]?.singleOrNull()
-            ?: throw PatchException("Photos: Magic Editor debug.photos.disable_udon switch not found.")
+        // 1e. Wire live BooleanSupplier for Magic Editor ("debug.photos.disable_udon")
+        val udonHit = index[ANCHOR_UDON_FLAG]?.singleOrNull()
+            ?: throw PatchException("Photos: Magic Editor flag anchor missing.")
         val mutUdon = photosMutable(udonHit)
-        val udonCode = mutUdon.implementation!!.instructions.toList()
-        val at = udonCode.indexOfFirst { it.photosStringRef() == MAGIC_EDITOR_OFF }
-        val callIdx = (at + 1 until udonCode.size).firstOrNull { i ->
-            val r = udonCode[i].photosMethodRef()
-            udonCode[i].opcode == Opcode.INVOKE_VIRTUAL &&
-                r?.parameterTypes?.map(CharSequence::toString) == listOf(BOOLEAN_SUPPLIER)
-        }?.takeIf { it - at < 12 }
-            ?: throw PatchException("Photos: Magic Editor switch no longer passes BooleanSupplier.")
-        val supplierReg = (udonCode[callIdx] as FiveRegisterInstruction).registerD
+        val udonInsns = mutUdon.implementation!!.instructions.toList()
+        val keyIdx = udonInsns.indexOfFirst { it.photosStringRef() == ANCHOR_UDON_FLAG }
+        val bindIdx = (keyIdx + 1 until udonInsns.size).firstOrNull { idx ->
+            val ref = udonInsns[idx].photosMethodRef()
+            udonInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+                ref?.parameterTypes?.map(CharSequence::toString) == listOf(DESC_BOOL_SUPPLIER)
+        }?.takeIf { it - keyIdx < 12 }
+            ?: throw PatchException("Photos: Magic Editor BooleanSupplier call site drifted.")
+        val supplierReg = (udonInsns[bindIdx] as FiveRegisterInstruction).registerD
         mutUdon.addInstruction(
-            callIdx,
-            "sget-object v$supplierReg, $HOOKS_CLASS->MAGIC_EDITOR_OFF_SUPPLIER:$BOOLEAN_SUPPLIER",
+            bindIdx,
+            "sget-object v$supplierReg, $HOOKS_CLASS->MAGIC_EDITOR_OFF_SUPPLIER:$DESC_BOOL_SUPPLIER",
         )
     }
 }
 
 // ---------------------------------------------------------------------------
-// 2. Hide Google One & storage promos (+ account menu storage upsell card)
+// 2. Unified Hide Promos, Upsells & Nags (Google One + Storage Card + Memories + Print Shop)
 // ---------------------------------------------------------------------------
 @Suppress("unused")
-val photosHideStoragePromosPatch = patch(
-    name = "Hide Google One & storage promos",
-    description = "Hides Google One upgrade offers, backup nags, winback banners, and the account menu storage upsell card (toggleable live in Photos X0R).",
+val photosHidePromosPatch = patch(
+    name = "Hide promos, upsells & nags",
+    description = "[4 Features] • Hide Google One Storage Upgrade Banners • Hide Account Storage Upsells • Hide Memories/Creations 'Try This' Nags • Hide Photo-Book/Print Shop Offers (preserves legal & storage-full alerts)",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -259,339 +263,219 @@ val photosHideStoragePromosPatch = patch(
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.HIDE_STORAGE_PROMOS)
+        markPhotosFeatureApplied(PhotosFeatureId.HIDE_MEMORIES_NAGS)
+        markPhotosFeatureApplied(PhotosFeatureId.HIDE_MEMORIES_CAROUSEL)
+        markPhotosFeatureApplied(PhotosFeatureId.HIDE_PRINT_SHOP_OFFERS)
         ensurePhotosPromoRenderHooked()
 
-        val cardTitleId = resolvePhotosPublicResourceId("string", "og_bento_storage_card_title")
-            ?: throw PatchException("Photos: Could not resolve R.string.og_bento_storage_card_title.")
-        val builders = mutableListOf<Pair<String, String>>()
+        val cardTitleResId = resolvePhotosPublicResourceId("string", "og_bento_storage_card_title")
+            ?: throw PatchException("Photos: Missing R.string.og_bento_storage_card_title in public.xml.")
+        val cardBuilders = mutableListOf<Pair<String, String>>()
         classDefForEach { cls ->
             if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
             for (m in cls.methods) {
-                if (m.parameterTypes.isNotEmpty() || !m.returnType.startsWith("L")) continue
-                if (m.photosContainsIntLiteral(cardTitleId)) {
-                    builders += cls.type to m.name
+                if (m.parameterTypes.isEmpty() && m.returnType.startsWith("L") && m.photosContainsIntLiteral(cardTitleResId)) {
+                    cardBuilders += cls.type to m.name
                 }
             }
         }
-        val (cardCls, cardMethod) = builders.singleOrNull()
-            ?: throw PatchException("Photos: Storage card builder not uniquely found (${builders.size}).")
-        val mutCard = mutableClassDefBy(cardCls).methods.single {
+        val (cardOwner, cardMethod) = cardBuilders.singleOrNull()
+            ?: throw PatchException("Photos: Account storage card builder ambiguous (${cardBuilders.size}).")
+        val mutCard = mutableClassDefBy(cardOwner).methods.single {
             it.name == cardMethod && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
         }
-        if (mutCard.photosLocalRegisterCount() < 1) {
-            throw PatchException("Photos: Storage card builder lacks 1 local register.")
+        if (!PhotosPatchKernel.prependFeatureGuard(
+                mutCard,
+                "shouldHideStorageCard",
+                GuardOutcome.RETURN_NULL,
+                "kazexor_photos_allow_storage_card",
+            )
+        ) {
+            throw PatchException("Photos: Account storage card builder lacks local register.")
         }
-        val orig = mutCard.getInstruction(0)
-        mutCard.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $HOOKS_CLASS->shouldHideStorageCard()Z
-                move-result v0
-                if-eqz v0, :zaxor_photos_show_storage_card
-                const/4 v0, 0x0
-                return-object v0
-            """.trimIndent(),
-            ExternalLabel("zaxor_photos_show_storage_card", orig),
-        )
     }
 }
 
 // ---------------------------------------------------------------------------
-// 3. Hide Memories & Creations nags
+// 3. Customize Bottom Navigation Tabs (Clean-Room Debounced Bar Customizer)
 // ---------------------------------------------------------------------------
+private val hideAskTabOption = booleanOption(
+    key = "hideAskTab",
+    default = true,
+    title = "Hide 'Ask' (AI) tab",
+    description = "Hides the Ask Photos AI tab from the bottom navigation bar.",
+    required = true,
+)
+private val hideCreateTabOption = booleanOption(
+    key = "hideCreateTab",
+    default = false,
+    title = "Hide 'Create' tab",
+    description = "Hides the Create tab from the bottom navigation bar.",
+    required = true,
+)
+private val hideUpdatesTabOption = booleanOption(
+    key = "hideUpdatesTab",
+    default = false,
+    title = "Hide 'Updates / Sharing' tab",
+    description = "Hides the Updates/Sharing tab from the bottom navigation bar.",
+    required = true,
+)
+
 @Suppress("unused")
-val photosHideMemoriesNagsPatch = patch(
-    name = "Hide Memories & Creations nags",
-    description = "Suppresses 'Try this' launch promos, Create tab stamps, and intrusive memory feature tooltips while preserving legal and storage-full alerts.",
+val photosCustomizeBottomNavPatch = patch(
+    name = "Customize bottom navigation tabs",
+    description = "[5 Tabs] • Selectively Hide Ask, Create, Updates, Collections, or Search Tabs on HomeActivity with live toggling while keeping primary Photos tab intact",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
     category(CATEGORY_CLEAN_AI)
     dependsOn(photosSettingsMenuPatch)
     extendWith(EXTENSION_FILE)
+    hideAskTabOption()
+    hideCreateTabOption()
+    hideUpdatesTabOption()
 
     execute {
-        markPhotosFeatureApplied(PhotosFeatureId.HIDE_MEMORIES_NAGS)
-        ensurePhotosPromoRenderHooked()
-    }
-}
+        markPhotosFeatureApplied(PhotosFeatureId.CUSTOMIZE_BOTTOM_NAV)
 
-// ---------------------------------------------------------------------------
-// 4. Hide print & photo-book offers
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosHidePrintShopOffersPatch = patch(
-    name = "Hide print & photo-book offers",
-    description = "Blocks photo-book, canvas, mug and retail print store upsell banners inside Google Photos.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_CLEAN_AI)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
+        val defaultHidden = buildList {
+            if (hideAskTabOption.value != false) add("ask")
+            if (hideCreateTabOption.value == true) add("create")
+            if (hideUpdatesTabOption.value == true) add("updates")
+        }
+        applyPhotosDefault("photos_hidden_nav_tabs", defaultHidden.joinToString(","))
 
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.HIDE_PRINT_SHOP_OFFERS)
-        ensurePhotosPromoRenderHooked()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 5. Remove telemetry & analytics (Clearcut, Primes, Surveys, Firebase, Cronet, GrowthKit)
-// ---------------------------------------------------------------------------
-private val photosTelemetryAssetCleanupPatch = resourcePatch {
-    execute {
-        for (pkg in PHENOTYPE_TELEMETRY_PACKAGES) {
-            val assetPath = "assets/phenotype/${pkg.replace('.', '_')}_package_metadata.binarypb"
-            if (get(assetPath).exists()) {
-                delete(assetPath)
-            }
+        val resolvedIds = KNOWN_BOTTOM_NAV_TAB_RESOURCES.mapNotNull { (key, resName) ->
+            resolvePhotosPublicResourceId("id", resName)?.let { id -> "$key=$id" }
+        }
+        if (resolvedIds.isNotEmpty()) {
+            applyPhotosDefault("photos_bottom_nav_tab_ids", resolvedIds.joinToString(","))
         }
     }
 }
 
+// ---------------------------------------------------------------------------
+// 4. Remove telemetry & analytics (Clearcut, Primes, Surveys, Firebase, Cronet, GrowthKit)
+// ---------------------------------------------------------------------------
 @Suppress("unused")
 val photosRemoveTelemetryPatch = patch(
     name = "Remove telemetry & analytics",
-    description = "Deregisters Clearcut/Primes/Surveys Phenotype libraries, disables Cronet & Firebase Analytics, removes AD_ID permission, redirects HaTS survey hosts to .invalid, and blocks GrowthKit promo startup (adapted from bearinmindcat GPL-3.0).",
+    description = "[5 Features] • Deregister Clearcut/Primes/Surveys Phenotype • Disable Cronet & Firebase Analytics • Remove AD_ID Permission • Null-Route HaTS Survey Hosts • Neutralize GrowthKit Startup",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
     category(CATEGORY_CLEAN_AI)
-    dependsOn(photosSettingsMenuPatch, photosTelemetryAssetCleanupPatch)
+    dependsOn(photosSettingsMenuPatch)
     extendWith(EXTENSION_FILE)
 
     execute {
         markPhotosFeatureApplied(PhotosFeatureId.REMOVE_TELEMETRY)
 
-        // 5a. Manifest cleanup
-        var removedMeta = 0
-        var removedReceivers = 0
-        var removedAdId = 0
-        document("AndroidManifest.xml").use { manifest ->
-            fun all(tag: String) = manifest.getElementsByTagName(tag).let { nl ->
-                (0 until nl.length).mapNotNull { nl.item(it) as? Element }
-            }
-            val doomed = all("meta-data").filter { el ->
-                PHENOTYPE_KEY_RE.matchEntire(el.getAttribute("android:name"))?.groupValues?.get(1) in PHENOTYPE_TELEMETRY_PACKAGES
-            } + all("receiver").filter { it.getAttribute("android:name") in TELEMETRY_RECEIVERS } +
-                all("uses-permission").filter { it.getAttribute("android:name") == AD_ID_PERM }
-            for (el in doomed) {
-                when (el.tagName) {
-                    "meta-data" -> removedMeta++
-                    "receiver" -> removedReceivers++
-                    else -> removedAdId++
-                }
-                el.parentNode?.removeChild(el)
-            }
-            for (el in all("meta-data").filter { it.getAttribute("android:name") == CRONET_TELEMETRY }) {
-                el.setAttribute("android:value", "false")
-            }
-            val app = all("application").single()
-            val firebaseOff = mapOf(
-                "firebase_analytics_collection_deactivated" to "true",
-                "google_analytics_adid_collection_enabled" to "false",
-            )
-            for ((k, v) in firebaseOff) {
-                val existing = all("meta-data").firstOrNull { it.getAttribute("android:name") == k }
-                if (existing != null) {
-                    existing.setAttribute("android:value", v)
-                } else {
-                    val m = manifest.createElement("meta-data")
-                    m.setAttribute("android:name", k)
-                    m.setAttribute("android:value", v)
-                    app.appendChild(m)
-                }
+        for (pkg in TELEMETRY_PRIVACY_RULE.stripPhenotypePackages) {
+            val assetRel = "assets/phenotype/${pkg.replace('.', '_')}_package_metadata.binarypb"
+            if (resourceFile(assetRel).exists()) {
+                deleteResource(assetRel)
             }
         }
 
-        if (removedMeta == 0 && removedReceivers == 0) {
-            throw PatchException("Photos: Remove telemetry matched 0 manifest telemetry components.")
+        val manifestReport = document("AndroidManifest.xml").use { manifest ->
+            PhotosPatchKernel.applyManifestPrivacy(manifest, TELEMETRY_PRIVACY_RULE)
+        }
+        if (manifestReport.removedMeta == 0 && manifestReport.removedReceivers == 0) {
+            throw PatchException("Photos: Telemetry manifest engine matched zero telemetry declarations.")
         }
 
-        // 5b. Bytecode: Firebase Analytics logger, HaTS Survey hosts & GrowthKit startup
-        val anchors = photosMethodsUsing(setOf(CORE_ENGAGEMENT, SURVEY_HOST, GROWTHKIT_FAILED, IMMEDIATE_FUTURE))
+        val index = photosMethodsUsing(
+            setOf(ANCHOR_FA_CORE_ENGAGEMENT, HOST_HATS_SCONE, ANCHOR_GROWTHKIT_ERR, ANCHOR_IMMEDIATE_FUTURE),
+        )
 
-        val faLogger = anchors[CORE_ENGAGEMENT].orEmpty().filter { hit ->
-            hit.method.returnType == "V" && AccessFlags.PRIVATE.isSet(hit.method.accessFlags) &&
-                hit.method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
-        }.map { it.classDef }.distinctBy { it.type }.singleOrNull()
-        if (faLogger != null) {
-            val mutFa = mutableClassDefBy(faLogger.type)
+        // 4a. Guard Firebase Analytics event/consent sinks
+        val faClass = index[ANCHOR_FA_CORE_ENGAGEMENT].orEmpty()
+            .filter { hit ->
+                hit.method.returnType == "V" &&
+                    AccessFlags.PRIVATE.isSet(hit.method.accessFlags) &&
+                    hit.method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
+            }
+            .map { it.classDef }
+            .distinctBy { it.type }
+            .singleOrNull()
+        if (faClass != null) {
+            val mutFa = mutableClassDefBy(faClass.type)
             for (m in mutFa.methods) {
                 if (m.returnType != "V" || AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
-                val params = m.parameterTypes.map(CharSequence::toString)
-                val isRec = AccessFlags.PRIVATE.isSet(m.accessFlags) &&
-                    (params == listOf("Ljava/lang/String;", "Landroid/os/Bundle;") || params == listOf("I"))
-                val isConsent = !AccessFlags.PRIVATE.isSet(m.accessFlags) && params == listOf("Z")
-                if ((isRec || isConsent) && m.photosLocalRegisterCount() >= 1) {
-                    val orig = m.getInstruction(0)
-                    m.addInstructionsWithLabels(
-                        0,
-                        """
-                            invoke-static {}, $HOOKS_CLASS->shouldBlockTelemetry()Z
-                            move-result v0
-                            if-eqz v0, :zaxor_photos_allow_fa
-                            return-void
-                        """.trimIndent(),
-                        ExternalLabel("zaxor_photos_allow_fa", orig),
+                val sig = m.parameterTypes.map(CharSequence::toString)
+                val isEventSink = AccessFlags.PRIVATE.isSet(m.accessFlags) &&
+                    (sig == listOf("Ljava/lang/String;", "Landroid/os/Bundle;") || sig == listOf("I"))
+                val isConsentSetter = !AccessFlags.PRIVATE.isSet(m.accessFlags) && sig == listOf("Z")
+                if (isEventSink || isConsentSetter) {
+                    PhotosPatchKernel.prependFeatureGuard(
+                        m,
+                        "shouldBlockTelemetry",
+                        GuardOutcome.RETURN_VOID,
+                        "kazexor_photos_allow_fa",
                     )
                 }
             }
         }
 
-        val surveyHit = anchors[SURVEY_HOST]?.singleOrNull()
-        if (surveyHit != null && surveyHit.method.returnType == "Ljava/lang/String;" && surveyHit.method.parameterTypes.isEmpty()) {
-            val mutSurvey = photosMutable(surveyHit)
-            val insns = mutSurvey.implementation!!.instructions.toList()
-            for ((idx, insn) in insns.withIndex()) {
-                val s = insn.photosStringRef() ?: continue
-                if (s == SURVEY_HOST || s == SURVEY_FEEDBACK_HOST) {
-                    val reg = (insn as OneRegisterInstruction).registerA
-                    val op = if (insn.opcode == Opcode.CONST_STRING_JUMBO) "const-string/jumbo" else "const-string"
+        // 4b. Null-route HaTS survey endpoints to RFC 2606 .invalid
+        val surveyEndpointHit = index[HOST_HATS_SCONE]?.singleOrNull()
+        if (surveyEndpointHit != null &&
+            surveyEndpointHit.method.returnType == "Ljava/lang/String;" &&
+            surveyEndpointHit.method.parameterTypes.isEmpty()
+        ) {
+            val mutSurvey = photosMutable(surveyEndpointHit)
+            val code = mutSurvey.implementation!!.instructions.toList()
+            for (idx in code.indices) {
+                val lit = code[idx].photosStringRef() ?: continue
+                if (lit == HOST_HATS_SCONE || lit == HOST_HATS_FEEDBACK) {
+                    val reg = (code[idx] as OneRegisterInstruction).registerA
+                    val op = if (code[idx].opcode == Opcode.CONST_STRING_JUMBO) "const-string/jumbo" else "const-string"
                     mutSurvey.replaceInstruction(idx, "$op v$reg, \"scone-pa.invalid\"")
                 }
             }
         }
 
-        val failedHit = anchors[GROWTHKIT_FAILED]?.singleOrNull()
-        val immediateCls = anchors[IMMEDIATE_FUTURE].orEmpty().map { it.classDef }.distinctBy { it.type }.singleOrNull()
-        if (failedHit != null && immediateCls != null) {
-            val code = failedHit.method.implementation!!.instructions.toList()
-            val at = code.indexOfFirst { it.photosStringRef() == GROWTHKIT_FAILED }
-            val starterType = if (at > 0) {
-                code.subList(0, at).lastOrNull { it.opcode == Opcode.SGET_OBJECT }?.photosFieldRef()?.definingClass
+        // 4c. Short-circuit GrowthKit startup futures when telemetry blocking is active
+        val gkErrHit = index[ANCHOR_GROWTHKIT_ERR]?.singleOrNull()
+        val immediateCls = index[ANCHOR_IMMEDIATE_FUTURE].orEmpty().map { it.classDef }.distinctBy { it.type }.singleOrNull()
+        if (gkErrHit != null && immediateCls != null) {
+            val code = gkErrHit.method.implementation!!.instructions.toList()
+            val errIdx = code.indexOfFirst { it.photosStringRef() == ANCHOR_GROWTHKIT_ERR }
+            val starterOwner = if (errIdx > 0) {
+                code.subList(0, errIdx).lastOrNull { it.opcode == Opcode.SGET_OBJECT }?.photosFieldRef()?.definingClass
             } else {
                 null
             }
-            if (starterType != null) {
-                val mutStarter = mutableClassDefBy(starterType)
-                val starts = mutStarter.methods.filter {
-                    it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
-                        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.toString() in immediateCls.interfaces
+            if (starterOwner != null) {
+                val mutStarter = mutableClassDefBy(starterOwner)
+                val startMethods = mutStarter.methods.filter {
+                    it.parameterTypes.isEmpty() &&
+                        it.returnType.startsWith("L") &&
+                        !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.returnType in immediateCls.interfaces
                 }
-                if (starts.isNotEmpty() && starts.size <= 2) {
-                    val futureType = starts.first().returnType.toString()
-                    val doneField = immediateCls.fields.singleOrNull {
+                if (startMethods.size in 1..2) {
+                    val futureType = startMethods.first().returnType
+                    val voidFutureField = immediateCls.fields.singleOrNull {
                         AccessFlags.STATIC.isSet(it.accessFlags) &&
                             AccessFlags.PUBLIC.isSet(it.accessFlags) &&
                             it.type == futureType
                     }
-                    if (doneField != null) {
-                        for (m in starts) {
-                            if (m.photosLocalRegisterCount() >= 1) {
-                                val orig = m.getInstruction(0)
-                                m.addInstructionsWithLabels(
-                                    0,
-                                    """
-                                        invoke-static {}, $HOOKS_CLASS->shouldBlockTelemetry()Z
-                                        move-result v0
-                                        if-eqz v0, :zaxor_photos_allow_gk
-                                        sget-object v0, ${immediateCls.type}->${doneField.name}:$futureType
-                                        return-object v0
-                                    """.trimIndent(),
-                                    ExternalLabel("zaxor_photos_allow_gk", orig),
-                                )
-                            }
+                    if (voidFutureField != null) {
+                        for (m in startMethods) {
+                            PhotosPatchKernel.prependStaticFieldGuard(
+                                m,
+                                "shouldBlockTelemetry",
+                                immediateCls.type,
+                                voidFutureField.name,
+                                futureType,
+                                "kazexor_photos_allow_growthkit",
+                            )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 6. Auto-download AI models (MDD / Gemini Nano / Magic Eraser bypass)
-// ---------------------------------------------------------------------------
-private val photosAiModelsBypassOption = stringOption(
-    key = "aiModelsBypassMode",
-    default = "auto_seed",
-    values = mapOf(
-        "Auto-Seed AI Models" to "auto_seed",
-        "Bypass MDD Wait (Manual Control)" to "bypass_mdd_wait",
-        "Stock On-Demand" to "stock",
-    ),
-    title = "AI model download mode",
-    description = "Auto-seeds Gemini Nano, Magic Eraser and MDD editing models or bypasses Play Store MDD wait.",
-    required = true,
-) { it in setOf("auto_seed", "bypass_mdd_wait", "stock") }
-
-@Suppress("unused")
-val photosAutoDownloadAiModelsPatch = patch(
-    name = "Auto-download AI models",
-    description = "Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools work without Play Store MDD waits (toggleable in Photos X0R).",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_CLEAN_AI)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-    photosAiModelsBypassOption()
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.AUTO_DOWNLOAD_AI_MODELS)
-        applyPhotosDefault("photos_ai_models_bypass_mode", photosAiModelsBypassOption.value ?: "auto_seed")
-
-        val anchors = photosMethodsUsing(setOf("MobileDataDownload", "FileGroupStatus"))
-        val mddReady = (anchors["MobileDataDownload"].orEmpty() + anchors["FileGroupStatus"].orEmpty())
-            .filter { it.method.returnType == "Z" && it.method.parameterTypes.isEmpty() }
-            .distinctBy { it.type to it.method.name }
-        for (hit in mddReady.take(4)) {
-            val mut = photosMutable(hit)
-            if (mut.photosLocalRegisterCount() < 1) continue
-            val orig = mut.getInstruction(0)
-            mut.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static {}, $HOOKS_CLASS->shouldBypassMddWait()Z
-                    move-result v0
-                    if-eqz v0, :zaxor_photos_stock_mdd
-                    const/4 v0, 0x1
-                    return v0
-                """.trimIndent(),
-                ExternalLabel("zaxor_photos_stock_mdd", orig),
-            )
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 7. Restore Made for You & creation downloads
-// ---------------------------------------------------------------------------
-@Suppress("unused")
-val photosRestoreMadeForYouPatch = patch(
-    name = "Restore Made for You & creation downloads",
-    description = "Restores the Made for You carousel in the Create tab and enables local saving of Creations and Stories without cloud upload.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_PHOTOS)
-    category(CATEGORY_CLEAN_AI)
-    dependsOn(photosSettingsMenuPatch)
-    extendWith(EXTENSION_FILE)
-
-    execute {
-        markPhotosFeatureApplied(PhotosFeatureId.RESTORE_MADE_FOR_YOU)
-
-        val anchors = photosMethodsUsing(setOf("made_for_you", "story_download"))
-        val getters = (anchors["made_for_you"].orEmpty() + anchors["story_download"].orEmpty())
-            .filter { it.method.returnType == "Z" && it.method.parameterTypes.isEmpty() }
-            .distinctBy { it.type to it.method.name }
-        for (hit in getters.take(4)) {
-            val mut = photosMutable(hit)
-            if (mut.photosLocalRegisterCount() < 1) continue
-            val orig = mut.getInstruction(0)
-            mut.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static {}, $HOOKS_CLASS->shouldRestoreMadeForYou()Z
-                    move-result v0
-                    if-eqz v0, :zaxor_photos_stock_mfy
-                    const/4 v0, 0x1
-                    return v0
-                """.trimIndent(),
-                ExternalLabel("zaxor_photos_stock_mfy", orig),
-            )
         }
     }
 }

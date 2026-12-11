@@ -1,5 +1,6 @@
 package app.template.extension.zalo.buglog;
 
+import android.annotation.TargetApi;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
@@ -91,6 +92,7 @@ final class ExitReasons {
      * ANR traces are plain text. Native tombstones (Android 12+) are protobuf, so only their
      * printable runs (signal, abort message, backtrace symbols and library paths) are kept.
      */
+    @TargetApi(30)
     private static String readTrace(ApplicationExitInfo exit, boolean binary) {
         try (InputStream in = exit.getTraceInputStream()) {
             if (in == null) return null;

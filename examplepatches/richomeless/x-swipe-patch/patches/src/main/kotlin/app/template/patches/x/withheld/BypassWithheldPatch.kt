@@ -28,7 +28,6 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  */
 
 private const val WITHHELD_EXTENSION = "Lapp/xpatches/extension/WithheldBypass;"
-private const val DEFAULT_API_RELAY_URL = "https://6bxpcgnmpqgtwnixgtj2rynzj40emqjq.lambda-url.us-east-1.on.aws"
 
 private object OkHttpBuilderBuildFingerprint : Fingerprint(
     definingClass = "Lokhttp3/OkHttpClient\$Builder;",
@@ -81,7 +80,7 @@ val bypassWithheldPatch = patch(
     description = "Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, " +
         "falls back to a relay API for withheld TweetTombstone notices, and clears client-side " +
         "withheld_in_countries metadata.",
-    default = true
+    default = false
 ) {
     compatibleWith(COMPATIBILITY_X)
 
@@ -89,10 +88,10 @@ val bypassWithheldPatch = patch(
 
     val apiRelayUrl by stringOption(
         key = "apiRelayUrl",
-        default = DEFAULT_API_RELAY_URL,
+        default = "",
         title = "Serverless API relay URL (no VPN)",
         description = "HTTPS relay URL (e.g. AWS Lambda Function URL / Deno Deploy) to route api.x.com " +
-            "without any VPN or proxy. Set to NONE to disable.",
+            "without any VPN or proxy. Leave empty to disable.",
     )
 
     val proxyType by stringOption(
@@ -160,7 +159,7 @@ val bypassWithheldPatch = patch(
         val resolvedRelayUrl = apiRelayUrl?.trim().orEmpty().let { raw ->
             when {
                 raw.equals("NONE", ignoreCase = true) || raw.equals("OFF", ignoreCase = true) -> ""
-                raw.isEmpty() -> DEFAULT_API_RELAY_URL
+                raw.isEmpty() -> ""
                 else -> raw
             }
         }

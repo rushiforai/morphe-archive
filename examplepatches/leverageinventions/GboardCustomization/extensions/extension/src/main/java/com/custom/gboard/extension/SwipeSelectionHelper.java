@@ -15,10 +15,12 @@ import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.widget.AbsListView;
+import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
+import java.text.BreakIterator;
 import java.util.Locale;
 
 public final class SwipeSelectionHelper {
@@ -36,7 +38,7 @@ public final class SwipeSelectionHelper {
     private static final float VERTICAL_STEP_DP = 18.0f;
     private static final float VERTICAL_AXIS_RATIO = 1.4f;
 
-    // Movement threshold (dp) on Letters and Delete to cancel popups/hold-delete early.
+    // Movement threshold (dp) on Letters, Delete, and Emoji grid to cancel popups/hold early.
     private static final float EARLY_CANCEL_DP = 8.0f;
 
     // Maximum selected length eligible for single-line anchor alignment before vertical swipe.
@@ -47,17 +49,22 @@ public final class SwipeSelectionHelper {
     private static final boolean DISABLE_SPACEBAR_LONG_PRESS = true;
     private static final boolean DISABLE_ENTER_LONG_PRESS = true;
 
-    // Maximum press duration (ms) for buffered keys (Shift, Spacebar, Enter) to count as a tap.
+    // Maximum press duration (ms) for buffered keys and emoji header taps.
     private static final long BUFFERED_MAX_TAP_MS = 300L;
 
     // Minimum keyboard height (dp) to skip header/suggestion strip views.
     private static final float MIN_KEYBOARD_HEIGHT_DP = 120.0f;
 
-    // Hold guards before yielding to Gboard A-Z long-press popups or native Delete repeat.
+    // Emoji picker geometry guards (vertical grid body and category headers).
+    private static final float MIN_EMOJI_GRID_HEIGHT_DP = 80.0f;
+    private static final float MAX_EMOJI_HEADER_HEIGHT_DP = 56.0f;
+    private static final float MIN_EMOJI_HEADER_WIDTH_RATIO = 0.75f;
+
+    // Hold guards before yielding to Gboard long-press popups or native Delete repeat.
     private static final long LETTER_LONG_PRESS_GUARD_MS = 220L;
     private static final long DELETE_LONG_PRESS_GUARD_MS = 320L;
 
-    // Equivalent to android.view.View NO_ID (-1).
+    // Equivalent to android.view.View.NO_ID (-1).
     private static final int NO_VIEW_ID = -1;
 
     /**************************************************************************
@@ -80,6 +87,8 @@ public final class SwipeSelectionHelper {
     private static final int KEY_DELETE = 3;
     private static final int KEY_SPACEBAR = 4;
     private static final int KEY_ENTER = 5;
+    private static final int KEY_EMOJI_AREA = 6;
+    private static final int KEY_EMOJI_HEADER = 7;
 
     private static final int[] TEMP_LOC = new int[2];
 
@@ -94,17 +103,21 @@ public final class SwipeSelectionHelper {
     private static float downY = 0f;
     private static float lastStepX = 0f;
     private static float lastStepY = 0f;
+    private static float cachedDensity = 0f;
     private static float horizontalDeadZonePx = 0f;
     private static float horizontalStepPx = 0f;
     private static float verticalDeadZonePx = 0f;
     private static float verticalStepPx = 0f;
     private static float earlyCancelPx = 0f;
+    private static float minKeyboardHeightPx = 0f;
+    private static float minEmojiGridHeightPx = 0f;
+    private static float maxEmojiHeaderHeightPx = 0f;
     private static long downTimeMs = 0L;
 
     // Re-entrancy guard when replaying synthetic events to SoftKeyboardView.
     private static boolean isReplayingEvent = false;
 
-    // Tracks whether a Letter or Delete press was already cancelled early during a slow swipe.
+    // Tracks whether a Letter, Delete, or Emoji press was already cancelled early during a swipe.
     private static boolean keyCancelledEarly = false;
 
     // Buffered ACTION_DOWN for Shift, Spacebar, and Enter (no hold timeout).
@@ -115,6 +128,7 @@ public final class SwipeSelectionHelper {
     private static int selectionAnchor = 0;
     private static int selectionFocus = 0;
     private static int selectionTextLength = 0;
+    private static BreakIterator selectionBreakIterator = null;
 
     // Remembers where a SwipeSelection selection started so Spacebar hold acts as Cancel.
     private static int lastSelectionOrigin = -1;
@@ -129,9 +143,29 @@ public final class SwipeSelectionHelper {
     public static void setActiveService(InputMethodService service) {
         if (service != null) {
             activeServiceRef = new WeakReference<>(service);
+            updateMetrics(service);
         }
         lastSelectionOrigin = -1;
         resetState();
+    }
+
+    private static void updateMetrics(Context context) {
+        if (context == null) {
+            return;
+        }
+        float density = context.getResources().getDisplayMetrics().density;
+        if (density <= 0f || density == cachedDensity) {
+            return;
+        }
+        cachedDensity = density;
+        horizontalDeadZonePx = HORIZONTAL_DEADZONE_DP * density;
+        horizontalStepPx = HORIZONTAL_STEP_DP * density;
+        verticalDeadZonePx = VERTICAL_DEADZONE_DP * density;
+        verticalStepPx = VERTICAL_STEP_DP * density;
+        earlyCancelPx = EARLY_CANCEL_DP * density;
+        minKeyboardHeightPx = MIN_KEYBOARD_HEIGHT_DP * density;
+        minEmojiGridHeightPx = MIN_EMOJI_GRID_HEIGHT_DP * density;
+        maxEmojiHeaderHeightPx = MAX_EMOJI_HEADER_HEIGHT_DP * density;
     }
 
     public static void resetState() {
@@ -141,7 +175,12 @@ public final class SwipeSelectionHelper {
         initialKeyType = KEY_IGNORED;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         keyCancelledEarly = false;
+        clearExactSelectionState();
+    }
+
+    private static void clearExactSelectionState() {
         useExactSelectionRange = false;
+        selectionBreakIterator = null;
     }
 
     /**************************************************************************
@@ -196,8 +235,12 @@ public final class SwipeSelectionHelper {
     private static boolean handleActionDown(ViewGroup keyboardView, MotionEvent event) {
         resetState();
 
+        if (cachedDensity <= 0f) {
+            updateMetrics(keyboardView.getContext());
+        }
+
         // Ignore non-keyboard strips (toolbar, suggestion bar) by height.
-        if (keyboardView.getHeight() < dpToPx(keyboardView, MIN_KEYBOARD_HEIGHT_DP)) {
+        if (keyboardView.getHeight() < minKeyboardHeightPx) {
             state = STATE_PASSTHROUGH;
             return false;
         }
@@ -231,11 +274,6 @@ public final class SwipeSelectionHelper {
         lastStepX = downX;
         lastStepY = downY;
         downTimeMs = event.getEventTime();
-        horizontalDeadZonePx = dpToPx(keyboardView, HORIZONTAL_DEADZONE_DP);
-        horizontalStepPx = dpToPx(keyboardView, HORIZONTAL_STEP_DP);
-        verticalDeadZonePx = dpToPx(keyboardView, VERTICAL_DEADZONE_DP);
-        verticalStepPx = dpToPx(keyboardView, VERTICAL_STEP_DP);
-        earlyCancelPx = dpToPx(keyboardView, EARLY_CANCEL_DP);
         state = STATE_PENDING;
 
         // Buffer ACTION_DOWN without hold timeout on Shift, Spacebar, and Enter.
@@ -246,7 +284,7 @@ public final class SwipeSelectionHelper {
             return true;
         }
 
-        // Letters, Delete, and unbuffered Spacebar pass ACTION_DOWN immediately (0 ms latency).
+        // Letters, Delete, Emoji panel, and unbuffered Spacebar pass ACTION_DOWN immediately.
         return false;
     }
 
@@ -275,6 +313,29 @@ public final class SwipeSelectionHelper {
             float absDx = Math.abs(dx);
             float absDy = Math.abs(dy);
             long elapsedMs = event.getEventTime() - downTimeMs;
+
+            // Emoji panel: horizontal cursor swipe only; yield vertical movement to RecyclerView.
+            if (isEmojiKey(initialKeyType)) {
+                if (!keyCancelledEarly && absDy >= earlyCancelPx && absDy > absDx) {
+                    state = STATE_PASSTHROUGH;
+                    return false;
+                }
+                if (!keyCancelledEarly && absDx >= earlyCancelPx && absDx > absDy) {
+                    sendCancelToView(keyboardView, event);
+                    keyCancelledEarly = true;
+                }
+                if (!keyCancelledEarly
+                        && initialKeyType == KEY_EMOJI_AREA
+                        && elapsedMs > LETTER_LONG_PRESS_GUARD_MS) {
+                    state = STATE_PASSTHROUGH;
+                    return false;
+                }
+                if (absDx >= horizontalDeadZonePx && absDx >= absDy) {
+                    activateSwipe(keyboardView, event, currentX, currentY, AXIS_HORIZONTAL, dx);
+                    return true;
+                }
+                return keyCancelledEarly;
+            }
 
             // Movement-aware guard for unbuffered keys (Letters and Delete).
             if (bufferedDown == null) {
@@ -368,7 +429,7 @@ public final class SwipeSelectionHelper {
         initialKeyType = KEY_IGNORED;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         keyCancelledEarly = false;
-        useExactSelectionRange = false;
+        clearExactSelectionState();
 
         if (wasActive || wasKeyCancelled) {
             if (pendingDown != null) {
@@ -400,8 +461,20 @@ public final class SwipeSelectionHelper {
             return true;
         }
 
-        // Normal unbuffered tap (Letter or Delete) invalidates any tracked selection origin.
-        if (endedKeyType == KEY_CURSOR || endedKeyType == KEY_DELETE) {
+        // Clean tap on an emoji category subtitle row or empty grid area inserts a space.
+        if (endedKeyType == KEY_EMOJI_HEADER
+                && action == MotionEvent.ACTION_UP
+                && pressDurationMs < BUFFERED_MAX_TAP_MS
+                && absDx < earlyCancelPx
+                && absDy < earlyCancelPx) {
+            insertSpace(keyboardView);
+            return false;
+        }
+
+        // Normal unbuffered tap (Letter, Delete, or Emoji) invalidates any tracked selection origin.
+        if (endedKeyType == KEY_CURSOR
+                || endedKeyType == KEY_DELETE
+                || endedKeyType == KEY_EMOJI_AREA) {
             lastSelectionOrigin = -1;
         }
         return false;
@@ -418,14 +491,14 @@ public final class SwipeSelectionHelper {
             // Shift/Spacebar was never sent to Gboard; simply drop the buffered down event.
             recycleBufferedDown();
         } else if (!keyCancelledEarly) {
-            // Cancel the pending letter, Delete, or unbuffered Spacebar press in Gboard.
+            // Cancel the pending letter, Delete, Emoji, or unbuffered Spacebar press in Gboard.
             sendCancelToView(keyboardView, currentEvent);
         }
 
         activeAxis = axis;
         lastStepX = currentX;
         lastStepY = currentY;
-        useExactSelectionRange = false;
+        clearExactSelectionState();
 
         boolean collapsedSelection = false;
         if (initialKeyType == KEY_SHIFT || initialKeyType == KEY_DELETE) {
@@ -459,6 +532,10 @@ public final class SwipeSelectionHelper {
 
     private static boolean isSwipeActive() {
         return state == STATE_MOVING_CURSOR || state == STATE_SELECTING;
+    }
+
+    private static boolean isEmojiKey(int keyType) {
+        return keyType == KEY_EMOJI_AREA || keyType == KEY_EMOJI_HEADER;
     }
 
     /**************************************************************************
@@ -515,6 +592,19 @@ public final class SwipeSelectionHelper {
      *                 CURSOR & GRANULAR SELECTION DISPATCH                   *
      **************************************************************************/
 
+    private static void insertSpace(ViewGroup keyboardView) {
+        InputConnection connection = resolveInputConnection(keyboardView);
+        if (connection == null) {
+            return;
+        }
+        try {
+            connection.commitText(" ", 1);
+            lastSelectionOrigin = -1;
+        } catch (Throwable ignored) {
+            // Ignore IPC errors from disconnected editors.
+        }
+    }
+
     private static boolean collapseSelectionForCursorMove(
             ViewGroup keyboardView,
             boolean moveToEnd) {
@@ -545,7 +635,7 @@ public final class SwipeSelectionHelper {
     }
 
     private static void initializeHorizontalSelection(ViewGroup keyboardView, boolean movingRight) {
-        useExactSelectionRange = false;
+        clearExactSelectionState();
         InputConnection connection = resolveInputConnection(keyboardView);
         if (connection == null) {
             return;
@@ -557,7 +647,11 @@ public final class SwipeSelectionHelper {
                     && extracted.text != null
                     && extracted.selectionStart >= 0
                     && extracted.selectionEnd >= 0) {
-                selectionTextLength = extracted.text.length();
+                String text = extracted.text.toString();
+                selectionTextLength = text.length();
+                selectionBreakIterator = BreakIterator.getCharacterInstance();
+                selectionBreakIterator.setText(text);
+
                 int selMin = Math.min(extracted.selectionStart, extracted.selectionEnd);
                 int selMax = Math.max(extracted.selectionStart, extracted.selectionEnd);
                 selMin = Math.max(0, Math.min(selectionTextLength, selMin));
@@ -581,7 +675,7 @@ public final class SwipeSelectionHelper {
                 useExactSelectionRange = true;
             }
         } catch (Throwable ignored) {
-            useExactSelectionRange = false;
+            clearExactSelectionState();
         }
     }
 
@@ -693,7 +787,7 @@ public final class SwipeSelectionHelper {
 
         if (isSelecting) {
             if (useExactSelectionRange) {
-                int nextFocus = Math.max(0, Math.min(selectionTextLength, selectionFocus + steps));
+                int nextFocus = stepGraphemeFocus(selectionFocus, steps);
                 if (nextFocus != selectionFocus) {
                     selectionFocus = nextFocus;
                     int start = Math.min(selectionAnchor, selectionFocus);
@@ -702,7 +796,7 @@ public final class SwipeSelectionHelper {
                         // Always pass ordered [min, max] for universal editor compatibility.
                         connection.setSelection(start, end);
                     } catch (Throwable ignored) {
-                        useExactSelectionRange = false;
+                        clearExactSelectionState();
                         sendDpadKeyEvents(connection, keyCode, Math.abs(steps), true);
                     }
                 }
@@ -713,6 +807,44 @@ public final class SwipeSelectionHelper {
         }
 
         sendDpadKeyEvents(connection, keyCode, Math.abs(steps), false);
+    }
+
+    private static int stepGraphemeFocus(int currentFocus, int steps) {
+        int pos = Math.max(0, Math.min(selectionTextLength, currentFocus));
+        if (steps == 0 || selectionTextLength == 0) {
+            return pos;
+        }
+        BreakIterator iterator = selectionBreakIterator;
+        if (iterator == null) {
+            return Math.max(0, Math.min(selectionTextLength, pos + steps));
+        }
+        int remaining = Math.abs(steps);
+        if (steps > 0) {
+            if (pos >= selectionTextLength) {
+                return selectionTextLength;
+            }
+            int next = iterator.following(pos);
+            while (remaining > 0 && next != BreakIterator.DONE) {
+                pos = next;
+                remaining--;
+                if (remaining > 0) {
+                    next = iterator.next();
+                }
+            }
+            return pos;
+        }
+        if (pos <= 0) {
+            return 0;
+        }
+        int prev = iterator.preceding(pos);
+        while (remaining > 0 && prev != BreakIterator.DONE) {
+            pos = prev;
+            remaining--;
+            if (remaining > 0) {
+                prev = iterator.previous();
+            }
+        }
+        return pos;
     }
 
     private static void dispatchVerticalSteps(ViewGroup keyboardView, int steps) {
@@ -785,6 +917,10 @@ public final class SwipeSelectionHelper {
 
         View touchedKey = findTouchedSoftKey(keyboardView, rawX, rawY);
         if (touchedKey == null) {
+            int emojiKeyType = classifyEmojiPanelTouch(keyboardView, rawX, rawY);
+            if (emojiKeyType != KEY_IGNORED) {
+                return emojiKeyType;
+            }
             // Allow seamless swipe on tiny inter-key gaps in the upper/middle letter rows.
             if (event.getY() < keyboardView.getHeight() * 0.72f
                     && countSoftKeys(keyboardView, 15) >= 15) {
@@ -865,6 +1001,261 @@ public final class SwipeSelectionHelper {
         return KEY_CURSOR;
     }
 
+    private static int classifyEmojiPanelTouch(ViewGroup keyboardView, float rawX, float rawY) {
+        ViewGroup scrollContainer = findTouchedVerticalScrollContainer(
+                keyboardView, rawX, rawY, minEmojiGridHeightPx);
+        if (scrollContainer == null || !isEmojiPickerContainer(scrollContainer, keyboardView)) {
+            return KEY_IGNORED;
+        }
+
+        View touchedItem = findDirectChildAt(scrollContainer, rawX, rawY);
+        if (touchedItem == null
+                || isEmojiCategoryHeader(scrollContainer, touchedItem)
+                || isEmptyPlaceholderItem(touchedItem)) {
+            return KEY_EMOJI_HEADER;
+        }
+        return KEY_EMOJI_AREA;
+    }
+
+    private static boolean isEmptyPlaceholderItem(View view) {
+        if (view.isClickable() || view.isLongClickable() || containsEmojiToken(view)) {
+            return false;
+        }
+        CharSequence desc = view.getContentDescription();
+        if (desc != null && desc.length() > 0) {
+            return false;
+        }
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0) {
+                return false;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child != null
+                        && child.getVisibility() == View.VISIBLE
+                        && !isEmptyPlaceholderItem(child)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static ViewGroup findTouchedVerticalScrollContainer(
+            ViewGroup parent,
+            float rawX,
+            float rawY,
+            float minHeightPx) {
+        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+            View child = parent.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (!isPointInsideView(child, rawX, rawY)) {
+                continue;
+            }
+            if (child instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) child;
+                ViewGroup deeper = findTouchedVerticalScrollContainer(
+                        group, rawX, rawY, minHeightPx);
+                if (deeper != null) {
+                    return deeper;
+                }
+                if (isVerticalScrollContainer(group) && group.getHeight() >= minHeightPx) {
+                    return group;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isVerticalScrollContainer(View view) {
+        if (view instanceof HorizontalScrollView) {
+            return false;
+        }
+        if (view instanceof ScrollView || view instanceof AbsListView) {
+            return true;
+        }
+        return hasSuperclassNamed(view, "RecyclerView");
+    }
+
+    private static boolean hasSuperclassNamed(View view, String token) {
+        Class<?> cls = view.getClass();
+        while (cls != null && cls != ViewGroup.class && cls != View.class) {
+            if (cls.getName().contains(token)) {
+                return true;
+            }
+            cls = cls.getSuperclass();
+        }
+        return false;
+    }
+
+    private static boolean isEmojiPickerContainer(ViewGroup container, ViewGroup rootStop) {
+        boolean directEmojiContainer = containsEmojiToken(container);
+        boolean matchedEmoji = directEmojiContainer;
+        View current = container;
+        while (current != null) {
+            if (isExcludedScrollPanel(current, directEmojiContainer && current != container)) {
+                return false;
+            }
+            if (containsEmojiToken(current)) {
+                matchedEmoji = true;
+            }
+            if (current == rootStop) {
+                break;
+            }
+            if (current.getParent() instanceof View) {
+                current = (View) current.getParent();
+            } else {
+                break;
+            }
+        }
+        if (matchedEmoji) {
+            return true;
+        }
+        return hasEmojiContentSample(container);
+    }
+
+    private static boolean isExcludedScrollPanel(View view, boolean ignoreGenericSymbolAncestor) {
+        String className = view.getClass().getName().toLowerCase(Locale.ROOT);
+        if (className.contains("clipboard")
+                || className.contains("sticker")
+                || className.contains("gif")
+                || className.contains("emoticon")
+                || (!ignoreGenericSymbolAncestor && className.contains("symbol"))
+                || className.contains("bitmoji")
+                || className.contains("translate")) {
+            return true;
+        }
+        String idName = getResourceEntryNameSafe(view);
+        if (idName != null) {
+            String lowerId = idName.toLowerCase(Locale.ROOT);
+            return lowerId.contains("clipboard")
+                    || lowerId.contains("sticker")
+                    || lowerId.contains("gif")
+                    || lowerId.contains("emoticon")
+                    || (!ignoreGenericSymbolAncestor && lowerId.contains("symbol"))
+                    || lowerId.contains("bitmoji")
+                    || lowerId.contains("translate");
+        }
+        return false;
+    }
+
+    private static boolean containsEmojiToken(View view) {
+        if (view.getClass().getName().toLowerCase(Locale.ROOT).contains("emoji")) {
+            return true;
+        }
+        String idName = getResourceEntryNameSafe(view);
+        return idName != null && idName.toLowerCase(Locale.ROOT).contains("emoji");
+    }
+
+    private static boolean hasEmojiContentSample(ViewGroup container) {
+        int limit = Math.min(container.getChildCount(), 12);
+        for (int i = 0; i < limit; i++) {
+            View child = container.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (containsEmojiToken(child)) {
+                return true;
+            }
+            CharSequence desc = child.getContentDescription();
+            if (containsEmojiCodePoint(desc)) {
+                return true;
+            }
+            String label = findFirstChildLabel(child);
+            if (containsEmojiCodePoint(label)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isEmojiCategoryHeader(ViewGroup container, View item) {
+        if (item instanceof EditText) {
+            return false;
+        }
+        int containerWidth = container.getWidth();
+        if (containerWidth <= 0
+                || item.getWidth() < containerWidth * MIN_EMOJI_HEADER_WIDTH_RATIO) {
+            return false;
+        }
+        int itemHeight = item.getHeight();
+        if (itemHeight <= 0 || itemHeight > maxEmojiHeaderHeightPx) {
+            return false;
+        }
+        // Reject full-width rows that hold multiple emoji cells.
+        if (item instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) item;
+            int visibleChildren = 0;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child != null && child.getVisibility() == View.VISIBLE) {
+                    if (child instanceof EditText) {
+                        return false;
+                    }
+                    visibleChildren++;
+                    if (visibleChildren >= 3) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        String label = findFirstChildLabel(item);
+        if (label == null) {
+            return false;
+        }
+        String trimmed = label.trim();
+        if (trimmed.length() < 2 || containsEmojiCodePoint(trimmed)) {
+            return false;
+        }
+        for (int i = 0; i < trimmed.length(); i++) {
+            if (Character.isLetter(trimmed.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsEmojiCodePoint(CharSequence text) {
+        if (text == null || text.length() == 0) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (Character.isHighSurrogate(ch) || (ch >= 0x2600 && ch <= 0x27BF)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static View findDirectChildAt(ViewGroup parent, float rawX, float rawY) {
+        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+            View child = parent.getChildAt(i);
+            if (child != null
+                    && child.getVisibility() == View.VISIBLE
+                    && isPointInsideView(child, rawX, rawY)) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isPointInsideView(View view, float rawX, float rawY) {
+        view.getLocationOnScreen(TEMP_LOC);
+        float left = TEMP_LOC[0];
+        float top = TEMP_LOC[1];
+        float right = left + view.getWidth();
+        float bottom = top + view.getHeight();
+        return rawX >= left && rawX <= right && rawY >= top && rawY <= bottom;
+    }
+
     private static View findTouchedSoftKey(ViewGroup parent, float rawX, float rawY) {
         for (int i = parent.getChildCount() - 1; i >= 0; i--) {
             View child = parent.getChildAt(i);
@@ -877,12 +1268,7 @@ public final class SwipeSelectionHelper {
                 continue;
             }
 
-            child.getLocationOnScreen(TEMP_LOC);
-            float left = TEMP_LOC[0];
-            float top = TEMP_LOC[1];
-            float right = left + child.getWidth();
-            float bottom = top + child.getHeight();
-            if (rawX < left || rawX > right || rawY < top || rawY > bottom) {
+            if (!isPointInsideView(child, rawX, rawY)) {
                 continue;
             }
 
@@ -931,8 +1317,8 @@ public final class SwipeSelectionHelper {
                 || view instanceof AbsListView) {
             return true;
         }
-        String name = view.getClass().getName();
-        return name.contains("RecyclerView") || name.contains("ViewPager");
+        return hasSuperclassNamed(view, "RecyclerView")
+                || hasSuperclassNamed(view, "ViewPager");
     }
 
     private static String getResourceEntryNameSafe(View view) {
@@ -991,7 +1377,4 @@ public final class SwipeSelectionHelper {
         return null;
     }
 
-    private static float dpToPx(View view, float dp) {
-        return dp * view.getResources().getDisplayMetrics().density;
-    }
 }

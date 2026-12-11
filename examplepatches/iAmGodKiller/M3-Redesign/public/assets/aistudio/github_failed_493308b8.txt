@@ -1,0 +1,539 @@
+run chmod +x scripts/build-local.sh
+  chmod +x scripts/build-local.sh
+  ./scripts/build-local.sh
+  shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+  env:
+    JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+    JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+    MAVEN_ARGS: -ntp
+    BUILD_VERSION: 3.1.0-dev.755455c
+    ARTIFACT_VERSION: v3.1.0-dev.755455c
+    MORPHE_REF: main
+    INCLUDE_PRERELEASE: false
+    GITHUB_ACTOR: iAmGodKiller
+    GITHUB_TOKEN: ***
+==> Preparing Morphe build workspace (https://github.com/MorpheApp/morphe-patches.git @ main)
+Cloning into '/home/runner/work/M3-Redesign/M3-Redesign/.morphe-build'...
+==> Upstream Morphe versions:
+morphe-patcher = "2.8.2"
+morphe-patches-library = "2.3.3"
+morphe-patches-library = { module = "app.morphe:morphe-patches-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "app.morphe:morphe-extensions-library", version.ref = "morphe-patches-library" }
+quackjs-java = { module = "app.morphe:quackjs-java", version.ref = "quackjs-java" }
+==> Overlaying M3-Redesign, YouTube, and Instagram sources and standalone build configuration
+==> Building stable patches only (optional pre-release patches excluded)
+==> Setting patch bundle manifest version to 3.1.0-dev.755455c
+==> Generating patches list and building Android DEX .mpp bundle (buildAndroid runs last)
+
+Welcome to Gradle 9.9.2!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.2/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :patches:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :extensions:music:clean UP-TO-DATE
+> Task :extensions:instagram:clean UP-TO-DATE
+> Task :extensions:instagram:preBuild UP-TO-DATE
+> Task :extensions:music:preBuild UP-TO-DATE
+> Task :extensions:youtube:clean UP-TO-DATE
+> Task :extensions:music:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared:library:preBuild UP-TO-DATE
+> Task :extensions:shared:library:preReleaseBuild UP-TO-DATE
+> Task :extensions:instagram:preReleaseBuild UP-TO-DATE
+> Task :patches:stub:compileJava FROM-CACHE
+> Task :extensions:shared:library:generateReleaseResources FROM-CACHE
+> Task :patches:stub:processResources NO-SOURCE
+> Task :patches:stub:classes UP-TO-DATE
+> Task :extensions:shared:library:packageReleaseResources FROM-CACHE
+> Task :extensions:music:checkReleaseDuplicateClasses
+> Task :extensions:instagram:checkReleaseDuplicateClasses
+> Task :extensions:instagram:generateReleaseResources FROM-CACHE
+> Task :extensions:shared:library:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:music:generateReleaseResources FROM-CACHE
+> Task :extensions:instagram:packageReleaseResources FROM-CACHE
+> Task :extensions:music:packageReleaseResources FROM-CACHE
+> Task :extensions:instagram:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:music:processReleaseNavigationResources FROM-CACHE
+> Task :patches:stub:jar
+> Task :extensions:shared:library:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:instagram:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:shared:library:generateReleaseRFile FROM-CACHE
+> Task :extensions:instagram:generateReleaseRFile FROM-CACHE
+> Task :extensions:instagram:compileReleaseKotlin NO-SOURCE
+> Task :extensions:shared:library:compileReleaseKotlin NO-SOURCE
+> Task :extensions:instagram:javaPreCompileRelease FROM-CACHE
+> Task :extensions:shared:library:javaPreCompileRelease FROM-CACHE
+> Task :extensions:music:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:music:generateReleaseRFile FROM-CACHE
+> Task :extensions:shared-youtube:library:protobufDummy UP-TO-DATE
+> Task :extensions:shared-youtube:stub:preBuild UP-TO-DATE
+> Task :extensions:shared-youtube:stub:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared-youtube:stub:generateReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:stub:packageReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:stub:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:shared-youtube:stub:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:shared-youtube:stub:generateReleaseRFile FROM-CACHE
+> Task :extensions:shared-youtube:stub:compileReleaseKotlin NO-SOURCE
+> Task :extensions:shared-youtube:stub:javaPreCompileRelease FROM-CACHE
+> Task :extensions:shared-youtube:stub:compileReleaseJavaWithJavac FROM-CACHE
+> Task :extensions:shared:library:compileReleaseJavaWithJavac FROM-CACHE
+> Task :extensions:shared-youtube:stub:bundleLibRuntimeToJarRelease
+> Task :extensions:shared:library:bundleLibCompileToJarRelease
+> Task :extensions:shared:library:processReleaseJavaRes NO-SOURCE
+> Task :extensions:shared-youtube:stub:processReleaseJavaRes NO-SOURCE
+> Task :extensions:shared:library:bundleLibRuntimeToJarRelease
+> Task :extensions:shared-youtube:stub:createFullJarRelease
+> Task :extensions:shared:library:createFullJarRelease
+> Task :extensions:shared-youtube:stub:bundleLibCompileToJarRelease
+> Task :extensions:youtube:stub:preBuild UP-TO-DATE
+> Task :extensions:youtube:stub:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared-youtube:library:extractProto
+> Task :extensions:youtube:stub:generateReleaseResources FROM-CACHE
+> Task :extensions:youtube:stub:packageReleaseResources FROM-CACHE
+> Task :extensions:youtube:stub:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:youtube:stub:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:youtube:stub:generateReleaseRFile FROM-CACHE
+> Task :extensions:youtube:stub:compileReleaseKotlin NO-SOURCE
+> Task :extensions:youtube:stub:javaPreCompileRelease FROM-CACHE
+> Task :extensions:youtube:stub:compileReleaseJavaWithJavac FROM-CACHE
+> Task :extensions:youtube:stub:bundleLibCompileToJarRelease
+> Task :extensions:music:javaPreCompileRelease FROM-CACHE
+> Task :extensions:music:mergeReleaseArtProfile
+> Task :extensions:music:checkReleaseAarMetadata
+> Task :extensions:music:mapReleaseSourceSetPaths
+> Task :extensions:music:compileReleaseNavigationResources FROM-CACHE
+> Task :extensions:music:mergeReleaseResources FROM-CACHE
+> Task :extensions:music:createReleaseCompatibleScreenManifests
+> Task :extensions:music:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:music:processReleaseMainManifest FROM-CACHE
+> Task :extensions:music:processReleaseManifest FROM-CACHE
+> Task :extensions:music:processReleaseManifestForPackage FROM-CACHE
+> Task :extensions:music:processReleaseResources FROM-CACHE
+> Task :extensions:music:extractProguardFiles
+> Task :extensions:music:mergeReleaseStartupProfile
+> Task :extensions:reddit:preBuild UP-TO-DATE
+> Task :extensions:reddit:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared-youtube:library:extractIncludeReleaseProto
+> Task :extensions:shared-youtube:library:extractReleaseProto
+> Task :extensions:shared-youtube:library:generateReleaseProto FROM-CACHE
+> Task :extensions:shared-youtube:library:preBuild UP-TO-DATE
+> Task :extensions:shared-youtube:library:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared-youtube:library:generateReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:library:packageReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:library:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:shared-youtube:library:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:shared-youtube:library:generateReleaseRFile FROM-CACHE
+> Task :extensions:reddit:checkReleaseDuplicateClasses
+> Task :extensions:reddit:generateReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:library:compileReleaseKotlin NO-SOURCE
+> Task :extensions:shared-youtube:library:javaPreCompileRelease FROM-CACHE
+> Task :extensions:reddit:packageReleaseResources FROM-CACHE
+> Task :extensions:reddit:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:reddit:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:reddit:generateReleaseRFile FROM-CACHE
+> Task :extensions:reddit:stub:preBuild UP-TO-DATE
+> Task :extensions:reddit:stub:preReleaseBuild UP-TO-DATE
+> Task :extensions:reddit:stub:generateReleaseResources FROM-CACHE
+> Task :extensions:reddit:stub:packageReleaseResources FROM-CACHE
+> Task :extensions:reddit:stub:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:reddit:stub:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:reddit:stub:generateReleaseRFile FROM-CACHE
+> Task :extensions:reddit:stub:compileReleaseKotlin NO-SOURCE
+> Task :extensions:reddit:stub:javaPreCompileRelease FROM-CACHE
+> Task :extensions:reddit:stub:compileReleaseJavaWithJavac FROM-CACHE
+> Task :extensions:reddit:stub:bundleLibCompileToJarRelease
+> Task :extensions:reddit:compileReleaseKotlin NO-SOURCE
+> Task :extensions:reddit:javaPreCompileRelease FROM-CACHE
+> Task :extensions:reddit:compileReleaseJavaWithJavac FROM-CACHE
+> Task :extensions:reddit:mergeReleaseArtProfile
+> Task :extensions:reddit:checkReleaseAarMetadata
+> Task :extensions:reddit:mapReleaseSourceSetPaths
+> Task :extensions:reddit:compileReleaseNavigationResources FROM-CACHE
+> Task :extensions:shared-youtube:library:compileReleaseJavaWithJavac FROM-CACHE
+> Task :extensions:reddit:mergeReleaseResources FROM-CACHE
+> Task :extensions:reddit:createReleaseCompatibleScreenManifests
+> Task :extensions:reddit:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:reddit:processReleaseMainManifest FROM-CACHE
+> Task :extensions:shared-youtube:library:bundleLibCompileToJarRelease
+> Task :extensions:reddit:processReleaseManifest FROM-CACHE
+> Task :extensions:reddit:processReleaseManifestForPackage FROM-CACHE
+> Task :extensions:music:compileReleaseKotlin NO-SOURCE
+> Task :extensions:reddit:processReleaseResources FROM-CACHE
+> Task :extensions:reddit:expandReleaseArtProfileWildcards FROM-CACHE
+> Task :extensions:reddit:extractProguardFiles
+> Task :extensions:reddit:mergeReleaseGeneratedProguardFiles
+> Task :extensions:reddit:processReleaseJavaRes NO-SOURCE
+> Task :extensions:reddit:mergeReleaseJavaResource
+> Task :extensions:reddit:mergeReleaseStartupProfile
+
+> Task :extensions:instagram:compileReleaseJavaWithJavac
+Note: /home/runner/work/M3-Redesign/M3-Redesign/.morphe-build/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab/InstagramTabIcons.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :extensions:reddit:minifyReleaseWithR8 FROM-CACHE
+> Task :extensions:reddit:syncExtension
+> Task :extensions:shared:library:mergeReleaseGeneratedProguardFiles
+> Task :extensions:shared:library:exportReleaseConsumerProguardFiles
+> Task :extensions:shared:preBuild UP-TO-DATE
+> Task :extensions:shared:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared:checkReleaseDuplicateClasses
+> Task :extensions:shared:generateReleaseResources FROM-CACHE
+> Task :extensions:shared:packageReleaseResources FROM-CACHE
+> Task :extensions:shared:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:shared:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:shared:generateReleaseRFile FROM-CACHE
+> Task :extensions:instagram:mergeReleaseArtProfile
+> Task :extensions:shared:compileReleaseKotlin NO-SOURCE
+> Task :extensions:instagram:checkReleaseAarMetadata
+> Task :extensions:shared:javaPreCompileRelease FROM-CACHE
+> Task :extensions:shared:compileReleaseJavaWithJavac NO-SOURCE
+> Task :extensions:instagram:mapReleaseSourceSetPaths
+> Task :extensions:shared:library:prepareReleaseArtProfile
+> Task :extensions:instagram:compileReleaseNavigationResources FROM-CACHE
+> Task :extensions:instagram:mergeReleaseResources FROM-CACHE
+> Task :extensions:shared:mergeReleaseArtProfile
+> Task :extensions:instagram:createReleaseCompatibleScreenManifests
+> Task :extensions:instagram:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:shared:library:writeReleaseAarMetadata
+> Task :extensions:shared:checkReleaseAarMetadata
+> Task :extensions:instagram:processReleaseMainManifest FROM-CACHE
+> Task :extensions:shared:mapReleaseSourceSetPaths
+> Task :extensions:instagram:processReleaseManifest FROM-CACHE
+> Task :extensions:shared:compileReleaseNavigationResources FROM-CACHE
+> Task :extensions:instagram:processReleaseManifestForPackage FROM-CACHE
+> Task :extensions:instagram:processReleaseResources FROM-CACHE
+> Task :extensions:instagram:expandReleaseArtProfileWildcards
+> Task :extensions:shared:mergeReleaseResources FROM-CACHE
+> Task :extensions:instagram:extractProguardFiles
+> Task :extensions:shared:createReleaseCompatibleScreenManifests
+> Task :extensions:instagram:mergeReleaseGeneratedProguardFiles
+> Task :extensions:instagram:processReleaseJavaRes NO-SOURCE
+> Task :extensions:shared:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:instagram:mergeReleaseJavaResource
+> Task :extensions:instagram:mergeReleaseStartupProfile
+> Task :extensions:shared:library:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:shared:library:processReleaseManifest FROM-CACHE
+> Task :extensions:shared:processReleaseMainManifest FROM-CACHE
+> Task :extensions:shared:processReleaseManifest FROM-CACHE
+> Task :extensions:shared:processReleaseManifestForPackage FROM-CACHE
+> Task :extensions:shared:library:mapReleaseSourceSetPaths
+> Task :extensions:shared:library:compileReleaseLibraryResources FROM-CACHE
+> Task :extensions:shared:processReleaseResources FROM-CACHE
+> Task :extensions:shared:expandReleaseArtProfileWildcards FROM-CACHE
+> Task :extensions:shared:extractProguardFiles
+> Task :extensions:shared:mergeReleaseGeneratedProguardFiles
+> Task :extensions:shared:processReleaseJavaRes NO-SOURCE
+> Task :extensions:shared:mergeReleaseJavaResource
+> Task :extensions:shared:mergeReleaseStartupProfile
+> Task :extensions:shared-youtube:library:mergeReleaseGeneratedProguardFiles
+> Task :extensions:shared-youtube:library:exportReleaseConsumerProguardFiles
+> Task :extensions:shared-youtube:preBuild UP-TO-DATE
+> Task :extensions:shared-youtube:preReleaseBuild UP-TO-DATE
+> Task :extensions:shared-youtube:checkReleaseDuplicateClasses
+> Task :extensions:shared-youtube:generateReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:packageReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:shared-youtube:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:shared-youtube:generateReleaseRFile FROM-CACHE
+> Task :extensions:shared-youtube:compileReleaseKotlin NO-SOURCE
+> Task :extensions:shared-youtube:javaPreCompileRelease FROM-CACHE
+> Task :extensions:shared-youtube:compileReleaseJavaWithJavac NO-SOURCE
+> Task :extensions:shared-youtube:library:prepareReleaseArtProfile
+> Task :extensions:shared-youtube:mergeReleaseArtProfile
+> Task :extensions:shared-youtube:library:writeReleaseAarMetadata
+> Task :extensions:shared-youtube:checkReleaseAarMetadata
+> Task :extensions:shared-youtube:mapReleaseSourceSetPaths
+> Task :extensions:shared-youtube:compileReleaseNavigationResources FROM-CACHE
+> Task :extensions:shared-youtube:mergeReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:createReleaseCompatibleScreenManifests
+> Task :extensions:shared-youtube:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:shared-youtube:library:extractDeepLinksRelease FROM-CACHE
+> Task :extensions:shared-youtube:library:processReleaseManifest FROM-CACHE
+> Task :extensions:shared-youtube:processReleaseMainManifest FROM-CACHE
+> Task :extensions:shared-youtube:processReleaseManifest FROM-CACHE
+> Task :extensions:shared-youtube:processReleaseManifestForPackage FROM-CACHE
+> Task :extensions:shared-youtube:library:mapReleaseSourceSetPaths
+> Task :extensions:shared-youtube:library:compileReleaseLibraryResources FROM-CACHE
+> Task :extensions:shared-youtube:processReleaseResources FROM-CACHE
+> Task :extensions:shared-youtube:library:bundleLibRuntimeToJarRelease
+> Task :extensions:shared-youtube:expandReleaseArtProfileWildcards FROM-CACHE
+> Task :extensions:shared-youtube:extractProguardFiles
+> Task :extensions:shared-youtube:mergeReleaseGeneratedProguardFiles
+> Task :extensions:shared-youtube:processReleaseJavaRes NO-SOURCE
+> Task :extensions:shared-youtube:library:processReleaseProtoResources
+> Task :extensions:shared-youtube:library:processReleaseJavaRes
+> Task :extensions:shared-youtube:mergeReleaseJavaResource
+> Task :extensions:shared-youtube:mergeReleaseStartupProfile
+> Task :extensions:youtube:preBuild UP-TO-DATE
+> Task :extensions:youtube:preReleaseBuild UP-TO-DATE
+> Task :extensions:youtube:checkReleaseDuplicateClasses
+> Task :extensions:youtube:generateReleaseResources FROM-CACHE
+> Task :extensions:youtube:packageReleaseResources FROM-CACHE
+> Task :extensions:youtube:processReleaseNavigationResources FROM-CACHE
+> Task :extensions:youtube:parseReleaseLocalResources FROM-CACHE
+> Task :extensions:youtube:generateReleaseRFile FROM-CACHE
+> Task :extensions:youtube:compileReleaseKotlin NO-SOURCE
+> Task :extensions:youtube:javaPreCompileRelease FROM-CACHE
+
+> Task :extensions:youtube:compileReleaseJavaWithJavac
+/home/runner/work/M3-Redesign/M3-Redesign/.morphe-build/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen/YouTubeUnifiedMenusHelper.java:1318: error: cannot find symbol
+        final boolean isDark = ThemeUtils.isDarkThemeEnabled();
+                                         ^
+  symbol:   method isDarkThemeEnabled()
+  location: class ThemeUtils
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 error
+
+> Task :extensions:youtube:compileReleaseJavaWithJavac FAILED
+> Task :extensions:instagram:minifyReleaseWithR8
+
+> Task :extensions:music:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :patches:compileKotlin
+
+[Incubating] Problems report is available at: file:///home/runner/work/M3-Redesign/M3-Redesign/.morphe-build/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':extensions:youtube:compileReleaseJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/M3-Redesign/M3-Redesign/.morphe-build/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen/YouTubeUnifiedMenusHelper.java:1318: error: cannot find symbol
+          final boolean isDark = ThemeUtils.isDarkThemeEnabled();
+                                           ^
+    symbol:   method isDarkThemeEnabled()
+    location: class ThemeUtils
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  1 error
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':extensions:youtube:compileReleaseJavaWithJavac' (registered by plugin 'com.android.internal.application').
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeTrackingTaskIdentity(DefaultTaskNodeExecutor.java:332)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeFinalizingProperties(DefaultTaskNodeExecutor.java:318)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingWithNoActions(DefaultTaskNodeExecutor.java:289)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingOnlyIf(DefaultTaskNodeExecutor.java:272)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeCatchingFailures(DefaultTaskNodeExecutor.java:228)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithFallbackOperationId(DefaultTaskNodeExecutor.java:197)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithLifecycle(DefaultTaskNodeExecutor.java:171)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.access$000(DefaultTaskNodeExecutor.java:67)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor$1.run(DefaultTaskNodeExecutor.java:136)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.execute(DefaultTaskNodeExecutor.java:133)
+	at org.gradle.execution.plan.LocalTaskNode.execute(LocalTaskNode.java:229)
+	at org.gradle.execution.DefaultBuildWorkExecutor.lambda$executePlan$0(DefaultBuildWorkExecutor.java:153)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.lambda$execute$0(DefaultPlanExecutor.java:476)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:475)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:392)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:118)
+	at org.gradle.execution.DefaultBuildWorkExecutor.executePlan(DefaultBuildWorkExecutor.java:143)
+	at org.gradle.execution.DefaultBuildWorkExecutor.displayOrExecutePlan(DefaultBuildWorkExecutor.java:128)
+	at org.gradle.execution.DefaultBuildWorkExecutor$1.call(DefaultBuildWorkExecutor.java:79)
+	at org.gradle.execution.DefaultBuildWorkExecutor$1.call(DefaultBuildWorkExecutor.java:75)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.execution.DefaultBuildWorkExecutor.execute(DefaultBuildWorkExecutor.java:75)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$0(DefaultBuildLifecycleController.java:322)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:324)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$0(StateTransitionController.java:235)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:235)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:313)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:207)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:291)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:289)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:285)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:277)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:128)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:182)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:199)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:199)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
+/home/runner/work/M3-Redesign/M3-Redesign/.morphe-build/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen/YouTubeUnifiedMenusHelper.java:1318: error: cannot find symbol
+        final boolean isDark = ThemeUtils.isDarkThemeEnabled();
+                                         ^
+  symbol:   method isDarkThemeEnabled()
+  location: class ThemeUtils
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 error
+	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:88)
+	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:49)
+	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
+	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:52)
+	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:38)
+	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:52)
+	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:38)
+	at org.gradle.api.internal.tasks.compile.ModuleApplicationNameWritingCompiler.execute(ModuleApplicationNameWritingCompiler.java:46)
+	at org.gradle.api.internal.tasks.compile.ModuleApplicationNameWritingCompiler.execute(ModuleApplicationNameWritingCompiler.java:36)
+	at org.gradle.jvm.toolchain.internal.DefaultToolchainJavaCompiler.execute(DefaultToolchainJavaCompiler.java:57)
+	at org.gradle.api.tasks.compile.JavaCompile.lambda$createToolchainCompiler$0(JavaCompile.java:213)
+	at org.gradle.api.internal.tasks.compile.CleaningJavaCompiler.execute(CleaningJavaCompiler.java:53)
+	at org.gradle.api.internal.tasks.compile.incremental.IncrementalCompilerFactory.lambda$createRebuildAllCompiler$0(IncrementalCompilerFactory.java:55)
+	at org.gradle.api.internal.tasks.compile.incremental.SelectiveCompiler.execute(SelectiveCompiler.java:70)
+	at org.gradle.api.internal.tasks.compile.incremental.SelectiveCompiler.execute(SelectiveCompiler.java:44)
+	at org.gradle.api.internal.tasks.compile.incremental.IncrementalResultStoringCompiler.execute(IncrementalResultStoringCompiler.java:66)
+	at org.gradle.api.internal.tasks.compile.incremental.IncrementalResultStoringCompiler.execute(IncrementalResultStoringCompiler.java:52)
+	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler$CompileOperation.call(CompileJavaBuildOperationReportingCompiler.java:78)
+	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler$CompileOperation.call(CompileJavaBuildOperationReportingCompiler.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler.execute(CompileJavaBuildOperationReportingCompiler.java:49)
+	at org.gradle.api.tasks.compile.JavaCompile.performCompilation(JavaCompile.java:231)
+	at org.gradle.api.tasks.compile.JavaCompile.performIncrementalCompilation(JavaCompile.java:172)
+	at org.gradle.api.tasks.compile.JavaCompile.compile(JavaCompile.java:157)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.IncrementalTaskAction.doExecute(IncrementalTaskAction.java:45)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.IncrementalTaskAction.execute(IncrementalTaskAction.java:26)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:274)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:259)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:242)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:225)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:191)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeAndStoreInCache(BuildCacheStep.java:145)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$3(BuildCacheStep.java:104)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$1(BuildCacheStep.java:104)
+	at org.gradle.internal.Try$Success.map(Try.java:170)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithCache(BuildCacheStep.java:88)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$0(BuildCacheStep.java:75)
+	at org.gradle.internal.Either$Left.fold(Either.java:116)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:78)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:64)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:104)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:64)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:320)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:364)
+	... 55 more
+
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 45s
+199 actionable tasks: 77 executed, 119 from cache, 3 up-to-date
+Error: Process completed with exit code 1.

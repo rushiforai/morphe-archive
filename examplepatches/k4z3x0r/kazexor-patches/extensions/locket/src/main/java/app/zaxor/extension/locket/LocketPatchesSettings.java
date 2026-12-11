@@ -430,8 +430,7 @@ public final class LocketPatchesSettings {
                 || feature == LocketPatchFeature.CUSTOM_LUT_3D_STUDIO) {
             LocketPhotoProcessor.syncPreviewImplementationMode();
             LocketGridDrawable.refreshAll();
-        } else if (feature == LocketPatchFeature.LIVE_NOW_PLAYING_SYNC
-                || feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
+        } else if (feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
             LocketNowPlayingSync.pushEffectiveMusicToJs();
         } else if (feature == LocketPatchFeature.CUSTOM_GOLD_COLOR) {
             LocketCleanWidget.requestWidgetRefresh(appContext);
@@ -815,8 +814,7 @@ public final class LocketPatchesSettings {
                 || option.feature == LocketPatchFeature.CUSTOM_LUT_3D_STUDIO) {
             LocketPhotoProcessor.syncPreviewImplementationMode();
             LocketGridDrawable.refreshAll();
-        } else if (option.feature == LocketPatchFeature.LIVE_NOW_PLAYING_SYNC
-                || option.feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
+        } else if (option.feature == LocketPatchFeature.MUSIC_CAPTION_SPOOFER) {
             LocketNowPlayingSync.pushEffectiveMusicToJs();
         } else if (option == LocketPatchOption.GOLD_ACCENT_COLOR) {
             LocketCleanWidget.requestWidgetRefresh(appContext);
@@ -1058,6 +1056,14 @@ public final class LocketPatchesSettings {
                 return getOptionBoolean(option)
                         ? LocketI18n.tr("Tắt sau khi chụp", "Auto-off ON")
                         : LocketI18n.tr("Giữ đèn", "Keep latched");
+            case SWAP_FLASH_TO_GALLERY:
+                return getOptionBoolean(option)
+                        ? LocketI18n.tr("Nút Flash → Thư viện", "Flash → Gallery")
+                        : LocketI18n.tr("Giữ nút Flash gốc", "Stock Flash button");
+            case GALLERY_UPLOAD_AUTO_SHUTTER:
+                return getOptionBoolean(option)
+                        ? LocketI18n.tr("Tự mở màn xem trước", "Auto-preview ON")
+                        : LocketI18n.tr("Bấm chụp thủ công", "Manual shutter");
             case FRIEND_MUTE_ALLOW_DMS:
                 return getOptionBoolean(option)
                         ? LocketI18n.tr("Giữ tin nhắn 1-1", "Keep 1-on-1 DMs")

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-09T13:11:10",
-  "description": "## [2.7.0](https://github.com/gomelbelarus/plusmessenger-morphe-patches/compare/v2.6.3...v2.7.0) (2026-12-09)\n\n### ✨ New Features\n\n* adapt patches to Plus Messenger 13.4.6.0 ([b7b308c](https://github.com/gomelbelarus/plusmessenger-morphe-patches/commit/b7b308c65787f02c637911c57d05098b5567c1c1))",
-  "download_url": "https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/download/v2.7.0/patches-2.7.0.mpp",
+  "created_at": "2026-12-11T11:59:00",
+  "description": "## [2.7.3](https://github.com/gomelbelarus/plusmessenger-morphe-patches/compare/v2.7.2...v2.7.3) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* 🏴‍☠ Fix Ads ([ef0eaef](https://github.com/gomelbelarus/plusmessenger-morphe-patches/commit/ef0eaef4fb2a630f3becc0f79547797818786b4e))",
+  "download_url": "https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/download/v2.7.3/patches-2.7.3.mpp",
   "signature_download_url": "",
-  "version": "2.7.0",
+  "version": "2.7.3",
   "public_key": "EeRy3tCmVvdonSS3DHyNDkPV4lTJpCbk4AZdfGKSVj0="
 }

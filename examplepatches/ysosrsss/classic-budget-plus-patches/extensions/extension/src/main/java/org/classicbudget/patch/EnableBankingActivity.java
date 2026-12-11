@@ -69,7 +69,7 @@ public final class EnableBankingActivity extends Activity {
         LINKED(tr("Matched", "Połączone"), tr("Already in YNAB. Saving marks them cleared without changing payee or category.", "Mają już wpis w YNAB. Zapis oznaczy je jako rozliczone, bez zmiany płatnika i kategorii.")),
         ALL(tr("All", "Wszystkie"), ""),
         UNCATEGORIZED(tr("No category", "Bez kategorii"), tr("New entries that can get a category before saving.", "Nowe wpisy, którym można przypisać kategorię przed zapisem.")),
-        ATTENTION(tr("To decide", "Do decyzji"), tr("A scheduled transaction, the other side of a saved transfer, a released hold or a similar entry (typo, other account). Open the item and choose.", "Zlecenie, druga strona zapisanego transferu, zwolniona blokada albo podobny wpis (literówka, inne konto). Otwórz pozycję i wybierz.")),
+        ATTENTION(tr("To decide", "Do decyzji"), tr("A scheduled transaction, the other side of a saved transfer, a released hold, an entry deleted in YNAB or a similar entry (typo, other account). Open the item and choose.", "Zlecenie, druga strona zapisanego transferu, zwolniona blokada, wpis usunięty w YNAB albo podobny wpis (literówka, inne konto). Otwórz pozycję i wybierz.")),
         READY(tr("Ready to save", "Gotowe do zapisu"), ""),
         SELECTED(tr("Selected", "Zaznaczone"), tr("Transactions selected for saving.", "Operacje wybrane do zatwierdzenia.")),
         DEFERRED(tr("Deferred", "Odłożone"), tr("Downloaded transactions you can bring back to the review.", "Pobrane operacje, które możesz przywrócić do przeglądu.")),
@@ -104,6 +104,7 @@ public final class EnableBankingActivity extends Activity {
     public void onCreate(Bundle state) {
         AddonTheme.apply(this);
         super.onCreate(state);
+        PlusUi.bar(this);
         settingsExpanded = !EnableBankingStore.prefs(this).getString("pending_bank", "").isEmpty();
         render();
         handleReturn(getIntent());
@@ -646,6 +647,8 @@ public final class EnableBankingActivity extends Activity {
         boolean selected;
         boolean confirmedNew;
         BankImportStore.Account transferAccount;
+        /** transferAccount was set by an "always a transfer" rule. */
+        boolean transferFromRule;
         /** != null: entry fixId had this amount (a typo); while it stays linked, saving corrects it to the bank's. */
         Long fixFrom;
         long fixId;
@@ -661,6 +664,15 @@ public final class EnableBankingActivity extends Activity {
         BankImportCore.Existing moveFrom;
         /** "To inny wydatek": only for this review, like "Zostaw na później". */
         boolean mistakesDismissed;
+
+        /** != null: the bank line was imported before and that entry was deleted in YNAB; ask instead of hiding it,
+         * since a deletion can be a mistake. "Keep deleted" is remembered, so a removed duplicate does not come back. */
+        BankImportCore.Existing deletedEntry;
+        boolean restoreDeleted;
+
+        boolean asksAboutDeleted() {
+            return deletedEntry != null && !restoreDeleted;
+        }
 
         boolean asksAboutMistake() {
             return matchId == 0 && schedule == null && transferAccount == null && !confirmedNew && moveFrom == null
@@ -693,7 +705,7 @@ public final class EnableBankingActivity extends Activity {
         }
 
         boolean needsChoice() {
-            return asksAboutMistake() || matchId == 0 && schedule == null && !confirmedNew
+            return asksAboutDeleted() || asksAboutMistake() || matchId == 0 && schedule == null && !confirmedNew
                 && (decision.action == BankImportCore.Action.AMBIGUOUS || scheduleCompetes());
         }
 
@@ -861,6 +873,38 @@ public final class EnableBankingActivity extends Activity {
         }
         final List<PayeeRules.Rule> rules = RuleDialog.load(this);
         if (!rules.isEmpty()) button(tr("Payee rules (", "Reguły płatników (") + rules.size() + ")…", () -> RuleDialog.manage(this, this::render));
+        final List<TransferRules.Rule> transfers = TransferRules.load(this);
+        if (!transfers.isEmpty()) button(tr("Transfer rules (", "Reguły transferów (") + transfers.size() + ")…", this::manageTransferRules);
+    }
+
+    /** The "always a transfer" rules: tap one to remove it. */
+    private void manageTransferRules() {
+        final List<TransferRules.Rule> rules = TransferRules.load(this);
+        if (rules.isEmpty()) {
+            render();
+            return;
+        }
+        Map<String, String> names = new java.util.HashMap<>();
+        try {
+            for (BankImportStore.Account a : BankImportStore.open(this).accounts()) names.put(a.guid, a.name);
+        } catch (Exception unavailable) {
+            // the rules are still listed, with "?" for the accounts
+        }
+        List<String> items = new ArrayList<>();
+        for (TransferRules.Rule r : rules) {
+            String own = names.containsKey(r.account) ? names.get(r.account) : "?";
+            String peer = names.containsKey(r.peer) ? names.get(r.peer) : "?";
+            items.add("„" + r.pattern + "” · " + (r.sign > 0 ? peer + " → " + own : own + " → " + peer));
+        }
+        new AlertDialog.Builder(this).setTitle(tr("Transfer rules · tap to remove", "Reguły transferów · dotknij, aby usunąć"))
+            .setItems(items.toArray(new String[0]), (d, i) -> new AlertDialog.Builder(this)
+                .setMessage(tr("Remove the rule ", "Usunąć regułę ") + items.get(i) + "?")
+                .setNegativeButton(tr("Cancel", "Anuluj"), null)
+                .setPositiveButton(tr("Remove", "Usuń"), (d2, w) -> {
+                    TransferRules.save(this, TransferRules.remove(rules, rules.get(i)));
+                    manageTransferRules();
+                }).show())
+            .setNegativeButton(tr("Close", "Zamknij"), (d, w) -> render()).show();
     }
 
     private void assign(final String bank, final Map<String, Object> account) {
@@ -917,6 +961,7 @@ public final class EnableBankingActivity extends Activity {
             planned.checkpoint |= raw.checkpoint;
             String lastKey = "last|" + store.key + "|" + raw.hash;
             java.util.Set<String> deferred = EnableBankingStore.deferred(context, lastKey);
+            java.util.Set<String> keptDeleted = EnableBankingStore.deferred(context, keptDeletedKey(lastKey));
             List<BankRow> rows = new ArrayList<>();
             for (Map<String, Object> tx : raw.transactions) rows.add(EnableBankingCore.normalize(tx, raw.hash));
             java.util.Collections.sort(rows, (x, y) -> x.date.compareTo(y.date));
@@ -975,6 +1020,12 @@ public final class EnableBankingActivity extends Activity {
                 line.onBudget = target.onBudget;
                 line.lastKey = lastKey;
                 line.restoreDeferred(deferred);
+                BankImportCore.Existing gone = d.action == BankImportCore.Action.ALREADY && !d.candidates.isEmpty() ? d.candidates.get(0) : null;
+                if (gone != null && gone.deleted && !keptDeleted.contains(d.marker)) {
+                    line.deletedEntry = gone;
+                    d.action = BankImportCore.Action.NEW;
+                    d.candidates.clear();
+                }
                 if (d.action == BankImportCore.Action.MATCH || d.action == BankImportCore.Action.UPDATE
                     || d.action == BankImportCore.Action.STALE || d.action == BankImportCore.Action.ALREADY) line.matchId = d.candidates.get(0).id;
                 if (d.action == BankImportCore.Action.SCHEDULE) line.schedule = d.schedules.get(0);
@@ -982,8 +1033,13 @@ public final class EnableBankingActivity extends Activity {
             }
         }
         nameLines(planned.lines, hints.resolve(), rules, store);
+        transferLines(planned.lines, TransferRules.load(context), store);
         findMistakes(planned, store);
         return planned;
+    }
+
+    static String keptDeletedKey(String lastKey) {
+        return "deleted-kept|" + lastKey;
     }
 
     /** New bank lines: a similar amount typed in the same account, or the purchase typed into another account. */
@@ -1074,6 +1130,8 @@ public final class EnableBankingActivity extends Activity {
     static final class BalanceCheck {
         String label;
         long diff, holds, waitingAmount;
+        /** The YNAB amount actually set against the bank: the balance minus pending or waiting entries. */
+        long ynab;
         int pending;
         /** Recent YNAB entries the bank has not booked yet (typed in or from a notification): likely in the holds. */
         int waiting;
@@ -1125,8 +1183,20 @@ public final class EnableBankingActivity extends Activity {
                 }
             }
             out.diff = compared - bank;
+            out.ynab = compared;
             if (base == booked && available != null) {
-                out.holds = bank - new java.math.BigDecimal(available.amount).movePointRight(check.scale).longValueExact();
+                long availableAmount = new java.math.BigDecimal(available.amount).movePointRight(check.scale).longValueExact();
+                out.holds = bank - availableAmount;
+                if (out.diff != 0 && ynab == availableAmount) {
+                    // YNAB already has the holds (entered by hand or from notifications): it equals the available
+                    // balance exactly, so nothing is missing. Adjusting to the booked balance would count them twice.
+                    out.label = available.label;
+                    out.diff = 0;
+                    out.ynab = ynab;
+                    out.pending = 0;
+                    out.waiting = 0;
+                    out.waitingAmount = 0;
+                }
             }
         } catch (ArithmeticException tooPrecise) {
             out.precision = true;
@@ -1155,6 +1225,7 @@ public final class EnableBankingActivity extends Activity {
                 for (Line l : lines) if (l.automatic(store)) automatic.add(l);
                 if (!automatic.isEmpty()) {
                     BankImportStore.Result saved = store.save(writes(automatic));
+                    NotificationEntry.closeImported(this, store);
                     message = describe(saved, tr("Saved without asking", "Zapisano bez pytania"));
                     java.util.Iterator<Line> it = automatic.iterator();
                     while (it.hasNext()) if (!saved.saved.contains(it.next().decision)) it.remove();
@@ -1219,6 +1290,49 @@ public final class EnableBankingActivity extends Activity {
                 || d.action == BankImportCore.Action.SCHEDULE
                 || (d.action == BankImportCore.Action.NEW && d.schedules.isEmpty() && (line.categoryId > 0 || !line.onBudget));
         }
+    }
+
+    /** "Always a transfer" rules: a new line whose bank text holds the pattern becomes a new transfer to the rule's account. */
+    static void transferLines(List<Line> lines, List<TransferRules.Rule> rules, BankImportStore store) {
+        if (rules.isEmpty()) return;
+        Map<Long, BankImportStore.Account> byId = new java.util.HashMap<>();
+        Map<String, BankImportStore.Account> byGuid = new java.util.HashMap<>();
+        for (BankImportStore.Account a : store.accounts()) {
+            byId.put(a.id, a);
+            byGuid.put(a.guid, a);
+        }
+        for (Line line : lines) {
+            BankImportCore.Decision d = line.decision;
+            if (d.action != BankImportCore.Action.NEW || line.matchId != 0 || line.schedule != null || line.transferAccount != null) continue;
+            BankImportStore.Account own = byId.get(line.accountId);
+            if (own == null) continue;
+            TransferRules.Rule rule = TransferRules.find(rules, own.guid, d.amount, transferText(line));
+            BankImportStore.Account peer = rule == null ? null : byGuid.get(rule.peer);
+            if (peer == null || peer.id == own.id) continue;
+            line.transferAccount = peer;
+            line.transferFromRule = true;
+            line.confirmedNew = true;
+            line.categoryId = 0;
+            line.selected = line.canSelect();
+            // The other account's bank line of the same transfer is the entry this saves there: it must not be
+            // saved as a second entry. After the save it is matched to that entry like any transfer side.
+            for (Line other : lines) {
+                if (other == line || other.accountId != peer.id || other.decision.action != BankImportCore.Action.NEW
+                    || other.decision.amount != -d.amount || other.transferAccount != null
+                    || BankImportCore.dayDistance(d.row.date, other.decision.row.date) > BankImportCore.MATCH_DAYS) continue;
+                other.selected = false;
+                other.decision.action = BankImportCore.Action.AMBIGUOUS;
+                other.decision.reason = PlusLang.tr("The other side of the transfer with ", "Druga strona transferu z kontem ") + own.name
+                    + PlusLang.tr(": save that one first", ": najpierw zapisz tamten");
+                break;
+            }
+        }
+    }
+
+    /** The bank's own text of a line for transfer rules: its payee and description. */
+    static String transferText(Line line) {
+        BankRow row = line.decision.row;
+        return line.source + " " + (row.payee == null ? "" : row.payee) + " " + (row.memo == null ? "" : row.memo);
     }
 
     static String shift(String date, int days) {
@@ -1309,34 +1423,48 @@ public final class EnableBankingActivity extends Activity {
         render();
     }
 
-    private Button actionButton(LinearLayout parent, String label, Runnable action) {
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        button.setText(label);
-        button.setEnabled(!busy);
-        button.setOnClickListener(v -> action.run());
-        parent.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-        return button;
-    }
-
     private void renderReview(final BankImportStore store) {
         setTitle(tr("Bank transactions", "Operacje z banku"));
         Map<Long,String> accounts = new java.util.LinkedHashMap<>();
         for (Line line : review) accounts.put(line.accountId, line.budgetAccount);
         LinearLayout chips = new LinearLayout(this);
-        chips.setPadding(dp(8), dp(4), dp(8), 0);
+        chips.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        chips.setPadding(dp(12), dp(8), dp(4), dp(4));
+        // One segmented bar instead of three grey buttons: equal widths and heights, the active filter filled.
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setBackground(AddonTheme.cardSurface(this));
+        tabs.setPadding(dp(3), dp(3), dp(3), dp(3));
         for (final ReviewFilter chipFilter : new ReviewFilter[]{ReviewFilter.TODO, ReviewFilter.LINKED, ReviewFilter.ATTENTION}) {
             int count = 0;
             for (Line line : review) if (matchesScope(line) && chipFilter.includes(line)) count++;
-            Button chip = actionButton(chips, chipFilter.label + " " + count, () -> {
+            boolean active = chipFilter == reviewFilter;
+            TextView tab = new TextView(this);
+            android.text.SpannableStringBuilder tabText = new android.text.SpannableStringBuilder(String.valueOf(count));
+            tabText.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, tabText.length(), 0);
+            tabText.setSpan(new android.text.style.RelativeSizeSpan(1.3f), 0, tabText.length(), 0);
+            tabText.append("\n").append(chipFilter.label);
+            tab.setText(tabText);
+            tab.setTextSize(12);
+            tab.setGravity(android.view.Gravity.CENTER);
+            tab.setMaxLines(2);
+            tab.setPadding(dp(2), dp(5), dp(2), dp(5));
+            tab.setTextColor(active ? AddonTheme.actionColor(this) : secondaryColor());
+            if (active) {
+                android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
+                fill.setCornerRadius(dp(10));
+                fill.setColor((AddonTheme.actionColor(this) & 0x00FFFFFF) | 0x24000000);
+                tab.setBackground(fill);
+            }
+            tab.setContentDescription(tr("Filter · ", "Filtr · ") + chipFilter.label + " · " + count);
+            tab.setClickable(true);
+            tab.setEnabled(!busy);
+            tab.setOnClickListener(v -> {
                 resetFilter(chipFilter);
                 render();
             });
-            chip.setTextSize(13);
-            chip.setContentDescription(tr("Filter · ", "Filtr · ") + chipFilter.label + " · " + count);
-            // The active filter stays fully opaque; the other two are dimmed.
-            if (chipFilter != reviewFilter) chip.setAlpha(0.6f);
+            tabs.addView(tab, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         }
+        chips.addView(tabs, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         Button find = smallButton(chips, searchText.isEmpty() ? "\uD83D\uDD0D" : "\uD83D\uDD0D·", this::editReviewSearch);
         find.setContentDescription(searchText.isEmpty() ? tr("Search", "Szukaj") : tr("Search · ", "Szukaj · ") + searchText);
         Button more = smallButton(chips, "⋯", () -> moreReviewActions(accounts));
@@ -1350,10 +1478,10 @@ public final class EnableBankingActivity extends Activity {
         int shownCount = 0;
         for (Line line : review) if (visible(line)) shownCount++;
         boolean chipFilter = reviewFilter == ReviewFilter.TODO || reviewFilter == ReviewFilter.LINKED || reviewFilter == ReviewFilter.ATTENTION;
-        note(store.budgetName() + " · " + shownCount + tr(" of ", " z ") + review.size() + tr(" transactions", " operacji")
+        small(store.budgetName() + " · " + shownCount + tr(" of ", " z ") + review.size() + tr(" transactions", " operacji")
             + (chipFilter ? "" : tr(" · filter: ", " · filtr: ") + reviewFilter.label)
             + (searchText.isEmpty() ? "" : tr(" · searching: ", " · szukasz: ") + searchText)
-            + (reviewAccount == 0 ? "" : tr(" · account: ", " · konto: ") + accounts.getOrDefault(reviewAccount, "YNAB"))
+            + (reviewAccount == 0 ? "" : tr(" · account: ", " · konto: ") + accountName(accounts, reviewAccount))
             + (reviewFilter.explanation.isEmpty() ? "" : "\n" + reviewFilter.explanation));
         if (!chipFilter || !searchText.isEmpty() || reviewAccount != 0) button(tr("Show everything to do", "Pokaż wszystko do zrobienia"), () -> {
             reviewQuery = "";
@@ -1387,16 +1515,15 @@ public final class EnableBankingActivity extends Activity {
         });
         LinearLayout actions = new LinearLayout(this);
         footer.addView(actions);
-        Button back = new Button(this);
-        back.setAllCaps(false);
-        back.setText(tr("Back", "Wróć"));
+        actions.setPadding(0, 0, 0, dp(4));
+        Button back = PlusUi.button(this, tr("Back", "Wróć"), false, this::closeReview);
         back.setEnabled(!busy);
-        back.setOnClickListener(v -> closeReview());
-        actions.addView(back);
-        Button save = new Button(this);
-        save.setAllCaps(false);
-        save.setOnClickListener(v -> previewSave(store));
-        actions.addView(save, new LinearLayout.LayoutParams(0, -2, 1));
+        back.setPadding(dp(18), 0, dp(18), 0);
+        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(-2, dp(48));
+        backParams.rightMargin = dp(8);
+        actions.addView(back, backParams);
+        Button save = PlusUi.button(this, "", true, () -> previewSave(store));
+        actions.addView(save, new LinearLayout.LayoutParams(0, dp(48), 1));
         layout.addView(footer);
         updateReviewFooter(store, save, hiddenSelected);
 
@@ -1452,7 +1579,7 @@ public final class EnableBankingActivity extends Activity {
             final List<String> names = new ArrayList<>(accounts.values());
             ids.add(0, 0L);
             names.add(0, tr("All accounts", "Wszystkie konta"));
-            options.add(tr("YNAB account: ", "Konto YNAB: ") + (reviewAccount == 0 ? tr("all", "wszystkie") : accounts.getOrDefault(reviewAccount, "YNAB")) + "…");
+            options.add(tr("YNAB account: ", "Konto YNAB: ") + (reviewAccount == 0 ? tr("all", "wszystkie") : accountName(accounts, reviewAccount)) + "…");
             actions.add(() -> choose(tr("YNAB account", "Konto YNAB"), names, i -> {
                 reviewAccount = ids.get(i);
                 resetFilter(reviewFilter);
@@ -1603,6 +1730,9 @@ public final class EnableBankingActivity extends Activity {
         addReviewCaption(details, row.date + type + origin + " · " + line.budgetAccount);
         boolean chip = line.categorizable() && store.writable();
         if (!chip) addReviewCaption(details, shortReviewStatus(line));
+        // "+ payee" and "+ category" side by side on one line instead of two tall rows.
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         if (chip && line.decision.row.genericPayee && !line.payeeFromNotification && !line.payeeFromRule) {
             // BLIK and phone payments come without a shop name: pick the payee here; its usual category follows.
             Button payee = new Button(this, null, android.R.attr.borderlessButtonStyle);
@@ -1612,7 +1742,10 @@ public final class EnableBankingActivity extends Activity {
             payee.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             payee.setMinHeight(dp(36));
             payee.setMinimumHeight(dp(36));
-            payee.setPadding(0, 0, dp(8), 0);
+            payee.setSingleLine(true);
+            payee.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            payee.setMaxWidth(dp(160));
+            payee.setPadding(0, 0, dp(18), 0);
             payee.setTextColor(AddonTheme.actionColor(this));
             payee.setEnabled(!busy);
             payee.setOnClickListener(v -> RuleDialog.pickPayee(this, picked -> {
@@ -1626,7 +1759,7 @@ public final class EnableBankingActivity extends Activity {
                 line.selected = line.canSelect();
                 render();
             }));
-            details.addView(payee, new LinearLayout.LayoutParams(-2, -2));
+            chipRow.addView(payee, new LinearLayout.LayoutParams(-2, dp(40)));
         }
         if (chip) {
             Button category = new Button(this, null, android.R.attr.borderlessButtonStyle);
@@ -1636,12 +1769,16 @@ public final class EnableBankingActivity extends Activity {
             category.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             category.setMinHeight(dp(36));
             category.setMinimumHeight(dp(36));
+            category.setSingleLine(true);
+            category.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            category.setMaxWidth(dp(160));
             category.setPadding(0, 0, dp(8), 0);
             category.setTextColor(AddonTheme.actionColor(this));
             category.setEnabled(!busy);
             category.setOnClickListener(v -> pickLineCategory(line, store));
-            details.addView(category, new LinearLayout.LayoutParams(-2, -2));
+            chipRow.addView(category, new LinearLayout.LayoutParams(-2, dp(40)));
         }
+        if (chipRow.getChildCount() > 0) details.addView(chipRow);
         item.addView(details, new LinearLayout.LayoutParams(0, -2, 1));
         Button open = new Button(this, null, android.R.attr.borderlessButtonStyle);
         open.setText("›");
@@ -1699,6 +1836,9 @@ public final class EnableBankingActivity extends Activity {
                 + (line.fix() == null ? "" : tr(" · amount fixed from ", " · popr. kwoty z ") + money(line.fix(), line.decision.scale).replace('.', sep()));
         }
         if (line.moveFrom != null) return tr("Will move the entry from “", "Przeniesie wpis z „") + line.moveFrom.accountName + "”";
+        if (line.asksAboutDeleted()) {
+            return tr("Deleted in YNAB on import ", "Usunięty w YNAB, był z importu ") + dayMonth(line.deletedEntry.date) + tr(" · add again?", " · dodać ponownie?");
+        }
         if (line.asksAboutMistake()) {
             BankImportCore.Existing e = line.mistakes.get(0);
             return tr("Similar entry", "Podobny wpis") + (e.accountId > 0 ? tr(" in “", " w „") + e.accountName + "”" : "") + ": "
@@ -1712,39 +1852,48 @@ public final class EnableBankingActivity extends Activity {
 
     private void showReviewDetails(Line line, BankImportStore store) {
         BankImportCore.Action action = line.decision.action;
-        BankRow row = line.decision.row;
-        String memo = row.memo == null ? "" : row.memo.trim();
-        String bankDescription = (row.payee == null || row.payee.trim().isEmpty() ? tr("The bank gave no payee", "Bank nie podał płatnika") : row.payee)
-            + (memo.isEmpty() ? "" : "\n" + memo);
-        String origin = "";
-        if (line.payeeFromNotification) origin += tr("\nName from a notification · ", "\nNazwa z powiadomienia · ") + line.source;
-        if (line.payeeFromRule) origin += tr("\nPayee from a rule · ", "\nPłatnik po regule · ") + line.payee;
-        String layout = tr("From the bank\n", "Z banku\n") + row.date + " · " + row.amount.replace('.', sep()) + " " + row.currency + "\n" + bankDescription + origin
-            + tr("\n\nIn YNAB\n", "\n\nW YNAB\n") + line.budgetAccount + "\n" + (line.deferred ? tr("The transaction is deferred.", "Operacja jest odłożona.") : plannedRegisterChange(line, store));
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(reviewName(line)).setNegativeButton(tr("Close", "Zamknij"), null);
+        // Bank and YNAB side by side instead of a block of text; what saving does in one short box.
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(8), dp(20), dp(8));
+        TextView account = new TextView(this);
+        account.setText(line.budgetAccount);
+        account.setTextColor(secondaryColor());
+        content.addView(account);
+        String why = matchReason(line);
+        if (!why.isEmpty()) content.addView(badge("✓ " + why));
+        content.addView(comparison(line, store));
+        content.addView(box(line.deferred ? tr("The transaction is deferred.", "Operacja jest odłożona.") : whatHappens(line, store)));
+        final Learn learn = line.deferred || !line.canSelect() ? null : learnable(line, RuleDialog.load(this));
+        final CheckBox remember = learn == null ? null : learnBox(learn);
+        if (remember != null) {
+            TextView ask = new TextView(this);
+            ask.setText(tr("Remember the payee?", "Zapamiętać płatnika?"));
+            ask.setTextSize(15);
+            ask.setPadding(0, dp(12), 0, 0);
+            content.addView(ask);
+            content.addView(remember);
+        }
         Button defer = null;
         if (line.canDefer()) {
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(dp(20), dp(12), dp(20), dp(8));
-            TextView detail = new TextView(this);
-            detail.setText(layout);
-            detail.setTextSize(15);
-            detail.setTextIsSelectable(true);
-            content.addView(detail);
             defer = new Button(this, null, android.R.attr.borderlessButtonStyle);
             defer.setAllCaps(false);
             defer.setText(line.deferred ? tr("Back to the review", "Przywróć do przeglądu") : tr("Defer the transaction", "Odłóż operację"));
             content.addView(defer);
-            ScrollView scroll = new ScrollView(this);
-            scroll.addView(content);
-            dialog.setView(scroll);
-        } else {
-            dialog.setMessage(layout);
         }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(reviewName(line)).setView(scroll)
+            .setNegativeButton(tr("Close", "Zamknij"), null);
         if (line.canSelect() && store.writable()) dialog.setPositiveButton(
-            action == BankImportCore.Action.STALE ? tr("Delete the entry", "Usuń wpis") : tr("Save only this one", "Zapisz tylko tę"), (d, i) -> saveReview(java.util.Collections.singletonList(line)));
-        if (!line.deferred && action != BankImportCore.Action.ALREADY && action != BankImportCore.Action.UNSUPPORTED
+            action == BankImportCore.Action.STALE ? tr("Delete the entry", "Usuń wpis") : tr("Save only this one", "Zapisz tylko tę"), (d, i) -> {
+                if (remember != null && remember.isChecked()) rememberAll(java.util.Collections.singletonList(learn), store);
+                saveReview(java.util.Collections.singletonList(line));
+            });
+        if (line.asksAboutDeleted() && !line.deferred && store.writable()) {
+            dialog.setPositiveButton(tr("Add again", "Dodaj ponownie"), (d, i) -> addDeletedAgain(line));
+            dialog.setNeutralButton(tr("Keep deleted", "Zostaw usunięty"), (d, i) -> keepDeleted(line));
+        } else if (!line.deferred && action != BankImportCore.Action.ALREADY && action != BankImportCore.Action.UNSUPPORTED
             && action != BankImportCore.Action.UPDATE && action != BankImportCore.Action.STALE) {
             dialog.setNeutralButton(line.canSelect() ? tr("Change the choice…", "Zmień wybór…") : tr("Complete…", "Uzupełnij…"), (d, i) -> editLine(line, store));
         }
@@ -1752,6 +1901,218 @@ public final class EnableBankingActivity extends Activity {
         if (defer != null) defer.setOnClickListener(v -> {
             if (setLineDeferred(line, !line.deferred)) shown.dismiss();
         });
+    }
+
+    /** "the same account and amount, the same date" for a match the planner chose; "" otherwise. */
+    private static String matchReason(Line line) {
+        BankImportCore.Existing entry = line.decision.existing(line.matchId);
+        if (entry == null || line.decision.action != BankImportCore.Action.MATCH || line.decision.candidates.isEmpty()
+            || line.decision.candidates.get(0).id != entry.id) return "";
+        int days = BankImportCore.dayDistance(entry.date, line.decision.row.date);
+        return tr("Matches: the same account and amount, ", "Pasuje: to samo konto i kwota, ")
+            + (days == 0 ? tr("the same date", "ta sama data") : tr("dates ", "daty różnią się o ") + days + tr(" days apart", " dni"))
+            + (line.decision.candidates.size() > 1 ? tr(" (other entries with this amount are further away)", " (inne wpisy z tą kwotą są dalej)") : "");
+    }
+
+    /** Date, amount, name, category and status: the bank's column next to the YNAB column; differences highlighted. */
+    private LinearLayout comparison(Line line, BankImportStore store) {
+        BankRow row = line.decision.row;
+        int scale = line.decision.scale;
+        BankImportCore.Existing e = line.decision.existing(line.matchId);
+        String bankName = row.payee == null ? "" : row.payee.trim();
+        // A name read from the description would only repeat it below.
+        String memo = row.memo == null || row.payeeFromDescription ? "" : row.memo.trim();
+        if (memo.length() > 60) memo = memo.substring(0, 60) + "…";
+        CharSequence bankCell = bankName.isEmpty()
+            ? twoLines(tr("no name", "brak nazwy"), (row.typeLabel == null || row.typeLabel.isEmpty() ? "" : row.typeLabel) + (memo.isEmpty() ? "" : "\n" + memo), true)
+            : twoLines(bankName, memo, false);
+        String origin = line.payeeFromNotification ? tr("notification: ", "z powiad.: ") + line.source
+            : line.payeeFromRule ? tr("rule: ", "reguła: ") + line.source : "";
+        String yDate, yAmount, yName, yCategory, yStatus;
+        long yUnits;
+        boolean clears = false;
+        boolean deletedShown = e == null && line.asksAboutDeleted();
+        if (deletedShown) e = line.deletedEntry;
+        if (e != null) {
+            yDate = e.date;
+            yUnits = e.amount;
+            yName = e.payee == null || e.payee.trim().isEmpty() ? tr("no payee", "bez płatnika") : e.payee.trim();
+            yCategory = e.split ? tr("Split", "Podział") : e.categoryId > 0 ? store.categoryName(e.categoryId) : "—";
+            yStatus = deletedShown ? tr("deleted", "usunięty") : e.cleared == 2 ? tr("reconciled", "uzgodniony") : e.cleared == 1 ? tr("cleared", "rozliczony") : tr("uncleared", "nierozliczony");
+            clears = deletedShown || e.cleared == 0 && !row.pending;
+            origin = "";
+        } else if (line.schedule != null) {
+            yDate = line.schedule.date;
+            yUnits = line.schedule.amount;
+            yName = line.schedule.payee == null ? "—" : line.schedule.payee;
+            yCategory = "—";
+            yStatus = tr("schedule", "zlecenie");
+        } else {
+            yDate = row.date;
+            yUnits = line.decision.amount;
+            yName = line.transferAccount != null ? tr("Transfer: ", "Transfer: ") + line.transferAccount.name
+                : line.payee.trim().isEmpty() ? tr("no payee", "bez płatnika") : line.payee;
+            yCategory = line.categoryId > 0 ? store.categoryName(line.categoryId) : line.onBudget ? tr("no category", "brak kategorii") : tr("off budget", "poza budżetem");
+            yStatus = tr("new entry", "nowy wpis");
+        }
+        yAmount = money(yUnits, scale);
+        // Rows of fixed proportions (label, then bank and YNAB at half each): in a TableLayout a long unbreakable bank
+        // code ("MOBILE-PAYMENT-POS-NO-CARD-TX-CODE") took the whole width and squeezed the YNAB column to nothing.
+        LinearLayout table = new LinearLayout(this);
+        table.setOrientation(LinearLayout.VERTICAL);
+        table.setPadding(0, dp(8), 0, dp(4));
+        table.addView(tableRow("", tr("Bank", "Bank"), tr("YNAB", "YNAB"), false, true));
+        table.addView(tableRow(tr("Date", "Data"), dayMonth(row.date), dayMonth(yDate), !yDate.equals(row.date), false));
+        table.addView(tableRow(tr("Amount", "Kwota"), row.amount.replace('.', sep()), yAmount, yUnits != line.decision.amount, false));
+        boolean sameName = PayeeRules.normalize(bankName).equals(PayeeRules.normalize(yName));
+        table.addView(tableRow(tr("Name", "Nazwa"), bankCell, twoLines(yName, origin, false), !bankName.isEmpty() && !sameName, false));
+        table.addView(tableRow(tr("Category", "Kategoria"), "—", yCategory, false, false));
+        String bankStatus = row.pending ? tr("pending", "oczekująca") : row.reverted ? tr("cancelled", "anulowana") : tr("booked", "zaksięgowana");
+        table.addView(tableRow(tr("Status", "Status"), bankStatus, yStatus, clears, false));
+        return table;
+    }
+
+    private LinearLayout tableRow(String label, CharSequence bank, CharSequence ynab, boolean differs, boolean header) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setPadding(0, dp(5), 0, dp(5));
+        TextView k = new TextView(this);
+        k.setText(label);
+        k.setTextSize(12);
+        k.setTextColor(secondaryColor());
+        k.setPadding(0, 0, dp(6), 0);
+        r.addView(k, new LinearLayout.LayoutParams(dp(64), LinearLayout.LayoutParams.WRAP_CONTENT));
+        for (CharSequence value : new CharSequence[]{bank, ynab}) {
+            TextView v = new TextView(this);
+            v.setText(value);
+            v.setTextSize(header ? 12 : 14);
+            if (header) v.setTextColor(secondaryColor());
+            v.setPadding(dp(3), 0, dp(3), 0);
+            if (differs) v.setBackgroundColor(0x40FFB300);
+            v.setTextIsSelectable(!header);
+            r.addView(v, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return r;
+    }
+
+    /** First line normal, the rest smaller and grey (or everything grey when the main text is only a placeholder). */
+    private CharSequence twoLines(String main, String sub, boolean mainGrey) {
+        android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder(main);
+        if (mainGrey) out.setSpan(new android.text.style.ForegroundColorSpan(secondaryColor()), 0, out.length(), 0);
+        if (sub != null && !sub.trim().isEmpty()) {
+            int start = out.length();
+            out.append("\n").append(sub.trim());
+            out.setSpan(new android.text.style.ForegroundColorSpan(secondaryColor()), start, out.length(), 0);
+            out.setSpan(new android.text.style.RelativeSizeSpan(0.85f), start, out.length(), 0);
+        }
+        return out;
+    }
+
+    private int secondaryColor() {
+        android.content.res.TypedArray a = obtainStyledAttributes(new int[]{android.R.attr.textColorSecondary});
+        int color = a.getColor(0, 0xFF9A9A9A);
+        a.recycle();
+        return color;
+    }
+
+    private TextView badge(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(13);
+        t.setTextColor(0xFF2E9E5B);
+        t.setPadding(0, dp(6), 0, 0);
+        return t;
+    }
+
+    private TextView box(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(14);
+        t.setPadding(dp(10), dp(8), dp(10), dp(8));
+        t.setBackgroundColor(0x206FC3B8);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    /** What saving does, in one or two sentences (the long variants stay for rarer cases). */
+    private String whatHappens(Line line, BankImportStore store) {
+        BankImportCore.Existing e = line.decision.existing(line.matchId);
+        if (e == null || line.fix() != null || line.schedule != null || line.moveFrom != null || line.transferAccount != null
+            || line.decision.updatesHold(line.matchId) || line.decision.action == BankImportCore.Action.ALREADY
+            || line.decision.action == BankImportCore.Action.STALE) return changeLabel(line, store);
+        boolean clears = e.cleared == 0 && !line.decision.row.pending;
+        return (clears ? tr("Saving marks the entry cleared. ", "Zapis oznaczy wpis jako rozliczony. ") : tr("Saving links the entry. ", "Zapis połączy operację z wpisem. "))
+            + tr("Amount, payee, category and date stay.", "Kwota, płatnik, kategoria i data zostają.");
+    }
+
+    /** A bank name worth remembering for the YNAB payee of the matched entry. */
+    static final class Learn {
+        final String bank, pattern, payee;
+
+        Learn(String bank, String pattern, String payee) {
+            this.bank = bank;
+            this.pattern = pattern;
+            this.payee = payee;
+        }
+    }
+
+    /**
+     * After a match the bank's own name can be remembered for the payee the person gave the entry (from a notification
+     * or by hand), so a later payment without a notification gets the same payee. Not offered for a name the bank did
+     * not give (type label, BLIK reference numbers), for transfers, for a name that is already the payee, or when a rule
+     * already covers the name.
+     */
+    static Learn learnable(Line line, List<PayeeRules.Rule> rules) {
+        BankImportCore.Existing e = line.decision.existing(line.matchId);
+        if (e == null || e.transfer || e.payee == null || e.payee.trim().isEmpty() || e.payee.trim().startsWith("Transfer :")) return null;
+        BankRow row = line.decision.row;
+        // Only the counterparty's own name: without it the bank text is a type code ("TRANSPORT-TICKET-PAYMENT",
+        // "BLIK-CONTACTLESS-PAYMENT") or a reference number, the same for every shop.
+        if (row.genericPayee || row.payee == null) return null;
+        String bank = row.payee.trim();
+        if (bank.isEmpty() || bank.equals(row.typeLabel) || !bank.matches("(?s).*\\p{L}.*\\p{L}.*\\p{L}.*")) return null;
+        if (PayeeRules.normalize(bank).equals(PayeeRules.normalize(e.payee))) return null;
+        if (PayeeRules.find(bank, rules) != null) return null;
+        String pattern = PayeeRules.suggest(bank);
+        if (RuleDialog.problem(bank, pattern, e.payee.trim()) != null) return null;
+        return new Learn(bank, pattern, e.payee.trim());
+    }
+
+    private CheckBox learnBox(Learn learn) {
+        CheckBox box = new CheckBox(this);
+        box.setChecked(true);
+        box.setText(twoLines(tr("Bank name with “", "Nazwa z banku z „") + learn.pattern + "” → " + learn.payee,
+            tr("next time also without a notification", "następnym razem także bez powiadomienia"), false));
+        return box;
+    }
+
+    private void rememberAll(List<Learn> chosen, BankImportStore store) {
+        if (chosen.isEmpty()) return;
+        List<PayeeRules.Rule> local = RuleDialog.load(this);
+        for (Learn l : chosen) local = PayeeRules.put(local, l.pattern, l.payee);
+        RuleDialog.save(this, local);
+        for (Learn l : chosen) applyRuleToReview(new PayeeRules.Rule(l.pattern, l.payee), store);
+        toast(tr("Remembered: ", "Zapamiętano: ") + chosen.size());
+    }
+
+    /** One short line per transaction in the save preview. */
+    private String shortChange(Line l, BankImportStore store) {
+        BankImportCore.Action a = l.decision.action;
+        String warn = changeLabel(l, store).contains("⚠") ? " ⚠" : "";
+        if (l.transferAccount != null) return tr("transfer ", "transfer ") + (l.decision.amount < 0 ? "→ " : "← ") + l.transferAccount.name + warn;
+        if (a == BankImportCore.Action.STALE) return tr("DELETES the entry", "USUNIE wpis");
+        if (l.decision.updatesHold(l.matchId)) return tr("settles the hold", "rozliczy blokadę");
+        if (l.schedule != null) return tr("enters the schedule", "wprowadzi zlecenie");
+        if (l.moveFrom != null) return tr("moves from “", "przeniesie z „") + l.moveFrom.accountName + "”";
+        if (l.matchId > 0) {
+            BankImportCore.Existing e = l.decision.existing(l.matchId);
+            if (l.fix() != null) return tr("fixes the amount from ", "poprawi kwotę z ") + money(l.fix(), l.decision.scale) + warn;
+            return e != null && e.cleared == 0 && !l.decision.row.pending ? tr("marks cleared", "oznaczy jako rozliczony") : tr("links to the entry", "połączy z wpisem");
+        }
+        return (l.decision.row.pending ? tr("new, pending", "nowy, oczekujący") : tr("new entry", "nowy wpis")) + " · "
+            + (l.categoryId > 0 ? store.categoryName(l.categoryId) : l.onBudget ? tr("no category", "brak kategorii") : tr("off budget", "poza budżetem"));
     }
 
     private boolean setLineDeferred(Line line, boolean defer) {
@@ -1766,24 +2127,6 @@ public final class EnableBankingActivity extends Activity {
         render();
         toast(defer ? tr("The transaction is in the Deferred filter.", "Operacja znajduje się w filtrze Odłożone.") : tr("The transaction is back in the review.", "Przywrócono operację do przeglądu."));
         return true;
-    }
-
-    private String plannedRegisterChange(Line line, BankImportStore store) {
-        BankImportCore.Existing entry = line.decision.existing(line.matchId);
-        if (entry == null) return changeLabel(line, store);
-        String reason = "";
-        if (line.decision.action == BankImportCore.Action.MATCH && !line.decision.candidates.isEmpty()
-            && line.decision.candidates.get(0).id == entry.id) {
-            int days = BankImportCore.dayDistance(entry.date, line.decision.row.date);
-            reason = tr("\n\nWhy it matches: the same account and amount. ", "\n\nPowód dopasowania: to samo konto i kwota. ")
-                + (days == 0 ? tr("The same date.", "Ta sama data.") : tr("Date difference: ", "Różnica dat: ") + days + tr(" days.", " dni."))
-                + (line.decision.candidates.size() > 1 ? tr(" Other entries with this amount are further away in time or match another transaction.", " Inne wpisy z tą kwotą są dalej w czasie albo pasują do innej operacji.") : "");
-        }
-        return (entry.payee == null ? tr("Register entry", "Wpis w rejestrze") : entry.payee) + " · " + entry.date + " · "
-            + money(entry.amount, line.decision.scale) + " " + line.decision.row.currency
-            + (entry.categoryId > 0 ? tr("\nCategory · ", "\nKategoria · ") + store.categoryName(entry.categoryId) : "")
-            + (entry.cleared == 2 ? tr("\nReconciled", "\nUzgodniony") : entry.cleared == 1 ? tr("\nCleared", "\nRozliczony") : tr("\nUncleared", "\nNierozliczony")) + "\n\n"
-            + changeLabel(line, store) + reason;
     }
 
     private String changeLabel(Line l, BankImportStore store) {
@@ -1826,6 +2169,8 @@ public final class EnableBankingActivity extends Activity {
                 if (e != null && e.cleared == 0) status += tr("\nMarks the entry cleared.", "\nOznaczy wpis jako rozliczony.");
             }
         }
+        else if (l.asksAboutDeleted()) status = tr("This bank transaction was imported before and its entry was deleted in YNAB. If it was a mistake, add it again; if it was a duplicate, keep it deleted.",
+            "Ta operacja była już zaimportowana, a jej wpis usunięto w YNAB. Jeśli to pomyłka, dodaj ją ponownie; jeśli to był duplikat, zostaw usunięty.");
         else if (l.needsChoice()) status = (l.decision.reason.isEmpty() ? tr("Choose a match", "Wybierz dopasowanie") : l.decision.reason)
             + (l.decision.schedules.isEmpty() ? "" : tr(" · available schedules: ", " · dostępne zlecenia: ") + l.decision.schedules.size());
         else if (l.missingDetails()) {
@@ -1853,6 +2198,7 @@ public final class EnableBankingActivity extends Activity {
         save.setText(marked == 0 ? tr("Save all ready (", "Zapisz wszystkie gotowe (") + ready + ")"
             : tr("Save selected (", "Zapisz zaznaczone (") + (marked == selected ? "" + selected : selected + tr(" of ", " z ") + marked) + ")");
         save.setEnabled(!busy && (marked == 0 ? ready > 0 : selected > 0) && store.writable());
+        save.setAlpha(save.isEnabled() ? 1f : 0.45f);
         hiddenSelected.setText(hidden + tr(" of the selected outside the filter · Show selected", " z zaznaczonych poza filtrem · Pokaż zaznaczone"));
         hiddenSelected.setVisibility(hidden == 0 ? View.GONE : View.VISIBLE);
     }
@@ -1971,20 +2317,80 @@ public final class EnableBankingActivity extends Activity {
         dialog.show();
     }
 
+    /** "Add it again": a new entry with the deleted one's payee and category, saved like any other new line. */
+    private void addDeletedAgain(Line l) {
+        BankImportCore.Existing gone = l.deletedEntry;
+        l.restoreDeleted = true;
+        if (gone.payee != null && !gone.payee.trim().isEmpty()) l.payee = gone.payee.trim();
+        if (gone.categoryId > 0 && l.categoryId <= 0) l.categoryId = gone.categoryId;
+        l.selected = l.canSelect();
+        render();
+    }
+
+    /** "Keep it deleted": remembered per bank account, so the same bank line does not ask again. */
+    private void keepDeleted(Line l) {
+        BankImportCore.Existing gone = l.deletedEntry;
+        EnableBankingStore.setDeferred(this, keptDeletedKey(l.lastKey), l.decision.marker, true);
+        l.decision.action = BankImportCore.Action.ALREADY;
+        l.decision.candidates.add(gone);
+        l.matchId = gone.id;
+        l.deletedEntry = null;
+        l.selected = false;
+        render();
+    }
+
+    /** "Label   value" line of the complete-the-transaction window. */
+    private LinearLayout infoRow(String label, CharSequence value) {
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(0, dp(4), 0, dp(4));
+        TextView k = new TextView(this);
+        k.setText(label);
+        k.setTextSize(13);
+        k.setTextColor(secondaryColor());
+        r.addView(k, new LinearLayout.LayoutParams(dp(84), LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView v = new TextView(this);
+        v.setText(value);
+        v.setTextSize(14);
+        v.setTextIsSelectable(true);
+        r.addView(v, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return r;
+    }
+
+    /** The choices of the window as outlined, left-aligned buttons in the action colour instead of grey blocks. */
+    private void styleChoices(LinearLayout box) {
+        for (int i = 0; i < box.getChildCount(); i++) {
+            View child = box.getChildAt(i);
+            if (!(child instanceof Button) || child instanceof android.widget.CompoundButton) continue;
+            Button b = (Button) child;
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(dp(10));
+            bg.setColor(0x00000000);
+            bg.setStroke(dp(1), AddonTheme.dark(this) ? 0xFF4F6B68 : 0xFFC9D6D4);
+            b.setBackground(bg);
+            b.setStateListAnimator(null);
+            b.setTextColor(b.isEnabled() ? AddonTheme.actionColor(this) : secondaryColor());
+            b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            b.setPadding(dp(14), dp(10), dp(14), dp(10));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.topMargin = dp(8);
+            b.setLayoutParams(params);
+        }
+    }
+
     private void editLine(final Line l, final BankImportStore store) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad / 2, pad, 0);
-        TextView info = new TextView(this);
-        info.setText(tr("Bank: ", "Bank: ") + l.decision.row.date + " · " + l.decision.row.amount.replace('.', sep()) + " " + l.decision.row.currency
-            + "\n" + (l.decision.row.payee == null || l.decision.row.payee.isEmpty() ? tr("(the bank gave no counterparty)", "(bank nie podał kontrahenta)") : l.decision.row.payee)
-            + "\n" + l.decision.row.memo
-            + tr("\n\nNotification · ", "\n\nPowiadomienie · ") + (l.payeeFromNotification ? l.source : tr("no unambiguous match", "brak jednoznacznego dopasowania"))
-            + tr("\nEnable Banking account · ", "\nKonto Enable Banking · ") + l.accountLabel + " → " + l.budgetAccount
-            + tr("\nYNAB payee · ", "\nPłatnik YNAB · ") + l.payee);
-        info.setTextIsSelectable(true);
-        box.addView(info);
+        // A short table instead of a block of text: what the bank and the notification say, and where it is saved.
+        BankRow bankRow = l.decision.row;
+        String bankName = bankRow.payee == null || bankRow.payee.isEmpty() ? tr("(the bank gave no counterparty)", "(bank nie podał kontrahenta)") : bankRow.payee;
+        String bankMemo = bankRow.memo == null || bankRow.payeeFromDescription ? "" : bankRow.memo;
+        box.addView(infoRow(tr("Date", "Data"), dayMonth(bankRow.date) + " · " + l.budgetAccount));
+        box.addView(infoRow(tr("From the bank", "Z banku"), twoLines(bankName, (bankRow.typeLabel == null ? "" : bankRow.typeLabel)
+            + (bankMemo.isEmpty() ? "" : "\n" + bankMemo), false)));
+        box.addView(infoRow(tr("Notification", "Z powiad."), l.payeeFromNotification ? l.source : tr("no unambiguous match", "brak dopasowania")));
+        box.addView(infoRow(tr("Account", "Rachunek"), l.accountLabel + " → " + l.budgetAccount));
         final EditText payee = new EditText(this);
         payee.setHint(tr("Payee", "Płatnik"));
         payee.setText(l.payee);
@@ -2040,6 +2446,31 @@ public final class EnableBankingActivity extends Activity {
             render();
         }));
         if (l.categoryRequired() && l.matchId == 0 && l.schedule == null) box.addView(category);
+        if (l.asksAboutDeleted()) {
+            final BankImportCore.Existing gone = l.deletedEntry;
+            TextView why = new TextView(this);
+            why.setText(tr("This bank transaction was imported before, and that entry was later deleted in YNAB: ", "Ta operacja była już zaimportowana, a jej wpis usunięto potem w YNAB: ")
+                + dayMonth(gone.date) + " · " + plMoney(gone.amount, l.decision.scale)
+                + (gone.payee == null || gone.payee.trim().isEmpty() ? "" : " · " + gone.payee.trim()));
+            why.setPadding(0, dp(10), 0, dp(4));
+            box.addView(why);
+            Button again = new Button(this);
+            again.setAllCaps(false);
+            again.setText(tr("Add it again", "Dodaj ponownie"));
+            again.setOnClickListener(v -> {
+                if (dialog[0] != null) dialog[0].dismiss();
+                addDeletedAgain(l);
+            });
+            box.addView(again);
+            Button keep = new Button(this);
+            keep.setAllCaps(false);
+            keep.setText(tr("Keep it deleted (do not ask again)", "Zostaw usunięty (nie pytaj więcej)"));
+            keep.setOnClickListener(v -> {
+                if (dialog[0] != null) dialog[0].dismiss();
+                keepDeleted(l);
+            });
+            box.addView(keep);
+        }
         for (final BankImportCore.Existing e : l.decision.candidates) {
             Button match = new Button(this);
             match.setAllCaps(false);
@@ -2147,9 +2578,10 @@ public final class EnableBankingActivity extends Activity {
             });
             box.addView(asNew);
         }
+        styleChoices(box);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
-        dialog[0] = new AlertDialog.Builder(this).setTitle(tr("Bank transaction", "Operacja z banku")).setView(scroll)
+        dialog[0] = new AlertDialog.Builder(this).setTitle(reviewName(l) + " · " + l.decision.row.amount.replace('.', sep()) + " " + l.decision.row.currency).setView(scroll)
             .setPositiveButton("OK", (d, w) -> {
                 String typed = payee.getText().toString().trim();
                 if (!typed.equals(l.payee)) {
@@ -2225,13 +2657,73 @@ public final class EnableBankingActivity extends Activity {
                     line.confirmedNew = true;
                     line.categoryId = 0;
                     line.transferAccount = accounts.get(i);
+                    line.transferFromRule = false;
                     if (!line.canSelect()) line.selected = false;
                     render();
+                    offerTransferRule(line, store);
                 });
             });
         }
         if (groups.isEmpty()) toast(tr("No accounts, schedules or entries for this transfer.", "Brak kont, zleceń lub wpisów dla tego transferu."));
+        // Only a new transfer is possible: straight to the accounts.
+        else if (groups.size() == 1) actions.get(0).run();
         else choose(tr("Transfer · ", "Transfer · ") + line.decision.row.amount.replace('.', sep()) + " " + line.decision.row.currency, groups, i -> actions.get(i).run());
+    }
+
+    /** After a new transfer chosen by hand: "always a transfer for this text on this account?" */
+    private void offerTransferRule(Line line, BankImportStore store) {
+        BankImportStore.Account own = null;
+        for (BankImportStore.Account a : store.accounts()) if (a.id == line.accountId) own = a;
+        BankRow row = line.decision.row;
+        String suggested = TransferRules.suggest(row.payee, row.memo);
+        if (own == null || line.transferAccount == null || suggested.isEmpty()) return;
+        List<TransferRules.Rule> rules = TransferRules.load(this);
+        TransferRules.Rule existing = TransferRules.find(rules, own.guid, line.decision.amount, transferText(line));
+        if (existing != null && existing.peer.equals(line.transferAccount.guid)) return;
+        final BankImportStore.Account account = own;
+        final BankImportStore.Account peer = line.transferAccount;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        box.setPadding(pad, dp(8), pad, 0);
+        TextView about = new TextView(this);
+        String direction = line.decision.amount > 0 ? peer.name + " → " + own.name : own.name + " → " + peer.name;
+        about.setText(tr("Next time a bank line on ", "Następnym razem linia z banku na koncie ") + own.name
+            + tr(" containing this text becomes the transfer ", " zawierająca ten tekst będzie od razu transferem ") + direction + ".");
+        box.addView(about);
+        EditText pattern = new EditText(this);
+        pattern.setSingleLine(true);
+        pattern.setText(suggested);
+        pattern.setHint(tr("Text from the bank line", "Tekst z linii z banku"));
+        box.addView(pattern);
+        new AlertDialog.Builder(this).setTitle(tr("Always a transfer?", "Zawsze transfer?")).setView(box)
+            .setNegativeButton(tr("Only this time", "Tylko tym razem"), null)
+            .setPositiveButton(tr("Always", "Zawsze"), (d, w) -> {
+                String text = pattern.getText().toString().trim();
+                if (!TransferRules.valid(text) || !PayeeRules.normalize(transferText(line)).contains(PayeeRules.normalize(text))) {
+                    toast(tr("The text must be part of this bank line (at least 3 characters).", "Tekst musi być częścią tej linii z banku (co najmniej 3 znaki)."));
+                    return;
+                }
+                List<TransferRules.Rule> updated = TransferRules.put(TransferRules.load(this),
+                    new TransferRules.Rule(account.guid, text, peer.guid, line.decision.amount > 0 ? 1 : -1));
+                if (!TransferRules.save(this, updated)) {
+                    toast(tr("Could not save the rule.", "Nie udało się zapisać reguły."));
+                    return;
+                }
+                line.transferFromRule = true;
+                for (Line other : review) {
+                    if (other != line && other.accountId == line.accountId && other.transferAccount == null) {
+                        // Keep the tick as it was: a tick set here would switch "Save all ready" to "Save selected (1)"
+                        // and leave out the lines the user has just completed by hand.
+                        boolean ticked = other.selected;
+                        List<Line> one = new ArrayList<>();
+                        one.add(other);
+                        transferLines(one, updated, store);
+                        other.selected = ticked && other.canSelect();
+                    }
+                }
+                render();
+            }).show();
     }
 
     private interface ItemChoice { void select(int index); }
@@ -2255,17 +2747,91 @@ public final class EnableBankingActivity extends Activity {
         // Any tick switches to "save ticked": an unfinished tick must never fall back to saving everything.
         boolean marked = false;
         for (Line line : review) if (line.selected && line.canMark()) marked = true;
-        final List<Line> chosen = new ArrayList<>();
-        StringBuilder preview = new StringBuilder();
-        for (Line line : savable(marked)) {
-            chosen.add(line);
-            if (preview.length() > 0) preview.append("\n\n");
-            preview.append(reviewLabel(line)).append("\n").append(changeLabel(line, store));
-        }
+        final List<Line> chosen = new ArrayList<>(savable(marked));
         if (chosen.isEmpty()) return;
-        new AlertDialog.Builder(this).setTitle(tr("What changes in the budget “", "Co zmieni się w budżecie „") + store.budgetName() + "”")
-            .setMessage(preview.toString()).setNegativeButton(tr("Back", "Wróć"), null)
-            .setPositiveButton(tr("Save (", "Zapisz (") + chosen.size() + ")", (dialog, button) -> saveReview(chosen)).show();
+        // A short list (name, amount, date, what happens) instead of a paragraph per transaction; details stay on the cards.
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(8), dp(20), dp(8));
+        java.util.Set<String> kinds = new java.util.LinkedHashSet<>();
+        java.util.Set<String> accounts = new java.util.LinkedHashSet<>();
+        for (Line line : chosen) {
+            kinds.add(shortChange(line, store));
+            accounts.add(line.budgetAccount);
+        }
+        if (kinds.size() == 1) content.addView(badge("✓ " + chosen.size() + " × " + kinds.iterator().next()));
+        if (accounts.size() == 1) {
+            TextView account = new TextView(this);
+            account.setText(accounts.iterator().next());
+            account.setTextColor(secondaryColor());
+            content.addView(account);
+        }
+        TableLayout table = new TableLayout(this);
+        table.setColumnStretchable(0, true);
+        table.setColumnShrinkable(0, true);
+        table.setPadding(0, dp(6), 0, dp(6));
+        List<PayeeRules.Rule> rules = RuleDialog.load(this);
+        final List<Learn> learn = new ArrayList<>();
+        java.util.Set<String> learnKeys = new java.util.HashSet<>();
+        for (Line line : chosen) {
+            String name = reviewName(line);
+            // The other party's own name only: a type code ("CARD-PAYMENT") or a reference number says nothing here.
+            BankRow bankRow = line.decision.row;
+            String bank = bankRow.genericPayee || bankRow.payee == null || bankRow.payee.trim().equals(bankRow.typeLabel) ? "" : bankRow.payee.trim();
+            String sub = (kinds.size() == 1 ? "" : shortChange(line, store))
+                + (bank.isEmpty() || PayeeRules.normalize(bank).equals(PayeeRules.normalize(name)) ? "" : (kinds.size() == 1 ? "" : "\n") + tr("bank: ", "bank: ") + bank)
+                + (accounts.size() == 1 ? "" : "\n" + line.budgetAccount);
+            TableRow r = new TableRow(this);
+            r.setPadding(0, dp(5), 0, dp(5));
+            TextView n = new TextView(this);
+            n.setText(twoLines(name, sub, false));
+            n.setTextSize(14);
+            r.addView(n);
+            TextView amount = new TextView(this);
+            amount.setText(line.decision.row.amount.replace('.', sep()));
+            amount.setTextSize(14);
+            amount.setGravity(android.view.Gravity.END);
+            amount.setPadding(dp(8), 0, 0, 0);
+            r.addView(amount);
+            TextView date = new TextView(this);
+            date.setText(dayMonth(line.decision.row.date));
+            date.setTextSize(12);
+            date.setTextColor(secondaryColor());
+            date.setGravity(android.view.Gravity.END);
+            date.setPadding(dp(8), 0, 0, 0);
+            r.addView(date);
+            table.addView(r);
+            Learn candidate = learnable(line, rules);
+            if (candidate != null && learnKeys.add(PayeeRules.normalize(candidate.pattern))) learn.add(candidate);
+        }
+        content.addView(table);
+        if (kinds.size() == 1 && kinds.iterator().next().equals(tr("marks cleared", "oznaczy jako rozliczony"))) {
+            content.addView(box(tr("Amount, payee, category and date stay.", "Kwota, płatnik, kategoria i data zostają.")));
+        }
+        final List<CheckBox> boxes = new ArrayList<>();
+        if (!learn.isEmpty()) {
+            TextView ask = new TextView(this);
+            ask.setText(learn.size() == 1 ? tr("Remember the bank name?", "Zapamiętać nazwę z banku?")
+                : tr("Remember ", "Zapamiętać ") + learn.size() + tr(" bank names?", " nazwy z banku?"));
+            ask.setTextSize(15);
+            ask.setPadding(0, dp(12), 0, 0);
+            content.addView(ask);
+            for (Learn l : learn) {
+                CheckBox box = learnBox(l);
+                boxes.add(box);
+                content.addView(box);
+            }
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        new AlertDialog.Builder(this).setTitle(tr("Save ", "Zapisać ") + chosen.size() + tr(" in “", " w „") + store.budgetName() + "”?")
+            .setView(scroll).setNegativeButton(tr("Back", "Wróć"), null)
+            .setPositiveButton(tr("Save (", "Zapisz (") + chosen.size() + ")", (dialog, button) -> {
+                List<Learn> keep = new ArrayList<>();
+                for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isChecked()) keep.add(learn.get(i));
+                rememberAll(keep, store);
+                saveReview(chosen);
+            }).show();
     }
 
     private void saveReview(List<Line> chosen) {
@@ -2273,6 +2839,7 @@ public final class EnableBankingActivity extends Activity {
             BankImportStore store = BankImportStore.open(this);
             if (!store.key.equals(reviewBudget)) throw new EnableBankingCore.BankException(tr("Another budget is open than in the review. Download again.", "Otwarty jest inny budżet niż w przeglądzie. Pobierz ponownie."));
             BankImportStore.Result result = store.save(writes(chosen));
+            NotificationEntry.closeImported(this, store);
             List<Line> committed = new ArrayList<>();
             for (Line line : chosen) if (result.saved.contains(line.decision)) committed.add(line);
             remember(review, committed);
@@ -2465,8 +3032,13 @@ public final class EnableBankingActivity extends Activity {
     /** Above the list: bank balance against YNAB, and a way into the entries the bank has not confirmed. */
     private void renderAccountChecks(BankImportStore store) {
         if (fetchedAt > 0) {
-            note(tr("Downloaded ", "Pobrano ") + new SimpleDateFormat("dd.MM HH:mm", Locale.ROOT).format(new Date(fetchedAt))
+            TextView when = new TextView(this);
+            when.setText(tr("Downloaded ", "Pobrano ") + new SimpleDateFormat("dd.MM HH:mm", Locale.ROOT).format(new Date(fetchedAt))
                 + (fetchedFromCheckpoint ? tr(" · since the last matching check (⋯ → Download the last 90 days)", " · od ostatniego zgodnego sprawdzenia (⋯ → Pobierz 90 dni wstecz)") : ""));
+            when.setTextSize(12);
+            when.setTextColor(secondaryColor());
+            when.setPadding(0, dp(4), 0, dp(4));
+            page.addView(when);
         }
         for (final AccountCheck check : checks) {
             if (reviewAccount != 0 && check.accountId != reviewAccount) continue;
@@ -2476,30 +3048,62 @@ public final class EnableBankingActivity extends Activity {
             } catch (RuntimeException closed) {
                 continue;
             }
-            StringBuilder text = new StringBuilder(check.budgetAccount).append(tr(" · YNAB ", " · YNAB ")).append(plMoney(ynab, check.scale));
-            if (check.bank.isEmpty()) {
-                text.append(tr("\nBank balance: ", "\nSaldo z banku: ")).append(check.bankProblem.isEmpty() ? tr("none", "brak") : check.bankProblem);
-            }
-            for (EnableBankingCore.Balance b : check.bank) {
-                text.append(tr("\nBank ", "\nBank ")).append(balanceLabel(b.label)).append(" ").append(b.amount.replace('.', sep()))
-                    .append(b.date.length() >= 10 ? " (" + dayMonth(b.date) + ")" : "");
-            }
             final BalanceCheck balance = compare(check, ynab);
+            // One card per account: name and verdict on top, the amounts as a two-column table, explanations small below.
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(AddonTheme.cardSurface(this));
+            card.setPadding(dp(14), dp(10), dp(14), dp(10));
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardParams.setMargins(0, dp(4), 0, dp(8));
+            TextView name = new TextView(this);
+            name.setText(check.budgetAccount);
+            name.setTextSize(16);
+            name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            name.setTextColor(AddonTheme.titleColor(this));
+            card.addView(name);
+            TextView verdict = new TextView(this);
+            verdict.setTextSize(14);
+            verdict.setPadding(0, dp(2), 0, dp(6));
+            if (balance != null && balance.diff == 0) {
+                verdict.setText(tr("✓ Matches the bank", "✓ Zgodne z bankiem"));
+                verdict.setTextColor(0xFF2E9E5B);
+            } else if (balance != null) {
+                verdict.setText(tr("⚠ Difference YNAB − bank: ", "⚠ Różnica YNAB − bank: ") + (balance.diff > 0 ? "+" : "") + plMoney(balance.diff, check.scale));
+                verdict.setTextColor(0xFFE08A00);
+            } else {
+                verdict.setText(check.bank.isEmpty() ? tr("Bank balance: ", "Saldo z banku: ") + (check.bankProblem.isEmpty() ? tr("none", "brak") : check.bankProblem)
+                    : tr("The bank balance has a different precision than the budget.", "Saldo banku ma inną precyzję niż budżet."));
+                verdict.setTextColor(secondaryColor());
+            }
+            card.addView(verdict);
+            boolean adjusted = balance != null && balance.ynab != ynab;
+            card.addView(amountRow(tr("YNAB", "YNAB"), plMoney(ynab, check.scale), balance != null && !adjusted));
+            if (adjusted) card.addView(amountRow(tr("YNAB without the ones still waiting", "YNAB bez czekających"), plMoney(balance.ynab, check.scale), true));
+            for (EnableBankingCore.Balance b : check.bank) {
+                boolean compared = balance != null && b.label.equals(balance.label);
+                card.addView(amountRow(tr("Bank · ", "Bank · ") + balanceLabel(b.label) + (b.date.length() >= 10 ? " (" + dayMonth(b.date) + ")" : ""),
+                    b.amount.replace('.', sep()), compared));
+            }
             if (balance != null) {
-                text.append(balance.diff == 0 ? tr("\n✓ Balance matches the bank (", "\n✓ Saldo zgodne z bankiem (") + balanceLabel(balance.label) + ")"
-                    : tr("\n⚠ Difference YNAB − bank (", "\n⚠ Różnica YNAB − bank (") + balanceLabel(balance.label) + "): " + (balance.diff > 0 ? "+" : "") + plMoney(balance.diff, check.scale));
-                if (balance.pending > 0) text.append(tr(" · without ", " · bez ")).append(balance.pending).append(tr(" pending ones already entered in YNAB", " oczekujących już wpisanych w YNAB"));
+                StringBuilder why = new StringBuilder(tr("Compared with ", "Porównano z: ")).append(balanceLabel(balance.label));
+                if (balance.pending > 0) why.append(tr("\n• without ", "\n• bez ")).append(balance.pending).append(tr(" pending ones already entered in YNAB", " oczekujących już wpisanych w YNAB"));
                 if (balance.waiting > 0) {
-                    text.append(tr(" · without ", " · bez ")).append(balance.waiting).append(balance.waiting == 1 ? tr(" entry", " wpisu") : tr(" entries", " wpisów"))
+                    why.append(tr("\n• without ", "\n• bez ")).append(balance.waiting).append(balance.waiting == 1 ? tr(" entry", " wpisu") : tr(" entries", " wpisów"))
                         .append(tr(" from recent days waiting to be booked (", " z ostatnich dni czekających na zaksięgowanie (")).append(plMoney(balance.waitingAmount, check.scale)).append(")");
                 }
                 if (balance.holds > 0) {
-                    text.append(tr(" · holds at the bank ", " · blokady w banku ")).append(plMoney(balance.holds, check.scale)).append(tr(", they appear once booked", " zł, pojawią się po zaksięgowaniu"));
+                    why.append(tr("\n• holds at the bank ", "\n• blokady w banku ")).append(plMoney(balance.holds, check.scale)).append(tr(", they appear once booked", " zł, pojawią się po zaksięgowaniu"));
                 }
-            } else if (!check.bank.isEmpty()) {
-                text.append(tr("\nThe bank balance has a different precision than the budget.", "\nSaldo banku ma inną precyzję niż budżet."));
+                TextView small = new TextView(this);
+                small.setText(why.toString());
+                small.setTextSize(12);
+                small.setTextColor(secondaryColor());
+                small.setTextIsSelectable(true);
+                small.setPadding(0, dp(6), 0, 0);
+                card.addView(small);
             }
-            note(text.toString());
+            page.addView(card, cardParams);
             final List<BankImportCore.Existing> open = unconfirmed(check, store);
             if (!open.isEmpty()) {
                 button(tr("⚠ In YNAB but not at the bank: ", "⚠ W YNAB, ale nie w banku: ") + open.size() + " · " + check.budgetAccount, () -> showUnconfirmed(check, store));
@@ -2514,11 +3118,31 @@ public final class EnableBankingActivity extends Activity {
         }
     }
 
+    /** "Label ........ amount" inside the account card; the amounts compared with each other in bold. */
+    private LinearLayout amountRow(String label, String amount, boolean bold) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setPadding(0, dp(3), 0, dp(3));
+        TextView k = new TextView(this);
+        k.setText(label);
+        k.setTextSize(13);
+        k.setTextColor(secondaryColor());
+        r.addView(k, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = new TextView(this);
+        v.setText(amount);
+        v.setTextSize(15);
+        v.setGravity(android.view.Gravity.END);
+        v.setTextIsSelectable(true);
+        if (bold) v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        r.addView(v, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return r;
+    }
+
     private void confirmAdjust(AccountCheck check, BalanceCheck balance, BankImportStore store) {
         final long amount = -balance.diff;
         final String memo = tr("adjustment to the bank balance (", "wyrównanie do salda banku (") + balanceLabel(balance.label) + tr(") of ", ") z ")
             + new SimpleDateFormat("dd.MM.yyyy", Locale.ROOT).format(new Date());
-        confirm(tr("Adjust to the bank", "Wyrównaj do banku"), "Doda do „" + check.budgetAccount + tr("” a cleared “Manual Balance Adjustment” entry of ", "” rozliczony wpis „Manual Balance Adjustment” na ")
+        confirm(tr("Adjust to the bank", "Wyrównaj do banku"), tr("Adds to “", "Doda do „") + check.budgetAccount + tr("” a cleared “Manual Balance Adjustment” entry of ", "” rozliczony wpis „Manual Balance Adjustment” na ")
             + (amount > 0 ? "+" : "") + plMoney(amount, check.scale) + tr(" dated today", " z dzisiejszą datą")
             + (store.onBudget(check.accountId) ? tr(", in this month's income category (like reconciling in YNAB)", ", w kategorii przychodu bieżącego miesiąca (jak uzgadnianie w YNAB)") : "")
             + tr(".\n\nUse it when the difference can no longer be found entry by entry, for example an error older than 90 days. ", ".\n\nUżywaj, gdy różnicy nie da się już znaleźć wpis po wpisie, np. błąd starszy niż 90 dni. ")
@@ -2720,6 +3344,17 @@ public final class EnableBankingActivity extends Activity {
             }).show();
     }
 
+    /** Secondary information: smaller and grey, so the entries and the verdicts stand out. */
+    private void small(String text) {
+        TextView label = new TextView(this);
+        label.setText(text);
+        label.setTextSize(13);
+        label.setTextColor(secondaryColor());
+        label.setTextIsSelectable(true);
+        label.setPadding(0, dp(4), 0, dp(4));
+        page.addView(label);
+    }
+
     private void note(String text) {
         TextView label = new TextView(this);
         label.setText(text);
@@ -2740,11 +3375,23 @@ public final class EnableBankingActivity extends Activity {
     }
 
     private void button(String text, Runnable action) {
-        Button button = new Button(this);
-        button.setText(text);
+        boolean main = text.equals(tr("Download for review", "Pobierz do przeglądu"))
+                || text.equals(tr("Save and check", "Zapisz i sprawdź"))
+                || text.equals(tr("Finish consent", "Zakończ zgodę"));
+        Button button = PlusUi.button(this, text, main, action);
         button.setEnabled(!busy);
-        button.setAllCaps(false);
-        button.setOnClickListener(view -> action.run());
-        page.addView(button);
+        if (busy) button.setAlpha(0.45f);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(14), dp(10), dp(14), dp(10));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(8);
+        page.addView(button, params);
     }
+
+    // Map.getOrDefault needs API 24; Plus supports Android 6 (API 23) through this helper.
+    private static String accountName(Map<Long, String> accounts, long id) {
+        String name = accounts.get(id);
+        return name == null ? "YNAB" : name;
+    }
+
 }

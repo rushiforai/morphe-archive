@@ -16,7 +16,7 @@ In MorpheApp repositories, **"Extension"** strictly refers to **Android Java/Kot
 | Dimension | Patch (`.mpp`) | Extension (`.mpe`) |
 | :--- | :--- | :--- |
 | **Technical Nature** | Ruleset for locating and mutating Dalvik bytecode, APK resources, or raw files. | Pre-compiled DEX file containing full Android Java/Kotlin classes and methods. |
-| **Language** | Kotlin DSL (`bytecodePatch`, `resourcePatch`) via `morphe-patcher`. | Java or Kotlin targeting Android APIs directly. |
+| **Language** | Kotlin DSL (`patch { ... }`) via `morphe-patcher`. | Java or Kotlin targeting Android APIs directly. |
 | **Execution Time** | **Patch-time** (during APK patching via Morphe Manager, Morphe Desktop, or CLI). | **Runtime** (inside the patched target app process on the user's Android device). |
 | **Output Artifact** | `.mpp` patch bundle (e.g., `patches-*.mpp`, `patches-1.39.1.mpp`). | `.mpe` DEX archive (e.g., `extension.mpe`, `youtube.mpe`, `shared.mpe`). |
 | **Directory** | `patches/` | `extensions/` |
@@ -42,7 +42,7 @@ Because MorpheApp does not maintain a single standalone "Extension Docs" page, i
    - *Key Files:* `settings.gradle.kts`, `extensions/extension/`, GitHub Actions workflows
    - *Role:* Starter project skeleton for third-party patch/extension repositories.
 4. **`MorpheApp/morphe-patches-library`**
-   - *Key Files:* `extension-library` (published as `app.morphe:morphe-extensions-library`), `extensions/signature`
+   - *Key Files:* `extension-library` (published as `io.github.morpheapp:morphe-extensions-library` on Maven Central; `<= 2.3.5` as `app.morphe:morphe-extensions-library`), `extensions/signature`
    - *Role:* Shared runtime utilities, preference builders, and base settings classes used across extensions.
 5. **`MorpheApp/morphe-patches`**
    - *Key Files:* `settings.gradle.kts`, `extensions/proguard-rules.pro`, `extensions/{youtube,shared-youtube,music,reddit,shared}/`
@@ -66,7 +66,7 @@ Because MorpheApp does not maintain a single standalone "Extension Docs" page, i
      ```
 4. **D8 Compilation & Dependencies:**
    - The plugin invokes **D8** (configured with `minApi` and Android SDK classpath/library providers for Java 8+ desugaring) to compile Java/Kotlin classes into DEX format inside the `.mpe` archive.
-   - Shared library dependency: `app.morphe:morphe-extensions-library` (e.g., `2.2.0` / `2.3.0-dev.1`), fetched from GitHub Packages (`https://maven.pkg.github.com/MorpheApp/registry`) or substituted locally via Gradle composite builds (`includeBuild`).
+   - Shared library dependency: `io.github.morpheapp:morphe-extensions-library` (e.g., `2.4.0+`), fetched from **Maven Central** (versions `<= 2.3.5` used GitHub Packages as `app.morphe:*`) or substituted locally via Gradle composite builds (`includeBuild`).
 5. **Build Command:**
    - Run `./gradlew buildAndroid` to compile extensions and bundle them with patches into `patches/build/libs/patches-*.mpp`.
 
@@ -76,7 +76,7 @@ Patches bind to extensions using two primary APIs:
 1. **Static Extension Loading (`extendWith`):**
    - Used when a patch requires a pre-built `.mpe` file bundled inside the `.mpp`:
      ```kotlin
-     val myComplexPatch = bytecodePatch(name = "My Complex Patch") {
+     val myComplexPatch = patch(name = "My Complex Patch") {
          extendWith("extensions/extension.mpe")
 
          execute {
@@ -91,8 +91,8 @@ Patches bind to extensions using two primary APIs:
 2. **Dynamic Extension Loading (`extendWithAll`):**
    - Used when the number or content of DEX files depends on patch-time resources or dynamic generation:
      ```kotlin
-     val dynamicPatch = bytecodePatch(name = "Dynamic Extension Patch") {
-         dependsOn(prepareExtensionsPatch) // resourcePatch populating Supplier<InputStream> list
+     val dynamicPatch = patch(name = "Dynamic Extension Patch") {
+         dependsOn(prepareExtensionsPatch) // patch populating Supplier<InputStream> list
          extendWithAll { derivedExtensions }
 
          execute { /* ... */ }
@@ -132,6 +132,9 @@ Once patched, classes under `app.morphe.extension.*` execute inside the target A
    - Wrap reflection calls in proper try-catch blocks (`ReflectiveOperationException`) to fail gracefully or log errors if target signatures shift in future app versions.
 5. **Java Compatibility:**
    - Write extension code in clean Java (or Kotlin if configured in the module) compatible with Android's D8 desugaring pipeline and the target app's `minSdk`.
+6. **Use `morphe-extensions-library` Utilities:**
+   - **Logging**: Always use `app.morphe.extension.shared.Logger` (`printDebug(() -> ...)`, `printInfo(...)`, `printException(() -> ..., ex)`) instead of `android.util.Log` or `System.out`.
+   - **Context, Resources & Settings**: Use `Utils.getContext()`, `ResourceUtils` / `ResourceType`, `StringRef`, `TrieSearch`, and `settings.*` (`BaseSettings`, `BooleanSetting`, `StringSetting`, etc.).
 
 ---
 
@@ -149,7 +152,7 @@ When generating or modifying project metadata, READMEs, or package names based o
 When tasked with implementing a new feature requiring an Extension:
 
 1. **Inspect Existing Setup:**
-   - Check `settings.gradle.kts` for `defaultNamespace`, `extensions/proguard-rules.pro` absolute path resolution, and GitHub Packages authentication (`gpr.user` / `gpr.key` or `GITHUB_ACTOR` / `GITHUB_TOKEN`).
+   - Check `settings.gradle.kts` for `defaultNamespace`, `extensions/proguard-rules.pro` absolute path resolution, and `morphe-extensions-library` dependency (Maven Central for `2.4.0+`; GitHub Packages auth only needed for `<= 2.3.5`).
 2. **Implement Extension Logic (`extensions/...`):**
    - Create the Java/Kotlin class under `app.morphe.extension.*`.
    - Register any required settings in the appropriate `Settings` class extending `BaseSettings`.

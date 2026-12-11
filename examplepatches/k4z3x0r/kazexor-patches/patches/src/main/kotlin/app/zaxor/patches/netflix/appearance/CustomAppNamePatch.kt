@@ -26,7 +26,7 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val customAppNamePatch = patch(
     name = "Custom app name",
-    description = "Changes the Netflix launcher app name (default: Netflix X0R). [Patch-time]",
+    description = "[Opt-In] • Changes Netflix's launcher display label (default: Netflix X0R) at patch time",
     default = false,
 ) {
     category(CATEGORY_APPEARANCE)

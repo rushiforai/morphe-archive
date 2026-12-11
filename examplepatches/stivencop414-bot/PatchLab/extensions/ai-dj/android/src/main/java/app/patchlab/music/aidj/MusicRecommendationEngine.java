@@ -67,21 +67,32 @@ public final class MusicRecommendationEngine {
             raw.addAll(retrieval.fetchRelatedRadio(currentVideoId, 10, profile));
         }
 
-        // 3. Build targeted real YouTube Music search queries based on active mode
-        List<String> queries = buildQueriesForMode(mode, mood, customSessionPrompt, sessionFeedbackHint, currentArtist);
+        // 3. Build targeted real YouTube Music search queries based on active mode & mood
+        boolean spanish = ctx == null || !"en".equalsIgnoreCase(ctx.resolvedLang);
+        List<String> queries = buildQueriesForMode(mode, mood, customSessionPrompt, sessionFeedbackHint, currentArtist, spanish);
         for (String q : queries) {
             raw.addAll(retrieval.searchSongs(q, 8, profile));
             if (raw.size() >= 28) break;
         }
 
-        // Stage 2: Strict local filtering (exclusions, duplicates, recently played, diversity)
-        return filterAndAssignCandidateIds(raw, ctx, mode, 14);
+        // Stage 2: Strict local filtering (junk tracks, exclusions, duplicates, recently played, diversity)
+        return filterAndAssignCandidateIds(raw, ctx, mode, mood, 14);
     }
 
     public List<MusicCandidateRetrieval.CandidateTrack> filterAndAssignCandidateIds(
             List<MusicCandidateRetrieval.CandidateTrack> raw,
             DjContextEngine.ContextSnapshot ctx,
             DjSettings.MusicMode mode,
+            int maxPoolSize
+    ) {
+        return filterAndAssignCandidateIds(raw, ctx, mode, DjSettings.getSessionMood(), maxPoolSize);
+    }
+
+    public List<MusicCandidateRetrieval.CandidateTrack> filterAndAssignCandidateIds(
+            List<MusicCandidateRetrieval.CandidateTrack> raw,
+            DjContextEngine.ContextSnapshot ctx,
+            DjSettings.MusicMode mode,
+            DjSettings.Mood mood,
             int maxPoolSize
     ) {
         Set<String> recentIds = new HashSet<>();
@@ -103,10 +114,11 @@ public final class MusicRecommendationEngine {
             if (c == null || !MusicCandidateRetrieval.isValidVideoId(c.videoId)) continue;
             if (recentIds.contains(c.videoId)) continue;
             if (dedup.containsKey(c.videoId)) continue;
+            if (isJunkTrack(c.title, c.artist, mood)) continue;
             if (profile != null && profile.isTrackExcluded(c.videoId, c.title, c.artist)) continue;
             if (mode == DjSettings.MusicMode.DISCOVERY && !c.isDiscovery) continue;
 
-            String aKey = c.artist.toLowerCase(Locale.ROOT);
+            String aKey = normalizeArtistKey(c.artist);
             int cnt = artistCount.getOrDefault(aKey, 0);
             if (!aKey.isEmpty() && cnt >= maxPerArtist) continue;
             artistCount.put(aKey, cnt + 1);
@@ -122,6 +134,49 @@ public final class MusicRecommendationEngine {
             indexed.add(new MusicCandidateRetrieval.CandidateTrack(cid, c.videoId, c.title, c.artist, c.source, c.isDiscovery));
         }
         return indexed;
+    }
+
+    /**
+     * Filters out karaoke tracks, 1-hour loops, slowed+reverb edits, tutorials, interviews,
+     * and amateur covers so the DJ mix stays studio-grade.
+     */
+    static boolean isJunkTrack(String title, String artist, DjSettings.Mood mood) {
+        String combined = ((title == null ? "" : title) + " " + (artist == null ? "" : artist))
+                .toLowerCase(Locale.ROOT);
+        if (combined.contains("karaoke")
+                || combined.contains("slowed + reverb")
+                || combined.contains("slowed and reverb")
+                || combined.contains("slowed & reverb")
+                || combined.contains("sped up")
+                || combined.contains("nightcore")
+                || combined.contains("8d audio")
+                || combined.contains("1 hour")
+                || combined.contains("10 hours")
+                || combined.contains("1 hora")
+                || combined.contains("full album")
+                || combined.contains("tutorial")
+                || combined.contains("reaction")
+                || combined.contains("interview")
+                || combined.contains("entrevista")
+                || combined.contains("podcast")
+                || combined.contains("ringtone")
+                || combined.contains("piano cover")
+                || combined.contains("guitar cover")
+                || combined.contains("cover by ")) {
+            return true;
+        }
+        // Allow instrumentals ONLY for Focus or Relax moods
+        boolean allowInstrumental = (mood == DjSettings.Mood.FOCUS || mood == DjSettings.Mood.RELAX);
+        if (!allowInstrumental && (combined.contains("instrumental version") || combined.contains("(instrumental)")
+                || combined.contains("[instrumental]"))) {
+            return true;
+        }
+        return false;
+    }
+
+    private static String normalizeArtistKey(String artist) {
+        if (artist == null) return "";
+        return DjBrainContract.cleanArtistForSpeech(artist).toLowerCase(Locale.ROOT).trim();
     }
 
     /**
@@ -170,16 +225,37 @@ public final class MusicRecommendationEngine {
         Collections.sort(scored, (a, b) -> Double.compare(scoreCandidate(b, mode, discPct), scoreCandidate(a, mode, discPct)));
         List<MusicCandidateRetrieval.CandidateTrack> ordered = validateSelectedCandidates(preferredIds, verifiedPool);
         ordered.addAll(scored);
+
+        // Deduplicate by videoId & normalized recording key first
         Set<String> ids = new HashSet<>();
         Set<String> recordings = new HashSet<>();
-        List<MusicCandidateRetrieval.CandidateTrack> selected = new ArrayList<>();
+        List<MusicCandidateRetrieval.CandidateTrack> unique = new ArrayList<>();
         for (MusicCandidateRetrieval.CandidateTrack track : ordered) {
-            if (selected.size() >= count) break;
-            String recording = (track.title.trim() + "|" + track.artist.trim()).toLowerCase(Locale.ROOT);
+            String recording = (DjBrainContract.cleanTrackTitleForSpeech(track.title)
+                    + "|" + normalizeArtistKey(track.artist)).toLowerCase(Locale.ROOT);
             if (!ids.contains(track.videoId) && recordings.add(recording)) {
                 ids.add(track.videoId);
-                selected.add(track);
+                unique.add(track);
             }
+        }
+
+        // Greedy artist interleaving: NEVER schedule two consecutive tracks by the same artist if any alternative exists!
+        List<MusicCandidateRetrieval.CandidateTrack> remaining = new ArrayList<>(unique);
+        List<MusicCandidateRetrieval.CandidateTrack> selected = new ArrayList<>();
+        String lastArtist = "";
+        while (selected.size() < count && !remaining.isEmpty()) {
+            int pickIdx = -1;
+            for (int i = 0; i < remaining.size(); i++) {
+                String aKey = normalizeArtistKey(remaining.get(i).artist);
+                if (lastArtist.isEmpty() || aKey.isEmpty() || !aKey.equals(lastArtist)) {
+                    pickIdx = i;
+                    break;
+                }
+            }
+            if (pickIdx < 0) pickIdx = 0; // fallback only when all remaining share the same artist
+            MusicCandidateRetrieval.CandidateTrack chosen = remaining.remove(pickIdx);
+            selected.add(chosen);
+            lastArtist = normalizeArtistKey(chosen.artist);
         }
         return selected;
     }
@@ -209,19 +285,19 @@ public final class MusicRecommendationEngine {
 
     private List<String> buildQueriesForMode(
             DjSettings.MusicMode mode, DjSettings.Mood mood,
-            String customPrompt, String feedbackHint, String currentArtist
+            String customPrompt, String feedbackHint, String currentArtist, boolean spanish
     ) {
         List<String> q = new ArrayList<>();
         List<String> top = profile != null ? profile.getTopArtists(3) : Collections.emptyList();
         String anchor = !top.isEmpty() ? top.get(0) : currentArtist;
+        String moodTerm = (mood == DjSettings.Mood.CUSTOM && !DjSettings.getCustomMoodLabel().isEmpty())
+                ? DjSettings.getCustomMoodLabel() : moodQueryTerm(mood, spanish);
 
         if (mode == DjSettings.MusicMode.CUSTOM_AI_SESSION && customPrompt != null && !customPrompt.isEmpty()) {
             q.add(customPrompt);
             return q;
         }
         if (mode == DjSettings.MusicMode.MOOD_SESSION) {
-            String moodTerm = mood == DjSettings.Mood.CUSTOM && !DjSettings.getCustomMoodLabel().isEmpty()
-                    ? DjSettings.getCustomMoodLabel() : moodQueryTerm(mood);
             q.add(moodTerm);
             if (!anchor.isEmpty()) q.add(moodTerm + " " + anchor);
             return q;
@@ -230,29 +306,37 @@ public final class MusicRecommendationEngine {
             q.add(feedbackHint + (anchor.isEmpty() ? "" : " " + anchor));
         }
         if (mode == DjSettings.MusicMode.DISCOVERY || mode == DjSettings.MusicMode.SURPRISE_ME) {
-            if (!anchor.isEmpty()) q.add("artists similar to " + anchor + " new music");
-            else q.add("indie pop electronic Latin discovery mix");
+            if (!anchor.isEmpty()) {
+                q.add(spanish ? ("artistas similares a " + anchor + " música nueva")
+                        : ("artists similar to " + anchor + " new music"));
+            } else {
+                q.add(spanish ? "descubrimiento pop urbano indie latino mix" : "indie pop electronic discovery mix");
+            }
         } else if (mode == DjSettings.MusicMode.FLOW_MIX) {
-            q.add((anchor.isEmpty() ? "chill electronic pop" : anchor) + " flow mix");
+            q.add((anchor.isEmpty() ? moodTerm : anchor) + " flow mix");
         } else if (!anchor.isEmpty()) {
+            if (mood != null && mood != DjSettings.Mood.AUTO) {
+                q.add(anchor + " " + moodTerm);
+            }
             q.add(anchor + " mix");
         } else {
             // Ensure fresh sessions with no listening history still retrieve real verified tracks
-            q.add(moodQueryTerm(mood) + " top hits");
+            q.add(moodTerm + (spanish ? " éxitos" : " top hits"));
         }
         return q;
     }
 
-    private static String moodQueryTerm(DjSettings.Mood mood) {
+    private static String moodQueryTerm(DjSettings.Mood mood, boolean spanish) {
+        if (mood == null) return spanish ? "buena música mix" : "good vibes music";
         switch (mood) {
-            case PARTY: return "fiesta party dance hits";
-            case RELAX: return "chill relax acoustic lo-fi";
-            case WORKOUT: return "workout gym high energy";
-            case FOCUS: return "deep focus electronic instrumental";
-            case TRAVEL: return "road trip driving indie pop";
-            case NIGHT: return "late night chill synth R&B";
-            case NOSTALGIA: return "classic throwback hits";
-            default: return "good vibes music";
+            case PARTY: return spanish ? "fiesta rumba baile éxitos" : "party dance club hits";
+            case RELAX: return spanish ? "música relajante chill acústico" : "chill relax acoustic lo-fi";
+            case WORKOUT: return spanish ? "entrenamiento gym energía alta" : "workout gym high energy";
+            case FOCUS: return spanish ? "concentración electrónica instrumental lo-fi" : "deep focus electronic instrumental";
+            case TRAVEL: return spanish ? "viaje carretera indie pop" : "road trip driving indie pop";
+            case NIGHT: return spanish ? "noche chill R&B synth suave" : "late night chill synth R&B";
+            case NOSTALGIA: return spanish ? "clásicos nostalgia éxitos" : "classic throwback hits";
+            default: return spanish ? "buena vibra música" : "good vibes music";
         }
     }
 }

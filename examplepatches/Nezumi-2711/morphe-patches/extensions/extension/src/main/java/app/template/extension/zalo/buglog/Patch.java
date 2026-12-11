@@ -17,6 +17,7 @@ import java.util.Map;
 public enum Patch {
     /** Shared code: settings page, UI helpers, Zalo environment lookups, the update checker, the bug log itself. */
     CORE("core", "settings.", "ui.", "shared.", "update."),
+    AUTO_SKIN_SMOOTHING_IN_VIDEO_CALLS("auto-skin-smoothing-in-video-calls", "call.AutoSkinFilter"),
     AMOLED_DARK_THEME("amoled-dark-theme", "appearance.AmoledTheme"),
     BACKUP_FREQUENCY("backup-frequency", "backup.BackupFrequency", "settings.BackupFrequencyDialog"),
     BUG_LOG("bug-log", "buglog."),
@@ -57,7 +58,11 @@ public enum Patch {
     SEND_PHOTOS_IN_ORIGINAL_QUALITY("send-photos-in-original-quality"),
     UNLIMITED_QUICK_MESSAGES("unlimited-quick-messages", "quickmessage."),
     VIEW_ONLINE_STATUS_PRIVATELY("view-online-status-privately", "chat.OnlineStatus"),
-    CHAT_FILE_KEEPER("chat-file-keeper", "vault.");
+    CHAT_FILE_KEEPER("chat-file-keeper", "vault."),
+    SHARE_SHEET_PINNED_CHATS("share-sheet-pinned-chats", "share."),
+    LOCK_CHATS("lock-chats", "lock."),
+    EXPORT_CHAT_HISTORY("export-chat-history", "export."),
+    CONVERSATION_FOLDERS("conversation-folders", "folders.", "navigation.FolderGlassBar");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

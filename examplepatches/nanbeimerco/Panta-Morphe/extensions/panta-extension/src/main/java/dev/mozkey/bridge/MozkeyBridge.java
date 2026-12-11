@@ -231,6 +231,21 @@ public final class MozkeyBridge {
 
     private static native boolean nativeTakeEnterCommit();
 
+    /**
+     * Once after the three layers committed the sentence at a punctuation mark: where the
+     * editor's cursor goes in the committed text (UTF-16), or -1.
+     */
+    static int takeCommitCursor() {
+        if (!bound) return -1;
+        try {
+            return nativeTakeCommitCursor();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static native int nativeTakeCommitCursor();
+
     /** True once after Space fixed a sentence (Settings.SPACE): the space is still to be typed. */
     static boolean takeSpaceCommit() {
         if (!bound) return false;
@@ -391,6 +406,30 @@ public final class MozkeyBridge {
     static int displayCursor() {
         return bound ? nativeDisplayCursor() : -1;
     }
+
+    /** Delay (ms) before running Zenz on the three-layer suffix, or -1 if none. */
+    static int takeThreeZenzDelay() {
+        if (!bound) return -1;
+        try {
+            return nativeTakeThreeZenzDelay();
+        } catch (UnsatisfiedLinkError e) {
+            return -1;
+        }
+    }
+
+    /** Runs Zenz on the three-layer suffix off the main thread; true if suffix changed. */
+    static boolean runThreeZenz() {
+        if (!bound) return false;
+        try {
+            return nativeRunThreeZenz();
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    private static native int nativeTakeThreeZenzDelay();
+
+    private static native boolean nativeRunThreeZenz();
 
     /** -1 / 1 when an arrow key fixed the sentence at its left / right edge; reads once. */
     static int takeEdgeMove() {

@@ -8,6 +8,8 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ContentResolver;
@@ -442,25 +444,11 @@ public final class ChatExporter {
     }
 
     private static Method findMethodSafe(Class<?> cls, String name, Class<?>... params) {
-        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name, params);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) { }
-        }
-        return null;
+        return ZaloReflectCache.findMethod(cls, name, params);
     }
 
     private static Field findFieldSafe(Class<?> cls, String name) {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try {
-                Field f = c.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) { }
-        }
-        return null;
+        return ZaloReflectCache.findField(cls, name);
     }
 
     private static String readString(Field f, Object target) {

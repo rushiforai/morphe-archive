@@ -71,26 +71,60 @@ internal object LastExtractNativeEditor {
         0x5CE2368 to RET_VOID,   // ActivityManager.OnBattleGiveUp -> RET
     )
 
-    private val FPS_120_PATCHES: List<Pair<Int, ByteArray>> = listOf(
+    private val FPS_120_PATCHES_0045: List<Pair<Int, ByteArray>> = listOf(
         0xAF24278 to MOV_W19_120, // Application.set_targetFrameRate -> 120
     )
 
-    private val NO_ADS_EXP_PATCHES: List<Pair<Int, ByteArray>> = listOf(
+    private val NO_ADS_EXP_PATCHES_0045: List<Pair<Int, ByteArray>> = listOf(
         0xB7D65A4 to RET_TRUE,          // IsNoAdsPremium #1 -> true
         0xB42FADC to RET_TRUE,          // IsNoAdsPremium #2 -> true
         0x5CF7F70 to ADD_W1_W0_W20_LSL3, // MoneyManager.AddMoney PlayerExp -> 8x gain
     )
 
+    private val SHOP_AND_UPGRADE_PATCHES_0047: List<Pair<Int, ByteArray>> = listOf(
+        // Zero currency deduction (meta-game MoneyManager only; BattleMoney untouched)
+        0x5D0CA94 to RET_VOID,   // MoneyManager.CostMoney(List<MoneyData>, ...)
+        0x5D0CBE4 to RET_VOID,   // MoneyManager.CostMoney(MoneyType, int, ...)
+        0x5D0CBF0 to RET_VOID,   // MoneyManager.CostMoney(int, int, ...)
+        // Direct cost/upgrade checks
+        0x5CDCCC8 to RET_TRUE,   // DataExtensions.CheckLevelUpByCost
+        0x5CFBFE0 to RET_TRUE,   // EquipManager.CheckPartLvUpCostEnough
+        0x5D13518 to RET_FALSE,  // PowerManager.GetBuyNeedGem -> 0
+    )
+
+    private val CRASH_FIX_PATCHES_0047: List<Pair<Int, ByteArray>> = listOf(
+        0x5CF4F2C to RET_VOID,   // ActivityManager.OnBattleGiveUp -> RET
+    )
+
+    private val FPS_120_PATCHES_0047: List<Pair<Int, ByteArray>> = listOf(
+        0xAF38560 to MOV_W19_120, // Application.set_targetFrameRate -> 120
+    )
+
+    private val NO_ADS_EXP_PATCHES_0047: List<Pair<Int, ByteArray>> = listOf(
+        0xB7EA8AC to RET_TRUE,   // VoodooPremium.IsNoAdsPremium -> true
+        0xB443DC0 to RET_TRUE,   // PremiumHelper.IsNoAdsPremium -> true
+    )
+
+    private fun is0047(original: ByteArray): Boolean {
+        val expFps = byteArrayOf(0xF3.toByte(), 0x03, 0x00, 0x2A) // MOV W19, W0
+        if (original.size >= 0xAF38564) {
+            val insn47 = original.copyOfRange(0xAF38560, 0xAF38564)
+            if (insn47.contentEquals(expFps) || insn47.contentEquals(MOV_W19_120)) {
+                return true
+            }
+        }
+        return false
+    }
+
     private fun validate(original: ByteArray) {
+        if (is0047(original)) return
         require(original.size >= 0xB7D65AC) {
             "Unexpected libil2cpp.so size: ${original.size}"
         }
-        // Verify key target instruction bytes instead of brittle full-file SHA-256
         val fpsInsn = original.copyOfRange(0xAF24278, 0xAF2427C)
         val expFps = byteArrayOf(0xF3.toByte(), 0x03, 0x00, 0x2A) // MOV W19, W0
-        val alreadyFps = MOV_W19_120
-        require(fpsInsn.contentEquals(expFps) || fpsInsn.contentEquals(alreadyFps)) {
-            "Unsupported libil2cpp.so layout at 0xAF24278"
+        require(fpsInsn.contentEquals(expFps) || fpsInsn.contentEquals(MOV_W19_120)) {
+            "Unsupported libil2cpp.so layout at 0xAF24278 (0.0.45) or 0xAF38560 (0.0.47)"
         }
     }
 
@@ -104,15 +138,33 @@ internal object LastExtractNativeEditor {
 
     fun zeroCostShopAndUpgrades(original: ByteArray): ByteArray {
         validate(original)
-        return apply(original, SHOP_AND_UPGRADE_PATCHES)
+        return apply(
+            original,
+            if (is0047(original)) SHOP_AND_UPGRADE_PATCHES_0047 else SHOP_AND_UPGRADE_PATCHES,
+        )
     }
 
-    fun fixReturnToBaseCrash(original: ByteArray): ByteArray =
-        apply(original, CRASH_FIX_PATCHES)
+    fun fixReturnToBaseCrash(original: ByteArray): ByteArray {
+        validate(original)
+        return apply(
+            original,
+            if (is0047(original)) CRASH_FIX_PATCHES_0047 else CRASH_FIX_PATCHES,
+        )
+    }
 
-    fun unlock120Fps(original: ByteArray): ByteArray =
-        apply(original, FPS_120_PATCHES)
+    fun unlock120Fps(original: ByteArray): ByteArray {
+        validate(original)
+        return apply(
+            original,
+            if (is0047(original)) FPS_120_PATCHES_0047 else FPS_120_PATCHES_0045,
+        )
+    }
 
-    fun noAdsAndExpBoost(original: ByteArray): ByteArray =
-        apply(original, NO_ADS_EXP_PATCHES)
+    fun noAdsAndExpBoost(original: ByteArray): ByteArray {
+        validate(original)
+        return apply(
+            original,
+            if (is0047(original)) NO_ADS_EXP_PATCHES_0047 else NO_ADS_EXP_PATCHES_0045,
+        )
+    }
 }

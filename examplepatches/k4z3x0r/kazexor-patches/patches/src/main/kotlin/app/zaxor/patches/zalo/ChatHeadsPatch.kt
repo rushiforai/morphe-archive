@@ -18,9 +18,6 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -263,23 +260,11 @@ internal fun hookMiniChatKeyboardHeight(method: MutableMethod): Boolean {
     return true
 }
 
-@Suppress("unused")
-val chatHeadsPatch = patch(
-    name = "Chat heads instead of Android bubbles",
-    description = "Use Zalo's overlay chat heads rather than native Android bubbles on Android 11 and newer.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val chatHeadsPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES)
@@ -297,6 +282,9 @@ val chatHeadsPatch = patch(
             sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
             const/16 v1, 0x1e
             if-lt v0, v1, :zalo_original_chat_mode
+            invoke-static {}, $CHAT_HEAD_ACTION->shouldUseLegacyChatHeads()Z
+            move-result v0
+            if-eqz v0, :zalo_original_chat_mode
             const/4 v0, 0x1
             sput-boolean v0, $legacyFlag
             const/4 v0, 0x0
@@ -552,7 +540,7 @@ val chatHeadsPatch = patch(
                 }
             }
             if (controllerClassType != null) {
-                val controllerCls = mutableClassDefBy(controllerClassType!!)
+                val controllerCls = mutableClassDefBy(controllerClassType)
                 val visToggle = controllerCls.methods.firstOrNull { m ->
                     m.returnType == "V" && m.parameterTypes == listOf("Z") &&
                         m.implementation?.instructions?.any { ins ->
@@ -623,6 +611,7 @@ val chatHeadsPatch = patch(
             }
 
             registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, router, *wmHookedMethods.toTypedArray())
+            attachZaxorSettings("attachChatHeads")
             return@execute
     }
 }

@@ -1,0 +1,1335 @@
+{
+  "schema": "kazexor-netflix-genres-v1",
+  "count": 263,
+  "groups": [
+    "Action & Adventure",
+    "Anime",
+    "Sci-Fi & Fantasy",
+    "Horror & Thriller",
+    "Comedy & Stand-Up",
+    "Drama",
+    "Documentary & True Crime",
+    "Asian & Korean Cinema",
+    "International Cinema",
+    "Classic & Cult",
+    "Family & Animation",
+    "Music, Sports & Romance"
+  ],
+  "genres": [
+    {
+      "id": "1365",
+      "name": "Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "43040",
+      "name": "Action Comedies",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "1568",
+      "name": "Action Sci-Fi & Fantasy",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "43048",
+      "name": "Action Thrillers",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "7442",
+      "name": "Adventures",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "77232",
+      "name": "Asian Action Movies",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "46576",
+      "name": "Classic Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "10118",
+      "name": "Comic Book & Superhero Movies",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "9584",
+      "name": "Crime Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "11828",
+      "name": "Foreign Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "20541",
+      "name": "Hijacking Movies",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "8985",
+      "name": "Martial Arts Movies",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "2125",
+      "name": "Military Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "10702",
+      "name": "Spy Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "7700",
+      "name": "Westerns",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "10673",
+      "name": "TV Action & Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "4344",
+      "name": "Sci-Fi Adventure",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "81216629",
+      "name": "Survival Action",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "27018",
+      "name": "Heist Action",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "75418",
+      "name": "Disaster Movies",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "30140",
+      "name": "Car Chase & Racing Action",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "1451",
+      "name": "Kung Fu Classics",
+      "group": "Action & Adventure"
+    },
+    {
+      "id": "7424",
+      "name": "Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "11881",
+      "name": "Adult Animation",
+      "group": "Anime"
+    },
+    {
+      "id": "2653",
+      "name": "Anime Action",
+      "group": "Anime"
+    },
+    {
+      "id": "9302",
+      "name": "Anime Comedies",
+      "group": "Anime"
+    },
+    {
+      "id": "452",
+      "name": "Anime Dramas",
+      "group": "Anime"
+    },
+    {
+      "id": "11146",
+      "name": "Anime Fantasy",
+      "group": "Anime"
+    },
+    {
+      "id": "3063",
+      "name": "Anime Features",
+      "group": "Anime"
+    },
+    {
+      "id": "10695",
+      "name": "Anime Horror",
+      "group": "Anime"
+    },
+    {
+      "id": "2729",
+      "name": "Anime Sci-Fi",
+      "group": "Anime"
+    },
+    {
+      "id": "6721",
+      "name": "Anime Series",
+      "group": "Anime"
+    },
+    {
+      "id": "1623841",
+      "name": "Shonen Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "1522234",
+      "name": "Seinen Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "1522235",
+      "name": "Slice of Life Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "2867325",
+      "name": "Romance Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "413820",
+      "name": "Japanese Anime Classics",
+      "group": "Anime"
+    },
+    {
+      "id": "7992",
+      "name": "Studio & Theatrical Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "1819776",
+      "name": "Dark Fantasy Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "2867624",
+      "name": "Sports Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "81216565",
+      "name": "Mecha & Cyberpunk Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "1819793",
+      "name": "Mystery & Detective Anime",
+      "group": "Anime"
+    },
+    {
+      "id": "1492",
+      "name": "Sci-Fi & Fantasy",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "3327",
+      "name": "Alien Sci-Fi",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "47147",
+      "name": "Classic Sci-Fi & Fantasy",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "4734",
+      "name": "Cult Sci-Fi & Fantasy",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "9744",
+      "name": "Fantasy Movies",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "6485",
+      "name": "Foreign Sci-Fi & Fantasy",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "6926",
+      "name": "Sci-Fi Adventures",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "3916",
+      "name": "Sci-Fi Dramas",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "1694",
+      "name": "Sci-Fi Horror Movies",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "11014",
+      "name": "Sci-Fi Thrillers",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "1372",
+      "name": "TV Sci-Fi & Fantasy",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "1964512",
+      "name": "Cyberpunk",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "108533",
+      "name": "Space Exploration & Cosmos",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "17648",
+      "name": "Time Travel Sci-Fi",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "52849",
+      "name": "Dystopian Futures",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "2243108",
+      "name": "Post-Apocalyptic Sci-Fi",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "1159493",
+      "name": "Sword & Sorcery Fantasy",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "7539",
+      "name": "Mythology & Folklore",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "52147",
+      "name": "Artificial Intelligence & Robots",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "6197",
+      "name": "Parallel Universes & Multiverse",
+      "group": "Sci-Fi & Fantasy"
+    },
+    {
+      "id": "8711",
+      "name": "Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "8195",
+      "name": "B-Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "6895",
+      "name": "Creature Features",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "10944",
+      "name": "Cult Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "45028",
+      "name": "Deep Sea Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "8654",
+      "name": "Foreign Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "89585",
+      "name": "Horror Comedy",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "947",
+      "name": "Monster Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "6998",
+      "name": "Satanic & Occult Stories",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "8646",
+      "name": "Slasher & Serial Killer Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "42023",
+      "name": "Supernatural Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "75804",
+      "name": "Vampire Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "75930",
+      "name": "Werewolf Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "75405",
+      "name": "Zombie Horror Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "83059",
+      "name": "TV Horror",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "8933",
+      "name": "Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "10499",
+      "name": "Crime Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "10306",
+      "name": "Foreign Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "31851",
+      "name": "Gangster Movies",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "3269",
+      "name": "Independent Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "9994",
+      "name": "Mysteries",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "10504",
+      "name": "Political Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "5505",
+      "name": "Psychological Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "972",
+      "name": "Steamy Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "9147",
+      "name": "Spy Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "11140",
+      "name": "Supernatural Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "4366",
+      "name": "TV Mysteries",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "89811",
+      "name": "TV Thrillers",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "2939659",
+      "name": "Folk & Gothic Horror",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "81336549",
+      "name": "Found Footage Horror",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "48303",
+      "name": "Haunted House Horror",
+      "group": "Horror & Thriller"
+    },
+    {
+      "id": "6548",
+      "name": "Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "869",
+      "name": "Dark Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "4426",
+      "name": "Foreign Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "1402",
+      "name": "Late Night Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "26",
+      "name": "Mockumentaries",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "2700",
+      "name": "Political Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "5475",
+      "name": "Romantic Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "4922",
+      "name": "Satires",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "9702",
+      "name": "Screwball Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "10256",
+      "name": "Slapstick Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "5286",
+      "name": "Sports Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "11559",
+      "name": "Stand-up Comedy",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "3519",
+      "name": "Teen Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "10375",
+      "name": "TV Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "31694",
+      "name": "Classic Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "4195",
+      "name": "Independent Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "9434",
+      "name": "Cult Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "11755",
+      "name": "Workplace & Office Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "78163",
+      "name": "Buddy Comedies",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "77599",
+      "name": "Improv & Sketch Comedy",
+      "group": "Comedy & Stand-Up"
+    },
+    {
+      "id": "5763",
+      "name": "Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "11",
+      "name": "Army & War Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "3179",
+      "name": "Biographical Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "29809",
+      "name": "Classic Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "528582748",
+      "name": "Courtroom Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "6889",
+      "name": "Crime Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "4961",
+      "name": "Dramas based on Books",
+      "group": "Drama"
+    },
+    {
+      "id": "3653",
+      "name": "Dramas based on Real Life",
+      "group": "Drama"
+    },
+    {
+      "id": "2150",
+      "name": "Foreign Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "500",
+      "name": "LGBTQ+ Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "384",
+      "name": "Independent Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "12123",
+      "name": "Period Pieces",
+      "group": "Drama"
+    },
+    {
+      "id": "6616",
+      "name": "Political Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "1255",
+      "name": "Romantic Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "5012",
+      "name": "Showbiz Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "3947",
+      "name": "Social Issue Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "7243",
+      "name": "Sports Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "6384",
+      "name": "Tearjerkers",
+      "group": "Drama"
+    },
+    {
+      "id": "9299",
+      "name": "Teen Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "11714",
+      "name": "TV Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "26009",
+      "name": "Crime TV Shows",
+      "group": "Drama"
+    },
+    {
+      "id": "26146",
+      "name": "Medical & Hospital Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "715909",
+      "name": "Family Sagas & Generational Dramas",
+      "group": "Drama"
+    },
+    {
+      "id": "81427756",
+      "name": "Slow-Burn Character Studies",
+      "group": "Drama"
+    },
+    {
+      "id": "6839",
+      "name": "Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "3652",
+      "name": "Biographical Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "9875",
+      "name": "Crime Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "5161",
+      "name": "Foreign Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "5349",
+      "name": "Historical Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "4006",
+      "name": "Military Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "90361",
+      "name": "Music & Concert Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "7018",
+      "name": "Political Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "10005",
+      "name": "Religious & Spiritual Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "2595",
+      "name": "Science & Nature Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "3675",
+      "name": "Social & Cultural Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "180",
+      "name": "Sports Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "1159",
+      "name": "Travel & Adventure Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "10105",
+      "name": "Docuseries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "52780",
+      "name": "Science & Nature TV",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "72436",
+      "name": "Food & Travel TV",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "81050",
+      "name": "True Crime Series",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "48768",
+      "name": "Wildlife & Ocean Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "107570",
+      "name": "Tech & Innovation Documentaries",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "49547",
+      "name": "Investigative Journalism",
+      "group": "Documentary & True Crime"
+    },
+    {
+      "id": "5685",
+      "name": "Korean Movies",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "67879",
+      "name": "Korean TV Shows",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "2638104",
+      "name": "K-Dramas",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "10398",
+      "name": "Japanese Movies",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "64256",
+      "name": "Japanese TV Shows",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "3960",
+      "name": "Chinese Movies",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "80353",
+      "name": "Chinese TV Shows",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "434295",
+      "name": "Taiwanese Movies & Series",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "10757",
+      "name": "Thai Movies & Dramas",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "9196",
+      "name": "Southeast Asian Movies",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "10463",
+      "name": "Indian Movies",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "5480",
+      "name": "Bollywood Movies",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "1613",
+      "name": "Hong Kong Action & Drama",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "78103",
+      "name": "East Asian Thrillers",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "2951909",
+      "name": "Korean Reality & Variety",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "81417798",
+      "name": "Korean Sci-Fi & Fantasy",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "81427743",
+      "name": "Vietnamese & Indochina Cinema",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "100373",
+      "name": "Asian Romantic Dramas",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "78628",
+      "name": "Wuxia & Historical Martial Arts",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "27346",
+      "name": "Asian Food & Culinary Shows",
+      "group": "Asian & Korean Cinema"
+    },
+    {
+      "id": "7462",
+      "name": "Foreign Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "3761",
+      "name": "African Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "5230",
+      "name": "Australian Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "262",
+      "name": "Belgian Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "52117",
+      "name": "British TV Shows",
+      "group": "International Cinema"
+    },
+    {
+      "id": "10606",
+      "name": "Dutch Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "5254",
+      "name": "Eastern European Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "58807",
+      "name": "French Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "58886",
+      "name": "German Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "61115",
+      "name": "Greek Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "58750",
+      "name": "Irish Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "8221",
+      "name": "Italian Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "5875",
+      "name": "Middle Eastern Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "63782",
+      "name": "New Zealand Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "11567",
+      "name": "Russian Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "9292",
+      "name": "Scandinavian Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "58741",
+      "name": "Spanish Movies",
+      "group": "International Cinema"
+    },
+    {
+      "id": "1133133",
+      "name": "Turkish Movies & Dramas",
+      "group": "International Cinema"
+    },
+    {
+      "id": "76802",
+      "name": "Nordic Noir Crime",
+      "group": "International Cinema"
+    },
+    {
+      "id": "100375",
+      "name": "Brazilian Movies & Series",
+      "group": "International Cinema"
+    },
+    {
+      "id": "67675",
+      "name": "Mexican Cinema",
+      "group": "International Cinema"
+    },
+    {
+      "id": "6206",
+      "name": "Polish & Central European Cinema",
+      "group": "International Cinema"
+    },
+    {
+      "id": "31574",
+      "name": "Classic Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "7687",
+      "name": "Film Noir",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "53310",
+      "name": "Silent Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "48744",
+      "name": "Classic War Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "47465",
+      "name": "Classic Westerns",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "52858",
+      "name": "Epics",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "46553",
+      "name": "Classic TV Shows",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "7627",
+      "name": "Cult Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "1252",
+      "name": "Campy Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "29764",
+      "name": "Art House Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "7077",
+      "name": "Independent Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "11079",
+      "name": "Experimental Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "81572628",
+      "name": "90-Minute Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "81396426",
+      "name": "Award-Winning Films",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "100385",
+      "name": "Critically Acclaimed Cinema",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "32392",
+      "name": "Classic Musicals",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "31273",
+      "name": "Classic Romantic Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "46588",
+      "name": "Classic Thrillers",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "32473",
+      "name": "Classic Foreign Movies",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "75436",
+      "name": "Festival Favorites",
+      "group": "Classic & Cult"
+    },
+    {
+      "id": "783",
+      "name": "Children & Family Movies",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "6796",
+      "name": "Movies for Ages 0 to 2",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "6218",
+      "name": "Movies for Ages 2 to 4",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "5455",
+      "name": "Movies for Ages 5 to 7",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "561",
+      "name": "Movies for Ages 8 to 10",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "6962",
+      "name": "Movies for Ages 11 to 12",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "10659",
+      "name": "Education for Kids",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "67673",
+      "name": "Disney & Classic Animation",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "51056",
+      "name": "Family Features",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "11177",
+      "name": "TV Cartoons",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "52843",
+      "name": "Kids Music",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "5507",
+      "name": "Animal Tales",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "10056",
+      "name": "Movies based on Children's Books",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "4698",
+      "name": "Animated Feature Films",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "1394522",
+      "name": "Family Holiday Movies",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "60951",
+      "name": "Teen TV Shows",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "2340",
+      "name": "Coming-of-Age Stories",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "1527063",
+      "name": "Stop-Motion & Claymation",
+      "group": "Family & Animation"
+    },
+    {
+      "id": "1701",
+      "name": "Music",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "13335",
+      "name": "Musicals",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "10271",
+      "name": "Jazz & Easy Listening",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "10741",
+      "name": "Latin Music",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "3278",
+      "name": "Rock & Pop Concerts",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "9472",
+      "name": "Urban & Dance Concerts",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "2856",
+      "name": "World Music Concerts",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "55774",
+      "name": "Stage Musicals",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "4370",
+      "name": "Sports Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "12339",
+      "name": "Baseball Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "12762",
+      "name": "Basketball Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "12443",
+      "name": "Boxing Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "12803",
+      "name": "Football Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "6695",
+      "name": "Martial Arts, Boxing & Wrestling",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "12549",
+      "name": "Soccer Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "9327",
+      "name": "Sports & Fitness",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "8883",
+      "name": "Romantic Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "502675",
+      "name": "Romantic Favorites",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "36103",
+      "name": "Quirky Romance",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "9916",
+      "name": "Romantic Independent Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "7153",
+      "name": "Romantic Foreign Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "35800",
+      "name": "Steamy Romantic Movies",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "26835",
+      "name": "Faith & Spirituality",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "9833",
+      "name": "Reality TV",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "4814",
+      "name": "Miniseries",
+      "group": "Music, Sports & Romance"
+    },
+    {
+      "id": "83",
+      "name": "TV Shows",
+      "group": "Music, Sports & Romance"
+    }
+  ]
+}

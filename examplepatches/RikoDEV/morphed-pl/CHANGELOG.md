@@ -1,3 +1,10 @@
+## [1.8.8](https://github.com/RikoDEV/morphed-pl/compare/v1.8.7...v1.8.8) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* add eduVULCAN 26.09.01 support ([aa758fe](https://github.com/RikoDEV/morphed-pl/commit/aa758fe40a5ccaf76ea33450df19a8fc554bfd9f)), closes [#60](https://github.com/RikoDEV/morphed-pl/issues/60)
+* add Lidl Plus 17.14.23/17.14.24 and OLX 5.190.0 support ([4cc0871](https://github.com/RikoDEV/morphed-pl/commit/4cc087183106556bcc84be1dd7a44a0b9b510109)), closes [#58](https://github.com/RikoDEV/morphed-pl/issues/58) [#59](https://github.com/RikoDEV/morphed-pl/issues/59)
+
 ## [1.8.7](https://github.com/RikoDEV/morphed-pl/compare/v1.8.6...v1.8.7) (2026-12-07)
 
 ### 🐛 Bug Fixes

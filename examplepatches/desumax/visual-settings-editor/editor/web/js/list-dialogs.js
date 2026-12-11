@@ -12,9 +12,10 @@ import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
 import { sameVal } from "./list-controls.js";
 import { renderList } from "./list-render.js";
-import { toggleGlide } from "./list-glide.js";
+import { toggleGlide, optSnap, optGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
+import { captionDialog } from "./list-captions.js";
 import { snack } from "./interactions.js";
 import { afterChange, ensureMod, coerce } from "./select.js";
 import { typeNow, liveDrop, colorLive } from "./press.js";
@@ -31,6 +32,8 @@ const ACTION_ROWS = {
   // the phone said it was not available): in the app Morphe's own sheet opens, here its copy
   morphe_series_tracker_backup: { btn: "Open", icon: "save", run: () => seriesBackupDialog() },
   morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
+  // Customize captions (CaptionAppearanceEditor): the editor's own redraw of Morphe's screen, in the app too (list-captions.js)
+  morphe_caption_appearance_editor: { btn: "Open", icon: "tune", own: true, run: () => captionDialog() },
 };
 // Info rows ("cards like this, that are informative, rather than having a function cannot be displayed
 // inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
@@ -78,6 +81,89 @@ function choiceDialog(k) {
     setTimeout(() => { closeDialog(); ensureMod(); const before = state[k]; setPref(k, coerce(k, b.dataset.chv)); afterChange(k, before); }, 140);
   };
 }
+// Every list Morphe asks you to pick from with its shared MultiChoiceDialog (Known languages, Caption language order,
+// the translation menu, and any new pop-up Morphe builds on it) opens here, in the editor's design (Max, Dec 10: "latest
+// morphe patches added several new pop up menus ... The patch must automatically adapt them to our designs"). m is the
+// dialog as Morphe builds it (MultiChoiceDialog.Builder): title, message, choices [{value, label}], picked [values],
+// single, ordered (limit, limitMessage, pickedTitle, availableTitle, emptyMessage), searchHint / noMatches, saveText,
+// extras [{label, checked}] (switches Morphe adds above the list). In the app the dialog is Morphe's own, read off the
+// screen (NativeDialogMirror); on the web it comes from the catalogue (choicesOf). done({ picked, extras }) on Save;
+// a single choice saves as it is tapped, as the editor's own option lists do. o.onCancel: Cancel, Back or a tap beside.
+function choicesDialog(m, done, o = {}) {
+  const ch = (m.choices || []).map(c => ({ value: String(c.value), label: String(c.label ?? c.value) }));
+  const known = new Set(ch.map(c => c.value)), single = !!m.single, ordered = !!m.ordered && !single;
+  const limit = m.limit > 0 ? m.limit : Infinity, extras = (m.extras || []).map(e => ({ label: String(e.label || ""), on: !!e.checked }));
+  let picked = [...new Set((m.picked || []).map(String))].filter(v => known.has(v)), q = "";
+  // (a list that is not ordered opens with the picked entries first and keeps its order while open, as Morphe's does)
+  const listed = ordered ? ch : [...picked.map(v => ch.find(c => c.value === v)), ...ch.filter(c => !picked.includes(c.value))];
+  const lab = v => (ch.find(c => c.value === v) || {}).label || v, hit = c => !q || c.label.toLowerCase().includes(q) || c.value.toLowerCase().includes(q);
+  const opt = (c, on, dis) => `<button class="chopt${single ? "" : " multi"}" role="option" data-chv="${esc(c.value)}" aria-selected="${on}"${dis ? " disabled" : ""}><i class="${single ? "rad" : "chk"}"></i><span>${esc(c.label)}</span></button>`;
+  const prow = v => `<div class="ordrow chpick" data-id="${esc(v)}"><button class="chopt multi" data-chout="${esc(v)}" aria-selected="true"><i class="chk"></i><span>${esc(lab(v))}</span></button><span class="ordh" role="button" aria-label="Drag ${esc(lab(v))}">${I("dragh")}</span></div>`;
+  const msg = t => t ? `<p class="chmsg">${esc(t)}</p>` : "";
+  const body = () => {
+    if (!ordered) { const rows = listed.filter(hit); return rows.length ? rows.map(c => opt(c, picked.includes(c.value))).join("") : msg(m.noMatches); }
+    const full = picked.length >= limit, rest = ch.filter(c => !picked.includes(c.value) && hit(c));
+    return `${m.pickedTitle ? `<h3 class="chsec">${esc(m.pickedTitle)}</h3>` : ""}<div class="ordlist chpicked" id="chPicked">${picked.map(prow).join("")}</div>${picked.length ? "" : msg(m.emptyMessage)}
+      ${m.availableTitle ? `<h3 class="chsec">${esc(m.availableTitle)}</h3>` : ""}${full ? msg(m.limitMessage) : rest.length ? rest.map(c => opt(c, false)).join("") : msg(m.noMatches)}`;
+  };
+  const ex = extras.map((e, i) => `<button class="chopt multi chex" data-chx="${i}" aria-selected="${e.on}"><i class="chk"></i><span>${esc(e.label)}</span></button>`).join("");
+  openDialog(`<h2 id="dlgTitle">${esc(m.title || "")}</h2>${m.message ? `<p>${esc(m.message)}</p>` : ""}${ex ? `<div class="chextras">${ex}</div>` : ""}
+    ${m.searchHint ? `<label class="search chsearch">${I("search")}<input type="text" id="chQ" placeholder="${esc(m.searchHint)}" aria-label="${esc(m.searchHint)}" autocomplete="off" spellcheck="false"></label>` : ""}
+    <div class="chlist${ordered ? " chord" : ""}" id="chList" role="listbox" aria-labelledby="dlgTitle" aria-multiselectable="${!single}">${body()}</div>
+    <div class="acts">${single ? "" : `<button class="dbtn primary" id="chOk">${esc(m.saveText || "Save")}</button>`}<button class="dbtn tonal" id="dBack">Cancel</button></div>`, { low: !!o.low });
+  const list = $("chList");
+  const redraw = () => { const y = list.scrollTop; list.innerHTML = body(); list.scrollTop = y; if (ordered && $("chPicked")) dragSort($("chPicked")); };
+  if (ordered && $("chPicked")) dragSort($("chPicked"));
+  list.addEventListener("ordmoved", () => { picked = [...list.querySelectorAll("#chPicked .ordrow")].map(r => r.dataset.id); });
+  const on = list.querySelector('.chopt[aria-selected="true"]'); if (single && on) list.scrollTop = on.offsetTop - list.clientHeight / 2 + on.offsetHeight / 2;
+  setDlgOnClose(() => { o.onCancel && o.onCancel(); });
+  const save = () => { setDlgOnClose(null); closeDialog(); done({ picked: [...picked], extras: extras.map(e => e.on) }); };
+  list.onclick = e => {
+    const out = e.target.closest("[data-chout]"); if (out) { picked = picked.filter(v => v !== out.dataset.chout); tapFeel("tick"); redraw(); return; }
+    const b = e.target.closest(".chopt[data-chv]"); if (!b || b.disabled) return; const v = b.dataset.chv;
+    if (single) { picked = [v]; list.querySelectorAll(".chopt").forEach(x => x.setAttribute("aria-selected", String(x === b))); tapFeel("tick"); setTimeout(save, 140); return; }
+    if (ordered) { if (picked.length < limit) { picked.push(v); tapFeel("tick"); redraw(); } return; }
+    const was = picked.includes(v); picked = was ? picked.filter(x => x !== v) : [...picked, v]; b.setAttribute("aria-selected", String(!was)); tapFeel("tick");
+  };
+  const box = $("dlgBox"); box.querySelectorAll("[data-chx]").forEach(b => b.onclick = () => { const e = extras[+b.dataset.chx]; e.on = !e.on; b.setAttribute("aria-selected", String(e.on)); tapFeel("tick"); });
+  if ($("chQ")) $("chQ").addEventListener("input", () => { q = $("chQ").value.trim().toLowerCase(); redraw(); });
+  if ($("chOk")) $("chOk").onclick = save;
+  $("dBack").onclick = closeDialog;
+}
+// The rows Morphe opens such a list from (Known languages, Preferred languages, Auto-translate menu): on the web the
+// catalogue holds the dialog as Morphe's row class builds it (extract_catalogue.py pick_dialog: its entries, sections,
+// search, the setting Save writes and how, the switches above the list), so the row opens it here as it does on the
+// phone ("'Customize captions' ... settings pill doesn't open in preview", Max, Dec 10: rows that opened nothing). In the
+// app Morphe's own row runs and its dialog is shown in this design instead (app-post.js morpheNativeDialog).
+// Languages are listed by their English names and sorted by them, as Morphe sorts them by the phone's language.
+const LANG_NAMES = (() => { try { return new Intl.DisplayNames(["en"], { type: "language" }); } catch { return null; } })();
+const langName = c => { try { return (LANG_NAMES && LANG_NAMES.of(c === "pt" ? "pt-BR" : c)) || c; } catch { return c; } }; // (YouTube's pt is Brazilian, AutoTranslateCaptionsPatch)
+const pickable = k => !!(PREF[k] && PREF[k].pick && !(ext.liveActions && ext.liveActions.has(k) && !(window.MorpheApp && MorpheApp.preview)));
+const pickVal = (key, d) => key in state ? state[key] : d;
+function pickModel(k) {
+  const pk = PREF[k].pick, key = pk.save || k;
+  const langs = pk.choices.filter(c => c.lang).map(c => ({ value: c.value, label: langName(c.value) })).sort((a, b) => a.label.localeCompare(b.label, "en"));
+  const raw = pickVal(key, key === k ? defaults[k] : pk.saveDefault);
+  const picked = pk.single ? [String(raw ?? "")] : String(raw ?? "").split(pk.join || ",").map(x => x.trim()).filter(Boolean);
+  return { ...pk, title: shownTitle(k), choices: [...pk.choices.filter(c => !c.lang), ...langs], picked,
+    extras: (pk.extras || []).map(e => ({ label: e.label, checked: !!pickVal(e.key, e.default) })) };
+}
+function pickSummary(k) {
+  const m = pickModel(k), lab = new Map(m.choices.map(c => [String(c.value), c.label]));
+  const names = m.picked.filter(v => lab.has(v)).map(v => lab.get(v));
+  return names.length ? names.join(", ") : m.emptyMessage || "None";
+}
+function pickDialog(k) {
+  const pk = PREF[k].pick, key = pk.save || k;
+  choicesDialog(pickModel(k), r => {
+    const v = pk.single ? r.picked[0] : r.picked.join(pk.join || ","), before = state[key];
+    const was = pickModel(k), puts = [[key, v, pk.single ? was.picked[0] : was.picked.join(pk.join || ",")], ...(pk.extras || []).map((e, i) => [e.key, r.extras[i], was.extras[i].checked])].filter(([, y, w]) => !sameVal(w, y));
+    if (!puts.length) return;
+    ensureMod();
+    for (const [x, y] of puts) setPref(x, PREF[x] ? coerce(x, y) : y); // (the favourites and the switches are settings of Morphe's own with no row)
+    if (PREF[key]) afterChange(key, before); else { store.save(); renderList(); }
+  });
+}
 // Every Reset (and Default) button does nothing while there is nothing to reset: greyed out, it takes no press and opens
 // no popup ("when there's nothing to reset (targets are already default) the pop up is not triggered and
 // the button does nothing on press"). Returns the check, to run again when what it resets changes.
@@ -107,7 +193,9 @@ function textDialog(k) {
   const keep = () => {
     const v = coerce(k, f.value); setDlgOnClose(null); closeDialog(); liveDrop();
     if (sameVal(v, was)) { if (moved) colorLive(k, before, before, true); return; }
-    ensureMod(); setPref(k, v); afterChange(k, before);
+    // a text picked among choices (Custom, TEMPLATE_CUSTOM): the lit pill glides to the one the new text is, like a tap
+    const pill = document.querySelector(`#list .ctl.optgrid .opt.tplcustom[data-set="${CSS.escape(k)}"]`); if (pill) optSnap(pill);
+    ensureMod(); setPref(k, v); afterChange(k, before); if (pill) optGlide();
   };
   $("dtOk").onclick = keep;
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
@@ -378,24 +466,29 @@ function linkFor(k) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, textDialog, orderDialog, isColor, colCss, colorPop,
-  SERIES_KEYS, seriesSetting, actionFor, runActionRow, LINK_PAGES, TAP_LINK, linkFor };
+export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, choicesDialog, pickable, pickSummary, pickDialog,
+  resetGuard, textDialog, orderDialog, isColor, colCss, colorPop, SERIES_KEYS, seriesSetting, actionFor, runActionRow,
+  LINK_PAGES, TAP_LINK, linkFor };
 expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
   IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
-  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
-  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
-  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
-  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
-  importExportDialog: () => importExportDialog, saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile,
-  SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, choicesDialog: () => choicesDialog,
+  LANG_NAMES: () => LANG_NAMES, langName: () => langName, pickable: () => pickable, pickVal: () => pickVal,
+  pickModel: () => pickModel, pickSummary: () => pickSummary, pickDialog: () => pickDialog,
+  resetGuard: () => resetGuard, drawsPicture: () => drawsPicture, textDialog: () => textDialog,
+  MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows,
+  menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog, slideFrom: () => slideFrom,
+  dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
+  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
+  saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile, SERIES_KEYS: () => SERIES_KEYS,
+  seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
   seriesCompletionDialog: () => seriesCompletionDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
   LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor },
   { exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
-  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
-  menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
-  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
-  importExportDialog: v => (importExportDialog = v), saveTextFile: v => (saveTextFile = v),
-  pickTextFile: v => (pickTextFile = v), seriesBackupDialog: v => (seriesBackupDialog = v),
-  seriesCompletionDialog: v => (seriesCompletionDialog = v), actionFor: v => (actionFor = v),
-  runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });
+  choicesDialog: v => (choicesDialog = v), pickModel: v => (pickModel = v), pickSummary: v => (pickSummary = v),
+  pickDialog: v => (pickDialog = v), resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v),
+  menuFilterRows: v => (menuFilterRows = v), menuFilterDialog: v => (menuFilterDialog = v),
+  orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v), dragSort: v => (dragSort = v),
+  rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v),
+  saveTextFile: v => (saveTextFile = v), pickTextFile: v => (pickTextFile = v),
+  seriesBackupDialog: v => (seriesBackupDialog = v), seriesCompletionDialog: v => (seriesCompletionDialog = v),
+  actionFor: v => (actionFor = v), runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });

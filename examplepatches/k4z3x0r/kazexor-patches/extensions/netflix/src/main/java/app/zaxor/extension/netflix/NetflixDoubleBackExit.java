@@ -13,7 +13,7 @@ import android.app.Activity;
 import android.os.SystemClock;
 import android.widget.Toast;
 
-import java.lang.reflect.Method;
+import app.zaxor.aurora.AuroraBackGuard;
 
 /**
  * 100% Non-Root Double-Back to Exit guard for Netflix root activities.
@@ -87,40 +87,8 @@ public final class NetflixDoubleBackExit {
      * Checks both platform FragmentManager and (reflectively, for non-obfuscated or Strategy B paths)
      * AndroidX SupportFragmentManager / OnBackPressedDispatcher.
      */
-    @SuppressWarnings("deprecation")
     private static boolean hasActiveBackStackOrCallback(Activity activity) {
-        try {
-            if (activity.getFragmentManager() != null
-                    && activity.getFragmentManager().getBackStackEntryCount() > 0) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            Method getSfm = activity.getClass().getMethod("getSupportFragmentManager");
-            Object sfm = getSfm.invoke(activity);
-            if (sfm != null) {
-                Method getCount = sfm.getClass().getMethod("getBackStackEntryCount");
-                Object count = getCount.invoke(sfm);
-                if (count instanceof Integer && ((Integer) count) > 0) {
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            Method getDisp = activity.getClass().getMethod("getOnBackPressedDispatcher");
-            Object disp = getDisp.invoke(activity);
-            if (disp != null) {
-                Method hasCb = disp.getClass().getMethod("hasEnabledCallbacks");
-                Object res = hasCb.invoke(disp);
-                if (Boolean.TRUE.equals(res)) {
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+        return AuroraBackGuard.hasActiveBackHandlers(activity);
     }
 
     /** Pure time-window state machine (testable on pure JVM). */

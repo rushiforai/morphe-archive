@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class ForceSilentShutterPatchTest {
     @Test
     fun `patch metadata, defaults, and dependencies are configured properly`() {
-        assertEquals("Force-silent shutter", forceSilentShutterPatch.name)
+        assertEquals(null, forceSilentShutterPatch.name)
         assertTrue(forceSilentShutterPatch.default)
         assertEquals("com.locket.Locket", forceSilentShutterPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in forceSilentShutterPatch.dependencies)

@@ -36,6 +36,7 @@ import {
   looksLikeFilenameTitle,
   metadataKind,
   metadataLooksWeak,
+  navidromeCover,
   navidromeShare,
   normalizeLoudness,
   normalizeToken,
@@ -44,6 +45,7 @@ import {
   probeEmbeddedMetadata,
   publicArtworkUrl,
   restrictedVideo,
+  run,
   shouldProbeEmbeddedMetadata,
   shouldRetainSourceForMetadata,
   TrackCatalog,
@@ -2709,4 +2711,413 @@ test.skipIf(!Bun.which("ffmpeg"))(
       await rm(directory, { recursive: true, force: true });
     }
   },
+);
+
+/** Waits for a process to go, saying whether it did. */
+async function gone(pid: number) {
+  for (let waited = 0; waited < 2_000; waited += 25) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return true;
+    }
+    await Bun.sleep(25);
+  }
+  return false;
+}
+
+test("a cancelled or timed-out command takes what it started with it", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "huddlefm-run-"));
+  // yt-dlp's ffmpeg, in short: a grandchild that holds the pipes once its
+  // parent has exited cleanly, and would outlive a signal sent to it alone.
+  const command = (name: string) => [
+    "sh",
+    "-c",
+    `sleep 30 & echo $! > '${directory}/${name}'; echo started`,
+  ];
+  const grandchild = async (name: string) => {
+    for (let waited = 0; waited < 2_000; waited += 25) {
+      const pid = Number(
+        await readFile(join(directory, name), "utf8").catch(() => ""),
+      );
+      if (pid) return pid;
+      await Bun.sleep(25);
+    }
+    throw new Error("The command never started");
+  };
+  try {
+    const cancel = new AbortController();
+    const cancelled = run(command("cancelled"), 60_000, cancel.signal);
+    const cancelledPid = await grandchild("cancelled");
+    cancel.abort();
+    await expect(cancelled).rejects.toThrow("Track preparation cancelled");
+    expect(await gone(cancelledPid)).toBe(true);
+
+    // Its clean exit does not make what it cut off a success.
+    await expect(run(command("timed-out"), 400)).rejects.toThrow(
+      "Extractor failed",
+    );
+    expect(await gone(await grandchild("timed-out"))).toBe(true);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 20_000);
+
+/** A catalog whose extractor runs `script`, for downloads into `directory`. */
+function downloading(script: string, downloadBytes: number) {
+  const catalog = new TrackCatalog({
+    durationSeconds: 1_200,
+    downloadBytes,
+    video: {
+      durationSeconds: 3_600,
+      downloadBytes,
+      maxHeight: 720,
+      maxFps: 30,
+      cacheBytes: 0,
+    },
+  });
+  Reflect.set(catalog, "extractor", () => ["sh", "-c", script]);
+  return catalog;
+}
+
+const directLink: TrackMetadata = {
+  sourceInput: "https://93.184.216.34/song",
+  canonicalUrl: "https://93.184.216.34/song",
+  sourceId: "song",
+  title: "Song",
+  artist: "Artist",
+  artwork: "https://93.184.216.34/art.png",
+  duration: 60,
+};
+
+test("a download past the limit is stopped or turned down, and removed", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "huddlefm-limit-"));
+  const zeros = (name: string) =>
+    `dd if=/dev/zero of='${directory}/${name}' bs=1024 count=64 2>/dev/null`;
+  try {
+    for (const script of [
+      // A response with no length, so --max-filesize never applies: it grows
+      // past the limit and would keep going until the timeout.
+      `${zeros("entry.source.webm.part")}; echo $$ > '${directory}/pid'; sleep 30 & wait`,
+      // One that finishes between measurements.
+      `${zeros("entry.source.webm")}; echo '${directory}/entry.source.webm'`,
+    ]) {
+      const failure = await downloading(script, 10_000)
+        .prepare(directLink, directory, "entry")
+        .catch((error: unknown) => error);
+      expect((failure as Error).message).toBe(
+        "Track exceeds the download limit",
+      );
+      expect(isLastingFailure(failure)).toBe(true);
+      expect(
+        (await readdir(directory)).filter((name) => name.startsWith("entry.")),
+      ).toEqual([]);
+    }
+    expect(
+      await gone(Number(await readFile(join(directory, "pid"), "utf8"))),
+    ).toBe(true);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 20_000);
+
+test("a download that fails or is cancelled leaves nothing of itself behind", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "huddlefm-partial-"));
+  const left = async () =>
+    (await readdir(directory)).filter((name) => name !== "started").sort();
+  try {
+    await writeFile(join(directory, "other.source.webm"), "another entry's");
+    const failing = downloading(
+      `echo partial > '${directory}/entry.source.webm.part'; echo 'ERROR: unable to download video data' >&2; exit 1`,
+      100_000_000,
+    );
+    await expect(
+      failing.prepare(directLink, directory, "entry"),
+    ).rejects.toThrow("unable to download video data");
+    expect(await left()).toEqual(["other.source.webm"]);
+
+    const hanging = downloading(
+      `echo partial > '${directory}/entry.source.webm.part'; echo partial > '${directory}/entry.source.webm.ytdl'; touch '${directory}/started'; sleep 30 & wait`,
+      100_000_000,
+    );
+    const cancel = new AbortController();
+    const cancelled = hanging.prepare(
+      directLink,
+      directory,
+      "entry",
+      cancel.signal,
+    );
+    for (let waited = 0; waited < 2_000; waited += 25) {
+      if (await Bun.file(join(directory, "started")).exists()) break;
+      await Bun.sleep(25);
+    }
+    cancel.abort();
+    await expect(cancelled).rejects.toThrow("Track preparation cancelled");
+    expect(await left()).toEqual(["other.source.webm"]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 20_000);
+
+test("a video download is held to its limit and cleaned up, but not while it is merged", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "huddlefm-video-limit-"));
+  const info = join(directory, "info.json");
+  await writeFile(
+    info,
+    JSON.stringify({ vcodec: "avc1.4D401F", duration: 10 }),
+  );
+  const video = (download: string) => {
+    const catalog = downloading(
+      `case "$0 $*" in *--dump-single-json*) cat '${info}';; *) ${download};; esac`,
+      10_000,
+    );
+    return Reflect.apply(Reflect.get(catalog, "downloadVideo"), catalog, [
+      { url: "https://93.184.216.34/video", sourceId: "video" },
+      "key",
+      directory,
+      "entry",
+    ]) as Promise<string>;
+  };
+  const left = async () =>
+    (await readdir(directory)).filter((name) => name.startsWith("entry."));
+  try {
+    await expect(
+      video(
+        `dd if=/dev/zero of='${directory}/entry.video.f137.mp4.part' bs=1024 count=64 2>/dev/null; sleep 30 & wait`,
+      ),
+    ).rejects.toThrow("That video is too big to download");
+    expect(await left()).toEqual([]);
+    // Merging doubles what is on disk for a moment without downloading
+    // anything, which is not what the limit is for.
+    await expect(
+      video(
+        `for name in f137.mp4 f251.webm temp.mkv; do dd if=/dev/zero of='${directory}/entry.video.'$name bs=1024 count=6 2>/dev/null; done; sleep 0.8; echo 'ERROR: Postprocessing: merge failed' >&2; exit 1`,
+      ),
+    ).rejects.toThrow("merge failed");
+    expect(await left()).toEqual([]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("turns down an autoplay pick that turns out to be a live stream", async () => {
+  const catalog = testCatalog();
+  const song: TrackMetadata = {
+    sourceInput: "https://music.youtube.com/watch?v=eeeeeeeeeee",
+    canonicalUrl: "https://music.youtube.com/watch?v=eeeeeeeeeee",
+    sourceId: "eeeeeeeeeee",
+    title: "Radio",
+    artist: "Channel",
+  };
+  // What yt-dlp finds, which a recommendation's metadata does not carry.
+  catalog.resolveUrl = async () => ({ ...song, live: true });
+  const failure = await catalog
+    .checkPlayable(song)
+    .catch((error: unknown) => error);
+  expect((failure as Error).message).toBe("That video is live right now");
+  // Its recording can be played once it ends.
+  expect(isLastingFailure(failure)).toBe(false);
+  // One known to be live is left to play as a stream.
+  await catalog.checkPlayable({ ...song, live: true });
+});
+
+test("cuts titles, artists and albums from pages and tags to a sane length", async () => {
+  const endless = "#a".repeat(120_000);
+  const within = (value: string | undefined) => {
+    expect([...value!].length).toBeLessThanOrEqual(300);
+    expect(value!.isWellFormed()).toBe(true);
+    expect(value!.endsWith("…")).toBe(true);
+  };
+  const { catalog, directory } = await extracting({
+    id: "abc",
+    extractor: "youtube",
+    webpage_url: "https://93.184.216.34/watch",
+    vcodec: "avc1.4D401F",
+    title: `Clip ${endless}`,
+    channel: `Channel ${endless}`,
+    uploader: `Uploader ${endless}`,
+    album: "😀".repeat(5_000),
+  });
+  try {
+    const track = await catalog.resolveUrl("https://93.184.216.34/watch");
+    within(track.title);
+    within(track.artist);
+    within(track.album);
+    expect([...track.album!].length).toBe(300);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+
+  const tagged = applyEmbeddedMetadata<TrackMetadata>(
+    {
+      sourceInput: `https://example.com/${"x".repeat(400)}.mp3`,
+      canonicalUrl: `https://example.com/${"x".repeat(400)}.mp3`,
+      sourceId: "song",
+      // A long filename, cut as a page's title is, still reads as one.
+      title: `${"x".repeat(299)}…`,
+      artist: "Unknown artist",
+    },
+    { title: `T${endless}`, artist: `A${endless}`, album: `L${endless}` },
+  );
+  within(tagged.title);
+  expect(tagged.title.startsWith("T#a")).toBe(true);
+  within(tagged.artist);
+  within(tagged.album);
+
+  const share = parseNavidromeShareInfo(
+    `<script>window.__SHARE_INFO__ = ${JSON.stringify({
+      id: "AbCdEfGhIj",
+      tracks: [
+        {
+          id: "token",
+          title: `T${endless}`,
+          artist: `A${endless}`,
+          album: `L${endless}`,
+        },
+      ],
+    })}</script>`,
+  )!;
+  within(share.tracks[0]!.title);
+  within(share.tracks[0]!.artist);
+  within(share.tracks[0]!.album);
+});
+
+/** A stand-in for the public network proxy that answers every request. */
+async function fakeProxy(
+  answer: (url: string) => { status: number; body?: string | Uint8Array },
+) {
+  const requested: string[] = [];
+  const server = createServer((request, response) => {
+    // As a URL writes it, whether or not the client names the default port.
+    requested.push(URL.parse(request.url ?? "")?.href ?? "");
+    const { status, body } = answer(request.url ?? "");
+    response.writeHead(status);
+    response.end(body);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  return {
+    url: `http://127.0.0.1:${port}`,
+    requested,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  };
+}
+
+test.skipIf(!Bun.which("ffprobe"))(
+  "what a remote input goes on to open is fetched through the proxy too",
+  async () => {
+    // A "song" that is a playlist: its entry is opened without -http_proxy.
+    const proxy = await fakeProxy((url) =>
+      url.endsWith("/list.mp3")
+        ? { status: 200, body: "ffconcat version 1.0\nfile 'entry.mp3'\n" }
+        : { status: 404 },
+    );
+    // Whatever the host is set up with must not exempt anything either.
+    const before = process.env.no_proxy;
+    process.env.no_proxy = "93.184.216.34";
+    try {
+      await probeEmbeddedMetadata(
+        "http://93.184.216.34/list.mp3",
+        undefined,
+        proxy.url,
+      );
+      expect(proxy.requested).toContain("http://93.184.216.34/list.mp3");
+      expect(proxy.requested).toContain("http://93.184.216.34/entry.mp3");
+    } finally {
+      if (before === undefined) delete process.env.no_proxy;
+      else process.env.no_proxy = before;
+      await proxy.close();
+    }
+  },
+  40_000,
+);
+
+test("a Navidrome share's cover address is kept out of its tracks", async () => {
+  const catalog = testCatalog();
+  Reflect.set(catalog, "proxy", { url: "http://127.0.0.1:9" });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      `<script>window.__SHARE_INFO__ = ${JSON.stringify({
+        id: "AbCdEfGhIj",
+        tracks: [{ id: "secret-token", title: "Solo", artist: "Artist" }],
+      })}</script>`,
+    )) as unknown as typeof fetch;
+  try {
+    const track = await catalog.resolveUrl(
+      "https://93.184.216.34/music/share/AbCdEfGhIj",
+    );
+    // The stream's token is its password, and artwork is shown in Slack.
+    expect(track.artwork).toBeUndefined();
+    expect(track.sourceId).not.toContain("secret-token");
+    expect(
+      Object.entries(track).filter(
+        ([key, value]) =>
+          key !== "canonicalUrl" && String(value).includes("secret-token"),
+      ),
+    ).toEqual([]);
+    // The cover is still found for the card when the track is prepared.
+    expect(navidromeCover(track)?.href).toBe(
+      "https://93.184.216.34/music/share/img/secret-token?size=300&square=true",
+    );
+    expect(navidromeCover({ ...track, sourceId: "song" })).toBeUndefined();
+    expect(
+      navidromeCover({
+        ...track,
+        canonicalUrl: "https://93.184.216.34/elsewhere/secret-token",
+      }),
+    ).toBeUndefined();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test.skipIf(!Bun.which("ffmpeg"))(
+  "a Navidrome share's cover is saved next to the prepared track, through the proxy",
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), "huddlefm-share-cover-"));
+    const cover = join(directory, "cover.png");
+    expect(
+      Bun.spawnSync([
+        "ffmpeg",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=red:s=64x64:d=1",
+        "-frames:v",
+        "1",
+        cover,
+      ]).exitCode,
+    ).toBe(0);
+    const image = await readFile(cover);
+    const proxy = await fakeProxy(() => ({ status: 200, body: image }));
+    try {
+      const catalog = testCatalog();
+      Reflect.set(catalog, "proxy", { url: proxy.url });
+      const outputPath = join(directory, "song.cover.jpg");
+      await Reflect.apply(Reflect.get(catalog, "saveShareCover"), catalog, [
+        {
+          sourceInput: "http://93.184.216.34/share/AbCdEfGhIj",
+          canonicalUrl: "http://93.184.216.34/share/s/secret-token",
+          sourceId: "navidrome:AbCdEfGhIj:0123456789abcdef",
+        },
+        outputPath,
+      ]);
+      expect(proxy.requested).toContain(
+        "http://93.184.216.34/share/img/secret-token?size=300&square=true",
+      );
+      expect((await readFile(outputPath)).subarray(0, 2)).toEqual(
+        Buffer.from([0xff, 0xd8]),
+      );
+    } finally {
+      await proxy.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+  40_000,
 );

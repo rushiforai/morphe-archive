@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -119,7 +120,7 @@ public final class AlbumRuntime {
         long now = SystemClock.elapsedRealtime();
         if (NEXT_LOOKUP.getOrDefault(page.key, 0L) > now || !IN_FLIGHT.add(page.key)) return;
         LOOKUP.execute(() -> {
-            List<Tracklist.CatalogTrack> tracks = List.of();
+            List<Tracklist.CatalogTrack> tracks = Collections.emptyList();
             try {
                 tracks = lookup(page.songs, album, artist);
             } finally {
@@ -158,7 +159,7 @@ public final class AlbumRuntime {
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
         }
-        return List.of();
+        return Collections.emptyList();
     }
 
     // Keep album-scoped actions, including editing and deletion, scoped to the real album.
@@ -189,10 +190,10 @@ public final class AlbumRuntime {
     private static List<?> library(ClassLoader loader) throws ReflectiveOperationException {
         Class<?> repository = Class.forName("j߬", false, loader);
         Object singleton = repository.getField("a\u030d").get(null);
-        if (singleton == null) return List.of();
+        if (singleton == null) return Collections.emptyList();
         Object liveData = repository.getField("a\u0308").get(singleton);
         Object snapshot = liveData.getClass().getMethod("a\u0316").invoke(liveData);
-        return snapshot instanceof List<?> ? (List<?>) snapshot : List.of();
+        return snapshot instanceof List<?> ? (List<?>) snapshot : Collections.emptyList();
     }
 
     private static Tracklist.LocalTrack model(Song song) {
@@ -231,25 +232,39 @@ public final class AlbumRuntime {
                     MAIN.post(() -> {
                         if (!closed && revision == current) apply(result);
                     });
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                } catch (RuntimeException ignored) {
                     // This page can continue to show Oto's native list.
                     Log.w("OtoAlbumTracks", "Lettura della libreria: " + ignored.getClass().getSimpleName());
                 }
             });
         }
 
-        private Result match(List<Tracklist.CatalogTrack> catalog) throws ReflectiveOperationException {
+        private Result match(List<Tracklist.CatalogTrack> catalog) {
             List<Tracklist.LocalTrack> album = new ArrayList<>(songs.size());
             Map<Long, Integer> indices = new HashMap<>();
             for (Song song : songs) {
                 indices.putIfAbsent(song.getId(), album.size());
                 album.add(model(song));
             }
-            Set<String> titles = new HashSet<>();
-            for (Tracklist.CatalogTrack track : catalog) titles.add(Tracklist.normalize(track.title));
             Map<Long, Song> localFiles = new HashMap<>();
+            List<Tracklist.Addition> additions = Tracklist.additions(catalog, album,
+                    titles -> findLocalFiles(titles, indices, localFiles));
+            Log.d("OtoAlbumTracks", "Righe da aggiungere: " + additions.size());
+            if (additions.isEmpty()) return new Result(rows, songs);
+            return merge(additions, indices, localFiles);
+        }
+
+        private List<Tracklist.LocalTrack> findLocalFiles(Set<String> titles, Map<Long, Integer> indices,
+                                                          Map<Long, Song> localFiles) {
+            List<?> snapshot;
+            try {
+                snapshot = library(fragment.getClass().getClassLoader());
+            } catch (ReflectiveOperationException error) {
+                Log.w("OtoAlbumTracks", "Lettura della libreria: " + error.getClass().getSimpleName());
+                return Collections.emptyList();
+            }
             List<Tracklist.LocalTrack> localTracks = new ArrayList<>();
-            for (Object row : library(fragment.getClass().getClassLoader())) {
+            for (Object row : snapshot) {
                 if (closed) break;
                 if (!(row instanceof Song)) continue;
                 Song song = (Song) row;
@@ -257,9 +272,10 @@ public final class AlbumRuntime {
                 if (!titles.contains(Tracklist.normalize(song.getTitle()))) continue;
                 if (localFiles.putIfAbsent(song.getId(), song) == null) localTracks.add(model(song));
             }
-            List<Tracklist.Addition> additions = Tracklist.additions(catalog, album, localTracks);
-            Log.d("OtoAlbumTracks", "Righe da aggiungere: " + additions.size());
-            if (additions.isEmpty()) return new Result(rows, songs);
+            return localTracks;
+        }
+
+        private Result merge(List<Tracklist.Addition> additions, Map<Long, Integer> indices, Map<Long, Song> localFiles) {
             Result result = new Result();
             Map<Integer, List<Object>> insert = new HashMap<>();
             Map<Integer, List<Song>> play = new HashMap<>();

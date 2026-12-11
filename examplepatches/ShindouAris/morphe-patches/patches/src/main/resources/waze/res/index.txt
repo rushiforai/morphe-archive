@@ -5,6 +5,17 @@ drawable-nodpi/icon_speed_limit_world_120.png
 drawable-nodpi/mod_report_camera_combined.png
 drawable-nodpi/mod_report_camera_red_light.png
 drawable-nodpi/mod_report_camera_speed.png
+drawable-nodpi/mod_report_end_speed_10.png
+drawable-nodpi/mod_report_end_speed_100.png
+drawable-nodpi/mod_report_end_speed_20.png
+drawable-nodpi/mod_report_end_speed_30.png
+drawable-nodpi/mod_report_end_speed_40.png
+drawable-nodpi/mod_report_end_speed_50.png
+drawable-nodpi/mod_report_end_speed_60.png
+drawable-nodpi/mod_report_end_speed_70.png
+drawable-nodpi/mod_report_end_speed_80.png
+drawable-nodpi/mod_report_end_speed_90.png
+drawable-nodpi/mod_report_end_speed_unknown.png
 drawable-nodpi/mod_report_icon_camera.png
 drawable-nodpi/mod_report_icon_end_no_passing.png
 drawable-nodpi/mod_report_icon_end_prohibitions.png

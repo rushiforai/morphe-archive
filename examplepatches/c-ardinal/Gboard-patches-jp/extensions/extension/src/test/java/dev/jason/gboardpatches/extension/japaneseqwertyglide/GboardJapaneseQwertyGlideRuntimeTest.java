@@ -189,10 +189,16 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
     }
 
     @Test
-    public void kanaDoesNotGainAHandlerThroughThePublicAttachHook() {
+    public void kanaGainsAHandlerForTheRomajiPocWithoutAnAbcBridge() throws Exception {
         FakeInfo[] stock = {new FakeInfo(SPATIAL, null, false)};
-        Assert.assertSame(stock, GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(
-                new Object(), stock, new FakeDefinition(0x7f1706f2), new FakeViewDefinition(), null));
+        Object kana = new Object();
+        Object[] augmented = (Object[]) GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(
+                kana, stock, new FakeDefinition(0x7f1706f2), new FakeViewDefinition(), null);
+        Assert.assertEquals(2, augmented.length);
+        Assert.assertTrue(GboardJapaneseQwertyGlideRuntime.isKanaManager(kana));
+        Field bridges = GboardJapaneseQwertyGlideRuntime.class.getDeclaredField("BRIDGES");
+        bridges.setAccessible(true);
+        Assert.assertFalse(((Map<?, ?>) bridges.get(null)).containsKey(kana));
     }
 
     @Test
@@ -208,7 +214,7 @@ public final class GboardJapaneseQwertyGlideRuntimeTest {
         FakeManager kana = new FakeManager();
         GboardJapaneseQwertyGlideRuntime.augmentMotionEventHandlers(kana, stock,
                 new FakeDefinition(0x7f1706f2), new FakeViewDefinition(), null);
-        Assert.assertEquals(-1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(kana));
+        Assert.assertEquals(1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(kana));
         Assert.assertEquals(-1, GboardJapaneseQwertyGlideRuntime.gestureReadyForManager(new Object()));
     }
 

@@ -28,18 +28,23 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * same output without the decode/encode pass.
  *
  * <p>When a real transcode is needed, the source duration and audio bitrate
- * are probed before the stock transformer starts. A conservative 9.2 MB
- * total budget is converted into a video bitrate and applied to the encoder
- * settings the transformer builds. The 10 MB passthrough check mirrors the
- * Firebase Storage limit verified on this APK.
+ * are probed before the stock transformer starts. A conservative 5.6 MB
+ * total budget is split between audio and video: audio keeps its probed
+ * rate while it leaves room for the minimum video tuning bitrate, then
+ * shrinks toward the audio floor, and only then does the video bitrate
+ * drop below that tuning floor (never below an absolute encoder floor).
+ * The planned rates are applied to the encoder settings / audio format
+ * the transformer builds. The 5.6 MB passthrough check keeps the output
+ * under the 6 MiB Firebase Storage rule enforced for videos (verified
+ * server-side: ~5.7 MB uploads pass, >= 6.75 MB uploads are rejected).
  */
 @SuppressWarnings("unused")
 public final class LocketVideoCrop {
 
     private static final String TAG = "LocketVideoCrop";
     private static final int BUFFER_SIZE = 64 * 1024;
-    private static final long PASSTHROUGH_MAX_BYTES = 10_000_000L;
-    private static final long ADAPTIVE_TOTAL_BUDGET_BYTES = 9_200_000L;
+    private static final long PASSTHROUGH_MAX_BYTES = 5_600_000L;
+    private static final long ADAPTIVE_TOTAL_BUDGET_BYTES = 5_600_000L;
     private static final long CONTAINER_OVERHEAD_BYTES = 80_000L;
     private static final long AUDIO_OVERHEAD_NUMERATOR = 105L;
     private static final long AUDIO_OVERHEAD_DENOMINATOR = 100L;
@@ -47,32 +52,48 @@ public final class LocketVideoCrop {
     private static final long MIN_AUDIO_BITRATE_BPS = 64_000L;
     private static final long MAX_AUDIO_BITRATE_BPS = 512_000L;
     private static final int MIN_VIDEO_BITRATE_BPS = 300_000;
+    private static final int ABSOLUTE_MIN_VIDEO_BITRATE_BPS = 50_000;
     private static final int MAX_VIDEO_BITRATE_BPS = 8_000_000;
     private static final int RES_TIER_720_MAX_BPS = 1_600_000;
     private static final int RES_TIER_576_MAX_BPS = 850_000;
     private static final int RES_TIER_480_MAX_BPS = 520_000;
     private static final int RES_TIER_368_MAX_BPS = 360_000;
+    private static final int RES_TIER_256_MAX_BPS = 250_000;
+    private static final int RES_TIER_176_MAX_BPS = 120_000;
     private static final int MACROBLOCK_ALIGNMENT = 16;
-    private static final int MIN_DIMENSION_PX = 256;
+    private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
-    private static final long PENDING_PLAN_TTL_MS = 5_000L;
+    private static final long PENDING_PLAN_TTL_MS = 120_000L;
 
     private static volatile BitratePlan pendingPlan;
+    private static volatile int forcedSize;
 
     private LocketVideoCrop() {
     }
 
+    /**
+     * Pins the square output size selected by the Video size patch option,
+     * or 0 to keep the adaptive sizing for the clip length.
+     */
+    public static void setForcedSize(int size) {
+        forcedSize = size > 0 ? size : 0;
+    }
+
     private static final class BitratePlan {
         final int bitrateBps;
+        final int audioBitrateBps;
         final int maxEdge;
         final int originalWidth;
         final int originalHeight;
         final int scaledWidth;
         final int scaledHeight;
         final long stagedAtMs;
+        boolean videoConsumed;
+        boolean audioConsumed;
 
         BitratePlan(
                 int bitrateBps,
+                int audioBitrateBps,
                 int maxEdge,
                 int originalWidth,
                 int originalHeight,
@@ -81,6 +102,7 @@ public final class LocketVideoCrop {
                 long stagedAtMs
         ) {
             this.bitrateBps = bitrateBps;
+            this.audioBitrateBps = audioBitrateBps;
             this.maxEdge = maxEdge;
             this.originalWidth = originalWidth;
             this.originalHeight = originalHeight;
@@ -127,7 +149,8 @@ public final class LocketVideoCrop {
         }
 
         long audioBitrateBps = probeAudioBitrateBps(source);
-        int bitrateBps = computeAdaptiveBitrateBps(durationMs, audioBitrateBps);
+        BitrateRates rates = computeAdaptiveBitrates(durationMs, audioBitrateBps);
+        int bitrateBps = rates.videoBps;
         int maxEdge = resolveMaxEdgeForBitrate(bitrateBps);
         int scaledWidth = width;
         int scaledHeight = height;
@@ -138,6 +161,7 @@ public final class LocketVideoCrop {
 
         pendingPlan = new BitratePlan(
                 bitrateBps,
+                rates.audioBps,
                 maxEdge,
                 width,
                 height,
@@ -147,7 +171,8 @@ public final class LocketVideoCrop {
         );
         LocketLogger.i(TAG, "Video plan: " + width + "x" + height + " -> "
                 + scaledWidth + "x" + scaledHeight + " at " + (bitrateBps / 1000)
-                + " kbps for " + durationMs + " ms");
+                + " kbps video, " + (rates.audioBps / 1000)
+                + " kbps audio for " + durationMs + " ms");
     }
 
     /**
@@ -197,6 +222,26 @@ public final class LocketVideoCrop {
             return true;
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    /**
+     * Picks the square side the encoder should target for a clip of the given
+     * duration. Long clips get a small side so the low bitrate the size budget
+     * allows still yields a valid encode; short clips keep the full 720 px.
+     */
+    public static int targetSizeForDurationMs(long durationMs) {
+        int forced = forcedSize;
+        if (forced > 0) {
+            return forced;
+        }
+        try {
+            BitrateRates rates = computeAdaptiveBitrates(
+                    durationMs, DEFAULT_AUDIO_BITRATE_BPS);
+            int maxEdge = resolveMaxEdgeForBitrate(rates.videoBps);
+            return maxEdge > 0 ? maxEdge : 720;
+        } catch (Throwable ignored) {
+            return 720;
         }
     }
 
@@ -285,13 +330,18 @@ public final class LocketVideoCrop {
     public static Object applyPendingBitrate(Object settings) {
         int bitrate = consumePendingBitrateBps();
         if (settings == null || bitrate <= 0) {
+            LocketLogger.w(TAG, "Video bitrate plan not applied (bitrate=" + bitrate + ")");
             return settings;
         }
         try {
             Class<?> type = settings.getClass();
             java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
-                if (!field.isSynthetic()) {
+                // Static fields (the settings class carries a shared default
+                // instance) are not constructor parameters; including them
+                // made the constructor lookup below always fail.
+                if (!field.isSynthetic()
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     field.setAccessible(true);
                     fields.add(field);
                 }
@@ -309,19 +359,124 @@ public final class LocketVideoCrop {
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
             }
-            java.lang.reflect.Constructor<?> constructor = type.getConstructor(paramTypes);
+            java.lang.reflect.Constructor<?> constructor;
+            try {
+                constructor = type.getConstructor(paramTypes);
+            } catch (NoSuchMethodException ignored) {
+                // The settings constructor can differ from the field types
+                // (e.g. an int parameter backing a boolean field). Fall
+                // back to the constructor with matching arity, coercing
+                // each value to the parameter type.
+                constructor = null;
+                for (java.lang.reflect.Constructor<?> candidate : type.getConstructors()) {
+                    if (candidate.getParameterCount() == fields.size()) {
+                        constructor = candidate;
+                        break;
+                    }
+                }
+                if (constructor == null) {
+                    return settings;
+                }
+                Class<?>[] ctorTypes = constructor.getParameterTypes();
+                for (int i = 0; i < values.length; i++) {
+                    values[i] = coerceValue(values[i], ctorTypes[i]);
+                }
+            }
             constructor.setAccessible(true);
-            return constructor.newInstance(values);
+            Object applied = constructor.newInstance(values);
+            LocketLogger.i(TAG, "Applied video bitrate " + bitrate);
+            return applied;
         } catch (Throwable ignored) {
             return settings;
         }
     }
 
+    private static Object coerceValue(Object value, Class<?> targetType) {
+        if (value == null || targetType.isInstance(value)) {
+            return value;
+        }
+        if (targetType == boolean.class && value instanceof Number) {
+            return Boolean.valueOf(((Number) value).intValue() != 0);
+        }
+        if (targetType == int.class && value instanceof Boolean) {
+            return Integer.valueOf(((Boolean) value).booleanValue() ? 1 : 0);
+        }
+        if (value instanceof Number) {
+            Number number = (Number) value;
+            if (targetType == int.class) {
+                return Integer.valueOf(number.intValue());
+            }
+            if (targetType == long.class) {
+                return Long.valueOf(number.longValue());
+            }
+            if (targetType == float.class) {
+                return Float.valueOf(number.floatValue());
+            }
+            if (targetType == double.class) {
+                return Double.valueOf(number.doubleValue());
+            }
+        }
+        return value;
+    }
+
     /** Returns the staged video bitrate once, or 0 when no fresh plan exists. */
     public static int consumePendingBitrateBps() {
         BitratePlan plan = freshPlan();
-        pendingPlan = null;
-        return plan == null ? 0 : plan.bitrateBps;
+        if (plan == null || plan.videoConsumed) {
+            return 0;
+        }
+        plan.videoConsumed = true;
+        clearIfBothConsumed(plan);
+        return plan.bitrateBps;
+    }
+
+    /** Returns the staged audio bitrate once, or 0 when no fresh plan exists. */
+    public static int consumePendingAudioBitrateBps() {
+        BitratePlan plan = freshPlan();
+        if (plan == null || plan.audioConsumed) {
+            return 0;
+        }
+        plan.audioConsumed = true;
+        clearIfBothConsumed(plan);
+        return plan.audioBitrateBps;
+    }
+
+    private static void clearIfBothConsumed(BitratePlan plan) {
+        if (plan.videoConsumed && plan.audioConsumed && pendingPlan == plan) {
+            pendingPlan = null;
+        }
+    }
+
+    /**
+     * Applies the staged audio bitrate to the Media3 audio format the
+     * encoder factory is about to build from (2.2.0: the format's builder
+     * method `a()` returns a builder whose int field `h` is the bitrate,
+     * and the format constructor takes that builder). Returns a rebuilt
+     * format, or the original when no fresh plan exists or rebuilding
+     * fails for any reason.
+     */
+    public static Object applyPendingAudioBitrate(Object format) {
+        int bitrate = consumePendingAudioBitrateBps();
+        if (format == null || bitrate <= 0) {
+            LocketLogger.w(TAG, "Audio bitrate plan not applied (bitrate=" + bitrate + ")");
+            return format;
+        }
+        try {
+            Class<?> type = format.getClass();
+            java.lang.reflect.Method builderMethod = type.getMethod("a");
+            Object builder = builderMethod.invoke(format);
+            java.lang.reflect.Field bitrateField = builder.getClass().getField("h");
+            bitrateField.setAccessible(true);
+            bitrateField.setInt(builder, bitrate);
+            java.lang.reflect.Constructor<?> constructor =
+                    type.getConstructor(builder.getClass());
+            constructor.setAccessible(true);
+            Object applied = constructor.newInstance(builder);
+            LocketLogger.i(TAG, "Applied audio bitrate " + bitrate);
+            return applied;
+        } catch (Throwable ignored) {
+            return format;
+        }
     }
 
     private static BitratePlan freshPlan() {
@@ -410,29 +565,64 @@ public final class LocketVideoCrop {
         return Math.max(MIN_AUDIO_BITRATE_BPS, Math.min(detectedAudioBps, MAX_AUDIO_BITRATE_BPS));
     }
 
-    private static int computeAdaptiveBitrateBps(long durationMs, long audioBitrateBps) {
-        long safeMs = Math.max(durationMs, 1_000L);
-        if (safeMs > MAX_SAFE_DURATION_MS) {
-            return MIN_VIDEO_BITRATE_BPS;
+    private static final class BitrateRates {
+        final int videoBps;
+        final int audioBps;
+
+        BitrateRates(int videoBps, int audioBps) {
+            this.videoBps = videoBps;
+            this.audioBps = audioBps;
         }
-        long safeAudioBps = Math.max(0L, Math.min(audioBitrateBps, MAX_AUDIO_BITRATE_BPS));
-        long estimatedAudioBytes = ((safeAudioBps * safeMs) / 8_000L)
+    }
+
+    private static long estimatedAudioBytes(long audioBps, long durationMs) {
+        return ((audioBps * durationMs) / 8_000L)
                 * AUDIO_OVERHEAD_NUMERATOR
                 / AUDIO_OVERHEAD_DENOMINATOR;
-        long videoBudgetBytes = ADAPTIVE_TOTAL_BUDGET_BYTES
-                - CONTAINER_OVERHEAD_BYTES
-                - estimatedAudioBytes;
+    }
+
+    /**
+     * Splits the total budget between audio and video for a clip of the
+     * given duration. Audio first keeps its probed rate; when that would
+     * starve video below the tuning floor, audio shrinks toward
+     * {@link #MIN_AUDIO_BITRATE_BPS} (and the plan's audio rate drops with
+     * it, so the encoder factory must apply it); only when even that
+     * leaves video below the tuning floor does the video rate fall toward
+     * {@link #ABSOLUTE_MIN_VIDEO_BITRATE_BPS}. The old hard floor at the
+     * tuning minimum overshot the byte budget on long clips (300 kbps
+     * for 300 s is 11.25 MB before any audio).
+     */
+    private static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
+        long safeMs = Math.max(durationMs, 1_000L);
+        long safeAudioBps = Math.max(0L, Math.min(audioBitrateBps, MAX_AUDIO_BITRATE_BPS));
+        if (safeMs > MAX_SAFE_DURATION_MS) {
+            int audio = safeAudioBps > 0L ? (int) MIN_AUDIO_BITRATE_BPS : 0;
+            return new BitrateRates(ABSOLUTE_MIN_VIDEO_BITRATE_BPS, audio);
+        }
+        long budgetBytes = ADAPTIVE_TOTAL_BUDGET_BYTES - CONTAINER_OVERHEAD_BYTES;
+        long minVideoBytes = (MIN_VIDEO_BITRATE_BPS * safeMs) / 8_000L;
+        if (safeAudioBps > 0L
+                && budgetBytes - estimatedAudioBytes(safeAudioBps, safeMs) < minVideoBytes) {
+            long audioBudgetBytes = budgetBytes - minVideoBytes;
+            if (audioBudgetBytes <= 0L) {
+                safeAudioBps = MIN_AUDIO_BITRATE_BPS;
+            } else {
+                long reducedBps = (audioBudgetBytes * 8_000L * AUDIO_OVERHEAD_DENOMINATOR)
+                        / (safeMs * AUDIO_OVERHEAD_NUMERATOR);
+                safeAudioBps = Math.max(MIN_AUDIO_BITRATE_BPS,
+                        Math.min(reducedBps, safeAudioBps));
+            }
+        }
+        long videoBudgetBytes = budgetBytes - estimatedAudioBytes(safeAudioBps, safeMs);
+        int videoBps;
         if (videoBudgetBytes <= 0L) {
-            return MIN_VIDEO_BITRATE_BPS;
+            videoBps = ABSOLUTE_MIN_VIDEO_BITRATE_BPS;
+        } else {
+            long rawBps = (videoBudgetBytes * 8_000L) / safeMs;
+            videoBps = (int) Math.max(ABSOLUTE_MIN_VIDEO_BITRATE_BPS,
+                    Math.min(rawBps, (long) MAX_VIDEO_BITRATE_BPS));
         }
-        long rawBps = (videoBudgetBytes * 8_000L) / safeMs;
-        if (rawBps < MIN_VIDEO_BITRATE_BPS) {
-            return MIN_VIDEO_BITRATE_BPS;
-        }
-        if (rawBps > MAX_VIDEO_BITRATE_BPS) {
-            return MAX_VIDEO_BITRATE_BPS;
-        }
-        return (int) rawBps;
+        return new BitrateRates(videoBps, (int) safeAudioBps);
     }
 
     private static int resolveMaxEdgeForBitrate(int bitrateBps) {
@@ -448,7 +638,13 @@ public final class LocketVideoCrop {
         if (bitrateBps > RES_TIER_368_MAX_BPS) {
             return 480;
         }
-        return 368;
+        if (bitrateBps > RES_TIER_256_MAX_BPS) {
+            return 368;
+        }
+        if (bitrateBps > RES_TIER_176_MAX_BPS) {
+            return 256;
+        }
+        return 176;
     }
 
     private static int scale(int dimension, int otherDimension, int maxEdge) {

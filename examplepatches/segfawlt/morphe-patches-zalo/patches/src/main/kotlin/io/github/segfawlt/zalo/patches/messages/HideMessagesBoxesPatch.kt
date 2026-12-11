@@ -2,6 +2,7 @@
 package io.github.segfawlt.zalo.patches.messages
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -117,6 +118,12 @@ val hideZStylePatch = patch(
             ExternalLabel("tweaks_keep_zstyle", aMethod.getInstruction(sgetIdx + 4)),
             ExternalLabel("tweaks_skip_zstyle", cond5Target),
         )
+
+        val tweaksCls = mutableClassDefBy(TWEAKS_CLASS)
+        val activeMethod = tweaksCls.methods.singleOrNull { m ->
+            m.name == "isZStylePatchActive" && m.parameters.isEmpty() && m.returnType == "Z"
+        } ?: throw PatchException("Missing $TWEAKS_CLASS->isZStylePatchActive()Z")
+        activeMethod.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
     }
 }
 
@@ -182,5 +189,11 @@ val hideMediaAndBusinessBoxPatch = patch(
             """.trimIndent(),
             ExternalLabel("tweaks_skip_mediabox", dMethod.getInstruction(mediaIfEqIdx + 1)),
         )
+
+        val tweaksCls = mutableClassDefBy(TWEAKS_CLASS)
+        val activeMethod = tweaksCls.methods.singleOrNull { m ->
+            m.name == "isMediaAndBizBoxPatchActive" && m.parameters.isEmpty() && m.returnType == "Z"
+        } ?: throw PatchException("Missing $TWEAKS_CLASS->isMediaAndBizBoxPatchActive()Z")
+        activeMethod.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
     }
 }

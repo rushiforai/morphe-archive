@@ -12,12 +12,12 @@ import kotlin.test.assertTrue
 class DisableHapticsPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Disable haptic feedback", disableHapticsPatch.name)
+        assertEquals(null, disableHapticsPatch.name)
         assertTrue(disableHapticsPatch.default)
         assertEquals(1, disableHapticsPatch.compatibility?.size)
         assertEquals("com.locket.Locket", disableHapticsPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in disableHapticsPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in disableHapticsPatch.dependencies)
-        assertTrue(disableHapticsPatch.description?.contains("Toggle in Settings: Restart") == true)
+        assertEquals(null, disableHapticsPatch.description)
     }
 }

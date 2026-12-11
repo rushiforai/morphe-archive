@@ -7,10 +7,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -23,63 +19,20 @@ import java.util.Locale;
  * It has no GL state, so it stays cheap to reason about on the render thread.
  */
 final class AaAlertRail {
-    static final class Entry {
-        final String rawIcon;
-        final String distance;
-        final int meters;
-        final int speed;
-
-        Entry(String rawIcon, String distance, int meters, int speed) {
-            this.rawIcon = rawIcon;
-            this.distance = distance;
-            this.meters = meters;
-            this.speed = speed;
-        }
-    }
-
     /** Alerts further away than this are not listed (same 2 km cap as the traffic bubble). */
     static final int MAX_ALERT_METERS = 2000;
 
     private AaAlertRail() { }
 
-    /**
-     * The alerts the phone rail would show: nearest first, one per type, and no speed drop equal
-     * to the limit already in force. Same rules as {@code UpcomingAlertRail.readEntries}.
-     */
-    static List<Entry> entries(int max) {
-        ArrayList<Entry> out = new ArrayList<Entry>();
-        List<String> snapshot = Gateway.hudAlerts;
-        if (snapshot == null) return out;
-        HashSet<String> seen = new HashSet<String>();
-        for (String row : snapshot) {
-            try {
-                String[] p = row.split("\\t", -1);
-                if (p.length < 5) continue;
-                int meters = Integer.parseInt(p[3]);
-                if (meters < 0 || meters > MAX_ALERT_METERS) continue;   // far look-aheads are noise
-                String rawIcon = p[4] != null ? p[4] : "";
-                int speed = speedFromIcon(rawIcon);
-                if (speed > 0 && speed == Gateway.hudLimit) continue;
-                String key = speed > 0 ? "speed" : rawIcon.toLowerCase(Locale.US);
-                if (key.length() == 0 || !seen.add(key)) continue;
-                out.add(new Entry(rawIcon, p[2], meters, speed));
-            } catch (Throwable ignored) { }
-        }
-        Collections.sort(out, new Comparator<Entry>() {
-            @Override public int compare(Entry a, Entry b) { return a.meters - b.meters; }
-        });
-        return out.size() > max ? new ArrayList<Entry>(out.subList(0, max)) : out;
-    }
-
     /** Changes exactly when the rendered picture would change. */
-    static String signature(List<Entry> entries, int sizePercent, int dpi) {
+    static String signature(List<UpcomingAlertModel.Entry> entries, int sizePercent, int dpi) {
         StringBuilder s = new StringBuilder().append(sizePercent).append('@').append(dpi);
-        for (Entry e : entries) s.append('|').append(e.rawIcon).append(':').append(label(e));
+        for (UpcomingAlertModel.Entry e : entries) s.append('|').append(e.rawIcon).append(':').append(label(e));
         return s.toString();
     }
 
     /** Vertical list: dark translucent panel, one grey-ringed speed sign or alert icon per row. */
-    static Bitmap render(Context context, List<Entry> entries, int sizePercent, int dpi) {
+    static Bitmap render(Context context, List<UpcomingAlertModel.Entry> entries, int sizePercent, int dpi) {
         if (context == null || entries == null || entries.isEmpty()) return null;
         float d = Math.max(0.75f, dpi / 160f) * sizePercent / 100f;
         int count = entries.size();
@@ -108,7 +61,7 @@ final class AaAlertRail {
                 paint);
 
         for (int i = 0; i < count; i++) {
-            Entry entry = entries.get(i);
+            UpcomingAlertModel.Entry entry = entries.get(i);
             float top = pad + i * (itemHeight + gap);
             float cx = pad + itemWidth / 2f;
             float cy = top + (3f + 29f) * d;
@@ -169,7 +122,7 @@ final class AaAlertRail {
         canvas.drawText(text, cx, baseline, paint);
     }
 
-    private static String label(Entry entry) {
+    private static String label(UpcomingAlertModel.Entry entry) {
         if (entry.distance != null && entry.distance.length() > 0) return entry.distance;
         String imperial = Units.imperialDistance(entry.meters, false);
         if (imperial != null) return imperial;
@@ -179,13 +132,4 @@ final class AaAlertRail {
         return Math.round(entry.meters / 1000f) + " km";
     }
 
-    private static int speedFromIcon(String rawIcon) {
-        if (rawIcon == null || !rawIcon.toLowerCase(Locale.US).startsWith("speeddrop_")) return -1;
-        try {
-            int speed = Integer.parseInt(rawIcon.substring(10));
-            return speed >= 10 && speed <= 160 ? speed : -1;
-        } catch (Throwable ignored) {
-            return -1;
-        }
-    }
 }

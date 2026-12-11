@@ -9,6 +9,7 @@
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettings.java
 package app.zaxor.extension.netflix;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -207,8 +208,11 @@ public final class NetflixSettings {
             return ctx;
         }
         try {
-            ctx = (Context) Class.forName("android.app.ActivityThread")
-                    .getMethod("currentApplication").invoke(null);
+            Class<?> at = AuroraReflectCache.findClass("android.app.ActivityThread");
+            java.lang.reflect.Method currentApp = at != null
+                    ? AuroraReflectCache.findPublicMethod(at, "currentApplication")
+                    : null;
+            ctx = currentApp != null ? (Context) currentApp.invoke(null) : null;
             if (ctx != null) {
                 init(ctx);
             }

@@ -72,6 +72,7 @@ public final class SegmentStrip {
     private static boolean hideCandidates = true;
     private static boolean autoShowUserDict = true;
     private static final Object CALLBACK_TOKEN = new Object();
+    private static final Object THREE_ZENZ_TOKEN = new Object();
     private static int headerHeight;   // Gboard's candidate row (0: not found)
     /** Height of the row the lowered strip lies on: the candidate row (not an emoji row over it). */
     private static int coverHeight;
@@ -614,6 +615,7 @@ public final class SegmentStrip {
     static void onSentenceClosed() {
         scheduleSample(400);  // between sentences: catches a theme change for the next one
         main.post(() -> {
+            main.removeCallbacksAndMessages(THREE_ZENZ_TOKEN);
             if (!segments.isEmpty()) {
                 StringBuilder r = new StringBuilder(), v = new StringBuilder();
                 for (String[] s : segments) {
@@ -648,6 +650,7 @@ public final class SegmentStrip {
         segments.addAll(now);
         render();
         scheduleCallback();
+        scheduleThreeZenz();
         main.removeCallbacksAndMessages(ANALYZE_TOKEN);
         main.postAtTime(() -> analyze(gen), ANALYZE_TOKEN, SystemClock.uptimeMillis() + ANALYZE_DELAY_MS);
     }
@@ -689,6 +692,31 @@ public final class SegmentStrip {
     }
 
     private static long callbackDue;  // when the waiting engine callback runs (0: none)
+
+    /**
+     * Three-layer Stage 2: after idle delay, runs Zenz on mutable Japanese suffix
+     * segments off the main thread; if Zenz improves them, pokes Gboard to apply
+     * the updated suffix while keeping the cursor where it is.
+     */
+    private static void scheduleThreeZenz() {
+        int delay = MozkeyBridge.takeThreeZenzDelay();
+        if (delay < 0) return;
+        long due = SystemClock.uptimeMillis() + Math.max(0, delay);
+        main.removeCallbacksAndMessages(THREE_ZENZ_TOKEN);
+        main.postAtTime(() -> {
+            if (service == null) return;
+            worker.execute(() -> {
+                if (!MozkeyBridge.runThreeZenz()) return;
+                main.post(() -> {
+                    if (service == null) return;
+                    MozkeyBridge.requestCallback(true);
+                    if (!SoftCommit.pokeEnd(service)) {
+                        MozkeyBridge.requestCallback(false);
+                    }
+                });
+            });
+        }, THREE_ZENZ_TOKEN, due);
+    }
 
     private static void analyze(int gen) {
         if (segments.isEmpty()) return;

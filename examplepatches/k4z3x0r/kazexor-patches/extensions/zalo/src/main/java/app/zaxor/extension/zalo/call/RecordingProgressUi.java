@@ -157,13 +157,34 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         return activity != null && !activity.isFinishing() && enabled(activity);
     }
 
-    /** The old toast, only when the popup cannot show the same news. */
+    /** Pure-JVM policy: fallback post-recording toasts only fire when the popup is off AND the user opted in. */
+    static boolean shouldShowFallbackToast(boolean progressHandled, boolean postToastEnabled) {
+        return !progressHandled && postToastEnabled;
+    }
+
+    /** Pure-JVM policy: in-call transition status toasts (video switch, pause/resume) stay silent when both popup & toasts are off. */
+    static boolean shouldShowStatusToast(boolean progressEnabled, boolean postToastEnabled) {
+        return progressEnabled || postToastEnabled;
+    }
+
+    static boolean shouldShowStatusToast(Context context) {
+        return shouldShowStatusToast(enabled(context), postToastEnabled(context));
+    }
+
+    /** Optional post-recording toast: suppressed by default when the progress popup is turned off. */
     static void toastIfHidden(String message) {
-        if (!handles()) CallRecorder.toast(message);
+        Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+        if (shouldShowFallbackToast(handles(), postToastEnabled(context))) {
+            CallRecorder.toast(message);
+        }
     }
 
     private static boolean enabled(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_PROGRESS, true);
+    }
+
+    private static boolean postToastEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_POST_TOAST, false);
     }
 
     @Override public void onChanged(boolean structural) {

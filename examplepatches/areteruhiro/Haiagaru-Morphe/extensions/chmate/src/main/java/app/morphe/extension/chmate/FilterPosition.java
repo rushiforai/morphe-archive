@@ -239,7 +239,10 @@ public final class FilterPosition {
 
     static boolean jumpToResponse(Object fragment,int number,int offset) throws Exception {
         View root=(View)fragment.getClass().getMethod("getView").invoke(fragment);
-        View list=findList(root);
+        return jumpToResponse(findList(root),number,offset);
+    }
+
+    static boolean jumpToResponse(View list,int number,int offset) throws Exception {
         if(list==null)return false;
         Object adapter=call(list,"getAdapter",new Class<?>[0]);
         if(adapter==null)return false;

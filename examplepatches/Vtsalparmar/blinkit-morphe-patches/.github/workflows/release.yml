@@ -28,57 +28,116 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Verify device-approved source and version
+      - name: Verify frozen release source
+        run: python3 tests/verify_release_descriptions.py
+      - name: Test scoped order history hint policy
         run: |
-          grep -Fx 'version = 0.0.3' gradle.properties
-          python3 tests/verify_release_descriptions.py
           mkdir -p /tmp/blinkit-hint-test
           javac -d /tmp/blinkit-hint-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryHintPolicy.java tests/HistoryHintPolicyTest.java
           java -cp /tmp/blinkit-hint-test HistoryHintPolicyTest
-      - name: Build and preserve Android MPP
+      - name: Test live cart label and monetary formatting
         run: |
-          set -euo pipefail
-          ./gradlew :patches:buildAndroid --no-daemon
-          python3 tests/verify_icon_assets.py
+          mkdir -p /tmp/blinkit-cart-test
+          javac -d /tmp/blinkit-cart-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/CartValuePolicy.java tests/CartValuePolicyTest.java
+          java -cp /tmp/blinkit-cart-test CartValuePolicyTest
+      - name: Test spending ledger
+        run: |
+          mkdir -p /tmp/blinkit-spending-test
+          javac -d /tmp/blinkit-spending-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java tests/SpendingLedgerTest.java
+          java -cp /tmp/blinkit-spending-test SpendingLedgerTest
+      - name: Test automatic history sync policy
+        run: |
+          mkdir -p /tmp/blinkit-sync-test
+          javac -d /tmp/blinkit-sync-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistorySyncPolicy.java tests/HistorySyncPolicyTest.java
+          java -cp /tmp/blinkit-sync-test HistorySyncPolicyTest
+      - name: Test history failure privacy
+        run: |
+          mkdir -p /tmp/blinkit-failure-test
+          javac -d /tmp/blinkit-failure-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryFailure.java tests/retrofit2/HttpException.java tests/HistoryFailureTest.java
+          java -cp /tmp/blinkit-failure-test HistoryFailureTest
+      - name: Test scoped order card extraction
+        run: |
+          mkdir -p /tmp/blinkit-order-card-test
+          javac -d /tmp/blinkit-order-card-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OrderCardPolicy.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OrderCardReader.java tests/OrderCardPolicyTest.java
+          java -cp /tmp/blinkit-order-card-test OrderCardPolicyTest
+          javac -cp /tmp/blinkit-order-card-test -d /tmp/blinkit-order-card-test $(find tests/order-card-fixtures -name '*.java') tests/OrderCardReaderTest.java
+          java -cp /tmp/blinkit-order-card-test dev.vtsal.blinkit.extension.OrderCardReaderTest
+      - name: Test dashboard presentation and month comparison
+        run: |
+          mkdir -p /tmp/blinkit-spending-presentation
+          javac -d /tmp/blinkit-spending-presentation extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingPresentation.java tests/SpendingPresentationTest.java
+          java -cp /tmp/blinkit-spending-presentation SpendingPresentationTest
+      - name: Test spending calendar
+        run: |
+          mkdir -p /tmp/blinkit-calendar-test
+          javac -d /tmp/blinkit-calendar-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingCalendar.java tests/SpendingCalendarTest.java
+          java -cp /tmp/blinkit-calendar-test SpendingCalendarTest
+      - name: Test shopping habits
+        run: |
+          mkdir -p /tmp/blinkit-shopping-habits
+          javac -d /tmp/blinkit-shopping-habits extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/ShoppingHabits.java tests/ShoppingHabitsTest.java
+          java -cp /tmp/blinkit-shopping-habits ShoppingHabitsTest
+      - name: Verify Insights integration source contracts
+        run: python3 tests/verify_insights_integration.py
+      - name: Verify cart glow drawing scope
+        run: python3 tests/verify_cart_glow.py
+      - name: Build Blinkit 0.0.4 test bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+      - name: Verify four approved icon assets in MPP
+        run: python3 tests/verify_icon_assets.py
+      - name: Preserve Android-ready bundle before metadata generation
+        run: |
           mkdir -p release-staging
-          cp patches/build/libs/patches-0.0.3.mpp release-staging/patches-0.0.3.mpp
-          python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
-      - name: Generate and verify release metadata
+          cp patches/build/libs/patches-0.0.4.mpp release-staging/patches-0.0.4.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.4.mpp 0.0.4
+      - name: Generate patch compatibility metadata
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:generatePatchesList --no-daemon
+      - name: Verify supported target in generated metadata
+        run: python3 tests/verify_0_0_4_candidate.py release-staging/patches-0.0.4.mpp
+      - name: Verify staged Android bundle after metadata generation
+        run: python3 tests/verify_android_bundle.py release-staging/patches-0.0.4.mpp 0.0.4
+      - name: Verify final release descriptions and compatibility
         run: |
-          set -euo pipefail
-          ./gradlew :patches:generatePatchesList --no-daemon
           python3 tests/verify_compatibility.py
-          python3 tests/verify_release_descriptions.py release-staging/patches-0.0.3.mpp
-          python3 tests/verify_android_bundle.py release-staging/patches-0.0.3.mpp 0.0.3
+          python3 tests/verify_release_descriptions.py release-staging/patches-0.0.4.mpp
           python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
       - name: Upload verified release candidate
         uses: actions/upload-artifact@v4
         with:
-          name: blinkit-0.0.3-release-mpp
-          path: release-staging/patches-0.0.3.mpp
+          name: blinkit-0.0.4-release-mpp
+          path: release-staging/patches-0.0.4.mpp
           if-no-files-found: error
           retention-days: 14
-      - name: Publish verified 0.0.3 release
+      - name: Publish verified 0.0.4 release
         shell: bash
         run: |
           set -euo pipefail
-          tag=v0.0.3
-          filename=patches-0.0.3.mpp
+          tag=v0.0.4
+          filename=patches-0.0.4.mpp
           staged="release-staging/$filename"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$filename"
           mkdir -p "$RUNNER_TEMP/release-check"
           if ! gh release view "$tag" --json tagName >/dev/null 2>&1; then
             digest="$(sha256sum "$staged" | cut -d' ' -f1)"
-            cp docs/releases/0.0.3.md "$RUNNER_TEMP/release-notes.md"
+            cp docs/releases/0.0.4.md "$RUNNER_TEMP/release-notes.md"
             printf '\n**Bundle SHA-256:** `%s`\n' "$digest" >> "$RUNNER_TEMP/release-notes.md"
-            gh release create "$tag" "$staged" --target "$GITHUB_SHA" --title "Blinkit 0.0.3" --notes-file "$RUNNER_TEMP/release-notes.md" --draft
+            gh release create "$tag" "$staged" --target "$GITHUB_SHA" --title "Blinkit 0.0.4" --notes-file "$RUNNER_TEMP/release-notes.md" --draft
           fi
           # Never overwrite an existing release asset. Verify the recorded digest instead.
+          git fetch origin "refs/tags/$tag:refs/tags/$tag" || test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          if git rev-parse -q --verify "refs/tags/$tag^{commit}" >/dev/null; then
+            git diff --exit-code "refs/tags/$tag^{commit}" "$GITHUB_SHA" -- patches extensions gradle gradle.properties build.gradle.kts settings.gradle.kts gradlew gradlew.bat
+          fi
           gh release view "$tag" --json body,assets,isDraft,tagName > "$RUNNER_TEMP/release-info.json"
-          digest="$(python3 -c 'import json,re,sys; d=json.load(open(sys.argv[1])); assert d["tagName"]=="v0.0.3"; a=d["assets"]; assert len(a)==1 and a[0]["name"]=="patches-0.0.3.mpp"; h=re.search(r"Bundle SHA-256:.*?([0-9a-f]{64})",d["body"]).group(1); assert a[0]["digest"]=="sha256:"+h; print(h)' "$RUNNER_TEMP/release-info.json")"
+          digest="$(python3 -c 'import json,re,sys; d=json.load(open(sys.argv[1])); assert d["tagName"]=="v0.0.4"; a=d["assets"]; assert len(a)==1 and a[0]["name"]=="patches-0.0.4.mpp"; h=re.search(r"Bundle SHA-256:.*?([0-9a-f]{64})",d["body"]).group(1); assert a[0]["digest"]=="sha256:"+h; print(h)' "$RUNNER_TEMP/release-info.json")"
           gh release download "$tag" --pattern "$filename" --dir "$RUNNER_TEMP/release-check"
           echo "$digest  $RUNNER_TEMP/release-check/$filename" | sha256sum -c -
-          python3 tests/verify_android_bundle.py "$RUNNER_TEMP/release-check/$filename" 0.0.3
+          python3 tests/verify_android_bundle.py "$RUNNER_TEMP/release-check/$filename" 0.0.4
+          python3 tests/verify_0_0_4_candidate.py "$RUNNER_TEMP/release-check/$filename"
           python3 tests/verify_release_descriptions.py "$RUNNER_TEMP/release-check/$filename"
           if jq -e '.isDraft' "$RUNNER_TEMP/release-info.json" >/dev/null; then
             gh release edit "$tag" --draft=false --prerelease=false --latest
@@ -86,20 +145,20 @@ jobs:
           curl --fail --location --retry 3 --silent --show-error "$url" -o "$RUNNER_TEMP/public-$filename"
           echo "$digest  $RUNNER_TEMP/public-$filename" | sha256sum -c -
           gh release view "$tag" --json name,tagName,isDraft,isPrerelease,assets,url,publishedAt > "$RUNNER_TEMP/published.json"
-          jq -e '.name=="Blinkit 0.0.3" and .tagName=="v0.0.3" and (.isDraft|not) and (.isPrerelease|not)' "$RUNNER_TEMP/published.json"
+          jq -e '.name=="Blinkit 0.0.4" and .tagName=="v0.0.4" and (.isDraft|not) and (.isPrerelease|not)' "$RUNNER_TEMP/published.json"
           python3 - "$RUNNER_TEMP/published.json" <<'PY'
           import json,sys
           from pathlib import Path
           release=json.load(open(sys.argv[1]))
-          metadata={"created_at":release["publishedAt"].removesuffix("Z"),"description":Path("docs/releases/0.0.3.md").read_text(),"download_url":release["assets"][0]["url"],"signature_download_url":"","version":"0.0.3"}
+          metadata={"created_at":release["publishedAt"].removesuffix("Z"),"description":Path("docs/releases/0.0.4.md").read_text(),"download_url":release["assets"][0]["url"],"signature_download_url":"","version":"0.0.4"}
           Path("patches-bundle.json").write_text(json.dumps(metadata,indent=2)+"\n")
           PY
-          jq -e '.version=="0.0.3" and (.download_url|endswith("/v0.0.3/patches-0.0.3.mpp"))' patches-bundle.json
+          jq -e '.version=="0.0.4" and (.download_url|endswith("/v0.0.4/patches-0.0.4.mpp"))' patches-bundle.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add patches-list.json patches-bundle.json PATCHES.md README.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore: publish Blinkit 0.0.3 source metadata [skip ci]"
+            git commit -m "chore: publish Blinkit 0.0.4 source metadata [skip ci]"
             git push origin HEAD:main
           fi
           cat "$RUNNER_TEMP/published.json"

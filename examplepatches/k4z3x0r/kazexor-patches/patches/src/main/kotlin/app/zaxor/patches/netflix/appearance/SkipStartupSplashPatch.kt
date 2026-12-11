@@ -14,9 +14,9 @@ package app.zaxor.patches.netflix.appearance
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_APPEARANCE
@@ -32,12 +32,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val LAUNCH_ACTIVITY_DESC = "Lcom/netflix/mediaclient/ui/launch/LaunchActivity;"
 
-@Suppress("unused")
-val skipStartupSplashPatch = bytecodePatch(
-    name = "Skip startup splash & Tudum sound",
-    description = "Skips the full-screen animated Netflix startup logo video and Tudum audio cue for ~1.5s faster cold launch and quiet late-night opening. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val skipStartupSplashPatch = patch {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

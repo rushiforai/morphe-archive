@@ -1,6 +1,7 @@
 package app.d0nj.patches.niagara
 
 import app.d0nj.patches.niagara.Constants.COMPATIBILITY_NIAGARA
+import app.d0nj.patches.shared.elementByName
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -59,6 +60,15 @@ val weatherProviderPatch = bytecodePatch(
     dependsOn(
         resourcePatch {
             execute {
+                val providerName = when (weatherProviderOption) {
+                    PROVIDER_BREEZY_WEATHER -> "Breezy Weather"
+                    PROVIDER_MET_NORWAY -> "MET Norway"
+                    else -> "Open-Meteo"
+                }
+                document("res/values/strings.xml").use { strings ->
+                    strings.elementByName("open_weather").textContent = providerName
+                }
+
                 if (weatherProviderOption != PROVIDER_BREEZY_WEATHER) return@execute
 
                 document("AndroidManifest.xml").use { manifest ->

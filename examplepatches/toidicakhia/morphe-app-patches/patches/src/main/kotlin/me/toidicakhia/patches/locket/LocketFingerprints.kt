@@ -115,6 +115,21 @@ internal object LocketCallableInvokeFingerprint : Fingerprint(
 )
 
 /**
+ * Firebase Functions App Check token provider in 2.2.0 (`Lt25;->e0`, the
+ * flattened `FirebaseAppCheckTokenProvider.getToken`). Every callable starts
+ * here and pays a Play Integrity exchange when no token is cached; the
+ * Play Integrity bypass patch short-circuits it with the placeholder token
+ * once the build is known to be unable to obtain a real one.
+ */
+internal object LocketAppCheckTokenFingerprint : Fingerprint(
+    definingClass = "Lt25;",
+    name = "e0",
+    parameters = emptyList(),
+    returnType = "Lcom/google/android/gms/tasks/Task;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED)
+)
+
+/**
  * Native share-image composer in 2.2.0: decodes the share watermark, scales
  * it and draws it onto the shared image. Identified by the output file name
  * prefix it writes.
@@ -337,6 +352,31 @@ internal object LocketCameraStateInitFingerprint : Fingerprint(
         "I",
         "I",
         "Z"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * The native camera controller (`CameraController` in 2.2.0). Its second
+ * parameter is the initial `frontFacing` flag; the Default to back camera
+ * patch chooses the lens every new controller starts with here.
+ */
+internal object LocketCameraControllerInitFingerprint : Fingerprint(
+    definingClass = "Las1;",
+    name = "<init>",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Z",
+        "Lim1;",
+        "Lra0;",
+        "Lom1;",
+        "Z",
+        "Lg02;",
+        "Lwz1;",
+        "Lau3;",
+        "Lap1;",
+        "Lfh;"
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
@@ -758,6 +798,32 @@ internal object LocketLibraryPickResultFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
+/**
+ * Send-time local video preparation (`w8d.d`) in 2.2.0: copies the draft
+ * video into the outgoing media directory, rejecting files >= 6 MB. The
+ * Skip redundant video crop patch raises that limit for gallery imports.
+ */
+internal object LocketVideoMediaPrepCheckFingerprint : Fingerprint(
+    definingClass = "Lw8d;",
+    name = "d",
+    parameters = listOf("Lsn8;", "Ljava/lang/String;"),
+    returnType = "Lbkf;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Upload-stage video size check (`qd2.invokeSuspend`) in 2.2.0: guards the
+ * `upload_video` branch with the same 6 MB ceiling. Raised alongside the
+ * other checks for gallery imports.
+ */
+internal object LocketVideoUploadCheckFingerprint : Fingerprint(
+    definingClass = "Lqd2;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 internal object LocketVideoTransformFingerprint : Fingerprint(
     definingClass = "Lpfe;",
     name = "g",
@@ -771,6 +837,50 @@ internal object LocketVideoTransformFingerprint : Fingerprint(
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Media3 audio encoder factory entry (`jk3.d`) in 2.2.0: builds the audio
+ * encoder from the requested format, defaulting its bitrate to 128 kbps
+ * when the format carries none. The Skip redundant video crop patch
+ * rewrites that format's bitrate with the staged adaptive audio rate.
+ */
+/**
+ * Post-transform output validation (`ew4.invokeSuspend`) in 2.2.0: rejects
+ * outputs of 6 MB or more (`0x600000`) and non-square dimensions. The stock
+ * recorder targets clips small enough to pass, but gallery imports are
+ * transcoded down to the 10 MB Storage ceiling instead, so the byte check is
+ * raised by the Skip redundant video crop patch.
+ */
+internal object LocketVideoCropOutputCheckFingerprint : Fingerprint(
+    definingClass = "Lew4;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+internal object LocketAudioEncoderFactoryFingerprint : Fingerprint(
+    definingClass = "Ljk3;",
+    name = "d",
+    parameters = listOf(
+        "Lzl5;",
+        "Landroid/media/metrics/LogSessionId;"
+    ),
+    returnType = "Lqj3;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Send-time video length check in 2.2.0 (`hk`, a send coroutine): the real
+ * media duration is compared against the Gold allowance and the request is
+ * aborted with "Gold access changed" when it is too long. The Skip redundant
+ * video crop patch neutralises this single check for long gallery imports
+ * without touching the shared GoldAccess limit used by the camera.
+ */
+internal object LocketSendDurationCheckFingerprint : Fingerprint(
+    definingClass = "Lhk;",
+    filters = listOf(string("Gold access changed"))
 )
 
 /**

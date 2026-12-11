@@ -11,10 +11,7 @@
 
 package app.zaxor.patches.locket.camera
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.intOption
@@ -26,6 +23,7 @@ import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LOCKET_CAMERA_PRO_CONTROLLER_CLASS
+import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
 import app.zaxor.patches.locket.shared.MAIN_ACTIVITY_CLASS
 import app.zaxor.patches.locket.shared.PREVIEW_VIEW_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
@@ -34,19 +32,11 @@ import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.ensureMainActivityTouchHooked
 import app.zaxor.patches.locket.shared.ensurePreviewGridDrawableHooked
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import com.android.tools.smali.dexlib2.Opcode
 
 private val ALLOWED_FRONT_FILTERS = setOf(
     "same", "none", "ios_vivid", "fuji_classic", "golden_hour", "cool_tokyo",
     "bw_noir", "pastel_dream", "kodak_90s", "moody_night", "peach_glow",
     "cpm35", "d_classic", "grd_r", "soft_pink", "cine_teal", "disposable",
-)
-
-private val nitroCameraControllerSetZoomFingerprint = Fingerprint(
-    name = "setZoom",
-    parameters = listOf("D"),
-    returnType = "Lcom/margelo/nitro/core/Promise;",
-    filters = listOf(opcode(Opcode.NEW_INSTANCE)),
 )
 
 /**
@@ -60,12 +50,7 @@ private val nitroCameraControllerSetZoomFingerprint = Fingerprint(
  *    Tap-to-Focus reticle right where the user tapped on the viewfinder.
  * 3. Adds a live EV quick-cycle button inside the camera viewfinder drawer.
  */
-@Suppress("unused")
-val cameraExposureAndFocusPatch = patch(
-    name = "Pro exposure (EV), focus ring & dual-lens filters",
-    description = "Adds live hardware EV exposure compensation (-2.0..+2.0 EV), a viewfinder EV button, an animated golden Tap-to-Focus reticle, and separate Front vs Back camera filter presets. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val cameraExposureAndFocusPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -124,7 +109,7 @@ val cameraExposureAndFocusPatch = patch(
         applyPatchDefaultInMainApplication(PatchOptionId.FRONT_CAMERA_FILTER_PRESET, resolvedFront)
 
         // 1. Dynamically hook concrete Nitro HybridCameraControllerSpec <init> & focusTo.
-        val controllerClassType = nitroCameraControllerSetZoomFingerprint.classDef.type
+        val controllerClassType = LocketSharedDexAnchors.nitroCameraControllerSetZoomFingerprint.classDef.type
         val controllerClass = mutableClassDefBy(controllerClassType)
 
         val ctor = controllerClass.methods.firstOrNull { it.name == "<init>" }

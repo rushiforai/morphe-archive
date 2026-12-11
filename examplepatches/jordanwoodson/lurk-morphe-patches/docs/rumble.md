@@ -44,6 +44,6 @@ The playback patches share a speed store. The chat patches share message and fil
 The profile patch matches the field read for `isPremium`. The profile hook was inspired by the
 [profile-entry approach](https://github.com/arandomhooman/hoomans-morphe-patches/blob/018277825a611ad61f3a16a70e562291c06f4081/patches/src/main/kotlin/hooman/morphe/patches/rumble/premium/UnlockPremiumPatch.kt).
 
-The 3.24.0 checks covered all patches, extension hooks, the Rumble probes and emulator startup.
+The 3.25.0 checks covered all patches, extension hooks and the Rumble probes.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/rumble) · [Tests](../tests/rumble) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/rumble.md)

@@ -4,7 +4,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
 private const val SOFT_KEYBOARD_VIEW =
@@ -19,9 +20,9 @@ private object StartInputViewFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val swipeSelectionPatch = bytecodePatch(
+val swipeSelectionPatch = patch(
     name = "SwipeSelection",
-    description = "Swipe horizontally across the keyboard to move the cursor linearly, or drag from Shift/Delete for granular character selection.",
+    description = "Swipe horizontally across the keyboard (including the Emoji panel) to move the cursor linearly, tap emoji category headers or empty grid areas for Space, and drag from Shift/Delete for granular selection.",
 ) {
     compatibleWith(Compatibility(name = "Gboard", packageName = GBOARD_PACKAGE))
     extendWith("extensions/gboard-custom-actions.mpe")

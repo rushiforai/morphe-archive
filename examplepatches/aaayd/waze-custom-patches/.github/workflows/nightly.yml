@@ -2,7 +2,7 @@ name: Nightly Waze release
 
 on:
   schedule:
-    # Several daily attempts: APKMirror intermittently blocks runners, and unchanged versions are skipped.
+    # Several daily attempts: APKMirror rate-limits runners, and unchanged versions are skipped.
     - cron: '0 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
@@ -14,6 +14,14 @@ on:
         description: Optional pinned Waze version for forced tests without APKMirror discovery
         type: string
         default: ''
+      quick:
+        description: Quick installable build (~5 min) of the newest published Waze; skips older versions
+        type: boolean
+        default: false
+      publish_bundle:
+        description: With quick, publish this patch bundle as a new release for that Waze (bundle series must be newer)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,12 +33,13 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     outputs:
       build: ${{ steps.upstream.outputs.build }}
       tag: ${{ steps.upstream.outputs.tag }}
       publish: ${{ steps.upstream.outputs.publish }}
       source_tag: ${{ steps.upstream.outputs.source_tag }}
+      quick: ${{ steps.upstream.outputs.quick }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -43,9 +52,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || false }}
           FIXTURE_VERSION: ${{ inputs.fixture_version || '' }}
+          QUICK: ${{ inputs.quick || false }}
+          PUBLISH_BUNDLE: ${{ inputs.publish_bundle || false }}
         shell: bash
         run: |
           args=()
+          if [[ "$QUICK" == "true" ]]; then args+=(--quick); fi
+          if [[ "$PUBLISH_BUNDLE" == "true" ]]; then args+=(--publish-bundle); fi
           if [[ "$FORCE" == "true" ]]; then args+=(--force); fi
           if [[ -n "$FIXTURE_VERSION" ]]; then args+=(--fixture-version "$FIXTURE_VERSION"); fi
           python ci/upstream.py check "${args[@]}"
@@ -63,7 +76,7 @@ jobs:
     needs: check
     if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: write
       actions: read
@@ -76,6 +89,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - run: python -m pip install -r ci/requirements.txt
       - name: Restore checked upstream metadata
         env:
@@ -99,15 +113,18 @@ jobs:
           path.write_bytes(base64.b64decode(value, validate=True))
           path.chmod(0o600)
           PY
-      - name: Build and validate all eight patches
+      - name: Build and validate all nine patches
         env:
           WAZE_STORE_PASSWORD: ${{ secrets.WAZE_STORE_PASSWORD }}
           WAZE_KEY_PASSWORD: ${{ secrets.WAZE_KEY_PASSWORD }}
           WAZE_RELEASE_CERT_SHA256: ${{ vars.WAZE_RELEASE_CERT_SHA256 }}
+          QUICK: ${{ needs.check.outputs.quick }}
         shell: bash
         run: |
           set -o pipefail
-          python ci/build.py --keystore "$RUNNER_TEMP/waze-release.p12" 2>&1 | tee build/nightly.log
+          args=()
+          if [[ "$QUICK" == "true" ]]; then args+=(--quick); fi
+          python ci/build.py --keystore "$RUNNER_TEMP/waze-release.p12" "${args[@]}" 2>&1 | tee build/nightly.log
       - name: Publish complete release
         if: needs.check.outputs.publish == 'true'
         env:

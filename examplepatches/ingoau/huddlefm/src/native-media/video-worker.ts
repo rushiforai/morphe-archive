@@ -265,11 +265,17 @@ self.addEventListener("message", (event) => {
   if (!cards.length || !feed || !share) return;
   switch (message.type) {
     case "begin_change":
-      for (const card of cards) card.beginChange(message.artwork);
+      for (const card of cards)
+        card.beginChange(message.artwork, message.artworkProxy);
       return;
     case "track":
       for (const card of cards)
-        card.setTrack(message.title, message.artist, message.artwork);
+        card.setTrack(
+          message.title,
+          message.artist,
+          message.artwork,
+          message.artworkProxy,
+        );
       return;
     case "reset":
       for (const card of cards) card.reset(message.idle);

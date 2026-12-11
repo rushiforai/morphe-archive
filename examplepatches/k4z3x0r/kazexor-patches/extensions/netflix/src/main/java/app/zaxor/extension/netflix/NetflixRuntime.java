@@ -9,6 +9,7 @@
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRuntime.java
 package app.zaxor.extension.netflix;
 
+import app.zaxor.aurora.AuroraReflectCache;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Notification;
@@ -144,10 +145,10 @@ public final class NetflixRuntime {
         if (!nativeLoaded) {
             nativeLoaded = true;
             try {
-                System.loadLibrary("nfkill");
-                NetflixLogger.info("Loaded libnfkill.so (non-root tamper bypass)");
+                System.loadLibrary("kxguard");
+                NetflixLogger.info("Loaded libkxguard.so (KazeXor clean-room W^X guard)");
             } catch (Throwable t) {
-                NetflixLogger.error("Failed to load libnfkill.so", t);
+                NetflixLogger.error("Failed to load libkxguard.so", t);
             }
         }
     }
@@ -285,16 +286,21 @@ public final class NetflixRuntime {
             }
             float current = 1.0f;
             if (getMethodName != null && !getMethodName.isEmpty()) {
-                Method gm = session.getClass().getMethod(getMethodName);
-                Object r = gm.invoke(session);
-                if (r instanceof Float) {
-                    current = (Float) r;
+                Method gm = findCachedPublicMethod(session.getClass(), getMethodName);
+                if (gm != null) {
+                    Object r = gm.invoke(session);
+                    if (r instanceof Float) {
+                        current = (Float) r;
+                    }
                 }
             }
             if (Math.abs(current - 1.0f) > 0.02f) {
                 return;
             }
-            Method sm = session.getClass().getMethod(setMethodName, float.class);
+            Method sm = findCachedPublicMethod(session.getClass(), setMethodName, float.class);
+            if (sm == null) {
+                return;
+            }
             sm.invoke(session, target);
             String sig = "speed:" + target;
             if (!sig.equals(lastSpeedApplyLog)) {
@@ -303,6 +309,31 @@ public final class NetflixRuntime {
             }
         } catch (Throwable t) {
             NetflixLogger.error("applyPersistentSpeedIfNeeded failed", t);
+        }
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, Method> REFLECT_METHOD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Method findCachedPublicMethod(Class<?> cls, String name, Class<?>... params) {
+        if (cls == null || name == null || name.isEmpty()) {
+            return null;
+        }
+        StringBuilder key = new StringBuilder(cls.getName()).append('#').append(name);
+        for (Class<?> p : params) {
+            key.append(':').append(p.getName());
+        }
+        String cacheKey = key.toString();
+        Method cached = REFLECT_METHOD_CACHE.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        try {
+            Method resolved = cls.getMethod(name, params);
+            Method prev = REFLECT_METHOD_CACHE.putIfAbsent(cacheKey, resolved);
+            return prev != null ? prev : resolved;
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
@@ -319,7 +350,10 @@ public final class NetflixRuntime {
             return false;
         }
         try {
-            Method sm = session.getClass().getMethod(methodName, float.class);
+            Method sm = findCachedPublicMethod(session.getClass(), methodName, float.class);
+            if (sm == null) {
+                return false;
+            }
             sm.invoke(session, speed);
             NetflixLogger.info("Applied live playback speed: " + speed + "x");
             return true;
@@ -363,16 +397,22 @@ public final class NetflixRuntime {
     private static boolean hasSupportFragmentBackStack(Object fm, int depth) {
         if (fm == null || depth > 4) return false;
         try {
-            Object cnt = fm.getClass().getMethod("getBackStackEntryCount").invoke(fm);
-            if (cnt instanceof Integer && ((Integer) cnt) > 0) return true;
-            Object frags = fm.getClass().getMethod("getFragments").invoke(fm);
+            Method countMethod = findCachedPublicMethod(fm.getClass(), "getBackStackEntryCount");
+            if (countMethod != null) {
+                Object cnt = countMethod.invoke(fm);
+                if (cnt instanceof Integer && ((Integer) cnt) > 0) return true;
+            }
+            Method fragsMethod = findCachedPublicMethod(fm.getClass(), "getFragments");
+            Object frags = fragsMethod != null ? fragsMethod.invoke(fm) : null;
             if (frags instanceof List) {
                 for (Object f : (List<?>) frags) {
                     if (f == null) continue;
                     try {
-                        Object visible = f.getClass().getMethod("isVisible").invoke(f);
+                        Method visMethod = findCachedPublicMethod(f.getClass(), "isVisible");
+                        Object visible = visMethod != null ? visMethod.invoke(f) : null;
                         if (!Boolean.TRUE.equals(visible)) continue;
-                        Object childFm = f.getClass().getMethod("getChildFragmentManager").invoke(f);
+                        Method childFmMethod = findCachedPublicMethod(f.getClass(), "getChildFragmentManager");
+                        Object childFm = childFmMethod != null ? childFmMethod.invoke(f) : null;
                         if (hasSupportFragmentBackStack(childFm, depth + 1)) return true;
                     } catch (Throwable ignored) {}
                 }
@@ -393,7 +433,8 @@ public final class NetflixRuntime {
             if (m != null) {
                 Object disp = m.invoke(activity);
                 if (disp != null) {
-                    Object has = disp.getClass().getMethod("hasEnabledCallbacks").invoke(disp);
+                    Method hasEnabled = findCachedPublicMethod(disp.getClass(), "hasEnabledCallbacks");
+                    Object has = hasEnabled != null ? hasEnabled.invoke(disp) : null;
                     if (Boolean.TRUE.equals(has)) return true;
                 }
             }
@@ -1040,8 +1081,11 @@ public final class NetflixRuntime {
                 return;
             }
             try {
-                Class<?> outer = Class.forName(
+                Class<?> outer = AuroraReflectCache.findClass(
                         "com.netflix.mediaclient.ui.home.impl.repository.graphql.transformers.depp.GraphQLLomoOnDepp");
+                if (outer == null) {
+                    return;
+                }
                 for (Class<?> inner : outer.getDeclaredClasses()) {
                     for (Method m : inner.getDeclaredMethods()) {
                         if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
@@ -1964,6 +2008,53 @@ public final class NetflixRuntime {
         }
     }
 
+    /**
+     * Direct replacement for {@link NetworkCapabilities#hasTransport(int)} handling all registers
+     * (including {@code v16+}) and both constant and dynamic transport type arguments.
+     */
+    public static boolean hasNetworkTransport(NetworkCapabilities caps, int transportType) {
+        boolean raw = false;
+        if (caps != null) {
+            try {
+                raw = caps.hasTransport(transportType);
+            } catch (Throwable ignored) {
+                raw = false;
+            }
+        }
+        return evaluateNetworkTransport(transportType, raw, shouldHideVpn(), shouldSpoofWifi());
+    }
+
+    /** Pure deterministic transport policy evaluator (unit-tested on JVM). */
+    static boolean evaluateNetworkTransport(
+            int transportType,
+            boolean rawHasTransport,
+            boolean hideVpn,
+            boolean spoofWifi
+    ) {
+        if (transportType == NetworkCapabilities.TRANSPORT_VPN) {
+            return rawHasTransport && !hideVpn;
+        }
+        if (transportType == NetworkCapabilities.TRANSPORT_WIFI) {
+            return rawHasTransport || spoofWifi;
+        }
+        if (transportType == NetworkCapabilities.TRANSPORT_CELLULAR) {
+            return rawHasTransport && !spoofWifi;
+        }
+        return rawHasTransport;
+    }
+
+    public static int filterForcedUpdateInt(int original) {
+        return shouldBypassForcedUpdate() ? 0 : original;
+    }
+
+    public static int filterMaxAppLifeDays(int original) {
+        return shouldBypassForcedUpdate() ? Integer.MAX_VALUE : original;
+    }
+
+    public static boolean filterForcedUpdateBool(boolean original) {
+        return !shouldBypassForcedUpdate() && original;
+    }
+
     public static boolean isVpnInterfaceName(String name) {
         if (name == null) {
             return false;
@@ -2233,9 +2324,14 @@ public final class NetflixRuntime {
             return null;
         }
         try {
-            Class<?> cls = Class.forName(playerListFactoryClass);
-            Method m = cls.getMethod(playerListFactoryMethod, Object[].class);
-            m.setAccessible(true);
+            Class<?> cls = AuroraReflectCache.findClass(playerListFactoryClass);
+            Method m = AuroraReflectCache.findPublicMethod(cls, playerListFactoryMethod, Object[].class);
+            if (m == null) {
+                m = AuroraReflectCache.findMethod(cls, playerListFactoryMethod, Object[].class);
+            }
+            if (m == null) {
+                return null;
+            }
             cachedPlayerListFactory = m;
             return m;
         } catch (Throwable t) {
@@ -2251,8 +2347,10 @@ public final class NetflixRuntime {
         try {
             Method m = cachedSetZoomMethod;
             if (m == null || !m.getDeclaringClass().isInstance(container)) {
-                m = container.getClass().getMethod("setZoom", boolean.class);
-                m.setAccessible(true);
+                m = AuroraReflectCache.findPublicMethod(container.getClass(), "setZoom", boolean.class);
+                if (m == null) {
+                    return;
+                }
                 cachedSetZoomMethod = m;
             }
             m.invoke(container, Boolean.TRUE);
@@ -2486,17 +2584,8 @@ public final class NetflixRuntime {
     }
 
     private static List<?> readListFieldSafe(Object obj, String fieldName) {
-        if (obj == null || fieldName == null || fieldName.isEmpty()) {
-            return null;
-        }
-        try {
-            Field f = obj.getClass().getDeclaredField(fieldName);
-            f.setAccessible(true);
-            Object v = f.get(obj);
-            return v instanceof List<?> ? (List<?>) v : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+        Object v = AuroraReflectCache.readField(obj, fieldName);
+        return v instanceof List<?> ? (List<?>) v : null;
     }
 
     private static boolean isSubtitleCompatible(Object audioTrack, Object subTrack) {
@@ -2518,9 +2607,11 @@ public final class NetflixRuntime {
     }
 
     private static String readStringFieldSafe(Class<?> cls, Object obj, String name) {
+        Field f = AuroraReflectCache.findField(cls, name);
+        if (f == null) {
+            return null;
+        }
         try {
-            Field f = cls.getDeclaredField(name);
-            f.setAccessible(true);
             Object v = f.get(obj);
             return v instanceof String ? (String) v : null;
         } catch (Throwable ignored) {
@@ -2529,12 +2620,11 @@ public final class NetflixRuntime {
     }
 
     private static int readIntFieldSafe(Class<?> cls, Object obj, String name, int fallback) {
-        if (name == null || name.isEmpty()) {
+        Field f = AuroraReflectCache.findField(cls, name);
+        if (f == null) {
             return fallback;
         }
         try {
-            Field f = cls.getDeclaredField(name);
-            f.setAccessible(true);
             return f.getInt(obj);
         } catch (Throwable ignored) {
             return fallback;
@@ -2542,28 +2632,16 @@ public final class NetflixRuntime {
     }
 
     private static String readStringMethodSafe(Object obj, String methodName) {
-        try {
-            Method m = obj.getClass().getMethod(methodName);
-            m.setAccessible(true);
-            Object v = m.invoke(obj);
-            return v instanceof String ? (String) v : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+        Object v = AuroraReflectCache.invoke(obj, methodName);
+        return v instanceof String ? (String) v : null;
     }
 
     private static String readEnumNameMethodSafe(Object obj, String methodName) {
         if (methodName == null || methodName.isEmpty()) {
             return "";
         }
-        try {
-            Method m = obj.getClass().getMethod(methodName);
-            m.setAccessible(true);
-            Object v = m.invoke(obj);
-            return v == null ? "" : v.toString();
-        } catch (Throwable ignored) {
-            return "";
-        }
+        Object v = AuroraReflectCache.invoke(obj, methodName);
+        return v == null ? "" : v.toString();
     }
 
     public static boolean shouldDisableHaptics() {
@@ -2607,12 +2685,18 @@ public final class NetflixRuntime {
             try {
                 Method m = cachedVibrateAttrsMethod;
                 if (m == null) {
-                    Class<?> attrsClass = Class.forName("android.os.VibrationAttributes");
-                    m = Vibrator.class.getMethod("vibrate", VibrationEffect.class, attrsClass);
-                    cachedVibrateAttrsMethod = m;
+                    Class<?> attrsClass = AuroraReflectCache.findClass("android.os.VibrationAttributes");
+                    m = attrsClass != null
+                            ? AuroraReflectCache.findPublicMethod(Vibrator.class, "vibrate", VibrationEffect.class, attrsClass)
+                            : null;
+                    if (m != null) {
+                        cachedVibrateAttrsMethod = m;
+                    }
                 }
-                m.invoke(vibrator, effect, attrs);
-                return;
+                if (m != null) {
+                    m.invoke(vibrator, effect, attrs);
+                    return;
+                }
             } catch (Throwable ignored) {
             }
         }
@@ -2742,7 +2826,10 @@ public final class NetflixRuntime {
                 ).show();
                 return;
             }
-            Class<?> cls = Class.forName(className);
+            Class<?> cls = AuroraReflectCache.findClass(className);
+            if (cls == null) {
+                throw new ClassNotFoundException("ProfileDetailsActivity unavailable: " + className);
+            }
             Intent i = new Intent(context, cls);
             i.putExtra("extra_profile_id", guid);
             if (!(context instanceof Activity)) {
@@ -2961,8 +3048,14 @@ public final class NetflixRuntime {
             json.put("windowColor", "transparent");
             json.put("windowOpacity", "NONE");
 
-            Class<?> cls = Class.forName(prefClassName);
-            Object custom = cls.getConstructor(String.class).newInstance(json.toString());
+            Class<?> cls = AuroraReflectCache.findClass(prefClassName);
+            java.lang.reflect.Constructor<?> ctor = cls != null
+                    ? AuroraReflectCache.findConstructor(cls, String.class)
+                    : null;
+            if (ctor == null) {
+                return original;
+            }
+            Object custom = ctor.newInstance(json.toString());
             String sig = color + "/" + sizePct + "%/" + bgOpacity + "/" + edge;
             if (!sig.equals(lastSubtitleStyleLog)) {
                 lastSubtitleStyleLog = sig;

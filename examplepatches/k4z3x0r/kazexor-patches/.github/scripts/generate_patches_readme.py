@@ -307,6 +307,36 @@ def index_row(index, app_name, package_name, count, labels):
     return f"| {index} | {app_cell} | {count} | {version_cell} | {package_cell} |"
 
 
+def build_readme_section_vi():
+    """Build the compact Vietnamese app index table for the README."""
+    lines = [
+        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
+        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
+        f"**{total} bản vá** trên **{len(sorted_packages)} ứng dụng**"
+        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Xem chi tiết](PATCHES.md)",
+        "",
+        "| # | Ứng dụng | Số bản vá | Phiên bản | Tên gói |",
+        "|---|---|---|---|---|",
+    ]
+
+    for index, entry in enumerate(sorted_packages, start=1):
+        patches = list(entry["patches"].values())
+        lines.append(
+            index_row(
+                index,
+                entry["name"],
+                entry["package"],
+                len(patches),
+                version_labels(entry["targets"]),
+            )
+        )
+
+    if universal:
+        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
+
+    return "\n".join(lines)
+
+
 def build_readme_section():
     """Build the compact app index table for the README."""
     lines = [
@@ -414,36 +444,58 @@ icons = (
 # EXPANDED has no effect, but the README of older projects can still have it.
 START_PATTERN = r"<!-- PATCHES_START(?:\s+EXPANDED)?\s*-->"
 END_MARKER = "<!-- PATCHES_END -->"
+VI_START_PATTERN = r"<!-- PATCHES_START_VI(?:\s+EXPANDED)?\s*-->"
+VI_END_MARKER = "<!-- PATCHES_END_VI -->"
 
 marker_match = re.search(START_PATTERN, readme)
+vi_marker_match = re.search(VI_START_PATTERN, readme)
 
-if not marker_match and END_MARKER not in readme:
-    # Both markers were removed, so the README patches list is updated by hand.
+if (
+    not marker_match
+    and END_MARKER not in readme
+    and not vi_marker_match
+    and VI_END_MARKER not in readme
+):
+    # All markers were removed, so the README patches list is updated by hand.
     readme_path.write_text(readme, encoding="utf-8")
     patches_path.write_text(build_patches_doc(), encoding="utf-8")
     print(f"No patches list markers in {readme_path}, only wrote {patches_path}")
     sys.exit(0)
 
-if not marker_match or END_MARKER not in readme:
-    # Only one marker is present. Print to stdout so CI can catch the issue.
+if (bool(marker_match) != (END_MARKER in readme)) or (
+    bool(vi_marker_match) != (VI_END_MARKER in readme)
+):
+    # Only one marker of a pair is present. Print to stdout so CI can catch the issue.
     print(build_readme_section())
     sys.stderr.write(
-        f"Markers <!-- PATCHES_START --> / {END_MARKER} not found in {readme_path}. "
+        f"Incomplete markers <!-- PATCHES_START[_VI] --> / <!-- PATCHES_END[_VI] --> in {readme_path}. "
         "Printed to stdout instead.\n"
     )
     sys.exit(1)
 
-actual_start = marker_match.group(0)
+new_readme = readme
+if marker_match:
+    actual_start = marker_match.group(0)
+    generated = build_readme_section()
+    # A function replacement inserts the section as is: a string replacement would treat
+    # backslashes in it (e.g. in an app name) as regex escapes.
+    new_readme = re.sub(
+        rf"{START_PATTERN}.*?{re.escape(END_MARKER)}",
+        lambda _: f"{actual_start}\n{generated}\n{END_MARKER}",
+        new_readme,
+        flags=re.DOTALL,
+    )
 
-generated = build_readme_section()
-# A function replacement inserts the section as is: a string replacement would treat
-# backslashes in it (e.g. in an app name) as regex escapes.
-new_readme = re.sub(
-    rf"{START_PATTERN}.*?{re.escape(END_MARKER)}",
-    lambda _: f"{actual_start}\n{generated}\n{END_MARKER}",
-    readme,
-    flags=re.DOTALL,
-)
+if vi_marker_match:
+    actual_vi_start = vi_marker_match.group(0)
+    generated_vi = build_readme_section_vi()
+    new_readme = re.sub(
+        rf"{VI_START_PATTERN}.*?{re.escape(VI_END_MARKER)}",
+        lambda _: f"{actual_vi_start}\n{generated_vi}\n{VI_END_MARKER}",
+        new_readme,
+        flags=re.DOTALL,
+    )
+
 readme_path.write_text(new_readme, encoding="utf-8")
 patches_path.write_text(build_patches_doc(), encoding="utf-8")
 print(

@@ -38,12 +38,7 @@ private val ALLOWED_MUSIC_PROVIDERS = setOf("spotify", "apple_music", "youtube_m
  * Apple Music, SoundCloud, Zing MP3 & custom spoofed tracks inject natively without restart, and
  * extends `isValidMusicUrl` to trust HTTPS YouTube Music and SoundCloud links.
  */
-@Suppress("unused")
-val musicCaptionSpooferPatch = patch(
-    name = "Now Playing Music spoofer",
-    description = "Auto-detects live Now Playing tracks from YouTube Music, Spotify, SoundCloud, Zing MP3 & more (with HD album art & 30s audio preview) plus instant custom song spoofing in Settings Studio. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val musicCaptionSpooferPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -73,6 +68,8 @@ val musicCaptionSpooferPatch = patch(
         val resolvedProvider = (musicSpoofProvider ?: "spotify")
             .takeIf { it in ALLOWED_MUSIC_PROVIDERS } ?: "spotify"
         applyPatchDefaultInMainApplication(PatchOptionId.MUSIC_SPOOF_PROVIDER, resolvedProvider)
+        applyPatchDefaultInMainApplication(PatchOptionId.NOW_PLAYING_AUTO_SYNC, "true")
+        applyPatchDefaultInMainApplication(PatchOptionId.NOW_PLAYING_SYNC_BADGE, "true")
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             val application = manifest.elements("application").firstOrNull()

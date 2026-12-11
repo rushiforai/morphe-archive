@@ -19,7 +19,8 @@ internal enum class PatchList(
     ),
     AMBIENT_MODE_CONTROL(
         "Ambient mode control",
-        "Adds Enhanced Ambient mode and controls for stock Ambient mode, including power saving and fullscreen."
+        "Adds Enhanced Ambient mode, ambient colors for Home, Subscriptions and channel pages, and controls for " +
+                "stock Ambient mode, including power saving and fullscreen."
     ),
     BYPASS_IMAGE_REGION_RESTRICTIONS(
         "Bypass image region restrictions",
@@ -328,6 +329,10 @@ internal enum class PatchList(
     RESTORE_CAST_PLAY_QUEUE(
         "Restore Cast Play/Queue",
         "Adds an option to restore the Play/Queue prompt when selecting another video during an active Cast session."
+    ),
+    RESTORE_PLAYBACK_SESSION(
+        "Continue watching on startup",
+        "Adds an option to reopen the last watched video, paused, in the miniplayer when the app starts."
     ),
     RESTORE_ORIGINAL_TITLES(
         "Restore original titles",

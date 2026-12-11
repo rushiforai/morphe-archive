@@ -35,12 +35,7 @@ private const val LOCKET_STREAK_ALARM_RECEIVER_NAME = "app.zaxor.extension.locke
  * Mechanism: 100% offline/non-root calendar visualization, permanent local favorites pinning, and
  * evening Streak Guard local notifications when today has no posted moment.
  */
-@Suppress("unused")
-val memoriesCalendarAndFavoritesPatch = patch(
-    name = "Memories calendar, Favorites & Streak Guard",
-    description = "Adds a monthly photo heatmap calendar, offline pinned Favorites album (immune to remote deletes) and local evening Streak Guard reminders. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val memoriesCalendarAndFavoritesPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 

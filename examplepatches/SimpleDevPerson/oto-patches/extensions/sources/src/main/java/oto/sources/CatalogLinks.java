@@ -4,9 +4,9 @@ import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import oto.catalog.TrackText;
 
 public final class CatalogLinks {
     private static final String TRACK_ID = "[A-Za-z0-9]{22}";
@@ -14,18 +14,16 @@ public final class CatalogLinks {
     private static final Pattern SPOTIFY_TRACK = Pattern.compile("(?:/intl-[a-zA-Z-]+)?/track/(" + TRACK_ID + ")/?");
     private static final String SPOTIFY_URI = "spotify:track:";
     private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
-    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
-    private static final Pattern SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Pattern CANVAS_HOST = Pattern.compile("canvaz(?:-ak)?\\.scdn\\.co");
 
     private CatalogLinks() {}
 
     public static boolean matches(String title, String artist, long length, String candidateTitle,
                                   String candidateArtist, long candidateLength) {
-        String titleKey = normalize(title);
-        String artistKey = normalize(artist);
-        return !titleKey.isEmpty() && !artistKey.isEmpty() && titleKey.equals(normalize(candidateTitle))
-                && artistKey.equals(normalize(candidateArtist))
+        String titleKey = TrackText.key(title);
+        String artistKey = TrackText.key(artist);
+        return !titleKey.isEmpty() && !artistKey.isEmpty() && titleKey.equals(TrackText.key(candidateTitle))
+                && artistKey.equals(TrackText.key(candidateArtist))
                 && (length <= 0 || candidateLength <= 0 || Math.abs(length - candidateLength) <= 5000);
     }
 
@@ -90,8 +88,4 @@ public final class CatalogLinks {
         return YOUTUBE_ID.matcher(id).matches() ? "https://music.youtube.com/watch?v=" + id : "";
     }
 
-    private static String normalize(String text) {
-        String decomposed = Normalizer.normalize(text, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
-        return SEPARATORS.matcher(MARKS.matcher(decomposed).replaceAll("")).replaceAll(" ").trim();
-    }
 }

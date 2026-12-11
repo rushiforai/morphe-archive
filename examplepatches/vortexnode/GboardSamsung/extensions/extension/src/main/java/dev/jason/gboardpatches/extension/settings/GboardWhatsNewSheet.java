@@ -58,7 +58,7 @@ import dev.jason.gboardpatches.extension.R;
  * previous versions block with per-release rows, and a purple "From the author" card.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.23.0";
+    static final String CURRENT_PATCHES_VERSION = "4.24.0";
 
     static final class ReleaseEntry {
         final String version;
@@ -76,8 +76,21 @@ final class GboardWhatsNewSheet {
 
     private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
             new ReleaseEntry(
-                    "4.23.0",
+                    "4.24.0",
                     0,
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v424_item_1,
+                            R.string.gboard_patches_whats_new_v424_item_2,
+                            R.string.gboard_patches_whats_new_v424_item_3,
+                            R.string.gboard_patches_whats_new_v424_item_4,
+                            R.string.gboard_patches_whats_new_v424_item_5,
+                            R.string.gboard_patches_whats_new_v424_item_6,
+                            R.string.gboard_patches_whats_new_v424_item_7
+                    },
+                    false),
+            new ReleaseEntry(
+                    "4.23.0",
+                    R.string.gboard_patches_whats_new_v423_summary,
                     new int[] {
                             R.string.gboard_patches_whats_new_v423_item_1,
                             R.string.gboard_patches_whats_new_v423_item_2
@@ -135,18 +148,24 @@ final class GboardWhatsNewSheet {
                     false)
     ));
 
-    // SBrowserX signature 4-card palette (dark / light)
+    // Distinct per-card palette (dark / light)
     private static final int[] CARD_ACCENTS_DARK = {
-            0xFFF87171, // Coral-red (main)
-            0xFF34D399, // Emerald green (fixes & visuals)
-            0xFF60A5FA, // One UI blue (clipboard & input)
-            0xFFC084FC  // Soft purple (backup & UI)
+            0xFFF87171, // Coral-red
+            0xFF34D399, // Emerald green
+            0xFF60A5FA, // One UI blue
+            0xFFC084FC, // Soft purple
+            0xFF22D3EE, // Cyan
+            0xFFF472B6, // Rose pink
+            0xFF818CF8  // Indigo
     };
     private static final int[] CARD_ACCENTS_LIGHT = {
             0xFFDC2626,
             0xFF059669,
             0xFF0381FE,
-            0xFF7C3AED
+            0xFF7C3AED,
+            0xFF0891B2,
+            0xFFDB2777,
+            0xFF4F46E5
     };
 
     private GboardWhatsNewSheet() {
@@ -363,7 +382,7 @@ final class GboardWhatsNewSheet {
             int dividerColor = withAlpha(amberAccent, nightMode ? 48 : 40);
             for (int r = 1; r < RELEASES.size(); r++) {
                 ReleaseEntry old = RELEASES.get(r);
-                boolean expandByDefault = missed.contains(old);
+                boolean expandByDefault = false;
 
                 if (r > 1) {
                     View divider = new View(activity);

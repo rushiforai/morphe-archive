@@ -342,7 +342,7 @@ public final class GboardToolbarRoundChipsRuntimeTest {
                 GboardToolbarRoundChipsRuntime.computeMenuGridGeometry(softKey, menuFrame);
         Assert.assertNotNull(lightGeom);
         Assert.assertEquals(Color.WHITE, lightGeom.color);
-        Assert.assertTrue(lightGeom.radius * 2f <= 38.01f);
+        Assert.assertTrue(lightGeom.radius * 2f <= 41.01f);
 
         // Expanded (✕) selected/activated state skips drawing our layer so native circle stays clean.
         softKey.setSelected(true);

@@ -31,12 +31,7 @@ internal val VALID_BURST_PHOTOBOOTH_THEMES = setOf("white", "black", "cream", "p
  * `LocketBurstPhotoboothEngine` (mutually exclusive with Dual-Cam PiP & 35mm Half-Frame),
  * auto-composing a crisp `1440×1440` Photobooth collage directly onto Locket's review screen.
  */
-@Suppress("unused")
-val burstPhotoboothPatch = patch(
-    name = "Live 4-Shot Burst Photobooth Camera",
-    description = "Arm sequential 2-shot or 4-shot live camera bursts (2×2 Grid, 4-Strip, or Polaroid Duo) that auto-compose a crisp 1440×1440 Photobooth directly onto the review screen. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val burstPhotoboothPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

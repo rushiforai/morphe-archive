@@ -1,0 +1,97 @@
+# Architecture
+
+The native patch (WebView host, settings bridge, live rows) is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+This file covers the web editor and the tooling around it.
+
+## Repositories
+- `desumax/visual-settings-editor` (this repo, public): the patch, its extension, the web editor and its checks. Normal
+  releases from `main`, test releases from a dev branch.
+- A private companion repo holds the maintainer's preview build (version tag, finished checkmarks) and the experimental
+  animation engine (records, review pages, filming). It reads this repo's `editor/` folder and never changes it.
+- Upstream source: `MorpheApp/morphe-patches` (read only; the catalogue is extracted from a tagged release).
+
+## Web editor (`editor/web`)
+- `catalogue.json`: every Morphe setting of the supported release (`tools/extract_catalogue.py`), with `newSince`
+  (`keys` still New, `reviewed`, `added` dates). Hand placements are patched in; don't replace it wholesale.
+- `js/core.js`: state, catalogue helpers, parent/availability rules, New tab logic, `REDESIGN_OMITS`.
+- `js/boot.js`: loads the catalogue, adapts it (in the app: `app/app-pre.js adaptCatalogue`), builds `PREF`.
+- `js/list-*.js`, `select.js`, `press.js`, `interactions.js`: the settings list (render, fit, glide, locks, dialogs,
+  search, selection and the "Take me there" way back).
+- `js/scenes/*.js`: the live preview screens (live UI icons, `def(section, kind, keys)` adapters).
+- `js/stories/*.js`: the Off / On comparison stories (`scen(section, key, fn)`), shared kit in `kit.js` / `kit-more.js`,
+  round timing in `section-order.js` (`SC_TOTAL`, `SCN_HOLD`, `loopRuns`), framing in `plan-framing.js` (generated).
+- `js/motion.js`, `liquid.js`: shared motion and the Glass lens (`MOVE_PROPS` / `isMove` decide which transitions count).
+- ES modules; `tools/esm/convert.js` writes imports/exports and the `expose(...)` window access the checks use.
+
+## App (`editor/app`)
+`build_app_view.py` builds the App view page (`appview.html` + `app/`); `app-pre.js` / `app-post.js` bridge to `MorpheApp`.
+
+## Checks and tools (`editor/tools`)
+- `regress/regress.js` + `checks/0N.js`: headless Playwright checks (`--only <substr>`). `animcheck/`: animation probes.
+- `extract_catalogue.py`, `check_drift.py`: catalogue from a Morphe release; drift report.
+
+## Dependencies
+Node 22, Playwright Chromium (headless), Python 3 for the build scripts, Gradle for the patch bundle.
+
+## Mechanisms learned in past rounds
+Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep before relying on one.
+
+### Drawing and motion
+- `paint(el, html, ...marks)` is the one redraw path; `paintList` keeps unchanged cards (`__src` equal); wrap
+  card-finishing steps in `listQuiet`.
+- Glides are compositor-only (`transform` / `opacity`, a twin blob for the colour change); `settled()` reads final colours,
+  `GLIDE_HANDOFF` / `GLIDE_LAND` hand the real fill back. The glide layer is never a `span`/`b`/`i` (label selectors hit it).
+- `popFrom(el, src, open)` opens popups from the tapped control; `setPicker(open, src)` for the menu.
+- No delays: an animation starts the moment its button is pressed (`kit.js LEAD_MS`, first `at()` step about 60 ms after
+  the phones appear; hold with `at(0, KEEP)`).
+- A scroller's inner child must not be transformed for overscroll (Chrome loses about 200 px of max scroll); move the
+  direct child.
+
+### App view navigation and card growth
+- `app/nav.js` owns every menu/screen motion (12 states, `NAV_TABLE` of inputs x run/finish/hurry/queue/ignore). `nav.go` is
+  the only writer of `menupage`, `menupop`, `cardgrow`, `grown`, `peekback`, `peekreset`; `tools/esm/navstate.js` checks it.
+- `cardGrow` (app-post.js): the click measures the card at rest (`stillRect`); growth is a uniform scale + translate of
+  `.editor` with `#scroller` clipping; `html.grown` hides `#picker` after `GROWN_AT` (.7); corners go square at full width;
+  `growLevel()` picks a style per glass level; only the first page is laid out during growth (`growwait`, `growHold`).
+- `stopGrow()` ends a growth before Back; `hurry()` shortens a Back slide; `peekTo` ends on `transitionend` (timer net).
+- `MOVE_MS` 450 enter/leave; `WebEditorDialog` reveals only after presented frames.
+
+### Glass
+- `web/js/glassclass.js` (`gpuClass`, `glassClass`) picks tier 2 Full, 1 Light, 0 Flat; tiers change only `--gx-*`
+  variables. Headless counts as an unknown GPU. `tools/glassperf/classcheck.mjs` (47 devices) runs in CI.
+- Never put `backdrop-filter` on anything large that scrolls; lenses only on the top bar, tabs, dialogs, menu, snackbar and
+  a capped number of thumbs (`LENS_CAP`). Lenses never depend on scroll position and never change in the frames a layer is
+  made or dropped.
+- Lens maps are built at device pixels (`lensMap`) because Skia samples displacement maps nearest-neighbour.
+- `liquid.js` kinds: switch, tabs, pills, seg, seg3, button. What the glass writes (`.lqbub`, `.lenscopy`, `lq*`) is drawing,
+  not content: observers and "last child" rules skip it. `LQ_MOVES` / `motion.js MOVE_PROPS` list every moving geometry
+  property.
+
+### Stories and comparisons
+- `scen(section, key, fn)`; `CROP7` half phones; `pairMemo` carries a pair's layout only between rounds; `fitDev` sizes labels
+  (beside or above) and `layPick` / `settledLay` keep labels and layout in step; `diffFlash` / `revealFlash`, `SCN_NO_FLASH`,
+  `AWAY`, `NO_NEST`; `SCN_RUNS`, `loopRuns`.
+- Story framing and pills come from the generated `plan-framing.js`; `kit.js ENGINE` hooks are off unless the plan sets them.
+
+### Catalogue and the app adapter
+- The editor reads titles, entries and availability live from the app; the catalogue only adds hints and is never a
+  fallback. `bridgeRenames` keeps the catalogue key inside the editor and translates only at the border; `STALE_VALUES` /
+  `hintOk` drop hints for unknown list values; a native type wins over the catalogue's.
+- Catalogue fields: `newSince {keys, reviewed, added, addedValues}`, `alsoIn` (other patches doing part of a setting),
+  `onChange` (refusal messages), `captionEditor`, `videoEffects`, `range` (from `SeekBarConfig`), `computedDefault`,
+  `renames`. The extractor pins existing placements; new keys vote by their Morphe neighbours; it expands local Kotlin row
+  helpers and pick dialogs.
+- `core.js`: `ytAppRules` (locks from YouTube's own settings), `COMPUTED_DEFAULTS`, `isCompanion` (rowless keys),
+  `newFresh` (week limit only in release builds), `REDESIGN_OMITS`.
+- `members.js buildKids`: several required parents go to the deepest; a setting unlocked by any of several different
+  settings sits under the last of them. `list.js ruleText` reads the catalogue's own lock rule.
+- Action rows (`ACTION_ROWS`) run natively in the app; every Morphe dialog is redrawn in the editor's design
+  (`confirmChange`, `choicesDialog`, `colorPop` / `colorLive`, `captionDialog`).
+- Upstream drifts about one release a week; removed keys stay as `DEPRECATED_*`; a switch that becomes a list gets a new key.
+
+### Debugging and CI
+- Phone debug run: `adb shell setprop debug.morphe.ve 1`, reopen settings (WebView remote debugging, `MorpheApp.debug()`,
+  logcat tag `MorpheVE`). `window.__trace` (`mark/dump/start/stop/flags`) costs about 10 dropped frames per open: stop it
+  before measuring. See `editor/tools/device/README.md`.
+- `editor-checks.yml` runs regress in 4 shards with a 120 s per-check limit; `tools/fonts.js routeFonts` serves Roboto so
+  layout checks don't depend on fallback fonts. Install `@fontsource/roboto` locally to match CI.

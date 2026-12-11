@@ -1,16 +1,22 @@
 {
-    "updated_at":  "2026-12-10T01:15:00",
-    "big_update":  {
-                       "version":  "2.4.0.3",
-                       "notes":  "Bản 2.4.0.3: sửa lỗi bấm Ảnh/Video, File, Link trong Thông tin nhóm bị đóng pane, thư viện ảnh mở lại bình thường."
-                   },
-    "hotfix":  {
-                   "version":  "2.3.1.2",
-                   "min_base_version":  "2.3.1.0",
-                   "max_base_version":  "2.3.1.1",
-                   "dex_url":  "https://github.com/MrZen287/zensetting-patches/releases/download/v2.3.1.2/zen-hotfix-2.3.1.2.dex",
-                   "sha256":  "478b290f6d9031dd1ffa6a4948975878b6349c940245bb41f2cb41b88000bb66",
-                   "size":  23528,
-                   "notes":  "Vá nóng: hàng Ảnh/Video trong Thông tin nhóm mở được thư viện ảnh. Không cần cài lại APK."
-               }
+  "schema_version": 1,
+  "updated_at": "2026-12-11T07:28:06Z",
+  "big_update": {
+    "version": "2.4.4.0",
+    "tag": "v2.4.4.0",
+    "notes": "Chế độ Liquid Glass hoàn toàn mới - Full Glass\nBổ sung mở khóa sinh trắc học cho tin nhắn đã ẩn & khóa từng cuộc hội thoại (ZenLock)\nBổ sung chế độ Hotfix Update\nFix hết các lỗi đã được phản ánh & bổ sung thêm các lỗi chưa được phát hiện",
+    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/Zen-Zalo-26.12.01-2.4.4.0-arm64.apk",
+    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/Zen-Zalo-26.12.01-2.4.4.0-clone-arm64.apk",
+    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/patches-2.4.4.0.mpp",
+    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.4.4.0"
+  },
+  "hotfix": {
+    "version": "2.4.4.1",
+    "min_base_version": "2.4.4.0",
+    "max_base_version": "2.4.4.0",
+    "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.4.4.0/zen-hotfix-2.4.4.1.dex",
+    "sha256": "e6a7bd4ba481ebd266e4332830af5872695a4a4968c75de1ecf73c27f0cbeaea",
+    "size": 138048,
+    "notes": "Đổi nền các mục trong Chuyển sang tab phân loại sang màu đặc."
+  }
 }

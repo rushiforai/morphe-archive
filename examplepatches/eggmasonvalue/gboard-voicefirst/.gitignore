@@ -7,3 +7,4 @@ gboard-voicefirst-patch/build/
 *.apkm
 *.keystore
 *.password
+.pi/

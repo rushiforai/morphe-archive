@@ -16,6 +16,7 @@ import android.util.Log;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.util.List;
 
 /**
  * Phone-speed + speed-limit overlay drawn into Waze's Android Auto EGL surface immediately
@@ -85,6 +86,12 @@ public final class AaSpeedo {
     private static int railTextureHeight;
     private static String railSignature = "";
     private static long railBuiltMs;
+    // The immutable alert snapshot can stay the same across many frames.
+    private static List<String> railSnapshot;
+    private static List<UpcomingAlertModel.Entry> railEntries;
+    private static int railLimit;
+    private static int railHorizon;
+    private static int railCount;
     // Over-speed red edge (GL thread only). The texture is a small transparent-centre bitmap that
     // GL_LINEAR stretches over the safe area; level eases in/out and pulses while over the limit.
     private static final long EDGE_FADE_MS = 300L;
@@ -560,19 +567,28 @@ public final class AaSpeedo {
             int sizePercent = clamp(prefInt("aa_rail_size", 100), 60, 180);
             int count = clamp(prefInt("aa_rail_count", 3), 1, 3);
             boolean distanceStyle = prefInt("aa_rail_style", 0) == 1;   // phone's V2; 0 = V1 list
-            java.util.List<AaAlertRail.Entry> entries = distanceStyle
-                    ? AaDistanceRail.entries(count) : AaAlertRail.entries(count);
-            if (entries.isEmpty()) return;
-            int ambient = AmbientTheme.color(prefs());
+            int horizon = distanceStyle ? AaDistanceRail.HORIZON_METERS : AaAlertRail.MAX_ALERT_METERS;
+            List<String> snapshot = Gateway.hudAlerts;
+            int limit = Gateway.hudLimit;
+            if (railEntries == null || snapshot != railSnapshot || limit != railLimit
+                    || horizon != railHorizon || count != railCount) {
+                railEntries = UpcomingAlertModel.select(snapshot, limit, horizon, count);
+                railSnapshot = snapshot;
+                railLimit = limit;
+                railHorizon = horizon;
+                railCount = count;
+            }
+            if (railEntries.isEmpty()) return;
+            int ambient = distanceStyle ? AmbientTheme.color(prefs()) : 0;
             String signature = distanceStyle
-                    ? AaDistanceRail.signature(entries, sizePercent, dpi, ambient)
-                    : AaAlertRail.signature(entries, sizePercent, dpi);
+                    ? AaDistanceRail.signature(railEntries, sizePercent, dpi, ambient)
+                    : AaAlertRail.signature(railEntries, sizePercent, dpi);
             long now = SystemClock.elapsedRealtime();
             boolean stale = railTexture == 0 || !signature.equals(railSignature);
             if (stale && (railTexture == 0 || now - railBuiltMs >= RAIL_REBUILD_MS)) {
                 Bitmap bitmap = distanceStyle
-                        ? AaDistanceRail.render(context(), entries, sizePercent, dpi, ambient)
-                        : AaAlertRail.render(context(), entries, sizePercent, dpi);
+                        ? AaDistanceRail.render(context(), railEntries, sizePercent, dpi, ambient)
+                        : AaAlertRail.render(context(), railEntries, sizePercent, dpi);
                 if (bitmap == null || !uploadRailTexture(bitmap)) return;
                 railSignature = signature;
                 railBuiltMs = now;

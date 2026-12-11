@@ -18,8 +18,11 @@ import java.util.concurrent.Future;
 public final class LyricsImport {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService WORKERS = Executors.newFixedThreadPool(2);
-    private static final Map<Object, Future<?>> REQUESTS = new WeakHashMap<>();
-    private static final Map<Object, Object> CURRENT = new WeakHashMap<>();
+    private static final Map<Object, Request> REQUESTS = new WeakHashMap<>();
+
+    private static final class Request {
+        Future<?> worker;
+    }
 
     private LyricsImport() {}
 
@@ -41,9 +44,8 @@ public final class LyricsImport {
             Constructor<?> failure = Class.forName("\u043e\u05c2", false, loader).getConstructor(Throwable.class);
             Object loading = Class.forName("\u043e\u05c5", false, loader).getField("a\u0300").get(null);
             List<LyricsOrder.Source> sources = LyricsSettings.sources(application);
-            CURRENT.remove(state);
-            Future<?> old = REQUESTS.remove(state);
-            if (old != null) old.cancel(true);
+            Request old = REQUESTS.remove(state);
+            if (old != null) old.worker.cancel(true);
             if (sources.isEmpty()) {
                 if (old != null) publish.invoke(state, failure.newInstance(new IllegalStateException("No enabled sources")));
                 Toast.makeText(application, "Attiva almeno una fonte dei testi nelle impostazioni", Toast.LENGTH_SHORT).show();
@@ -51,14 +53,13 @@ public final class LyricsImport {
             }
             publish.invoke(state, loading);
             LyricsClient.Track track = new LyricsClient.Track(title, artist, album, duration);
-            final Object requestKey = new Object();
+            Request request = new Request();
             // The main looper registers the request before it can process the result callback.
-            Future<?> request = WORKERS.submit(() -> {
+            request.worker = WORKERS.submit(() -> {
                 LyricsClient.Result result = new LyricsClient().search(sources, track);
                 if (Thread.currentThread().isInterrupted()) return;
                 MAIN.post(() -> {
-                    if (CURRENT.get(state) != requestKey) return;
-                    CURRENT.remove(state);
+                    if (REQUESTS.get(state) != request) return;
                     REQUESTS.remove(state);
                     try {
                         if (result != null) {
@@ -72,7 +73,6 @@ public final class LyricsImport {
                     }
                 });
             });
-            CURRENT.put(state, requestKey);
             REQUESTS.put(state, request);
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {

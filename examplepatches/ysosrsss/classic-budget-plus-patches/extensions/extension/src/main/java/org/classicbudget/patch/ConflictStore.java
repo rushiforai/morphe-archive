@@ -141,6 +141,8 @@ public final class ConflictStore {
    try{
     String id=SyncHealth.selected(activity);
     JSONObject records=id==null?load(activity).getJSONObject("records"):active(activity,id);if(records.length()==0)return;
+    // Records chosen in Plus or settled by a later sync need no prompt.
+    if(id!=null&&ConflictResolution.unresolved(activity,id,records)==0)return;
     ArrayList<String> keys=new ArrayList<String>();for(Iterator<String> it=records.keys();it.hasNext();)keys.add(it.next());Collections.sort(keys);String digest=keys.toString();
     if(digest.equals(shown.get(activity)))return;shown.put(activity,digest);
     new PlusTheme.Alert(activity).setTitle(tr("Sync conflict", "Konflikt synchronizacji")).setMessage(tr("Different versions of transactions were kept. Open the preview and check the differences.", "Zachowano różne wersje transakcji. Otwórz podgląd i sprawdź różnice."))

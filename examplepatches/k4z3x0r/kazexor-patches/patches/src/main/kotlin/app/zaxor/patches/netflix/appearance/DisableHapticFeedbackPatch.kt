@@ -12,9 +12,9 @@
 package app.zaxor.patches.netflix.appearance
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_APPEARANCE
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -64,12 +64,7 @@ private val VIBRATE_EFFECT_ATTRS_TARGET = ImmutableMethodReference(
     "V",
 )
 
-@Suppress("unused")
-val disableHapticFeedbackPatch = bytecodePatch(
-    name = "Disable haptic feedback",
-    description = "Silences View, Jetpack Compose, and Vibrator haptic feedback across the Netflix app and player controls. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val disableHapticFeedbackPatch = patch {
     category(CATEGORY_APPEARANCE)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

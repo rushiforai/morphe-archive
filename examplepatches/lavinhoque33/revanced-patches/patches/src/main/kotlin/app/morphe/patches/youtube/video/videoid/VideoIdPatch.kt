@@ -24,6 +24,12 @@ private lateinit var videoIdMethodRef: WeakReference<MutableMethod>
 private var videoIdRegister = -1
 private var videoIdInsertIndex = -1
 
+/**
+ * The method of the player response that returns its video id, or null if it was not found.
+ */
+internal var playerResponseVideoIdMethod: MethodReference? = null
+    private set
+
 private lateinit var backgroundPlaybackMethodRef: WeakReference<MutableMethod>
 private var backgroundPlaybackVideoIdRegister = -1
 private lateinit var backgroundPlaybackInsertInstruction: BuilderInstruction
@@ -46,6 +52,7 @@ val videoIdPatch = bytecodePatch(
             videoIdMatch.let { result ->
                 result.method.apply {
                     videoIdMethodRef = WeakReference(this)
+                    playerResponseVideoIdMethod = result.instructionMatches[0].methodReference
                     val index = result.instructionMatches[1].index
                     videoIdRegister = getInstruction<OneRegisterInstruction>(index).registerA
                     videoIdInsertIndex = index + 1

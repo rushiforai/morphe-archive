@@ -244,6 +244,35 @@ describe("AudioEngine", () => {
     expect(engine.current).toBe("b");
   });
 
+  test("a crossfade begun in a track's last seconds hands over as it ends, without starting the next again", () => {
+    const { engine, run, of, decoders } = setup();
+    engine.handle({ type: "transition_mode", mode: "adaptive" });
+    engine.handle(play("a", { outroSeconds: 30, fadeOutSeconds: 8 }));
+    run(29);
+    // The next track is only ready now, a second before this one ends.
+    engine.handle({
+      type: "preload",
+      nextEntryId: "b",
+      entries: [
+        { entryId: "b", url: "http://b", introSeconds: 0, fadeInSeconds: 8 },
+      ],
+    });
+    run(1.5);
+    // The eight second fade's handoff would have come at 33 s.
+    expect(of("transition")).toEqual([
+      { type: "transition", details: { entryId: "a" } },
+    ]);
+    expect(engine.current).toBe("b");
+    // The coordinator's answer, as for any transition.
+    engine.handle(play("b", { url: "http://b" }));
+    expect(decoders).toHaveLength(2);
+    expect(engine.progress()!.position).toBeCloseTo(1.5, 1);
+    run(8);
+    expect(of("transition")).toHaveLength(1);
+    expect(of("track_ended")).toHaveLength(0);
+    expect(engine.progress()!.position).toBeCloseTo(9.5, 1);
+  });
+
   test("none never transitions early", () => {
     const { engine, run, of } = setup(12);
     engine.handle(play("a", { outroSeconds: 5, duration: 12 }));

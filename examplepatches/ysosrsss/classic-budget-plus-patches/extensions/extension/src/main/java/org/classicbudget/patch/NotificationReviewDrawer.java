@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -36,22 +37,35 @@ public final class NotificationReviewDrawer {
         params.setMargins(dp(context, 10), dp(context, 3), dp(context, 10), dp(context, 8));
         box.addView(row, params);
         SharedPreferences state = MerchantStore.prefs(context);
+        // The count also drops for notifications a bank import already covers: checked when the menu is attached,
+        // when the app comes back to the front (window focus) and when a new notification arrives.
+        ViewTreeObserver.OnWindowFocusChangeListener focus = hasFocus -> {
+            if (hasFocus) closeImported(context);
+        };
         row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             private final SharedPreferences.OnSharedPreferenceChangeListener change = (prefs, key) -> {
-                if (key == null || "seen".equals(key)) update(row);
+                if (key == null || "seen".equals(key)) {
+                    update(row);
+                    closeImported(context);
+                }
             };
 
             @Override public void onViewAttachedToWindow(View view) {
                 state.registerOnSharedPreferenceChangeListener(change);
+                view.getViewTreeObserver().addOnWindowFocusChangeListener(focus);
                 update(row);
+                closeImported(context);
             }
 
             @Override public void onViewDetachedFromWindow(View view) {
                 state.unregisterOnSharedPreferenceChangeListener(change);
+                view.getViewTreeObserver().removeOnWindowFocusChangeListener(focus);
             }
         });
         update(row);
         attachBank(context, box);
+        // Budget open: launcher shortcut labels follow its language, From bank appears once a bank is connected.
+        AppShortcuts.refresh(context);
         return box;
     }
 
@@ -98,6 +112,13 @@ public final class NotificationReviewDrawer {
 
     private static void updateBank(TextView bank) {
         bank.setText(EnableBankingStore.prefs(bank.getContext()).getString("drawer_summary", tr("From bank", "Z banku")));
+    }
+
+    /** Notifications a bank import already covers leave the count without opening "To review". */
+    private static void closeImported(Context context) {
+        if (MerchantStore.unread(context) == 0) return;
+        Context app = context.getApplicationContext();
+        SyncHealth.READER.execute(() -> NotificationEntry.closeImported(app));
     }
 
     private static void update(TextView row) {

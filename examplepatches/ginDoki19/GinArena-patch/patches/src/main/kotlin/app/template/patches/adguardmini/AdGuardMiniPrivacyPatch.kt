@@ -47,9 +47,7 @@ private fun Method.alreadyReturnsFalse(): Boolean {
 
 val adGuardMiniPrivacyPatch = bytecodePatch(
     name = "Disable AdGuard Mini analytics",
-    description = "Forces the crash-reporting and telemetry settings off at the storage " +
-        "layer and neuters the Sentry client, init provider and NDK entry points. " +
-        "Optional — the unlock patch works fine without it.",
+    description = "Disables crash-reporting and telemetry settings and Sentry entry points. Optional.",
     default = false,
 ) {
     compatibleWith(Constants.COMPATIBILITY_ADGUARD_MINI)

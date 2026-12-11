@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/CapCameraPhotoResolutionPatch.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Cap VisionCamera default photo resolution fallback to FHD_4_3 (1440x1920)
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor LocketPolicyKernel FHD_4_3 photo cap
 
 package app.zaxor.patches.locket.camera
 
@@ -16,35 +16,20 @@ import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
 import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketPolicyKernel.bindHermesPolicy
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
-import app.zaxor.patches.locket.shared.queueBundleMutations
 
-/**
- * VisionCamera's `usePhotoOutput()` falls back to `CommonResolutions.UHD_4_3` (3024x4032, 12MP+)
- * whenever Remote Config leaves `photo.resolution` unset. Replacing that fallback with
- * `CommonResolutions.FHD_4_3` (1440x1920) keeps the exact 4:3 framing while cutting intermediate
- * capture latency and bitmap RAM ~4x (explicit camera-config resolutions still take precedence).
- *
- * Inspired by toidicakhia/morphe-app-patches (GPL-3.0), integrated into Zaxor's single-pass HBC v96 session.
- */
-@Suppress("unused")
-val capCameraPhotoResolutionPatch = patch(
-    name = "Cap camera photo resolution",
-    description = "Caps VisionCamera's default photo output fallback at 1440x1920 (FHD_4_3) instead of 12MP+ UHD_4_3 for ~4x faster photo capture and lower RAM usage. [Patch-time only]",
-    default = true,
-) {
+internal val capCameraPhotoResolutionPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.CAP_CAMERA_PHOTO_RESOLUTION)
-
-        queueBundleMutations(
-            "Cap camera photo resolution",
+        bindHermesPolicy(
+            featureId = PatchFeatureId.CAP_CAMERA_PHOTO_RESOLUTION,
+            label = "Configurable photo capture resolution cap",
             HermesMutation.CapCameraPhotoResolution,
         )
     }

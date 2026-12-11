@@ -1,7 +1,7 @@
 {
   "note": "Fingerprint strings that are whole dex strings of each target version. Written by tests/verify_fingerprint_strings.py --update, which reads the stored APK: don't edit by hand.",
   "versions": {
-    "32.3.0": [
+    "32.4.0": [
       " but no target-msg-id in tags found",
       " cannot be bound",
       "#EXT-X-TWITCH-INFO:",
@@ -124,6 +124,7 @@
       "animated-message",
       "api/channel/hls/",
       "api/v2/channel/hls/",
+      "authToken_v2",
       "auto",
       "background_audio_setting",
       "bnc_retry_count",
@@ -172,7 +173,6 @@
       "mweb_device_id",
       "navigation_controller",
       "never",
-      "no_nudges",
       "oauth:",
       "onReceivedSslError(view=",
       "override_mature_checks",
@@ -203,11 +203,11 @@
       "transc_r",
       "translateAvailableDrops",
       "translateChannelAvailableDropsResponse",
+      "tv.twitch.android.media.action.pause_playback",
+      "tv.twitch.android.media.action.resume_playback",
       "twitch-stitched-ad",
       "twitch-stream-source",
       "value",
-      "variant1",
-      "variant7",
       "video/mp4",
       "websocketMessage",
       "x-goog-api-key",

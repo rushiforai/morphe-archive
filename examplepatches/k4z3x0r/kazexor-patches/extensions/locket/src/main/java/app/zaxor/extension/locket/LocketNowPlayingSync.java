@@ -29,7 +29,7 @@ import java.util.Locale;
  * <ol>
  *   <li>Zero-permission media broadcast listener ({@code com.android.music.metachanged},
  *       {@code com.spotify.music.metadatachanged}, {@code com.google.android.apps.youtube.music.metachanged}, etc.).</li>
- *   <li>Standard Non-Root {@link LocketNowPlayingListenerService} ({@code NotificationListenerService}
+ *   <li>Standard Non-Root {@link LocketMediaListenerService} ({@code NotificationListenerService}
  *       + {@code MediaSessionManager.getActiveSessions}) once the user grants Android Notification Access.</li>
  * </ol>
  *
@@ -86,8 +86,8 @@ public final class LocketNowPlayingSync {
 
     public static boolean isFeatureActive() {
         return !LocketPatchesSettings.isPaused()
-                && LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC)
-                && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC)
+                && LocketPatchesSettings.isApplied(LocketPatchFeature.MUSIC_CAPTION_SPOOFER)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.MUSIC_CAPTION_SPOOFER)
                 && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.NOW_PLAYING_AUTO_SYNC);
     }
 
@@ -281,24 +281,9 @@ public final class LocketNowPlayingSync {
         LocketBridgeDispatcher.pushLiveMusicTrackJson(json != null ? json : "");
     }
 
-    /** Checks whether Android Notification Access has been granted to {@link LocketNowPlayingListenerService}. */
+    /** Checks whether Android Notification Access has been granted to {@link LocketMediaListenerService}. */
     public static boolean isNotificationAccessGranted(Context context) {
-        if (context == null) {
-            return false;
-        }
-        try {
-            String flat = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
-            if (flat == null || flat.isEmpty()) {
-                return false;
-            }
-            String pkg = context.getPackageName();
-            String cls = LocketNowPlayingListenerService.class.getName();
-            String shortCls = new ComponentName(pkg, cls).flattenToShortString();
-            String fullCls = new ComponentName(pkg, cls).flattenToString();
-            return flat.contains(fullCls) || flat.contains(shortCls) || flat.contains(pkg + "/");
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return LocketMediaListenerService.isPermissionGranted(context);
     }
 
     /** Opens standard Android Notification Access settings so the user can enable YT Music / Spotify sync in 1 tap. */

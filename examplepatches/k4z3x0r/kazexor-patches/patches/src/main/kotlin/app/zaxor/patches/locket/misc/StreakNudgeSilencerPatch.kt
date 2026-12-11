@@ -33,8 +33,8 @@ import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 private const val DAILY_REMINDER_MODULE_CLASS = "Lcom/locket/Locket/DailyReminder/DailyReminderModule;"
 private const val DAILY_REMINDER_WORKER_CLASS = "Lcom/locket/Locket/DailyReminder/DailyReminderWorker;"
@@ -54,12 +54,7 @@ private const val MAP_TYPE = "Ljava/util/Map;"
  * Constraint: Master toggle and reminder/Rollcall prompt silencers are live; UI counter hiding and
  * sheet unlock read the startup `RNFBConfigModule` snapshot.
  */
-@Suppress("unused")
-val streakNudgeSilencerPatch = patch(
-    name = "Streak & nudge silencer",
-    description = "Unlocks Locket's built-in Notifications settings sheet, silences daily streak reminders and weekly Rollcall prompts live without muting friends' posts, and optionally hides streak UI counters. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val streakNudgeSilencerPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
 
@@ -90,7 +85,7 @@ val streakNudgeSilencerPatch = patch(
     )
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.STREAK_NUDGE_SILENCER)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.STREAK_NUDGE_SILENCER)
 
         val resolvedDaily = silenceDailyReminders ?: true
         val resolvedRollcall = silenceRollcallPrompts ?: true
@@ -101,7 +96,7 @@ val streakNudgeSilencerPatch = patch(
 
         // 1. Hermes: unlock NotificationPreferencesSheet + optional Hide Streak Counters UI.
         queueBundleMutations(
-            "Streak & nudge silencer",
+            "Mute daily streak & nudge prompts",
             HermesMutation.StreakNudgeSilencer(
                 configKey = "streak_count",
                 hideStreakCountersDefault = resolvedHideUi,

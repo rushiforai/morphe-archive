@@ -336,6 +336,26 @@ public final class LocketPatchesLogger {
         return String.format(Locale.US, "%.1f KB saved", bytes / 1024.0);
     }
 
+    public static String getRecentRedactedExcerpt(int maxChars) {
+        if (currentMode == LogMode.OFF) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        synchronized (RING_LOCK) {
+            for (String line : RING) {
+                sb.append(line).append('\n');
+            }
+        }
+        String raw = sb.toString().trim();
+        if (raw.isEmpty()) {
+            return "";
+        }
+        if (maxChars > 0 && raw.length() > maxChars) {
+            raw = raw.substring(raw.length() - maxChars);
+        }
+        return app.zaxor.aurora.AuroraRedactor.redact(raw);
+    }
+
     public static String buildFullLogReport(Context context) {
         StringBuilder sb = new StringBuilder(8192);
         sb.append("=== LOCKET PATCHES DIAGNOSTIC REPORT ===\n");
@@ -391,7 +411,7 @@ public final class LocketPatchesLogger {
 
         IO_EXECUTOR.execute(() -> {
             final String report = buildFullLogReport(app);
-            final String fileName = "locket-patches-" + FILE_TS_FMT.format(Instant.now()) + ".log";
+            final String fileName = "kazexor-locket-" + FILE_TS_FMT.format(Instant.now()) + ".log";
 
             Uri savedUri = null;
             String savedHint = null;

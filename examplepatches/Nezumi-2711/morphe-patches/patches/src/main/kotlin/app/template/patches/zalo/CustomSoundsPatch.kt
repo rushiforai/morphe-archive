@@ -36,6 +36,8 @@ private object NotificationChannelBuilderFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
     filters = listOf(methodCall(definingClass = "Landroid/app/Notification\$Builder;", name = "<init>")),
+    // The extension's own CustomSounds.notificationBuilder has the same shape.
+    custom = { _, classDef -> !classDef.type.startsWith("Lapp/template/extension/") },
 )
 
 private object IncomingRingtoneFingerprint : Fingerprint(
@@ -117,4 +119,4 @@ val customSoundsPatch = patch(
         registerHooks(PatchId.CUSTOM_SOUNDS, method, oneShot, builder)
         attachNezumiSettings("attachCustomSounds")
     }
-}
+}

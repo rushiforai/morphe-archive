@@ -79,9 +79,13 @@ In the **Notification profiles** patch (selected by default). Nothing is read un
 
 If the account has a scheduled transaction with the same amount, dated up to three days after or seven days before the notification, **Add expense** offers **Enter scheduled** instead of a second entry: the scheduled one is entered with the notification's date and the schedule moves on.
 
+If the payment is already in the budget (an entry on the notification's account with the same amount, dated from a day before to three days after), the card does not wait to be added a second time. An entry imported from the bank closes it by itself and it moves to **History** marked **In YNAB**; an entry typed by hand is suggested with **Already in YNAB?**, and **That's it** closes the card. This needs the notification assigned to an account in **Account and payee…**.
+
 One notification can carry several payments, for example the interest and the capital of a loan payment on separate lines. Give each line its own rule; each payment then gets its own card.
 
 A notification from a profiled app that no rule reads, such as a refund, also waits in **To review** when it shows an amount next to a currency. **Create a rule** opens the wizard on it, and once the rule is saved the notification becomes a normal card to enter; **Ignore** dismisses it once or always for that title. Plus keeps at most 20 of these for 7 days, on the phone only.
+
+When a notification that looks like a payment does not reach **To review**, Plus keeps why: no matching rule, a muted title, or no amount found. **To review → Tools → Notification diagnostics** shows the last twelve under **Recently skipped**, and **Check recent notifications** reports new, already known and skipped notifications with the reason.
 
 **Browse the profile catalog…** lists the profiles of the public catalog, banking apps on the phone first. **Import profile from file** and **Paste a shared profile** add profiles made by others; the first notification read with an imported profile asks you to confirm it. **Share or save the profile** replaces example amounts, shops and numbers before sharing. You can send it to the [profile catalog](https://github.com/ysosrsss/classic-budget-patterns) by e-mail or through its GitHub form. After you save a new rule, Plus asks whether to send it.
 
@@ -91,7 +95,7 @@ The same patch includes a bank import through your own Enable Banking registrati
 
 ### Set up Enable Banking (EU banks)
 
-You register your own application with Enable Banking, limited to your own accounts for personal use. Nobody else gets access, and the budget changes only after you review and save. **Plus settings → Bank import → Set up the connection** shows these steps with what is already done (pre-release v1.0.5-dev.1).
+You register your own application with Enable Banking, limited to your own accounts for personal use. Nobody else gets access, and the budget changes only after you review and save. **Plus settings → Bank import → Set up the connection** shows these steps with what is already done.
 
 1. Create a free account at [enablebanking.com](https://enablebanking.com/cp/applications) and sign in to the control panel.
 2. In Plus, section **1. This phone's key**: **Create key**, then **Copy public certificate**. The private key stays in the Android keystore.
@@ -102,9 +106,16 @@ You register your own application with Enable Banking, limited to your own accou
 
 If a bank shows 0 accounts, check that the accounts are linked to the same application and country in the panel, then disconnect the bank in Plus and add it again.
 
+In the review, tap a transaction to see the bank and YNAB side by side (date, amount, name, category, status, with differences highlighted) and what saving will do. When a bank transaction matches an entry whose payee differs from the bank's name, for example one entered from a notification, Plus offers **Remember the payee?**: the bank's name, shortened (for example “JMP S.A. BIEDRONKA 3415” → “BIEDRONKA”), is saved as a payee rule on this phone, so a later payment without a notification gets the same payee. **Save** shows a short list and the same choice for all names at once. Payee rules stay on the phone; YNAB 4 on the computer keeps its own rename rules.
+
+For a payment between two of your own accounts, open the transaction, tap **Complete…** (or **Change the choice…**), then **Transfer between accounts…**, and choose the other account. Plus then asks **Always a transfer?** with a text from the bank line (for example “Top-Up by *0312”): **Always** keeps a rule, so the next bank line on that account containing the text is prepared as the same transfer, in the same direction; **Only this time** keeps no rule. When the other side of the transfer is waiting on the other account, the review asks you to save that one first instead of making a second transfer. **Transfer rules** in the bank review lists the rules; tap one to remove it.
+
+If a bank transaction was imported before and its entry was later deleted in YNAB, it goes to **To decide** with **Add again** or **Keep deleted**; **Keep deleted** is remembered.
+
 ## Appearance and widgets
 
 - **Plus settings → Language** follows the phone, English or Polish for Plus screens. **Display** controls dark theme, transitions, the transaction layout and the message shown after saving a transaction.
 - Turn on the optional daily overspending notice if you want a heads-up when opening a budget.
 - Add the **Budget (Plus)** widget for current-month spending, overspent categories and upcoming payments. The widget respects the app's amount-hiding and PIN settings. The **New transaction** widgets open the editor directly.
+- **App shortcuts:** press and hold the app icon for **To review**, **From bank** and **New transaction** (Android 7.1 and later). Each opens the budget first, asking for the passcode if you use one; drag one to the home screen to keep it as its own icon. **To review** appears once the app has notification access or something is waiting, **From bank** once a bank is connected.
 - To verify the refreshed public build, open **Plus settings** and check the bundle version in the header.

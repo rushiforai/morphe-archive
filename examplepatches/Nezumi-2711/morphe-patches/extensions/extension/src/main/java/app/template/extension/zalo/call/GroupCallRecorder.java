@@ -594,7 +594,7 @@ public final class GroupCallRecorder {
             int quality = NezumiPrefs.integer(app, NezumiPrefs.CALL_RECORDING_VIDEO_QUALITY,
                 CallVideoCapture.DEFAULT_QUALITY);
             CallVideoCapture started = CallVideoCapture.start(app, quality, CodecSupport.storedVideoCodec(app), name,
-                pauses, new GroupVideoScene());
+                pauses, new GroupVideoScene(NezumiPrefs.bool(app, NezumiPrefs.CALL_RECORDING_REMOTE_ONLY, false)));
             if (started == null) {
                 videoFailed = true;
                 NezumiLog.w(Patch.CALL_RECORDING, TAG, "group video encoder failed, recording audio only");

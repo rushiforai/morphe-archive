@@ -176,32 +176,6 @@ internal object AppOpenAdLoadFingerprint : Fingerprint(
     ),
 )
 
-internal object AppOpenAdLoadWithOrientationFingerprint : Fingerprint(
-    definingClass = "${GMS_ADS}appopen/AppOpenAd;",
-    name = "load",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Ljava/lang/String;",
-        "${GMS_ADS}AdRequest;",
-        "I",
-        "${GMS_ADS}appopen/AppOpenAd\$AppOpenAdLoadCallback;",
-    ),
-)
-
-internal object AppOpenAdLoadAdManagerFingerprint : Fingerprint(
-    definingClass = "${GMS_ADS}appopen/AppOpenAd;",
-    name = "load",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Ljava/lang/String;",
-        "${GMS_ADS}admanager/AdManagerAdRequest;",
-        "I",
-        "${GMS_ADS}appopen/AppOpenAd\$AppOpenAdLoadCallback;",
-    ),
-)
-
 internal object RewardedAdLoadFingerprint : Fingerprint(
     definingClass = "${GMS_ADS}rewarded/RewardedAd;",
     name = "load",

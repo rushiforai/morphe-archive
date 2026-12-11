@@ -50,6 +50,28 @@ public final class LocketI18n {
             return AUTO;
         }
 
+        /**
+         * Maps any global Aurora BCP-47 language mode (222+ languages or {@code auto}) to Locket's
+         * app-specific language bucket without leaking Vietnamese when an explicit foreign language
+         * such as {@code ja}, {@code ko}, {@code ar}, or {@code fr} is chosen.
+         */
+        public static Language fromGlobalMode(String mode) {
+            if (mode == null) {
+                return AUTO;
+            }
+            String norm = AuroraI18n.normalizeMode(mode);
+            if (AuroraI18n.LANG_AUTO.equals(norm)) {
+                return AUTO;
+            }
+            if (AuroraI18n.isVietnamese(norm)) {
+                return VI;
+            }
+            if (AuroraI18n.isTurkish(norm)) {
+                return TR;
+            }
+            return EN;
+        }
+
         public String chipLabel() {
             switch (this) {
                 case VI:
@@ -110,25 +132,33 @@ public final class LocketI18n {
     private LocketI18n() {
     }
 
+    private static String resolvedModeForLocket() {
+        Language lang = LocketPatchesSettings.getLanguage();
+        String activeGlobal = AuroraI18n.getActiveLanguageMode();
+        if (lang == Language.EN
+                && activeGlobal != null
+                && !AuroraI18n.LANG_AUTO.equals(activeGlobal)
+                && !AuroraI18n.LANG_VI.equals(activeGlobal)
+                && !AuroraI18n.LANG_TR.equals(activeGlobal)) {
+            return activeGlobal;
+        }
+        AuroraI18n.syncActiveLanguageMode(lang.id);
+        return lang.id;
+    }
+
     /** Returns {@code true} when Vietnamese should be displayed for the active language setting. */
     public static boolean isVietnamese() {
-        Language lang = LocketPatchesSettings.getLanguage();
-        AuroraI18n.syncActiveLanguageMode(lang.id);
-        return AuroraI18n.isVietnamese(lang.id);
+        return AuroraI18n.isVietnamese(resolvedModeForLocket());
     }
 
     /** Returns {@code true} when Turkish should be displayed for the active language setting. */
     public static boolean isTurkish() {
-        Language lang = LocketPatchesSettings.getLanguage();
-        AuroraI18n.syncActiveLanguageMode(lang.id);
-        return AuroraI18n.isTurkish(lang.id);
+        return AuroraI18n.isTurkish(resolvedModeForLocket());
     }
 
     /** Selects Vietnamese, Turkish, or English text based on the active language setting. */
     public static String tr(String vi, String en) {
-        Language lang = LocketPatchesSettings.getLanguage();
-        AuroraI18n.syncActiveLanguageMode(lang.id);
-        return AuroraI18n.selectEnViOrTr(lang.id, en, vi);
+        return AuroraI18n.selectEnViOrTr(resolvedModeForLocket(), en, vi);
     }
 
     /** Normalizes text to lowercase ASCII without Vietnamese/Turkish diacritics for trilingual search. */
@@ -486,8 +516,6 @@ public final class LocketI18n {
                 return "Studio Boomerang & Ghép ảnh thành Video Reel";
             case VIDEO_BGM_VOICE_FX:
                 return "Đổi giọng Video (Media3) & Ghép nhạc MP3/M4A";
-            case LIVE_NOW_PLAYING_SYNC:
-                return "Tự bắt nhạc đang nghe (YouTube Music / Spotify)";
             case SCHEDULED_LOCKET_QUEUE:
                 return "Hẹn giờ đăng Locket & Nhắc gửi 1 chạm";
             case MOMENT_SEARCH_VAULT:
@@ -504,6 +532,8 @@ public final class LocketI18n {
                 return "Lịch sử chú thích & bài hát ngoại tuyến";
             case HIGH_CONTRAST_CAMERA_HUD:
                 return "HUD máy ảnh tương phản cao ngoài trời";
+            case GALLERY_PHOTO_UPLOAD:
+                return "Đăng ảnh từ thư viện & Đổi nút Flash";
             default:
                 return feature.title;
         }
@@ -764,8 +794,6 @@ public final class LocketI18n {
                 return "Mã hóa H.264 phần cứng biến 2–5 ảnh thành Video Slideshow Ken Burns hoặc biến video ngắn thành Boomerang xuôi-ngược";
             case VIDEO_BGM_VOICE_FX:
                 return "Đổi giọng Sóc chuột / Giọng trầm / Heli / Nightcore qua Media3 và ghép file nhạc nền MP3/M4A vào video xuất Movies/Locket";
-            case LIVE_NOW_PLAYING_SYNC:
-                return "Tự động đọc bài hát thật đang phát trên YouTube Music, ReVanced YT Music, Spotify & SoundCloud đẩy sống (<1ms) vào Now Playing";
             case SCHEDULED_LOCKET_QUEUE:
                 return "Lên lịch ảnh & chú thích cho mốc 00:00, 23:00 hoặc lặp hằng ngày; bắn thông báo kèm ảnh thu nhỏ & mở nạp sẵn 1 chạm";
             case MOMENT_SEARCH_VAULT:
@@ -782,6 +810,8 @@ public final class LocketI18n {
                 return "Lưu cục bộ lịch sử các chú thích và bài hát Now Playing gần đây để tái sử dụng nhanh ngay trên máy";
             case HIGH_CONTRAST_CAMERA_HUD:
                 return "Tăng độ tương phản nền mờ WCAG AA cho nhãn zoom, hẹn giờ, đèn flash và đường chân trời khi chụp ngoài trời nắng";
+            case GALLERY_PHOTO_UPLOAD:
+                return "Chọn ảnh tĩnh từ thư viện máy để đăng thẳng lên Locket, hỗ trợ chuyển nút Flash thành nút chọn ảnh 1 chạm (nhấn giữ vẫn bật đèn pin LED)";
             default:
                 return feature.subtitle;
         }
@@ -1120,6 +1150,10 @@ public final class LocketI18n {
                 return "Làm mờ ảnh trên Widget màn hình chính";
             case WIDGET_BLUR_STRENGTH:
                 return "Mức độ làm mờ riêng tư Widget";
+            case SWAP_FLASH_TO_GALLERY:
+                return "Chuyển nút Flash thành nút chọn ảnh thư viện";
+            case GALLERY_UPLOAD_AUTO_SHUTTER:
+                return "Tự mở màn hình xem trước sau khi chọn ảnh";
             default:
                 return option.title;
         }
@@ -1458,6 +1492,10 @@ public final class LocketI18n {
                 return "Làm mờ ảnh trên Widget để bảo mật khi đưa máy cho người khác (có thể bật nhanh từ ô Quick Settings)";
             case WIDGET_BLUR_STRENGTH:
                 return "Độ mờ kính khi bật chế độ Làm mờ riêng tư cho Widget màn hình chính (20–100%)";
+            case SWAP_FLASH_TO_GALLERY:
+                return "Đổi biểu tượng và thao tác chạm nút Flash trên Camera thành nút chọn ảnh thư viện (cần khởi động lại 1 lần; nhấn giữ nút vẫn bật/tắt đèn pin liên tục)";
+            case GALLERY_UPLOAD_AUTO_SHUTTER:
+                return "Tự động mở màn hình xem trước & nhập chú thích ngay khi chọn xong ảnh từ thư viện (tắt đi để tự bấm nút chụp thủ công)";
             default:
                 return option.subtitle;
         }

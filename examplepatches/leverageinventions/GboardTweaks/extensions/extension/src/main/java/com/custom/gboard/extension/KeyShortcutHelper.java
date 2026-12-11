@@ -51,9 +51,12 @@ public final class KeyShortcutHelper {
     public static final int SPECIAL_CUT = SPECIAL_ACTION_FLAG | 0x16;
     public static final int SPECIAL_PASTE_PLAIN = SPECIAL_ACTION_FLAG | 0x17;
     public static final int SPECIAL_PASTE_FORMATTED = SPECIAL_ACTION_FLAG | 0x18;
+    public static final int SPECIAL_FORWARD_DEL = SPECIAL_ACTION_FLAG | 0x19;
+    public static final int SPECIAL_ESCAPE = SPECIAL_ACTION_FLAG | 0x1A;
     public static final int SPECIAL_DIGIT_SNIPPET_BASE = SPECIAL_ACTION_FLAG | 0x100;
 
     private static final int CONTEXT_MENU_SELECT_ALL = 0x0102001F; // android.R.id.selectAll
+    private static final int CONTEXT_MENU_PASTE = 0x01020022; // android.R.id.paste
 
     private static final String LINE_COMMENT_PREFIX = "// ";
     private static final String BLOCK_COMMENT_OPEN = "/* ";
@@ -132,7 +135,11 @@ public final class KeyShortcutHelper {
             case SPECIAL_PASTE_PLAIN:
                 return performPastePlain(context, connection);
             case SPECIAL_PASTE_FORMATTED:
-                return sendCtrlKey(connection, KeyEvent.KEYCODE_V, false);
+                return performPasteFormatted(connection);
+            case SPECIAL_FORWARD_DEL:
+                return sendKey(connection, KeyEvent.KEYCODE_FORWARD_DEL);
+            case SPECIAL_ESCAPE:
+                return sendKey(connection, KeyEvent.KEYCODE_ESCAPE);
             case SPECIAL_UNDO:
                 return sendCtrlKey(connection, KeyEvent.KEYCODE_Z, false);
             case SPECIAL_REDO:
@@ -178,14 +185,10 @@ public final class KeyShortcutHelper {
     }
 
     /*************************************************************************
-     * HARDWARE SHORTCUTS (A, C, X, F, Z, Y), PLAIN PASTE (V) & CLEAR ALL (G)
+     * HARDWARE SHORTCUTS (A, C, X, F, D, Q, Z, Y), PLAIN PASTE (V) & CLEAR ALL (G)
      *************************************************************************/
 
-    private static boolean sendCtrlKey(InputConnection connection, int keyCode, boolean shift) {
-        int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
-        if (shift) {
-            metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
-        }
+    private static boolean sendKeyEvent(InputConnection connection, int keyCode, int metaState) {
         long now = SystemClock.uptimeMillis();
         int flags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;
         KeyEvent down = new KeyEvent(
@@ -197,6 +200,25 @@ public final class KeyShortcutHelper {
         connection.sendKeyEvent(down);
         connection.sendKeyEvent(up);
         return true;
+    }
+
+    private static boolean sendKey(InputConnection connection, int keyCode) {
+        return sendKeyEvent(connection, keyCode, 0);
+    }
+
+    private static boolean sendCtrlKey(InputConnection connection, int keyCode, boolean shift) {
+        int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        if (shift) {
+            metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+        }
+        return sendKeyEvent(connection, keyCode, metaState);
+    }
+
+    private static boolean performPasteFormatted(InputConnection connection) {
+        if (connection.performContextMenuAction(CONTEXT_MENU_PASTE)) {
+            return true;
+        }
+        return sendCtrlKey(connection, KeyEvent.KEYCODE_V, false);
     }
 
     private static boolean performCopyOrCut(

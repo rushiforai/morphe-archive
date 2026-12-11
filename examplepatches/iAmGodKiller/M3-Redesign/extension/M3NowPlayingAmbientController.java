@@ -74,6 +74,8 @@ final class M3NowPlayingAmbientController {
     }
 
     static void onSettingsSynced(boolean ambientMode, int ambientIntensityPct) {
+        Logger.printDebug(() -> "M3Ambient onSettingsSynced ambient=" + ambientMode
+                + " intensity=" + ambientIntensityPct);
         if (!ambientMode || ambientIntensityPct <= 0) {
             NowPlayingAmbientView existingAmbient = ambientViewRef.get();
             if (existingAmbient != null) {

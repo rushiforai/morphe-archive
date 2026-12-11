@@ -74,7 +74,7 @@ final class ProfileCatalog {
         for (int i = 0; i < list.length() && i < 500; i++) {
             JSONObject o = list.optJSONObject(i);
             if (o == null) continue;
-            String path = o.optString("path");
+            String path = variant(o.optString("path"), o.optJSONArray("variants"), AlertProfile.FORMAT);
             String pkg = o.optString("package");
             String name = o.optString("name").trim();
             if (!validPath(path)) continue;
@@ -89,6 +89,27 @@ final class ProfileCatalog {
             return a.name.compareToIgnoreCase(b.name);
         });
         return result;
+    }
+
+    /**
+     * The file for this app: "variants" lists [{"format": 2, "path": "pl/iko-f2.json"}, …]; the highest format not
+     * above {@code supported} wins, otherwise the plain "path" (what apps without variants download). A variant with
+     * a bad path or format is ignored.
+     */
+    static String variant(String path, JSONArray variants, int supported) {
+        int best = 1;
+        for (int i = 0; variants != null && i < variants.length() && i < 16; i++) {
+            JSONObject v = variants.optJSONObject(i);
+            if (v == null || !(v.opt("format") instanceof Integer)) continue;
+            int format = v.optInt("format");
+            String candidate = v.optString("path");
+            if (format > best && format <= supported && validPath(candidate)
+                && candidate.substring(0, 3).equals(path.length() > 3 ? path.substring(0, 3) : "")) {
+                best = format;
+                path = candidate;
+            }
+        }
+        return path;
     }
 
     /**

@@ -1,6 +1,6 @@
 # 🧩 smtgpm patches
 
-Patches for card games and Doctolib, for use with [Morphe](https://morphe.software).
+Patches for card games, Doctolib, WeatherPro and Le Monde, for use with [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=smtgpm/morphe-patches-smtgpm">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
@@ -16,6 +16,8 @@ The patched app is signed differently, so **uninstall the original first**.
 | **Belote.com** (GameDuell) | `com.gameduell.mobile.belote` | 2.12.9 (arm64-v8a) | APKMirror `.apkm` |
 | **French Tarot** (Eryod Soft) | `com.eryodsoft.android.cards.tarot.lite` | 3.3.2 (arm64-v8a) | [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite) |
 | **Doctolib** | `fr.doctolib.www` | 5.19.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-19-0-release/) `.apkm` |
+| **WeatherPro** (MeteoGroup) | `com.mg.android` | 5.6.14 | APKMirror `.apkm` |
+| **Le Monde** | `com.lemonde.androidapp` | 9.30 (arm64-v8a) | APKMirror `.apkm` |
 
 Newer versions can be patched as experimental. A patch that can't find its target stops with
 the reason instead of changing the wrong code.
@@ -94,16 +96,51 @@ Details: [docs/doctolib.md](docs/doctolib.md)
 
 </details>
 
+<details>
+<summary><img src=".github/assets/icons/weatherpro.png" alt="" height="36" align="center">&nbsp; <b>WeatherPro</b> · 4 patches</summary>
+
+| Patch | What it does |
+|---|---|
+| Remove ads | Removes the banner and the ad cards, and the consent form that comes with them. |
+| Disable analytics and tracking | Turns off Microsoft Clarity, Firebase Analytics, Crashlytics, Teragence and hides the advertising ID. |
+| Hide Go Premium promotions | Removes the Go Premium page at the end of the welcome pages and the promotion cards of the home screen. |
+| Skip welcome pages | Skips the "Welcome to the brand-new WeatherPro app!" and "Fresh Interface and Modern Maps" pages of the first launch. |
+
+Premium features stay locked. Input is the `.apkm` bundle from APKMirror.
+
+Details: [docs/weatherpro.md](docs/weatherpro.md)
+
+</details>
+
+<details>
+<summary><img src=".github/assets/icons/lemonde.png" alt="" height="36" align="center">&nbsp; <b>Le Monde</b> · 4 patches</summary>
+
+| Patch | What it does |
+|---|---|
+| Remove ads | Removes the ads and sponsored content from the home page, the sections and the articles, and the full screen ad at launch. |
+| Disable analytics and tracking | Turns off Amplitude, AppsFlyer, Piano, Firebase Analytics and Le Monde's own tracking, in the app and in the articles, and hides the advertising ID. |
+| Add link to read full article under paywalls | Adds a button under the paywall of articles for subscribers that opens the article on archive.is. |
+| Disable cookie notice | Never shows the cookie and consent notice. |
+
+Subscriber-only articles stay locked; breaking news notifications still work. Input is the
+`.apkm` bundle from APKMirror.
+
+Details: [docs/lemonde.md](docs/lemonde.md)
+
+</details>
+
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.10.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.10.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
 | 2 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.19.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
 | 3 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
+| 4 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
+| 5 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
 <!-- PATCHES_END -->
 
 <details>

@@ -1,4 +1,6 @@
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 import groovy.json.JsonSlurper
 import org.w3c.dom.Element
@@ -83,6 +85,9 @@ val generatedSettingsTextJavaDir = layout.buildDirectory.dir(
 val generatedCustomThemeBindingsJavaDir = layout.buildDirectory.dir(
     "generated/source/customThemeBindings/java"
 )
+val generatedSpacebarImageDir = layout.buildDirectory.dir(
+    "generated/source/spacebarImage/java"
+)
 val customThemeBindingsOverride = providers.gradleProperty("gboardReviewedBindingsFile")
 val customThemeBindingsAuthority = objects.fileProperty().apply {
     set(rootProject.layout.projectDirectory.file(
@@ -117,6 +122,7 @@ android {
     sourceSets.named("main") {
         java.directories.add(generatedSettingsTextJavaDir.get().asFile.absolutePath)
         java.directories.add(generatedCustomThemeBindingsJavaDir.get().asFile.absolutePath)
+        java.directories.add(generatedSpacebarImageDir.get().asFile.absolutePath)
         res.directories.add(generatedSettingsTextResDir.get().asFile.absolutePath)
     }
 
@@ -257,20 +263,19 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             "dev/jason/gboardpatches/extension/settings/GboardSettingsTextCatalog.java"
         )
         javaOutput.parentFile.mkdirs()
+        val localeMethods = listOf(
+            "En" to "en", "Ru" to "ru", "Uk" to "uk", "Es" to "es", "Pt" to "pt",
+            "De" to "de", "Fr" to "fr", "It" to "it", "Pl" to "pl", "Tr" to "tr",
+            "Ar" to "ar", "Fa" to "fa", "Hi" to "hi", "Zh" to "zh", "Ja" to "ja",
+            "Ko" to "ko", "Id" to "id", "Vi" to "vi", "Nl" to "nl", "Sw" to "sw",
+        )
         javaOutput.writeText(buildString {
             appendLine("package dev.jason.gboardpatches.extension.settings;")
             appendLine()
-            appendLine("import java.util.HashMap;")
             appendLine("import java.util.Map;")
             appendLine()
             appendLine("import dev.jason.gboardpatches.extension.R;")
             appendLine()
-            val localeMethods = listOf(
-                "En" to "en", "Ru" to "ru", "Uk" to "uk", "Es" to "es", "Pt" to "pt",
-                "De" to "de", "Fr" to "fr", "It" to "it", "Pl" to "pl", "Tr" to "tr",
-                "Ar" to "ar", "Fa" to "fa", "Hi" to "hi", "Zh" to "zh", "Ja" to "ja",
-                "Ko" to "ko", "Id" to "id", "Vi" to "vi", "Nl" to "nl", "Sw" to "sw",
-            )
             appendLine("final class GboardSettingsTextCatalog {")
             appendLine("    private static final Object CACHE_LOCK = new Object();")
             appendLine("    private static volatile String cachedLanguageTag;")
@@ -309,10 +314,10 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             appendLine("        switch (tag) {")
             localeMethods.forEach { (suffix, loc) ->
                 if (loc != "en") {
-                    appendLine("            case \"$loc\": return create$suffix();")
+                    appendLine("            case \"$loc\": return GboardSettingsTextLocale_$suffix.create();")
                 }
             }
-            appendLine("            default: return createEn();")
+            appendLine("            default: return GboardSettingsTextLocale_En.create();")
             appendLine("        }")
             appendLine("    }")
             appendLine()
@@ -374,9 +379,27 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             appendLine("        if (mod100 >= 11 && mod100 <= 99) return many;")
             appendLine("        return other;")
             appendLine("    }")
-            localeMethods.forEach { (methodSuffix, locale) ->
+            appendLine("}")
+        }, StandardCharsets.UTF_8)
+
+        localeMethods.forEach { (methodSuffix, locale) ->
+            val localeOutput = generatedSettingsTextJavaDir.get().asFile.resolve(
+                "dev/jason/gboardpatches/extension/settings/GboardSettingsTextLocale_$methodSuffix.java"
+            )
+            localeOutput.parentFile.mkdirs()
+            localeOutput.writeText(buildString {
+                appendLine("package dev.jason.gboardpatches.extension.settings;")
                 appendLine()
-                appendLine("    private static Map<Integer, String> create$methodSuffix() {")
+                appendLine("import java.util.HashMap;")
+                appendLine("import java.util.Map;")
+                appendLine()
+                appendLine("import dev.jason.gboardpatches.extension.R;")
+                appendLine()
+                appendLine("final class GboardSettingsTextLocale_$methodSuffix {")
+                appendLine("    private GboardSettingsTextLocale_$methodSuffix() {")
+                appendLine("    }")
+                appendLine()
+                appendLine("    static Map<Integer, String> create() {")
                 appendLine("        Map<Integer, String> templates = new HashMap<Integer, String>(${stringEntries.size * 2});")
                 stringEntries.forEach { entry ->
                     append("        templates.put(R.string.")
@@ -387,9 +410,9 @@ val generateSettingsText = tasks.register("generateSettingsText") {
                 }
                 appendLine("        return templates;")
                 appendLine("    }")
-            }
-            appendLine("}")
-        }, StandardCharsets.UTF_8)
+                appendLine("}")
+            }, StandardCharsets.UTF_8)
+        }
     }
 }
 
@@ -524,9 +547,37 @@ val generateCustomThemeVersionBindings = tasks.register("generateCustomThemeVers
     }
 }
 
+
+val generateSpacebarImage = tasks.register("generateSpacebarImage") {
+    val imageFile = layout.projectDirectory.file("image-payload/google-g-color.png")
+    val outputFile = generatedSpacebarImageDir.map {
+        it.file("dev/jason/gboardpatches/extension/spacebarlogo/GboardSpacebarLogoImageData.java")
+    }
+    inputs.file(imageFile)
+    outputs.file(outputFile)
+    doLast {
+        val bytes = imageFile.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        check(digest == "cfd1b005ed53dc782bf7de9696a057529343ba62eb17cc7ad9fc1266732f03da") {
+            "Unexpected Google color image content"
+        }
+        val output = outputFile.get().asFile
+        output.parentFile.mkdirs()
+        output.writeText("""
+            package dev.jason.gboardpatches.extension.spacebarlogo;
+            public final class GboardSpacebarLogoImageData {
+                private GboardSpacebarLogoImageData() { }
+                public static String base64() { return "${Base64.getEncoder().encodeToString(bytes)}"; }
+            }
+        """.trimIndent())
+    }
+}
+
 tasks.named("preBuild") {
     dependsOn(generateSettingsText)
     dependsOn(generateCustomThemeVersionBindings)
+    dependsOn(generateSpacebarImage)
 }
 
 tasks.named("syncExtension") {

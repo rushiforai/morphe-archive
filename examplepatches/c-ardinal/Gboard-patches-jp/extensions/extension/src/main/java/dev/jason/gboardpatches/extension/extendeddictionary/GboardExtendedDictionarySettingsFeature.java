@@ -133,17 +133,31 @@ public final class GboardExtendedDictionarySettingsFeature
         }
     }
 
+    /** Several files can be picked at once; they are imported together as one job. */
     private void importWordList(GboardPatchesSettingsContract.FeatureHost host) {
-        GboardPatchesSettingsContract.openBinaryDocument(host, WORD_LIST_MIME_TYPES,
-                document -> runInBackground(host,
-                        new ExtendedDictionaryProgressDialog.Job(
-                                R.string.gboard_patches_extended_dictionary_progress_import_title,
-                                true, "import", IMPORT_PHASES,
-                                loadRates(host.getContext(), "import")),
-                        text(host.getContext(),
-                                R.string.gboard_patches_extended_dictionary_import_failed),
-                        (progress, cancel) -> importDocument(host.getContext(),
-                                document.getData(), progress, cancel)));
+        GboardPatchesSettingsContract.openBinaryDocuments(host, WORD_LIST_MIME_TYPES,
+                WordListParser.MAX_DOCUMENT_BYTES,
+                documents -> startImport(host, documents));
+    }
+
+    private void startImport(GboardPatchesSettingsContract.FeatureHost host,
+            List<GboardPatchesSettingsContract.BinaryDocument> documents) {
+        // Only the bytes and names are kept, so the documents themselves can be collected.
+        List<byte[]> data = new ArrayList<>(documents.size());
+        List<String> names = new ArrayList<>(documents.size());
+        for (GboardPatchesSettingsContract.BinaryDocument document : documents) {
+            data.add(document.getData());
+            names.add(document.getDisplayName());
+        }
+        runInBackground(host,
+                new ExtendedDictionaryProgressDialog.Job(
+                        R.string.gboard_patches_extended_dictionary_progress_import_title,
+                        true, "import", IMPORT_PHASES,
+                        loadRates(host.getContext(), "import"), true),
+                text(host.getContext(),
+                        R.string.gboard_patches_extended_dictionary_import_failed),
+                (progress, cancel) -> importDocuments(host.getContext(), data, names,
+                        progress, cancel));
     }
 
     /** Counts untracked extended-tag rows off the main thread, then asks how far to go. */
@@ -337,22 +351,38 @@ public final class GboardExtendedDictionarySettingsFeature
 
     String importDocument(Context context, byte[] data,
             ExtendedDictionaryImporter.JobProgress progress, AtomicBoolean cancel) {
-        List<WordListParser.Row> rows;
+        return importDocuments(context, Collections.singletonList(data),
+                Collections.singletonList(null), progress, cancel);
+    }
+
+    /**
+     * Imports the documents as one word list. The files are checked as a whole first, so a
+     * format error anywhere adds nothing; the rows are then imported in batches of
+     * WordListParser.BATCH_ROWS, which bounds the memory a large dictionary needs.
+     */
+    String importDocuments(Context context, List<byte[]> data, List<String> names,
+            ExtendedDictionaryImporter.JobProgress progress, AtomicBoolean cancel) {
+        int rowCount;
         try {
             // The ring's phase weights are fixed at the first progress sample, so every phase
             // gets its expected size now; row counts are estimated from the file size.
-            long estimatedRows = data.length / ESTIMATED_BYTES_PER_ROW;
-            progress.expect(PhasedEta.Phase.PARSE, data.length);
+            long bytes = 0;
+            for (byte[] document : data) {
+                bytes += document.length;
+            }
+            long estimatedRows = bytes / ESTIMATED_BYTES_PER_ROW;
+            progress.expect(PhasedEta.Phase.PARSE, bytes);
             progress.expect(PhasedEta.Phase.REPAIR, 0);
             progress.expect(PhasedEta.Phase.RECONCILE, Math.max(0, managedCount(context)));
             progress.expect(PhasedEta.Phase.DEDUPE, estimatedRows);
             progress.expect(PhasedEta.Phase.INSERT, estimatedRows);
             progress.expect(PhasedEta.Phase.STORE_WRITE, estimatedRows);
-            rows = WordListParser.parse(data, progress.phase(PhasedEta.Phase.PARSE));
+            rowCount = WordListParser.validate(data, WordListParser.Limits.DEFAULT,
+                    progress.phase(PhasedEta.Phase.PARSE));
         } catch (WordListParser.ParseException failure) {
-            return parseErrorMessage(context, failure);
+            return parseErrorMessage(context, failure, names);
         }
-        if (rows.isEmpty()) {
+        if (rowCount == 0) {
             return text(context, R.string.gboard_patches_extended_dictionary_import_empty);
         }
         GboardPersonalDictionaryReflectionGateway gateway =
@@ -361,14 +391,28 @@ public final class GboardExtendedDictionarySettingsFeature
             return text(context, R.string.gboard_patches_extended_dictionary_unsupported_summary);
         }
         try (ManagedEntryStore store = ManagedEntryStore.open(context)) {
-            ExtendedDictionaryImporter.ImportResult result =
-                    ExtendedDictionaryImporter.importRows(gateway, store, rows, progress, cancel);
-            Log.i(TAG, "Import rows=" + rows.size() + " inserted=" + result.inserted
+            ExtendedDictionaryImporter.ImportResult result;
+            try (WordListParser.BatchReader reader = new WordListParser.BatchReader(data,
+                    WordListParser.Limits.DEFAULT, null)) {
+                result = ExtendedDictionaryImporter.importBatches(gateway, store,
+                        new ExtendedDictionaryImporter.ReaderBatches(reader,
+                                WordListParser.BATCH_ROWS),
+                        rowCount, progress, cancel);
+            } catch (WordListParser.ParseException failure) {
+                // Already validated; only a document changed under us could get here.
+                return parseErrorMessage(context, failure, names);
+            }
+            Log.i(TAG, "Import files=" + data.size() + " rows=" + rowCount
+                    + " inserted=" + result.inserted
                     + " skipped=" + result.skippedExisting + " failed=" + result.failed
                     + " skippedReading=" + result.skippedReading
                     + " rolledBack=" + result.rolledBack + " cancelled=" + result.cancelled);
             if (result.cancelled) {
-                return text(context, R.string.gboard_patches_extended_dictionary_import_cancelled);
+                return result.inserted > 0
+                        ? GboardSettingsText.format(context,
+                                R.string.gboard_patches_extended_dictionary_import_cancelled_partial,
+                                result.inserted)
+                        : text(context, R.string.gboard_patches_extended_dictionary_import_cancelled);
             }
             if (!result.rolledBack) {
                 progress.succeeded();
@@ -392,11 +436,18 @@ public final class GboardExtendedDictionarySettingsFeature
                 }
                 return done + repairLine(context, result.repairedPos);
             }
-            return result.rollbackLeftovers == 0
+            String failed = result.rollbackLeftovers == 0
                     ? text(context, R.string.gboard_patches_extended_dictionary_import_rolled_back)
                     : GboardSettingsText.format(context,
                             R.string.gboard_patches_extended_dictionary_import_rollback_incomplete,
                             result.rollbackLeftovers);
+            if (result.inserted > 0) {
+                // Earlier batches were committed and stay managed (Remove still deletes them).
+                failed += "\n" + GboardSettingsText.format(context,
+                        R.string.gboard_patches_extended_dictionary_import_partial_kept,
+                        result.inserted);
+            }
+            return failed;
         } catch (RuntimeException failure) {
             Log.w(TAG, "Import failed: " + failure.getClass().getName());
             return text(context, R.string.gboard_patches_extended_dictionary_import_failed);
@@ -456,6 +507,20 @@ public final class GboardExtendedDictionarySettingsFeature
     private static String repairLine(Context context, int repaired) {
         return repaired == 0 ? "" : "\n" + GboardSettingsText.format(context,
                 R.string.gboard_patches_extended_dictionary_repaired, repaired);
+    }
+
+    /** As parseErrorMessage(context, failure), naming the file when several were picked. */
+    static String parseErrorMessage(Context context, WordListParser.ParseException failure,
+            List<String> names) {
+        String message = parseErrorMessage(context, failure);
+        if (names == null || names.size() < 2 || failure.documentIndex < 0
+                || failure.documentIndex >= names.size()
+                || names.get(failure.documentIndex) == null) {
+            return message;
+        }
+        return GboardSettingsText.format(context,
+                R.string.gboard_patches_extended_dictionary_error_in_file,
+                names.get(failure.documentIndex), message);
     }
 
     static String parseErrorMessage(Context context, WordListParser.ParseException failure) {

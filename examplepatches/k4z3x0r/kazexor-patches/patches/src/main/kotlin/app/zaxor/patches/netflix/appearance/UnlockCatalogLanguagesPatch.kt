@@ -14,10 +14,10 @@ package app.zaxor.patches.netflix.appearance
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.setup.bypassTamperProtectionPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_APPEARANCE
@@ -56,12 +56,7 @@ private val defaultCatalogLocaleOption = stringOption(
     required = true,
 ) { it in setOf("en-US", "en-GB", "ja", "ko", "zh-Hant", "fr", "es", "de") }
 
-@Suppress("unused")
-val unlockCatalogLanguagesPatch = bytecodePatch(
-    name = "Unlock catalog languages",
-    description = "Overrides Netflix GraphQL, Falkor, and playback manifest locale headers (en-US, ja, ko, etc.) to surface titles hidden from your current UI language without VPN while preserving original subtitles, plus a 1-tap shortcut to native Profile Languages.",
-    default = true,
-) {
+internal val unlockCatalogLanguagesPatch = patch {
     compatibleWith(COMPATIBILITY_NETFLIX)
     category(CATEGORY_APPEARANCE)
     dependsOn(bypassTamperProtectionPatch, netflixSettingsMenuPatch)

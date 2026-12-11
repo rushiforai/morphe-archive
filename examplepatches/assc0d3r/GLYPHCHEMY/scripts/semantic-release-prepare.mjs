@@ -25,7 +25,9 @@ function syncVersionSources(nextVersion) {
 function regenerateInventory(nextVersion) {
   const mppPath = `dist/patches-${nextVersion}.mpp`;
   const outPath = `${repoRoot}/patches-list.json`;
-  run(`java -cp "libs/morphe-cli.jar:libs/gson.jar" tools/bindings/Inventory.java "${mppPath}" "${nextVersion}" "${outPath}"`);
+  // Windows classpath separator is ; not :
+  const classpath = process.platform === 'win32' ? ';' : ':';
+  run(`java -cp "libs/morphe-cli.jar${classpath}libs/gson.jar" tools/bindings/Inventory.java "${mppPath}" "${nextVersion}" "${outPath}"`);
   console.log(`Regenerated patches-list.json from ${mppPath}`);
 
   const bundleFile = `${repoRoot}/patches-bundle.json`;
@@ -38,14 +40,16 @@ function regenerateInventory(nextVersion) {
   console.log(`Updated patches-bundle.json version → ${nextVersion}, created_at → ${bundle.created_at}`);
 }
 
-const nextVersion = process.env.next_release_version;
-if (!nextVersion) {
-  console.error('ERROR: next_release_version env var not set by semantic-release exec plugin');
-  process.exit(1);
+export async function prepare(_pluginConfig, context) {
+  const nextVersion = context.nextRelease.version;
+  console.log(`Preparing release ${nextVersion}...`);
+
+  // Clean stale .mpp files to avoid glob matching multiple files
+  run('rm -f dist/patches-*.mpp');
+
+  syncVersionSources(nextVersion);
+  run('./build.sh');
+  regenerateInventory(nextVersion);
+
+  console.log(`Prepare complete for ${nextVersion}`);
 }
-
-syncVersionSources(nextVersion);
-run('./build.sh');
-regenerateInventory(nextVersion);
-
-console.log(`Prepare complete for ${nextVersion}`);

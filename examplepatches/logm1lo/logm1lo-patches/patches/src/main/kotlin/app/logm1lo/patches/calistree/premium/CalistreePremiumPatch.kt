@@ -196,6 +196,19 @@ val calistreeDartHexPatch = rawResourcePatch(
                 0x1d78f80 to ("410080d2" to "c0c20091"), // CustomExerciseFlowIsBlocked → false
                 0x1d78f84 to ("b1881e94" to "12000014"), // CustomExerciseFlowIsBlocked: branch to LeaveFrame
             ),
+            // 6.1.7: same engine (Flutter 3.47.9 / Dart 3.13.7) but a larger build (libapp.so grew),
+            // gates relocated. hasReachedPlanLimit gained one instruction; offsets re-derived from a
+            // fresh blutter dump and byte-verified.
+            "6.1.7" to mapOf(
+                0x185f230 to ("e00302aa" to "c0820091"), // ProAccessNotifier.updateState: value → true
+                0x185f238 to ("a2031ff8" to "a0031ff8"), // updateState: store true (x0) into state slot
+                0x186317c to ("207040b8" to "c0820091"), // LocalPreferences.hasProAccess → true
+                0x1863180 to ("00801c8b" to "13000014"), // hasProAccess: branch to LeaveFrame
+                0x1a40204 to ("403f40f9" to "c0c20091"), // PlanLimit.hasReachedPlanLimit → false
+                0x1a40208 to ("009052f9" to "1b000014"), // hasReachedPlanLimit: branch to LeaveFrame
+                0x1e14404 to ("410080d2" to "c0c20091"), // CustomExerciseFlowIsBlocked → false
+                0x1e14408 to ("5a201e94" to "12000014"), // CustomExerciseFlowIsBlocked: branch to LeaveFrame
+            ),
         )
 
         val soPath = "lib/arm64-v8a/libapp.so"

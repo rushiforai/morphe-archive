@@ -641,6 +641,33 @@ test("groups channel statistics by source after companion replacement", () => {
   store.close();
 });
 
+test("lists as many top channels as the canvas asks for", () => {
+  const store = new Store(":memory:");
+  for (let index = 1; index <= 7; index++) {
+    const id = `session-${index}`;
+    createSession(store, {
+      id,
+      huddleId: id,
+      callId: id,
+      channelId: `C${index}`,
+    });
+    store.addTrack({
+      id,
+      sessionId: id,
+      requesterId: "user",
+      sourceInput: id,
+      canonicalUrl: id,
+      sourceId: id,
+      title: id,
+      artist: "Artist",
+      status: "played",
+    });
+  }
+  expect(store.canvasStats().topChannels).toHaveLength(5);
+  expect(store.canvasStats(25).topChannels).toHaveLength(7);
+  store.close();
+});
+
 test("persists a live queue order without disturbing history", () => {
   const store = new Store(":memory:");
   createSession(store, { threadTs: "1", creatorId: "host" });
@@ -1320,6 +1347,66 @@ test("autoplay skips from before rooms kept their own become room skips", () => 
     // One skip, credited to whoever pressed the button.
     expect(store.roomSkips("room")).toEqual([
       { userId: "host", title: "Song", artist: "Band", skippedAt: 5_000 },
+    ]);
+    store.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("old scrobbles and Navidrome covers lose the tokens they kept", () => {
+  const dir = mkdtempSync(join(tmpdir(), "huddlefm-token-scrub-"));
+  const path = join(dir, "state.db");
+  try {
+    const before = new Store(path);
+    createSession(before);
+    const kept = {
+      id: "full",
+      requesterId: "r",
+      title: "T",
+      artist: "A",
+      album: "Al",
+      duration: 120,
+    };
+    before.queueScrobble("session", "full", "user", "lastfm", 100, {
+      ...kept,
+      automatic: true,
+      stream: { url: "https://jellyfin.test/Audio/1/stream?api_key=secret" },
+    });
+    before.queueScrobble("session", "bare", "user", "lastfm", 200, {
+      id: "bare",
+      title: "Other",
+      artist: "Artist",
+    });
+    before.close();
+    const raw = new Database(path);
+    for (const [id, sourceId, artwork] of [
+      ["share", "navidrome:abc:123", "https://music.test/share/img/token"],
+      ["video", "youtube:xyz", "https://i.ytimg.com/vi/xyz/hq.jpg"],
+    ])
+      raw.run(
+        `INSERT INTO tracks
+          (id, session_id, requester_id, source_input, canonical_url, source_id,
+           title, artist, artwork, status, created_at)
+          VALUES (?, 'session', 'user', 'input', 'url', ?, 'Title', 'Artist', ?, 'played', 1)`,
+        [id!, sourceId!, artwork!],
+      );
+    raw.run(
+      "DELETE FROM data_migrations WHERE name IN ('scrobble-track-fields-v1', 'navidrome-artwork-v1')",
+    );
+    raw.close();
+    const store = new Store(path);
+    expect(
+      store.pendingScrobbles(Date.now()).map((scrobble) => scrobble.track),
+    ).toEqual([
+      { ...kept, automatic: true },
+      { id: "bare", title: "Other", artist: "Artist" },
+    ]);
+    expect(
+      store.db.query("SELECT id, artwork FROM tracks ORDER BY id").all(),
+    ).toEqual([
+      { id: "share", artwork: null },
+      { id: "video", artwork: "https://i.ytimg.com/vi/xyz/hq.jpg" },
     ]);
     store.close();
   } finally {

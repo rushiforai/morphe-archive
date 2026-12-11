@@ -25,8 +25,8 @@ import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.guardBooleanReturnEarly
 import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Native Firebase Remote Config helper (`Lcom/locket/Locket/G;->b()Z` in 1.247.1) that reads
@@ -49,12 +49,7 @@ private val nativeCatchUpEnabledFingerprint = Fingerprint(
  * release builds, and lets it launch without `isBeta`.
  * Constraint: Toggleable via `Locket Patches` Settings (Restart).
  */
-@Suppress("unused")
-val unlockCatchUpPatch = patch(
-    name = "Unlock Catch Up deck",
-    description = "Enables Locket's hidden swipeable Catch Up card stack on widget taps and exposes the Catch-Up Preview row in Settings. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val unlockCatchUpPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 
@@ -69,7 +64,7 @@ val unlockCatchUpPatch = patch(
     )
 
     execute {
-        markFeatureAppliedInMainApplication(PatchFeatureId.UNLOCK_CATCH_UP)
+        LocketPolicyKernel.bindFeaturePolicy(PatchFeatureId.UNLOCK_CATCH_UP)
 
         val alwaysOpen = alwaysOpenFromWidget ?: false
         applyPatchDefaultInMainApplication(PatchOptionId.CATCH_UP_ALWAYS_OPEN, alwaysOpen.toString())
@@ -81,7 +76,7 @@ val unlockCatchUpPatch = patch(
         )
 
         queueBundleMutations(
-            "Unlock Catch Up deck",
+            "Enable Catch Up recap deck",
             HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidCatchUpEnabled",
                 configKey = "android_catch_up_enabled",

@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWindowController.java
-// Java / Android API 26+ / AMOLED, Viewer Max Brightness, Keep Screen On, 120Hz, OLED Dimmer, Double-Back Exit, Floating X0R Pill & Cache Cleaner
+// Java / Android API 26+ / Lean AMOLED, Cached 120Hz Thermal Guard, Viewer Brightness, Keep Screen On, OLED Dimmer, Double-Back, Floating X0R Pill & Symlink-Safe Cache Cleaner
 
 package app.zaxor.extension.photos;
 
@@ -18,7 +18,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
@@ -26,8 +25,6 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.media.audiofx.LoudnessEnhancer;
-import android.net.ConnectivityManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
@@ -40,6 +37,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -47,41 +45,54 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.lang.ref.WeakReference;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Calendar;
 import java.util.Collections;
-
-import app.zaxor.aurora.AuroraComponents;
+import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
+
+import app.zaxor.aurora.AuroraBackGuard;
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraReflectCache;
 
 @SuppressWarnings("unused")
 public final class PhotosWindowController {
 
     private static final String DIMMER_TAG = "zaxor_photos_night_dimmer";
     private static final String PILL_TAG = "zaxor_photos_floating_pill";
-    private static final String EXIF_HUD_TAG = "zaxor_photos_exif_hud";
+    private static final int TAG_CAST_CONFIRM_GUARD = 0x58305201;
+    private static final int TAG_SAFE_DELETE_GUARD = 0x58305202;
     private static final long DOUBLE_BACK_WINDOW_MS = 2_000L;
+    private static final long CAST_CONFIRM_WINDOW_MS = 3_000L;
+    private static final long DELETE_CONFIRM_WINDOW_MS = 4_000L;
+    private static final long THERMAL_CACHE_TTL_MS = 30_000L;
 
     private static final Set<Window> OWNED_KEEP_SCREEN_ON = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<Window> OWNED_AMOLED_WINDOWS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<Window> OWNED_SDR_WINDOWS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final WeakHashMap<Window, Float> OWNED_BRIGHTNESS_ORIG = new WeakHashMap<>();
-    private static final WeakHashMap<Activity, Integer> OWNED_ORIENTATION_ORIG = new WeakHashMap<>();
-    private static final WeakHashMap<Activity, Float> OWNED_FONT_SCALE_ORIG = new WeakHashMap<>();
-    private static final Set<View> OWNED_MONOCHROME_VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final WeakHashMap<View, Integer> OWNED_HIDDEN_MEMORIES = new WeakHashMap<>();
+    private static final WeakHashMap<View, Integer> OWNED_HIDDEN_CAST_VIEWS = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Object> API33_DOUBLE_BACK = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, ViewTreeObserver.OnGlobalLayoutListener> HOME_PAGER_OBSERVERS = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Boolean> LAST_VIEWER_OPEN_STATE = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Integer> OWNED_VIEWER_ORIENTATION = new WeakHashMap<>();
+    private static final Set<View> OWNED_GRAYSCALE_VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
+
     private static volatile long lastBackPressMs;
     private static volatile long lastViewerBackPressMs;
-    private static volatile long gallerySessionStartMs;
-    private static volatile boolean sessionTimerNotified;
-    private static volatile boolean meteredReminderShown;
-    private static volatile LoudnessEnhancer activeLoudnessEnhancer;
-    private static volatile Paint monochromePaint;
+    private static volatile long lastCastTapMs;
+    private static volatile long lastDeleteTapMs;
+    private static volatile long lastThermalCheckElapsedMs;
+    private static volatile boolean cachedThermalConstrained;
+    private static volatile int cachedPhotoPagerId = Integer.MIN_VALUE;
+    private static volatile int cachedPhotoViewPagerId = Integer.MIN_VALUE;
+    private static volatile boolean embeddedViewerOpen;
 
     private PhotosWindowController() {
     }
@@ -92,57 +103,233 @@ public final class PhotosWindowController {
         PhotosAppLock.applyRecentsShield(activity);
 
         boolean isSettings = activity instanceof PhotosSettingsActivity;
-        boolean isViewer = isPhotoViewerActivity(activity);
         boolean isHome = isHomeActivity(activity);
+        boolean isViewer = isPhotoViewerCurrentlyOpen(activity);
+        if (isHome) {
+            embeddedViewerOpen = isViewer;
+            attachHomePagerObserverIfNeeded(activity);
+        } else {
+            embeddedViewerOpen = false;
+        }
 
         if (!isSettings) {
             applyAmoledWindow(activity);
             applyHighRefreshRate(activity);
+            applyUltraHdrGuard(activity, isViewer);
             applyViewerBrightness(activity, isViewer);
             applyKeepScreenOn(activity, isViewer);
-            applyMonochromeViewing(activity);
+            applyFloatingPill(activity, isHome && !isViewer);
+            applyMemoriesCarouselGuard(activity, isHome && !isViewer);
+            applyCastButtonGuard(activity, isViewer);
+            applySafeDeleteGuard(activity, isViewer || isHome);
+            syncDoubleBackExit(activity, isPhotoViewerActivity(activity));
+            PhotosViewerGesturesController.attachIfViewer(activity, isViewer);
+            PhotosVideoPlaybackController.syncViewerMiniBar(activity, isViewer);
+            PhotosVideoPlaybackController.syncBecomingNoisyReceiver(activity, isViewer);
+            PhotosExifHudController.syncViewerHudChip(activity, isViewer);
+            PhotosBottomNavController.applyToHomeActivity(activity, isHome && !isViewer);
             applyViewerOrientationLock(activity, isViewer);
-            applyCustomFontScale(activity);
-            applyExifHudBadge(activity, isViewer);
-            syncVideoLoudnessNormalizer(isViewer);
-            applyFloatingPill(activity, isHome);
-            applyFloatingTabBarStyle(activity, isHome);
-            syncDoubleBackExit(activity, isHome, isViewer);
-            checkViewingSessionTimer(activity);
-            PhotosSessionGuard.checkEyeRestReminder(activity);
-            if (isHome) {
-                checkMeteredNetworkReminder(activity);
-            }
-            PhotosWaveVController.applyToActivity(activity, isHome, isViewer);
+            applyGrayscaleViewingLayer(activity);
         }
-        applyNightDimmer(activity);
+        applyNightDimmer(activity, isViewer);
+    }
+
+    public static boolean isEmbeddedPhotoViewerOpen() {
+        return embeddedViewerOpen;
+    }
+
+    /** Maps Viewer Orientation Lock mode (0..3) to Android ActivityInfo screen orientation. */
+    public static int resolveViewerOrientationFlag(int mode) {
+        switch (mode) {
+            case 1:
+                return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            case 2:
+                return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+            case 3:
+                return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+            default:
+                return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        }
+    }
+
+    public static void applyViewerOrientationLock(Activity activity, boolean isViewer) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        int mode = PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)
+                ? PhotosSettings.getViewerOrientationLockMode()
+                : 0;
+        if (!isViewer || mode == 0) {
+            restoreViewerOrientationIfOwned(activity);
+            return;
+        }
+        try {
+            synchronized (OWNED_VIEWER_ORIENTATION) {
+                if (!OWNED_VIEWER_ORIENTATION.containsKey(activity)) {
+                    OWNED_VIEWER_ORIENTATION.put(activity, activity.getRequestedOrientation());
+                }
+            }
+            int target = resolveViewerOrientationFlag(mode);
+            if (activity.getRequestedOrientation() != target) {
+                activity.setRequestedOrientation(target);
+                PhotosHooks.recordHit("viewer_orientation_locked");
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void restoreViewerOrientationIfOwned(Activity activity) {
+        if (activity == null) return;
+        Integer orig;
+        synchronized (OWNED_VIEWER_ORIENTATION) {
+            orig = OWNED_VIEWER_ORIENTATION.remove(activity);
+        }
+        if (orig == null) return;
+        try {
+            activity.setRequestedOrientation(orig);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Applies or clears hardware-accelerated monochrome B&W ColorMatrix layer on DecorView. */
+    public static void applyGrayscaleViewingLayer(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (decor == null) return;
+        boolean wantGray = PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)
+                && PhotosSettings.isGrayscaleViewingEnabled();
+        try {
+            if (wantGray) {
+                ColorMatrix cm = new ColorMatrix();
+                cm.setSaturation(0f);
+                Paint p = new Paint();
+                p.setColorFilter(new ColorMatrixColorFilter(cm));
+                decor.setLayerType(View.LAYER_TYPE_HARDWARE, p);
+                synchronized (OWNED_GRAYSCALE_VIEWS) {
+                    OWNED_GRAYSCALE_VIEWS.add(decor);
+                }
+                PhotosHooks.recordHit("viewer_grayscale_applied");
+            } else {
+                boolean owned;
+                synchronized (OWNED_GRAYSCALE_VIEWS) {
+                    owned = OWNED_GRAYSCALE_VIEWS.remove(decor);
+                }
+                if (owned) {
+                    decor.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean isPhotoViewerCurrentlyOpen(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        if (isPhotoViewerActivity(activity)) return true;
+        if (!isHomeActivity(activity)) return false;
+        return detectEmbeddedPhotoPager(activity);
+    }
+
+    private static boolean detectEmbeddedPhotoPager(Activity activity) {
+        try {
+            if (cachedPhotoViewPagerId == Integer.MIN_VALUE) {
+                String pkg = activity.getPackageName();
+                cachedPhotoViewPagerId = activity.getResources().getIdentifier("photo_view_pager", "id", pkg);
+                cachedPhotoPagerId = activity.getResources().getIdentifier("photo_pager", "id", pkg);
+            }
+            View v = cachedPhotoViewPagerId > 0 ? activity.findViewById(cachedPhotoViewPagerId) : null;
+            if (v == null && cachedPhotoPagerId > 0) {
+                v = activity.findViewById(cachedPhotoPagerId);
+            }
+            return v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void attachHomePagerObserverIfNeeded(Activity activity) {
+        if (activity == null) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        if (decor == null) return;
+        synchronized (HOME_PAGER_OBSERVERS) {
+            if (HOME_PAGER_OBSERVERS.containsKey(activity)) return;
+            final java.lang.ref.WeakReference<Activity> ref = new java.lang.ref.WeakReference<>(activity);
+            final long[] lastCheckMs = {0L};
+            ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastCheckMs[0] < 160L) return;
+                lastCheckMs[0] = now;
+                Activity a = ref.get();
+                if (a == null || a.isFinishing() || a.isDestroyed()) return;
+                boolean open = detectEmbeddedPhotoPager(a);
+                applyMemoriesCarouselGuard(a, !open);
+                applyCastButtonGuard(a, open);
+                applySafeDeleteGuard(a, true);
+                Boolean prev;
+                synchronized (LAST_VIEWER_OPEN_STATE) {
+                    prev = LAST_VIEWER_OPEN_STATE.get(a);
+                    if (prev != null && prev == open) return;
+                    LAST_VIEWER_OPEN_STATE.put(a, open);
+                }
+                embeddedViewerOpen = open;
+                applyUltraHdrGuard(a, open);
+                applyViewerBrightness(a, open);
+                applyKeepScreenOn(a, open);
+                applyFloatingPill(a, !open);
+                PhotosViewerGesturesController.attachIfViewer(a, open);
+                PhotosVideoPlaybackController.syncViewerMiniBar(a, open);
+                PhotosExifHudController.syncViewerHudChip(a, open);
+                applyNightDimmer(a, open);
+                if (!open) {
+                    PhotosVideoPlaybackController.restoreOrientationIfOwned(a);
+                }
+            };
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+            HOME_PAGER_OBSERVERS.put(activity, listener);
+            synchronized (LAST_VIEWER_OPEN_STATE) {
+                LAST_VIEWER_OPEN_STATE.put(activity, detectEmbeddedPhotoPager(activity));
+            }
+        }
     }
 
     public static void onActivityPaused(Activity activity) {
         if (activity == null) return;
         restoreBrightnessIfOwned(activity.getWindow());
-        if (isPhotoViewerActivity(activity)) {
-            releaseVideoLoudnessNormalizer();
-        }
+        restoreViewerOrientationIfOwned(activity);
+        PhotosVideoPlaybackController.releaseSessionResources(activity);
     }
 
     public static void onActivityDestroyed(Activity activity) {
         if (activity == null) return;
-        PhotosWaveVController.onActivityDestroyed(activity);
         unregisterApi33DoubleBack(activity);
-        synchronized (OWNED_ORIENTATION_ORIG) {
-            OWNED_ORIENTATION_ORIG.remove(activity);
+        ViewTreeObserver.OnGlobalLayoutListener obs;
+        synchronized (HOME_PAGER_OBSERVERS) {
+            obs = HOME_PAGER_OBSERVERS.remove(activity);
         }
-        synchronized (OWNED_FONT_SCALE_ORIG) {
-            OWNED_FONT_SCALE_ORIG.remove(activity);
+        synchronized (LAST_VIEWER_OPEN_STATE) {
+            LAST_VIEWER_OPEN_STATE.remove(activity);
         }
+        if (obs != null) {
+            try {
+                Window wObs = activity.getWindow();
+                if (wObs != null && wObs.getDecorView() != null) {
+                    wObs.getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(obs);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (isHomeActivity(activity)) {
+            embeddedViewerOpen = false;
+        }
+        PhotosViewerGesturesController.detach(activity);
+        restoreViewerOrientationIfOwned(activity);
+        PhotosVideoPlaybackController.releaseSessionResources(activity);
+        PhotosBottomNavController.onActivityDestroyed(activity);
         Window w = activity.getWindow();
         if (w != null) {
-            View decor = w.getDecorView();
-            if (decor != null) {
-                synchronized (OWNED_MONOCHROME_VIEWS) {
-                    OWNED_MONOCHROME_VIEWS.remove(decor);
-                }
+            synchronized (OWNED_AMOLED_WINDOWS) {
+                OWNED_AMOLED_WINDOWS.remove(w);
+            }
+            synchronized (OWNED_SDR_WINDOWS) {
+                OWNED_SDR_WINDOWS.remove(w);
             }
             synchronized (OWNED_KEEP_SCREEN_ON) {
                 OWNED_KEEP_SCREEN_ON.remove(w);
@@ -150,121 +337,6 @@ public final class PhotosWindowController {
             synchronized (OWNED_BRIGHTNESS_ORIG) {
                 OWNED_BRIGHTNESS_ORIG.remove(w);
             }
-        }
-    }
-
-    // ---- Wave R: Grayscale Monochrome Viewing Mode (GPU ColorMatrixColorFilter) ----
-
-    private static void applyMonochromeViewing(Activity activity) {
-        Window w = activity.getWindow();
-        if (w == null) return;
-        View decor = w.getDecorView();
-        if (decor == null) return;
-        boolean want = PhotosSettings.isFeatureActive(PhotosPatchFeature.MONOCHROME_VIEWING_MODE);
-        try {
-            if (want) {
-                Paint p = monochromePaint;
-                if (p == null) {
-                    p = new Paint();
-                    ColorMatrix cm = new ColorMatrix();
-                    cm.setSaturation(0f);
-                    p.setColorFilter(new ColorMatrixColorFilter(cm));
-                    monochromePaint = p;
-                }
-                decor.setLayerType(View.LAYER_TYPE_HARDWARE, p);
-                synchronized (OWNED_MONOCHROME_VIEWS) {
-                    OWNED_MONOCHROME_VIEWS.add(decor);
-                }
-                PhotosHooks.recordHit("monochrome_viewing_mode");
-            } else {
-                boolean owned;
-                synchronized (OWNED_MONOCHROME_VIEWS) {
-                    owned = OWNED_MONOCHROME_VIEWS.remove(decor);
-                }
-                if (owned) {
-                    decor.setLayerType(View.LAYER_TYPE_NONE, null);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    // ---- Wave R: Viewer Orientation Lock ----
-
-    private static void applyViewerOrientationLock(Activity activity, boolean isViewer) {
-        boolean active = isViewer && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_ORIENTATION_LOCK);
-        String mode = active ? PhotosSettings.getOrientationMode() : "auto";
-        int target = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-        if ("portrait".equals(mode)) target = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
-        else if ("landscape".equals(mode)) target = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-        else if ("sensor_landscape".equals(mode)) target = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-        else if (active) {
-            int intMode = PhotosSettings.getViewerOrientationMode();
-            if (intMode == 1) target = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
-            else if (intMode == 2) target = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-            else if (intMode == 3) target = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-        }
-
-        try {
-            if (target != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-                synchronized (OWNED_ORIENTATION_ORIG) {
-                    if (!OWNED_ORIENTATION_ORIG.containsKey(activity)) {
-                        OWNED_ORIENTATION_ORIG.put(activity, activity.getRequestedOrientation());
-                    }
-                }
-                if (activity.getRequestedOrientation() != target) {
-                    activity.setRequestedOrientation(target);
-                    PhotosHooks.recordHit("viewer_orientation_lock");
-                }
-            } else {
-                Integer orig;
-                synchronized (OWNED_ORIENTATION_ORIG) {
-                    orig = OWNED_ORIENTATION_ORIG.remove(activity);
-                }
-                if (orig != null && activity.getRequestedOrientation() != orig) {
-                    activity.setRequestedOrientation(orig);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    // ---- Wave R: Custom UI Font Scale ----
-
-    private static void applyCustomFontScale(Activity activity) {
-        try {
-            Resources res = activity.getResources();
-            if (res == null) return;
-            Configuration cfg = res.getConfiguration();
-            DisplayMetrics dm = res.getDisplayMetrics();
-            if (cfg == null || dm == null) return;
-            boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.CUSTOM_UI_FONT_SCALE);
-            int pct = PhotosSettings.getFontScalePct();
-            if (active && pct != 100) {
-                float target = pct / 100f;
-                synchronized (OWNED_FONT_SCALE_ORIG) {
-                    if (!OWNED_FONT_SCALE_ORIG.containsKey(activity)) {
-                        OWNED_FONT_SCALE_ORIG.put(activity, cfg.fontScale);
-                    }
-                }
-                if (Math.abs(cfg.fontScale - target) > 0.01f) {
-                    cfg.fontScale = target;
-                    dm.scaledDensity = dm.density * target;
-                    res.updateConfiguration(cfg, dm);
-                    PhotosHooks.recordHit("custom_ui_font_scale");
-                }
-            } else {
-                Float orig;
-                synchronized (OWNED_FONT_SCALE_ORIG) {
-                    orig = OWNED_FONT_SCALE_ORIG.remove(activity);
-                }
-                if (orig != null && Math.abs(cfg.fontScale - orig) > 0.01f) {
-                    cfg.fontScale = orig;
-                    dm.scaledDensity = dm.density * orig;
-                    res.updateConfiguration(cfg, dm);
-                }
-            }
-        } catch (Throwable ignored) {
         }
     }
 
@@ -281,15 +353,24 @@ public final class PhotosWindowController {
         return name.endsWith(".HomeActivity") || name.endsWith("HomeActivity");
     }
 
-    // ---- AMOLED Window ----
+    // ---- Deduplicated AMOLED Window (avoids per-resume redraw churn) ----
 
     private static void applyAmoledWindow(Activity activity) {
         Window w = activity.getWindow();
         if (w == null) return;
         boolean darkMode = (activity.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        if (!darkMode) return;
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AMOLED_DARK_THEME)) return;
+        if (!darkMode || !PhotosSettings.isFeatureActive(PhotosPatchFeature.AMOLED_DARK_THEME)) {
+            synchronized (OWNED_AMOLED_WINDOWS) {
+                OWNED_AMOLED_WINDOWS.remove(w);
+            }
+            return;
+        }
+        synchronized (OWNED_AMOLED_WINDOWS) {
+            if (!OWNED_AMOLED_WINDOWS.add(w)) {
+                return;
+            }
+        }
         try {
             w.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
             w.setStatusBarColor(Color.BLACK);
@@ -299,12 +380,11 @@ public final class PhotosWindowController {
         }
     }
 
-    // ---- High Refresh Rate (60/90/120/144Hz highest supported mode) ----
+    // ---- High Refresh Rate (90/120/144Hz with 30s-cached thermal/battery safety) ----
 
     private static void applyHighRefreshRate(Activity activity) {
         if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.HIGH_REFRESH_RATE)) return;
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.THERMAL_BATTERY_GOVERNOR)
-                && isThermallyOrBatteryConstrained(activity)) {
+        if (isThermallyOrBatteryConstrainedCached(activity)) {
             PhotosHooks.recordHit("thermal_battery_governor");
             Window gw = activity.getWindow();
             if (gw != null) {
@@ -344,6 +424,345 @@ public final class PhotosWindowController {
                 PhotosHooks.recordHit("high_refresh_rate");
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isThermallyOrBatteryConstrainedCached(Context ctx) {
+        long now = SystemClock.elapsedRealtime();
+        long prev = lastThermalCheckElapsedMs;
+        if (prev > 0L && (now - prev) < THERMAL_CACHE_TTL_MS) {
+            return cachedThermalConstrained;
+        }
+        boolean constrained = isThermallyOrBatteryConstrained(ctx);
+        cachedThermalConstrained = constrained;
+        lastThermalCheckElapsedMs = now;
+        return constrained;
+    }
+
+    public static boolean isThermallyOrBatteryConstrained(Context ctx) {
+        if (ctx == null) return false;
+        if (Build.VERSION.SDK_INT >= 29 && Api29Thermal.isModerateOrHigher(ctx)) {
+            return true;
+        }
+        try {
+            Intent bat = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (bat != null) {
+                int level = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                int status = bat.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                        || status == BatteryManager.BATTERY_STATUS_FULL;
+                if (!charging && level >= 0 && scale > 0) {
+                    if (Math.round((level * 100f) / scale) <= 15) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static final class Api29Thermal {
+        static boolean isModerateOrHigher(Context ctx) {
+            try {
+                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                return pm != null && pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+    }
+
+    // ---- Disable Ultra HDR Brightness Spike (#1) ----
+
+    public static boolean isUltraHdrGuardActive() {
+        return PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST);
+    }
+
+    private static void applyUltraHdrGuard(Activity activity, boolean isViewer) {
+        if (activity == null) return;
+        Window w = activity.getWindow();
+        if (w == null) return;
+        boolean wantSdr = isViewer && isUltraHdrGuardActive();
+        try {
+            if (wantSdr) {
+                synchronized (OWNED_SDR_WINDOWS) {
+                    OWNED_SDR_WINDOWS.add(w);
+                }
+                w.setColorMode(ActivityInfo.COLOR_MODE_DEFAULT);
+                if (Build.VERSION.SDK_INT >= 34) {
+                    WindowManager.LayoutParams lp = w.getAttributes();
+                    if (lp != null) {
+                        AuroraReflectCache.invoke(lp, "setDesiredHdrHeadroom", new Class<?>[]{float.class}, 1.0f);
+                        w.setAttributes(lp);
+                    }
+                }
+                PhotosHooks.recordHit("ultra_hdr_sdr_lock");
+            } else {
+                boolean owned;
+                synchronized (OWNED_SDR_WINDOWS) {
+                    owned = OWNED_SDR_WINDOWS.remove(w);
+                }
+                if (owned && Build.VERSION.SDK_INT >= 34) {
+                    WindowManager.LayoutParams lp = w.getAttributes();
+                    if (lp != null) {
+                        AuroraReflectCache.invoke(lp, "setDesiredHdrHeadroom", new Class<?>[]{float.class}, 0.0f);
+                        w.setAttributes(lp);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Hide Top Memories Stories Carousel (#2) ----
+
+    /** Pure deterministic classifier for Google Photos top Memories/Stories carousel views. */
+    public static boolean isMemoriesCarouselCandidate(String resEntryName, String contentDesc, String className) {
+        String r = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
+        String d = contentDesc != null ? contentDesc.toLowerCase(Locale.ROOT) : "";
+        if (r.contains("photo_view_pager") || r.contains("bottom_nav") || r.contains("search")) {
+            return false;
+        }
+        if (r.contains("memories_carousel")
+                || r.contains("story_carousel")
+                || r.contains("featured_memories")
+                || r.contains("stories_carousel")
+                || r.contains("memories_bar")
+                || r.contains("memory_carousel")) {
+            return true;
+        }
+        return (d.contains("memories carousel")
+                || d.contains("memories spotlight")
+                || d.contains("featured memories")
+                || d.contains("kỷ niệm nổi bật"))
+                && (className == null || !className.contains("TextView"));
+    }
+
+    private static void applyMemoriesCarouselGuard(Activity activity, boolean isHomeGrid) {
+        if (activity == null) return;
+        boolean hide = isHomeGrid && PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_MEMORIES_CAROUSEL);
+        if (!hide) {
+            restoreOwnedVisibility(OWNED_HIDDEN_MEMORIES);
+            return;
+        }
+        Window w = activity.getWindow();
+        View decor = w != null ? w.getDecorView() : null;
+        if (!(decor instanceof ViewGroup)) return;
+        scanMemoriesCarousel(activity, (ViewGroup) decor, 0);
+    }
+
+    private static void scanMemoriesCarousel(Activity activity, ViewGroup parent, int depth) {
+        if (parent == null || depth > 14) return;
+        int count = Math.min(parent.getChildCount(), 48);
+        for (int i = 0; i < count; i++) {
+            View child = parent.getChildAt(i);
+            if (child == null) continue;
+            String resName = safeResourceEntryName(activity, child.getId());
+            CharSequence cd = child.getContentDescription();
+            if (isMemoriesCarouselCandidate(resName, cd != null ? cd.toString() : null, child.getClass().getName())) {
+                if (child.getVisibility() != View.GONE) {
+                    synchronized (OWNED_HIDDEN_MEMORIES) {
+                        if (!OWNED_HIDDEN_MEMORIES.containsKey(child)) {
+                            OWNED_HIDDEN_MEMORIES.put(child, child.getVisibility());
+                        }
+                    }
+                    child.setVisibility(View.GONE);
+                    PhotosHooks.recordHit("hide_memories_carousel");
+                }
+                continue;
+            }
+            if (child instanceof ViewGroup) {
+                scanMemoriesCarousel(activity, (ViewGroup) child, depth + 1);
+            }
+        }
+    }
+
+    // ---- Hide or 2-Tap Confirm TV Cast Button (#12) ----
+
+    /** Pure deterministic classifier for Chromecast / MediaRoute Cast buttons. */
+    public static boolean isCastButtonCandidate(String resEntryName, String contentDesc, String className) {
+        String c = className != null ? className.toLowerCase(Locale.ROOT) : "";
+        if (c.contains("mediaroutebutton") || c.contains("castbutton")) {
+            return true;
+        }
+        String r = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
+        String d = contentDesc != null ? contentDesc.toLowerCase(Locale.ROOT) : "";
+        if (r.contains("podcast") || r.contains("forecast") || d.contains("podcast") || d.contains("forecast")) {
+            return false;
+        }
+        return r.contains("media_route")
+                || r.contains("cast_button")
+                || r.contains("action_cast")
+                || r.equals("cast")
+                || d.equals("cast")
+                || d.contains("cast to")
+                || d.contains("chromecast")
+                || d.contains("truyền tới")
+                || d.contains("truyền lên")
+                || d.contains("truyền phát")
+                || d.contains("truyền màn hình");
+    }
+
+    /** Pure two-tap confirmation decision (returns true if tap should be blocked & warned). */
+    public static boolean shouldInterceptTwoTapGuard(long nowMs, long lastTapMs, long windowMs) {
+        return lastTapMs <= 0L || nowMs < lastTapMs || (nowMs - lastTapMs) > windowMs;
+    }
+
+    private static void applyCastButtonGuard(Activity activity, boolean isViewer) {
+        if (activity == null) return;
+        boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_CONFIRM_CAST_BUTTON);
+        int mode = PhotosSettings.getCastGuardMode();
+        if (!active || mode == 0) {
+            restoreOwnedVisibility(OWNED_HIDDEN_CAST_VIEWS);
+        }
+        if (!active) return;
+        Window w = activity.getWindow();
+        View decor = w != null ? w.getDecorView() : null;
+        if (!(decor instanceof ViewGroup)) return;
+        scanCastButtons(activity, (ViewGroup) decor, mode, 0);
+    }
+
+    private static void scanCastButtons(Activity activity, ViewGroup parent, int mode, int depth) {
+        if (parent == null || depth > 14) return;
+        int count = Math.min(parent.getChildCount(), 48);
+        for (int i = 0; i < count; i++) {
+            View child = parent.getChildAt(i);
+            if (child == null) continue;
+            String resName = safeResourceEntryName(activity, child.getId());
+            CharSequence cd = child.getContentDescription();
+            if (isCastButtonCandidate(resName, cd != null ? cd.toString() : null, child.getClass().getName())) {
+                if (mode == 1) {
+                    if (child.getVisibility() != View.GONE) {
+                        synchronized (OWNED_HIDDEN_CAST_VIEWS) {
+                            if (!OWNED_HIDDEN_CAST_VIEWS.containsKey(child)) {
+                                OWNED_HIDDEN_CAST_VIEWS.put(child, child.getVisibility());
+                            }
+                        }
+                        child.setVisibility(View.GONE);
+                        PhotosHooks.recordHit("cast_button_hidden");
+                    }
+                } else if (child.getTag(TAG_CAST_CONFIRM_GUARD) == null) {
+                    child.setTag(TAG_CAST_CONFIRM_GUARD, Boolean.TRUE);
+                    child.setOnTouchListener((v, ev) -> {
+                        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_CONFIRM_CAST_BUTTON)
+                                || PhotosSettings.getCastGuardMode() != 0) {
+                            return false;
+                        }
+                        if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                            long now = SystemClock.elapsedRealtime();
+                            if (shouldInterceptTwoTapGuard(now, lastCastTapMs, CAST_CONFIRM_WINDOW_MS)) {
+                                lastCastTapMs = now;
+                                PhotosHooks.recordHit("cast_button_2tap_blocked");
+                                Toast.makeText(activity,
+                                        PhotosI18n.t("TV Cast Guard: tap Cast again within 3s to confirm",
+                                                "Khiên Cast TV: bấm lại trong 3 giây để xác nhận truyền lên TV"),
+                                        Toast.LENGTH_SHORT).show();
+                                return true;
+                            }
+                            lastCastTapMs = 0L;
+                        }
+                        return false;
+                    });
+                }
+                continue;
+            }
+            if (child instanceof ViewGroup) {
+                scanCastButtons(activity, (ViewGroup) child, mode, depth + 1);
+            }
+        }
+    }
+
+    // ---- Safe Delete & Cloud-Sync 2-Tap Confirm Guard (#13) ----
+
+    /** Pure deterministic classifier for Google Photos primary Delete/Trash toolbar icons. */
+    public static boolean isDeleteButtonCandidate(String resEntryName, String contentDesc) {
+        String r = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
+        String d = contentDesc != null ? contentDesc.toLowerCase(Locale.ROOT) : "";
+        if (r.contains("delete_from_device") || d.contains("from device") || d.contains("khỏi thiết bị")) {
+            return false;
+        }
+        return r.equals("trash")
+                || r.equals("delete")
+                || r.contains("action_trash")
+                || r.contains("move_to_trash")
+                || r.contains("photos_trash")
+                || d.equals("delete")
+                || d.equals("move to trash")
+                || d.equals("trash")
+                || d.equals("xóa")
+                || d.contains("chuyển vào thùng rác");
+    }
+
+    private static void applySafeDeleteGuard(Activity activity, boolean eligible) {
+        if (activity == null || !eligible) return;
+        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SAFE_DELETE_CLOUD_GUARD)) return;
+        Window w = activity.getWindow();
+        View decor = w != null ? w.getDecorView() : null;
+        if (!(decor instanceof ViewGroup)) return;
+        scanDeleteButtons(activity, (ViewGroup) decor, 0);
+    }
+
+    private static void scanDeleteButtons(Activity activity, ViewGroup parent, int depth) {
+        if (parent == null || depth > 14) return;
+        int count = Math.min(parent.getChildCount(), 48);
+        for (int i = 0; i < count; i++) {
+            View child = parent.getChildAt(i);
+            if (child == null) continue;
+            String resName = safeResourceEntryName(activity, child.getId());
+            CharSequence cd = child.getContentDescription();
+            if (child.isClickable()
+                    && isDeleteButtonCandidate(resName, cd != null ? cd.toString() : null)
+                    && child.getTag(TAG_SAFE_DELETE_GUARD) == null) {
+                child.setTag(TAG_SAFE_DELETE_GUARD, Boolean.TRUE);
+                child.setOnTouchListener((v, ev) -> {
+                    if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SAFE_DELETE_CLOUD_GUARD)) {
+                        return false;
+                    }
+                    if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (shouldInterceptTwoTapGuard(now, lastDeleteTapMs, DELETE_CONFIRM_WINDOW_MS)) {
+                            lastDeleteTapMs = now;
+                            PhotosHooks.recordHit("safe_delete_cloud_warn");
+                            Toast.makeText(activity,
+                                    PhotosI18n.t("Cloud Sync Warning: Delete removes BOTH Cloud & Device. Tap again in 4s to confirm (or swipe up -> Delete from device).",
+                                            "Cảnh báo Cloud: Nút Xóa này xóa CẢ Cloud lẫn máy! Bấm lại trong 4s để xác nhận (hoặc vuốt lên chọn 'Xóa khỏi thiết bị')."),
+                                    Toast.LENGTH_LONG).show();
+                            return true;
+                        }
+                        lastDeleteTapMs = 0L;
+                    }
+                    return false;
+                });
+                continue;
+            }
+            if (child instanceof ViewGroup) {
+                scanDeleteButtons(activity, (ViewGroup) child, depth + 1);
+            }
+        }
+    }
+
+    private static void restoreOwnedVisibility(WeakHashMap<View, Integer> map) {
+        synchronized (map) {
+            for (java.util.Map.Entry<View, Integer> e : map.entrySet()) {
+                View v = e.getKey();
+                Integer prev = e.getValue();
+                if (v != null && prev != null) {
+                    try {
+                        v.setVisibility(prev);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            map.clear();
+        }
+    }
+
+    private static String safeResourceEntryName(Context ctx, int id) {
+        if (ctx == null || id == View.NO_ID || id <= 0) return "";
+        try {
+            return ctx.getResources().getResourceEntryName(id);
+        } catch (Throwable ignored) {
+            return "";
         }
     }
 
@@ -422,8 +841,9 @@ public final class PhotosWindowController {
 
     // ---- OLED Night Comfort Dimmer (with Dusk-to-Dawn Schedule) ----
 
-    private static boolean shouldApplyDimmerNow() {
+    private static boolean shouldApplyDimmerNow(boolean isViewer) {
         if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.OLED_NIGHT_DIMMER)) return false;
+        if (PhotosSettings.isDimmerViewerOnly() && !isViewer) return false;
         if (PhotosSettings.getDimmerIntensityPct() <= 0) return false;
         if (!PhotosSettings.isDimmerAutoNight()) return true;
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
@@ -440,21 +860,26 @@ public final class PhotosWindowController {
 
     public static void applyNightDimmer(Activity activity) {
         if (activity == null) return;
+        applyNightDimmer(activity, isPhotoViewerActivity(activity));
+    }
+
+    private static void applyNightDimmer(Activity activity, boolean isViewer) {
+        if (activity == null) return;
         Window w = activity.getWindow();
-        if (w != null) applyNightDimmerToDecor(activity, w.getDecorView());
+        if (w != null) applyNightDimmerToDecor(activity, w.getDecorView(), isViewer);
     }
 
     public static void applyNightDimmerToDialog(Context ctx, Dialog dialog) {
         if (ctx == null || dialog == null) return;
         Window w = dialog.getWindow();
-        if (w != null) applyNightDimmerToDecor(ctx, w.getDecorView());
+        if (w != null) applyNightDimmerToDecor(ctx, w.getDecorView(), false);
     }
 
-    private static void applyNightDimmerToDecor(Context ctx, View decor) {
+    private static void applyNightDimmerToDecor(Context ctx, View decor, boolean isViewer) {
         if (!(decor instanceof ViewGroup)) return;
         ViewGroup vg = (ViewGroup) decor;
         View existing = vg.findViewWithTag(DIMMER_TAG);
-        if (!shouldApplyDimmerNow()) {
+        if (!shouldApplyDimmerNow(isViewer)) {
             if (existing != null) vg.removeView(existing);
             return;
         }
@@ -473,33 +898,10 @@ public final class PhotosWindowController {
 
     // ---- Double-Back Exit Guard (HomeActivity, Fragment/Dispatcher Back-Stack Safe) ----
 
-    private static boolean hasInAppBackHandlers(Activity activity) {
-        if (activity == null) return false;
-        try {
-            Method getFm = activity.getClass().getMethod("getSupportFragmentManager");
-            Object fm = getFm.invoke(activity);
-            if (fm != null) {
-                Object cnt = fm.getClass().getMethod("getBackStackEntryCount").invoke(fm);
-                if (cnt instanceof Integer && (Integer) cnt > 0) return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            Method getDisp = activity.getClass().getMethod("getOnBackPressedDispatcher");
-            Object disp = getDisp.invoke(activity);
-            if (disp != null) {
-                Object has = disp.getClass().getMethod("hasEnabledCallbacks").invoke(disp);
-                if (Boolean.TRUE.equals(has)) return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
     public static boolean shouldInterceptBackPress(Activity activity) {
         if (activity == null || !isHomeActivity(activity)) return false;
         if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.DOUBLE_BACK_EXIT)) return false;
-        if (hasInAppBackHandlers(activity)) return false;
+        if (AuroraBackGuard.hasActiveBackHandlers(activity)) return false;
         long now = SystemClock.elapsedRealtime();
         if (now - lastBackPressMs <= DOUBLE_BACK_WINDOW_MS) {
             lastBackPressMs = 0L;
@@ -513,11 +915,10 @@ public final class PhotosWindowController {
         return true;
     }
 
-    private static void syncDoubleBackExit(Activity activity, boolean isHome, boolean isViewer) {
-        // Never register a blanket API 33+ PRIORITY_DEFAULT OnBackInvokedCallback on HomeActivity,
-        // as it would shadow HomeActivity's Fragment/OnBackPressedDispatcher in-app navigation.
+    private static void syncDoubleBackExit(Activity activity, boolean isViewer) {
         if (isViewer && Build.VERSION.SDK_INT >= 33
-                && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWER_DOUBLE_BACK_GUARD)) {
+                && PhotosSettings.isFeatureActive(PhotosPatchFeature.DOUBLE_BACK_EXIT)
+                && PhotosSettings.isDoubleBackViewerEnabled()) {
             registerApi33ViewerBackGuard(activity);
         } else {
             unregisterApi33DoubleBack(activity);
@@ -563,203 +964,27 @@ public final class PhotosWindowController {
         }
     }
 
-    // ---- Wave P: Viewer Orientation Lock, EXIF HUD, Video Loudness, Session Timer, .nomedia & Thermal Governor ----
-
-    public static boolean isThermallyOrBatteryConstrained(Context ctx) {
-        if (ctx == null) return false;
-        if (Build.VERSION.SDK_INT >= 29 && Api29Thermal.isModerateOrHigher(ctx)) {
-            return true;
-        }
-        try {
-            Intent bat = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            if (bat != null) {
-                int level = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-                int scale = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-                int status = bat.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-                boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
-                        || status == BatteryManager.BATTERY_STATUS_FULL;
-                if (!charging && level >= 0 && scale > 0) {
-                    if (Math.round((level * 100f) / scale) <= 15) return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
-    private static final class Api29Thermal {
-        static boolean isModerateOrHigher(Context ctx) {
-            try {
-                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-                return pm != null && pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
-            } catch (Throwable ignored) {
-                return false;
-            }
-        }
-    }
-
-    private static void applyExifHudBadge(Activity activity, boolean isViewer) {
-        Window w = activity.getWindow();
-        if (w == null) return;
-        View decor = w.getDecorView();
-        if (!(decor instanceof ViewGroup)) return;
-        ViewGroup vg = (ViewGroup) decor;
-        View existing = vg.findViewWithTag(EXIF_HUD_TAG);
-        boolean want = isViewer && PhotosSettings.isFeatureActive(PhotosPatchFeature.EXIF_HUD_INSPECTOR);
-        if (!want) {
-            if (existing != null) vg.removeView(existing);
-            return;
-        }
-        int hz = 60;
-        try {
-            Display d = Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
-            if (d != null) hz = Math.round(d.getRefreshRate());
-        } catch (Throwable ignored) {
-        }
-        String label = hz + "Hz · EXIF";
-        if (existing instanceof TextView) {
-            ((TextView) existing).setText(label);
-            return;
-        }
-        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-        TextView hud = new TextView(activity);
-        hud.setTag(EXIF_HUD_TAG);
-        hud.setText(label);
-        hud.setTextColor(0xFFFFFFFF);
-        hud.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        hud.setTypeface(Typeface.DEFAULT_BOLD);
-        hud.setGravity(Gravity.CENTER);
-        hud.setMinHeight(Math.round(48f * dm.density));
-        hud.setClickable(true);
-        hud.setFocusable(true);
-        hud.setContentDescription(label + " — " + PhotosI18n.t("Open Photos X0R Settings", "Mở cài đặt Photos X0R"));
-        AuroraComponents.setButtonRole(hud);
-        int hp = Math.round(12f * dm.density);
-        int vp = Math.round(8f * dm.density);
-        hud.setPadding(hp, vp, hp, vp);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xCC0D1117);
-        bg.setCornerRadius(16f * dm.density);
-        bg.setStroke(Math.max(1, Math.round(dm.density)), 0xB360A5FA);
-        hud.setBackground(bg);
-        hud.setElevation(8f * dm.density);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-        lp.setMarginStart(Math.round(12f * dm.density));
-        lp.topMargin = Math.round(44f * dm.density);
-        hud.setOnClickListener(v -> PhotosRuntime.openSettingsHub(activity));
-        vg.addView(hud, lp);
-        PhotosHooks.recordHit("exif_hud_inspector");
-    }
-
-    private static void syncVideoLoudnessNormalizer(boolean isViewer) {
-        if (!isViewer || !PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_LOUDNESS_NORMALIZER)) {
-            releaseVideoLoudnessNormalizer();
-            return;
-        }
-        int gainMb = PhotosSettings.getVideoLoudnessMb();
-        if (gainMb <= 0) {
-            releaseVideoLoudnessNormalizer();
-            return;
-        }
-        try {
-            if (activeLoudnessEnhancer == null) {
-                activeLoudnessEnhancer = new LoudnessEnhancer(0);
-            }
-            activeLoudnessEnhancer.setTargetGain(gainMb);
-            activeLoudnessEnhancer.setEnabled(true);
-            PhotosHooks.recordHit("video_loudness_normalizer");
-        } catch (Throwable ignored) {
-            releaseVideoLoudnessNormalizer();
-        }
-    }
-
-    private static void releaseVideoLoudnessNormalizer() {
-        LoudnessEnhancer le = activeLoudnessEnhancer;
-        activeLoudnessEnhancer = null;
-        if (le != null) {
-            try {
-                le.setEnabled(false);
-                le.release();
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    public static boolean shouldTriggerViewingSessionBreak(long elapsedMs, int thresholdMinutes) {
-        int clamped = Math.max(15, Math.min(180, thresholdMinutes));
-        return elapsedMs >= clamped * 60_000L;
-    }
-
-    private static void checkViewingSessionTimer(Activity activity) {
-        long now = SystemClock.elapsedRealtime();
-        if (gallerySessionStartMs == 0L) {
-            gallerySessionStartMs = now;
-            sessionTimerNotified = false;
-            return;
-        }
-        if (!sessionTimerNotified && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIEWING_SESSION_TIMER)) {
-            int mins = PhotosSettings.getSessionReminderMinutes();
-            if (shouldTriggerViewingSessionBreak(now - gallerySessionStartMs, mins)) {
-                sessionTimerNotified = true;
-                PhotosHooks.recordHit("viewing_session_timer");
-                Toast.makeText(activity,
-                        PhotosI18n.t(
-                                "You have been browsing Photos for " + mins + " min — take an eye break!",
-                                "Bạn đã xem thư viện ảnh " + mins + " phút — nghỉ mắt một chút nhé!"),
-                        Toast.LENGTH_LONG).show();
-            }
-        }
-    }
-
-    private static void checkMeteredNetworkReminder(Activity activity) {
-        if (meteredReminderShown || !PhotosSettings.isFeatureActive(PhotosPatchFeature.METERED_BACKUP_REMINDER)) {
-            return;
-        }
-        try {
-            ConnectivityManager cm = (ConnectivityManager) activity.getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (cm != null && cm.isActiveNetworkMetered()) {
-                meteredReminderShown = true;
-                PhotosHooks.recordHit("metered_backup_reminder");
-                Toast.makeText(activity,
-                        PhotosI18n.t(
-                                "Metered cellular network active — check backup settings to save mobile data.",
-                                "Đang dùng mạng di động giới hạn dung lượng — kiểm tra cài đặt sao lưu để tiết kiệm data."),
-                        Toast.LENGTH_LONG).show();
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    public static void ensureNoMediaCacheShield(Context ctx) {
-        if (ctx == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.NOMEDIA_FOLDER_SHIELD)) return;
-        try {
-            Path realRoot = resolveSafeRoot(ctx.getExternalCacheDir());
-            if (realRoot != null) {
-                Path marker = realRoot.resolve(".nomedia");
-                if (!Files.exists(marker, LinkOption.NOFOLLOW_LINKS)) {
-                    Files.createFile(marker);
-                    PhotosHooks.recordHit("nomedia_folder_shield");
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
     private static void unregisterApi33DoubleBack(Activity activity) {
         if (Build.VERSION.SDK_INT < 33 || activity == null) return;
         Object proxy;
         synchronized (API33_DOUBLE_BACK) {
             proxy = API33_DOUBLE_BACK.remove(activity);
         }
-        if (proxy == null) return;
+        AuroraBackGuard.unregisterPredictiveBack(activity, proxy);
+    }
+
+    // ---- Automatic External Cache .nomedia Shield (owned by Storage & Cache Cleaner) ----
+
+    public static void ensureNoMediaCacheShield(Context ctx) {
+        if (ctx == null || !PhotosSettings.isFeatureActive(PhotosPatchFeature.CACHE_DIAGNOSTICS_CLEANER)) return;
         try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Method getDispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher");
-            Object dispatcher = getDispatcher.invoke(activity);
-            if (dispatcher != null) {
-                Method unreg = dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass);
-                unreg.invoke(dispatcher, proxy);
+            Path realRoot = resolveSafeRoot(ctx.getExternalCacheDir());
+            if (realRoot != null) {
+                Path marker = realRoot.resolve(".nomedia");
+                if (!Files.exists(marker, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createFile(marker);
+                    PhotosHooks.recordHit("nomedia_cache_shield");
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -838,7 +1063,7 @@ public final class PhotosWindowController {
         });
 
         final int touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
-        final float[] dragState = new float[5]; // downX, downY, origX, origY, movedFlag
+        final float[] dragState = new float[5];
         pill.setOnTouchListener((v, ev) -> {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -896,6 +1121,7 @@ public final class PhotosWindowController {
         long before = measureCacheBytes(ctx);
         clearRootSafe(ctx.getCacheDir());
         clearRootSafe(ctx.getExternalCacheDir());
+        ensureNoMediaCacheShield(ctx);
         long after = measureCacheBytes(ctx);
         PhotosHooks.recordHit("cache_clean");
         return Math.max(0L, before - after);
@@ -905,10 +1131,10 @@ public final class PhotosWindowController {
         if (dir == null) return null;
         try {
             Path p = dir.toPath();
-            java.nio.file.attribute.BasicFileAttributes rootAttrs = Files.readAttributes(
-                    p, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            BasicFileAttributes rootAttrs = Files.readAttributes(
+                    p, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
             if (rootAttrs.isSymbolicLink() || !rootAttrs.isDirectory()) return null;
-            return p.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            return p.toRealPath(LinkOption.NOFOLLOW_LINKS);
         } catch (Throwable failClosed) {
             return null;
         }
@@ -929,13 +1155,13 @@ public final class PhotosWindowController {
     private static long dirSizeSafe(Path realRoot, Path dir, int depth) {
         if (depth > MAX_CACHE_DEPTH) return 0L;
         long sum = 0L;
-        try (java.nio.file.DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
             for (Path child : stream) {
                 try {
-                    java.nio.file.attribute.BasicFileAttributes attrs = Files.readAttributes(
-                            child, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    BasicFileAttributes attrs = Files.readAttributes(
+                            child, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
                     if (attrs.isSymbolicLink()) continue;
-                    Path realChild = child.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    Path realChild = child.toRealPath(LinkOption.NOFOLLOW_LINKS);
                     if (!realChild.startsWith(realRoot)) continue;
                     if (attrs.isDirectory()) {
                         sum += dirSizeSafe(realRoot, realChild, depth + 1);
@@ -943,7 +1169,6 @@ public final class PhotosWindowController {
                         sum += attrs.size();
                     }
                 } catch (Throwable failClosed) {
-                    // Fail closed on any unreadable or symlinked child.
                 }
             }
         } catch (Throwable failClosed) {
@@ -954,68 +1179,26 @@ public final class PhotosWindowController {
 
     private static void deleteChildrenSafe(Path realRoot, Path dir, int depth) {
         if (depth > MAX_CACHE_DEPTH) return;
-        try (java.nio.file.DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
             for (Path child : stream) {
                 try {
-                    java.nio.file.attribute.BasicFileAttributes attrs = Files.readAttributes(
-                            child, java.nio.file.attribute.BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    BasicFileAttributes attrs = Files.readAttributes(
+                            child, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
                     if (attrs.isSymbolicLink()) continue;
-                    Path realChild = child.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                    Path realChild = child.toRealPath(LinkOption.NOFOLLOW_LINKS);
                     if (!realChild.startsWith(realRoot) || realChild.equals(realRoot)) continue;
                     if (attrs.isDirectory()) {
                         deleteChildrenSafe(realRoot, realChild, depth + 1);
                     }
                     Files.deleteIfExists(realChild);
                 } catch (Throwable failClosed) {
-                    // Fail closed: skip any entry failing containment or NOFOLLOW verification.
                 }
             }
         } catch (Throwable failClosed) {
-            // Fail closed
         }
     }
 
     private static int clamp(int v, int min, int max) {
         return Math.max(min, Math.min(max, v));
-    }
-
-    // ---- Floating Tab Bar Style (Stock / Compact / Minimal) ----
-
-    private static void applyFloatingTabBarStyle(Activity activity, boolean isHome) {
-        if (!isHome) return;
-        int styleCode = PhotosHooks.getFloatingTabBarStyleCode();
-        if (styleCode <= 0) return;
-        try {
-            Window w = activity.getWindow();
-            if (w == null) return;
-            View decor = w.getDecorView();
-            if (!(decor instanceof ViewGroup)) return;
-            decor.post(() -> styleBottomBarRecursive((ViewGroup) decor, styleCode, activity));
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void styleBottomBarRecursive(ViewGroup root, int styleCode, Context ctx) {
-        for (int i = 0; i < root.getChildCount(); i++) {
-            View child = root.getChildAt(i);
-            String cls = child.getClass().getName();
-            if (cls.contains("BottomNavigationView") || cls.contains("NavigationBarView")
-                    || cls.contains("FloatingTabBar") || cls.contains("TabBar")) {
-                float density = ctx.getResources().getDisplayMetrics().density;
-                int targetPadV = styleCode == 2 ? (int) (2 * density) : (int) (6 * density);
-                child.setPadding(child.getPaddingLeft(), targetPadV, child.getPaddingRight(), targetPadV);
-                if (styleCode == 2) {
-                    try {
-                        Method setLabelVis = child.getClass().getMethod("setLabelVisibilityMode", int.class);
-                        setLabelVis.invoke(child, 2); // LABEL_VISIBILITY_UNLABELED
-                    } catch (Throwable ignored) {
-                    }
-                }
-                return;
-            }
-            if (child instanceof ViewGroup) {
-                styleBottomBarRecursive((ViewGroup) child, styleCode, ctx);
-            }
-        }
     }
 }

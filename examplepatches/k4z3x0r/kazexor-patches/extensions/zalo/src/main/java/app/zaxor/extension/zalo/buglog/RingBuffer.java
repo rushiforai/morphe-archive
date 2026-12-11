@@ -84,6 +84,11 @@ final class RingBuffer {
         return result;
     }
 
+    /** Returns a non-destructive copy of buffered entries, oldest first. */
+    synchronized List<Entry> snapshot() {
+        return new ArrayList<>(entries);
+    }
+
     synchronized int size() {
         return entries.size();
     }

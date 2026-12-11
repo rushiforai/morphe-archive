@@ -278,10 +278,7 @@ internal val daylioMicroGSignInPatch = bytecodePatch(
     // patch called "Google sign-in via MicroG RE", and two patches with the same name collide in
     // patches-list.json - every README row would resolve to the first of the two identical headings.
     name = "Google Drive backup via MicroG RE",
-    description = "Makes the Google Drive backup sign-in work on a re-signed Daylio by signing in as the " +
-        "original app, and stops the \"won't run without Google Play services\" dialog. Needs MicroG RE " +
-        "installed with a Google account added. Daylio's local journal and every other feature are " +
-        "unaffected.",
+    description = "Enables Google Drive backup sign-in on re-signed Daylio. Requires MicroG RE with a Google account.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_DAYLIO)

@@ -364,9 +364,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Small: title, artist and play/pause.
         LinearLayout smallLayout = new LinearLayout(context);
-        smallLayout.setOrientation(LinearLayout.HORIZONTAL);
         smallLayout.setOrientation(LinearLayout.VERTICAL);
-        smallLayout.setPadding(pad, pad, pad, pad);
+        // A little tighter top and bottom than the large card.
+        smallLayout.setPadding(pad, pad - dp(4), pad, pad - dp(4));
         addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         small = smallLayout;
         LinearLayout smallTop = new LinearLayout(context);
@@ -395,13 +395,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallControls.setOrientation(LinearLayout.HORIZONTAL);
         smallControls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
-        smallControlsParams.topMargin = dp(10);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+        smallControlsParams.topMargin = dp(6);
         smallLayout.addView(smallControls, smallControlsParams);
         smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        smallPlay.setPadding(dp(22), dp(22), dp(22), dp(22));
+        smallPlay.setPadding(dp(19), dp(19), dp(19), dp(19));
         smallPlay.setOnClickListener(v -> player.playPause());
-        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(128), dp(72)));
+        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(120), dp(64)));
         smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
         smallPrevious = iconButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous");
         smallPrevious.setOnClickListener(v -> player.previous());
@@ -510,12 +510,21 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             Drawable icon = getContext().getPackageManager().getApplicationIcon(pkg);
             appIcon.setImageDrawable(icon);
             appIcon.setVisibility(VISIBLE);
-            // The round button (card closed) shows the music app's icon as it is now.
+            // The round button (card closed) shows the music app's icon as it is now: only its foreground (YouTube
+            // Music: the red circle and play mark), not the white tile behind it, at the size Maps' icons have.
             Drawable bubbleImage = getContext().getPackageManager().getApplicationIcon(pkg);
+            bubbleAdaptive = bubbleImage instanceof android.graphics.drawable.AdaptiveIconDrawable
+                    && ((android.graphics.drawable.AdaptiveIconDrawable) bubbleImage).getForeground() != null;
+            if (bubbleAdaptive) {
+                bubbleImage = new IconFace(((android.graphics.drawable.AdaptiveIconDrawable) bubbleImage).getForeground());
+            }
             bubble.setImageDrawable(bubbleImage);
+            bubblePadding();
         } catch (Throwable t) {
             appIcon.setVisibility(INVISIBLE);
+            bubbleAdaptive = false;
             bubble.setImageDrawable(bubbleIcon);
+            bubblePadding();
         }
     }
 
@@ -594,7 +603,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Lighter at the top so the picture shows; dark enough at the bottom for white text (4.5:1 or more).
         scrim.setColors(new int[]{withAlpha(scrimColor, 0x59), withAlpha(scrimColor, 0xB3),
                 withAlpha(scrimColor, 0xF0)});
-        setBackgroundColor(scrimColor);
+        scrimBackground = scrimColor;
+        applyBackground();
         progress.setColors(accent, track);
         play.setColors(accent, onAccent);
         smallPlay.setColors(accent, onAccent);
@@ -839,6 +849,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         morphSpring.snapTo(0f);
         morphing = true;
+        applyBackground();
         morphSpring.animateTo(1f);
         morphFrame(0f);
     }
@@ -927,6 +938,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         scrim0.setAlpha(1f);
         setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
         applyCompact();
+        applyBackground();
     }
 
     private float restRadius(int w, int h) {
@@ -962,25 +974,27 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (settingsButton != null && settingsButton.isShown()) {
                 Rect r = shapeOf((ViewGroup) parent, settingsButton);
                 if (r.width() > dp(24) && Math.abs(r.width() - r.height()) <= r.width() / 10) size = r.width();
-                float e = settingsButton.getElevation() + settingsButton.getTranslationZ();
-                if (e == 0 && settingsButton instanceof ViewGroup && ((ViewGroup) settingsButton).getChildCount() > 0) {
-                    View c = ((ViewGroup) settingsButton).getChildAt(0);
-                    e = c.getElevation() + c.getTranslationZ();
+                // The view that draws the circle (it has the round outline): the button, or its first child.
+                View circle = settingsButton;
+                if (!outlineOf(settingsButton) && settingsButton instanceof ViewGroup
+                        && ((ViewGroup) settingsButton).getChildCount() > 0) {
+                    circle = ((ViewGroup) settingsButton).getChildAt(0);
                 }
+                float e = circle.getElevation() + circle.getTranslationZ();
+                if (e == 0) e = settingsButton.getElevation() + settingsButton.getTranslationZ();
                 if (e > 0) elevation = e;
-                // Inside its circle, a tenth down from the top: above the gear.
-                if (outlineOf(settingsButton)) {
-                    color = pixelOf(settingsButton, shapeBox.centerX(), shapeBox.top + shapeBox.height() / 10);
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    closedAmbient = circle.getOutlineAmbientShadowColor();
+                    closedSpot = circle.getOutlineSpotShadowColor();
                 }
             }
         } catch (Throwable ignored) {
         }
-        if (Color.alpha(color) < 200) {
-            boolean night = (getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            color = night ? 0xFF303134 : Color.WHITE;
-        }
+        // Fixed colours: white by day, Google's dark grey at night.
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        color = night ? 0xFF303134 : Color.WHITE;
         closedColor = color | 0xFF000000;
         closedElevation = elevation;
         bubbleBackground.setColor(closedColor);
@@ -995,27 +1009,85 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             bubblePadding();
         }
         if (closed && !morphing) setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
+        applyBackground();
     }
 
-    /** The icon inside the round button: about the size of Maps' own button icons. */
+    /**
+     * The icon inside the round button: about the size of Maps' own button icons. An app icon's foreground layer has
+     * its own margin built in (its logo is the middle half of it), so it fills the button.
+     */
     private void bubblePadding() {
-        int pad = Math.round(closedSize * 0.22f);
+        int pad = bubbleAdaptive ? 0 : Math.round(closedSize * 0.22f);
         bubble.setPadding(pad, pad, pad, pad);
     }
 
-    /** One pixel of [v] as it draws itself, at (x, y) in its own coordinates. */
-    private static int pixelOf(View v, int x, int y) {
-        try {
-            android.graphics.Bitmap pixel = android.graphics.Bitmap.createBitmap(1, 1,
-                    android.graphics.Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas canvas = new android.graphics.Canvas(pixel);
-            canvas.translate(-x, -y);
-            v.draw(canvas);
-            int color = pixel.getPixel(0, 0);
-            pixel.recycle();
-            return color;
-        } catch (Throwable t) {
-            return 0;
+    private boolean bubbleAdaptive;
+    private int scrimBackground = Color.BLACK;
+    private int closedAmbient = Color.BLACK, closedSpot = Color.BLACK;
+
+    /**
+     * The card's own background: the song's colour while open; closed, the round button's colour, so no ring of the
+     * song's colour shows round the edge of the circle. Closed, the shadow also has Maps' buttons' shadow colours.
+     */
+    private void applyBackground() {
+        boolean round = closed && !morphing;
+        setBackgroundColor(round ? closedColor : scrimBackground);
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            setOutlineAmbientShadowColor(round ? closedAmbient : Color.BLACK);
+            setOutlineSpotShadowColor(round ? closedSpot : Color.BLACK);
+        }
+    }
+
+    /**
+     * An app icon's foreground layer drawn the way the launcher shows the icon: the launcher shows its middle 72 of
+     * 108 parts, so the logo here has the same size against the round button as against the icon's own circle.
+     */
+    private static final class IconFace extends Drawable {
+        private final Drawable face;
+
+        IconFace(Drawable face) {
+            this.face = face;
+        }
+
+        @Override
+        protected void onBoundsChange(Rect b) {
+            int dx = b.width() / 4, dy = b.height() / 4;
+            face.setBounds(b.left - dx, b.top - dy, b.right + dx, b.bottom + dy);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            int saved = canvas.save();
+            canvas.clipRect(getBounds());
+            face.draw(canvas);
+            canvas.restoreToCount(saved);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            int w = face.getIntrinsicWidth();
+            return w <= 0 ? -1 : w * 2 / 3;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            int h = face.getIntrinsicHeight();
+            return h <= 0 ? -1 : h * 2 / 3;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            face.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter filter) {
+            face.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
         }
     }
 

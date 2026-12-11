@@ -298,13 +298,19 @@ if (INAPP) {
       }
       if (opensInMorphe(p.key, m, p.default)) { p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
     }
-    // Settings this build has that the catalogue doesn't know: plain rows under Misc, so nothing is hidden.
+    // Settings this build has that the catalogue doesn't know: rows of their own, so nothing is hidden. They count as
+    // new (the New tab lists them, and their page shows them under "New settings", Max, Dec 10), on the page of the
+    // Morphe screen they sit on, found by its title among the settings the catalogue knows (else Miscellaneous).
+    const placeOf = new Map(); for (const p of cat.preferences) { if (!p.screen) continue; const t = (p.screenTitle || "") + "|" + (p.subScreenTitle || ""); if (!placeOf.has(t)) placeOf.set(t, [p.screen, p.subScreenTitle ? p.subScreen : null]); }
+    const screenOf = (st, sst) => placeOf.get((st || "") + "|" + (sst || "")) || (sst ? null : placeOf.get((st || "") + "|")) || null;
+    if (cat.newSince) cat.newSince.keys = cat.newSince.keys || []; else cat.newSince = { keys: [] };
     for (const [k, m] of Object.entries(meta)) {
       if (known.has(k) || !TYPE_WIDGET[m.type] || /^morphe_visual_editor_/.test(k)) continue;
       const entries = Array.isArray(m.entries) && m.entries.length ? m.entries.map(([label, value]) => ({ label, value })) : undefined;
       cat.preferences.push({ key: k, title: m.title || "", summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
         widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
-        screen: null, screenTitle: m.screenTitle || null, subScreen: null, subScreenTitle: m.subScreenTitle || null, entries, live: true });
+        screen: screenOf(m.screenTitle, m.subScreenTitle)?.[0] || null, screenTitle: m.screenTitle || null, subScreen: screenOf(m.screenTitle, m.subScreenTitle)?.[1] || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
+      if (!cat.newSince.keys.includes(k)) cat.newSince.keys.push(k);
       if (opensInMorphe(k, m)) ext.liveActions.add(k);
       // availability as Morphe has it, read through the same rule the known rows use
       if (typeof m.available === "boolean") {

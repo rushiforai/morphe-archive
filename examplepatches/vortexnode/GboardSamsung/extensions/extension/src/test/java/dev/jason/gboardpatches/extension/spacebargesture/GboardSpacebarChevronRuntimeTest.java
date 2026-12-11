@@ -171,6 +171,36 @@ public final class GboardSpacebarChevronRuntimeTest {
         Assert.assertNull(pair.label.getCompoundDrawables()[2]);
     }
 
+    @Test
+    public void activeLogoWithInvisibleLabelStillRendersChevronsInLabelColor() {
+        KeycapPair pair = createKeycap("English (US)", 480, 80, Color.CYAN,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        pair.label.setVisibility(View.INVISIBLE);
+        android.widget.ImageView logoOverlay = new android.widget.ImageView(context);
+        logoOverlay.setTag("gboard-patches:spacebar-logo");
+        logoOverlay.setVisibility(View.VISIBLE);
+        pair.container.addView(logoOverlay, new FrameLayout.LayoutParams(40, 40, Gravity.CENTER));
+        GboardSpacebarChevronRuntime.setTestPredicates(v -> true, v -> true);
+
+        GboardSpacebarChevronRuntime.applyToSoftKeyView(pair.container, true, true);
+
+        GboardSpacebarChevronRuntime.ChevronGeometry geometry =
+                GboardSpacebarChevronRuntime.computeGeometry(pair.container);
+        Assert.assertNotNull(geometry);
+        Assert.assertEquals(Color.CYAN, geometry.color);
+        Assert.assertTrue(geometry.leftChevronX > 0f);
+        Assert.assertTrue(geometry.rightChevronX > geometry.leftChevronX);
+    }
+
+    @Test
+    public void chevronReservedSideWidthLeavesPositiveCenterBandForLogo() {
+        KeycapPair pair = createKeycap("English (US)", 480, 80, Color.WHITE,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        float reserved = GboardSpacebarChevronRuntime.chevronReservedSideWidthPx(pair.container);
+        Assert.assertTrue(reserved > 0f);
+        Assert.assertTrue(pair.container.getWidth() - 2f * reserved > 0f);
+    }
+
     private KeycapPair createKeycap(
             String text, int width, int height, int textColor, int labelWidth) {
         FrameLayout container = new FrameLayout(context);

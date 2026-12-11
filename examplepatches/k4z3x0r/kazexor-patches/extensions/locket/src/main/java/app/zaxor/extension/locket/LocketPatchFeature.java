@@ -520,7 +520,7 @@ public enum LocketPatchFeature {
             "upload_size_debug",
             "lp_upload_size_debug",
             null,
-            true,
+            false,
             Section.SYSTEM_TOOLS,
             ToggleMode.LIVE,
             "ic_text",
@@ -1607,19 +1607,6 @@ public enum LocketPatchFeature {
             "Video Voice FX Pitch & Custom MP3/M4A BGM Mixer",
             "Live Media3 Chipmunk/Deep Bass/Helium/Nightcore voice pitch FX plus offline local MP3/M4A background music muxer"
     ),
-    LIVE_NOW_PLAYING_SYNC(
-            "live_now_playing_sync",
-            "live_now_playing_sync",
-            "lp_live_now_playing_sync",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_music_note",
-            true,
-            "Live Now-Playing Auto-Sync (YT Music / Spotify)",
-            "Reads real playing tracks from YouTube Music, ReVanced YT Music, Spotify & SoundCloud and pushes live to Now Playing (<1ms)"
-    ),
     SCHEDULED_LOCKET_QUEUE(
             "scheduled_locket_queue",
             "scheduled_locket_queue",
@@ -1723,6 +1710,19 @@ public enum LocketPatchFeature {
             false,
             "High-contrast outdoor camera HUD",
             "Boosts camera HUD pill scrim opacity and WCAG AA contrast so zoom, timer, flash, and horizon overlays stay crisp in bright sunlight"
+    ),
+    GALLERY_PHOTO_UPLOAD(
+            "gallery_photo_upload",
+            "gallery_photo_upload",
+            "lp_gallery_photo_upload",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_photo_library",
+            true,
+            "Gallery photo upload & Flash button swap",
+            "Pick still photos from your device gallery to post on Locket, and optionally repurpose the camera Flash button into a 1-tap Gallery picker (hold Flash still toggles LED torch)"
     );
 
     public enum Section {

@@ -25,12 +25,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * over cached `TAG_MOMENTS` history by caption/friend/media type plus a `.nomedia`-isolated private
  * Secret Photo Vault gated strictly behind `LocketAppLock.authenticateAction`.
  */
-@Suppress("unused")
-val momentSearchAndVaultPatch = patch(
-    name = "Offline Moment Search & Biometric Secret Vault",
-    description = "Adds Studio #29 for offline search across cached Locket history by caption, friend & Photo/Video filter, plus a private .nomedia Secret Photo Vault locked behind biometric/PIN authentication. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val momentSearchAndVaultPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

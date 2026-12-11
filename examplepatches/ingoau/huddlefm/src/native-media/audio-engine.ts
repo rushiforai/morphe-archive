@@ -689,7 +689,16 @@ export class AudioEngine {
     if (read < frames) {
       if (decoder.drained) {
         deck.playing = false;
-        if (isCurrent && !deck.endedSent) {
+        const handoff = this.handoff;
+        if (isCurrent && handoff?.previousId === deck.entryId) {
+          // A crossfade that began in the track's last seconds: it ran out
+          // before the handoff, with the next track already heard. That
+          // one takes over now; `track_ended` would have the coordinator
+          // play it from the top again.
+          this.handoff = undefined;
+          this.currentId = handoff.nextId;
+          this.emit("transition", { entryId: deck.entryId });
+        } else if (isCurrent && !deck.endedSent) {
           deck.endedSent = true;
           this.emit("track_ended", { entryId: deck.entryId });
         }

@@ -1,13 +1,16 @@
 package app.classicbudget.patches.compat
 
+import app.classicbudget.patches.plus.AppOnCreateFingerprint
 import app.classicbudget.patches.shared.Constants.COMPATIBILITY_YNAB_CLASSIC
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import org.w3c.dom.Element
 
@@ -51,7 +54,8 @@ val modernAndroidPatch = bytecodePatch(
     description = "Android 14 and newer refuse to install apps built for very old Android versions " +
         "(INSTALL_FAILED_DEPRECATED_SDK_VERSION). This raises the app's target to Android 7 (SDK 24) and " +
         "makes the two places that would then need runtime permissions safe: the phone ID is optional and " +
-        "payee locations are skipped unless location access is granted.",
+        "payee locations are skipped unless location access is granted. The licences screen in Settings no longer " +
+        "closes the app (Android 7 and newer refuse its file:// address).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
@@ -67,6 +71,14 @@ val modernAndroidPatch = bytecodePatch(
                 call.index,
                 "invoke-static { v$register }, $EXTENSION->deviceId(Landroid/telephony/TelephonyManager;)Ljava/lang/String;",
             )
+        }
+
+        // 3. Licences (Settings) open file:///android_asset/licenses.html in the app's WebViewActivity: target SDK 24
+        //    makes that a FileUriExposedException. Drop the check at the end of Application.onCreate, before any
+        //    screen starts (index 0 would move the start other patches branch to).
+        AppOnCreateFingerprint.method.let { method ->
+            val last = method.implementation!!.instructions.toList().indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            method.addInstruction(last, "invoke-static { }, $EXTENSION->allowFileUris()V")
         }
 
         // 2. Location: the helper's start methods return early (and stay "not started") without permission.

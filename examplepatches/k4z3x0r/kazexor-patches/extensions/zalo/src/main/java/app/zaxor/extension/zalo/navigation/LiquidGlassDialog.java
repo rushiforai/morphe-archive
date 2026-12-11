@@ -218,7 +218,7 @@ public final class LiquidGlassDialog {
         pill.setBackdropSource(backdrop);
         pill.setBackdropBaseColor(section);
         pill.setDynamicBackground(true);
-        LiquidGlassNav.applyLook(pill, context, draft, dark);
+        LiquidGlassNav.applyPrismLook(pill, context, draft, dark);
         LiquidGlassNav.applyThemeEdge(pill, dark);
 
         FakeTabBar bar = new FakeTabBar(context, s.tabs, textColor, accent);
@@ -226,7 +226,7 @@ public final class LiquidGlassDialog {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         try {
             indicator = GlassTabIndicator.attach(pill, bar, backdrop, section, dark);
-            if (indicator != null) indicator.applyConfig(draft);
+            if (indicator != null) indicator.applyConfig(draft, true);
         } catch (RuntimeException | LinkageError failure) {
             ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "preview indicator failed", failure);
         }
@@ -375,6 +375,13 @@ public final class LiquidGlassDialog {
     private void apply() {
         try {
             draft.save(context);
+            if (ChatScreenGlass.isSoftBlurEnabled(context) && (draft.refractDp > 0 || draft.dispersion > 0)) {
+                app.zaxor.extension.zalo.settings.ZaxorPrefs.of(context).edit()
+                    .putBoolean(app.zaxor.extension.zalo.settings.ZaxorPrefs.LIQUID_GLASS_SOFT_BLUR, false)
+                    .apply();
+                ChatScreenGlass.refreshAll(context);
+                app.zaxor.extension.zalo.messages.InboxFilter.refreshGlassTheme(context);
+            }
             LiquidGlassNav.applyConfig(context);
             ZaxorLog.i(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "look applied: preset=" + draft.preset()
                 + " blur=" + draft.blurDp + " refract=" + draft.refractDp + " tint=" + draft.tintLight + "/" + draft.tintDark
@@ -394,8 +401,8 @@ public final class LiquidGlassDialog {
     private void refresh(boolean controls) {
         binding = true;
         try {
-            LiquidGlassNav.applyLook(pill, context, draft, dark);
-            if (indicator != null) indicator.applyConfig(draft);
+            LiquidGlassNav.applyPrismLook(pill, context, draft, dark);
+            if (indicator != null) indicator.applyConfig(draft, true);
             int preset = draft.preset();
             styleHeader.setText(preset >= 0 && preset < s.presets.length ? s.style : s.style + " · " + s.custom);
             for (int slot = 0; slot < presetButtons.length; slot++) {

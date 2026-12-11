@@ -1,3 +1,14 @@
+## [1.9.0](https://github.com/Piracola/Pixiv-Patched/compare/v1.8.0...v1.9.0) (2026-12-11)
+
+### ✨ New Features
+
+* **aiflag:** add a master switch for AI flagging ([98242fb](https://github.com/Piracola/Pixiv-Patched/commit/98242fba1feac8af5b3cb10c0e042d093043ff59))
+* support Pixiv 6.207.0 ([cb3d267](https://github.com/Piracola/Pixiv-Patched/commit/cb3d2675ccd010cfcb0c54620c23e0d347019110))
+
+### 🐛 Bug Fixes
+
+* **adblocker:** keep ad cells out of the list instead of hiding their views ([e5888b4](https://github.com/Piracola/Pixiv-Patched/commit/e5888b409e4cf663f80fe8ebf20a267700175d61))
+
 ## [1.8.0](https://github.com/Piracola/Pixiv-Patched/compare/v1.7.2...v1.8.0) (2026-11-17)
 
 ### ✨ New Features

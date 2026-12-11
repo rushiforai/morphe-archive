@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.2.0** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.2.2** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Firefox (org.mozilla.firefox)
 
-**Supported versions:** `160.0`
+**Supported versions:** `160.0` `experimental 162.0`
 
 | Patch | Details |
 |---|---|

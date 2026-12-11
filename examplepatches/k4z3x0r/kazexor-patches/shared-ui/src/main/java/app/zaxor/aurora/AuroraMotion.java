@@ -13,6 +13,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ArgbEvaluator;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
@@ -297,6 +298,117 @@ public final class AuroraMotion {
             .start();
     }
 
+    /**
+     * Kinetic futuristic bottom-sheet spring slide-up entrance (translationY + subtle depth scale + alpha).
+     * Honors reduced-motion immediately with zero delay.
+     */
+    public static void animateBottomSheetEnter(View sheet, AuroraTokens.AuroraPalette palette) {
+        if (sheet == null) return;
+        Context ctx = sheet.getContext();
+        long dur = durationMs(ctx, palette, 320L);
+        if (dur <= 0L) {
+            sheet.setAlpha(1f);
+            sheet.setTranslationY(0f);
+            sheet.setScaleX(1f);
+            sheet.setScaleY(1f);
+            return;
+        }
+        sheet.animate().cancel();
+        sheet.setAlpha(0f);
+        sheet.setTranslationY(dp(ctx, 88));
+        sheet.setScaleX(0.968f);
+        sheet.setScaleY(0.968f);
+        sheet.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(dur)
+            .setInterpolator(palette != null && palette.motionIntensity == AuroraConfig.MOTION_SUBTLE
+                ? SPRING_GENTLE : SPRING_EXPRESSIVE)
+            .start();
+    }
+
+    /**
+     * Smooth kinetic slide-down dismissal for Aurora Glass Bottom-Sheets. Safe against double taps.
+     */
+    public static void animateBottomSheetDismiss(Dialog dialog, View sheet, AuroraTokens.AuroraPalette palette) {
+        if (dialog == null) return;
+        if (sheet == null || !sheet.isAttachedToWindow()) {
+            try { dialog.dismiss(); } catch (Throwable ignored) { }
+            return;
+        }
+        long dur = durationMs(sheet.getContext(), palette, 165L);
+        if (dur <= 0L) {
+            try { dialog.dismiss(); } catch (Throwable ignored) { }
+            return;
+        }
+        if (Boolean.TRUE.equals(sheet.getTag(0x58305201))) return;
+        sheet.setTag(0x58305201, Boolean.TRUE);
+        sheet.animate().cancel();
+        sheet.animate()
+            .alpha(0f)
+            .translationY(dp(sheet.getContext(), 56))
+            .scaleX(0.98f)
+            .scaleY(0.98f)
+            .setDuration(dur)
+            .setInterpolator(SPRING_FAST)
+            .withEndAction(() -> {
+                try {
+                    if (dialog.isShowing()) dialog.dismiss();
+                } catch (Throwable ignored) { }
+            })
+            .start();
+    }
+
+    /**
+     * Cascades up to {@code maxAnimated} child cards with a silky 22ms kinetic stagger on open or tab switch.
+     */
+    public static void animateStaggeredChildren(ViewGroup container, AuroraTokens.AuroraPalette palette, int maxAnimated) {
+        if (container == null) return;
+        int count = Math.min(container.getChildCount(), Math.max(0, maxAnimated));
+        if (count == 0) return;
+        Context ctx = container.getContext();
+        long dur = durationMs(ctx, palette, 240L);
+        if (dur <= 0L) return;
+        float offset = dp(ctx, palette != null && palette.motionIntensity == AuroraConfig.MOTION_EXPRESSIVE ? 16 : 10);
+        long stepMs = Math.max(14L, durationMs(ctx, palette, 22L));
+        for (int i = 0; i < count; i++) {
+            View child = container.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) continue;
+            child.animate().cancel();
+            child.setAlpha(0f);
+            child.setTranslationY(offset);
+            child.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(i * stepMs)
+                .setDuration(dur)
+                .setInterpolator(SPRING_GENTLE)
+                .start();
+        }
+    }
+
+    /**
+     * Enables real hardware backdrop blur behind floating Aurora Bottom-Sheets on Android 12+ (API 31+)
+     * via pure reflection (AnimalSniffer API 26 clean) guarded by {@link AuroraGraphics#isGpuBlurOperational()}.
+     */
+    public static void applyWindowBlurIfSupported(Window window, AuroraTokens.AuroraPalette palette, int radiusPx) {
+        if (window == null || palette == null || Build.VERSION.SDK_INT < 31) return;
+        if (radiusPx <= 0 || palette.blurDp <= 0 || !AuroraGraphics.isGpuBlurOperational()) return;
+        try {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            WindowManager.LayoutParams lp = window.getAttributes();
+            if (lp != null) {
+                Method setBlurBehind = WindowManager.LayoutParams.class.getMethod("setBlurBehindRadius", int.class);
+                setBlurBehind.invoke(lp, radiusPx);
+                window.setAttributes(lp);
+            }
+            Method setBgBlur = Window.class.getMethod("setBackgroundBlurRadius", int.class);
+            setBgBlur.invoke(window, Math.max(12, radiusPx / 2));
+        } catch (Throwable ignored) { }
+    }
+
     /** Smooth interruptible container page transition (direction: +1 forward, -1 back, 0 fade). */
     public static void animatePageSwap(View outgoing, View incoming, int direction, AuroraTokens.AuroraPalette palette) {
         if (incoming == null) return;
@@ -368,10 +480,16 @@ public final class AuroraMotion {
                         view.setLayoutParams(lp);
                     }
                     view.setAlpha(1f);
-                    ACTIVE_VIEW_ANIMS.remove(view);
+                    synchronized (ACTIVE_VIEW_ANIMS) {
+                        if (ACTIVE_VIEW_ANIMS.get(view) == va) {
+                            ACTIVE_VIEW_ANIMS.remove(view);
+                        }
+                    }
                 }
             });
-            ACTIVE_VIEW_ANIMS.put(view, va);
+            synchronized (ACTIVE_VIEW_ANIMS) {
+                ACTIVE_VIEW_ANIMS.put(view, va);
+            }
             attachAutoCancelOnDetach(view, va);
             va.start();
         } else {
@@ -400,10 +518,16 @@ public final class AuroraMotion {
                         view.setLayoutParams(lp);
                     }
                     view.setAlpha(1f);
-                    ACTIVE_VIEW_ANIMS.remove(view);
+                    synchronized (ACTIVE_VIEW_ANIMS) {
+                        if (ACTIVE_VIEW_ANIMS.get(view) == va) {
+                            ACTIVE_VIEW_ANIMS.remove(view);
+                        }
+                    }
                 }
             });
-            ACTIVE_VIEW_ANIMS.put(view, va);
+            synchronized (ACTIVE_VIEW_ANIMS) {
+                ACTIVE_VIEW_ANIMS.put(view, va);
+            }
             attachAutoCancelOnDetach(view, va);
             va.start();
         }
@@ -414,8 +538,10 @@ public final class AuroraMotion {
             @Override public void onViewAttachedToWindow(View v) { }
             @Override public void onViewDetachedFromWindow(View v) {
                 v.removeOnAttachStateChangeListener(this);
-                if (ACTIVE_VIEW_ANIMS.get(v) == va) {
-                    ACTIVE_VIEW_ANIMS.remove(v);
+                synchronized (ACTIVE_VIEW_ANIMS) {
+                    if (ACTIVE_VIEW_ANIMS.get(v) == va) {
+                        ACTIVE_VIEW_ANIMS.remove(v);
+                    }
                 }
                 va.cancel();
             }
@@ -432,7 +558,11 @@ public final class AuroraMotion {
     }
 
     public static void cancelTrackedAnimator(View view) {
-        ValueAnimator existing = ACTIVE_VIEW_ANIMS.remove(view);
+        if (view == null) return;
+        ValueAnimator existing;
+        synchronized (ACTIVE_VIEW_ANIMS) {
+            existing = ACTIVE_VIEW_ANIMS.remove(view);
+        }
         if (existing != null) existing.cancel();
     }
 

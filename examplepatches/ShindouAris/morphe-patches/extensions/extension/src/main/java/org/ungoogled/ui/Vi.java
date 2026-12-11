@@ -27,9 +27,10 @@ public final class Vi {
         p("Motorcycle", "Xe máy");
         p("Applies to the next route", "Áp dụng từ tuyến tiếp theo");
         p("Export debug logs", "Xuất log debug");
-        p("Save the last minute of Maps logs as a ZIP file", "Lưu log của Maps trong 1 phút gần nhất thành tệp ZIP");
+        p("Save the last 5 minutes of Maps logs as a ZIP file", "Lưu log của Maps trong 5 phút gần nhất thành tệp ZIP");
         p("Preparing debug logs…", "Đang thu thập log debug…");
         p("Debug logs saved", "Đã lưu log debug");
+        p("ZIP saved. No Maps logs in the last 5 minutes.", "Đã lưu ZIP. Maps không có dòng log nào trong 5 phút vừa rồi.");
         p("Could not export debug logs", "Không thể xuất log debug");
         p("Power Saving Options", "Tùy chọn tiết kiệm pin");
         p("Speeding chime", "Chuông cảnh báo quá tốc độ");
@@ -119,10 +120,16 @@ public final class Vi {
         p("In Android settings, open Permissions > Location. Choose Allow all the time and enable precise location.",
                 "Trong cài đặt Android, mở Quyền > Vị trí. Chọn Luôn cho phép và bật Vị trí chính xác.");
         p("Flash red border when speeding", "Nháy viền đỏ khi quá tốc độ");
-        p("OLED mode", "Chế độ OLED");
-        p("Turns dark grey backgrounds on the car display black", "Đổi nền xám tối trên màn hình xe thành đen");
+        p("Map controls", "Điều khiển bản đồ");
+        p("Rotary controls", "Điều khiển bằng núm xoay");
+        p("Search map", "Tìm kiếm trên bản đồ");
+        p("Recenter map", "Về vị trí hiện tại");
+        p("Start navigation", "Bắt đầu dẫn đường");
+        p("Stop navigation", "Dừng dẫn đường");
         p("Waze Mod source", "Nguồn Waze Mod");
         p("Alert source", "Nguồn cảnh báo");
+        p("Choose alert source", "Chọn nguồn cảnh báo");
+        p("Choose the alert source and manage its access", "Chọn nguồn cảnh báo và quản lý quyền chia sẻ");
         p("Manage alert access", "Quản lý quyền chia sẻ cảnh báo");
         p("VIETMAP LIVE widget", "Widget VIETMAP LIVE");
         p("VIETMAP LIVE 3.4.3 with its stock widget is required", "Cần VIETMAP LIVE 3.4.3 có widget gốc");

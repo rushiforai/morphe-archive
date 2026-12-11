@@ -26,4 +26,25 @@ object Constants {
             ),
         ),
     )
+
+    /**
+     * Gboard (com.google.android.inputmethod.latin), the version GboardWu (Gboard Patches 5.0.1)
+     * supports, so both sources can patch one APK. Other versions are experimental: the emoji
+     * patch finds its code by what it does, not by obfuscated names.
+     */
+    val COMPATIBILITY_GBOARD = Compatibility(
+        name = "Gboard",
+        packageName = "com.google.android.inputmethod.latin",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x1A73E8, // Gboard blue.
+        targets = listOf(
+            AppTarget(
+                version = null,
+                isExperimental = true,
+            ),
+            AppTarget(
+                version = "18.8.3.1022711984-release-arm64-v8a",
+            ),
+        ),
+    )
 }

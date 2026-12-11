@@ -108,15 +108,67 @@ final class FoldLayout {
         if(!a.hasWindowFocus()||a.getCurrentFocus() instanceof android.widget.EditText){android.widget.Toast.makeText(a,"入力を閉じてから表示モードを切り替えてください",android.widget.Toast.LENGTH_SHORT).show();return true;}
         FeatureSwitches.prefs(a).edit().putBoolean(KEY,false).apply();
         FoldWindowTracker.stopAll();
-        change(a,!nativePrefs(a).getBoolean(MODE,false));return true;
+        change(a,!nativePrefs(a).getBoolean(MODE,false),view);return true;
     }
     private static void evaluate(Activity a) {
         if (!enabled() || switching || a == null || !browser(a) || a.isFinishing() || a.isDestroyed()) return;
         Boolean posture = FoldWindowTracker.tablet(a);
         if (posture == null) return;
-        change(a,posture);
+        change(a,posture,null);
     }
-    private static Uri visibleTabletTarget(Activity a){
+    private static Uri visibleTabletTarget(Activity a, View gestureView){
+        try {
+            String version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
+            Object threadPage = NativeToolTabs.selectedPage(a, false);
+            Object boardPage = NativeToolTabs.selectedPage(a, true);
+            Uri thread = selectedAddress(threadPage, version);
+            Uri board = selectedAddress(boardPage, version);
+            if (gestureView != null && pageOwnsGesture(boardPage, version, gestureView)) return board;
+            if (thread != null || board != null) return thread != null ? thread : board;
+        } catch (Exception unavailable) {
+            android.util.Log.w("HaiagaruFold", "Selected tab arguments unavailable", unavailable);
+        }
+        return visibleFragmentTarget(a);
+    }
+
+    private static Object pageField(Object page, String version, String old, String middle, String modern)
+            throws ReflectiveOperationException {
+        return page == null ? null : NativeFields.find(page.getClass(),
+                version.contains("191") ? old : version.contains("226") ? middle : modern).get(page);
+    }
+
+    private static boolean pageOwnsGesture(Object page, String version, View gestureView) throws Exception {
+        Object fragment = pageField(page, version, "c", "b", "d");
+        if (fragment == null) return false;
+        View root = (View) fragment.getClass().getMethod("getView").invoke(fragment);
+        if (gestureView == root) return true;
+        for (android.view.ViewParent parent = gestureView.getParent(); parent != null; parent = parent.getParent())
+            if (parent == root) return true;
+        return false;
+    }
+
+    private static Uri selectedAddress(Object page, String version) throws ReflectiveOperationException {
+        Object type = pageField(page, version, "i", "o", "f");
+        if (!(type instanceof Number)) return null;
+        int kind = ((Number) type).intValue();
+        if (kind != 1 && kind != 2) return null;
+        Bundle args = (Bundle) pageField(page, version, "d", "f", "i");
+        if (args == null) return null;
+        String value = args.getString("_data");
+        if (value == null && kind == 1 && args.get("bid") != null)
+            value = "https://" + Uri.decode(args.get("bid").toString()) + "/";
+        if (value == null) return null;
+        Uri uri = Uri.parse(value);
+        if (!("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) || uri.getHost() == null)
+            return null;
+        if (kind == 1) {
+            try { return Uri.parse(BoardAddress.parse(value).url); }
+            catch (IllegalArgumentException invalid) { return null; }
+        }
+        return BoardUrlPicker.threadUrl(value) ? uri : null;
+    }
+
+    private static Uri visibleFragmentTarget(Activity a){
         try{
             Object manager=a.getClass().getMethod("getSupportFragmentManager").invoke(a);
             java.util.List<?> fragments=(java.util.List<?>)manager.getClass().getMethod("getFragments").invoke(manager);
@@ -148,7 +200,7 @@ final class FoldLayout {
             return board;
         }catch(Exception error){android.util.Log.w("HaiagaruFold","Cannot resolve selected tablet page",error);return null;}
     }
-    private static void change(Activity a,boolean desired) {
+    private static void change(Activity a,boolean desired,View gestureView) {
         boolean previous = nativePrefs(a).getBoolean(MODE, false);
         boolean tabletScreen = TABLET.equals(a.getClass().getName());
         boolean homeScreen = HOME.equals(a.getClass().getName());
@@ -164,7 +216,7 @@ final class FoldLayout {
         // Retain the active board when it is a standalone board list.
         Uri board = BOARD.equals(a.getClass().getName()) ? a.getIntent().getData() : null;
         if(tabletScreen){
-            Uri visible=visibleTabletTarget(a);
+            Uri visible=visibleTabletTarget(a,gestureView);
             if(visible!=null){if(BoardUrlPicker.threadUrl(visible.toString())){thread=visible;board=null;}else{board=visible;thread=null;}}
         }
         nativePrefs(a).edit().putBoolean(MODE, desired).apply();
@@ -176,7 +228,18 @@ final class FoldLayout {
         try {
             for (Activity old : obsolete) ReadingPosition.saveActivity(old);
             for (Activity old : obsolete) old.finish();
-            a.startActivity(destination);
+            if (!desired && (thread != null || board != null)) {
+                // Put HOME below the restored page in the same launch. Waiting
+                // for HOME's resume can lose the target when Android recreates the task.
+                Uri target = thread != null ? thread : board;
+                Intent reopen = new Intent(Intent.ACTION_VIEW, target)
+                        .setClassName(a.getPackageName(), thread != null ? THREAD : BOARD);
+                pendingThread = null;
+                pendingBoard = null;
+                a.startActivities(new Intent[]{destination, reopen});
+            } else {
+                a.startActivity(destination);
+            }
             MAIN.postDelayed(() -> {
                 if (token != transition) return;
                 switching = false; pendingThread = null; pendingBoard = null; schedule();

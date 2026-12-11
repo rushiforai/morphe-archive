@@ -19,6 +19,8 @@ public final class NativeProfileSettings {
     private static final String ACTION = "com.blinkit.commons.core.actions.base.";
     private static final String DEEP = "com.blinkit.commons.ui.base.action.blinkitaction.models.BlinkitDeeplinkActionData";
     private static final String HEADER = "com.blinkit.quickdelivery.ui.components.header.HeaderComponentData";
+    private static volatile android.app.Application application;
+    static void install(android.app.Application app){application=app;}
     private NativeProfileSettings() {}
     private static Class<?> type(String n) throws ClassNotFoundException { return Class.forName(n); }
     private static Object field(Object o, String n) throws ReflectiveOperationException {
@@ -27,6 +29,20 @@ public final class NativeProfileSettings {
     private static String id(Object component) throws ReflectiveOperationException {
         Object i = field(component, "identity");
         return i == null ? "" : String.valueOf(field(i, "id"));
+    }
+    /** Native converter e.c(ImageData) recognizes resourceId as a Resource source.
+     * Construct new local media without actions, tracking or remote URLs. */
+    private static Object localMedia(boolean arrow){
+        android.app.Application app=application;if(app==null)return null;
+        try{
+            int resource=ProfileEntryArtwork.resource(app,arrow);if(resource==0)return null;
+            Class<?> image=type(ELEMENT+"ImageData"),media=type(ELEMENT+"MediaData");
+            double size=arrow?16d:24d;
+            Object data=image.getConstructor(String.class,Integer.class,Float.class,Double.class,Double.class,int.class)
+                .newInstance(null,resource,1f,size,size,0);
+            return media.getConstructor(String.class,type(ELEMENT+"IconData"),image,type(ELEMENT+"LottieData"),type(ELEMENT+"VideoData"))
+                .newInstance("image",null,data,null,null);
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){return null;}
     }
     @SuppressWarnings({"rawtypes","unchecked"})
     public static void insert(List list) {
@@ -50,7 +66,7 @@ public final class NativeProfileSettings {
             Object localText = text.getConstructor(String.class,String.class,String.class,int.class)
                 .newInstance("Patches Settings",(String)field(title,"color"),(String)field(title,"typography"),0);
             Object header = type(HEADER).getConstructor(text,text,text,text,text,icon,media,icon,media,tag)
-                .newInstance(localText,null,null,null,null,null,null,null,null,null);
+                .newInstance(localText,null,null,null,null,null,localMedia(false),null,localMedia(true),null);
             Class<?> deep = type(DEEP);
             Object link = deep.getConstructor(String.class,int.class).newInstance(LINK,0);
             Class<?> action = type(ACTION+"ActionData"), event = type(ACTION+"CwComposeEvents"), interaction = type(ACTION+"CwComposeInteractions");

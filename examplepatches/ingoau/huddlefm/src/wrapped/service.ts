@@ -130,6 +130,8 @@ type WrappedServiceDeps = {
   capture?: typeof captureAnalytics;
   storage?: WrappedStorage;
   fetcher?: Fetcher;
+  /** The public network proxy pictures and fonts are fetched through. */
+  proxy?: () => string | undefined;
   cacheDir?: string;
   regenMs?: number;
   now?: () => number;
@@ -165,7 +167,11 @@ export class WrappedService {
   constructor(private readonly deps: WrappedServiceDeps) {
     this.storage = deps.storage ?? r2Storage(deps.config);
     this.fetcher =
-      deps.fetcher ?? cachedFetcher(deps.cacheDir ?? "data/wrapped-cache");
+      deps.fetcher ??
+      cachedFetcher(
+        deps.cacheDir ?? "data/wrapped-cache",
+        deps.proxy ?? (() => undefined),
+      );
     this.auditPath = deps.auditPath ?? "data/audit.jsonl";
     this.botsPath = join(deps.cacheDir ?? "data/wrapped-cache", "bots.json");
     this.regenMs = deps.regenMs ?? WRAPPED_REGEN_MS;

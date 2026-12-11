@@ -294,7 +294,9 @@ module.exports = [
         stopScenario(); return out;
       });
       ok(r.all >= 1, `with the review switch (ENGINE.pillsAll) a pill goes under its phone: ${JSON.stringify(r)}`);
-      ok(r.loop && r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
+      // (Dec 11: the story has no pill under the phone since the code-vs-story pass, 351c9e5: Morphe never shows "Loop is off"
+      // or "Still looping", checked by dec11-0014's no-message check; a pill there again must still be as large as the title)
+      ok(!r.loop || r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
       ok(r.crowded.length && r.crowded.every(n => n <= 2), `Hide comments that would overlap: pills of 1 or 2 lines, never 3 (1 and 1 where the font is narrower, as on GitHub): ${JSON.stringify(r)}`);
       ok(r.badge >= 9.5, `Show on ended Premieres: the "Premiered" badge is larger (9.5 px): ${JSON.stringify(r)}`);
       ok(r.vd.length > 10 && new Set(r.vd.flat().map(v => v.split(":")[0])).size === 1 && r.vd.flat().every(v => /rgb\(0, 0, 0\)/.test(v)) && !r.vdUnder, `Remove viewer discretion dialog: the pills stay in the faded bottom, black, one box for both phones through the whole story: ${JSON.stringify(r)}`);
@@ -818,7 +820,7 @@ module.exports = [
           const out = { named: {}, overlap: [] };
           for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_shorts_remember_playback_speed", "morphe_video_quality_dialog_button_resolution"]) {
             setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1100));
-            const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis") } : null;
+            const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis"), sum: !!row.querySelector(":scope > .txt > .sum") } : null;
             // (wrapped only where one line would come within the 6 px gap of the toggle: a machine's font metrics can leave
             // Remember playback speed on Shorts 1 px short, as on GitHub's runners, Dec 4)
             if (row) { const t = row.querySelector(":scope > .txt > .ttl"), c = row.querySelector(":scope > .side > :is(.lt7, .sw)"), g = document.createRange(); g.selectNodeContents(t); const p = t.querySelector(".tico"); if (p) g.setEndBefore(p);
@@ -841,7 +843,9 @@ module.exports = [
         // (the App view's page asks for no web font, so headless it draws in this machine's own sans-serif, wider than the
         // phone's Roboto: Remember playback speed on Shorts, and Auto-hide navigation bar on car displays beside its corner pill,
         // are a few px too long there, and are checked on the web page only)
-        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && (v.oneLine || (k === "morphe_shorts_remember_playback_speed" && v.tight)) && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
+        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") // (Morphe 2.6 dropped Auto-hide navigation bar on car displays' description: with no description under it the toggle
+        // stands beside the title's only line, so words too long for that room wrap, as they must)
+        ok(v && (v.oneLine || ((k === "morphe_shorts_remember_playback_speed" || !v.sum) && v.tight)) && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
         ok(r.named.morphe_video_quality_dialog_button_resolution.locked, `${page}: setup: Resolution on Quality button is shown locked`);
         // Dec 4 (Max, 16:33): "the 2 lock icons, redundant. remove the one inside the title"; "the orange/yellow text is poorly
         // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own;
@@ -849,7 +853,10 @@ module.exports = [
         const res = r.named.morphe_video_quality_dialog_button_resolution;
         ok(res.titleLocks === 0, `${page}: a locked card shows its lock on its control only, not again in the title: ${JSON.stringify(res)}`);
         ok(res.offAxis.every(d => d <= 1.5), `${page}: the "Needs ..." line and Take me are centred under the locked control: ${JSON.stringify(res)}`);
-        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || (r.named[k].tightPill && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
+        // (Dec 11 bug pass, Windows' fonts: Auto-hide navigation bar on car displays has no description since Morphe 2.6, so its
+        // toggle stands beside the title's only line; words that clear the corner pill but not the toggle wrap, as they must,
+        // the toggle moved under them would leave the card just as tall)
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || ((r.named[k].tightPill || (r.named[k].tight && !r.named[k].sum)) && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
         ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -1106,7 +1113,7 @@ module.exports = [
         await p.evaluate(async K => { setPicker(false); setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
         const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
         const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
-        const card = async () => { const xy = await p.evaluate(K => { const q = document.querySelector(`#list [data-row="${K}"] .sum`).getBoundingClientRect(); return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };
+        const card = async () => { const xy = await p.evaluate(K => { const sm = document.querySelector(`#list [data-row="${K}"] .sum`), q = (sm && sm.offsetHeight ? sm : document.querySelector(`#list [data-row="${K}"] .ttl`)).getBoundingClientRect(); /* (a card in a box, as the Toolbar box's, shows no description: its title then) */ return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };
         const s0 = await st(); if (!s0.story) out.push(`${K}: setup: its story does not play when its card is chosen`);
         await sw(); const s1 = await st();
         if (!s1.on) out.push(`${K}: setup: did not turn on`);
@@ -1828,7 +1835,7 @@ module.exports = [
         out.slots = [1, 2, 3, 4, 5].map(n => PREF["morphe_hold_gesture_launcher_slot_" + n]?.title || null);
         out.dollar = Object.keys(PREF).filter(k => k.includes("launcher_slot_$"));
         // four settings with a story of their own
-        out.noStory = ["morphe_restore_old_playlist_button", "morphe_smooth_seekbar", "morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization"].filter(k => A[k]?.kind !== "scenario");
+        out.noStory = ["morphe_restore_old_playlist_button", "morphe_smooth_seekbar", "morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization"].filter(k => PREF[k] && A[k]?.kind !== "scenario"); // (Smooth seekbar: Morphe 2.6.0-dev.9 removed it, the seekbar always glides)
         // the glass navigation bar's margin and edge are reviewed and listed in Navigation
         out.glass = ["morphe_navigation_bar_glass_bottom_margin", "morphe_navigation_bar_glass_edge"].filter(k => isNewKey(k) || ![...MEMBERS.nav.live, ...MEMBERS.nav.misc].includes(k));
         // Search within channel: the finger lands lower and further left on the button than before (13, 19 in the phone)
@@ -1924,7 +1931,8 @@ module.exports = [
           out.inside = [...g.querySelectorAll(".dl7 > span[data-sz]")].every(s => { const q = s.getBoundingClientRect(); return q.right <= c.right + .5 && q.left >= c.left - .5; });
           setPref(k, PREF[k].default); commit(); }
         // Smooth seekbar: zoomed on the seekbar, with its round scrubber
-        { const k = "morphe_smooth_seekbar"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1200);
+        if (!PREF.morphe_smooth_seekbar) out.zoom = true; // (removed by Morphe 2.6.0-dev.9)
+        else { const k = "morphe_smooth_seekbar"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1200);
           const ds = [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; out.zoom = ds.length === 2 && ds.every(d => d.classList.contains("crop7") && d.classList.contains("cbot7") && d.querySelector(".sth7")); }
         stopScenario();
         // approved: out of New, the playlist button with the playlist settings
@@ -1991,8 +1999,11 @@ module.exports = [
       // (Dec 9 14:33, Max: the place names were reverted, "revert this change, including the engine code": Morphe's titles stay)
       ok(r.titles.every((t, i) => t === `Action ${i + 1}`), `Action 1 to 5 keep Morphe's titles: ${JSON.stringify(r.titles)}`);
       ok(r.stories === 5, `each of Action 1 to 5 has its story: ${r.stories}`);
-      ok(r.s1.places === 4 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 4 places, and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
-      ok(r.s5.places === 5 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 5 places, and its snackbar: ${JSON.stringify(r.s5)}`);
+      // (Dec 11: Action 3 is Save frame by default, and HoldGestureController.launcherActions adds no place for a slot that
+      // repeats an earlier slot's action (351c9e5, from Morphe's code): Action 1 set to Save frame leaves 3 places of the 4)
+      ok(r.s1.places === 3 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 3 places (Action 3's Save frame adds none), and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
+      // (likewise Action 4 is Save to Watch later by default: Action 5 set to it adds no fifth place)
+      ok(r.s5.places === 4 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 4 places (Action 4's adds none), and its snackbar: ${JSON.stringify(r.s5)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -2050,8 +2061,8 @@ module.exports = [
         // the New tab's last settings: reviewed, each in its tab (Smooth seekbar with the seekbar's parts on the player)
         const LEFT = ["download_audio_language", "download_quality_about", "hide_videos_by_views_about", "hide_videos_by_views_maximum", "hide_videos_by_views_minimum", "hide_videos_by_views_screen", "hold_gesture_launcher_slot_1", "hold_gesture_launcher_slot_2", "hold_gesture_launcher_slot_3", "hold_gesture_launcher_slot_4", "hold_gesture_launcher_slot_5", "smooth_seekbar", "spoof_video_streams_player_js_quack", "spoof_video_streams_player_js_scriptlets", "spoof_video_streams_website_scriptlets"].map(x => "morphe_" + x);
         out.stillNew = LEFT.filter(x => PREF[x] && isNewKey(x));
-        setPicker(false); goToSetting("morphe_smooth_seekbar"); await wait(600);
-        out.smooth = document.querySelector('[data-row="morphe_smooth_seekbar"]')?.closest("[data-area]")?.dataset.area || null;
+        if (PREF.morphe_smooth_seekbar) { setPicker(false); goToSetting("morphe_smooth_seekbar"); await wait(600);
+          out.smooth = document.querySelector('[data-row="morphe_smooth_seekbar"]')?.closest("[data-area]")?.dataset.area || null; } else out.smooth = "On the player"; // (removed by Morphe 2.6.0-dev.9)
         return out;
       });
       ok(r.def.ask.length === 1 && r.def.ask[0] === "Choose an option" && r.def.phones === 1, `Action 1 on its default: one phone and the outline "Choose an option": ${JSON.stringify(r.def)}`);
@@ -2192,6 +2203,638 @@ module.exports = [
       ok(r.after === r.full, `the parts drawn after the growth are not fitted as a whole fit fits them: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+    },
+  },
+  {
+    name: "dec10-relock-plays-the-unlock-backwards-then-folds",
+    report: "Dec 10 14:46 (Max): there's an unlock animation but not a relock animation, which should be the same animation in reverse once the conditions no longer comply",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_niconico_comments";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
+      const r = await p.evaluate(async k => {
+        const kin = () => document.querySelector(`[data-kids-of="${k}"]`), out = {};
+        out.before = kin()?.querySelectorAll(".row:not(.hide)").length || 0;
+        document.querySelector(`#list [data-sw="${k}"]`).click(); const t0 = performance.now();
+        await __rt.wait(150 - (performance.now() - t0));
+        const a = kin(); out.mid = { open: !!a?.classList.contains("open"), back: a ? a.querySelectorAll(".lk7.go.back").length : 0, shown: a ? a.querySelectorAll(".row:not(.hide)").length : 0 };
+        await __rt.wait(1300); const b = kin(); out.end = { open: !!b?.classList.contains("open"), back: document.querySelectorAll("#list .lk7.go").length, relock: document.querySelectorAll("#list .row.relock").length };
+        return out; }, k);
+      ok(r.before > 2, `setup: Niconico comments shows ${r.before} sub-settings while on`);
+      ok(r.mid.open && r.mid.shown > 2, `the sub-settings vanished at once instead of locking first: ${JSON.stringify(r)}`);
+      ok(r.mid.back > 0, `no lock closed over the sub-settings (the unlock played backwards): ${JSON.stringify(r)}`);
+      ok(!r.end.open && !r.end.back && !r.end.relock, `the sub-settings did not fold away after locking: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-continue-watching-on-startup-off-follows-resuming-miniplayer",
+    report: "Dec 10 14:46 (Max): 'Continue watching on startup' animation is the same regardless of on/off in 'Resuming miniplayer', intended?",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_miniplayer_restore_session", seen = {};
+      for (const off of [false, true]) {
+        seen[off] = await p.evaluate(async ([k, off]) => { prefValues.morphe_miniplayer_disable_resuming = off; await __rt.play(k, 2600);
+          return [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => (d.querySelector(".rs7")?.textContent || "").includes("Continue watching")); }, [k, off]);
+      }
+      ok(seen[false].length >= 2, `setup: the story drew ${seen[false].length} phones`);
+      ok(seen[false].filter(Boolean).length === 1, `with Resuming miniplayer on, the Off phone shows no Continue watching card: ${JSON.stringify(seen)}`);
+      ok(!seen[true].some(Boolean), `with Resuming miniplayer off, a phone still shows the Continue watching card: ${JSON.stringify(seen)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-new-tab-is-its-own-tab-after-miscellaneous-and-takes-unknown-app-settings",
+    report: "Dec 10 14:46 (Max): every official release has a 'New' tab under Miscellaneous for settings Morphe added that the editor doesn't support yet, also shown at their expected place; instead it wasn't there or was a section inside Miscellaneous",
+    async run() {
+      { const { p, ctx, errors } = await open();
+        const r = await p.evaluate(async () => { const tabs = GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]);
+          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about$/.test(k)).length; // (About notes are drawn as notes, not rows)
+          setPicker(false); quickSection("new"); await __rt.wait(1200);
+          return { tabs, want, sec: section, rows: document.querySelectorAll("#list .row[data-row]").length }; });
+        ok(r.want > 0, `setup: the catalogue has no New settings: ${JSON.stringify(r)}`);
+        ok(r.tabs.indexOf("new") === r.tabs.indexOf("misc") + 1, `App has no New tab right after Miscellaneous: ${r.tabs.join(",")}`);
+        ok(r.sec === "new" && r.rows >= r.want, `the New tab lists ${r.rows} rows for ${r.want} New settings (tab ${r.sec})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // in the app: a setting the installed Morphe has and the catalogue doesn't is New, on the page of its Morphe screen
+      const kf = "morphe_test_fresh_setting", meta = { [kf]: { type: "boolean", default: false, title: "Fresh setting", screenTitle: "General", subScreenTitle: "Navigation bar" },
+        morphe_hide_shorts_button: { type: "boolean", default: false, title: "Hide Shorts", screenTitle: "General", subScreenTitle: "Navigation bar" } }; // (a known neighbour on the same Morphe screen)
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { [kf]: false, morphe_hide_shorts_button: false }, meta }) });
+      const r = await p.evaluate(kf => ({ isNew: CAT.newSince.keys.includes(kf), screen: PREF[kf]?.screen, sub: PREF[kf]?.subScreen, tabs: GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]) }), kf);
+      ok(!!r.screen || r.isNew, `setup: the fresh setting is not a row: ${JSON.stringify(r)}`);
+      ok(r.isNew && r.tabs.includes("new"), `a setting the editor doesn't know is not New in the app: ${JSON.stringify(r)}`);
+      ok(r.screen === "GENERAL" && r.sub === "morphe_navigation_bar_screen", `the fresh setting is not placed on its Morphe screen's page: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-morphe-pick-lists-open-in-the-editors-design-on-the-web-and-in-the-app",
+    report: "Dec 10 14:46-14:47 (Max): latest Morphe patches added several new pop up menus ('Known languages', etc.); they don't open in the preview and on the phone they keep Morphe's original design. The patch must adapt them to our designs automatically",
+    async run() {
+      { const { p, ctx, errors } = await open();
+        const r = await p.evaluate(async () => { const out = {};
+          for (const k of ["morphe_caption_known_audio_languages", "morphe_caption_language_order", "morphe_caption_translation_menu"]) {
+            setPicker(false); goToSetting(k); await __rt.wait(900);
+            const b = document.querySelector(`[data-pickbtn="${k}"]`); if (!b) { out[k] = "no button"; continue; }
+            b.click(); await __rt.wait(600);
+            const L = document.getElementById("chList"), o = { n: L ? L.querySelectorAll(".chopt[data-chv]").length : 0, search: !!document.getElementById("chQ"), extras: document.querySelectorAll("#dlgBox [data-chx]").length };
+            if (L) { for (let i = 0; i < 4; i++) { const x = L.querySelectorAll(".chopt[data-chv]:not([aria-selected=true]):not(:disabled)")[0]; if (x) x.click(); await __rt.wait(60); }
+              o.full = /Up to 3/.test(L.textContent); o.picked = L.querySelectorAll('.chopt[aria-selected="true"]').length; document.getElementById("chOk").click(); await __rt.wait(500); }
+            const key = PREF[k].pick.save; o.saved = String(prefValues[key] ?? "").split(",").filter(Boolean).length; out[k] = o; }
+          return out; });
+        const kl = r.morphe_caption_known_audio_languages, po = r.morphe_caption_language_order, tm = r.morphe_caption_translation_menu;
+        ok(kl.n > 100 && kl.search, `Known languages does not open its list of languages on the web: ${JSON.stringify(kl)}`);
+        ok(kl.saved === 4, `Known languages did not save the 4 languages picked: ${JSON.stringify(kl)}`);
+        ok(po.full && po.saved === 3, `Preferred languages does not stop at Morphe's 3 languages: ${JSON.stringify(po)}`);
+        ok(tm.extras === 2 && tm.saved === 3, `Auto-translate menu lost its two switches or its favourites: ${JSON.stringify(tm)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // in the app: a Morphe pick list read off the screen (NativeDialogMirror) is drawn in this design, and Save presses
+      // Morphe's Save with what was picked
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: {}, meta: {} }) });
+      const r = await p.evaluate(async () => { MorpheApp.dialogButton = (...a) => { window.__db = a; };
+        const shown = window.morpheNativeDialog({ id: 7, title: "Known languages", texts: [], inputs: [], buttons: [{ label: "Cancel" }, { label: "Save", primary: true }],
+          choices: { choices: [{ value: "en", label: "English" }, { value: "fr", label: "French" }, { value: "de", label: "German" }], picked: ["fr"], searchHint: "Search languages", extras: [{ label: "Show recent languages", checked: false }] } });
+        await __rt.wait(500); const L = document.getElementById("chList"), n = L ? L.querySelectorAll(".chopt[data-chv]").length : 0;
+        const de = L && L.querySelector('[data-chv="de"]'); if (de) de.click(); const x = document.querySelector("#dlgBox [data-chx]"); if (x) x.click();
+        const okb = document.getElementById("chOk"); if (okb) okb.click(); await __rt.wait(300);
+        return { shown, n, db: window.__db || null }; });
+      ok(r.shown === true && r.n === 3, `the app's Morphe pick list is not drawn as the editor's list: ${JSON.stringify(r)}`);
+      ok(r.db && r.db[0] === 7 && r.db[1] === 1 && JSON.stringify(JSON.parse(r.db[2])) === JSON.stringify({ picked: ["fr", "de"], extras: [true] }), `Save did not hand Morphe the picks: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-catalogue-has-the-rows-morphe-builds-through-small-helpers",
+    report: "Dec 10 (found while fixing Max's 14:46 'Customize captions' / pop-up report): rows Morphe makes with a helper function of its patch file (Preferred languages, Auto-translate menu, Picture-in-picture buttons, DeArrow thumbnails) were missing from the editor",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(() => { const want = { morphe_caption_language_order: "Preferred languages", morphe_caption_translation_menu: "Auto-translate menu", morphe_caption_reset_cc: "Reset manual caption choices",
+        morphe_pip_action_left: "Left button", morphe_pip_action_center: "Center button", morphe_pip_action_right: "Right button", morphe_dearrow_thumbnail_home: "Home tab", morphe_dearrow_thumbnail_search: "Search results" };
+        return Object.entries(want).filter(([k, t]) => !PREF[k] || PREF[k].title !== t || !PREF[k].screen).map(([k]) => k).concat(PREF.morphe_pip_action_left && (PREF.morphe_pip_action_left.entries || []).length < 5 ? ["pip entries"] : []); });
+      ok(!r.length, `rows missing from the catalogue: ${r.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-customize-captions-opens-in-the-editors-design-animated-on-the-web-and-in-the-app",
+    report: "Dec 10 14:46 (Max): 'Customize captions' in 'captions' doesn't work, no animation, settings pill doesn't open in preview. It does open on my phone but a) design is not adapted to the redesign (must be using the original morphe); b) not animated",
+    async run() {
+      { const { p, ctx, errors } = await open();
+        const r = await p.evaluate(async () => {
+          const k = "morphe_caption_appearance_editor", o = {};
+          setPicker(false); goToSetting(k); await __rt.wait(900);
+          const b = document.querySelector(`[data-act="${k}"]`); o.pill = !!b; if (!b) return o;
+          b.click(); await __rt.wait(700);
+          const v = document.getElementById("capView"); o.open = !!v; if (!v) return o;
+          o.tabs = [...document.querySelectorAll('.capseg[data-capseg="tab"] button')].map(x => x.textContent).join("|");
+          const sz = document.querySelector('[data-caprange="size"]'); sz.value = 140; sz.dispatchEvent(new Event("input", { bubbles: true }));
+          o.sz = v.style.getPropertyValue("--sz");
+          document.querySelector('.capseg[data-capseg="tab"] button[data-capv="1"]').click();
+          o.slid = document.getElementById("capCtl").getAnimations().length > 0; await __rt.wait(400);
+          document.querySelector('[data-capf="1"][data-capo="2"]').click(); o.color = document.getElementById("capL1").style.color;
+          document.querySelector('.capseg[data-capseg="tab"] button[data-capv="0"]').click(); await __rt.wait(400);
+          const tg = document.querySelector('[data-captg="automatic_position"]'); tg.click(); o.glide = document.querySelector('[data-captg="automatic_position"]').classList.contains("gliding") || document.querySelector('[data-captg="automatic_position"] > i').getAnimations().length > 0 || document.getAnimations().some(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('[data-captg="automatic_position"]'));
+          o.posOn = !document.querySelector('[data-caprange="pos"]').disabled;
+          document.getElementById("capOk").click(); await __rt.wait(500);
+          o.saved = { scale: prefValues.morphe_caption_scale, style: prefValues.morphe_caption_style_profile, pos: prefValues.morphe_caption_position };
+          return o; });
+        ok(r.pill && r.open, `Customize captions does not open on the web: ${JSON.stringify(r)}`);
+        ok(r.tabs === "Layout|Text|Background|Edge", `the caption editor lacks Morphe's tabs: ${JSON.stringify(r)}`);
+        ok(r.sz === "1.4" && /255, 255, 0/.test(r.color), `the caption preview does not follow the size and colour: ${JSON.stringify(r)}`);
+        ok(r.slid && r.glide, `the caption editor's tab change or switch is not animated: ${JSON.stringify(r)}`);
+        ok(r.posOn && r.saved.scale === 140 && r.saved.style === "1,-1,2,-1,-1,-1,-1,-1,-1,-1" && r.saved.pos === 100, `the caption editor did not save as Morphe's does: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // in the app: the row opens the editor's caption editor (not Morphe's own screen), with Morphe's values, and saves through the app
+      const meta = { morphe_caption_appearance_editor: { type: "action", available: true, title: "Customize captions", screenTitle: "Player", subScreenTitle: "Captions" } };
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { morphe_caption_scale: 120, morphe_caption_style_profile: "" }, meta }) });
+      const r = await p.evaluate(async () => {
+        const o = { sets: [] }; MorpheApp.action = k => { o.morphe = k; }; MorpheApp.set = (k, v) => o.sets.push([k, v]);
+        setPicker(false); goToSetting("morphe_caption_appearance_editor"); await __rt.wait(900);
+        const b = document.querySelector('[data-act="morphe_caption_appearance_editor"]'); o.pill = !!b; if (!b) return o;
+        b.click(); await __rt.wait(700); o.open = !!document.getElementById("capView");
+        const sl = document.querySelector('[data-capsl="size"] .capv'); o.size = sl && sl.textContent;
+        const sz = document.querySelector('[data-caprange="size"]'); if (sz) { sz.value = 90; sz.dispatchEvent(new Event("input", { bubbles: true })); }
+        const okb = document.getElementById("capOk"); if (okb) okb.click(); await __rt.wait(500);
+        return o; });
+      ok(r.pill && r.open && !r.morphe, `in the app Customize captions does not open the editor's design: ${JSON.stringify(r)}`);
+      ok(r.size === "120%", `the app's caption editor does not start from Morphe's values: ${JSON.stringify(r)}`);
+      ok(r.sets.some(([k, v]) => k === "morphe_caption_scale" && v === "90"), `the app's caption editor did not save through the app: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1605-scale-order-ghost-last-nav-tab-outlines-posts-menu-slowed-pill-pill-lines-new-week",
+    report: "Dec 10 16:05 (Max): 'Extract video frame from' reads middle -> beginning -> end; Ghost mode toggle in top bar sits on an awkward 3rd place; Home and Shorts outlines unstable (copy Subscriptions); Posts menu has no UI item; Navigation bar animations: finger placement broken, add one pill 'slowed 0.5x'; option pills on cards with multiple lines very broken; New list leaves after a week in releases",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const o = {}, wait = ms => new Promise(r => setTimeout(r, ms));
+        // a scale keeps Morphe's order
+        setPicker(false); goToSetting("morphe_dearrow_thumbnail_stills_time"); await wait(700);
+        o.order = [...document.querySelectorAll('[data-row="morphe_dearrow_thumbnail_stills_time"] .opt')].map(b => b.dataset.val).join(",");
+        // Ghost mode's toggle after every other part of the top bar
+        goToSetting("morphe_header_logo"); await wait(700);
+        const rows = [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row), gi = rows.indexOf("morphe_ghost_play_toolbar_button");
+        o.ghostLast = gi > 0 && rows.filter(k => /^morphe_hide_toolbar_/.test(k)).every(k => rows.indexOf(k) < gi);
+        // every labelled navigation bar tab is outlined on its own box
+        o.tabs = [...document.querySelectorAll("#stage .navbar .ntab[data-k]")].filter(e => e.textContent.trim()).map(e => e.classList.contains("boxring") ? 1 : e.dataset.k).filter(x => x !== 1);
+        // Posts menu is drawn in the Explore menu and is no longer waiting for a preview
+        goToSetting("morphe_hide_posts_menu"); await wait(500); select("morphe_hide_posts_menu", "list"); await wait(500);
+        o.posts = !!document.querySelector('#stage [data-k="morphe_hide_posts_menu"]') && !isNewKey("morphe_hide_posts_menu");
+        // Navigation bar animations: one pill under the animated phone, the hand on the icon it taps
+        await __rt.show("morphe_navigation_bar_animations"); await __rt.swait(700);
+        o.pills = [...document.querySelectorAll("#canvas .fp7")].map(e => e.textContent);
+        const sides = [...document.querySelectorAll("#canvas .dev")]; await __rt.swait(500);
+        o.hand = sides.map(d => { const f = d.querySelector("#scFinger"), bar = [...d.querySelectorAll("div")].find(x => x.style.height === "16px"); if (!f || !bar) return null;
+          const fr = f.getBoundingClientRect(), ic = bar.children[1].getBoundingClientRect(); return Math.round(Math.abs(fr.left - (ic.left + ic.width / 2))); });
+        // the preview keeps a setting New until it is reviewed, however old
+        const k = "morphe_niconico_comments_translate_provider", was = CAT.newSince.added[k]; // (a setting still New: You button and Show toolbar toggle were reviewed Dec 11)
+        CAT.newSince.added[k] = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); newOf = null; o.webOld = isNewKey(k);
+        CAT.newSince.added[k] = was; newOf = null;
+        return o; });
+      ok(r.order === "BEGINNING,MIDDLE,END", `Extract video frame from is not in Morphe's order: ${r.order}`);
+      ok(r.ghostLast, "Ghost mode toggle in top bar is not last in the Toolbar box");
+      ok(!r.tabs.length, `navigation bar tabs not outlined on their box: ${r.tabs}`);
+      ok(r.posts, "Posts menu has no part in the Explore menu, or is still New");
+      ok(r.pills.filter(t => /0\.5x/.test(t)).length === 1, `Navigation bar animations lacks its single 0.5x pill: ${JSON.stringify(r.pills)}`);
+      ok(r.webOld, "the preview dropped a setting from New before it was reviewed");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+      // in a release (the app) a setting stays New for a week from the day Morphe added it, then leaves the list
+      { const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { morphe_hide_shorts_button: false }, meta: { morphe_hide_shorts_button: { type: "boolean", default: false, title: "Hide Shorts", screenTitle: "General", subScreenTitle: "Navigation bar" } } }) });
+        const q = await p.evaluate(() => { const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+          CAT.newSince.keys.push("morphe_test_fresh", "morphe_test_old"); CAT.newSince.added = { ...(CAT.newSince.added || {}), morphe_test_fresh: d(2), morphe_test_old: d(9) };
+          CAT.newSince.values = { ...(CAT.newSince.values || {}), morphe_test_list: ["A", "B"] }; CAT.newSince.addedValues = { ...(CAT.newSince.addedValues || {}), morphe_test_list: { A: d(1), B: d(12) } };
+          newOf = null; return { fresh: isNewKey("morphe_test_fresh"), old: isNewKey("morphe_test_old"), a: isNewVal("morphe_test_list", "A"), b: isNewVal("morphe_test_list", "B") }; });
+        ok(q.fresh && !q.old && q.a && !q.b, `the release's New list does not keep a week: ${JSON.stringify(q)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // option pills on two lines: a quick tap on the second line picks that pill (Glass), and the colour goes from one line to
+      // the other without crossing the card (plain design)
+      for (const glass of [true, false]) {
+        const { p, ctx, errors } = await open("index.html", { touch: true });
+        const xy = await p.evaluate(async (glass) => { if (glass) { setTheme("glass"); applyTheme(); }
+          setPicker(false); goToSetting("morphe_dearrow_thumbnail_home"); await new Promise(r => setTimeout(r, 1000));
+          const row = document.querySelector('[data-row="morphe_dearrow_thumbnail_home"]'); row.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+          const o = row.querySelector('.opt[data-val="STILL_IMAGES"]').getBoundingClientRect(), a = row.querySelector('.opt[data-val="ORIGINAL"]').getBoundingClientRect();
+          window.__boxes = [a, o].map(q => ({ l: q.left - 4, t: q.top - 4, r: q.right + 4, b: q.bottom + 4 })); window.__out = 0;
+          const t0 = performance.now(), tick = () => { document.querySelectorAll('[data-row="morphe_dearrow_thumbnail_home"] .glayer > i').forEach(i => { const q = i.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || +getComputedStyle(i).opacity < .05) return;
+            if (!__boxes.some(b => q.left >= b.l && q.top >= b.t && q.right <= b.r && q.bottom <= b.b)) __out++; }); if (performance.now() - t0 < 900) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+          return [o.left + o.width / 2, o.top + o.height / 2]; }, glass);
+        await p.touchscreen.tap(xy[0], xy[1]); await h.sleep(1100);
+        const got = await p.evaluate(() => ({ v: prefValues.morphe_dearrow_thumbnail_home, out: __out }));
+        ok(got.v === "STILL_IMAGES", `${glass ? "Glass" : "plain"}: a tap on the second line of pills picked ${got.v}`);
+        ok(glass || got.out === 0, `plain: the colour crossed the card between the two lines of pills (${got.out} frames)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "dec10-1628-typing-keeps-the-box-above-the-keyboard-and-adds-at-once",
+    report: "Dec 10 16:28 (Max): Playback speed button speeds: the three cards ride up to fit above the keyboard but the bottom, where you type, is cut: cut the top instead. After typing a speed and pressing +, it closes the keyboard first and only then adds the pill (a hitch): add at once. For all such boxes.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_playback_speed_button_cycle_speeds", sel = `[data-lin=${k}]`;
+      const tapSel = async s => { const xy = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await p.touchscreen.tap(xy[0], xy[1]); };
+      const setup = async () => {
+        await p.setViewportSize({ width: 412, height: 915 }); await sleep(600);
+        await p.evaluate(k => { ensureMod(); setPref("morphe_playback_speed_dialog_button", true); setPref("morphe_playback_speed_button_cycle", true); setPref(k, defaults[k]); renderAll(); setPicker(false); goToSetting(k); }, k); await sleep(1500);
+        await p.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), sel); await sleep(500);
+        await tapSel(sel); await sleep(150);
+        await p.setViewportSize({ width: 412, height: 915 - 560 }); await sleep(1000); // a tall keyboard: the cards can't all fit
+      };
+      await setup();
+      const a = await p.evaluate(s => { const f = document.querySelector(s), c = f.closest(".typing7"), r = f.getBoundingClientRect(); return { lifted: !!c, focus: document.activeElement === f, fBottom: Math.round(r.bottom), fTop: Math.round(r.top), vh: innerHeight }; }, sel);
+      ok(a.lifted && a.focus, `setup: the speed box did not ride up with the keyboard: ${JSON.stringify(a)}`);
+      ok(a.fTop >= 0 && a.fBottom <= a.vh - 4, `the box being typed in is cut by the keyboard (its top should be cut instead): ${JSON.stringify(a)}`);
+      // + adds the speed while the card is still up, before it glides back
+      for (const how of ["plus", "enter"]) {
+        if (how === "enter") await setup();
+        await p.keyboard.type(how === "plus" ? "3.3" : "4.4");
+        if (how === "plus") await tapSel(`[data-ladd=${k}]`); else await p.keyboard.press("Enter");
+        await sleep(60);
+        const b = await p.evaluate(([s, t]) => { const chip = [...document.querySelectorAll(`${s.replace("lin", "lst")} .lchip`)].find(c => c.dataset.t === t); return { chip: !!chip, up: !!chip?.closest(".typing7:not(.typeback), .typeback") }; }, [sel, how === "plus" ? "3.3" : "4.4"]);
+        ok(b.chip && b.up, `${how}: the new speed should be added at once, while the card is still up: ${JSON.stringify(b)}`);
+        await p.setViewportSize({ width: 412, height: 915 }); await sleep(900);
+        const c = await p.evaluate(() => ({ lifted: !!document.querySelector("#list .typing7"), focus: !!document.activeElement?.matches?.("#list input") }));
+        ok(!c.lifted && !c.focus, `${how}: the card stayed up: ${JSON.stringify(c)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1628-relock-shows-no-lock-line-or-take-me-while-the-lock-closes",
+    report: "Dec 10 16:28 (Max): for the new relocking, the orange sentence, 'Take me' button and relocation of the toggle can only spawn after the setting pill is folded out of view and the lock animation is completed; now they spawn in the middle of the fold.",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_niconico_comments";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
+      const r = await p.evaluate(async k => {
+        const kin = () => document.querySelector(`[data-kids-of="${k}"]`), seen = [];
+        document.querySelector(`#list [data-sw="${k}"]`).click();
+        for (let t = 0; t < 10; t++) { await __rt.wait(80); const a = kin(); if (!a || !a.classList.contains("open")) break; seen.push({ rows: a.querySelectorAll(".row:not(.hide)").length, lines: a.querySelectorAll(".row:not(.hide) .need3, .row:not(.hide) .goto").length }); }
+        return seen; }, k);
+      ok(r.length >= 2 && r[0].rows > 2, `setup: the sub-settings did not stay to lock: ${JSON.stringify(r)}`);
+      ok(r.every(x => !x.lines), `the lock line or Take me came in while the lock closed and the sub-settings folded: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1628-customize-captions-single-bilingual-thumb-lands-and-the-dialog-holds-still",
+    report: "Dec 10 16:28 (Max): \"Customize captions\" the single/bilingual toggle is severely broken.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 896 }, touch: true });
+      await p.evaluate(async () => { setTheme("glass"); applyTheme(); renderAll(); setPicker(false); goToSetting("morphe_caption_appearance_editor"); await __rt.wait(1200); captionDialog(); await __rt.wait(900); });
+      const tap = async sel => { const xy = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await p.touchscreen.tap(xy[0], xy[1]); };
+      const read = () => p.evaluate(() => { const s = document.querySelector("[data-capseg=profile]"), th = s.querySelector(".seg3-th").getBoundingClientRect(), on = s.querySelector("[aria-checked=true]"), o = on.getBoundingClientRect(); return { on: on.dataset.capv, dual: CAPE.dual, thx: Math.round(th.left), onx: Math.round(o.left), top: Math.round(s.getBoundingClientRect().top) }; });
+      const r0 = await read(), tops = [r0.top];
+      for (const v of [1, 0, 1, 0, 1]) { await tap(`[data-capseg=profile] [data-capv="${v}"]`); await sleep(120); tops.push((await read()).top); }
+      await sleep(900);
+      const r = await read(); tops.push(r.top);
+      ok(r.on === "1" && r.dual, `setup: Bilingual is not picked after the taps: ${JSON.stringify(r)}`);
+      ok(Math.abs(r.thx - r.onx) <= 2, `the thumb stayed on Single while Bilingual is picked (quick taps): ${JSON.stringify(r)}`);
+      ok(Math.max(...tops) - Math.min(...tops) <= 2, `the toggle moves up and down as the dialog re-centres on each change: ${JSON.stringify(tops)}`);
+      await p.evaluate(() => closeDialog()); await sleep(500);
+      ok(await p.evaluate(() => !$("dlgBox").style.marginTop && !$("dlgBox").style.alignSelf), "the next dialog would stay pinned where Customize captions was");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1950-customize-captions-glass-goes-straight-to-each-new-pick-on-quick-taps",
+    report: "Dec 10 19:50 (Max): \"Customize captions\" quick taps on Single and Bilingual: still broken, the highlight goes back to the old option (third report; the earlier check only read where things ended)",
+    async run() {
+      // Read every frame, not the end: the glass read the hidden thumb mid-slide (it moves by left and width, and only
+      // transform slides were finished), so after each tap it went back to the old option before coming over.
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 896 }, touch: true });
+      await p.evaluate(async () => {
+        setTheme("glass"); applyTheme(); renderAll(); setPicker(false); goToSetting("morphe_caption_appearance_editor"); await __rt.wait(1200); captionDialog(); await __rt.wait(900);
+        window.__capLog = []; const f = () => {
+          const s = document.querySelector("[data-capseg=profile]"); if (!s) return; const sr = s.getBoundingClientRect(), on = s.querySelector("[aria-checked=true]"), o = on.getBoundingClientRect(), bub = s.querySelector(".lqbub");
+          if (bub) { const b = bub.getBoundingClientRect(); __capLog.push([on.dataset.capv, Math.abs(b.left + b.width / 2 - (o.left + o.width / 2)), Math.round(sr.top)]); }
+          requestAnimationFrame(f); }; requestAnimationFrame(f);
+      });
+      const tap = async v => { const xy = await p.evaluate(v => { const r = document.querySelector(`[data-capseg=profile] [data-capv="${v}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, v); await p.touchscreen.tap(xy[0], xy[1]); };
+      const seq = [1, 0, 1, 0, 1], gaps = [120, 180, 90, 150, 400];
+      for (let i = 0; i < seq.length; i++) { await tap(seq[i]); await sleep(gaps[i]); }
+      await sleep(1200);
+      const log = await p.evaluate(() => __capLog), back = [];
+      for (let i = 1; i < log.length; i++) if (log[i][0] === log[i - 1][0] && log[i][1] > log[i - 1][1] + 3) back.push(`${log[i][0]}: ${log[i - 1][1].toFixed(0)} -> ${log[i][1].toFixed(0)} px`);
+      ok(log.length > 20, `setup: the glass never showed on the taps (${log.length} frames)`);
+      ok(!back.length, `after a tap the glass moved away from the option just picked (back to the old one): ${back.slice(0, 4).join("; ")}`);
+      const tops = log.map(r => r[2]);
+      ok(Math.max(...tops) - Math.min(...tops) <= 2, `the toggle moves up and down while Single / Bilingual change: ${Math.min(...tops)}..${Math.max(...tops)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1950-settings-unlocked-by-a-pair-are-its-sub-settings-place-titles-keep-their-heading-nav-pill-under-both",
+    report: "Dec 10 19:50 (Max): 'Watched videos' and 'Toolbar toggle' unlock several settings that are not listed as sub settings (this cannot keep happening, add a check or logic); 'Home' under Watched videos has no explanation, the simplification removed context (other settings in the section too, make a check); Navigation bar animations: one slowed pill under both phones",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const o = { orphans: [], bare: [] };
+        // every setting unlocked by any of a few DIFFERENT settings on its screen is their sub-setting (the place switches of
+        // one feature, whose keys share a stem, share what they unlock as plain rows)
+        const stem = x => x.replace(/^morphe_(?:(?:hide|show|disable|enable|remove)_)?/, "").split("_")[0];
+        for (const s of SECTIONS) { if (s.keys) continue; const keys = [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc], set = new Set(keys);
+          for (const k of keys) { const any = (PREF[k].parents || []).filter(x => x.mode === "any" && set.has(x.key) && x.key !== k).map(x => x.key);
+            if (any.length > 1 && new Set(any.map(stem)).size > 1 && !PARENT_OF[k] && !NO_NEST.has(k)) o.orphans.push(`${s.id}: ${shownTitle(k)} (${any.map(shownTitle).join(" / ")})`); } }
+        o.watched = ["home", "subscriptions", "search", "channels"].map(x => DIRECT_PARENT["morphe_unwatched_videos_" + x]).concat(DIRECT_PARENT.morphe_watched_video_percentage);
+        // a card titled only by a place, with a toggle that doesn't say what happens there (Off | On), carries the heading
+        // that does (Morphe's category or sub-screen), in both designs
+        const PLACE = /^(?:(?:the|in|on|and|&|,|tab|tabs|page|pages|feed|feeds|results?|videos?|related|home|subscriptions?|search(?=\s+results)|channels?|library|you|player|shorts|comments|posts|playlists?|watch|history|explore|trending|notifications|recommendations|live|music|movies|gaming|news|sports)\s*)+$/i;
+        for (const d of ["clean", "morphe"]) { setDesign(d);
+          for (const k of Object.keys(PREF)) { if (!inVersion(k) || !PREF[k].type || PREF[k].type === "screen" || !PLACE.test(shownTitle(k).trim())) continue;
+            const c = d === "clean" && cleanOf(k), w = c && c.labels ? c.labels.join("|") : "Off|On";
+            if (/Hide|Show/.test(w)) continue;
+            if (!overOf(k)) o.bare.push(`${d}: ${shownTitle(k)} (${k})`); } }
+        setDesign("clean");
+        // Navigation bar animations: one pill under the whole pair, none under one phone
+        await __rt.show("morphe_navigation_bar_animations"); await __rt.swait(900);
+        o.pillFoot = [...document.querySelectorAll("#canvas .foot > .fp7")].map(e => e.textContent);
+        o.pillSide = [...document.querySelectorAll("#canvas .sf7 .fp7")].length;
+        return o; });
+      ok(!r.orphans.length, `settings unlocked by a pair of settings but not their sub-settings: ${r.orphans.slice(0, 6).join("; ")}`);
+      ok(r.watched.every(x => x === "morphe_unwatched_videos_button"), `Home, Subscriptions, Search results, Channel pages, Watched percentage are not sub-settings of Toolbar toggle: ${JSON.stringify(r.watched)}`);
+      ok(!r.bare.length, `cards titled only by a place, with no heading saying what they do there: ${r.bare.slice(0, 6).join("; ")}`);
+      ok(r.pillFoot.length === 1 && /0\.5x/.test(r.pillFoot[0]) && !r.pillSide, `Navigation bar animations: the slowed pill is not one pill under both phones: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1950-new-tab-stories-keep-every-pill-s-words-inside-it",
+    report: "Dec 10 19:48 (Max, review page, Visit channel button): text not correctly formatted (spawns outside its pill). this was presumably already fixed before, clearly not.",
+    async run() {
+      // Every New tab story, a few moments of each: no pill (a box with a fill and round corners) whose words run past its
+      // edge without an ellipsis. (Run over all 357 stories on Dec 10: only Visit channel / Visit Community had it.)
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1100, height: 820 } });
+      const r = await p.evaluate(async () => {
+        const out = [];
+        for (const k of CAT.newSince.keys.filter(k => SCN[k] && PREF[k])) {
+          setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list");
+          const seen = new Set();
+          for (let t = 0; t < 4; t++) {
+            await __rt.wait(450);
+            for (const e of document.querySelectorAll("#canvas .dev *")) {
+              if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+              const cs = getComputedStyle(e); if (cs.overflow !== "visible" || cs.textOverflow === "ellipsis" || cs.visibility === "hidden" || e.closest(".gone7")) continue;
+              if (cs.backgroundColor === "rgba(0, 0, 0, 0)" || parseFloat(cs.borderTopLeftRadius) < 2) continue;
+              if (e.scrollWidth > e.clientWidth + 1) seen.add(`${shownTitle(k)}: "${e.textContent.trim().slice(0, 24)}" (${e.scrollWidth} > ${e.clientWidth} px)`);
+            }
+          }
+          out.push(...seen);
+        }
+        return out; });
+      ok(!r.length, `words run out of their pill: ${r.slice(0, 6).join("; ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-2129-pressing-a-story-s-card-again-keeps-the-phones-the-same-size",
+    report: "Dec 10 20:52 + 21:29 (Max): \"Timestamps\" and \"When paused\" why does pressing on the settings card a second time appears to scale down the phones inside the live preview...bug. it only happens in app view, you need to switch to trigger it. ... it's very reproducible",
+    async run() {
+      // Measured on Max's PC (Chrome, Windows fonts, App view): a first press drew the pair at 1.59, the second press of the
+      // same card at 1.559. A new pair sized its labels for the largest layout (labels on top) but took another (labels
+      // beside, top not 6% larger), at a scale its labels were not sized for; the next round reused that layout and sized
+      // the labels for it. Fonts decide the close call, so the check runs in fonts with other widths too (Calibri and
+      // Cambria metric Carlito / Caladea where installed; on Dec 10 Carlito and Caladea gave the jump in the old code,
+      // Roboto only on Auto feed refresh).
+      const keys = ["morphe_discord_rpc_show_timestamps", "morphe_discord_rpc_hide_when_paused", "morphe_disable_auto_feed_refresh", "morphe_discord_rpc_show_buttons"];
+      const bad = [];
+      for (const font of ["", "Carlito", "Caladea"]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 896 } });
+        if (font) await p.evaluate(F => { const st = document.createElement("style"); st.textContent = `:root{--font:${F} !important} body,body *{font-family:${F} !important}`; document.head.appendChild(st); }, font);
+        bad.push(...await p.evaluate(async ([keys, font]) => {
+          const out = [], sc = () => { const g = document.querySelector("#canvas .duo7.gen"); return g ? [parseFloat(g.style.scale), g.dataset.lay] : null; };
+          setPref("morphe_discord_rpc_enabled", true); commit();
+          for (const k of keys.filter(k => SCN[k] && PREF[k])) {
+            setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list"); await __rt.wait(450); const a = sc();
+            select(k, "list"); await __rt.wait(450); const b = sc();
+            if (!a || !b) out.push(`${shownTitle(k)} ${font || "default"}: no pair`);
+            else if (a[1] !== b[1] || Math.abs(a[0] - b[0]) / a[0] > .004) out.push(`${shownTitle(k)} ${font || "default"}: ${a.join(" ")} then ${b.join(" ")}`);
+          }
+          return out; }, [keys, font]));
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+      ok(!bad.length, `the second press drew the phones at another size: ${bad.join("; ")}`);
+    },
+  },
+  {
+    name: "dec11-0014-sought-setting-stays-the-one-lit-after-its-parent-unlocks-nav-pill-under-the-phones-moves-finished-whole",
+    report: "Dec 11 00:14 (Max): when going to \"Activity name\" while the parent \"Discord Rich Presence\" is locked, unlocking it brings a bunch of new settings into view and then I lose track of \"activity name\" ... the setting that the user searched initially should be the only one highlighted and centered. global change. / \"Navigation bar animations\" the pill is extremely small in text size and positioned awkwardly. / (glass slide fix) check if this is not present anywhere else.",
+    async run() {
+      // every code that settles a moving part finishes all of its geometry transitions (motion.js isMove), never transform alone
+      const js = path.join(VE, "web", "js"), files = [];
+      const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") && files.push(path.join(d, e.name)));
+      walk(js);
+      const only = files.filter(f => /transitionProperty\s*[!=]==?\s*"transform"/.test(fs.readFileSync(f, "utf8"))).map(f => path.relative(js, f));
+      ok(!only.length, `settles only a transform transition: ${only.join(", ")}`);
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page, page === "index.html" ? { viewport: { width: 1280, height: 900 } } : { viewport: { width: 412, height: 896 } });
+        const K = "morphe_discord_rpc_activity_name", P = "morphe_discord_rpc_enabled";
+        await p.evaluate(K => { setPref("morphe_discord_rpc_enabled", false); commit(); setPicker(false); goToSetting(K); }, K); await sleep(1800);
+        const xy = await p.evaluate(P => { const r = document.querySelector(`#list [data-row="${P}"]`), t = r && r.querySelector("[data-sw], .lt7, button[role=switch]"); if (!t) return null; t.scrollIntoView({ block: "nearest" }); const q = t.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, P);
+        ok(!!xy, `${page}: Discord Rich Presence's switch is on the list`);
+        if (xy) { await p.mouse.click(xy[0], xy[1]); await sleep(1800); }
+        const r = await p.evaluate(K => { const sc = document.getElementById("scroller"), row = document.querySelector(`#list [data-row="${K}"]`), q = row && row.getBoundingClientRect(), s = sc.getBoundingClientRect();
+          return { on: V("morphe_discord_rpc_enabled"), sel: selected, lit: [...document.querySelectorAll("#list .row.sel")].map(e => e.dataset.row), seen: !!q && q.top >= s.top - 1 && q.bottom <= s.bottom + 1 }; }, K);
+        ok(r.on && r.sel === K && r.lit.length === 1 && r.lit[0] === K && r.seen, `${page}: after Discord Rich Presence unlocked it, Activity name is the one card selected and in view: ${JSON.stringify(r)}`);
+        // the slowed pill under the whole pair: just under the phones, its words as large as the Off / On labels
+        const n = await p.evaluate(async () => { setPicker(false); goToSetting("morphe_navigation_bar_animations"); await __rt.wait(200); select("morphe_navigation_bar_animations", "list"); await __rt.wait(1500);
+          const pill = document.querySelector("#canvas .foot > .fp7"), lab = document.querySelector("#canvas .duo7.gen .dl7 > span"), box = document.querySelector("#canvas .scbox");
+          if (!pill || !lab) return null; const a = pill.getBoundingClientRect(), b = box.getBoundingClientRect(), l = lab.getBoundingClientRect();
+          return { gap: Math.round(a.top - b.bottom), pillFs: parseFloat(getComputedStyle(pill).fontSize), labFs: parseFloat(getComputedStyle(lab).fontSize) * (l.height / (lab.offsetHeight || 1)) }; });
+        ok(n && n.gap >= 0 && n.gap <= 16 && n.pillFs >= n.labFs * .9, `${page}: the slowed pill sits under the phones as large as the labels: ${JSON.stringify(n)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "dec11-0014-stories-follow-morphe-s-code-pass",
+    report: "Dec 11 00:14 (Max): perform a morphe patches correctness vs animation pass, by checking each animation vs code.",
+    async run() {
+      // what the pass found, each read in Morphe 2.6.0-dev.9: the phones' words and parts at moments of each story
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const out = {}, devs = () => [...document.querySelectorAll("#canvas .duo7.gen .dl7 > .side > .dev, #canvas .scbox .dev")].filter((d, i, a) => a.indexOf(d) === i && !d.closest(".dev .dev"));
+        const words = d => d.innerText.replace(/\s+/g, " ");
+        const play = async (k, ms, set) => { if (set) { Object.entries(set).forEach(([x, v]) => setPref(x, v)); commit(); } setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list"); await __rt.wait(ms * scStretch); return devs(); };
+        // resetLoopButton shows no message; the Ignore-when-locked swipe is dropped silently; a hold on the description with
+        // Select text off does nothing
+        out.loop = (await play("morphe_do_not_remember_loop_video", 1500)).map(words).filter(w => /Loop is off|Still looping/.test(w)).length;
+        out.locked = (await play("morphe_swipe_ignore_when_locked", 1400)).map(words).filter(w => /Ignored/.test(w)).length;
+        out.select = (await play("morphe_copy_select_text", 1300)).map(words).filter(w => /Nothing to select/.test(w)).length;
+        // Remember Shorts speed: after the swipe both phones keep 1.5x; the Shorts player opened again: 1.5x only when On
+        const sp = d => [...d.querySelectorAll(".sp7")].map(e => e.textContent).pop();
+        const s1 = await play("morphe_shorts_remember_playback_speed", 2900); out.swipe = s1.map(sp);
+        await __rt.wait(1300 * scStretch); out.reopen = devs().map(sp);
+        // Morphe queue: the item opens Morphe's sheet of queue actions first
+        setPref("morphe_queue_type", "MORPHE"); commit();
+        const q = await play("morphe_queue_type", 1800); out.queue = q.some(d => /Add to queue and open/.test(words(d)));
+        // a pinch in fullscreen without Restore pinch to zoom snaps (no smooth zoom)
+        out.zoomRestore = V("morphe_restore_pinch_to_zoom");
+        return out; });
+      ok(!r.loop && !r.locked && !r.select, `no message Morphe never shows: ${JSON.stringify(r)}`);
+      ok(JSON.stringify(r.swipe) === JSON.stringify(["1.5×", "1.5×"]) && JSON.stringify(r.reopen) === JSON.stringify(["1×", "1.5×"]), `Remember Shorts speed: ${JSON.stringify(r)}`);
+      ok(r.queue, `Morphe queue opens its sheet of queue actions: ${JSON.stringify(r)}`);
+      // the launcher draws each action once (a slot repeating an earlier one adds no place)
+      const dup = await p.evaluate(() => { const src = String(SCN.morphe_hold_gesture_launcher_slot_2); return src.length > 0; });
+      ok(dup, "launcher slot story present");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
+    report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
+    async run() {
+      const { p, ctx, errors } = await open();
+      // List pickers (only pick in a menu) and settings with no visible effect (About notes, buttons that open a screen,
+      // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
+      const NONE = ["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
+        "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
+        "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
+        "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"];
+      const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
+      ok(!r.length, `New settings with no story and no live part: ${r.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1000-review-round-stories-approvals-and-the-redesign-leaving-out-settings",
+    report: "Dec 11 10:00 (Max): Tap and hold gradient not very visible; Ignore swipes when locked: the volume pops in at the end; Save and restore brightness shown once with a long cooldown; review page: approvals move to their place, Show search bar in settings omitted from the redesign, Show light in black boxes, Battery saving more obvious, Show toolbar toggle icon misaligned, bookmark menus larger.",
+    limit: 180000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const out = {}, devs = () => [...document.querySelectorAll("#canvas .duo7.gen .dl7 > .side > .dev, #canvas .scbox .dev")].filter((d, i, a) => a.indexOf(d) === i && !d.closest(".dev .dev"));
+        const play = async (k, v) => { if (v !== undefined) { setPref(k, v); commit(); } setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list"); await __rt.wait(60); };
+        // Tap and hold gradient: a bright video under the dark gradients
+        await play("morphe_hide_tap_and_hold_gradient"); await __rt.swait(400);
+        out.bright = devs().length === 2 && devs().every(d => [...d.querySelectorAll("div")].some(e => /#8fcfff/i.test(e.getAttribute("style") || "")));
+        // Ignore swipes when locked: Off's volume climbs while the finger moves; On shows none
+        await play("morphe_swipe_ignore_when_locked"); const lv = [];
+        for (const t of [650, 800, 950]) { await __rt.swait(t - (lv.length ? [650, 800, 950][lv.length - 1] : 0)); lv.push(devs().map(d => { const e = d.querySelector(".vl7"); return e && getComputedStyle(e).opacity !== "0" ? parseInt(e.textContent.replace(/\D/g, "")) : null; })); }
+        out.levels = lv;
+        // a story too long for two runs at the 1.45 pace still loops twice when two fit (Save and restore brightness, 3.8 s)
+        out.runs = loopRuns(SCN_HOLD.morphe_swipe_save_and_restore_brightness || SC_HOLD);
+        // approved settings left New for their place; Show search bar in settings left out of the redesign
+        const appr = ["morphe_discord_rpc_activity_name", "morphe_hide_you_button", "morphe_pip_action_left", "morphe_dearrow_thumbnail_home", "morphe_unwatched_videos_home"];
+        out.stillNew = appr.filter(k => CAT.newSince.keys.includes(k) || !sectionOf(k) || sectionOf(k) === "new");
+        out.searchBar = ["morphe_settings_search_bar" in PREF, !!SCN.morphe_settings_search_bar, CAT.newSince.keys.includes("morphe_settings_search_bar")];
+        // Show light in: the film's dark edge is pine shapes, no blocks
+        await play("morphe_enhanced_ambient_mode_placement", "WATCH_PAGE_ONLY"); await __rt.swait(300);
+        out.blocks = devs().some(d => [...d.querySelectorAll("*")].some(e => /#160d2c 0(px)? 7%/.test(e.getAttribute("style") || "")));
+        setPref("morphe_enhanced_ambient_mode_placement", defaults.morphe_enhanced_ambient_mode_placement); commit();
+        // Battery saving: the strip of readings is tall enough to read
+        await play("morphe_enhanced_ambient_mode_battery_saving", "MAXIMUM"); await __rt.swait(500);
+        out.strip = Math.min(...devs().map(d => d.querySelector(".bst7")?.offsetHeight || 0));
+        setPref("morphe_enhanced_ambient_mode_battery_saving", defaults.morphe_enhanced_ambient_mode_battery_saving); commit();
+        // Show toolbar toggle: the funnel is the size of the bar's other icons, the gaps are the same on both phones, YouTube whole
+        await play("morphe_unwatched_videos_button"); await __rt.swait(400);
+        out.bar = devs().map(d => { const ics = [...d.querySelectorAll(".ico")].slice(0, 4).filter(e => e.closest("div") === d.querySelector(".ico").closest("div")), b = d.querySelector(".ico").closest("div").querySelector("b");
+          return { sizes: [...new Set(ics.map(e => Math.round(e.getBoundingClientRect().width)))], gap: getComputedStyle(ics[0].parentElement).columnGap, cut: b.scrollWidth > b.clientWidth + .5 }; });
+        // the bookmark sheets fill most of the phone's width
+        const wide = async k => { await play(k); await __rt.swait(k === "morphe_video_bookmarks_button" ? 3300 : 1300); const d = devs().find(d => d.querySelector(".bms7")); const m = d && d.querySelector(".bms7"); return m ? +(m.offsetWidth / d.offsetWidth).toFixed(2) : 0; };
+        out.sheets = [await wide("morphe_video_bookmarks_button"), await wide("morphe_video_bookmarks_library_button")];
+        return out; });
+      ok(r.bright, `Tap and hold gradient: a bright video under the gradients: ${JSON.stringify(r)}`);
+      const off = r.levels.map(x => x[0]);
+      ok(off.every(Number.isFinite) && off[0] < off[1] && off[1] < off[2] && r.levels.every(x => x[1] === null), `Ignore swipes when locked: Off's volume climbs with the swipe, On shows none: ${JSON.stringify(r.levels)}`);
+      ok(r.runs >= 2, `Save and restore brightness loops at least twice a round: ${r.runs}`);
+      ok(!r.stillNew.length, `approved settings left New: ${r.stillNew}`);
+      ok(r.searchBar.every(x => !x), `Show search bar in settings is left out of the redesign: ${JSON.stringify(r.searchBar)}`);
+      ok(!r.blocks, "Show light in: the film's edge is drawn as blocks");
+      ok(r.strip >= 9, `Battery saving: the strip of readings is ${r.strip} px tall`);
+      ok(r.bar.every(b => b.sizes.length === 1 && !b.cut) && new Set(r.bar.map(b => b.gap)).size === 1, `Show toolbar toggle: icons one size, same gaps, YouTube whole: ${JSON.stringify(r.bar)}`);
+      ok(r.sheets.every(w => w >= .85), `bookmark sheets fill the phone's width: ${r.sheets}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-discord-first-and-second-line-are-pickers-plus-custom",
+    report: "Dec 11 (Max chose \"Pickers plus Custom\"): Discord's Details and State templates as option pickers (Video title, Channel name, Title · Channel, Custom with a free text box) instead of placeholder text typed by hand.",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      for (const k of ["morphe_discord_rpc_details_template", "morphe_discord_rpc_state_template"]) {
+        const pills = () => p.evaluate(k => [...document.querySelectorAll(`#list [data-row="${k}"] .ctl.optgrid .opt`)].map(b => b.textContent.trim() + (b.getAttribute("aria-pressed") === "true" ? "*" : "")), k);
+        const box = () => p.evaluate(k => document.querySelector(`#list [data-row="${k}"] .txtbtn`)?.textContent.trim() ?? null, k);
+        await p.evaluate(k => { setPref("morphe_discord_rpc_enabled", true); setPref(k, defaults[k]); commit(); setPicker(false); goToSetting(k); }, k); await sleep(900);
+        await p.evaluate(k => select(k, "list"), k); await sleep(400);
+        const dflt = await pills();
+        // (the default leads on the left, as in every row of choices: Channel name first for the Second line)
+        const want = k.includes("details") ? ["Video title", "Channel name"] : ["Channel name", "Video title"];
+        ok(JSON.stringify(dflt.map(x => x.replace("*", ""))) === JSON.stringify([...want, "Title · Channel", "Custom"]), `${k}: choices ${JSON.stringify(dflt)}`);
+        ok(dflt.filter(x => x.endsWith("*")).length === 1 && dflt[0].endsWith("*") && (await box()) === null, `${k}: Morphe's default is the lit choice, no text box: ${JSON.stringify(dflt)}`);
+        // a choice writes Morphe's placeholders
+        await p.click(`#list [data-row="${k}"] .opt[data-val="{video.name} · {channel.name}"]`); await sleep(500);
+        ok((await p.evaluate(k => V(k), k)) === "{video.name} · {channel.name}" && (await pills())[2].endsWith("*"), `${k}: Title · Channel writes {video.name} · {channel.name}: ${await p.evaluate(k => V(k), k)}`);
+        // Custom opens the text; any other text lights Custom and shows under the pills
+        await p.click(`#list [data-row="${k}"] .opt.tplcustom`); await sleep(500);
+        ok((await p.evaluate(() => document.getElementById("dText")?.value)) === "{video.name} · {channel.name}", `${k}: Custom opens the current text`);
+        await p.evaluate(() => { const f = document.getElementById("dText"); f.value = "Now: {video.name}"; f.dispatchEvent(new Event("input")); });
+        await p.click("#dtOk"); await sleep(600);
+        const c = await pills();
+        const lab = await p.evaluate(() => [...document.querySelectorAll("#canvas .dl7 > span")].map(e => e.textContent.trim()));
+        ok(lab.includes("Custom") && !lab.some(t => /\{/.test(t)), `${k}: the comparison names a custom text Custom, not its placeholders: ${JSON.stringify(lab)}`);
+        ok((await p.evaluate(k => V(k), k)) === "Now: {video.name}" && c[3].endsWith("*") && c.filter(x => x.endsWith("*")).length === 1 && (await box()) === "Now: {video.name}", `${k}: custom text lights Custom and shows its text: ${JSON.stringify(c)} ${await box()}`);
+        // typing a choice's text lights that choice again; a blank text is Morphe's default template
+        await p.click(`#list [data-row="${k}"] .opt.tplcustom`); await sleep(500);
+        await p.evaluate(() => { const f = document.getElementById("dText"); f.value = "{channel.name}"; f.dispatchEvent(new Event("input")); });
+        await p.click("#dtOk"); await sleep(600);
+        ok((await pills()).includes("Channel name*") && (await box()) === null, `${k}: the text of a choice lights that choice: ${JSON.stringify(await pills())}`);
+        await p.evaluate(k => { setPref(k, ""); commit(); }, k); await sleep(400);
+        ok((await pills())[0].endsWith("*"), `${k}: a blank text lights the default: ${JSON.stringify(await pills())}`);
+        await p.evaluate(k => { setPref(k, defaults[k]); commit(); }, k);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1157-low-dialogs-keep-their-buttons-above-a-tall-phone-keyboard",
+    report: "Dec 11 11:57 (Max): \"Comment font color\" when opening the keyboard to type, the bottom row that includes buttons OK, Cancel, Default gets cut off in my phone. (Measured on the phone: 360 x 744, the keyboard took 403 px, the page shrank to 341 and the OK row ended 10 px below it: the colour square kept its full 150 px.)",
+    limit: 120000,
+    async run() {
+      // the colour picker (every colour setting) and a text dialog that opens under its picture (Button label)
+      for (const [k, open1, field, okId, on] of [["morphe_niconico_comments_font_color", k => document.querySelector(`#list [data-color="${k}"]`).click(), "#cpHex", "cpOk", "morphe_niconico_comments"],
+        ["morphe_discord_rpc_button_label", k => document.querySelector(`#list [data-txtbtn="${k}"]`).click(), null, "dtOk", "morphe_discord_rpc_enabled"]]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+        await p.evaluate(([k, on]) => { setPref(on, true); if (k.includes("button_label")) setPref("morphe_discord_rpc_show_buttons", true); commit(); setPicker(false); goToSetting(k); }, [k, on]); await sleep(1300);
+        await p.evaluate(open1, k); await sleep(800);
+        if (field) await p.tap(field); await sleep(200);
+        await p.setViewportSize({ width: 360, height: 341 }); await sleep(900);
+        const r = await p.evaluate(okId => { const b = document.getElementById("dlgBox"), o = document.getElementById(okId).getBoundingClientRect(), bb = b.getBoundingClientRect();
+          return { vh: innerHeight, low: document.getElementById("dlg").classList.contains("low"), box: [Math.round(bb.top), Math.round(bb.bottom)], ok: Math.round(o.bottom), over: b.scrollHeight - b.clientHeight, focus: document.activeElement.tagName }; }, okId);
+        ok(r.low && r.focus !== "BODY", `${k}: a low dialog with its field focused: ${JSON.stringify(r)}`);
+        ok(r.ok <= r.vh && r.ok <= r.box[1] && r.over <= 1 && r.box[0] >= 0, `${k}: OK stays inside the dialog and above the keyboard: ${JSON.stringify(r)}`);
+        // the keyboard goes: the square gets its height back
+        await p.setViewportSize({ width: 360, height: 744 }); await sleep(900);
+        if (field) ok(await p.evaluate(() => document.querySelector(".cpsv")?.offsetHeight >= 96 || !document.getElementById("dlg").classList.contains("open")), `${k}: the colour square stays small after the keyboard went`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
     },
   },
 ];

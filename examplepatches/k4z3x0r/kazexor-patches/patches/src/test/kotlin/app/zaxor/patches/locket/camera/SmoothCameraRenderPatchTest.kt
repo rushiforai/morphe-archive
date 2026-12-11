@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class SmoothCameraRenderPatchTest {
     @Test
     fun `patch metadata, default enabled state, and dependencies are configured properly`() {
-        assertEquals("Smooth camera UI render", smoothCameraRenderPatch.name)
+        assertEquals(null, smoothCameraRenderPatch.name)
         assertTrue(smoothCameraRenderPatch.default)
         assertEquals("com.locket.Locket", smoothCameraRenderPatch.compatibility?.single()?.packageName)
         assertTrue(spoofFirebaseCertPatch in smoothCameraRenderPatch.dependencies)

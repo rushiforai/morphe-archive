@@ -38,12 +38,7 @@ private val ALLOWED_LUT_PRESETS = setOf(
  * Mechanism: Applies true trilinear-interpolated 3D LUT color grading (4 built-in cinema profiles
  * plus user-imported Adobe/DaVinci `.cube` files via SAF) with live intensity blending.
  */
-@Suppress("unused")
-val customLut3DStudioPatch = patch(
-    name = "3D LUT (.cube) cinema color grading",
-    description = "Applies built-in cinema 3D LUTs (Kodak 2383, Fuji Eterna, Tokyo Neon, Pastel Film) or user-imported .cube LUT files with live intensity control. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val customLut3DStudioPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

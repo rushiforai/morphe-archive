@@ -30,7 +30,7 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val customAppNamePatch = patch(
     name = "Custom app name",
-    description = "Changes Locket's home-screen launcher name (for example 'Locket X0R' or 'Locket Gold') without changing the package ID. [Patch-time opt-in]",
+    description = "[Opt-In] • Changes Locket's home-screen launcher label (e.g. Locket X0R / Locket Gold) without changing package ID",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

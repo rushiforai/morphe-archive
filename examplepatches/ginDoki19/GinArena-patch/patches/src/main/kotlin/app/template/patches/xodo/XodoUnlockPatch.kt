@@ -44,10 +44,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 @Suppress("unused")
 val xodoUnlockPatch = bytecodePatch(
     name = "Unlock Xodo PDF Pro",
-    description = "Forces XodoProStatus.isPro() to always return true, exactly like the " +
-        "audited 11.4.0 mod, and neuters the hidden self-signature check that would " +
-        "otherwise natively crash the re-signed app seconds after launch. Pro feature " +
-        "gates unlock; signing, billing and every other component stay stock.",
+    description = "Unlocks local Pro features and bypasses the self-signature check that can crash re-signed builds.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_XODO)

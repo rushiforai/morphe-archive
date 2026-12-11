@@ -38,11 +38,14 @@ public final class NotificationKeywordFilter {
     /**
      * Zalo notification types (kbu type) the system hook leaves alone: chat notifications are filtered
      * upstream (where the @me exception is known), reactions are not filtered, and downloads, progress and
-     * service notifications carry no message content.
+     * service notifications carry no message content. Call notifications (incoming and missed) are never
+     * filtered, so a keyword can not silence a ringing call or hide a missed one.
      */
     static final Set<String> SYSTEM_SKIPPED_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
         "chat_1_1", "chat_group", "hidden", "chat_reaction", "group_reaction", "chat_download",
-        "video_processing", "live_location", "db")));
+        "video_processing", "live_location", "db",
+        "incoming_call", "incall", "miss_call_zalo", "miss_call_native", "miss_call_stranger_zalo",
+        "miss_call_stranger_native")));
 
     /** The parsed keywords and the stored text they came from; replaced whenever the stored text changes. */
     private static final class Cache {

@@ -16,6 +16,10 @@ import app.w3s.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Clean top bar"
 
+private val TOPBAR_LIVE_HOOK_REGEX = Regex(
+    """(function $IDENT\(\{orientation:$IDENT="row"\}\)\{)(let $IDENT=\(0,$IDENT\.useRouter\)\(\),\{authStatus:$IDENT\}=\(0,$IDENT\.useAuthenticator\)\($IDENT=>\[$IDENT\.authStatus\]\),\{isFreeUser:$IDENT,isLoading:$IDENT\}=\(0,$IDENT\.useUser\)\(\),\{energy:$IDENT,hasLoaded:$IDENT\}=\(0,$IDENT\.useEnergy\)\(\{enabled:$IDENT&&!$IDENT\}\),\[$IDENT,$IDENT\]=($IDENT)\.useState\()""",
+)
+
 private val TOPBAR_STATS_ARRAY_END_REGEX = Regex(
     """(\])(;return"column"===$IDENT\?\(0,$IDENT\.jsx\)\("div",\{className:"flex w-full flex-col gap-1",children:$IDENT\.map\()""",
 )
@@ -75,6 +79,20 @@ internal fun cleanTopBarRules(
     )
 
     return listOf(
+        ChunkRule(
+            id = "CleanTopBar.subscribeLive",
+            prefilter = {
+                it.contains("EnergyTopBarBatteryIcon") &&
+                    it.contains("useAuthenticator") &&
+                    it.contains("useState")
+            },
+            regex = TOPBAR_LIVE_HOOK_REGEX,
+            ownerPatch = PATCH_NAME,
+            transform = { match ->
+                val reactMod = match.groupValues[3]
+                "${match.groupValues[1]}let __akiraTopRt=globalThis.${AkiraRuntime.HELPER_GLOBAL};(0,$reactMod.useSyncExternalStore)(__akiraTopRt?.sub||(()=>()=>{}),__akiraTopRt?.snap||(()=>null),__akiraTopRt?.snap||(()=>null));${match.groupValues[2]}"
+            },
+        ),
         ChunkRule(
             id = "CleanTopBar.filterStats",
             prefilter = {

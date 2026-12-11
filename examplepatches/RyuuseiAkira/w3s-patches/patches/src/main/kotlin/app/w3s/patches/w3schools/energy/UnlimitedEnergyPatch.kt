@@ -54,6 +54,7 @@ internal val UNLIMITED_ENERGY_TOGGLE = AkiraToggleSpec(
     description = "Bypass lesson energy drain and show unlimited infinity icons",
     category = CATEGORY_LEARNING,
     defaultEnabled = true,
+    requiresReload = true,
 )
 
 internal fun unlimitedEnergyRules(): List<ChunkRule> {

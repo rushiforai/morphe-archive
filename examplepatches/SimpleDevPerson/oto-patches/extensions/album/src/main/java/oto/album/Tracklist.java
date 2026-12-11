@@ -4,11 +4,13 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 final class Tracklist {
@@ -96,19 +98,28 @@ final class Tracklist {
     }
 
     static List<Addition> additions(List<CatalogTrack> catalog, List<LocalTrack> album, List<LocalTrack> library) {
+        return additions(catalog, album, ignored -> library);
+    }
+
+    static List<Addition> additions(List<CatalogTrack> catalog, List<LocalTrack> album,
+                                    Function<Set<String>, List<LocalTrack>> findFiles) {
         Map<Long, Integer> albumPositions = new HashMap<>();
-        Set<Long> albumIds = new HashSet<>();
         for (int i = 0; i < album.size(); i++) {
             albumPositions.putIfAbsent(album.get(i).id, i);
-            albumIds.add(album.get(i).id);
         }
 
         Set<Long> used = new HashSet<>();
         LocalTrack[] anchors = matchAlbum(catalog, album, used);
-        if (used.isEmpty()) return List.of();
+        if (used.isEmpty()) return Collections.emptyList();
 
-        Map<Credit, List<LocalTrack>> libraryByCredit = index(library);
-        used.addAll(albumIds);
+        Set<String> missingTitles = new HashSet<>();
+        for (int i = 0; i < catalog.size(); i++) {
+            if (anchors[i] == null) missingTitles.add(normalize(catalog.get(i).title));
+        }
+        if (missingTitles.isEmpty()) return Collections.emptyList();
+
+        Map<Credit, List<LocalTrack>> libraryByCredit = index(findFiles.apply(missingTitles));
+        used.addAll(albumPositions.keySet());
         LocalTrack[] files = new LocalTrack[catalog.size()];
         for (int i = 0; i < catalog.size(); i++) {
             if (anchors[i] != null) continue;

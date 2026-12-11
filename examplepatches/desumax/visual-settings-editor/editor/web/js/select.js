@@ -320,11 +320,18 @@ function changeRefused(k, before) {
 // (the cards that add or remove a button on a screen the preview draws for their tab; the player's: core.js PLAYER_BUTTONS result)
 const SHOWS_RESULT = new Set([...PLAYER_BUTTONS.filter(b => b.result).map(b => "morphe_" + b.key), "morphe_ghost_play_toolbar_button", "morphe_comment_search"]);
 const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
+const ancestorsOf = k => { const out = []; for (let p = PARENT_OF[k], n = 0; p && n < 8; p = PARENT_OF[p], n++) out.push(p); return out; };
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;
   // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
   // left (holdWarning, list-changes.js)
   if (sure !== true) holdWarning(k, before, inlineSwOf(k) || k);
+  // a setting the user went to while it was still locked (a search, Take me there: shown for a moment, peekKid) and that this
+  // change unlocked: once unlocked it is the one card selected, centred and lit, not the switch that unlocked it (Max,
+  // Dec 11: Activity name under a locked Discord Rich Presence, "unlocking it brings a bunch of new settings into view and
+  // then I lose track of activity name")
+  // (a Take me there trip has its own way back below, guided so nothing interrupts it: that one leads, not this)
+  const sought = peekKid && peekKid !== k && !(returnTo && returnTo.key === peekKid) && (dependsOn(peekKid, k) || ancestorsOf(peekKid).includes(k)) && kidVisible(peekKid) ? peekKid : null;
   if (peekKid && kidVisible(peekKid)) setPeekKid(null);
   if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) setPeekPar(null); // unlocked: shown as usual
   const settle = holdRow(k);
@@ -332,7 +339,10 @@ function afterChange(k, before, sure) {
   const own = inlineSwOf(k); // a switch drawn among a list's toggles (LIST_SWITCHES): its list's card stays selected and its picture shows it
   // a value or setting the preview isn't drawn for yet says so, and plays and lights up nothing (interactions.js unsupported)
   const unsup = unsupported(k);
-  commit(); (unsup ? selectQuiet : select)(own || k); settle();
+  commit();
+  // (the switch's own row is not held in place: the centring glide follows the sought card while the unlocked cards open)
+  if (sought) { tapFeel("toggle"); select(sought, "list", true); return; }
+  (unsup ? selectQuiet : select)(own || k); settle();
   tapFeel("toggle");
   // a comparison still up shows the value picked before, under its label (Startup animation: Glow, not drawn, left the
   // last pair up and read as Disabled picked): it closes, and the preview says the value isn't drawn
@@ -466,10 +476,11 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   sizeAnim: () => sizeAnim, unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS,
   holdRow: () => holdRow, CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE,
   changeRefused: () => changeRefused, SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown,
-  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
-  resetToSection: () => resetToSection, quickSection: () => quickSection, menuCovers: () => menuCovers,
-  parts0: () => parts0, switching: () => switching, switchSection: () => switchSection, screenKids: () => screenKids,
-  screenLead: () => screenLead, goToSetting: () => goToSetting },
+  ancestorsOf: () => ancestorsOf, afterChange: () => afterChange, fromColor: () => fromColor,
+  ensureMod: () => ensureMod, coerce: () => coerce, resetToSection: () => resetToSection,
+  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
+  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
+  goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
   lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),

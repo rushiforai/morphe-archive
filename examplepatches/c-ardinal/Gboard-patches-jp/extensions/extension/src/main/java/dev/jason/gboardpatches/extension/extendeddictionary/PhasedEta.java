@@ -40,7 +40,14 @@ final class PhasedEta {
     static final double RISE_FACTOR = 1.5;
 
     private final List<Phase> plan;
+    /**
+     * A job that runs its phases in rounds (one round per batch of rows) reports each phase
+     * with cumulative counts over the whole job, and may come back to an earlier phase.
+     */
+    private final boolean rounds;
     private final Map<Phase, Double> knownRates;
+    private final Map<Phase, Long> doneUnits = new EnumMap<>(Phase.class);
+    private final Map<Phase, long[]> measuredWork = new EnumMap<>(Phase.class);
     private final Map<Phase, Long> expectedUnits = new EnumMap<>(Phase.class);
     private final Map<Phase, Double> measuredRates = new EnumMap<>(Phase.class);
     private final ArrayDeque<long[]> window = new ArrayDeque<>();
@@ -56,7 +63,12 @@ final class PhasedEta {
     private boolean complete;
 
     PhasedEta(List<Phase> plan, Map<Phase, Double> knownRates) {
+        this(plan, knownRates, false);
+    }
+
+    PhasedEta(List<Phase> plan, Map<Phase, Double> knownRates, boolean rounds) {
         this.plan = plan;
+        this.rounds = rounds;
         this.knownRates = new EnumMap<>(Phase.class);
         this.knownRates.putAll(knownRates);
     }
@@ -88,7 +100,11 @@ final class PhasedEta {
 
     synchronized void sample(Phase phase, long nowNanos, int done, int total) {
         int index = plan.indexOf(phase);
-        if (index >= 0 && index < plan.indexOf(current)) {
+        if (rounds) {
+            if (phase != current && index >= 0 && progress != null && progress[index] >= 1d) {
+                return; // a late post from a phase that has done all of its work
+            }
+        } else if (index >= 0 && index < plan.indexOf(current)) {
             return; // a late post from a phase that is already over
         }
         recordWork(index, done, total);
@@ -102,6 +118,7 @@ final class PhasedEta {
         }
         currentTotal = total;
         expectedUnits.put(phase, (long) total);
+        doneUnits.put(phase, (long) done);
         window.addLast(new long[] {nowNanos, done});
         while (window.size() > 2 && nowNanos - window.peekFirst()[0] > WINDOW_NANOS) {
             window.removeFirst();
@@ -120,7 +137,13 @@ final class PhasedEta {
         double seconds = Math.max(0, currentTotal - last[1]) / currentRate();
         boolean later = false;
         for (Phase phase : plan) {
-            if (later) {
+            if (rounds) {
+                // Every other phase still owes the units it has not done yet.
+                if (phase != current) {
+                    seconds += Math.max(0L, expectedUnits.getOrDefault(phase, 0L)
+                            - doneUnits.getOrDefault(phase, 0L)) / rateOf(phase);
+                }
+            } else if (later) {
                 seconds += expectedUnits.getOrDefault(phase, 0L) / rateOf(phase);
             }
             later |= phase == current;
@@ -150,7 +173,9 @@ final class PhasedEta {
         }
         double fraction = 0;
         for (int index = 0; index < weights.length; index++) {
-            fraction += weights[index] * (index < furthest ? 1d : progress[index]);
+            // With rounds an earlier phase may still have work left; its count says how much.
+            fraction += weights[index]
+                    * (index < furthest && !rounds ? 1d : progress[index]);
         }
         return (float) Math.min(1d, fraction);
     }
@@ -224,6 +249,10 @@ final class PhasedEta {
     }
 
     private void finishCurrent(long nowNanos) {
+        if (rounds) {
+            finishRound(nowNanos);
+            return;
+        }
         if (current == null || measuredRates.containsKey(current) || window.isEmpty()) {
             return;
         }
@@ -232,5 +261,23 @@ final class PhasedEta {
         if (nanos > 0 && units > 0) {
             measuredRates.put(current, units * 1_000_000_000d / nanos);
         }
+    }
+
+    /** Adds this stretch of the current phase to its measured rate over every round. */
+    private void finishRound(long nowNanos) {
+        if (current == null || window.isEmpty()) {
+            return;
+        }
+        long nanos = nowNanos - phaseStartNanos;
+        long units = window.peekLast()[1] - phaseStartDone;
+        phaseStartNanos = nowNanos;
+        phaseStartDone = (int) window.peekLast()[1];
+        if (nanos <= 0 || units <= 0) {
+            return;
+        }
+        long[] work = measuredWork.computeIfAbsent(current, ignored -> new long[2]);
+        work[0] += units;
+        work[1] += nanos;
+        measuredRates.put(current, work[0] * 1_000_000_000d / work[1]);
     }
 }

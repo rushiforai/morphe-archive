@@ -1,5 +1,6 @@
 package app.patchlab.settings;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 
 import app.patchlab.youtube.audio.AudioEngine;
+import app.patchlab.youtube.downloads.DownloadManagerPanel;
 import app.patchlab.youtube.downloads.DownloadsEngine;
 import app.patchlab.youtube.diag.PatchLabDiagnostics;
 import app.patchlab.youtube.feed.SmartFeedEngine;
@@ -209,7 +211,7 @@ public final class PatchLabMenu {
         header.addView(titleTv);
 
         TextView verTv = new TextView(ctx);
-        verTv.setText("21.49.124 · v" + PatchLabPrefs.BUNDLE_VERSION);
+        verTv.setText(PatchLabPrefs.getHostAppShortVersion(ctx) + " · v" + PatchLabPrefs.BUNDLE_VERSION);
         verTv.setTextColor(pal.muted);
         verTv.setTextSize(12f);
         header.addView(verTv);
@@ -353,7 +355,7 @@ public final class PatchLabMenu {
                         "Oculta el botón de transmisión en la barra superior y el reproductor",
                         "hide_cast", true)
                 .toggle("hide_promos", "filter", "Ocultar promociones y encuestas",
-                        "Bloquea banners Mealbar y encuestas HATS",
+                        "Bloquea banners Mealbar, encuestas HATS y avisos de YouTube Premium",
                         "hide_promos", true)
                 .toggle("hide_live_chat", "video", "Ocultar chat en directo",
                         "Oculta mensajes y banners en transmisiones en vivo",
@@ -365,7 +367,7 @@ public final class PatchLabMenu {
                 .toggle("advanced_player", "play", "Motor de Reproductor Avanzado",
                         "Interruptor maestro; desactivado conserva intacto el reproductor original",
                         "player_adv_master", true)
-                .toggle("player_enhancements", "repeat", "Repetir video en bucle",
+                .toggle(null, "repeat", "Repetir video en bucle",
                         "Reinicia automáticamente el video al llegar al final",
                         "loop_video", false)
                 .toggle("player_enhancements", "video", "Ocultar tarjetas finales",
@@ -381,12 +383,6 @@ public final class PatchLabMenu {
                         String.format(Locale.US, "Actual: %.2fx (0.25x - 4.0x)",
                                 AdvancedPlayerController.getPreferredPlaybackSpeed()),
                         new Runnable() { @Override public void run() { showSpeedDialog(ctx, refresh); } })
-                .toggle("advanced_player", "play", "Gestos de brillo y volumen",
-                        "Desliza a la izquierda (brillo) o derecha (volumen) en el reproductor",
-                        "player_gestures", false)
-                .action("advanced_player", "repeat", "Avance y retroceso configurables",
-                        "Paso actual: " + PatchLabPrefs.getPlayerSeekStepSec() + " s",
-                        new Runnable() { @Override public void run() { showSeekStepDialog(ctx, refresh); } })
                 .action("advanced_player", "repeat", "Repetición de segmentos A-B",
                         "Estado: " + AdvancedPlayerController.getLoopAbStatus(),
                         new Runnable() { @Override public void run() { showLoopAbDialog(ctx, refresh); } })
@@ -402,17 +398,11 @@ public final class PatchLabMenu {
                 .toggle("advanced_player", "play", "Recordar posición de reproducción",
                         "Reanuda automáticamente videos largos donde los dejaste",
                         "player_remember_position", true)
-                .action("advanced_player", "video", "Minirreproductor configurable",
-                        "Estilo: " + PatchLabPrefs.getString("player_miniplayer_mode", "Estándar"),
-                        new Runnable() { @Override public void run() { showMiniplayerDialog(ctx, refresh); } })
                 .action("advanced_player", "perf", "Temporizador de apagado",
                         "Estado: " + AdvancedPlayerController.getSleepTimerStatus(),
                         new Runnable() { @Override public void run() { showSleepTimerDialog(ctx, refresh); } })
-                .toggle("advanced_player", "audio", "Skip Silence",
-                        "Acelera u omite pausas silenciosas prolongadas cuando está activo",
-                        "player_skip_silence", false)
-                .toggle("advanced_player", "info", "Estadísticas técnicas avanzadas",
-                        "Muestra resolución, FPS, bitrate, códec, búfer, frames perdidos y red",
+                .toggle("advanced_player", "info", "Estadísticas técnicas en pantalla",
+                        "Muestra ID, tiempo, velocidad, RAM, red y valoraciones RYD",
                         "player_tech_stats", false, new CompoundButton.OnCheckedChangeListener() {
                             @Override public void onCheckedChanged(CompoundButton b, boolean c) {
                                 AdvancedPlayerController.refreshStatsHudVisibility();
@@ -420,20 +410,8 @@ public final class PatchLabMenu {
                         })
         );
 
-        // 3. Calidad de video
-        groups.add(new SettingGroup(PatchLabPrefs.tr("Calidad de video"), "quality")
-                .toggle("advanced_player", "quality", "Recordar calidad en Wi-Fi",
-                        "Aplica tu resolución preferida al usar Wi-Fi",
-                        "player_remember_quality_wifi", true)
-                .action("advanced_player", "quality", "Resolución preferida Wi-Fi",
-                        qualityLabel(PatchLabPrefs.getInt("player_quality_wifi", 1080)),
-                        new Runnable() { @Override public void run() { showQualityDialog(ctx, true, refresh); } })
-                .toggle("advanced_player", "quality", "Recordar calidad en datos móviles",
-                        "Aplica tu resolución preferida al usar red celular",
-                        "player_remember_quality_mobile", true)
-                .action("advanced_player", "quality", "Resolución preferida datos móviles",
-                        qualityLabel(PatchLabPrefs.getInt("player_quality_mobile", 720)),
-                        new Runnable() { @Override public void run() { showQualityDialog(ctx, false, refresh); } })
+        // 3. Transmisión y video
+        groups.add(new SettingGroup(PatchLabPrefs.tr("Transmisión y video"), "quality")
                 .toggle("spoof_streams", "layers", "Spoof de transmisión",
                         "Usa clientes alternativos para evitar cortes y errores de stream",
                         "spoof_streams", true)
@@ -444,19 +422,50 @@ public final class PatchLabMenu {
 
         // 3b. Descargas
         groups.add(new SettingGroup(PatchLabPrefs.tr("Descargas"), "download")
-                .toggle("downloads", "download", "Descargas en la app",
-                        "El botón Descargar abre un menú de calidades (video, música y más)",
-                        "downloads_enabled", true)
-                .toggle("downloads", "download", "Solo Wi-Fi",
-                        "Pide confirmación para descargar con datos móviles",
+                .action("downloads", "download", PatchLabPrefs.tr("Administrador de descargas"),
+                        DownloadsEngine.getManagerSummaryText(),
+                        new Runnable() { @Override public void run() {
+                            hostDialog.dismiss();
+                            DownloadManagerPanel.show(ctx);
+                        } })
+                .toggle("downloads", "download", PatchLabPrefs.tr("Descargas en la app"),
+                        PatchLabPrefs.tr("El botón Descargar abre un menú de calidades (video, música y más)"),
+                        "downloads_enabled", true, new CompoundButton.OnCheckedChangeListener() {
+                            @Override public void onCheckedChanged(CompoundButton b, boolean c) {
+                                DownloadManagerPanel.refreshFloatingPill();
+                            }
+                        })
+                .action("downloads", "perf", PatchLabPrefs.tr("Velocidad de descarga (conexiones)"),
+                        PatchLabPrefs.downloadsSpeedModeLabel(PatchLabPrefs.getDownloadsParallelThreads()),
+                        new Runnable() { @Override public void run() {
+                            DownloadManagerPanel.showSpeedModePicker(ctx, refresh);
+                        } })
+                .toggle("downloads", "layers", PatchLabPrefs.tr("Panel flotante durante descargas"),
+                        PatchLabPrefs.tr("Muestra una píldora flotante con velocidad y progreso para abrir el panel al instante"),
+                        "downloads_floating_panel", true, new CompoundButton.OnCheckedChangeListener() {
+                            @Override public void onCheckedChanged(CompoundButton b, boolean c) {
+                                DownloadManagerPanel.refreshFloatingPill();
+                            }
+                        })
+                .toggle("downloads", "layers", PatchLabPrefs.tr("Fijar acceso flotante de descargas"),
+                        PatchLabPrefs.tr("Mantiene el botón flotante de descargas visible incluso sin descargas activas"),
+                        "downloads_panel_pinned", false, new CompoundButton.OnCheckedChangeListener() {
+                            @Override public void onCheckedChanged(CompoundButton b, boolean c) {
+                                DownloadManagerPanel.refreshFloatingPill();
+                            }
+                        })
+                .toggle("downloads", "download", PatchLabPrefs.tr("Solo Wi-Fi"),
+                        PatchLabPrefs.tr("Pide confirmación para descargar con datos móviles"),
                         "downloads_wifi_only", false)
-                .action("downloads", "download", "Calidad predeterminada",
+                .action("downloads", "download", PatchLabPrefs.tr("Calidad predeterminada"),
                         PatchLabPrefs.downloadsQualityLabel(PatchLabPrefs.getDownloadsDefaultQuality()),
                         new Runnable() { @Override public void run() { showDownloadsQualityDialog(ctx, refresh); } })
-                .action("downloads", "download", "Descargar video actual",
-                        "Descarga el video que estés viendo con el menú de calidades",
+                .action("downloads", "download", PatchLabPrefs.tr("Descargar video actual"),
+                        PatchLabPrefs.tr("Descarga el video que estés viendo con el menú de calidades"),
                         new Runnable() { @Override public void run() {
-                            DownloadsEngine.showForCurrentVideo(AdvancedPlayerController.getActiveActivity());
+                            Activity act = (ctx instanceof Activity)
+                                    ? (Activity) ctx : AdvancedPlayerController.getActiveActivity();
+                            DownloadsEngine.showForCurrentVideo(act);
                         } })
         );
 
@@ -498,13 +507,21 @@ public final class PatchLabMenu {
         // 5. Rendimiento
         groups.add(new SettingGroup(PatchLabPrefs.tr("Rendimiento"), "perf")
                 .action("perf_engine", "perf", "Perfil de rendimiento",
-                        "Actual: " + perfProfileLabel(PatchLabPrefs.getPerfProfile()),
+                        "Actual: " + perfProfileLabel(PatchLabPrefs.getPerfProfile())
+                                + " · " + PerformanceEngine.getLiveStatusSummary(),
                         new Runnable() { @Override public void run() { showPerfProfileDialog(ctx, refresh); } })
                 .toggle("perf_engine", "perf", "Optimización de memoria (RAM y caché)",
-                        "Escala la caché de Glide y pool de bitmaps con liberación controlada",
+                        "Escala la caché de Glide y pool de bitmaps según perfil y RAM del equipo",
                         "perf_memory_opt", true)
+                .action("perf_engine", "repeat", PatchLabPrefs.tr("Optimizar memoria ahora"),
+                        PatchLabPrefs.tr("Libera cachés de imágenes, RYD, Smart Feed y archivos temporales"),
+                        new Runnable() { @Override public void run() {
+                            String res = PerformanceEngine.optimizeMemoryNow(ctx);
+                            Toast.makeText(ctx, res, Toast.LENGTH_LONG).show();
+                            refresh.run();
+                        } })
                 .toggle("perf_engine", "perf", "Optimización de CPU y batería",
-                        "Reduce trabajo en segundo plano, inicio más ágil y menor consumo",
+                        "Ajusta hilos Cronet y omite telemetría de red por petición",
                         "perf_cpu_battery_opt", true)
                 .toggle("remove_ads", "sponsor", "Bloqueo de anuncios",
                         "Elimina anuncios de video, feed, banners y WebViews publicitarios",
@@ -514,8 +531,11 @@ public final class PatchLabMenu {
         // 6. Red y conectividad
         groups.add(new SettingGroup(PatchLabPrefs.tr("Red y conectividad"), "network")
                 .toggle("perf_engine", "network", "Optimización de red",
-                        "Filtra hints publicitarios en Cronet y mejora recuperación de red",
+                        "Filtra hints publicitarios/telemetría en Cronet y acelera recuperación de red",
                         "perf_network_opt", true)
+                .toggle("perf_engine", "network", PatchLabPrefs.tr("Caché HTTP en disco (Cronet)"),
+                        PatchLabPrefs.tr("Acelera carga de miniaturas y feeds reduciendo tráfico repetido"),
+                        "perf_http_cache", true)
                 .toggle("perf_engine", "network", "Habilitar QUIC / HTTP3",
                         "Configuración opcional de QUIC en CronetEngine",
                         "perf_quic_enabled", true)
@@ -636,6 +656,9 @@ public final class PatchLabMenu {
                 .toggle("sponsorblock", "sponsor", "Omitir recordatorios de suscripción",
                         "Salta llamados a dar like y suscribirse",
                         "sb_interaction", false)
+                .toggle("sponsorblock", "audio", PatchLabPrefs.tr("Omitir secciones no musicales"),
+                        PatchLabPrefs.tr("Salta intros, pausas y partes no musicales en videos de música"),
+                        "sb_music_offtopic", false)
                 .toggle("sponsorblock", "info", "Mostrar aviso al omitir",
                         "Muestra notificación breve cuando se salta un segmento",
                         "sb_toast", true)
@@ -877,10 +900,13 @@ public final class PatchLabMenu {
     }
 
     private static void showSpoofClientDialog(final Context ctx, final Runnable refresh) {
-        final String[] labels = new String[]{"Automático", "ANDROID_VR", "IOS", "VISIONOS"};
+        final String[] labels = new String[]{
+                PatchLabPrefs.tr("Automático"), "VisionOS", "Android Creator", "Android VR", "iOS"};
+        int cur = PatchLabPrefs.getSpoofClient();
+        if (cur < 0 || cur >= labels.length) cur = 0;
         new AlertDialog.Builder(ctx)
                 .setTitle("Cliente preferido")
-                .setSingleChoiceItems(labels, PatchLabPrefs.getSpoofClient(), new DialogInterface.OnClickListener() {
+                .setSingleChoiceItems(labels, cur, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
                         PatchLabPrefs.setInt("spoof_client", which);
                         d.dismiss();
@@ -941,19 +967,6 @@ public final class PatchLabMenu {
                 }).show();
     }
 
-    private static void showQualityDialog(final Context ctx, final boolean wifi, final Runnable refresh) {
-        final String[] labels = new String[]{"Automático", "2160p (4K)", "1440p", "1080p", "720p", "480p", "360p"};
-        final int[] heights = new int[]{0, 2160, 1440, 1080, 720, 480, 360};
-        new AlertDialog.Builder(ctx)
-                .setTitle(wifi ? "Calidad preferida Wi-Fi" : "Calidad preferida datos móviles")
-                .setItems(labels, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        AdvancedPlayerController.setPreferredQualityHeight(wifi, heights[w]);
-                        refresh.run();
-                    }
-                }).show();
-    }
-
     private static void showSpeedDialog(final Context ctx, final Runnable refresh) {
         final String[] labels = new String[]{"0.5x", "0.75x", "1.0x (Normal)", "1.25x", "1.5x", "1.75x", "2.0x", "2.5x", "3.0x"};
         final float[] vals = new float[]{0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f};
@@ -962,19 +975,6 @@ public final class PatchLabMenu {
                 .setItems(labels, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         AdvancedPlayerController.setPreferredPlaybackSpeed(vals[w]);
-                        refresh.run();
-                    }
-                }).show();
-    }
-
-    private static void showSeekStepDialog(final Context ctx, final Runnable refresh) {
-        final String[] labels = new String[]{"5 segundos", "10 segundos", "15 segundos", "30 segundos", "60 segundos"};
-        final int[] secs = new int[]{5, 10, 15, 30, 60};
-        new AlertDialog.Builder(ctx)
-                .setTitle("Paso de avance / retroceso")
-                .setItems(labels, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        PatchLabPrefs.setInt("player_seek_step_sec", secs[w]);
                         refresh.run();
                     }
                 }).show();
@@ -1016,18 +1016,6 @@ public final class PatchLabMenu {
                             AdvancedPlayerController.clearBookmarks(vid);
                             Toast.makeText(ctx, "Marcadores eliminados", Toast.LENGTH_SHORT).show();
                         }
-                    }
-                }).show();
-    }
-
-    private static void showMiniplayerDialog(final Context ctx, final Runnable refresh) {
-        final String[] modes = new String[]{"Estándar", "Compacto", "Barra inferior mínima"};
-        new AlertDialog.Builder(ctx)
-                .setTitle("Minirreproductor")
-                .setItems(modes, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        PatchLabPrefs.setString("player_miniplayer_mode", modes[w]);
-                        refresh.run();
                     }
                 }).show();
     }
@@ -1126,7 +1114,7 @@ public final class PatchLabMenu {
             @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
                 float val = (p - 100) / 100f;
                 balLbl.setText("Balance estéreo (I/D): " + Math.round(val * 100) + "%");
-                if (u) PatchLabPrefs.setFloat("audio_stereo_balance", val);
+                if (u) AudioEngine.setStereoBalance(val);
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
@@ -1281,10 +1269,6 @@ public final class PatchLabMenu {
         if ("performance".equals(p)) return "Máximo rendimiento";
         if ("custom".equals(p)) return "Personalizado";
         return "Equilibrado";
-    }
-
-    private static String qualityLabel(int h) {
-        return h <= 0 ? "Automático" : (h + "p");
     }
 
     private static String normalize(String s) {

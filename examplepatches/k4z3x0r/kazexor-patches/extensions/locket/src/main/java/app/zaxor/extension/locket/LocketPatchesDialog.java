@@ -201,6 +201,7 @@ final class LocketPatchesDialog extends Dialog {
                                     | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
                 }
             }
+            AuroraMotion.applyWindowBlurIfSupported(window, theme.aurora, theme.dp(24));
             AuroraMotion.applyHighRefreshRate(window, theme.auroraConfig);
         }
         if (sheetContainer != null) {
@@ -256,13 +257,18 @@ final class LocketPatchesDialog extends Dialog {
         sheet.setOrientation(LinearLayout.VERTICAL);
         if (AuroraConfig.hasLanguageModeStored(hostActivity)) {
             String globalLang = AuroraConfig.getLanguageMode(hostActivity);
-            LocketI18n.Language mapped = LocketI18n.Language.fromId(globalLang);
+            LocketI18n.Language mapped = LocketI18n.Language.fromGlobalMode(globalLang);
             if (mapped != LocketPatchesSettings.getLanguage()) {
                 LocketPatchesSettings.setLanguage(hostActivity, mapped);
+                LocketPatchesEntry.refreshLauncherShortcuts(hostActivity);
             }
-            // Restore the full 38-locale Aurora language mode so non-Locket locales (e.g. ar/ja/de)
-            // are not clobbered when LocketI18n.Language falls back to AUTO.
+            // Preserve the exact chosen 222+ BCP-47 Aurora locale so shared dialogs render in full native language.
             app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(globalLang);
+        } else {
+            LocketI18n.Language cur = LocketPatchesSettings.getLanguage();
+            if (cur != null && cur != LocketI18n.Language.AUTO) {
+                AuroraConfig.setLanguageMode(hostActivity, cur.id);
+            }
         }
         app.zaxor.aurora.AuroraI18n.applyLayoutDirection(sheet,
                 app.zaxor.aurora.AuroraI18n.resolveForAurora(hostActivity, LocketI18n.isVietnamese()));
@@ -327,40 +333,8 @@ final class LocketPatchesDialog extends Dialog {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(theme.dp(16), theme.dp(4), theme.dp(16), theme.dp(28));
 
-        // 1. Master control
+        // 1. Master control (unified Language control lives in the Hero Bento Dock)
         LinearLayout masterCard = ui.buildCard();
-        TextView langChip = ui.addModeChoiceRow(
-                masterCard,
-                "ic_text",
-                LocketTheme.COLOR_GOLD,
-                LocketTheme.COLOR_GOLD_TINT,
-                LocketI18n.tr("Ngôn ngữ giao diện", "Interface language"),
-                LocketI18n.tr(
-                        "Tự động theo máy hoặc chọn ngôn ngữ toàn cầu (Universal Language Center)",
-                        "Follow system or choose any supported global language & region"
-                ),
-                LocketPatchFeature.ToggleMode.LIVE,
-                app.zaxor.aurora.AuroraI18n.chipLabel(app.zaxor.aurora.AuroraConfig.getLanguageMode(hostActivity)),
-                () -> app.zaxor.aurora.AuroraLanguagePickerDialog.show(
-                        hostActivity,
-                        LocketTheme.brandSpec(hostActivity),
-                        app.zaxor.aurora.AuroraConfig.getLanguageMode(hostActivity),
-                        chosen -> {
-                            LocketI18n.Language mapped = LocketI18n.Language.fromId(chosen);
-                            LocketPatchesSettings.setLanguage(hostActivity, mapped);
-                            app.zaxor.aurora.AuroraI18n.syncActiveLanguageMode(chosen);
-                            LocketPatchesEntry.refreshLauncherShortcuts(hostActivity);
-                            dismiss();
-                            LocketPatchesEntry.show(hostActivity);
-                        }
-                )
-        );
-        registerSearchEntry(
-                (View) langChip.getParent(),
-                null,
-                "master chung ngon ngu giao dien interface language tieng viet english auto live",
-                ""
-        );
         final View[] pauseRowRef = new View[1];
         View pauseRow = ui.addToggleRow(
                 masterCard,
@@ -862,6 +836,28 @@ final class LocketPatchesDialog extends Dialog {
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.LOCKET_WRAPPED_STATS)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.LOCKET_WRAPPED_STATS)
                     );
+                    TextView posterSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎞️ Tạo Poster Lưới Polaroid & Cuộn Phim 35mm", "🎞️ Monthly & Bestie Collage Poster Maker"),
+                            LocketI18n.tr(
+                                    "Ghép 2–9 ảnh Locket thành Lưới 3×3 Polaroid, Story 9:16 hoặc Cuộn Phim 35mm HD offline",
+                                    "Arrange 2–9 saved moments into 3×3 Polaroid Grid, 9:16 Story, or 35mm Film Strip offline"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketCollagePosterStudio.openPosterStudio(hostActivity)
+                    );
+                    View posterRow = (View) posterSub.getParent().getParent();
+                    registerSearchEntry(
+                            posterRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " collage poster polaroid 35mm film strip bestie monthly grid",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.LOCKET_WRAPPED_STATS)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.LOCKET_WRAPPED_STATS)
+                    );
                 }
                 if (feature == LocketPatchFeature.CUSTOM_LUT_3D_STUDIO) {
                     LocketLutEngine.init(hostActivity);
@@ -1325,6 +1321,78 @@ final class LocketPatchesDialog extends Dialog {
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
                     );
+                    TextView recipeSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("📷 Sổ Công Thức Màu Film (.kxfilm)", "📷 Film Recipe Book (.kxfilm Codes)"),
+                            LocketI18n.tr(
+                                    "8 công thức huyền thoại (Portra 400, Classic Chrome, CineStill 800T...) + chia sẻ mã .kxfilm",
+                                    "8 curated analog recipes (Portra 400, Classic Chrome, CineStill 800T...) + .kxfilm share codes"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketFilmRecipeBook.openRecipeBook(hostActivity, () ->
+                                    updateFeatureOptionRowStates(LocketPatchFeature.PRO_COLOR_TONE_STUDIO))
+                    );
+                    View recipeRow = (View) recipeSub.getParent().getParent();
+                    registerSearchEntry(
+                            recipeRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " film recipe book portra classic chrome cinestill kxfilm preset",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                    );
+                    TextView sharpSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎯 Chấm Độ Nét Tìm Tấm Đẹp Nhất", "🎯 Smart Best-Shot Sharpness Ranker"),
+                            LocketI18n.tr(
+                                    "So sánh 2–8 ảnh chụp liên tiếp bằng Laplacian tìm tấm nét nhất ít rung nhòe",
+                                    "Compare 2–8 recent shots via offline Laplacian variance to pick the sharpest frame"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketSharpBurstEngine.openBestShotRanker(hostActivity)
+                    );
+                    View sharpRow = (View) sharpSub.getParent().getParent();
+                    registerSearchEntry(
+                            sharpRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " best shot sharpness ranker laplacian blur anti-shake",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)
+                    );
+                }
+                if (feature == LocketPatchFeature.GALLERY_PHOTO_UPLOAD) {
+                    TextView galSub = ui.addActionRow(
+                            card,
+                            "ic_photo_library",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🖼️ Chọn & Đăng ảnh từ Thư viện ngay", "🖼️ Pick & Upload Gallery Photo Now"),
+                            LocketI18n.tr(
+                                    "Mở thư viện ảnh an toàn (không cần quyền bộ nhớ), tự áp bộ lọc/No-Crop và nạp thẳng vào màn hình gửi Locket",
+                                    "Open system photo picker (zero storage permissions), apply active filters/No-Crop, and load straight into Locket review"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> {
+                                dismiss();
+                                LocketGalleryPhotoUploader.openPhotoPicker(hostActivity);
+                            }
+                    );
+                    View galRow = (View) galSub.getParent().getParent();
+                    registerSearchEntry(
+                            galRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " gallery photo upload flash swap thu vien up anh nut flash picker",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.GALLERY_PHOTO_UPLOAD)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.GALLERY_PHOTO_UPLOAD)
+                    );
                 }
                 if (feature == LocketPatchFeature.TEXT_STATUS_STUDIO) {
                     TextView tsSub = ui.addActionRow(
@@ -1452,32 +1520,6 @@ final class LocketPatchesDialog extends Dialog {
                             "",
                             () -> LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_BGM_VOICE_FX)
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_BGM_VOICE_FX)
-                    );
-                }
-                if (feature == LocketPatchFeature.LIVE_NOW_PLAYING_SYNC) {
-                    TextView npSub = ui.addActionRow(
-                            card,
-                            "ic_music_note",
-                            LocketTheme.COLOR_GOLD,
-                            LocketTheme.COLOR_GOLD_TINT,
-                            LocketI18n.tr("🎧 Cấp quyền & Kiểm tra Đồng bộ Nhạc Thật", "🎧 Configure Live YouTube Music / Spotify Sync"),
-                            LocketI18n.tr(
-                                    "Mở bảng trạng thái đọc nhạc thật (YouTube Music / ReVanced / Spotify / SoundCloud)",
-                                    "Open live track detector & Notification Access setup for YT Music / Spotify"
-                            ),
-                            LocketTheme.COLOR_WHITE,
-                            () -> new LocketMusicSpooferDialog(hostActivity, theme, () -> {
-                                updateFeatureOptionRowStates(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC);
-                            }).show()
-                    );
-                    View npRow = (View) npSub.getParent().getParent();
-                    registerSearchEntry(
-                            npRow,
-                            null,
-                            LocketI18n.sectionHeader(section) + " " + featTitle + " youtube music yt music spotify now playing sync notification access",
-                            "",
-                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC)
-                                    && LocketPatchesSettings.isActive(LocketPatchFeature.LIVE_NOW_PLAYING_SYNC)
                     );
                 }
                 if (feature == LocketPatchFeature.SCHEDULED_LOCKET_QUEUE) {
@@ -2290,9 +2332,92 @@ final class LocketPatchesDialog extends Dialog {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(theme.dp(16), theme.dp(6), theme.dp(16), theme.dp(10));
 
+        AuroraTokens.BrandSpec brand = LocketTheme.brandSpec(hostActivity);
+        app.zaxor.aurora.AuroraSafeMode.registerAppHandler(brand.appName,
+                (ctx, safe) -> LocketPatchesSettings.setPaused(ctx, safe));
+        app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
+                app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter("locket_patches_prefs"));
+        app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
+            int changed = 0;
+            if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                LocketPatchFeature[] fs = {
+                        LocketPatchFeature.GHOST_MODE,
+                        LocketPatchFeature.CHAT_GHOST_MODE,
+                        LocketPatchFeature.PRIVACY_EXIF_SCRUBBER,
+                        LocketPatchFeature.RECENTS_PRIVACY_SHIELD
+                };
+                for (LocketPatchFeature f : fs) {
+                    if (LocketPatchesSettings.isApplied(f)) {
+                        LocketPatchesSettings.setEnabled(ctx, f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                LocketPatchFeature[] fs = {
+                        LocketPatchFeature.AMOLED_BACKDROP_THEME,
+                        LocketPatchFeature.HIGH_REFRESH_RATE
+                };
+                for (LocketPatchFeature f : fs) {
+                    if (LocketPatchesSettings.isApplied(f)) {
+                        LocketPatchesSettings.setEnabled(ctx, f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                LocketPatchFeature[] fs = {
+                        LocketPatchFeature.REMOVE_ADS,
+                        LocketPatchFeature.HIDE_UPSELLS,
+                        LocketPatchFeature.HIDE_ROLLCALL_BANNERS,
+                        LocketPatchFeature.STREAK_NUDGE_SILENCER
+                };
+                for (LocketPatchFeature f : fs) {
+                    if (LocketPatchesSettings.isApplied(f)) {
+                        LocketPatchesSettings.setEnabled(ctx, f, true);
+                        changed++;
+                    }
+                }
+            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.HIGH_REFRESH_RATE)) {
+                    LocketPatchesSettings.setEnabled(ctx, LocketPatchFeature.HIGH_REFRESH_RATE, false);
+                    changed++;
+                }
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.AMOLED_BACKDROP_THEME)) {
+                    LocketPatchesSettings.setEnabled(ctx, LocketPatchFeature.AMOLED_BACKDROP_THEME, true);
+                    changed++;
+                }
+            }
+            return changed;
+        });
+        app.zaxor.aurora.AuroraCrashFlightRecorder.registerIsolator(brand.appName, (ctx, featureId) -> {
+            for (LocketPatchFeature f : LocketPatchFeature.values()) {
+                if (f.id.equals(featureId) && LocketPatchesSettings.isApplied(f)) {
+                    LocketPatchesSettings.setEnabled(ctx, f, false);
+                    return true;
+                }
+            }
+            return false;
+        });
+        app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
+                brand.appName,
+                new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
+                    @Override
+                    public String getNonSensitiveFlagsSummary() {
+                        return "paused=" + LocketPatchesSettings.isPaused()
+                                + ", active=" + countActiveFeatures()
+                                + "/" + LocketPatchesSettings.getAppliedPatchCount()
+                                + ", logMode=" + LocketPatchesLogger.getMode().id
+                                + ", vfIcons=" + LocketPatchesSettings.isViewfinderIconsVisible();
+                    }
+
+                    @Override
+                    public String getLastErrorExcerpt() {
+                        return LocketPatchesLogger.getRecentRedactedExcerpt(3000);
+                    }
+                });
+
         View hero = AuroraHubChrome.buildHeroDashboard(
                 hostActivity,
-                LocketTheme.brandSpec(hostActivity),
+                brand,
                 theme.auroraConfig,
                 theme.aurora,
                 countActiveFeatures(),
@@ -2658,16 +2783,17 @@ final class LocketPatchesDialog extends Dialog {
         wrap.setPadding(pad, theme.dp(8), pad, 0);
         wrap.addView(input);
 
-        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(LocketI18n.tr("Tìm hồ sơ công khai / người nổi tiếng", "Find public profile / celebrity"))
-                .setMessage(LocketI18n.tr(
-                        "Nhập @username Locket để tra cứu trang công khai trên locket.cam và lấy link mời.",
-                        "Enter a Locket username to fetch its public locket.cam invite link."
-                ))
-                .setView(wrap)
-                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
-                .setPositiveButton(LocketI18n.tr("Tìm kiếm", "Search"), (d, which) -> {
-                    String query = input.getText() == null ? "" : input.getText().toString();
+        AuroraComponents.showGlassInputModal(
+                hostActivity, LocketTheme.brandSpec(hostActivity),
+                LocketI18n.tr("Tìm hồ sơ công khai / người nổi tiếng", "Find public profile / celebrity"),
+                LocketI18n.tr(
+                        "Nhập @username Locket để lấy trang công khai & link mời.",
+                        "Enter a Locket username to fetch its public invite link."
+                ),
+                "@username", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, 64,
+                LocketI18n.tr("Tìm kiếm", "Search"),
+                raw -> {
+                    String query = raw == null ? "" : raw;
                     Toast.makeText(
                             hostActivity,
                             LocketI18n.tr("Đang tra cứu ", "Looking up ") + query.trim() + "...",
@@ -2692,10 +2818,27 @@ final class LocketPatchesDialog extends Dialog {
                                 : LocketI18n.tr("Hồ sơ công khai", "Public profile");
                         String body = result.name + " (@" + result.username + ")\n"
                                 + badge + "\n\n" + result.inviteUrl;
-                        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                                .setTitle(LocketI18n.tr("Đã tìm thấy trên Locket", "Found on Locket"))
-                                .setMessage(body)
-                                .setNeutralButton(LocketI18n.tr("Sao chép link", "Copy link"), (resDlg, btn) -> {
+                        AuroraComponents.showGlassMessageModal(
+                                hostActivity, LocketTheme.brandSpec(hostActivity),
+                                LocketI18n.tr("Đã tìm thấy trên Locket", "Found on Locket"),
+                                "@" + result.username,
+                                body, false,
+                                LocketI18n.tr("Mở Locket", "Open"), () -> {
+                                    if (result.inviteUrl != null) {
+                                        try {
+                                            Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(result.inviteUrl));
+                                            hostActivity.startActivity(open);
+                                        } catch (RuntimeException ex) {
+                                            Toast.makeText(
+                                                    hostActivity,
+                                                    LocketI18n.tr("Không mở được link mời", "Could not open invite link"),
+                                                    Toast.LENGTH_SHORT
+                                            ).show();
+                                        }
+                                    }
+                                },
+                                LocketI18n.tr("Đóng", "Close"), null,
+                                LocketI18n.tr("Chép link", "Copy"), () -> {
                                     try {
                                         ClipboardManager cm = (ClipboardManager) hostActivity
                                                 .getSystemService(Context.CLIPBOARD_SERVICE);
@@ -2716,26 +2859,9 @@ final class LocketPatchesDialog extends Dialog {
                                     } catch (RuntimeException ignored) {
                                         // Clipboard unavailable.
                                     }
-                                })
-                                .setPositiveButton(LocketI18n.tr("Mở trong Locket", "Open in Locket"), (resDlg, btn) -> {
-                                    if (result.inviteUrl != null) {
-                                        try {
-                                            Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(result.inviteUrl));
-                                            hostActivity.startActivity(open);
-                                        } catch (RuntimeException ex) {
-                                            Toast.makeText(
-                                                    hostActivity,
-                                                    LocketI18n.tr("Không mở được link mời", "Could not open invite link"),
-                                                    Toast.LENGTH_SHORT
-                                            ).show();
-                                        }
-                                    }
-                                })
-                                .setNegativeButton(LocketI18n.tr("Đóng", "Close"), null)
-                                .show();
+                                });
                     });
-                })
-                .show();
+                });
     }
 
     private void copyDebugInfo() {

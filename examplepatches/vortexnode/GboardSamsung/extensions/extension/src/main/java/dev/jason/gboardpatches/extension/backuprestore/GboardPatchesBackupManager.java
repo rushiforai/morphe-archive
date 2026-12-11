@@ -491,6 +491,11 @@ public final class GboardPatchesBackupManager {
         Map<String, PreferenceValue> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, PreferenceValue> entry : values.entrySet()) {
             String key = entry.getKey();
+            if ("gboard-patches.core".equals(descriptor.logicalId)
+                    && key.startsWith("pref_spacebar_g_logo_")) {
+                key = "pref_spacebar_logo_" + key.substring("pref_spacebar_g_logo_".length());
+                if (values.containsKey(key)) continue;
+            }
             normalized.put(key, descriptor.valueAdapter.toPortable(key, entry.getValue()));
         }
         return normalized;

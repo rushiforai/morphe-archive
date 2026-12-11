@@ -384,7 +384,7 @@ public final class CallVideoCapture {
             ZaxorLog.i(Patch.CALL_RECORDING, TAG, "resumed");
             if (pauseToastShown) {
                 pauseToastShown = false;
-                CallRecorder.toast("Tiếp tục ghi hình");
+                CallRecorder.toastStatus(CallRecorder.text("Tiếp tục ghi hình", "Resumed video recording"));
             }
             try {
                 Bundle request = new Bundle();
@@ -405,7 +405,9 @@ public final class CallVideoCapture {
     private void showPauseToast() {
         if (running && timeline.isPaused()) {
             pauseToastShown = true;
-            CallRecorder.toast("Đã tạm dừng ghi hình và âm thanh, quay lại màn hình cuộc gọi để ghi tiếp");
+            CallRecorder.toastStatus(CallRecorder.text(
+                "Đã tạm dừng ghi hình và âm thanh, quay lại màn hình cuộc gọi để ghi tiếp",
+                "Paused video & audio recording; return to the call screen to resume"));
         }
     }
 

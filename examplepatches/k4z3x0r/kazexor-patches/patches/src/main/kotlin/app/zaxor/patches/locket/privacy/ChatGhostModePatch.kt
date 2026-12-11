@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * the chat header when active.
  * Constraint: Defaults OFF in `Locket Patches` Settings (Restart), matching History Ghost mode.
  */
-@Suppress("unused")
-val chatGhostModePatch = patch(
-    name = "Chat ghost mode",
-    description = "Suppresses read receipts in 1-on-1 DMs and Group Chats (while clearing local badges) and adds a manual mark-as-read eye icon in chat headers. [Toggle in Settings: Restart (defaults OFF)]",
-    default = true,
-) {
+internal val chatGhostModePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

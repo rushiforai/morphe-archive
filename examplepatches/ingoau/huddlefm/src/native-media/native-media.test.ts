@@ -11,7 +11,7 @@ import {
 import { decodeFrame, encodeFrame, rawFrameType } from "./signaling.ts";
 import { normalizedVolume, SpeechSignals } from "./speech.ts";
 import { iceServers } from "./chime-link.ts";
-import { withLocalAudio } from "./session.ts";
+import { readLines, withLocalAudio } from "./session.ts";
 
 describe("signaling frames", () => {
   test("round-trip through the Chime protobuf with a type byte", () => {
@@ -317,6 +317,19 @@ describe("native session messages", () => {
   test("other messages pass through untouched", () => {
     const message = { type: "seek", seconds: 3 };
     expect(withLocalAudio(message, audioPath)).toBe(message);
+  });
+
+  test("a line whose handler throws does not cost the lines after it", async () => {
+    const lines: string[] = [];
+    await readLines(
+      new Response("first\nsecond\nthird\nlast").body!,
+      (line) => {
+        lines.push(line);
+        if (line === "second" || line === "last")
+          throw new Error("disk is full");
+      },
+    );
+    expect(lines).toEqual(["first", "second", "third", "last"]);
   });
 });
 

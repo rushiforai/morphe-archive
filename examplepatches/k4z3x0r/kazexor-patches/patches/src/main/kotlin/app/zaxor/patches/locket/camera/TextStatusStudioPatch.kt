@@ -39,12 +39,7 @@ internal val VALID_TEXT_STATUS_THEMES = setOf(
  * mood quotes & status cards across 8 themes (`1080×1080` gallery export) and stage directly for
  * the next camera capture inside `LocketPhotoProcessor.processCameraSnapshot`.
  */
-@Suppress("unused")
-val textStatusStudioPatch = patch(
-    name = "Text-Only Aesthetic Locket Status Studio",
-    description = "Compose square 1080×1080 text-only mood & quote Lockets across 8 themes without covering your camera, save to DCIM/Locket, or stage directly onto your next snap. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val textStatusStudioPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

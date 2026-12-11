@@ -137,15 +137,16 @@ public class Batch8FeaturesTest {
 
         String[] distinct = {
             "🔥", "💀", "😭", "🤣", "🥹", "😍", "🤩", "😎",
-            "🥳", "🤯", "🫡", "🫶", "❤️", "💔", "💯"
+            "🥳", "🤯", "🫡", "🫶", "❤️", "💔", "💯",
+            "✨", "🎉", "🙏", "👍", "🇻🇳"
         };
         String capped = "";
         for (String e : distinct) {
             capped = EmojiReactionDialog.prependRecent(capped, e);
         }
         List<String> parsed = EmojiReactionDialog.parseRecents(capped);
-        assertEquals(12, parsed.size());
-        assertEquals("💯", parsed.get(0));
+        assertEquals(18, parsed.size());
+        assertEquals("🇻🇳", parsed.get(0));
     }
 
     @Test

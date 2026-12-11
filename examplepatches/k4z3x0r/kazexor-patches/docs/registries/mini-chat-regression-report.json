@@ -1,6 +1,6 @@
 {
   "schema": "kazexor-mini-chat-regression-report-v2",
-  "generated_at": "2026-12-10T13:10:03Z",
+  "generated_at": "2026-12-11T06:36:28Z",
   "status": "PASS",
   "mini_chat": {
     "zalo": {
@@ -21,13 +21,25 @@
     }
   },
   "portfolio_overlay_audit": {
-    "modules_audited": 4,
+    "modules_audited": 5,
     "risky_findings_total": 0,
     "modules": [
       {
         "module": "locket",
         "system_overlay_files": [],
         "fullscreen_dimmer_or_hud_files": [],
+        "risky_findings": [],
+        "status": "PASS"
+      },
+      {
+        "module": "maps",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [
+          {
+            "file": "extensions/maps/src/main/java/app/zaxor/extension/maps/MapsScreenComfort.java",
+            "non_blocking_verified": true
+          }
+        ],
         "risky_findings": [],
         "status": "PASS"
       },
@@ -42,10 +54,6 @@
         "module": "photos",
         "system_overlay_files": [],
         "fullscreen_dimmer_or_hud_files": [
-          {
-            "file": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWaveVController.java",
-            "non_blocking_verified": true
-          },
           {
             "file": "extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWindowController.java",
             "non_blocking_verified": true

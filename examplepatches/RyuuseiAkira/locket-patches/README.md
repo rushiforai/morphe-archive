@@ -1,3 +1,20 @@
+# ⚠️ THIS REPOSITORY IS ARCHIVED & HANDED OVER ⚠️
+
+> [!CAUTION]
+> # 📦 PROJECT MOVED TO [`toidicakhia/morphe-app-patches`](https://github.com/toidicakhia/morphe-app-patches)
+>
+> ### **This repository is archived and will no longer receive updates here.**
+>
+> **All Locket Widget patches from this project are being merged into [`toidicakhia/morphe-app-patches`](https://github.com/toidicakhia/morphe-app-patches), which is now taking over maintenance and future releases.**
+>
+> ### 👉 Switch your Morphe patch source to:
+> ```
+> https://github.com/toidicakhia/morphe-app-patches
+> ```
+> ### 🔗 New home & updates: **https://github.com/toidicakhia/morphe-app-patches**
+
+---
+
 # 🧩 Akira Patches
 
 Morphe patches for **Locket Widget** (`com.locket.Locket`).

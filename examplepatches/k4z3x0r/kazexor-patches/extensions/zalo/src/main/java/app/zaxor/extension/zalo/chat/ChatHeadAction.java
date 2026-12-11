@@ -30,6 +30,8 @@ import java.util.WeakHashMap;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
+import app.zaxor.extension.zalo.settings.ZaxorPrefs;
+import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 public final class ChatHeadAction {
     static final String ZALO_CAMERA_VIEW_CLASS = "com.zing.zalo.camera.ZaloCameraView";
@@ -60,7 +62,52 @@ public final class ChatHeadAction {
     private static volatile boolean cameraModeFieldResolved;
     private static volatile int[] cachedEditorModes;
 
+    public static final boolean DEFAULT_USE_LEGACY_MINI_CHAT = true;
+
     private ChatHeadAction() { }
+
+    /**
+     * Pure decision helper for Issue #77: returns {@code true} when Zalo should force its legacy
+     * floating Mini Chat heads on Android 11+, or {@code false} to leave native Android Bubbles
+     * intact (when toggled off or when Global Master Pause is active).
+     */
+    public static boolean resolveLegacyChatHeadsMode(boolean useLegacyMiniChatPref, boolean masterPaused) {
+        return !masterPaused && useLegacyMiniChatPref;
+    }
+
+    /**
+     * Hook invoked inside Zalo's chat-mode {@code <clinit>} before overriding native Android 11+
+     * Bubbles flags. Resolves application context defensively (falling back to {@code ActivityThread}
+     * if called early during process startup) so toggling off cleanly restores Android Bubbles.
+     */
+    public static boolean shouldUseLegacyChatHeads() {
+        try {
+            Context context = resolveAppContextQuietly();
+            if (context == null) {
+                return DEFAULT_USE_LEGACY_MINI_CHAT;
+            }
+            boolean pref = ZaxorPrefs.rawBool(context, ZaxorPrefs.USE_LEGACY_MINI_CHAT, DEFAULT_USE_LEGACY_MINI_CHAT);
+            boolean paused = ZaxorPrefs.isMasterPaused(context);
+            return resolveLegacyChatHeadsMode(pref, paused);
+        } catch (Throwable error) {
+            ZaxorLog.swallowedOnce(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG,
+                "Failed to read legacy Mini Chat preference, keeping default", error);
+            return DEFAULT_USE_LEGACY_MINI_CHAT;
+        }
+    }
+
+    private static Context resolveAppContextQuietly() {
+        try {
+            Context ctx = ZaloEnv.appContext(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES);
+            if (ctx != null) return ctx;
+        } catch (Throwable ignored) { }
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object app = at.getMethod("currentApplication").invoke(null);
+            if (app instanceof Context) return (Context) app;
+        } catch (Throwable ignored) { }
+        return null;
+    }
 
     /**
      * Resolves Android 12+ (API 31+) maximum obscuring opacity permitted for passthrough

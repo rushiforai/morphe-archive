@@ -1,16 +1,11 @@
 /*
- * KazeXor Patches modifications — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
  * Any redistribution, fork, or derivative work MUST preserve this notice
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
-// Portions derived from Nezumi-2711/morphe-patches@cf07fe6f (GPL-3.0).
-// Modified by https://github.com/k4z3x0r/kazexor-patches
-// Serves Zalo's embedded Google Maps module from microG instead of Play services
-// and installs a LocationManager-backed ILocationSourceDelegate to prevent my-location ANR.
-
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
@@ -20,15 +15,13 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.instanceOf
 import app.morphe.patcher.literal
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.zaxor.patches.shared.insertSafeReturnVoidHook
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -37,18 +30,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private val mapsMicroGCompatibility = Compatibility(
-    name = "Zalo",
-    packageName = "com.zing.zalo",
-    description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-)
+private const val MAPS_CONTAINER_ERR = "Unable to load maps module, maps container context is null"
 
-private const val MAPS_LOAD_FAILED = "Unable to load maps module, maps container context is null"
-
-private object MapsContainerContext : Fingerprint(
+private object MapsDynamiteLoaderFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Landroid/content/Context;",
     parameters = listOf("Landroid/content/Context;", "L"),
@@ -56,11 +40,11 @@ private object MapsContainerContext : Fingerprint(
         string("com.google.android.gms.maps_legacy_dynamite"),
         string("com.google.android.gms.maps_core_dynamite"),
         string("com.google.android.gms.maps_dynamite"),
-        string(MAPS_LOAD_FAILED),
+        string(MAPS_CONTAINER_ERR),
     ),
 )
 
-private object GoogleMapAddMarker : Fingerprint(
+private object EmbeddedMapAddMarkerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "L",
     parameters = listOf("Lcom/google/android/gms/maps/model/MarkerOptions;"),
@@ -71,8 +55,8 @@ private object GoogleMapAddMarker : Fingerprint(
     ),
 )
 
-private object GoogleMapConstructor : Fingerprint(
-    classFingerprint = GoogleMapAddMarker,
+private object EmbeddedMapCtorFingerprint : Fingerprint(
+    classFingerprint = EmbeddedMapAddMarkerFingerprint,
     name = "<init>",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     returnType = "V",
@@ -80,8 +64,9 @@ private object GoogleMapConstructor : Fingerprint(
     filters = listOf(opcode(Opcode.IPUT_OBJECT)),
 )
 
-private object GoogleMapGetMyLocation : Fingerprint(
-    classFingerprint = GoogleMapAddMarker,
+private object EmbeddedMapMyLocationFingerprint : Fingerprint(
+    classFingerprint = EmbeddedMapAddMarkerFingerprint,
+    name = null,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Landroid/location/Location;",
     parameters = listOf(),
@@ -91,114 +76,126 @@ private object GoogleMapGetMyLocation : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val googleMapsMicroGPatch = patch(
-    name = "Google Maps via microG",
-    description = "Serve Zalo's embedded location-sharing Google Maps through microG with a LocationManager source so maps render and never ANR on re-signed non-root builds.",
-    default = true,
-) {
-    compatibleWith(mapsMicroGCompatibility)
+internal val googleMapsMicroGPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
     dependsOn(nativeSignaturePatch, driveMicroGManifest)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.GOOGLE_MAPS_VIA_MICROG)
-        check(MapsContainerContext.matchAll(1..1).size == 1)
-        redirectMapsToMicroG(MapsContainerContext.method)
-        check(GoogleMapAddMarker.matchAll(1..1).size == 1)
-        check(GoogleMapConstructor.matchAll(1..1).size == 1)
-        installMapLocationSource(GoogleMapConstructor.method)
-        check(GoogleMapGetMyLocation.matchAll(1..1).size == 1)
-        returnNullMyLocationOnFailure(GoogleMapGetMyLocation.method)
-        registerTouched(PatchId.GOOGLE_MAPS_VIA_MICROG, GoogleMapGetMyLocation.method)
+
+        check(MapsDynamiteLoaderFingerprint.matchAll(1..1).size == 1)
+        check(EmbeddedMapAddMarkerFingerprint.matchAll(1..1).size == 1)
+        check(EmbeddedMapCtorFingerprint.matchAll(1..1).size == 1)
+        check(EmbeddedMapMyLocationFingerprint.matchAll(1..1).size == 1)
+
+        bindMicroGMapsContainer(MapsDynamiteLoaderFingerprint.method)
+        attachLocationSourceBridge(EmbeddedMapCtorFingerprint.method)
+        guardMyLocationRuntimeFault(EmbeddedMapMyLocationFingerprint.method)
+
+        registerTouched(PatchId.GOOGLE_MAPS_VIA_MICROG, EmbeddedMapMyLocationFingerprint.method)
         registerHooks(
             PatchId.GOOGLE_MAPS_VIA_MICROG,
-            MapsContainerContext.method,
-            GoogleMapConstructor.method,
+            MapsDynamiteLoaderFingerprint.method,
+            EmbeddedMapCtorFingerprint.method,
         )
     }
 }
 
-private fun redirectMapsToMicroG(method: MutableMethod) {
-    val instructions = method.implementation!!.instructions
-    val first = instructions.first()
-    fun FieldReference.same(other: FieldReference) =
-        definingClass == other.definingClass && name == other.name && type == other.type
-    val cache = (first as? ReferenceInstruction)?.reference as? FieldReference
-    check(first.opcode == Opcode.SGET_OBJECT && cache != null && cache.definingClass == method.definingClass &&
-        cache.type == "Landroid/content/Context;") { "Maps loader does not start with its container cache read" }
-    val register = (first as OneRegisterInstruction).registerA
-    check(register < 16) { "Maps loader cache register v$register is out of range" }
-    val failure = instructions.indexOfFirst {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MAPS_LOAD_FAILED
+private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
+    val insns = loaderMethod.implementation!!.instructions
+    val entryInsn = insns.first()
+    val cacheFieldRef = (entryInsn as? ReferenceInstruction)?.reference as? FieldReference
+    check(
+        entryInsn.opcode == Opcode.SGET_OBJECT &&
+            cacheFieldRef != null &&
+            cacheFieldRef.definingClass == loaderMethod.definingClass &&
+            cacheFieldRef.type == "Landroid/content/Context;",
+    ) { "Maps Dynamite loader does not begin with static Context cache read" }
+
+    val reg = (entryInsn as OneRegisterInstruction).registerA
+    check(reg < 16) { "Maps Dynamite cache register v$reg exceeds 4-bit encoding" }
+
+    val errIndex = insns.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MAPS_CONTAINER_ERR
     }
-    val stores = instructions.withIndex().filter { (_, instruction) ->
-        instruction.opcode == Opcode.SPUT_OBJECT &&
-            ((instruction as ReferenceInstruction).reference as? FieldReference)?.same(cache) == true
+    val cacheStores = insns.withIndex().filter { (_, insn) ->
+        if (insn.opcode != Opcode.SPUT_OBJECT) return@filter false
+        val ref = (insn as ReferenceInstruction).reference as? FieldReference ?: return@filter false
+        ref.definingClass == cacheFieldRef.definingClass && ref.name == cacheFieldRef.name && ref.type == cacheFieldRef.type
     }
-    check(stores.size == 1 && stores.single().index < failure) { "Unexpected maps container cache writes" }
-    val field = "${cache.definingClass}->${cache.name}:${cache.type}"
-    method.addInstructionsWithLabels(
+    check(cacheStores.size == 1 && cacheStores.single().index < errIndex) {
+        "Unexpected static Context cache writes in Maps loader"
+    }
+
+    val fieldSpec = "${cacheFieldRef.definingClass}->${cacheFieldRef.name}:${cacheFieldRef.type}"
+    loaderMethod.addInstructionsWithLabels(
         0,
         """
-            sget-object v$register, $field
-            if-nez v$register, :zaxor_maps_original
-            invoke-static/range {p0 .. p0}, $MAPS_MICROG->getMapsContext(Landroid/content/Context;)Landroid/content/Context;
-            move-result-object v$register
-            if-eqz v$register, :zaxor_maps_original
-            sput-object v$register, $field
-            return-object v$register
+            sget-object v$reg, $fieldSpec
+            if-nez v$reg, :kazexor_stock_maps_loader
+            invoke-static/range { p0 .. p0 }, $MAPS_MICROG->getMapsContext(Landroid/content/Context;)Landroid/content/Context;
+            move-result-object v$reg
+            if-eqz v$reg, :kazexor_stock_maps_loader
+            sput-object v$reg, $fieldSpec
+            return-object v$reg
         """.trimIndent(),
-        ExternalLabel("zaxor_maps_original", first),
+        ExternalLabel("kazexor_stock_maps_loader", entryInsn),
     )
 }
 
-private fun installMapLocationSource(constructor: MutableMethod) {
-    val owner = classDefBy(constructor.definingClass)
-    check(owner.methods.count { it.name == "<init>" } == 1) { "GoogleMap wrapper has more than one constructor" }
-    val delegateType = constructor.parameterTypes.single().toString()
-    fun implementsIInterface(type: String): Boolean {
-        var current: String? = type
-        while (current != null && current != "Ljava/lang/Object;") {
-            val classDef = classDefByOrNull(current) ?: return false
-            if ("Landroid/os/IInterface;" in classDef.interfaces) return true
-            current = classDef.superclass
-        }
-        return false
-    }
-    check(implementsIInterface(delegateType)) { "GoogleMap delegate $delegateType is not an IInterface" }
-    val instructions = constructor.implementation!!.instructions
-    check(constructor.implementation!!.tryBlocks.isEmpty()) { "GoogleMap constructor has unexpected try blocks" }
-    val stores = instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
-    val store = stores.singleOrNull() as? TwoRegisterInstruction
-    val field = (store as? ReferenceInstruction)?.reference as? FieldReference
-    val delegateRegister = constructor.implementation!!.registerCount - 1
-    check(store != null && field != null && field.definingClass == owner.type && field.type == delegateType &&
-        store.registerA == delegateRegister) { "GoogleMap constructor does not store its delegate parameter" }
-    val returns = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
-    check(returns.size == 1) { "GoogleMap constructor has ${returns.size} returns" }
-    app.zaxor.patches.shared.insertSafeReturnVoidHook(
-        constructor,
-        "invoke-static/range {p1 .. p1}, $MAPS_LOCATION_SOURCE->install(Ljava/lang/Object;)V",
+private fun attachLocationSourceBridge(mapCtor: MutableMethod) {
+    val owner = classDefBy(mapCtor.definingClass)
+    check(owner.methods.count { it.name == "<init>" } == 1) { "Embedded GoogleMap wrapper has multiple constructors" }
+    val delegateDesc = mapCtor.parameterTypes.single().toString()
+    check(implementsBinderInterface(delegateDesc)) { "GoogleMap delegate $delegateDesc is not an IInterface" }
+
+    val impl = mapCtor.implementation!!
+    check(impl.tryBlocks.isEmpty()) { "Embedded GoogleMap constructor has unexpected try blocks" }
+    val fieldWrite = impl.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }.singleOrNull() as? TwoRegisterInstruction
+    val fieldRef = (fieldWrite as? ReferenceInstruction)?.reference as? FieldReference
+    val delegateParamReg = impl.registerCount - 1
+    check(
+        fieldWrite != null &&
+            fieldRef != null &&
+            fieldRef.definingClass == owner.type &&
+            fieldRef.type == delegateDesc &&
+            fieldWrite.registerA == delegateParamReg,
+    ) { "GoogleMap constructor does not assign its delegate parameter" }
+
+    insertSafeReturnVoidHook(
+        mapCtor,
+        "invoke-static/range { p1 .. p1 }, $MAPS_LOCATION_SOURCE->install(Ljava/lang/Object;)V",
         "Zalo/GoogleMapCtor",
         1,
     )
 }
 
-private fun returnNullMyLocationOnFailure(method: MutableMethod) {
-    val implementation = method.implementation!!
-    val tryBlocks = implementation.tryBlocks
-    check(tryBlocks.size == 1 && tryBlocks.single().exceptionHandler.exceptionType == "Landroid/os/RemoteException;") {
-        "GoogleMap.getMyLocation: expected one RemoteException try block"
+private fun implementsBinderInterface(typeDesc: String): Boolean {
+    var cursor: String? = typeDesc
+    var hops = 0
+    while (cursor != null && cursor != "Ljava/lang/Object;" && hops++ < 16) {
+        val def = classDefByOrNull(cursor) ?: return false
+        if ("Landroid/os/IInterface;" in def.interfaces) return true
+        cursor = def.superclass
     }
-    check(implementation.registerCount >= 1) { "GoogleMap.getMyLocation has no register for null" }
-    val tryBlock = tryBlocks.single()
-    val handler = implementation.instructions.size
-    method.addInstructions(handler, "const/4 v0, 0x0\nreturn-object v0")
-    implementation.addCatch(
+    return false
+}
+
+private fun guardMyLocationRuntimeFault(myLocMethod: MutableMethod) {
+    val impl = myLocMethod.implementation!!
+    val blocks = impl.tryBlocks
+    check(blocks.size == 1 && blocks.single().exceptionHandler.exceptionType == "Landroid/os/RemoteException;") {
+        "GoogleMap.getMyLocation does not have expected single RemoteException try block"
+    }
+    check(impl.registerCount >= 1) { "GoogleMap.getMyLocation lacks register v0" }
+    val remoteTry = blocks.single()
+    val catchIndex = impl.instructions.size
+    myLocMethod.addInstructions(catchIndex, "const/4 v0, 0x0\nreturn-object v0")
+    impl.addCatch(
         "Ljava/lang/RuntimeException;",
-        tryBlock.start,
-        tryBlock.end,
-        implementation.newLabelForIndex(handler),
+        remoteTry.start,
+        remoteTry.end,
+        impl.newLabelForIndex(catchIndex),
     )
 }

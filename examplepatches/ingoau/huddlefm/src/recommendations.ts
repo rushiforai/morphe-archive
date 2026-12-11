@@ -866,6 +866,9 @@ export class RecommendationCatalog {
     const settings = this.store.getUserScrobbling(userId);
     const added = this.store
       .recentTracks(userId, recentAddLimit)
+      // A contribution does not say it is live, so a stream picked from one
+      // would be downloaded as a file.
+      .filter((track) => !track.live)
       .map((track) =>
         contributionFromMetadata(track, userId, "huddlefm", addedWeight),
       );

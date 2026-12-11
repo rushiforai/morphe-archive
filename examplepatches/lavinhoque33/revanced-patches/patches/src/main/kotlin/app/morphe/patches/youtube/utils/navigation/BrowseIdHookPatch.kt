@@ -6,7 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-14, 2026-11-24, 2026-12-08.
+ * Modified by lavinhoque33, 2026-11-14, 2026-11-24, 2026-12-08, 2026-12-10.
  */
 
 package app.morphe.patches.youtube.utils.navigation
@@ -33,6 +33,8 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.getResourceId
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.isRegisterWritten
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -53,12 +55,11 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.lang.ref.WeakReference
 
 private lateinit var browseIdMethodRef: WeakReference<MutableMethod>
-private var browseIdInsertIndex = -1
-private var browseIdRegister = -1
 private lateinit var browseEndpointField: FieldReference
 private lateinit var browseIdExtractor: MethodReference
 
 private lateinit var browseClassRef: WeakReference<MutableClass>
+private lateinit var browseCreateViewMethodRef: WeakReference<MutableMethod>
 
 private lateinit var searchResultsMethodRef: WeakReference<MutableMethod>
 
@@ -69,11 +70,23 @@ private lateinit var searchResultsMethodRef: WeakReference<MutableMethod>
  * @param descriptor Static extension method with a single String parameter, which can be null.
  */
 fun addBrowseIdHook(descriptor: String) {
-    browseIdMethodRef.get()!!.addInstruction(
-        browseIdInsertIndex,
-        "invoke-static { v$browseIdRegister }, $descriptor"
-    )
+    browseIdMethodRef.get()!!.apply {
+        // The position is read from the code each time, since other hooks insert before the id is read,
+        // and a hook must never be placed between the call that reads the id and its move-result.
+        val resultIndex = indexOfFirstInstructionOrThrow {
+            opcode == Opcode.INVOKE_STATIC && getReference<MethodReference>().isBrowseIdExtractor()
+        } + 1
+        val browseIdRegister = getInstruction<OneRegisterInstruction>(resultIndex).registerA
+
+        addInstruction(resultIndex + 1, "invoke-static { v$browseIdRegister }, $descriptor")
+    }
 }
+
+private fun MethodReference?.isBrowseIdExtractor() = this != null &&
+        definingClass == browseIdExtractor.definingClass &&
+        name == browseIdExtractor.name &&
+        returnType == browseIdExtractor.returnType &&
+        parameterTypes.map { it.toString() } == browseIdExtractor.parameterTypes.map { it.toString() }
 
 /**
  * Calls the extension method with the rail of the parent pane and the browse id of the page that owns it. This
@@ -272,6 +285,59 @@ private fun MutableMethod.parameterRegisterCount() = parameterTypes.fold(0) { co
 }
 
 /**
+ * Calls the extension method with the browse fragment and its browse id, every time the fragment is handed the
+ * endpoint of the page it shows, including a page that is returned to and served from cache.
+ *
+ * @param descriptor Static extension method `(Ljava/lang/Object;Ljava/lang/String;)V`. The id can be null.
+ */
+fun addBrowsePageHook(descriptor: String) {
+    val browseClass = browseClassRef.get()!!
+    val publishPage = browseClass.addPaneCallback(
+        "patch_publishBrowsePage",
+        listOf(browseClass.type),
+        "V",
+        3,
+        """
+            iget-object v0, p0, $browseEndpointField
+            invoke-static { v0 }, $browseIdExtractor
+            move-result-object v0
+            invoke-static { p0, v0 }, $descriptor
+            return-void
+        """,
+    )
+
+    browseIdMethodRef.get()!!.apply {
+        // The shared ID hook may reuse p0, so pass the receiver before that hook.
+        val endpointWrite = indexOfFirstInstructionOrThrow {
+            opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == browseEndpointField
+        }
+        addInstruction(endpointWrite + 1, "invoke-static/range { p0 .. p0 }, $publishPage")
+    }
+}
+
+/**
+ * Calls the extension methods with the browse fragment when it starts to create its view, and with the view it
+ * returns. The fragment is passed first because the register of the receiver can be reused before the return.
+ *
+ * @param creatingDescriptor Static extension method `(Ljava/lang/Object;)V`.
+ * @param createdDescriptor Static extension method `(Landroid/view/View;)V`. The view can be null.
+ */
+fun addBrowseViewHook(creatingDescriptor: String, createdDescriptor: String) {
+    browseCreateViewMethodRef.get()!!.apply {
+        findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
+            val register = getInstruction<OneRegisterInstruction>(index).registerA
+
+            addInstructionsAtControlFlowLabel(
+                index,
+                "invoke-static/range { v$register .. v$register }, $createdDescriptor"
+            )
+        }
+
+        addInstruction(0, "invoke-static/range { p0 .. p0 }, $creatingDescriptor")
+    }
+}
+
+/**
  * Calls the extension method when the search feed is shown. It is not a browse page,
  * so returning to it from a browse page does not call the hooks of [addBrowseIdHook].
  *
@@ -409,7 +475,6 @@ internal fun addBrowsePaneHooks(activePaneCallback: String, endpointCallback: St
             opcode == Opcode.IPUT_OBJECT && getReference<FieldReference>() == browseEndpointField
         }
         addInstruction(endpointWrite + 1, "invoke-static/range { p0 .. p0 }, $update")
-        browseIdInsertIndex++
     }
     return true
 }
@@ -441,6 +506,7 @@ internal val browseIdHookPatch = bytecodePatch(description = "Hooks the browse i
     execute {
         BrowseFragmentOnCreateViewFingerprint.let {
             browseClassRef = WeakReference(it.classDef)
+            browseCreateViewMethodRef = WeakReference(it.method)
 
             it.method.apply {
                 // The endpoint of the page is read just before it is checked for browse data.
@@ -495,8 +561,6 @@ internal val browseIdHookPatch = bytecodePatch(description = "Hooks the browse i
                     )
 
                     browseIdMethodRef = WeakReference(this)
-                    browseIdInsertIndex = insertIndex + 2
-                    browseIdRegister = freeRegister
                 }
             }
         }

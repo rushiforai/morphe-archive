@@ -49,13 +49,20 @@ async function readBounded(response: Response, limit: number) {
   return out;
 }
 
-async function fetchPublic(url: string): Promise<Download | undefined> {
+// Only through the public network proxy, which connects to the address it
+// checked: fetching directly would resolve the name again after the check, and
+// a name that then answers with a private address reaches the host's network.
+async function fetchPublic(
+  url: string,
+  proxy: string,
+): Promise<Download | undefined> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const parsed = URL.parse(current);
     if (!parsed) return undefined;
     await assertPublicUrl(parsed);
     const response = await fetch(parsed.href, {
+      proxy,
       headers: { "User-Agent": USER_AGENT },
       redirect: "manual",
       signal: AbortSignal.timeout(20_000),
@@ -84,8 +91,12 @@ async function fetchPublic(url: string): Promise<Download | undefined> {
  * Fetches public assets through a cache directory. Successful downloads stay on
  * disk; failed ones are remembered briefly in memory so a missing picture
  * doesn't hammer the host while a transient network error still recovers.
+ * Nothing is fetched while `proxy` has no public network proxy to give.
  */
-export function cachedFetcher(dir: string): Fetcher {
+export function cachedFetcher(
+  dir: string,
+  proxy: () => string | undefined,
+): Fetcher {
   mkdirSync(dir, { recursive: true });
   const inFlight = new Map<string, Promise<Download | undefined>>();
   const failedAt = new Map<string, number>();
@@ -102,6 +113,8 @@ export function cachedFetcher(dir: string): Fetcher {
         return { body: new Uint8Array(await bodyFile.arrayBuffer()), type };
       }
     }
+    const proxyUrl = proxy();
+    if (!proxyUrl) return undefined;
     const failed = failedAt.get(url);
     if (failed !== undefined && Date.now() - failed < FAILURE_TTL_MS) {
       return undefined;
@@ -109,7 +122,7 @@ export function cachedFetcher(dir: string): Fetcher {
 
     let result: Download | undefined;
     try {
-      result = await fetchPublic(url);
+      result = await fetchPublic(url, proxyUrl);
     } catch {
       // Missing or disallowed art is fine: the page prints a plain block instead.
     }

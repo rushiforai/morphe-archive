@@ -29,12 +29,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * ignores early cache-end flags (`androidHistoryCacheIgnoreReachedEnd`), enables Locket's Birthday
  * profile menu & decorative frame (`getBirthdayFeatureConfig`), and raises `maxFriendsCount`.
  */
-@Suppress("unused")
-val historyCacheAndEventsPatch = patch(
-    name = "Deep History cache, Birthday & client friend cap",
-    description = "Expands offline History journal cache up to 60 months, unlocks Birthday frame/menu config, and raises client max_friends_count display cap. [Toggle in Settings: Restart]",
-    default = true,
-) {
+internal val historyCacheAndEventsPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
 

@@ -139,9 +139,7 @@ internal val passSignatureCheckOption = booleanOption(
 @Suppress("unused")
 val wpsPremiumPatch = bytecodePatch(
     name = "Unlock premium features",
-    description = "Opens the paid tools - PDF, export, editing, fonts and templates - by answering the app's " +
-        "payment checks. Every part has its own switch, so you choose what is unlocked. " +
-        "Sign in first: signed out, WPS reports no membership at all.",
+    description = "Unlocks selected local premium tools. Sign in first; options let you choose which tools to enable.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WPS_OFFICE)

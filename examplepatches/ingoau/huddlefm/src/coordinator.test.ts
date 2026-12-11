@@ -5855,6 +5855,11 @@ test("agentAdd restores autoplay when aborted during autoplay hold", async () =>
   } as never;
   const test = setup(tracks);
   await test.coordinator.start();
+  Reflect.set(
+    test.coordinator,
+    "current",
+    queued("now", { status: "playing" }),
+  );
   Reflect.set(test.coordinator, "queue", [
     {
       id: "auto",
@@ -5929,6 +5934,11 @@ test("agentAdd restores autoplay when aborted during preparation", async () => {
   } as never;
   const test = setup(tracks);
   await test.coordinator.start();
+  Reflect.set(
+    test.coordinator,
+    "current",
+    queued("now", { status: "playing" }),
+  );
   Reflect.set(test.coordinator, "queue", [
     {
       id: "auto",
@@ -12015,4 +12025,459 @@ test("sends audio presence join and leave events to both audit.jsonl and PostHog
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a session still ends when Slack won't take its recap", async () => {
+  const failing = (result: ReturnType<typeof setup>) => {
+    (Reflect.get(result.coordinator, "slack") as SlackAppAdapter).post =
+      async () => {
+        throw new Error("An API error occurred: channel_not_found");
+      };
+  };
+  const result = setup();
+  await result.coordinator.start();
+  failing(result);
+  // Nor is Slack ending the huddle refused for a host who is not in it.
+  Reflect.set(result.coordinator, "hostId", "gone");
+  await result.coordinator.endFromSlack();
+  expect(ended(result)).toBeTrue();
+  expect(result.media).toContainEqual({ type: "leave" });
+  expect(auditOf(result, "session.ended")).toEqual([
+    [
+      "session.ended",
+      "gone",
+      expect.objectContaining({ reason: "huddle ended" }),
+    ],
+  ]);
+
+  // A rejoin that gives up ends the session with nobody waiting on it, so a
+  // rejection there would be unhandled.
+  const dropped = setup();
+  dropped.coordinator.rejoinHuddle = rejoiner(async () => {
+    throw new RejoinGiveUp("The huddle ended", "huddle_ended");
+  });
+  await dropped.coordinator.start();
+  failing(dropped);
+  await dropped.coordinator.mediaEvent("ended", { code: 5 });
+  await until(() => ended(dropped));
+  await until(() => auditOf(dropped, "session.ended").length === 1);
+  await Bun.sleep(5);
+});
+
+test("a restored session lets go of a host who is not in the huddle", async () => {
+  const result = setup(undefined, undefined, {
+    ...pausedSaved(),
+    hostId: "gone",
+  });
+  await result.coordinator.resume("host");
+  expect(Reflect.get(result.coordinator, "hostId")).toBeUndefined();
+  expect(result.sessions).toContainEqual({ hostId: null });
+  expect(auditOf(result, "host.left")).toEqual([
+    ["host.left", "gone", { sessionId: "saved" }],
+  ]);
+  await result.coordinator.endFromSlack();
+
+  // A host who is there stays host.
+  const kept = setup(undefined, undefined, pausedSaved());
+  await kept.coordinator.resume("guest");
+  expect(Reflect.get(kept.coordinator, "hostId")).toBe("host");
+  await kept.coordinator.endFromSlack();
+});
+
+test("reconciling participants lets go of a host the session never tracked", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  const listed = ["bot", "host", "guest", "late"];
+  Reflect.set(result.coordinator, "hostId", "late");
+  // Slack lists them: they are only a join the session missed.
+  expect(await result.coordinator.reconcileParticipants(listed)).toEqual({
+    added: ["late"],
+    removed: [],
+  });
+  expect(Reflect.get(result.coordinator, "hostId")).toBe("late");
+
+  Reflect.set(result.coordinator, "hostId", "gone");
+  expect(
+    await result.coordinator.reconcileParticipants(listed),
+  ).toBeUndefined();
+  expect(Reflect.get(result.coordinator, "hostId")).toBeUndefined();
+  expect(auditOf(result, "host.left")).toEqual([
+    ["host.left", "gone", { sessionId: result.coordinator.id }],
+  ]);
+  await result.coordinator.endFromSlack();
+});
+
+test("the idle timer waits for a song being prepared or picked for Play something", async () => {
+  let fail = (_error: Error) => {};
+  const tracks = {
+    resolve: async () => ({
+      sourceInput: "https://example.com/track",
+      canonicalUrl: "https://example.com/track",
+      sourceId: "track",
+      title: "Track",
+      artist: "Artist",
+    }),
+    prepare: () => new Promise<string>((_done, reject) => (fail = reject)),
+  } as unknown as TrackCatalog;
+  const result = setup(tracks, {
+    aloneMs: 60_000,
+    idleMs: 50,
+    pausedMs: 60_000,
+    warningMs: 30,
+  });
+  await result.coordinator.start();
+  // The click is answered once the song is ready or has failed.
+  const added = result.coordinator.action(
+    interaction(result.coordinator, "add_track_to_queue", "track"),
+  );
+  await until(() => queueIds(result.coordinator).length === 1);
+  // Past the idle timeout, with the download still running.
+  await Bun.sleep(120);
+  expect(ended(result)).toBeFalse();
+  expect(JSON.stringify(result.posted)).not.toContain("Nothing is playing");
+
+  fail(new Error("Video unavailable"));
+  await added;
+  expect(queueIds(result.coordinator)).toEqual([]);
+  // Play something waits on a pick still being made.
+  const picked = Promise.withResolvers<void>();
+  Reflect.set(result.coordinator, "standbyWork", {
+    key: "warm",
+    follows: "",
+    mode: "huddle",
+    controller: new AbortController(),
+    done: picked.promise,
+    hurry: () => {},
+  });
+  const taken = Reflect.get(result.coordinator, "takeStandby").call(
+    result.coordinator,
+    "",
+    "huddle",
+  );
+  await Bun.sleep(120);
+  expect(ended(result)).toBeFalse();
+
+  // It found nothing, so the countdown starts again.
+  picked.resolve();
+  await taken;
+  expect(ended(result)).toBeFalse();
+  await until(() => ended(result));
+});
+
+test("autoplay is tried again when a song ends after a lookup that found nothing", async () => {
+  const calls: Record<string, unknown>[] = [];
+  const candidates: { sourceId: string; title: string }[] = [];
+  const test = setup(
+    {
+      resolve: async () => ({
+        sourceInput: "https://example.com/track",
+        canonicalUrl: "https://example.com/track",
+        sourceId: "track",
+        title: "Track",
+        artist: "Artist",
+      }),
+      prepare: async (track: { sourceId: string }) => `${track.sourceId}.opus`,
+      upNextIds: async () => [],
+    } as unknown as TrackCatalog,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    new Set(),
+    undefined,
+    huddleMixCatalog(candidates, calls),
+  );
+  await test.coordinator.start();
+  await test.coordinator.action(
+    interaction(test.coordinator, "add_track_to_queue", "track"),
+  );
+  const playing = () =>
+    (Reflect.get(test.coordinator, "current") as { id: string } | undefined)
+      ?.id;
+  await until(() => Boolean(playing()));
+  await enableHuddleMix(test.coordinator);
+  await until(
+    () => calls.length > 0 && !Reflect.get(test.coordinator, "autoplayPending"),
+  );
+  expect(auditOf(test, "track.autoplay_added")).toEqual([]);
+
+  candidates.push({ sourceId: "later000001", title: "Found Later" });
+  const lookups = calls.length;
+  await test.coordinator.mediaEvent("track_ended", { entryId: playing()! });
+  await until(() => calls.length > lookups);
+  await until(() => auditOf(test, "track.autoplay_added").length === 1);
+  await test.coordinator.endFromSlack();
+});
+
+test("a session ended while suspended is saved as what it was doing", async () => {
+  const endedAs = (result: ReturnType<typeof setup>) =>
+    (
+      result.sessions.find(
+        (value) => (value as { status?: string }).status === "ended",
+      ) as { args: [string, { state: string }] }
+    ).args[1].state;
+
+  const restarting = setup();
+  await restarting.coordinator.start();
+  await restarting.coordinator.suspendForRestart(600_000);
+  await restarting.coordinator.endFromSlack();
+  expect(endedAs(restarting)).toBe("paused");
+
+  const gate = Promise.withResolvers<void>();
+  const rejoining = setup();
+  rejoining.coordinator.rejoinHuddle = rejoiner(() => gate.promise);
+  await rejoining.coordinator.start();
+  await rejoining.coordinator.mediaEvent("ended", { code: 5 });
+  await rejoining.coordinator.endFromSlack();
+  expect(endedAs(rejoining)).toBe("ready");
+  gate.resolve();
+
+  // One saved that way before plays again once restored.
+  const restored = setup(undefined, undefined, {
+    ...pausedSaved(),
+    state: "suspended",
+  });
+  expect(Reflect.get(restored.coordinator, "state")).toBe("paused");
+});
+
+test("a held autoplay pick is put back only if it can play, and starts if nothing does", async () => {
+  const removed: string[] = [];
+  const result = setup();
+  await result.coordinator.start();
+  Object.assign(Reflect.get(result.coordinator, "store"), {
+    removeTrack: (id: string) => void removed.push(id),
+  });
+  let scheduled = 0;
+  Reflect.set(result.coordinator, "scheduleAutoplay", () => void scheduled++);
+  const restore = (entries: unknown[]) =>
+    Reflect.get(result.coordinator, "restoreQueuedAutoplay").call(
+      result.coordinator,
+      entries,
+    );
+  const pick = (id: string, status: string) =>
+    queued(id, { requesterId: "bot", automatic: true, status });
+
+  // Its download finished or failed while it was out of the queue, and so
+  // was discarded: nothing would ever make it ready.
+  await restore([pick("stale", "preparing")]);
+  expect(queueIds(result.coordinator)).toEqual([]);
+  expect(removed).toEqual(["stale"]);
+  expect(scheduled).toBe(1);
+
+  (
+    Reflect.get(result.coordinator, "preparations") as Map<
+      string,
+      AbortController
+    >
+  ).set("downloading", new AbortController());
+  // Nothing played since the song it was held for ended.
+  await restore([pick("downloading", "preparing"), pick("ready", "ready")]);
+  expect(Reflect.get(result.coordinator, "current")?.id).toBe("ready");
+  expect(queueIds(result.coordinator)).toEqual(["downloading"]);
+  expect(removed).toEqual(["stale"]);
+  await result.coordinator.endFromSlack();
+});
+
+function sectionLengths(blocks: unknown): number[] {
+  if (Array.isArray(blocks)) return blocks.flatMap(sectionLengths);
+  const block = blocks as {
+    type?: string;
+    text?: { text?: string };
+    child_blocks?: unknown[];
+  };
+  return [
+    ...(block.type === "section" ? [block.text?.text?.length ?? 0] : []),
+    ...sectionLengths(block.child_blocks ?? []),
+  ];
+}
+
+test("the queue dialog and recap stay within what Slack takes", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  const view = (length: number, extra = {}) => {
+    Reflect.set(
+      result.coordinator,
+      "queue",
+      Array.from({ length }, (_, index) => queued(`track-${index}`, extra)),
+    );
+    return (
+      Reflect.get(result.coordinator, "queueView") as (id: string) => {
+        blocks: { block_id?: string }[];
+      }
+    ).call(result.coordinator, "host").blocks;
+  };
+  // The host has controls under each song: two blocks a song.
+  const host = view(50);
+  expect(host).toHaveLength(100);
+  expect(host.at(-2)?.block_id).toBe("queue_actions_track-48");
+  expect(host.at(-1) as unknown).toEqual({
+    type: "context",
+    block_id: "queue_more",
+    elements: [{ type: "mrkdwn", text: "…and 1 song more" }],
+  });
+  // A short queue is all shown.
+  expect(view(49)).toHaveLength(99);
+
+  // Nor can long names push a section past the characters Slack takes.
+  const long = {
+    title: "&".repeat(5_000),
+    artist: "<".repeat(5_000),
+    duration: 600,
+  };
+  expect(Math.max(...sectionLengths(view(1, long)))).toBeLessThanOrEqual(3_000);
+  Reflect.set(result.coordinator, "queue", []);
+  Reflect.set(result.coordinator, "history", [
+    queued("long", { ...long, status: "played" }),
+  ]);
+  const recap = Reflect.get(result.coordinator, "recapBlocks").call(
+    result.coordinator,
+    "Ended",
+    true,
+  );
+  expect(sectionLengths(recap).length).toBeGreaterThan(1);
+  expect(Math.max(...sectionLengths(recap))).toBeLessThanOrEqual(3_000);
+  await result.coordinator.endFromSlack();
+});
+
+test("a cover from the web goes to media with the public proxy to fetch it through", async () => {
+  const result = setup({
+    streamProxy: "http://127.0.0.1:4000",
+  } as unknown as TrackCatalog);
+  await result.coordinator.start();
+  const play = (entry: unknown) =>
+    Reflect.get(result.coordinator, "playMessage").call(
+      result.coordinator,
+      entry,
+    ) as Promise<object>;
+  expect(
+    await play(queued("remote", { artwork: "https://example.com/cover.jpg" })),
+  ).toMatchObject({
+    artwork: "https://example.com/cover.jpg",
+    artworkProxy: "http://127.0.0.1:4000",
+  });
+  // A file's own cover is served on loopback, which no proxy reaches.
+  const local = await play(queued("local", { filePath: "package.json" }));
+  expect("artworkProxy" in local).toBeFalse();
+  await result.coordinator.endFromSlack();
+});
+
+test("agentAdd looks up only the links that could fit, a few at a time", async () => {
+  let looking = 0;
+  let most = 0;
+  const looked: string[] = [];
+  let onLook = () => {};
+  const tracks = {
+    resolve: async (reference: string) => {
+      looked.push(reference);
+      onLook();
+      most = Math.max(most, ++looking);
+      // Later ones resolve sooner, and still queue in the order given.
+      await Bun.sleep(10 - Number(reference.replace("trackref_", "")));
+      looking--;
+      if (reference === "trackref_1") throw new Error("Unavailable");
+      return {
+        sourceInput: reference,
+        canonicalUrl: reference,
+        sourceId: reference,
+        title: reference,
+        artist: "Artist",
+      };
+    },
+    referencedTitle: () => undefined,
+    prepare: async () => "track.opus",
+  } as unknown as TrackCatalog;
+  const references = Array.from(
+    { length: 8 },
+    (_, index) => `trackref_${index}`,
+  );
+  const add = async (queueLength: number, signal?: AbortSignal) => {
+    looked.length = 0;
+    most = 0;
+    const result = setup(tracks);
+    await result.coordinator.start();
+    Reflect.set(result.coordinator, "current", queued("now"));
+    Reflect.set(
+      result.coordinator,
+      "queue",
+      Array.from({ length: queueLength }, (_, index) => queued(`q-${index}`)),
+    );
+    try {
+      return await result.coordinator.agentAdd("host", references, signal);
+    } finally {
+      await result.coordinator.endFromSlack();
+    }
+  };
+
+  expect(await add(0)).toMatchObject({
+    ok: true,
+    added: references
+      .filter((reference) => reference !== "trackref_1")
+      .map((title) => ({ title })),
+    failed: [{ reference: "trackref_1", error: "Unavailable" }],
+  });
+  expect(looked).toEqual(references);
+  expect(most).toBe(3);
+
+  // Two slots left: the link that fails is made up for by the next, and
+  // the rest are never looked up.
+  expect(await add(47)).toMatchObject({
+    ok: true,
+    added: [{ title: "trackref_0" }, { title: "trackref_2" }],
+    omitted: 5,
+    failed: [{ reference: "trackref_1", error: "Unavailable" }],
+  });
+  expect(looked).toEqual(["trackref_0", "trackref_1", "trackref_2"]);
+  expect(most).toBe(2);
+
+  // A full queue looks nothing up.
+  expect(await add(49)).toEqual({ ok: false, error: "The queue is full." });
+  expect(looked).toEqual([]);
+
+  // Nor does a cancelled add, once it is cancelled.
+  const controller = new AbortController();
+  onLook = () => controller.abort();
+  await expect(add(0, controller.signal)).rejects.toThrow();
+  expect(looked).toEqual(["trackref_0"]);
+});
+
+test("taking your name off the songs you added takes it off the session's recap", async () => {
+  const store = new Store(":memory:");
+  const result = setup(undefined, undefined, undefined, undefined, store);
+  await result.coordinator.start();
+  Reflect.set(result.coordinator, "history", [
+    queued("a", { requesterId: "guest", status: "played" }),
+    queued("b", { requesterId: "guest", status: "played" }),
+    queued("c", { requesterId: "host", status: "played" }),
+  ]);
+  // A song still to play keeps its name, as it does in the store.
+  Reflect.set(result.coordinator, "queue", [
+    queued("d", { requesterId: "guest" }),
+  ]);
+  await result.coordinator.action({
+    ...interaction(
+      result.coordinator,
+      "delete_data_added",
+      result.coordinator.id,
+    ),
+    userId: "guest",
+    messageTs: "",
+    viewId: "data-view",
+    viewHash: "hash",
+    metadata: JSON.stringify({ sessionId: result.coordinator.id }),
+  });
+  const recap = JSON.stringify(
+    Reflect.get(result.coordinator, "recapBlocks").call(
+      result.coordinator,
+      "Ended",
+      true,
+    ),
+  );
+  expect(recap).not.toContain("<@guest>");
+  expect(recap).toContain("*Most frequent requester:* <@host> (1 song)");
+  expect(
+    (Reflect.get(result.coordinator, "queue") as { requesterId: string }[])[0]
+      ?.requesterId,
+  ).toBe("guest");
+  await result.coordinator.endFromSlack();
+  store.close();
 });

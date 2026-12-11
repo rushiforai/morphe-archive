@@ -109,9 +109,22 @@ function lowFit() {
   const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
   const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
   dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px"); dlg.style.setProperty("--dlg-dim", top + "px");
-  const over = box.scrollHeight - box.clientHeight;
-  if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");
+  // the room the dialog has under the preview, from the scrim's height (its padding: 8 above, 12 + the keyboard below), and
+  // the height its contents need (scrollHeight counts them whole even while the box is squeezed). The colour square gives
+  // up height first, down to SQ_MIN; then the dialog rises over the preview just as far as it must; risen all the way and
+  // still too tall (a phone keyboard over half the screen: Comment font color's OK, Cancel and Default were cut off at the
+  // keyboard's edge, and a text dialog under its picture, Button label, was squeezed to a sliver), the square goes on down
+  // to SQ_LAST. (The rise was worked out from how far the squeezed box overflowed, which undercounts once it is squeezed
+  // past its own padding; and in CSS the square kept its full 150 px.)
+  const pk = box.querySelector(".cpk"), room = t => D.height / k - kb - 20 - t, short = t => box.scrollHeight - room(t);
+  const shrink = (least, t) => { if (!pk || short(t) <= 0) return; const sq = pk.firstElementChild.offsetHeight; pk.style.gridTemplateRows = Math.max(least, Math.min(sq, sq - short(t))) + "px"; };
+  if (pk) pk.style.gridTemplateRows = "";
+  shrink(SQ_MIN, top);
+  const t = short(top) > 0 ? Math.max(0, Math.floor(top - short(top))) : top;
+  dlg.style.setProperty("--dlg-top", t + "px");
+  shrink(SQ_LAST, t);
 }
+const SQ_MIN = 96, SQ_LAST = 32; // px the colour square keeps before the dialog rises, and at the least
 function closeDialog() {
   const dlg = $("dlg"), box = $("dlgBox");
   if (!dlg.classList.contains("open")) return;
@@ -211,11 +224,11 @@ expose({ RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestar
   cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
   DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
   cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
-  dlgLeft: () => dlgLeft, openDialog: () => openDialog, lowFit: () => lowFit, closeDialog: () => closeDialog,
-  popFrom: () => popFrom, pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost,
-  webLeave: () => webLeave, savedPending: () => savedPending, resetConfirm: () => resetConfirm,
-  restartDialog: () => restartDialog, pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE,
-  LIST_DESIGNS: () => LIST_DESIGNS, SEG3_KEEP: () => SEG3_KEEP },
+  dlgLeft: () => dlgLeft, openDialog: () => openDialog, lowFit: () => lowFit, SQ_MIN: () => SQ_MIN,
+  SQ_LAST: () => SQ_LAST, closeDialog: () => closeDialog, popFrom: () => popFrom, pendingList: () => pendingList,
+  nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave, savedPending: () => savedPending,
+  resetConfirm: () => resetConfirm, restartDialog: () => restartDialog, pendingDialog: () => pendingDialog,
+  DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS, SEG3_KEEP: () => SEG3_KEEP },
   { cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v),
   setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v),
   cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v),

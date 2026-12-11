@@ -494,22 +494,19 @@ final class LocketPhotoEditorDialog extends Dialog {
     }
 
     private void promptAddStamp() {
-        EditText input = new EditText(hostActivity);
-        input.setHint(LocketI18n.tr("Nhập chữ / emoji đóng lên ảnh...", "Type text or emoji stamp..."));
-        input.setSingleLine(true);
-        new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(LocketI18n.tr("🏷 Thêm Nhãn Chữ", "🏷 Add Text Stamp"))
-                .setView(input)
-                .setPositiveButton(LocketI18n.tr("Thêm", "Add"), (d, w) -> {
-                    String txt = input.getText().toString().trim();
+        app.zaxor.aurora.AuroraComponents.showGlassInputModal(hostActivity, LocketTheme.brandSpec(hostActivity),
+                LocketI18n.tr("Thêm Nhãn Chữ", "Add Text Stamp"),
+                LocketI18n.tr("Đóng chữ hoặc emoji lên ảnh chỉnh sửa", "Overlay a crisp text or emoji stamp"),
+                LocketI18n.tr("Nhập chữ / emoji đóng lên ảnh...", "Type text or emoji stamp..."), "",
+                android.text.InputType.TYPE_CLASS_TEXT, 80,
+                LocketI18n.tr("Thêm", "Add"), raw -> {
+                    String txt = raw != null ? raw.trim() : "";
                     if (!txt.isEmpty()) {
                         float ny = Math.min(0.84f, 0.22f + (undoHistory.size() % 5) * 0.14f);
                         undoHistory.add(new TextStamp(txt, 0.5f, ny, activeColor));
                         rebuildWorkingBitmap();
                     }
-                })
-                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
-                .show();
+                });
     }
 
     private void rebuildWorkingBitmapExcluding(Object excludedOp) {

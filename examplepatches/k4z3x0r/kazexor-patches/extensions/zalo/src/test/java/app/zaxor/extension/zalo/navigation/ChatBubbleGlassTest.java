@@ -51,4 +51,32 @@ public class ChatBubbleGlassTest {
         assertEquals(1.06f, DockGlassStretch.PRESSED_SCALE_X, 0.001f);
         assertEquals(1.24f, DockGlassStretch.PRESSED_SCALE_Y, 0.001f);
     }
+
+    @Test
+    public void excludesAvatarsAndSquareIconsAndBlendsCustomTintOnAmoled() {
+        // Issue #78 regression guard: avatars, icons, and square drawables must never be frosted.
+        assertTrue(ChatBubbleGlass.isExcludedName("avatarDrawable"));
+        assertTrue(ChatBubbleGlass.isExcludedName("UserAvatarView"));
+        assertTrue(ChatBubbleGlass.isExcludedName("reaction_icon"));
+        assertTrue(ChatBubbleGlass.isExcludedName("sticker_thumb"));
+        assertFalse(ChatBubbleGlass.isExcludedName("bubbleBackground"));
+        assertFalse(ChatBubbleGlass.isExcludedName("ChatRowText"));
+
+        assertTrue("48x48dp square avatar must be excluded",
+            ChatBubbleGlass.isLikelyAvatarBounds(144, 144, 168));
+        assertFalse("Wide message bubble must not be excluded as avatar",
+            ChatBubbleGlass.isLikelyAvatarBounds(420, 128, 168));
+
+        // AMOLED dark mode rim & fill must carry visible contrast while keeping custom tint alpha.
+        int darkOutRim = ChatBubbleGlass.resolveBubbleRimColor(true, true);
+        int darkInRim = ChatBubbleGlass.resolveBubbleRimColor(false, true);
+        assertTrue("AMOLED outgoing rim alpha should be crisp", ((darkOutRim >>> 24) & 0xFF) >= 0x70);
+        assertTrue("AMOLED incoming rim alpha should be visible on #000000", ((darkInRim >>> 24) & 0xFF) >= 0x58);
+
+        int tinted = ChatBubbleGlass.resolveTintedBubbleFillColor(true, true, 0xFF00C853);
+        assertEquals(0x0000C853, tinted & 0x00FFFFFF);
+        assertEquals((ChatBubbleGlass.resolveBubbleFillColor(true, true) >>> 24) & 0xFF, (tinted >>> 24) & 0xFF);
+        assertEquals(ChatBubbleGlass.resolveBubbleFillColor(false, true),
+            ChatBubbleGlass.resolveTintedBubbleFillColor(false, true, 0));
+    }
 }

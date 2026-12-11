@@ -31,9 +31,9 @@ final class NiagaraWeather {
     /**
      * Reads latitude and longitude from a Niagara coordinates object. Field
      * names are matched first because {@code getDeclaredFields()} order is
-     * unspecified and varies between runs; the +/-90 bound is only a fallback
-     * for obfuscated fields, and it cannot tell the pair apart when both
-     * values fall inside it.
+     * unspecified and varies between runs; the data class {@code toString()}
+     * is used next, and the +/-90 bound is the last resort for obfuscated
+     * fields where both values can fall inside it.
      */
     static float[] latLonOf(Object coordinates) throws Exception {
         Field[] floats = floatFields(coordinates.getClass());
@@ -53,11 +53,49 @@ final class NiagaraWeather {
         if (latitude != null && longitude != null) {
             return new float[] { latitude.getFloat(coordinates), longitude.getFloat(coordinates) };
         }
+        float[] parsed = coordinatesFromText(coordinates);
+        if (parsed != null) {
+            return parsed;
+        }
         float first = floats[0].getFloat(coordinates);
         float second = floats[1].getFloat(coordinates);
         return Math.abs(first) > 90f
             ? new float[] { second, first }
             : new float[] { first, second };
+    }
+
+    private static float[] coordinatesFromText(Object coordinates) {
+        String text;
+        try {
+            text = String.valueOf(coordinates);
+        } catch (Throwable t) {
+            return null;
+        }
+        int latitude = text.indexOf("latitude=");
+        int longitude = text.indexOf("longitude=");
+        if (latitude < 0 || longitude < 0) {
+            return null;
+        }
+        try {
+            return new float[] {
+                Float.parseFloat(numberAt(text, latitude + "latitude=".length())),
+                Float.parseFloat(numberAt(text, longitude + "longitude=".length())),
+            };
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String numberAt(String text, int start) {
+        int end = start;
+        while (end < text.length()) {
+            char c = text.charAt(end);
+            if ((c < '0' || c > '9') && c != '-' && c != '+' && c != '.' && c != 'E' && c != 'e') {
+                break;
+            }
+            end++;
+        }
+        return text.substring(start, end);
     }
 
     static Field[] floatFields(Class<?> type) {

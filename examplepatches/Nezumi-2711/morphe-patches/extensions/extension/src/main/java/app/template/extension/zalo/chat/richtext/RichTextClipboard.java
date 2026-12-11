@@ -1,5 +1,6 @@
 package app.template.extension.zalo.chat.richtext;
 
+import android.os.Build;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -299,7 +300,7 @@ public final class RichTextClipboard {
             if (clip == null || clip.getItemCount() == 0) return null;
             CharSequence text = clip.getItemAt(0).getText();
             ClipDescription description = clip.getDescription();
-            return new ClipInfo(text == null ? null : text.toString(), description == null ? 0 : description.getTimestamp());
+            return new ClipInfo(text == null ? null : text.toString(), description == null || Build.VERSION.SDK_INT < 26 ? 0 : description.getTimestamp());
         } catch (RuntimeException failure) {
             NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "reading the clipboard failed", failure);
             return null;

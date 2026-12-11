@@ -14,6 +14,7 @@ public final class ProfileSettingsEntry {
     private ProfileSettingsEntry() {}
     public static void install(Application app) {
         if(installed)return; installed=true;
+        NativeProfileSettings.install(app);
         app.registerActivityLifecycleCallbacks(new ResumeCallback(){
             @Override public void onActivityCreated(Activity a,Bundle state){if(state==null && CommunityTransitions.isProfile(a))CommunityTransitions.configure(a); }
             @Override public void onActivityResumed(Activity a){ if(PROFILE.equals(a.getClass().getName()))schedule(a); }
@@ -35,6 +36,7 @@ public final class ProfileSettingsEntry {
         if(index<0)return;
         try {
             LinearLayout row=SettingsStyle.row(root.getContext(),"Patches Settings",null,true);
+            ProfileEntryArtwork.addLegacyIcon(row);
             row.setTag(TAG);
             row.setOnClickListener(w -> {
                 if(w.getContext() instanceof Activity){CommunityTransitions.openSettings((Activity)w.getContext());return;}

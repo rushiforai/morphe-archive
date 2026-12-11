@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Install Android SDK platform 36 & build-tools 36.1.0
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Check tag matches project version
+        run: |
+          VERSION="$(sed -n 's/^version *= *//p' gradle.properties)"
+          LISTED="$(python3 -c 'import json; print(json.load(open("patches-list.json"))["version"])')"
+          if [[ "v${VERSION}" != "${GITHUB_REF_NAME}" || "${LISTED}" != "${VERSION}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} must match gradle.properties (${VERSION}) and patches-list.json (${LISTED})"
+            exit 1
+          fi
+      - name: Build patches and run tests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :patches:buildAndroid :patches:checkStringResources :patches:generatePatchesList --no-daemon
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ARGS=(--title "rifpatch ${TAG}" --notes "Morphe patch bundle for RIF is fun 5.6.22 (${TAG}).")
+          if [[ "$TAG" == *-* ]]; then
+            ARGS+=(--prerelease)
+          fi
+          gh release create "$TAG" "patches/build/libs/patches-${TAG#v}.mpp" patches-list.json "${ARGS[@]}"
+      - name: Upload files to the GitLab package registry
+        env:
+          # Project deploy token limited to read/write_package_registry on this project.
+          GITLAB_PACKAGE_TOKEN: ${{ secrets.GITLAB_PACKAGE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          PKG="https://gitlab.com/api/v4/projects/nullfieldloop%2Frifpatch/packages/generic/rifpatch/${VERSION}"
+          MPP="patches/build/libs/patches-${VERSION}.mpp"
+          curl -fsS -H "Deploy-Token: ${GITLAB_PACKAGE_TOKEN}" --upload-file "$MPP" "${PKG}/$(basename "$MPP")"
+          curl -fsS -H "Deploy-Token: ${GITLAB_PACKAGE_TOKEN}" --upload-file patches-list.json "${PKG}/patches-list.json"
+      - name: Start the GitLab release job
+        env:
+          # Pipeline trigger token: can only start pipelines in this project. The triggered
+          # gitlab-release job creates the GitLab Release with GitLab's own CI_JOB_TOKEN.
+          GITLAB_TRIGGER_TOKEN: ${{ secrets.GITLAB_TRIGGER_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The tag reaches GitLab through the mirror workflow; retry until it's there.
+          for attempt in $(seq 1 10); do
+            if curl -fsS -X POST -F "token=${GITLAB_TRIGGER_TOKEN}" -F "ref=${GITHUB_REF_NAME}" \
+                "https://gitlab.com/api/v4/projects/nullfieldloop%2Frifpatch/trigger/pipeline" > /dev/null; then
+              echo "GitLab release pipeline started for ${GITHUB_REF_NAME}."
+              exit 0
+            fi
+            echo "Tag not on GitLab yet (attempt ${attempt}); retrying in 30s."
+            sleep 30
+          done
+          echo "::error::Could not start the GitLab release pipeline for ${GITHUB_REF_NAME}."
+          exit 1

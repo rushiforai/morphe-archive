@@ -18,7 +18,7 @@ final class AddonTheme {
 
     /** Call before super.onCreate(). */
     static void apply(Activity activity) {
-        int theme = dark(activity) ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light;
+        int theme = dark(activity) ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light_DarkActionBar;
         activity.setTheme(theme);
     }
 
@@ -36,13 +36,18 @@ final class AddonTheme {
      */
     static android.graphics.drawable.GradientDrawable cardSurface(Context context) {
         boolean dark = dark(context);
-        boolean black = dark && "black".equals(context.getSharedPreferences("cb-plus-ui", Context.MODE_PRIVATE).getString("dark_style", "gray"));
+        boolean black = dark && black(context);
         float density = context.getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setCornerRadius(Math.round(12 * density));
-        surface.setColor(black ? 0xFF000000 : dark ? 0xFF161616 : 0xFFFFFFFF);
-        surface.setStroke(Math.round(density), dark ? 0xFF535353 : 0xFFD8DDE1);
+        surface.setColor(black ? 0xFF000000 : dark ? 0xFF2A2A2A : 0xFFFFFFFF);
+        surface.setStroke(Math.round(density), black ? 0xFF535353 : dark ? 0xFF3C3C3C : 0xFFD8DDE1);
         return surface;
+    }
+
+    /** The "Black (OLED)" dark style is chosen (whether dark is on is asked separately). */
+    static boolean black(Context context) {
+        return "black".equals(context.getSharedPreferences("cb-plus-ui", Context.MODE_PRIVATE).getString("dark_style", "gray"));
     }
 
     /** Card title (payee and amount). */

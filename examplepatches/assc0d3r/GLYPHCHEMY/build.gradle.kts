@@ -25,6 +25,10 @@ kotlin {
     }
 }
 
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile> {
+    enabled = false
+}
+
 tasks.jar {
     archiveFileName.set("gboard-backspace-haptics.jar")
     destinationDirectory.set(layout.projectDirectory.dir("dist"))

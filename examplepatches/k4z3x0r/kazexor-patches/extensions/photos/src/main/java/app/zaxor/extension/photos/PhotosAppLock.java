@@ -42,6 +42,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.zaxor.aurora.AuroraBackGuard;
+
 import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -77,7 +79,13 @@ public final class PhotosAppLock {
     private static final WeakHashMap<Activity, Object> API33_LOCK_BACK_CALLBACKS = new WeakHashMap<>();
 
     private static final long MONO_ORIGIN_NS = System.nanoTime();
+    public static final int PIN_MATCH_NONE = 0;
+    public static final int PIN_MATCH_REAL = 1;
+    public static final int PIN_MATCH_DECOY = 2;
+    private static final int MAX_AUDIT_ENTRIES = 10;
+
     private static volatile boolean unlocked;
+    private static volatile boolean decoySessionActive;
     private static volatile long lastBackgroundElapsedMs;
     private static volatile boolean promptShowing;
     private static volatile CancellationSignal activeCancellation;
@@ -167,6 +175,93 @@ public final class PhotosAppLock {
 
     public static void markSessionUnlocked() {
         unlocked = true;
+        decoySessionActive = false;
+    }
+
+    public static boolean isDecoySessionActive() {
+        return decoySessionActive;
+    }
+
+    public static void setDecoySessionActive(boolean decoy) {
+        decoySessionActive = decoy;
+    }
+
+    public static boolean hasDecoyPin() {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp == null) return false;
+        String h = sp.getString(PhotosSettings.KEY_DECOY_PIN_HASH, "");
+        return h != null && h.startsWith(PBKDF2_PREFIX);
+    }
+
+    public static boolean setDecoyPin(String pin) {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp == null || pin == null || pin.length() < 4) return false;
+        String realHash = sp.getString(PhotosSettings.KEY_PIN_HASH, "");
+        if (realHash != null && !realHash.isEmpty() && verifyPinHash(pin, realHash)) {
+            return false; // Decoy PIN must differ from primary PIN
+        }
+        String hashed = hashPinPbkdf2(pin);
+        if (hashed == null) return false;
+        sp.edit().putString(PhotosSettings.KEY_DECOY_PIN_HASH, hashed).apply();
+        PhotosHooks.recordHit("decoy_pin_configured");
+        return true;
+    }
+
+    public static void clearDecoyPin() {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp != null) {
+            sp.edit().remove(PhotosSettings.KEY_DECOY_PIN_HASH).apply();
+        }
+        decoySessionActive = false;
+    }
+
+    /**
+     * Evaluates a candidate PIN against both the primary PIN and optional Decoy/Panic PIN.
+     */
+    public static int verifyPinMode(String candidatePin) {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp == null || candidatePin == null || candidatePin.length() < 4) return PIN_MATCH_NONE;
+        String realHash = sp.getString(PhotosSettings.KEY_PIN_HASH, "");
+        if (verifyPinHash(candidatePin, realHash)) return PIN_MATCH_REAL;
+        String decoyHash = sp.getString(PhotosSettings.KEY_DECOY_PIN_HASH, "");
+        if (verifyPinHash(candidatePin, decoyHash)) return PIN_MATCH_DECOY;
+        return PIN_MATCH_NONE;
+    }
+
+    public static void recordOfflineFailedAttempt(String reasonTag) {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp == null) return;
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+        String entry = fmt.format(new java.util.Date()) + " · " + (reasonTag != null ? reasonTag : "WRONG_PIN");
+        String existing = sp.getString(PhotosSettings.KEY_PIN_AUDIT_LOG, "");
+        List<String> lines = new ArrayList<>();
+        lines.add(entry);
+        if (existing != null && !existing.trim().isEmpty()) {
+            for (String line : existing.split("\n")) {
+                if (!line.trim().isEmpty() && lines.size() < MAX_AUDIT_ENTRIES) {
+                    lines.add(line.trim());
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) sb.append('\n');
+            sb.append(lines.get(i));
+        }
+        sp.edit().putString(PhotosSettings.KEY_PIN_AUDIT_LOG, sb.toString()).apply();
+    }
+
+    public static String getOfflineFailedAttemptLog() {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp == null) return "";
+        return sp.getString(PhotosSettings.KEY_PIN_AUDIT_LOG, "");
+    }
+
+    public static void clearOfflineFailedAttemptLog() {
+        SharedPreferences sp = PhotosSettings.rawPrefs();
+        if (sp != null) {
+            sp.edit().remove(PhotosSettings.KEY_PIN_AUDIT_LOG).apply();
+        }
     }
 
     public static void onAppBackgrounded() {
@@ -680,16 +775,19 @@ public final class PhotosAppLock {
                 return;
             }
             final String entered = input.getText() != null ? input.getText().toString() : "";
-            SharedPreferences sp = PhotosSettings.rawPrefs();
-            final String stored = sp != null ? sp.getString(PhotosSettings.KEY_PIN_HASH, "") : "";
             unlockBtn.setEnabled(false);
             new Thread(() -> {
-                final boolean matched = verifyPinHash(entered, stored);
+                final int mode = verifyPinMode(entered);
+                final boolean matched = (mode == PIN_MATCH_REAL) || (!isConfirmOnly && mode == PIN_MATCH_DECOY);
                 activity.runOnUiThread(() -> {
                     unlockBtn.setEnabled(true);
                     if (activity.isFinishing() || activity.isDestroyed()) return;
                     if (matched) {
                         resetPinFailures();
+                        decoySessionActive = (mode == PIN_MATCH_DECOY);
+                        if (decoySessionActive) {
+                            PhotosHooks.recordHit("decoy_vault_session_unlocked");
+                        }
                         promptShowing = false;
                         dialog.dismiss();
                         if (!isConfirmOnly) {
@@ -704,6 +802,7 @@ public final class PhotosAppLock {
                         }
                     } else {
                         recordPinFailure();
+                        recordOfflineFailedAttempt(isConfirmOnly ? "SETTINGS_WRONG_PIN" : "UNLOCK_WRONG_PIN");
                         input.setText("");
                         Toast.makeText(activity,
                                 PhotosI18n.t("Incorrect PIN", "Sai mã PIN"),
@@ -812,37 +911,19 @@ public final class PhotosAppLock {
         if (Build.VERSION.SDK_INT < 33 || activity == null) return;
         synchronized (API33_LOCK_BACK_CALLBACKS) {
             if (API33_LOCK_BACK_CALLBACKS.containsKey(activity)) return;
-            try {
-                Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-                Method getDispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher");
-                Object dispatcher = getDispatcher.invoke(activity);
-                if (dispatcher == null) return;
-                WeakReference<Activity> weakAct = new WeakReference<>(activity);
-                Object proxy = Proxy.newProxyInstance(
-                        cbClass.getClassLoader(),
-                        new Class<?>[]{cbClass},
-                        new InvocationHandler() {
-                            @Override
-                            public Object invoke(Object p, Method m, Object[] args) {
-                                String n = m.getName();
-                                if ("hashCode".equals(n)) return System.identityHashCode(p);
-                                if ("equals".equals(n)) return args != null && args.length == 1 && p == args[0];
-                                if ("toString".equals(n)) return "PhotosX0RLockBackProxy";
-                                if ("onBackInvoked".equals(n)) {
-                                    Activity a = weakAct.get();
-                                    if (a != null && !a.isFinishing()) {
-                                        a.moveTaskToBack(true);
-                                    }
-                                }
-                                return null;
-                            }
+            final WeakReference<Activity> weakAct = new WeakReference<>(activity);
+            Object proxy = AuroraBackGuard.registerPredictiveBack(
+                    activity,
+                    AuroraBackGuard.PRIORITY_OVERLAY,
+                    "PhotosX0RLockBackProxy",
+                    () -> {
+                        Activity a = weakAct.get();
+                        if (a != null && !a.isFinishing()) {
+                            a.moveTaskToBack(true);
                         }
-                );
-                // PRIORITY_OVERLAY = 1_000_000
-                Method reg = dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbClass);
-                reg.invoke(dispatcher, 1_000_000, proxy);
+                    });
+            if (proxy != null) {
                 API33_LOCK_BACK_CALLBACKS.put(activity, proxy);
-            } catch (Throwable ignored) {
             }
         }
     }
@@ -853,16 +934,6 @@ public final class PhotosAppLock {
         synchronized (API33_LOCK_BACK_CALLBACKS) {
             proxy = API33_LOCK_BACK_CALLBACKS.remove(activity);
         }
-        if (proxy == null) return;
-        try {
-            Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
-            Method getDispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher");
-            Object dispatcher = getDispatcher.invoke(activity);
-            if (dispatcher != null) {
-                Method unreg = dispatcher.getClass().getMethod("unregisterOnBackInvokedCallback", cbClass);
-                unreg.invoke(dispatcher, proxy);
-            }
-        } catch (Throwable ignored) {
-        }
+        AuroraBackGuard.unregisterPredictiveBack(activity, proxy);
     }
 }

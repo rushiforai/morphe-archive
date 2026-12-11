@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_ZANGETSU
+import app.template.patches.universal.disableFocusHighlightResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -28,14 +29,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
  *    Globals, resolved by isAutoTv() plus the leanback features.
  *    Making isAutoTv() return true immediately resolves the layout
  *    to TV, so plugins behave as on a television too.
+ *
+ * It also hides Android's default focus highlight, which phones keep on
+ * (real TVs turn it off) and which otherwise draws a yellow-green box
+ * around the whole Flutter view once the TV interface takes D-pad focus.
  */
 @Suppress("unused")
 val forceTvPatch = patch(
     name = "Force TV mode for Zangetsu",
-    description = "Makes Zangetsu treat the device as an Android TV, so the regular phone build shows its TV interface on any device.",
+    description = "Makes Zangetsu treat the device as an Android TV, so the regular phone build shows its TV interface on any device, without the yellow focus box phones draw.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_ZANGETSU)
+
+    dependsOn(disableFocusHighlightResourcePatch)
 
     execute {
         // 2) Plugin host layout: return true before anything else runs.

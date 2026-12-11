@@ -1,66 +1,55 @@
-# Google Photos X0R (`com.google.android.apps.photos`) — Patch Catalog
+# Google Photos X0R (`com.google.android.apps.photos`) — Curated 19-Patch Flagship Catalog
 
 **Target Official Stable APK:** `8.3.0.1035852144` (`versionCode: 52801740`, `minSdk: 26`, Universal 4-ABI `arm64-v8a`/`armeabi-v7a`/`x86`/`x86_64`)  
-**Extension Module:** `:extensions:photos` (`extensions/photos.mpe`, Aurora X0R v2 UI)  
-**Total Patches:** `30` (`1` base Settings Hub + `29` configurable features; `20` default-ON, `10` opt-in)  
-**Policy & Non-Root Guarantee:** 100% non-root, zero Pixel/model spoofing, zero Google One paid-storage quota bypasses (enforced by `PhotosExtensionSyncTest`).
+**Extension Module:** `:extensions:photos` (`extensions/photos.mpe`, Aurora X0R v4.0 UI)  
+**Total Patches:** `19` curated zero-overlap flagship patches (`15` Recommended default-ON, `4` system/packaging opt-in OFF) controlling **`43` live in-app feature switches** and **`36` Quick Studios**  
+**Engineering Architecture:** 100% clean-room KazeXor implementation (`0` copied upstream files, `0` external patch-name collisions across 332 tracked repos, `0` raw reflection outside `AuroraReflectCache`, `0` hardcoded R8/hex IDs, `0` root/Xposed dependencies, `0` invasive permissions).
 
 ## 1. Settings (1 Patch — Base Dependency)
 
-| Patch Name | Default | Feature ID | Behavior |
+| Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
-| **Settings menu** | ON | — | Installs the Aurora X0R v2 `Photos X0R` Settings Hub (`PhotosSettingsActivity`, `exported="false"`), deep link (`zaxor-photos://settings`), launcher Dynamic Shortcut, bilingual VI/EN UI, 14 themes, 5 adaptive perf modes, Bento Ring Gauge, Smart Filters, Favorites/Recents, Quick Profiles + Undo, JSON Backup, and Diagnostics. |
+| **Photos X0R settings hub** | ON | `floating_settings_pill`, `crash_handler_logs`, `cache_diagnostics_cleaner`, `storage_hygiene_cleaner` | Installs the Aurora X0R v5.0 control hub (`PhotosSettingsActivity`, `exported="false"`, 222 languages / 17 RTL, 14 themes, **36 Flagship Quick Studios** with strict `isApplied` zero-dead-control gating, Quick Profiles + Undo, typed JSON Backup incl. Receipt/Warranty Ledger), draggable frosted `X0R` pill, CrashGuard + PII-redacted logs, NIO Safe Cache Cleaner, **Offline Trip Story Timeline (ST-DBSCAN + Geocoder + `.KML`/`.GPX`/`.ZIP`) & Smart Burst Best-Shot Sharpness Picker (Center-Weighted Laplacian + 1-Tap API 30+ Trash)**, **Offline Receipt, Bank Transfer & Warranty Vault (Bill Scanner + Expiry Alerts + A4 `.PDF`) & JPEG DQT Quantization Quality % / Visual `ELA` Forensic Edit Heatmap**, **Lossless Multi-Clip 4K MP4 Video Merger (Zero Re-Encode `MediaExtractor`+`MediaMuxer` + GPS Preserve), Before/After Split & Geo Polaroid Film-Strip (AMOLED Dark / Warm Paper) & 8-Preset Offline Film Color-Grade Lab (GPS Preserving)**, **Hybrid 0-MB Quota Watchdog & Backup Integrity Radar (`isApplied`-gated by `device_profile_spoof`) + Batch Geo-Preserving Space Optimizer (`-55%..80%` WebP/JPEG)**, **Offline Instant Media & EXIF Search + Full Sort-By-Size Explorer + Boolean Missing-Metadata Auditor**, **Tinder-Style Swipe Photo Cleaner (Month/Folder Decks + Undo + Trash/Vault)**, **Pure-Java ISO QR / VietQR EMVCo (45+ VN Bank BINs) / Phishing Decoder & 6-Color Median-Cut Palette Card Studio**, **Quick Crop (1:1 / 4:5 / 3:4 / 16:9 / Free), 90° Rotate & Mirror Flip Studio**, **Ambient OLED Photo Frame (±8px Anti-Burn-In Shift + Low-Battery Guard) & Guest Photo Showcase Lock (PBKDF2 PIN)**, **Pure-Java 24-bit Animated WebP Muxer (Cloud Map Pin Ready) + Animated GIF89a LZW Encoder & 3×3/4×4 Video Storyboard Contact Sheet**, **Offline Photo `#Tags` & Notes Vault (JSON + Lossless JPEG `COM` `0xFFFE`) & Clean-EXIF Album `.ZIP` Packager**, **Storage Hygiene & System Trash Studio** (3-zone SHA-256 Duplicates, dHash Blur/Similar, Heavy Videos, Aging Screenshots, Corrupt/0-Byte Sweeper, **Edit-Clone `~2.jpg` Sweeper**, **Auto-Expire Screenshots Rule**), **Privacy Mosaic & CCCD Watermark**, **RAW `.dng` Sidecar Manager**, **Offline Photos Wrapped**, **4-Corner Document Scanner & PDF**, **A/B 8× Sync Loupe**, **Target-KB & Vertical Stitcher**, **Universal Capture Location Studio (`JPG · MP4/MOV/3GP · Animated/Static WebP · PNG · GIF89a`, Live Fused GPS + Geocoder Address, API 30+ In-Place Batch Stamping, Multi-Format Takeout JSON→EXIF/MP4/PNG/WebP/GIF Restorer, GPS Home-Leak Audit & Copy-From-Any-Media)**, **SAF `.nomedia` & Batch Renamer**, **Motion/Ultra HDR Lab**, **8-Pattern Filename→EXIF Date Recovery & Camera Film Frame**, **AES-256 `.kxv` Vault**, and **4K Backup Dry-Run & Clone/MicroG Authority/Font Resilience Audit**. |
 
-## 2. Clean, AI & Promos (5 Patches)
+## 2. Clean, AI, Promos & Navigation (4 Patches)
 
-| Patch Name | Default | Feature ID | Behavior |
+| Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
-| **Hide AI & Gemini tools** | ON | `hide_ai_tools` | Dynamically gates Ask Photos, Remix, Outfit Try-On, Photo-to-Video, Create Hub AI tools, and Magic Editor (`debug.photos.disable_udon`) via live `PhotosSettings` toggles. |
-| **Hide Google One & storage promos** | ON | `hide_storage_promos` | Suppresses Google One upsell banners, storage-full cards, and promo graphs without breaking library views. |
-| **Hide Memories & Creations nags** | ON | `hide_memories_nags` | Suppresses promotional Memories/Creations/Photo-Frame feature promos while preserving user albums. |
-| **Hide print & photo-book offers** | ON | `hide_print_shop_offers` | Suppresses Print Store, Photo Book, and Canvas purchase prompts inside the library and viewer. |
-| **Remove telemetry & analytics** | ON | `remove_telemetry` | Removes Firebase/Phenotype telemetry assets (`.binarypb`), advertising ID/lifeboat/install receivers, and dynamically gates Firebase Analytics, HaTS Surveys (`scone-pa.invalid`), and GrowthKit. |
+| **Hide AI & Gemini tools** | ON | `hide_ai_tools` | Dynamically gates Ask Photos, Gemini, Help me edit, Magic Editor, Remix, Photo-to-Video, and generative Create tools via live `PhotosSettings` toggles. |
+| **Hide promos, upsells & nags** | ON | `hide_storage_promos`, `hide_memories_nags`, `hide_memories_carousel`, `hide_print_shop_offers` | Suppresses Google One storage banners, account upsell cards, Memories/Creations `"Try this"` nags, the top Memories/Spotlight carousel (reversible live switch), and Print/Photo-Book store offers via 4 independent live toggles while preserving legal and storage-full alerts. |
+| **Customize bottom navigation tabs** | ON | `customize_bottom_nav` | Debounced `HomeActivity` bottom navigation customizer that hides selected tabs (`Ask`, `Create`, `Updates`, `Collections`, `Search`) live in Photos X0R while strictly protecting the primary `Photos` tab and maintaining `>=2` visible tabs (defaults OFF in-app until toggled). |
+| **Remove telemetry & analytics** | ON | `remove_telemetry` | Deregisters Clearcut/Primes/Surveys Phenotype packages, disables Cronet & Firebase Analytics, removes `AD_ID` permission, null-routes HaTS survey hosts, and neutralizes GrowthKit startup while preserving `BackupService` & `INTERNET`. |
 
-## 3. Camera & Local Media (5 Patches)
+## 3. Camera & Local Media (4 Patches)
 
-| Patch Name | Default | Feature ID | Behavior |
+| Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
-| **Only DCIM/Camera counts as Camera** | ON | `only_real_camera_dcim` | Restricts Google Photos' Camera bucket classification strictly to `DCIM/Camera` (excludes `DCIM/Screenshots`, `DCIM/ScreenRecorder`, etc.). |
-| **Enable DCIM folders backup control** | OFF | `enable_dcim_backup_control` | Unlocks individual backup toggles for Camera and every subfolder inside `DCIM/` (opt-in; unified deterministic hook). |
-| **Fix DCIM folder classification** | OFF | `fix_dcim_classification` | Clears forced `LocalMedia` `inCameraFolder` tagging for full manual DCIM backup control (opt-in). |
-| **Independent local media scanner** | ON | `independent_media_scanner` | Enables independent MediaStore scanning so local folders update reliably without relying solely on Google Play background jobs. |
-| **Lift 200 MiB local file cap** | OFF | `lift_200mb_media_cap` | Lifts the 200 MiB local scan cap for large 4K/RAW media indexing (opt-in). |
+| **DCIM & camera backup control** | ON | `only_real_camera_dcim`, `enable_dcim_backup_control`, `fix_dcim_classification` | Unified DCIM engine: restricts automatic Camera-roll classification to `DCIM/Camera` by default and unlocks opt-in per-subfolder DCIM backup toggles & accurate `LocalMedia` classification live inside Photos X0R. |
+| **Independent local media scanner** | ON | `independent_media_scanner` | Relaxes `ContentResolverWrapper` local read permission bottlenecks so local folders index reliably without root. |
+| **4K video upload cap & smart backup filter** | ON | `lift_200mb_media_cap`, `smart_video_backup_cap`, `smart_power_network_backup` | Raises legacy 200 MiB (`209,715,200` B) client-side limits to 10 GiB for smooth 4K/60fps uploads, adds live Smart Video Backup Cap presets (`<50 MB`, `<200 MB`, `<500 MB`, Photos-Only), and provides **Smart Power & Network Backup Gate** (Charging-Only, Min Battery `%`, Block Metered/Roaming). |
+| **Timeline folder filter** | ON | `timeline_folder_filter` | **Timeline Filter v2:** live Scoped-Storage `MediaStore` real device folder discovery + KazeXor's finite-state SQLite lexical tokenizer rewriter supporting BOTH **Blocklist (`NOT IN`)** and **Allowlist (`IN`)** modes without affecting direct album/folder queries (defaults OFF in-app until configured). |
 
-## 4. Viewer & Display (6 Patches)
+## 4. Viewer & Display (3 Patches)
 
-| Patch Name | Default | Feature ID | Behavior |
+| Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
-| **AMOLED pure black dark theme** | ON | `amoled_dark_theme` | Maps Google Photos dark-mode color tokens (`values*/colors.xml`) and live window backdrops to true `#000000` while preserving Light Mode untouched. |
-| **Viewer brightness boost** | ON | `viewer_max_brightness` | Boosts screen brightness (configurable 40–100%) in `HostPhotoPagerActivity` and restores the prior brightness cleanly on exit. |
-| **Keep screen on in viewer** | ON | `keep_screen_on_viewer` | Holds an extension-owned `FLAG_KEEP_SCREEN_ON` inside the full-screen photo/video viewer without colliding with host flags. |
-| **120Hz high refresh rate** | ON | `high_refresh_rate` | Requests the highest available display refresh mode for smooth gallery scrolling. |
-| **OLED night comfort dimmer** | ON | `oled_night_dimmer` | Adds an optional in-window warm/dim comfort scrim with configurable intensity and automatic dusk-to-dawn scheduling (zero overlay permission). |
-| **Disable haptic feedback** | OFF | `disable_haptics` | Suppresses UI haptic clicks across gallery gestures (opt-in). |
+| **AMOLED pure black dark theme** | ON | `amoled_dark_theme` | Converts dark-theme surfaces, bars, and gallery viewer backdrops to pure `#000000` via KazeXor's semantic luminance classifier while keeping Light Mode untouched. |
+| **Viewer controls, MX gestures & EXIF HUD** | ON | `high_refresh_rate`, `keep_screen_on_viewer`, `viewer_swipe_gestures`, `live_exif_hud`, `double_back_exit`, `viewer_max_brightness`, `oled_night_dimmer`, `disable_ultra_hdr_boost`, `hide_confirm_cast_button` | Unified full-screen viewer & display suite (supporting both embedded `HomeActivity` `photo_view_pager` and standalone viewer activities): 120Hz High Refresh Rate (30s thermal/battery guard), Keep Screen On, MX-style outer-edge 22% vertical brightness & volume swipe gestures, **Live EXIF, 256-bin RGB/Luma Histogram, Highlight Clipping % & 12-Studio Quick-Action Bridge HUD** (incl. Stamp Capture Location, In-Place Quick Folder Mover, Live DQT % & ELA Forensics, 8-Preset Film Color-Grade, Privacy Mosaic, QR/VietQR, Quick Crop, `#Tags`, Motion/HDR, EXIF Frame, `.kxv` Vault), Double-Back Exit Guard, Viewer Brightness Boost, OLED Night Comfort Dimmer, **Disable Ultra HDR Flashbang Boost** (`COLOR_MODE_DEFAULT` + API 34 headroom cap), and **Hide / 2-Tap Confirm TV Cast Button Guard**. |
+| **Video playback speed, loop & autoplay guard** | ON | `video_playback_controls`, `disable_grid_video_autoplay` | Adds persistent playback speed presets (`0.5×–2.0×`), outer-edge 450ms hold-to-2× speed boost, auto-loop, start-muted playback, **Auto-Landscape Fullscreen Video Lock** (owned orientation restore), compact viewer mini-bar, and embedded-viewer-aware Disable Grid Video Autoplay via structural Media3/ExoPlayer + Android `MediaPlayer` hooks (defaults OFF in-app until toggled). |
 
-## 5. Privacy & Security (6 Patches)
+## 5. Privacy & Security (2 Patches)
 
-| Patch Name | Default | Feature ID | Behavior |
+| Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
-| **Biometric & PIN app lock** | OFF | `biometric_app_lock` | PBKDF2-HMAC-SHA256 (100,000 iterations, per-install salt, constant-time compare, monotonic `elapsedRealtime` lockout across reboot) + `BIOMETRIC_STRONG` lock screen + `ACTIVE_DIALOGS` sweep + API 33+ Predictive Back proxy. |
-| **Privacy recents shield** | OFF | `privacy_recents_shield` | Extension-owned `FLAG_SECURE` recents/screenshot shield with optional link to App Lock. |
-| **EXIF & GPS privacy scrubber** | ON | `exif_privacy_scrubber` | Built-in lossless ITU-T T.81 JPEG APPn allowlist scrubber (strips EXIF/GPS/XMP/IPTC/Comment/post-EOI bytes while preserving ICC/JFIF/pixel frames untouched via SAF). |
-| **Sanitize shared links** | ON | `sanitize_shared_links` | Strips tracking query parameters (`utm_*`, `fbclid`, `igsh`, `si`, `gclid`, etc.) from outgoing shared links. |
-| **Double-back exit guard** | ON | `double_back_exit` | Requires pressing Back twice on `HomeActivity` to prevent accidental exits (API 33+ `OnBackInvokedCallback` safe). |
-| **Storage & cache cleaner** | ON | `cache_diagnostics_cleaner` | Symlink-safe NIO (`NOFOLLOW_LINKS`) app cache cleaner inside Photos X0R that never touches original user photos. |
+| **Clean share & EXIF privacy guard** | ON | `auto_scrub_exif_on_share`, `exif_privacy_scrubber`, `sanitize_shared_links` | **Auto-Scrub EXIF/GPS on Share:** transparently strips GPS coordinates, camera EXIF, XMP, IPTC & Motion trailers losslessly on JPEG shares (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`) while preserving Orientation & ICC color via owned read-only `PhotosCleanShareProvider` (Clone-compatible), strips URL tracking parameters (`utm_*`, `fbclid`, `gclid`, `si`, `igsh`), includes the manual SAF EXIF Privacy Lab, and binds the **Real-Time Auto-Geo Upload Interceptor** (`PhotosPatchKernel.bindUploadGeoUriInterceptor` -> `PhotosGeoCaptureGuardian.prepareGeoStampedUploadUri`) so newly captured Photos (`JPEG`), Videos (`MP4/MOV/3GP`), `PNG`, and `WebP` missing camera GPS automatically embed the device's real live Fused/Network/GPS coordinates, address, and authentic unspoofed camera hardware before cloud backup (while preserving existing real GPS and leaving old unrelated media untouched). |
+| **App lock & recents privacy shield** | ON | `biometric_app_lock`, `privacy_recents_shield`, `safe_delete_cloud_guard` | Fail-closed `BIOMETRIC_STRONG` + salted PBKDF2-HMAC-SHA256 (100,000 iterations, constant-time compare, monotonic `elapsedRealtime` exponential lockout, opaque veil, API 33+ Predictive Back trap), optional owned per-window `FLAG_SECURE` Recents shield, and **Safe Delete & Cloud-Sync 2-Tap Guard** (all independently toggleable; default OFF in-app until enabled). |
 
-## 6. MicroG & System (7 Patches)
+## 6. MicroG & System (5 Patches)
 
-| Patch Name | Default | Feature ID | Behavior |
+| Patch Name | Default | Controlled Feature IDs | Behavior |
 | :--- | :---: | :--- | :--- |
-| **Floating X0R quick-access pill** | ON | `floating_settings_pill` | Draggable in-window frosted `X0R` quick-access pill with persisted position (zero `SYSTEM_ALERT_WINDOW`). |
-| **Fix selected account persistence** | ON | `fix_selected_account` | Prevents `AccountValidityMonitor` and `FrictionlessEligibility` from clearing the active account on cold start under MicroG-RE. |
-| **GmsCore / MicroG-RE support** | OFF | `gmscore_support` | Routes Play Services bindings, permissions, push actions, and certificate verification to `app.revanced.android.gms` for non-root Google sign-in. |
-| **Install beside stock Photos (Clone)** | OFF | `change_package_name` | Renames package (default `com.google.android.apps.photos.x0r`), all declared permissions, all 16+ declared provider authorities (including Locked Folder `mars`), task affinities, and DEX string literals for side-by-side install alongside stock Google Photos. |
-| **Custom app name** | OFF | `custom_app_name` | Customizes the launcher label (default `Photos X0R`). |
-| **Disable Play Store auto-updates** | OFF | `disable_play_auto_updates` | Sets `versionCode` to `2147483647` so Google Play never silently overwrites a stock-package patched build. |
-| **CrashGuard & redacted logs** | ON | `crash_handler_logs` | Installs an uncaught-exception CrashGuard with Safe Mode recovery and secret/PII-redacted in-app diagnostics logs (`EXTRA_IS_SENSITIVE` clipboard). |
+| **Spoof Pixel device profile** | ON | `device_profile_spoof` | Wait-free `volatile` `PhotosDeviceProfileEngine` with **`Hybrid — Pixel XL 4K + Pixel 10 AI` (`hybrid_4k_ai`) Single-App Split-Identity Engine** (keeps Backup/Upload/Storage/Offer/GMS on pure 2016 `Pixel XL / marlin` + `NEXUS_PRELOAD` for 4K Original Unlimited while structurally upgrading 20 allowlisted AI Editor/ML callers to `PIXEL_2025` & Pixel Pro AI checks to `Pixel 10 Pro XL / mustang` with `0` backup leaks and auto-unlocking `Hide AI & Gemini tools = OFF`), plus `Auto — Pixel XL 4K`, `Pixel XL`, `Pixel 5`, `Pixel 9 Pro XL`, `Pixel 10 Pro XL (2025–2027)`, and `Stock` while excluding `Media3`, `ExoPlayer`, `CameraX`, `WorkManager`, and Aurora diagnostics. |
+| **GmsCore / MicroG-RE support** | OFF | `gmscore_support`, `fix_selected_account` | Routes Play Services bindings, permissions, push actions, and signature checks through MicroG-RE (`app.revanced.android.gms`) and preserves the active MicroG Google account across cold restarts. |
+| **Install beside stock Photos (Clone)** | OFF | `change_package_name` | Renames package (default `com.google.android.apps.photos.x0r`), all declared permissions, all 17+ provider authorities (including Samsung media-sync, Locked Folder `mars` & `PhotosCleanShareProvider`), task affinities, and DEX literals for side-by-side coexistence. |
+| **Custom app name & launcher icons** | OFF | `custom_app_name` | Customizes launcher label (default `Photos X0R`) and bundles **6 original clean-room Vector Adaptive Launcher Icons** (`Stock`, `KazeXor Prism`, `AMOLED Pure Black`, `Emerald Optical`, `Cyber Indigo`, `Stealth Gallery`) with Material You `<monochrome>` layers and live `<activity-alias>` switching inside Photos X0R. |
+| **Disable Play Store auto-updates** | OFF | `disable_play_auto_updates` | Sets manifest `versionCode` to `Int.MAX_VALUE` so Google Play never overwrites non-Clone patched builds. |

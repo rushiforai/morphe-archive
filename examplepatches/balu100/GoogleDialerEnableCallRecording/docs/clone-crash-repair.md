@@ -1,5 +1,8 @@
 # Google Phone 241: renamed-clone DroidGuard crash
 
+> [!NOTE]
+> Historical notes for the retired 241 patches. For the current 248 clone, see [installation and device testing](testing.md).
+
 ## Evidence and diagnosis
 
 The inspected input is `.ignore/morphe.apk`, package `com.google.android.dialer.morphe`, version `241.0.991235506`, version code `20129558`, target SDK 37. Its SHA-256 is `b4f87d05dc9a4e104aac9db44bdb42130cf55744915e65ec3e7a50d77ff3755f`. APK signature verification succeeds; its Morphe signing certificate fingerprint matches the fingerprint rejected in the crash log. This fingerprint identifies the **signing certificate**, not the APK-file hash.

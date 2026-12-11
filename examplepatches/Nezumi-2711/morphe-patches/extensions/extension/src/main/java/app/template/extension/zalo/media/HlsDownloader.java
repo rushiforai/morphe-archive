@@ -396,7 +396,7 @@ final class HlsDownloader {
 
     private static String fetchText(String url) throws IOException {
         String text = new String(fetchBytes(url, MAX_PLAYLIST_BYTES), "UTF-8").replace("\r", "");
-        if (!text.startsWith("#EXTM3U") && !text.startsWith("﻿#EXTM3U")) {
+        if (!text.startsWith("#EXTM3U") && !text.startsWith("\uFEFF#EXTM3U")) {
             throw new IOException("not an m3u8 playlist (" + host(url) + ")");
         }
         return text;

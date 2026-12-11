@@ -33,11 +33,19 @@ import app.w3s.patches.w3schools.misc.system.highRefreshRatePatch
 import app.w3s.patches.w3schools.misc.system.isValidHighRefreshRateMode
 import app.w3s.patches.w3schools.misc.system.keepScreenAwakePatch
 import app.w3s.patches.w3schools.misc.theme.AMOLED_DARK_THEME_TOGGLE
+import app.w3s.patches.w3schools.misc.theme.CODE_THEME_CSS
+import app.w3s.patches.w3schools.misc.theme.CODE_THEME_PALETTES
+import app.w3s.patches.w3schools.misc.theme.CODE_THEME_TOGGLE
 import app.w3s.patches.w3schools.misc.theme.DARK_THEME_PALETTES
+import app.w3s.patches.w3schools.misc.theme.VALID_CODE_FONT_SIZES
+import app.w3s.patches.w3schools.misc.theme.VALID_CODE_THEME_PALETTES
 import app.w3s.patches.w3schools.misc.theme.VALID_DARK_PALETTES
 import app.w3s.patches.w3schools.misc.theme.amoledDarkThemePatch
+import app.w3s.patches.w3schools.misc.theme.codeThemePatch
 import app.w3s.patches.w3schools.misc.theme.generateAmoledCssOverride
 import app.w3s.patches.w3schools.misc.theme.generateDarkThemeCssOverrides
+import app.w3s.patches.w3schools.misc.theme.isValidCodeFontSize
+import app.w3s.patches.w3schools.misc.theme.isValidCodeThemePalette
 import app.w3s.patches.w3schools.misc.theme.isValidDarkPalette
 import app.w3s.patches.w3schools.misc.ui.CLEAN_TOP_BAR_TOGGLE
 import app.w3s.patches.w3schools.misc.ui.CUSTOM_FONT_CSS
@@ -105,6 +113,7 @@ class W3SchoolsPatchesTest {
             CUSTOM_FONT_TOGGLE,
             DEFAULT_START_TAB_TOGGLE,
             CLEAN_TOP_BAR_TOGGLE,
+            CODE_THEME_TOGGLE,
         )
 
         internal val allPatches = listOf(
@@ -126,6 +135,7 @@ class W3SchoolsPatchesTest {
             disablePushPromptsPatch,
             microGRESupportPatch,
             amoledDarkThemePatch,
+            codeThemePatch,
             enablePinchToZoomPatch,
             customTextSizePatch,
             customFontPatch,
@@ -144,11 +154,11 @@ class W3SchoolsPatchesTest {
     @Test
     fun `all toggle specs and sub-options have unique non-blank keys, valid categories, and copy`() {
         val keys = allToggleSpecs.map { it.key }
-        assertEquals(23, keys.size)
+        assertEquals(24, keys.size)
         assertEquals(keys.size, keys.toSet().size, "Duplicate toggle keys found")
 
         val subKeys = allToggleSpecs.flatMap { it.subOptions }.map { it.key }
-        assertEquals(12, subKeys.size)
+        assertEquals(17, subKeys.size)
         assertEquals(subKeys.size, subKeys.toSet().size, "Duplicate sub-option keys found")
         assertTrue((keys.toSet() intersect subKeys.toSet()).isEmpty(), "Toggle and sub-option keys must not collide")
 
@@ -170,6 +180,11 @@ class W3SchoolsPatchesTest {
         assertFalse(REDUCE_MOTION_TOGGLE.defaultEnabled)
         assertFalse(INSTANT_DIALOGUE_TOGGLE.defaultEnabled)
         assertFalse(MUTE_DUEL_MUSIC_TOGGLE.defaultEnabled)
+        assertTrue(FOCUS_NAVIGATION_TOGGLE.requiresReload)
+        assertTrue(UNLIMITED_ENERGY_TOGGLE.requiresReload)
+        assertTrue(MUTE_DUEL_MUSIC_TOGGLE.requiresReload)
+        assertFalse(CLEAN_TOP_BAR_TOGGLE.requiresReload)
+        assertFalse(CODE_THEME_TOGGLE.requiresReload)
     }
 
     @Test
@@ -207,7 +222,7 @@ class W3SchoolsPatchesTest {
 
     @Test
     fun `all user-facing patches declare category, description, and W3Schools compatibility`() {
-        assertEquals(30, allPatches.size)
+        assertEquals(31, allPatches.size)
         assertEquals(allPatches.size, allPatches.map { it.name }.toSet().size)
         for (p in allPatches) {
             assertNotNull(p.name, "Patch name must not be null")
@@ -474,6 +489,20 @@ class W3SchoolsPatchesTest {
         assertTrue(isValidHighRefreshRateMode("120"))
         assertTrue(isValidHighRefreshRateMode("90"))
         assertFalse(isValidHighRefreshRateMode("60"))
+
+        assertEquals(5, CODE_THEME_PALETTES.size)
+        assertEquals(5, VALID_CODE_THEME_PALETTES.size)
+        assertEquals(5, VALID_CODE_FONT_SIZES.size)
+        for (p in CODE_THEME_PALETTES) {
+            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}{--code-viewer-bg:${p.bg}"))
+            assertTrue(isValidCodeThemePalette(p.id))
+        }
+        assertFalse(isValidCodeThemePalette("unknown"))
+        for (sz in VALID_CODE_FONT_SIZES) {
+            assertTrue(CODE_THEME_CSS.contains("html.akira-codesz-$sz "))
+            assertTrue(isValidCodeFontSize(sz))
+        }
+        assertFalse(isValidCodeFontSize("99"))
     }
 
     @Test

@@ -26,6 +26,7 @@
  */
 package app.template.extension.zalo.navigation.liquidglass;
 
+import android.annotation.TargetApi;
 import android.graphics.Canvas;
 import android.graphics.RenderNode;
 import android.os.Build;
@@ -58,10 +59,13 @@ final class BackdropCapture {
     private final ArrayList<View> nestedHidden = new ArrayList<>();
 
     /** Draws {@code source} into {@code canvas} (origin at the source's top-left), skipping {@code glass}. */
+    // Only the Android 12+ blur and Android 13+ lens renderers call this.
+    @TargetApi(Build.VERSION_CODES.S)
     void draw(Canvas canvas, View source, View glass) {
         drawLevel(canvas, source, glass);
     }
 
+    @TargetApi(Build.VERSION_CODES.S)
     private void drawLevel(Canvas canvas, View host, View glass) {
         View branch = childOnPathTo(host, glass);
         drawContent(canvas, host, branch != null ? branch : glass);
@@ -82,6 +86,7 @@ final class BackdropCapture {
     }
 
     /** Draws {@code host} itself while {@code hidden} is INVISIBLE, so dispatchDraw skips it. */
+    @TargetApi(Build.VERSION_CODES.S)
     private void drawContent(Canvas canvas, View host, View hidden) {
         int save = canvas.save();
         // setTransitionVisibility only flips the flag; it does not invalidate.
@@ -141,6 +146,7 @@ final class BackdropCapture {
     }
 
     /** Hides the other glass views directly under {@code host}; does not descend into containers. */
+    @TargetApi(Build.VERSION_CODES.S)
     private void hideOtherGlass(View host, View except) {
         if (!(host instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) host;

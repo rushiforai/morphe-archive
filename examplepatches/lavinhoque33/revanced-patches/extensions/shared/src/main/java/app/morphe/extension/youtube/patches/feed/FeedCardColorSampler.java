@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-24
+ * Modified by lavinhoque33, 2026-12-10.
  * Written by lavinhoque33, 2026-10-26.
  */
 
@@ -39,6 +40,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -206,6 +208,26 @@ final class FeedCardColorSampler {
      * Images of the metadata of the cards of the list that was updated last, reused before every draw.
      */
     private static final Set<ImageView> activeRowImages = new HashSet<>();
+    /**
+     * Backgrounds of the cards of the layout of the app that a patch, such as the theme, draws in another
+     * color than the app, with that color. Their bounds are set on any thread, so the map is synchronized.
+     */
+    private static final Map<Drawable, Integer> recolouredBackdrops =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * The background whose color the app sets now on this thread, with the color of the app, until the
+     * color that every patch chose for it is known.
+     */
+    private static final ThreadLocal<PendingBackdrop> pendingBackdrops =
+            ThreadLocal.withInitial(PendingBackdrop::new);
+    /**
+     * The states of the items of the layout of the app whose images have the color of their background.
+     */
+    private static final Map<View, CardState> backdropStates = new WeakHashMap<>();
+    /**
+     * Images of an item that can be its thumbnail or its blurred image, reused before every draw.
+     */
+    private static final List<ImageView> itemImages = new ArrayList<>(8);
     /**
      * Classes of the drawables that could not be sampled, which are logged once.
      */
@@ -386,7 +408,7 @@ final class FeedCardColorSampler {
             // The backgrounds of the metadata are owned by the cards, so they are applied by the card that
             // the drawable is attached to now, not by the card that the drawable was last seen in.
             applyCardBackgroundColours(dynamicColors);
-            clearStaleRowFilters();
+            clearStaleRowFilters(list);
             logSlowUpdate(startTime);
         } catch (Exception ex) {
             Logger.printException(() -> "updateCardTints failure", ex);
@@ -624,9 +646,10 @@ final class FeedCardColorSampler {
      * Removes the tints that are on drawables that are not the image of the metadata of a card that is in the
      * list now: the app mounts the views of the image again as other images, such as the icons of the
      * buttons, and moves the drawables between the views, and a card that scrolled out of the list is not
-     * updated again before its views are mounted. This runs after the cards of the list were updated.
+     * updated again before its views are mounted. This runs after the cards of the list were updated, and
+     * leaves the images of the cards of the other lists, such as the other pages of the feed, to their list.
      */
-    private static void clearStaleRowFilters() {
+    private static void clearStaleRowFilters(RecyclerView list) {
         final Iterator<Map.Entry<Drawable, RowFilter>> entries = rowFilters.entrySet().iterator();
         while (entries.hasNext()) {
             final Map.Entry<Drawable, RowFilter> entry = entries.next();
@@ -634,6 +657,7 @@ final class FeedCardColorSampler {
             final ImageView imageView = entry.getValue().view.get();
             final boolean stale = FeedCardFill.isRowFilterStale(
                     imageView != null,
+                    imageView != null && isInOtherCardList(imageView, list),
                     imageView != null && imageView.getDrawable() == image,
                     imageView != null && activeRowImages.contains(imageView),
                     imageView == null ? 0 : imageView.getWidth(),
@@ -647,6 +671,168 @@ final class FeedCardColorSampler {
             logStaleRowFilter(imageView);
         }
         activeRowImages.clear();
+    }
+
+    private static boolean isInOtherCardList(View view, RecyclerView list) {
+        final View item = FeedCardLayoutPatch.findCardListItem(view);
+        return item != null && item.getParent() != list;
+    }
+
+    /**
+     * Called with the color that the app gives a Litho background, before any patch changes it, in the
+     * layout of the app.
+     */
+    static void onBackdropColor(Drawable drawable, int color) {
+        final PendingBackdrop pending = pendingBackdrops.get();
+        pending.drawable = drawable;
+        pending.color = color;
+    }
+
+    /**
+     * Called with the color that a Litho background is drawn with, after every patch changed it, in the
+     * layout of the app.
+     */
+    static void onBackdropDrawn(Drawable drawable, int color) {
+        final PendingBackdrop pending = pendingBackdrops.get();
+        if (pending.drawable != drawable) {
+            return;
+        }
+        pending.drawable = null;
+
+        final int tint = FeedCardFill.getBackdropTint(pending.color, color);
+        if (tint != NO_TINT) {
+            recolouredBackdrops.put(drawable, tint);
+        } else if (!recolouredBackdrops.isEmpty()) {
+            // The app uses the drawables again for other backgrounds.
+            recolouredBackdrops.remove(drawable);
+        }
+    }
+
+    /**
+     * Gives the blurred images behind the metadata of the cards of the list, in the layout of the app, the
+     * color of the background of their card, when a patch such as the theme draws the background in
+     * another color than the app: the top of the image fades into the color of the app, which would be an
+     * edge across the title. Called for the feed and watch lists before every frame.
+     */
+    static void updateCardBackdrops(RecyclerView list) {
+        try {
+            if (!recolouredBackdrops.isEmpty()) {
+                for (int i = 0, count = list.getChildCount(); i < count; i++) {
+                    tintBackdropImages(list.getChildAt(i));
+                }
+            }
+            if (!rowFilters.isEmpty()) {
+                clearStaleRowFilters(list);
+            }
+            activeRowImages.clear();
+        } catch (Exception ex) {
+            Logger.printException(() -> "updateCardBackdrops failure", ex);
+        }
+    }
+
+    private static void tintBackdropImages(View item) {
+        final int itemHeight = item.getHeight();
+        if (itemHeight <= 0) {
+            return;
+        }
+
+        itemImages.clear();
+        collectWideImages(item, 0);
+        final int thumbnailBottom = findThumbnailBottom(item, itemHeight);
+        if (thumbnailBottom < 0) {
+            return;
+        }
+
+        final int contentWidth = getCardContentWidth(item);
+        for (int i = 0, count = itemImages.size(); i < count; i++) {
+            final ImageView image = itemImages.get(i);
+            final int top = getTopInItem(image, item);
+            if (!FeedCardFill.isMetadataBlur(image.getWidth(), image.getHeight(), top, contentWidth,
+                    itemHeight, thumbnailBottom)) {
+                continue;
+            }
+
+            final int tint = findBackdropTint(item, top, contentWidth);
+            if (tint != NO_TINT && tintRow(image, getTintFilter(tint), getBackdropState(item))) {
+                activeRowImages.add(image);
+            }
+        }
+    }
+
+    /**
+     * Collects the visible images of the item that are as wide as a thumbnail, without the nested lists.
+     */
+    private static void collectWideImages(View view, int depth) {
+        if (depth > MAXIMUM_THUMBNAIL_DEPTH || (depth > 0 && view instanceof RecyclerView)
+                || view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+
+        if (view instanceof ImageView imageView) {
+            if (imageView.getDrawable() != null && imageView.getWidth() >= MINIMUM_THUMBNAIL_WIDTH) {
+                itemImages.add(imageView);
+            }
+        } else if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                collectWideImages(group.getChildAt(i), depth + 1);
+            }
+        }
+    }
+
+    /**
+     * @return The bottom of the largest thumbnail of the collected images that starts in the upper part of
+     *         the item, or -1 if the item has no thumbnail.
+     */
+    private static int findThumbnailBottom(View item, int itemHeight) {
+        int bottom = -1;
+        int largestArea = 0;
+        for (int i = 0, count = itemImages.size(); i < count; i++) {
+            final ImageView image = itemImages.get(i);
+            final int area = image.getWidth() * image.getHeight();
+            if (area <= largestArea || !isThumbnailView(image, itemHeight)) {
+                continue;
+            }
+
+            final int top = getTopInItem(image, item);
+            if (top * 4 <= itemHeight) {
+                bottom = top + image.getHeight();
+                largestArea = area;
+            }
+        }
+        return bottom;
+    }
+
+    /**
+     * @return The color of the recolored background of the card that is behind the top of an image of the
+     *         metadata, or {@link #NO_TINT} if the background behind it keeps the color of the app.
+     */
+    private static int findBackdropTint(View item, int imageTop, int contentWidth) {
+        synchronized (recolouredBackdrops) {
+            for (Map.Entry<Drawable, Integer> entry : recolouredBackdrops.entrySet()) {
+                final Drawable drawable = entry.getKey();
+                final View host = drawable == null ? null : getDrawableView(drawable);
+                if (host == null || !isInside(host, item)) {
+                    continue;
+                }
+
+                final Rect bounds = getMountedBounds(drawable);
+                final int top = getTopInItem(host, item);
+                if (bounds != null && FeedCardFill.isBackdropOf(bounds.width(), bounds.top + top,
+                        bounds.bottom + top, contentWidth, imageTop)) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return NO_TINT;
+    }
+
+    private static CardState getBackdropState(View item) {
+        CardState state = backdropStates.get(item);
+        if (state == null) {
+            state = new CardState();
+            backdropStates.put(item, state);
+        }
+        return state;
     }
 
     /**
@@ -800,22 +986,34 @@ final class FeedCardColorSampler {
      * overlaps the metadata is safe to recolor without changing where it is opaque.
      */
     private static boolean isMetadataSurface(View item, View drawableView, Drawable drawable, CardState state) {
-        // Litho wrappers can translate equal-sized child bounds from local to host coordinates.
-        Rect bounds = drawable.getBounds();
-        int width = bounds.width();
-        int height = bounds.height();
-        Drawable.Callback callback = drawable.getCallback();
-        while (callback instanceof Drawable parent) {
-            bounds = parent.getBounds();
-            if (bounds.width() != width || bounds.height() != height) {
-                // The paint is not the whole mounted surface (for example, an inset layer).
-                return false;
-            }
-            callback = parent.getCallback();
+        final Rect bounds = getMountedBounds(drawable);
+        if (bounds == null) {
+            return false;
         }
         int top = getTopInItem(drawableView, item);
         return FeedCardFill.isMetadataSurface(bounds.width(), bounds.top + top, bounds.bottom + top,
                 getCardContentWidth(item), item.getHeight(), getVideoZoneBottom(item, state));
+    }
+
+    /**
+     * @return The bounds of the drawable in its view, or null if the drawable paints only a part of the
+     *         drawable that is mounted, such as an inset layer.
+     */
+    @Nullable
+    private static Rect getMountedBounds(Drawable drawable) {
+        // Litho wrappers can translate equal-sized child bounds from local to host coordinates.
+        Rect bounds = drawable.getBounds();
+        final int width = bounds.width();
+        final int height = bounds.height();
+        Drawable.Callback callback = drawable.getCallback();
+        while (callback instanceof Drawable parent) {
+            bounds = parent.getBounds();
+            if (bounds.width() != width || bounds.height() != height) {
+                return null;
+            }
+            callback = parent.getCallback();
+        }
+        return bounds;
     }
 
     /**
@@ -1736,5 +1934,14 @@ final class FeedCardColorSampler {
             this.view = new WeakReference<>(view);
             this.filter = filter;
         }
+    }
+
+    /**
+     * A background whose color the app sets on a thread, with the color of the app.
+     */
+    private static final class PendingBackdrop {
+        @Nullable
+        private Drawable drawable;
+        private int color;
     }
 }

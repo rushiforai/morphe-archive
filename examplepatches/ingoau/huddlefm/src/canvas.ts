@@ -65,6 +65,26 @@ export function parseCanvasSections(value = ""): CanvasSection[] {
   return [...new Set(sections)];
 }
 
+/** How many channels "Most active channels" lists. */
+export const canvasTopChannels = 5;
+
+/**
+ * The most active channels the canvas may name: the canvas is for the whole
+ * workspace, so a private channel or DM is left out however much it plays.
+ */
+export async function publicTopChannels<T extends { channelId: string }>(
+  channels: T[],
+  isPublic: (channelId: string) => Promise<boolean>,
+  limit = canvasTopChannels,
+) {
+  const listed: T[] = [];
+  for (const channel of channels) {
+    if (listed.length >= limit) break;
+    if (await isPublic(channel.channelId)) listed.push(channel);
+  }
+  return listed;
+}
+
 type CanvasOptions = {
   active?: ActiveCanvasSession[];
   integrations?: { id: string; name: string }[];

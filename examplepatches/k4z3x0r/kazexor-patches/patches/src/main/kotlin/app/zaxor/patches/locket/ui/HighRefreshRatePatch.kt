@@ -32,12 +32,7 @@ private val ALLOWED_REFRESH_MODES = setOf("max", "hz90", "hz60")
  * 120Hz / 144Hz instead of throttling React Native surfaces to 60Hz.
  * Constraint: Live toggleable and mode-switchable in Zaxor Locket Settings (default ON).
  */
-@Suppress("unused")
-val highRefreshRatePatch = patch(
-    name = "High refresh rate (120Hz)",
-    description = "Locks Locket's display window to your screen's highest supported refresh rate (120Hz/144Hz, or optional 90Hz/60Hz cap) to prevent OEM 60Hz throttling. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val highRefreshRatePatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_GOLD_APPEARANCE)
 

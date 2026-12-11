@@ -28,13 +28,12 @@ import app.zaxor.patches.locket.shared.PREVIEW_VIEW_MANAGER_CLASS
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.VOLUME_BUTTON_MODULE_CLASS
-import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
 import app.zaxor.patches.locket.shared.ensureMainActivityTouchHooked
 import app.zaxor.patches.locket.shared.ensurePreviewGridDrawableHooked
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.localRegisterCount
-import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.LocketPolicyKernel
 
 /**
  * Attachment: `VolumeButtonModule.handleKeyEvent(KeyEvent)Z`, `HybridPreviewViewManager` overlay
@@ -47,12 +46,7 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
  * `PreviewView.getOverlay()` (re-tap shutter or switch mode to cancel; stopping video stays instant).
  * Constraint: Both volume mode and timer duration are 100% live in `Locket Patches` Settings.
  */
-@Suppress("unused")
-val volumeZoomAndTimerPatch = patch(
-    name = "Volume zoom & self-timer",
-    description = "Repurposes volume keys on the camera screen to step zoom stops or zoom smoothly ±0.5x (or restore stock shutter / system volume), and adds a live customizable 1–60 s photo & video self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val volumeZoomAndTimerPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 
@@ -103,10 +97,12 @@ val volumeZoomAndTimerPatch = patch(
         val resolvedTimer = (selfTimerSec ?: 0).coerceIn(0, 60)
         val resolvedTimerQuickToggle = showTimerQuickToggle ?: true
 
-        markFeatureAppliedInMainApplication(PatchFeatureId.VOLUME_ZOOM_AND_TIMER)
-        applyPatchDefaultInMainApplication(PatchOptionId.VOLUME_KEY_ACTION, resolvedAction)
-        applyPatchDefaultInMainApplication(PatchOptionId.CAMERA_SELF_TIMER_SEC, resolvedTimer.toString())
-        applyPatchDefaultInMainApplication(PatchOptionId.TIMER_QUICK_TOGGLE, resolvedTimerQuickToggle.toString())
+        LocketPolicyKernel.bindFeatureOptionsPolicy(
+            featureId = PatchFeatureId.VOLUME_ZOOM_AND_TIMER,
+            PatchOptionId.VOLUME_KEY_ACTION to resolvedAction,
+            PatchOptionId.CAMERA_SELF_TIMER_SEC to resolvedTimer.toString(),
+            PatchOptionId.TIMER_QUICK_TOGGLE to resolvedTimerQuickToggle.toString(),
+        )
 
         // 1. Ensure LocketGridDrawable is attached to PreviewView and MainActivity touch dispatch is
         //    hooked so the self-timer icon & countdown HUD work even if CameraGridOverlayPatch is unselected.
@@ -149,7 +145,7 @@ val volumeZoomAndTimerPatch = patch(
 
         // 3. Hermes bytecode rewrites for live Volume Zoom, timer config sync, and self-timer capture.
         queueBundleMutations(
-            "Volume zoom & self-timer",
+            "Hardware volume-key zoom & countdown timer",
             HermesMutation.VolumeZoomAndTimer(),
         )
     }

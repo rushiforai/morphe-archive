@@ -21,9 +21,6 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
@@ -161,15 +158,6 @@ private val LITERAL_LAYOUTS = listOf(
 private fun isExcludedDrawable(name: String) = name.startsWith("$") || name.startsWith("img_") ||
     name.startsWith("zds_bil_") || name.startsWith("zds_ffic_") || name.startsWith("zds_oic_") ||
     "_il_" in name || "illus" in name || "logo" in name || name == "incall_actvitiy_background"
-
-private val accentCompatibility = Compatibility(
-    name = "Zalo",
-    packageName = "com.zing.zalo",
-    description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x0068FF,
-    targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-)
 
 /**
  * `il1.a(darkStyle, lightStyle, contexts, firstSetup)`: Zalo's theme funnel, run for the app context
@@ -508,17 +496,10 @@ private object CallNotificationTitleFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val customAccentColorPatch = patch(
-    name = "Custom accent color",
-    description = "Choose Zalo's accent color and light header gradient in Zaxor Settings (Android 11+). " +
-        "Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. " +
-        "Applied after restarting Zalo.",
-    default = false,
-) {
-    compatibleWith(accentCompatibility)
+internal val customAccentColorPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.CUSTOM_ACCENT_COLOR)

@@ -1,5 +1,7 @@
 package app.patchlab.youtube.perf;
 
+import android.app.ActivityManager;
+import android.app.Application;
 import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -7,26 +9,65 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.os.Debug;
 import android.util.Log;
 
+import java.io.File;
+import java.lang.reflect.Method;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import app.patchlab.settings.PatchLabPrefs;
+import app.patchlab.youtube.downloads.DownloadsEngine;
+import app.patchlab.youtube.feed.SmartFeedEngine;
+import app.patchlab.youtube.ryd.RydEngine;
 
 /**
- * PatchLab Performance Engine:
+ * PatchLab Performance Engine v2:
  * - Centralized profiles: battery, balanced (default), performance, custom
- * - Memory Optimization (Glide memory cache / bitmap pool scaling + trimMemory handling)
- * - CPU & Battery Optimization (telemetry/background pruning, rendering controls)
- * - Network Optimization (QUIC toggle, ad/telemetry QUIC hint blocking, connectivity recovery)
- * - Smart Buffer (adaptive ExoPlayer LoadControl budgets split by Wi-Fi vs Mobile Data)
+ * - Adaptive Memory Optimization:
+ *     * Scales Glide memory cache & bitmap pool dynamically using profile + device RAM class
+ *     * Trims PatchLab & registered Application ComponentCallbacks2 caches (including Glide/Litho)
+ *       on trimMemory events and via manual "Optimize memory now" action
+ *     * Cleans orphaned download temporary files (>6h old) at startup in the background
+ * - CPU & Battery Optimization:
+ *     * Tunes Cronet network thread priority per profile
+ *     * Optionally skips YouTube's per-request Cronet RequestFinishedInfo telemetry listener
+ * - Network Optimization:
+ *     * Configurable QUIC/HTTP3 toggle
+ *     * Filters ad & telemetry QUIC preconnect hints (including s.youtube.com, doubleclick, csi, etc.)
+ *       using cached reflection (zero repeated lookups)
+ *     * Upgrades Cronet's HTTP_CACHE_DISK_NO_HTTP (2, 0L) to HTTP_CACHE_DISK (3, 8-32 MB) so
+ *       thumbnails, icons & metadata benefit from disk caching with fewer redundant transfers
+ * - Smart Buffer:
+ *     * Adaptive ExoPlayer LoadControl min/max/playback/rebuffer budgets split by Wi-Fi vs Mobile
+ *       and tuned per performance profile (faster startup in Performance mode)
  */
 public final class PerformanceEngine {
     private static final String TAG = "PatchLab-Perf";
+    private static final long STALE_TMP_AGE_MS = 6L * 60L * 60L * 1000L; // 6 hours
 
     private static volatile boolean initialized = false;
+    private static volatile Context appContext;
     private static volatile boolean isWifiActive = true;
     private static volatile boolean isMeteredNetwork = false;
     private static volatile String activeConnectionLabel = "Wi-Fi";
-    private static volatile int trimEventsHandled = 0;
+    private static volatile int memoryClassMb = 256;
+    private static volatile boolean lowRamDevice = false;
+
+    private static final AtomicInteger TRIM_EVENTS_HANDLED = new AtomicInteger(0);
+    private static final AtomicInteger BLOCKED_QUIC_HINTS = new AtomicInteger(0);
+    private static final AtomicInteger TELEMETRY_LISTENERS_SKIPPED = new AtomicInteger(0);
+    private static volatile int activeHttpDiskCacheMb = 0;
+
+    private static final AtomicBoolean MANUAL_TRIM_IN_PROGRESS = new AtomicBoolean(false);
+
+    // Cached Cronet reflection methods (zero repeated lookups in hot init loops)
+    private static volatile Class<?> cachedQuicBuilderClass;
+    private static volatile Method cachedAddQuicHintMethod;
+    private static volatile Class<?> cachedCacheBuilderClass;
+    private static volatile Method cachedEnableHttpCacheMethod;
 
     private PerformanceEngine() {}
 
@@ -35,11 +76,25 @@ public final class PerformanceEngine {
         initialized = true;
         Context app = ctx.getApplicationContext();
         if (app == null) app = ctx;
+        appContext = app;
         PatchLabPrefs.init(app);
+        detectMemoryClass(app);
         registerMemoryTrimCallback(app);
         registerNetworkCallback(app);
-        Log.i(TAG, "PerformanceEngine initialized | profile=" + PatchLabPrefs.getPerfProfile()
-                + " net=" + activeConnectionLabel);
+        cleanupStaleTempFilesAsync(app);
+        Log.i(TAG, "PerformanceEngine v2 initialized | profile=" + PatchLabPrefs.getPerfProfile()
+                + " net=" + activeConnectionLabel
+                + " ramClass=" + memoryClassMb + "MB lowRam=" + lowRamDevice);
+    }
+
+    private static void detectMemoryClass(Context app) {
+        try {
+            ActivityManager am = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                memoryClassMb = Math.max(64, am.getMemoryClass());
+                lowRamDevice = am.isLowRamDevice();
+            }
+        } catch (Throwable ignored) {}
     }
 
     // ---- Profile resolution ----
@@ -53,6 +108,7 @@ public final class PerformanceEngine {
                 PatchLabPrefs.setEnabled("perf_cpu_battery_opt", true);
                 PatchLabPrefs.setEnabled("perf_network_opt", true);
                 PatchLabPrefs.setEnabled("perf_quic_enabled", true);
+                PatchLabPrefs.setEnabled("perf_http_cache", true);
                 PatchLabPrefs.setEnabled("perf_smart_buffer", true);
                 PatchLabPrefs.setFloat("perf_glide_scale", 0.45f);
                 PatchLabPrefs.setInt("buf_wifi_min_ms", 12000);
@@ -65,6 +121,7 @@ public final class PerformanceEngine {
                 PatchLabPrefs.setEnabled("perf_cpu_battery_opt", true);
                 PatchLabPrefs.setEnabled("perf_network_opt", true);
                 PatchLabPrefs.setEnabled("perf_quic_enabled", true);
+                PatchLabPrefs.setEnabled("perf_http_cache", true);
                 PatchLabPrefs.setEnabled("perf_smart_buffer", true);
                 PatchLabPrefs.setFloat("perf_glide_scale", 0.85f);
                 PatchLabPrefs.setInt("buf_wifi_min_ms", 25000);
@@ -78,6 +135,7 @@ public final class PerformanceEngine {
                 PatchLabPrefs.setEnabled("perf_cpu_battery_opt", true);
                 PatchLabPrefs.setEnabled("perf_network_opt", true);
                 PatchLabPrefs.setEnabled("perf_quic_enabled", true);
+                PatchLabPrefs.setEnabled("perf_http_cache", true);
                 PatchLabPrefs.setEnabled("perf_smart_buffer", true);
                 PatchLabPrefs.setFloat("perf_glide_scale", 0.60f);
                 PatchLabPrefs.setInt("buf_wifi_min_ms", 18000);
@@ -88,15 +146,18 @@ public final class PerformanceEngine {
         }
     }
 
-    // ---- 1. Memory Optimization (Glide memory cache & bitmap pool screen budget) ----
+    // ---- 1. Adaptive Memory Optimization ----
 
     public static float scaleGlideMemoryScreens(float originalScreens) {
         if (!PatchLabPrefs.isPerfMemoryEnabled() || originalScreens <= 0f) {
             return originalScreens;
         }
         float scale = getGlideScaleFactor();
+        if (lowRamDevice || memoryClassMb <= 192) {
+            scale *= 0.80f;
+        }
         float scaled = originalScreens * scale;
-        return Math.max(0.5f, scaled);
+        return Math.max(0.35f, scaled);
     }
 
     private static float getGlideScaleFactor() {
@@ -115,22 +176,150 @@ public final class PerformanceEngine {
             app.registerComponentCallbacks(new ComponentCallbacks2() {
                 @Override
                 public void onTrimMemory(int level) {
+                    if (MANUAL_TRIM_IN_PROGRESS.get()) return;
                     if (!PatchLabPrefs.isPerfMemoryEnabled()) return;
-                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-                        trimEventsHandled++;
-                        Log.i(TAG, "Handled onTrimMemory level=" + level + " (count=" + trimEventsHandled + ")");
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                            || level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+                        int count = TRIM_EVENTS_HANDLED.incrementAndGet();
+                        trimPatchLabCaches();
+                        Log.i(TAG, "Trimmed PatchLab caches on trimMemory level=" + level
+                                + " (count=" + count + ")");
                     }
                 }
                 @Override public void onConfigurationChanged(Configuration newConfig) {}
-                @Override public void onLowMemory() { trimEventsHandled++; }
+                @Override public void onLowMemory() {
+                    if (MANUAL_TRIM_IN_PROGRESS.get()) return;
+                    TRIM_EVENTS_HANDLED.incrementAndGet();
+                    trimPatchLabCaches();
+                }
             });
-        } catch (Throwable ignored) {
+        } catch (Throwable ignored) {}
+    }
+
+    private static void trimPatchLabCaches() {
+        try { DownloadsEngine.clearCache(); } catch (Throwable ignored) {}
+        try { SmartFeedEngine.clearSeenCards(); } catch (Throwable ignored) {}
+        try { RydEngine.trimMemoryCache(); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Triggered from PatchLab Menu ("Optimizar memoria ahora"):
+     * Clears PatchLab runtime caches, prunes idle temporary download files, dispatches a gentle
+     * foreground TRIM_MEMORY_RUNNING_LOW signal to YouTube's registered Application ComponentCallbacks2
+     * (Glide bitmap pools, Litho caches, etc.), and returns a concise user-facing summary.
+     */
+    public static String optimizeMemoryNow(Context ctx) {
+        Context app = ctx != null ? ctx.getApplicationContext() : appContext;
+        if (app == null) app = ctx;
+
+        Runtime rt = Runtime.getRuntime();
+        long beforeUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
+        long beforeNativeMb = Debug.getNativeHeapAllocatedSize() / (1024L * 1024L);
+
+        trimPatchLabCaches();
+        long freedTmpBytes = 0L;
+        if (app != null && DownloadsEngine.getActiveCount() == 0 && DownloadsEngine.getPausedCount() == 0) {
+            freedTmpBytes = purgeTempDir(app, 0L);
+        }
+
+        // Safely notify Application-registered caches (Glide, Litho, etc.) without re-entering ours
+        if (app instanceof Application && MANUAL_TRIM_IN_PROGRESS.compareAndSet(false, true)) {
+            try {
+                ((Application) app).onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW);
+            } catch (Throwable ignored) {
+            } finally {
+                MANUAL_TRIM_IN_PROGRESS.set(false);
+            }
+        }
+        TRIM_EVENTS_HANDLED.incrementAndGet();
+
+        long afterUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
+        long afterNativeMb = Debug.getNativeHeapAllocatedSize() / (1024L * 1024L);
+        long deltaMb = Math.max(0L, (beforeUsedMb - afterUsedMb) + (beforeNativeMb - afterNativeMb));
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Memoria optimizada · JVM ").append(afterUsedMb).append(" MB");
+        if (deltaMb > 0L) sb.append(" (-").append(deltaMb).append(" MB)");
+        if (freedTmpBytes >= 1024L) {
+            sb.append(" · tmp -").append(DownloadsEngine.formatSize(freedTmpBytes));
+        }
+        Log.i(TAG, "Manual memory optimization: " + sb.toString());
+        return sb.toString();
+    }
+
+    private static void cleanupStaleTempFilesAsync(final Context app) {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    long freed = purgeTempDir(app, STALE_TMP_AGE_MS);
+                    if (freed > 0L) {
+                        Log.i(TAG, "Cleaned stale download temps: " + DownloadsEngine.formatSize(freed));
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }, "PatchLab-TmpClean");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static long purgeTempDir(Context app, long minAgeMs) {
+        long freed = 0L;
+        try {
+            File tmpDir = new File(app.getCacheDir(), "patchlab_dl_tmp");
+            if (!tmpDir.isDirectory()) return 0L;
+            File[] files = tmpDir.listFiles();
+            if (files == null) return 0L;
+            long cutoff = minAgeMs > 0L ? (System.currentTimeMillis() - minAgeMs) : Long.MAX_VALUE;
+            for (File f : files) {
+                if (f != null && f.isFile() && f.lastModified() <= cutoff) {
+                    long len = f.length();
+                    if (f.delete()) freed += len;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
+    // ---- 2. CPU & Battery Optimization ----
+
+    public static int adjustCronetThreadPriority(int originalPriority) {
+        if (!PatchLabPrefs.isPerfCpuBatteryEnabled()) return originalPriority;
+        String profile = PatchLabPrefs.getPerfProfile();
+        if ("battery".equals(profile)) {
+            return Math.min(10, Math.max(originalPriority, 6));
+        }
+        if ("performance".equals(profile)) {
+            return Math.max(-4, Math.min(originalPriority, -2));
+        }
+        return originalPriority;
+    }
+
+    /**
+     * Safe replacement for CronetEngine.addRequestFinishedListener(RequestFinishedInfo$Listener).
+     * When CPU & Battery optimization is enabled, skips registering YouTube's per-request
+     * network telemetry listener to reduce GC churn and background executor wakeups.
+     */
+    public static void maybeAddRequestFinishedListener(Object engine, Object listener) {
+        if (engine == null || listener == null) return;
+        if (PatchLabPrefs.isPerfCpuBatteryEnabled()) {
+            TELEMETRY_LISTENERS_SKIPPED.incrementAndGet();
+            Log.i(TAG, "Skipped Cronet per-request telemetry listener (CPU/battery opt)");
+            return;
+        }
+        try {
+            for (Method m : engine.getClass().getMethods()) {
+                if ("addRequestFinishedListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    m.invoke(engine, listener);
+                    return;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "maybeAddRequestFinishedListener fallback failed: " + t.getMessage());
         }
     }
 
-    public static int getTrimEventsHandled() { return trimEventsHandled; }
-
-    // ---- 2. Network Optimization (Cronet QUIC & ad/telemetry hint filtering) ----
+    // ---- 3. Network Optimization (Cronet QUIC, Disk HTTP Cache, Ad/Telemetry Hint Filtering) ----
 
     public static boolean shouldEnableQuic(boolean original) {
         if (!PatchLabPrefs.isPerfNetworkEnabled()) return original;
@@ -138,16 +327,96 @@ public final class PerformanceEngine {
     }
 
     public static boolean shouldAllowQuicHint(String host) {
-        if (!PatchLabPrefs.isPerfNetworkEnabled() || host == null) return true;
-        String h = host.toLowerCase();
-        if (h.contains("doubleclick.net") || h.contains("googleadservices.com")
-                || h.contains("googlesyndication.com") || h.equals("csi.gstatic.com")) {
+        if (!PatchLabPrefs.isPerfNetworkEnabled()) return true;
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(Locale.US);
+        boolean blocked = h.contains("doubleclick.net")
+                || h.contains("googleadservices.com")
+                || h.contains("googlesyndication.com")
+                || h.contains("adservice.google.")
+                || h.contains("app-measurement.com")
+                || h.contains("firebaselogging")
+                || h.contains("crashlytics")
+                || h.equals("csi.gstatic.com")
+                || h.equals("s.youtube.com")
+                || h.equals("myphonenumbers-pa.googleapis.com");
+        if (blocked) {
+            BLOCKED_QUIC_HINTS.incrementAndGet();
             return false;
         }
         return true;
     }
 
-    // ---- 3. Smart Buffer (ExoPlayer DefaultLoadControl adaptive budgets) ----
+    /**
+     * Safe cached-reflection replacement for ExperimentalCronetEngine$Builder.addQuicHint(String, int, int).
+     */
+    public static void maybeAddQuicHint(Object builder, String host, int port, int alternatePort) {
+        if (builder == null || !shouldAllowQuicHint(host)) return;
+        try {
+            Class<?> cls = builder.getClass();
+            Method m = (cls == cachedQuicBuilderClass) ? cachedAddQuicHintMethod : null;
+            if (m == null) {
+                m = cls.getMethod("addQuicHint", String.class, int.class, int.class);
+                cachedQuicBuilderClass = cls;
+                cachedAddQuicHintMethod = m;
+            }
+            m.invoke(builder, host, Integer.valueOf(port), Integer.valueOf(alternatePort));
+        } catch (Throwable t) {
+            Log.w(TAG, "maybeAddQuicHint skipped: " + t.getMessage());
+        }
+    }
+
+    public static Object maybeAddQuicHintReturn(Object builder, String host, int port, int alternatePort) {
+        maybeAddQuicHint(builder, host, port, alternatePort);
+        return builder;
+    }
+
+    /**
+     * Safe replacement for ExperimentalCronetEngine$Builder.enableHttpCache(int cacheMode, long maxSize).
+     * Upgrades YouTube's default HTTP_CACHE_DISK_NO_HTTP (2, 0L) into HTTP_CACHE_DISK (3, 8-32 MB)
+     * according to the active performance profile so thumbnails and static metadata load from disk.
+     */
+    public static void maybeEnableHttpCache(Object builder, int mode, long maxSize) {
+        if (builder == null) return;
+        try {
+            Class<?> cls = builder.getClass();
+            Method m = (cls == cachedCacheBuilderClass) ? cachedEnableHttpCacheMethod : null;
+            if (m == null) {
+                m = cls.getMethod("enableHttpCache", int.class, long.class);
+                cachedCacheBuilderClass = cls;
+                cachedEnableHttpCacheMethod = m;
+            }
+            if (mode == 2 && PatchLabPrefs.isPerfNetworkEnabled() && PatchLabPrefs.isPerfHttpCacheEnabled()) {
+                int targetMb = getHttpDiskCacheMb();
+                long targetBytes = targetMb * 1024L * 1024L;
+                try {
+                    m.invoke(builder, Integer.valueOf(3), Long.valueOf(targetBytes));
+                    activeHttpDiskCacheMb = targetMb;
+                    Log.i(TAG, "Enabled Cronet HTTP_CACHE_DISK (" + targetMb + " MB)");
+                    return;
+                } catch (Throwable upgradeErr) {
+                    Log.w(TAG, "HTTP_CACHE_DISK upgrade fallback: " + upgradeErr.getMessage());
+                }
+            }
+            m.invoke(builder, Integer.valueOf(mode), Long.valueOf(maxSize));
+        } catch (Throwable t) {
+            Log.w(TAG, "maybeEnableHttpCache skipped: " + t.getMessage());
+        }
+    }
+
+    public static Object maybeEnableHttpCacheReturn(Object builder, int mode, long maxSize) {
+        maybeEnableHttpCache(builder, mode, maxSize);
+        return builder;
+    }
+
+    private static int getHttpDiskCacheMb() {
+        String p = PatchLabPrefs.getPerfProfile();
+        if ("battery".equals(p)) return 8;
+        if ("performance".equals(p)) return 32;
+        return lowRamDevice ? 10 : 16;
+    }
+
+    // ---- 4. Smart Buffer (ExoPlayer DefaultLoadControl adaptive budgets) ----
 
     public static int adjustMinBufferMs(int originalMs) {
         if (!PatchLabPrefs.isSmartBufferEnabled() || originalMs <= 0) return originalMs;
@@ -167,21 +436,55 @@ public final class PerformanceEngine {
 
     public static int adjustPlaybackBufferMs(int originalMs, int minBufferMs) {
         if (!PatchLabPrefs.isSmartBufferEnabled() || originalMs <= 0) return originalMs;
-        int target = isWifiActive ? 1500 : 2500;
+        String p = PatchLabPrefs.getPerfProfile();
+        int target;
+        if ("performance".equals(p)) {
+            target = isWifiActive ? 1000 : 1800;
+        } else if ("battery".equals(p)) {
+            target = isWifiActive ? 2200 : 3000;
+        } else {
+            target = isWifiActive ? 1500 : 2500;
+        }
         return Math.max(500, Math.min(minBufferMs, target));
     }
 
     public static int adjustRebufferMs(int originalMs, int minBufferMs) {
         if (!PatchLabPrefs.isSmartBufferEnabled() || originalMs <= 0) return originalMs;
-        int target = isWifiActive ? 3000 : 5000;
+        String p = PatchLabPrefs.getPerfProfile();
+        int target;
+        if ("performance".equals(p)) {
+            target = isWifiActive ? 2000 : 3500;
+        } else if ("battery".equals(p)) {
+            target = isWifiActive ? 4500 : 6000;
+        } else {
+            target = isWifiActive ? 3000 : 5000;
+        }
         return Math.max(1000, Math.min(minBufferMs, target));
     }
 
-    // ---- Connectivity monitoring ----
+    // ---- Telemetry & Connectivity Monitoring ----
 
+    public static int getTrimEventsHandled() { return TRIM_EVENTS_HANDLED.get(); }
+    public static int getBlockedQuicHints() { return BLOCKED_QUIC_HINTS.get(); }
+    public static int getTelemetryListenersSkipped() { return TELEMETRY_LISTENERS_SKIPPED.get(); }
+    public static int getActiveHttpDiskCacheMb() { return activeHttpDiskCacheMb; }
+    public static int getMemoryClassMb() { return memoryClassMb; }
+    public static boolean isLowRamDevice() { return lowRamDevice; }
     public static boolean isWifi() { return isWifiActive; }
     public static boolean isMetered() { return isMeteredNetwork; }
     public static String getConnectionLabel() { return activeConnectionLabel; }
+
+    public static String getLiveStatusSummary() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(activeConnectionLabel);
+        sb.append(" · RAM ").append(memoryClassMb).append("MB");
+        if (activeHttpDiskCacheMb > 0) {
+            sb.append(" · Caché ").append(activeHttpDiskCacheMb).append("MB");
+        }
+        int q = BLOCKED_QUIC_HINTS.get();
+        if (q > 0) sb.append(" · -").append(q).append(" QUIC ads");
+        return sb.toString();
+    }
 
     private static void registerNetworkCallback(Context app) {
         try {
@@ -204,19 +507,17 @@ public final class PerformanceEngine {
                             updateNetworkState(cm, cm.getActiveNetwork());
                         }
                     });
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
     }
 
     private static void updateNetworkState(ConnectivityManager cm, Network net) {
         try {
             if (net == null) {
-                activeConnectionLabel = "Sin conexión";
+                activeConnectionLabel = PatchLabPrefs.tr("Sin conexión");
                 return;
             }
             updateCaps(cm.getNetworkCapabilities(net));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
     }
 
     private static void updateCaps(NetworkCapabilities caps) {
@@ -228,11 +529,11 @@ public final class PerformanceEngine {
         if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
             activeConnectionLabel = "Wi-Fi";
         } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
-            activeConnectionLabel = "Datos móviles";
+            activeConnectionLabel = PatchLabPrefs.tr("Datos móviles");
         } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
             activeConnectionLabel = "Ethernet";
         } else {
-            activeConnectionLabel = "Red activa";
+            activeConnectionLabel = PatchLabPrefs.tr("Red activa");
         }
     }
 }

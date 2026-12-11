@@ -27,9 +27,9 @@ val pixivNovelCopyPatch: BytecodePatch = bytecodePatch(
         readerClass.methods.first { it.name == "onCreateOptionsMenu" && it.returnType == "Z" }
             .addInstructions(0, "invoke-static {p1}, $HELPER->onCreateOptionsMenu(Landroid/view/Menu;)V")
 
-        // u(activity, item) is the body behind the toolbar's OnMenuItemClickListener; super only
-        // runs when the reader's view model is missing, so handling the click first is enough.
-        readerClass.methods.first { it.name == "u" && it.parameterTypes.size == 2 && it.returnType == "Z" }
+        // The toolbar click lands in onOptionsItemSelected; handling it first is enough because
+        // super is only reached when the reader's own handler declines the item.
+        readerClass.methods.first { it.name == "onOptionsItemSelected" && it.parameterTypes.size == 1 && it.returnType == "Z" }
             .addInstructions(0, "invoke-static {p0, p1}, $HELPER->onMenuItemClicked(Landroid/app/Activity;Landroid/view/MenuItem;)V")
 
         // Novels and illustrations share this caption view. b(String) installs

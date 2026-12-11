@@ -110,10 +110,7 @@ internal val hideAppPromosOption = booleanOption(
 
 internal val removeDaylioPromos = bytecodePatch(
     name = "Remove promos & partner ads",
-    description = "Removes Daylio's built-in advertising: the BetterHelp partner offer, the " +
-        "cross-promotion cards for the developer's other apps, and the \"More Great Apps\" row " +
-        "that opens a screen of their app catalogue. Daylio has no ad network; the journal, " +
-        "statistics and backups are untouched.",
+    description = "Removes the partner offer, cross-promotions and More Great Apps row.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DAYLIO)

@@ -14,7 +14,7 @@ package app.zaxor.patches.netflix.playback
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PLAYBACK
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
@@ -31,12 +31,7 @@ internal object InterrupterContinueFingerprint : Fingerprint(
     strings = listOf("interrupterContinueWatchingButtonTestTag"),
 )
 
-@Suppress("unused")
-val skipStillWatchingPatch = bytecodePatch(
-    name = "Skip \"Are you still watching?\" prompt",
-    description = "Automatically confirms Continue Watching when Netflix's binge-watching interrupter prompt appears. [Toggle in Settings: Live]",
-    default = false,
-) {
+internal val skipStillWatchingPatch = patch {
     category(CATEGORY_PLAYBACK)
     compatibleWith(COMPATIBILITY_NETFLIX)
     dependsOn(netflixSettingsMenuPatch)

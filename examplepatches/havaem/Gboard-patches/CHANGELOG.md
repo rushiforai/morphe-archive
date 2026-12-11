@@ -1,3 +1,19 @@
+## [5.0.3-dev.4](https://github.com/havaem/Gboard-patches/compare/v5.0.3-dev.3...v5.0.3-dev.4) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **Gboard / AI Writing Tools:** every writing tool no longer shows "Can't use this tool right now" when the Gboard server backend is selected. (upstream)
+* **Gboard / Inline Suggestions:** the gray inline completion now appears after **Text correction > Smart Compose** is turned on. (upstream)
+* **Gboard / Signature Bypass:** the landscape keyboard on Android 15 and later no longer leaves an empty strip beside the camera cutout. (upstream)
+* **Gboard / Frosted Glass:** the keyboard keeps the Frosted Glass effect in one-handed mode. The empty area beside it is tinted too, the side buttons follow **Key transparency**, and full-width keyboards keep the theme's rounded corners. (upstream)
+
+### 🐛 Sửa lỗi
+
+* **Gboard / AI Writing Tools:** các công cụ viết không còn báo "Can't use this tool right now" khi chọn backend máy chủ của Gboard. (upstream)
+* **Gboard / Inline Suggestions:** chữ gợi ý màu xám trong ô nhập đã hiện sau khi bật **Sửa văn bản > Smart Compose**. (upstream)
+* **Gboard / Signature Bypass:** bàn phím xoay ngang trên Android 15 trở lên không còn chừa dải trống cạnh camera. (upstream)
+* **Gboard / Kính mờ:** bàn phím giữ hiệu ứng Kính mờ ở chế độ một tay. Phần trống bên cạnh cũng được phủ màu, các nút bên cạnh theo **Độ trong suốt phím**, và bàn phím toàn chiều rộng giữ góc bo của giao diện. (upstream)
+
 ## [5.0.3-dev.3](https://github.com/havaem/Gboard-patches/compare/v5.0.3-dev.1...v5.0.3-dev.3) (2026-12-09)
 
 ### ✨ New Features

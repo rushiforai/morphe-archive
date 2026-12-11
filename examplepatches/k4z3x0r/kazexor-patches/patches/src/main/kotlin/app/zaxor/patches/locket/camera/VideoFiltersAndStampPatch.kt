@@ -35,12 +35,7 @@ import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
  * Stamps on videos, and switches `Presentation` layout to `LAYOUT_SCALE_TO_FIT (0)` when
  * Video No-Crop Fit is enabled.
  */
-@Suppress("unused")
-val videoFiltersAndStampPatch = patch(
-    name = "Video GPU filters, date stamp & no-crop",
-    description = "Applies your active GPU film color filters, Retro Date Stamp, or No-Crop letterbox fit directly onto recorded and uploaded videos inside Media3 OpenGL. [Toggle in Settings: Live]",
-    default = true,
-) {
+internal val videoFiltersAndStampPatch = patch {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
 

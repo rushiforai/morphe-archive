@@ -43,6 +43,10 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
         connected = this;
     }
 
+    boolean isActive() {
+        return started;
+    }
+
     void close() {
         if (connected == this) connected = null;
         main.removeCallbacksAndMessages(null);

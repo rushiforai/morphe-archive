@@ -42,6 +42,7 @@ val albumTracksPatch = patch(
     default = false,
 ) {
     compatibleWith(otoTarget)
+    dependsOn(catalogExtension)
     extendWith("extensions/album.mpe")
     execute {
         verifyTarget()

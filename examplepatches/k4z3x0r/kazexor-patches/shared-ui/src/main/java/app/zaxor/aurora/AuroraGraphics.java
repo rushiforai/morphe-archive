@@ -228,15 +228,69 @@ public final class AuroraGraphics {
     /** Builds a sculpted frosted glass card background with optional native Ripple wave. */
     public static Drawable makeGlassCard(Context ctx, AuroraTokens.AuroraPalette p,
             boolean elevated, boolean clickable, int customAccentOverride) {
-        float r = AuroraMotion.dp(ctx, p.cornerRadiusDp);
+        return makeRoundedSurface(ctx, p, p.cornerRadiusDp, elevated, clickable, customAccentOverride);
+    }
+
+    /** Builds a frosted glass card with an explicit corner radius (dp) for crisp 2-column Bento grids. */
+    public static Drawable makeRoundedSurface(Context ctx, AuroraTokens.AuroraPalette p,
+            float radiusDp, boolean elevated, boolean clickable, int customAccentOverride) {
+        float r = AuroraMotion.dp(ctx, radiusDp);
         GlassSurfaceDrawable base = new GlassSurfaceDrawable(ctx, p, r, elevated, customAccentOverride);
         if (!clickable) return base;
         int rippleColor = AuroraTokens.withAlpha(
-            customAccentOverride != 0 ? customAccentOverride : p.accent, p.dark ? 48 : 34);
+            customAccentOverride != 0 ? customAccentOverride : p.accent, p.dark ? 48 : 30);
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
         mask.setCornerRadius(r);
         return new RippleDrawable(ColorStateList.valueOf(rippleColor), base, mask);
+    }
+
+    /**
+     * Unified action button surface across Primary (0), Tonal Secondary (1), Danger (2), and Ghost (3).
+     * Enforces identical corner radius ({@code p.buttonRadiusDp}) and zero mismatched drop-shadows
+     * when buttons sit side-by-side on horizontal action rows.
+     */
+    public static Drawable makeButtonBackground(Context ctx, AuroraTokens.AuroraPalette p, int style) {
+        float r = AuroraMotion.dp(ctx, p.buttonRadiusDp);
+        GradientDrawable normal = new GradientDrawable();
+        normal.setCornerRadius(r);
+        int ripTint;
+        if (style == 0) {
+            int fill = p.accent;
+            int onFill = p.onAccent;
+            int candEnd = AuroraTokens.blend(fill, p.accentSecondary, 0.30f);
+            if (p.glassPct >= 25 && AuroraTokens.contrastRatio(onFill, candEnd) >= 4.5) {
+                normal.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+                normal.setColors(new int[] { fill, candEnd });
+            } else {
+                normal.setColor(fill);
+            }
+            normal.setStroke(Math.max(1, AuroraMotion.dp(ctx, 0.85f)),
+                AuroraTokens.withAlpha(0xFFFFFFFF, p.dark ? 72 : 48));
+            ripTint = AuroraTokens.withAlpha(onFill, 48);
+        } else if (style == 2) {
+            normal.setColor(p.danger);
+            normal.setStroke(Math.max(1, AuroraMotion.dp(ctx, 0.85f)),
+                AuroraTokens.withAlpha(0xFFFFFFFF, 56));
+            ripTint = AuroraTokens.withAlpha(0xFFFFFFFF, 48);
+        } else if (style == 3) {
+            normal.setColor(AuroraTokens.withAlpha(p.accent, p.dark ? 22 : 16));
+            normal.setStroke(Math.max(1, AuroraMotion.dp(ctx, 0.9f)),
+                AuroraTokens.withAlpha(p.accent, p.dark ? 62 : 46));
+            ripTint = AuroraTokens.withAlpha(p.accent, 36);
+        } else {
+            int tonalFill = p.dark
+                ? AuroraTokens.blend(p.cardElevated, p.accent, 0.08f)
+                : AuroraTokens.blend(0xFFFFFFFF, p.accent, 0.06f);
+            normal.setColor(tonalFill);
+            normal.setStroke(Math.max(1, AuroraMotion.dp(ctx, 1.0f)),
+                p.dark ? AuroraTokens.withAlpha(0xFFFFFFFF, 34) : AuroraTokens.withAlpha(p.accent, 42));
+            ripTint = AuroraTokens.withAlpha(p.accent, 34);
+        }
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(r);
+        return new RippleDrawable(ColorStateList.valueOf(ripTint), normal, mask);
     }
 
     /** Builds a futuristic pill/chip drawable with WCAG-verified active gradient, focus ring & ripple. */
@@ -319,9 +373,11 @@ public final class AuroraGraphics {
             this.radius = radiusPx;
             this.elevated = elevated;
             this.accentOverride = accentOverride;
-            this.borderWidth = Math.max(1f, AuroraMotion.dp(ctx, 1f));
-            this.glowInset = p.glowPct > 10 ? AuroraMotion.dp(ctx, 1.5f) : 0f;
-            this.shadowOffsetY = p.shadowPct > 5 ? AuroraMotion.dp(ctx, 1f + p.shadowPct * 0.025f) : 0f;
+            this.borderWidth = Math.max(1f, AuroraMotion.dp(ctx, p.dark ? 1f : 0.9f));
+            this.glowInset = p.glowPct > 10 ? AuroraMotion.dp(ctx, p.dark ? 1.5f : 0.8f) : 0f;
+            this.shadowOffsetY = p.shadowPct > 5
+                ? AuroraMotion.dp(ctx, p.dark ? (1f + p.shadowPct * 0.02f) : (0.75f + p.shadowPct * 0.008f))
+                : 0f;
 
             fillPaint.setStyle(Paint.Style.FILL);
             borderPaint.setStyle(Paint.Style.STROKE);
@@ -390,8 +446,10 @@ public final class AuroraGraphics {
             }
 
             if (palette.shadowPct > 5) {
-                int shAlpha = Math.round(palette.shadowPct * (palette.dark ? 0.85f : 0.34f));
-                shadowPaint.setColor(AuroraTokens.withAlpha(0xFF000000, Math.min(110, shAlpha)));
+                int shAlpha = palette.dark
+                    ? Math.min(72, Math.round(palette.shadowPct * 0.65f))
+                    : Math.min(14, Math.round(palette.shadowPct * 0.16f));
+                shadowPaint.setColor(AuroraTokens.withAlpha(0xFF0F172A, shAlpha));
             } else {
                 shadowPaint.setColor(Color.TRANSPARENT);
             }
@@ -634,15 +692,19 @@ public final class AuroraGraphics {
                     new float[] { 0f, 0.52f, 1f },
                     Shader.TileMode.CLAMP));
                 float r1 = Math.max(w, h) * 0.58f;
-                int a1 = palette.dark ? 108 : 54;
-                int a2 = palette.dark ? 92 : 44;
-                int a3 = palette.dark ? 78 : 38;
+                int a1 = palette.dark ? 112 : 44;
+                int a2 = palette.dark ? 96 : 36;
+                int a3 = palette.dark ? 82 : 28;
+                // Keep Light mode orbs cool iridescent pearl/cobalt/violet (avoid muddy yellow wash from brand tertiary).
+                int orb3Color = palette.dark
+                    ? palette.accentTertiary
+                    : AuroraTokens.blend(palette.accent, palette.accentSecondary, 0.55f);
                 orb1Paint.setShader(new RadialGradient(0f, 0f, r1,
                     AuroraTokens.withAlpha(palette.accent, a1), 0x00000000, Shader.TileMode.CLAMP));
                 orb2Paint.setShader(new RadialGradient(0f, 0f, r1 * 0.88f,
                     AuroraTokens.withAlpha(palette.accentSecondary, a2), 0x00000000, Shader.TileMode.CLAMP));
                 orb3Paint.setShader(new RadialGradient(0f, 0f, r1 * 0.78f,
-                    AuroraTokens.withAlpha(palette.accentTertiary, a3), 0x00000000, Shader.TileMode.CLAMP));
+                    AuroraTokens.withAlpha(orb3Color, a3), 0x00000000, Shader.TileMode.CLAMP));
             }
             rimPaint.setShader(new LinearGradient(
                 0f, 0f, w, h,

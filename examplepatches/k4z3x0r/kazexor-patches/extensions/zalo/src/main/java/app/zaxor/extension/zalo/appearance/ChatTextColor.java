@@ -11,6 +11,7 @@ package app.zaxor.extension.zalo.appearance;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.text.Layout;
 import android.text.TextPaint;
@@ -21,7 +22,10 @@ import java.util.Locale;
 
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
+import app.zaxor.extension.zalo.navigation.ChatBubbleGlass;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
+import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
  * Live per-side custom text and bubble-background color renderer for Zalo chat message rows.
@@ -61,6 +65,7 @@ public final class ChatTextColor {
 
     private static volatile boolean prefsRegistered;
     private static volatile boolean cachedEnabled;
+    private static volatile boolean cachedBubbleGlassEnabled;
     private static volatile int cachedOutColor;
     private static volatile int cachedInColor;
     private static volatile int cachedLinkColor;
@@ -76,7 +81,10 @@ public final class ChatTextColor {
                     || ZaxorPrefs.CHAT_TEXT_COLOR_IN.equals(key)
                     || ZaxorPrefs.CHAT_TEXT_COLOR_LINK.equals(key)
                     || ZaxorPrefs.CHAT_BUBBLE_COLOR_OUT.equals(key)
-                    || ZaxorPrefs.CHAT_BUBBLE_COLOR_IN.equals(key)) {
+                    || ZaxorPrefs.CHAT_BUBBLE_COLOR_IN.equals(key)
+                    || ZaxorPrefs.CHAT_BUBBLE_GLASS.equals(key)
+                    || ZaxorPrefs.LIQUID_GLASS_NAV.equals(key)
+                    || ZaxorPrefs.MASTER_PAUSE.equals(key)) {
                 syncCacheFrom(prefs);
             }
         };
@@ -292,14 +300,9 @@ public final class ChatTextColor {
             return;
         }
         ensurePrefsCached(context);
-        if (!cachedEnabled) {
-            bubble.draw(canvas);
-            return;
-        }
-
-        int outBg = cachedBubbleOutColor;
-        int inBg = cachedBubbleInColor;
-        if (outBg == 0 && inBg == 0) {
+        boolean textColorOn = cachedEnabled;
+        boolean bubbleGlassOn = cachedBubbleGlassEnabled;
+        if (!textColorOn && !bubbleGlassOn) {
             bubble.draw(canvas);
             return;
         }
@@ -308,6 +311,46 @@ public final class ChatTextColor {
         Class<?> bCls = bubbleClass;
         Field fillField = bubbleFillField;
         if (bCls == null || fillField == null || !bCls.isInstance(bubble)) {
+            bubble.draw(canvas);
+            return;
+        }
+
+        if (bubbleGlassOn) {
+            int savedFill;
+            try {
+                savedFill = fillField.getInt(bubble);
+            } catch (IllegalAccessException | RuntimeException ignored) {
+                bubble.draw(canvas);
+                return;
+            }
+            // Keep transparent bubbles (stickers, emoji-only rows, bare media) untouched.
+            if (isTransparentFill(savedFill)) {
+                bubble.draw(canvas);
+                return;
+            }
+            Rect bounds = bubble.getBounds();
+            int dir = readDirection(row);
+            boolean outgoing = dir != 0
+                ? (dir > 0)
+                : ChatBubbleGlass.isOutgoingBounds(bounds.left, bounds.right, row.getWidth());
+            int customBg = textColorOn
+                ? resolveBubbleBgColor(true, outgoing, cachedBubbleOutColor, cachedBubbleInColor)
+                : 0;
+            boolean darkMode = ZaloUi.isDarkMode(context, row);
+            float density = row.getResources().getDisplayMetrics().density;
+            if (ChatBubbleGlass.drawFrostedBubble(canvas, bounds, outgoing, darkMode, density, customBg)) {
+                return;
+            }
+        }
+
+        if (!textColorOn) {
+            bubble.draw(canvas);
+            return;
+        }
+
+        int outBg = cachedBubbleOutColor;
+        int inBg = cachedBubbleInColor;
+        if (outBg == 0 && inBg == 0) {
             bubble.draw(canvas);
             return;
         }
@@ -397,18 +440,24 @@ public final class ChatTextColor {
     }
 
     private static void syncCacheFrom(SharedPreferences prefs) {
-        boolean enabled;
-        try {
-            enabled = prefs.getBoolean(ZaxorPrefs.CHAT_TEXT_COLOR_ENABLED, false);
-        } catch (ClassCastException wrongType) {
-            enabled = false;
-        }
-        cachedEnabled = enabled;
+        boolean paused = readBool(prefs, ZaxorPrefs.MASTER_PAUSE, false);
+        cachedEnabled = !paused && readBool(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_ENABLED, false);
+        cachedBubbleGlassEnabled = !paused
+            && readBool(prefs, ZaxorPrefs.CHAT_BUBBLE_GLASS, false)
+            && readBool(prefs, ZaxorPrefs.LIQUID_GLASS_NAV, true);
         cachedOutColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_OUT);
         cachedInColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_IN);
         cachedLinkColor = readInt(prefs, ZaxorPrefs.CHAT_TEXT_COLOR_LINK);
         cachedBubbleOutColor = readInt(prefs, ZaxorPrefs.CHAT_BUBBLE_COLOR_OUT);
         cachedBubbleInColor = readInt(prefs, ZaxorPrefs.CHAT_BUBBLE_COLOR_IN);
+    }
+
+    private static boolean readBool(SharedPreferences prefs, String key, boolean fallback) {
+        try {
+            return prefs.getBoolean(key, fallback);
+        } catch (ClassCastException wrongType) {
+            return fallback;
+        }
     }
 
     private static int readInt(SharedPreferences prefs, String key) {
@@ -441,10 +490,9 @@ public final class ChatTextColor {
                     if (mf == null) mf = findField(row.getClass(), msgName);
                     if (mf != null && !mf.getType().isPrimitive()) {
                         Field sf = findField(mf.getType(), senderName);
-                        Class<?> uidCls = Class.forName(uidClsName, false, loader);
-                        Field uf = uidCls.getDeclaredField(uidFieldName);
-                        uf.setAccessible(true);
-                        if (sf != null) {
+                        Class<?> uidCls = ZaloReflectCache.findClass(loader, uidClsName);
+                        Field uf = uidCls != null ? ZaloReflectCache.findField(uidCls, uidFieldName) : null;
+                        if (sf != null && uf != null) {
                             msgField = mf;
                             senderField = sf;
                             currentUidField = uf;
@@ -455,18 +503,13 @@ public final class ChatTextColor {
                 String bFillName = bakedBubbleFillField();
                 String bTopName = bakedBubbleTopFillField();
                 if (!bClsName.isEmpty() && !bFillName.isEmpty()) {
-                    Class<?> bCls = Class.forName(bClsName, false, loader);
-                    Field bf = bCls.getDeclaredField(bFillName);
-                    bf.setAccessible(true);
-                    if (bf.getType() == int.class) {
+                    Class<?> bCls = ZaloReflectCache.findClass(loader, bClsName);
+                    Field bf = bCls != null ? ZaloReflectCache.findField(bCls, bFillName) : null;
+                    if (bf != null && bf.getType() == int.class) {
                         Field btf = null;
                         if (!bTopName.isEmpty() && !bTopName.equals(bFillName)) {
-                            try {
-                                Field cand = bCls.getDeclaredField(bTopName);
-                                cand.setAccessible(true);
-                                if (cand.getType() == int.class) btf = cand;
-                            } catch (NoSuchFieldException ignored) {
-                            }
+                            Field cand = ZaloReflectCache.findField(bCls, bTopName);
+                            if (cand != null && cand.getType() == int.class) btf = cand;
                         }
                         bubbleClass = bCls;
                         bubbleFillField = bf;
@@ -482,26 +525,12 @@ public final class ChatTextColor {
     }
 
     private static Field findDeclaredField(ClassLoader loader, String className, String fieldName) {
-        try {
-            Class<?> cls = Class.forName(className, false, loader);
-            Field f = cls.getDeclaredField(fieldName);
-            f.setAccessible(true);
-            return f;
-        } catch (ClassNotFoundException | NoSuchFieldException ignored) {
-            return null;
-        }
+        Class<?> cls = ZaloReflectCache.findClass(loader, className);
+        return ZaloReflectCache.findField(cls, fieldName);
     }
 
     private static Field findField(Class<?> cls, String name) {
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException ignored) {
-            }
-        }
-        return null;
+        return ZaloReflectCache.findField(cls, name);
     }
 
     private static boolean readDimmed(View row) {

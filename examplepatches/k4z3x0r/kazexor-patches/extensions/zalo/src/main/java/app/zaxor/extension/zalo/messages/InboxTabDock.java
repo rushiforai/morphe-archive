@@ -256,8 +256,8 @@ public final class InboxTabDock extends LiquidGlassView {
         this.conversationBackdrop = listView;
         this.alwaysSampleBackdrop = alwaysSample;
         this.sampling = false;
-        setSampleBelowSource(!alwaysSample);
-        setSampleNearestSourceEdge(alwaysSample);
+        setSampleBelowSource(false);
+        setSampleNearestSourceEdge(false);
         setDynamicBackground(liquidEnabled);
         if (liquidEnabled && listView != null && (alwaysSample || listView.canScrollVertically(-1))) {
             sampling = true;
@@ -332,7 +332,7 @@ public final class InboxTabDock extends LiquidGlassView {
             setCornerRadius(dpf(ctx, DOCK_CORNER_DP));
             setDynamicBackground(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setBackdropBaseColor(LiquidGlassNav.resolveBackdropBaseColor(conversationBackdrop, ctx));
+                setBackdropBaseColor(dark ? 0xFF172030 : 0xFFEEF5FF);
                 LiquidGlassNav.styleSurface(this, ctx, dark, softBlur);
                 setBackground(null);
             } else {
@@ -450,8 +450,9 @@ public final class InboxTabDock extends LiquidGlassView {
         boolean canAdd = tagsEnabled && (customTags == null || customTags.size() < ChatTags.MAX_TAGS);
         addButton.setVisibility(canAdd ? View.VISIBLE : View.GONE);
         addButton.setContentDescription(vietnamese ? "Th\u00eam tab t\u00f9y ch\u1ec9nh" : "Add custom tab");
-        addButton.setTextColor(dark ? 0xFF9098A1 : 0xFF707882);
+        addButton.setTextColor(ZaloUi.accentColor(dark));
 
+        boolean keyChanged = nextKey != null && selectedKey != null && !nextKey.equals(selectedKey);
         selectTabView(nextSelected, nextKey, nextAccent);
 
         if (scrollTarget != null) {
@@ -461,6 +462,29 @@ public final class InboxTabDock extends LiquidGlassView {
                 int scrollTo = Math.max(0, targetRight - scroller.getWidth());
                 scroller.smoothScrollTo(scrollTo, 0);
             });
+        } else if (keyChanged) {
+            if (nextSelected != null && isInsideScroller(nextSelected)) {
+                final View target = nextSelected;
+                final int edgePad = dp(ctx, 18);
+                scroller.post(() -> {
+                    int viewportW = scroller.getWidth();
+                    if (viewportW <= 0) return;
+                    int sx = scroller.getScrollX();
+                    int leftBound = target.getLeft() - edgePad;
+                    int rightBound = target.getRight() + edgePad;
+                    if (leftBound < sx) {
+                        scroller.smoothScrollTo(Math.max(0, leftBound), 0);
+                    } else if (rightBound > sx + viewportW) {
+                        scroller.smoothScrollTo(Math.max(0, rightBound - viewportW), 0);
+                    }
+                });
+            } else if (allActive) {
+                scroller.post(() -> {
+                    if (scroller.getScrollX() > 0) {
+                        scroller.smoothScrollTo(0, 0);
+                    }
+                });
+            }
         }
     }
 
@@ -482,7 +506,7 @@ public final class InboxTabDock extends LiquidGlassView {
                 pill.setBackgroundColor(Color.TRANSPARENT);
             }
             pill.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            int inactiveTextColor = dark ? 0xFFE3E9F2 : 0xFF354557;
+            int inactiveTextColor = dark ? 0xFFE3E9F2 : 0xFF1F2D3D;
             pill.setTextColor(inactiveTextColor);
             pill.setFunnelColor(inactiveTextColor);
         }

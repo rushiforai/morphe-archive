@@ -35,9 +35,9 @@ private data class Spec(val pkg: String, val ver: String, val code: String,
     val activity: String, val streamMethod: String, val streamArgs: List<String>, val count: Int,
     val showMethod: String, val controller: String, val focusField: String,
     val playerId: Int, val defaultFocusId: Int, val defaultFocusName: String, val progressId: Int, val pauseId: Int, val playId: Int, val fullscreenId: Int)
-private val cricz = Spec("com.pro.cricztv","7.3","10", "Lcom/pro/cricztv/activities/PlayerActivity;", "z",
-    listOf("Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/util/Map;"),391,
-    "g","Lg4/r;","J", 0x7f0a025a,0x7f0a02a0,"share_app_btn",0x7f0a0148,0x7f0a0142,0x7f0a0143,0x7f0a0174)
+private val cricz = Spec("com.pro.cricztv","7.4","11", "Lcom/pro/cricztv/activities/PlayerActivity;", "z",
+    listOf("Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/util/Map;"),389,
+    "g","Lg4/p;","J", 0x7f0a0269,0x7f0a02b0,"share_app_btn",0x7f0a0155,0x7f0a014f,0x7f0a0150,0x7f0a0182)
 // 2.5 (9): re-verified against the released APK. The stream method was renamed B -> A (438 insns,
 // up from 441); every id moved again because the resource table grew - `player_view` 0x7f0a026b,
 // `share_app_btn` 0x7f0a02b6, `exo_progress` 0x7f0a0159, `exo_pause` 0x7f0a0153,
@@ -348,7 +348,7 @@ private fun BytecodePatchContext.applyRemote(s: Spec, targets: () -> Triple<Fing
     // 2.8's F() is 74 instructions but the `.line` directives make smali's count depend on the
     // disassembler, and the shape check just below pins the same code far more precisely.
     if (s.pkg != "com.live.sktechtv") {
-        check(ti.size == when (s.pkg) { "com.pro.cricztv" -> 75; else -> 62 }) { "Unexpected patched fullscreen shape actual=" + ti.size }
+        check(ti.size == when (s.pkg) { "com.pro.cricztv" -> 71; else -> 62 }) { "Unexpected patched fullscreen shape actual=" + ti.size }
     }
     val hides=ti.indices.filter { i -> val r=mr(ti[i]); r?.definingClass=="Landroidx/media3/ui/PlayerView;" && r.name=="b" && r.parameterTypes.isEmpty() && r.returnType=="V" }
     check(hides.size==2 && hides.all { i -> (ti[i] as? FiveRegisterInstruction)?.registerC==0 && i+1<ti.size && ti[i+1].opcode==Opcode.RETURN_VOID }) { "Unexpected fullscreen hide hooks" }

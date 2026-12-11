@@ -1,26 +1,91 @@
-# 穿梭 patches for Morphe
+# ghostknow Patches for Morphe
 
-Unofficial patch bundle for the **穿梭** (`com.fobwifi.normal`) Android VPN app, built on the
-[Morphe](https://morphe.software) patcher. Not affiliated with Morphe or with 穿梭.
+Unofficial patch bundle for the **穿梭**, **LIHKG** and **myTV SUPER** (mobile & Android TV) Android apps, built on the
+[Morphe](https://morphe.software) patcher. Not affiliated with Morphe.
 
 ## ❓ About
 
-Two patches targeting the free-tier limitations of 穿梭 4.4.6:
+Five patches targeting the free-tier limitations of these apps:
 
-1. **Disable ads** — forces `AppPreferences.isVip()` to always return `true`, disabling every client-side ad gate.
-2. **Skip connect ad and claim reward** — replaces `checkIsNeedShowConnectAd` with a stub that fires `DISMISSED` immediately, skipping the post-connect interstitial while still triggering `reportInviteAccelerationSuccess()` to credit the account with free hours.
+**穿梭** (`com.fobwifi.normal`):
+
+1. **Disable ads** — removes all client-side ads by reporting the account as VIP everywhere the app checks.
+2. **Skip connect ad and claim reward** — skips the post-connect interstitial ad and immediately triggers the free-hours reward.
+
+**LIHKG** (`com.lihkg.app`):
+
+3. **Always plus member** — reports the signed-in account as an LIHKG+ member everywhere the app checks.
+
+**myTV SUPER** (`com.tvb.mytvsuper`, mobile):
+
+4. **Disable ads** — removes all client-side ads by reporting the account as a subscriber everywhere the app checks.
+
+**myTV SUPER (Android TV)** (`com.tvb.mytvsuper.atv`, formFactor TV):
+
+5. **Disable ads** — removes all client-side ads by reporting the account as a subscriber everywhere the app checks.
 
 ### How to use these patches
 
 Add this repo URL to Morphe Manager:
-`https://github.com/ghostknow/morphe-transocks-patches`
+`https://github.com/ghostknow/morphe-patches`
 
-<a href="https://morphe.software/add-source?github=ghostknow/morphe-transocks-patches&name=%E7%A9%BF%E6%A2%AD%20patches">
+<a href="https://morphe.software/add-source?github=ghostknow/morphe-patches&name=ghostknow%20Patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/ghostknow/morphe-transocks-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.2.1](https://github.com/ghostknow/morphe-patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+<details open>
+<summary>📦 LIHKG&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.lihkg.app`
+
+**🎯 Supported versions:**
+
+| 19.1.4 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Always plus member](#always-plus-member) | Reports the signed-in account as an LIHKG+ member everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📦 myTV SUPER&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.tvb.mytvsuper`
+
+**🎯 Supported versions:**
+
+| 8.3.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Removes all client-side ads by reporting the account as a subscriber everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📺 myTV SUPER (Android TV) (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.tvb.mytvsuper.atv`
+
+**🎯 Supported versions:**
+
+| 4.3.6 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Removes all client-side ads by reporting the account as a subscriber everywhere the app checks. |  |
+
+</details>
+
 <details open>
 <summary>📦 穿梭&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -34,7 +99,7 @@ Add this repo URL to Morphe Manager:
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Disable ads](#disable-ads) | Removes all client-side ads by reporting the account as VIP everywhere the app checks. |  |
+| [Disable ads](#disable-ads) | Removes all client-side ads and VIP dialogs by reporting the account as VIP everywhere the app checks. |  |
 | [Skip connect ad and claim reward](#skip-connect-ad-and-claim-reward) | Skips the post-connect interstitial ad and immediately triggers the free-hours reward. |  |
 
 </details>
@@ -71,10 +136,16 @@ Add this repo URL to Morphe Manager:
 
 ```
 patches/src/main/kotlin/app/ghostknow/patches/
-  shared/Constants.kt                     Compatibility + app targets for com.fobwifi.normal
+  shared/Constants.kt                     Compatibility + app targets for all supported apps
   transocks/DisableAdsPatch.kt            forces isVip() to return true
   transocks/SkipConnectAdPatch.kt         replaces checkIsNeedShowConnectAd with DISMISSED stub
   transocks/Fingerprints.kt              fingerprints for the two patched methods
+  lihkg/PlusMembershipPatch.kt            reports account as LIHKG+ member everywhere
+  lihkg/Fingerprints.kt                   fingerprints for the patched methods
+  mytvsuper/DisableAdsPatch.kt            reports account as subscriber to disable ads (mobile)
+  mytvsuper/Fingerprints.kt               fingerprints for the patched methods
+  mytvsuper_atv/DisableAdsPatch.kt        reports account as subscriber to disable ads (Android TV)
+  mytvsuper_atv/Fingerprints.kt           fingerprints for the patched methods
 ```
 
 ## 📄 License

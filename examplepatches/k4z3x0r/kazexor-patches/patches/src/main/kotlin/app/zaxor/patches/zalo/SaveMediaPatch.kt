@@ -17,9 +17,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -42,7 +40,6 @@ private const val MENU_BUNDLE_DATA = "Lcom/zing/zalo/social/features/menu_feed/m
 private const val FEED_MENU_SHEET = "Lcom/zing/zalo/social/features/menu_feed/BottomSheetMenuView;"
 private const val ITEM_ALBUM_MOBILE = "Lcom/zing/zalo/control/ItemAlbumMobile;"
 private const val VIDEO_ACTION_SHEET = "Lcom/zing/zalo/shortvideo/ui/component/bts/VideoActionBottomSheet;"
-private const val VIDEO_ACTION_ITEM = "Lyr7;" // obfuscated row model, 26.12.01 only (see ZaloVideoSave.ITEM)
 private const val SHORT_VIDEO_ENTITY = "Lcom/zing/zalo/shortvideo/domain/entity"
 private const val SHORT_VIDEO_CONTENT = "$SHORT_VIDEO_ENTITY/content/Content;"
 
@@ -162,23 +159,11 @@ private object ShortVideoShareSheetGateFingerprint : Fingerprint(
     ),
 )
 
-@Suppress("unused")
-val saveMediaPatch = patch(
-    name = "Save media",
-    description = "Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos.",
-    default = true,
-) {
-    compatibleWith(Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32), AppTarget(version = null, minSdk = 26, isExperimental = true)),
-    ))
+internal val saveMediaPatch = patch {
+    compatibleWith(ZALO_COMPATIBILITY)
 
     dependsOn(nativeSignaturePatch)
-    extendWith("extensions/zalo.mpe")
+    extendWith(ZALO_EXTENSION_FILE)
 
     execute {
         registerApplied(PatchId.SAVE_MEDIA)
@@ -260,26 +245,36 @@ val saveMediaPatch = patch(
         """.trimIndent(), ExternalLabel("zaxor_no_story_save", reportItem as com.android.tools.smali.dexlib2.iface.instruction.Instruction))
 
         // 2b. Story diagnostics (no behavior change): right after `move-result vEmoji` of the emoji-status check
-        // (z920.c(uwo)) in the prologue of sld.Q, log the flags that pick the menu branch. Read-only registers:
-        // v4 = own (kvr.t()), v9 = ads (kvr.g == 2), v6 = Zalo Video story (kvr.g == 3), vEmoji, v5 = uwo.
+        // in the prologue of StoryMenuBuilder, structurally locate `invoke-virtual ()T ; move-result-object v5 ;
+        // invoke-static (T)Z ; move-result vEmoji` (zero hardcoded story-item class descriptor).
         run {
             val storyInstructions = story.implementation!!.instructions.toList()
-            val storyItemCall = storyInstructions.indexOfFirst {
-                it.opcode == Opcode.INVOKE_VIRTUAL &&
-                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
-                        ref.parameterTypes.isEmpty() && ref.returnType == "Ljgp;"
-                    }
-            }
-            check(storyItemCall in 1 until insertAt) { "story item getter not found" }
-            val storyReg = (storyInstructions[storyItemCall + 1] as OneRegisterInstruction).registerA
-            check(storyInstructions[storyItemCall + 1].opcode == Opcode.MOVE_RESULT_OBJECT && storyReg == 5)
-            val emojiCall = storyInstructions[storyItemCall + 2]
-            check(emojiCall.opcode == Opcode.INVOKE_STATIC)
-            val emojiRef = (emojiCall as ReferenceInstruction).reference as MethodReference
-            check(emojiRef.returnType == "Z" && emojiRef.parameterTypes.map { it.toString() } == listOf("Ljgp;"))
-            val emojiResult = storyInstructions[storyItemCall + 3]
-            check(emojiResult.opcode == Opcode.MOVE_RESULT)
-            val emojiReg = (emojiResult as OneRegisterInstruction).registerA
+            val storyItemCall = (1 until minOf(insertAt, storyInstructions.size - 3)).firstOrNull { idx ->
+                val getter = storyInstructions[idx]
+                if (getter.opcode != Opcode.INVOKE_VIRTUAL) return@firstOrNull false
+                val getterRef = (getter as ReferenceInstruction).reference as MethodReference
+                val itemType = getterRef.returnType
+                if (getterRef.parameterTypes.isNotEmpty() ||
+                    !itemType.startsWith("L") ||
+                    itemType.startsWith("Ljava/") ||
+                    itemType.startsWith("Landroid/")
+                ) {
+                    return@firstOrNull false
+                }
+                val moveItem = storyInstructions[idx + 1]
+                if (moveItem.opcode != Opcode.MOVE_RESULT_OBJECT ||
+                    (moveItem as OneRegisterInstruction).registerA != 5
+                ) {
+                    return@firstOrNull false
+                }
+                val emojiCall = storyInstructions[idx + 2]
+                if (emojiCall.opcode != Opcode.INVOKE_STATIC) return@firstOrNull false
+                val emojiRef = (emojiCall as ReferenceInstruction).reference as MethodReference
+                emojiRef.returnType == "Z" &&
+                    emojiRef.parameterTypes.map(CharSequence::toString) == listOf(itemType) &&
+                    storyInstructions[idx + 3].opcode == Opcode.MOVE_RESULT
+            } ?: error("story item getter / emoji-status structural sequence not found")
+            val emojiReg = (storyInstructions[storyItemCall + 3] as OneRegisterInstruction).registerA
             // The prologue sets v4 (own) by move-result and v9/v6 by moves, then branches on v4 right after.
             val ownBranch = storyInstructions.drop(storyItemCall + 4).first { it.opcode == Opcode.IF_EQZ }
             check((ownBranch as OneRegisterInstruction).registerA == 4)
@@ -367,14 +362,41 @@ val saveMediaPatch = patch(
                 it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == reg
             }
 
-            // Java pins in PostVideoSave: row class vf2, factory uf2.a(uf2, I, I, String, String, Z, Drawable, String, x69, I).
-            check(sheetInstructions.any { i ->
-                i.opcode == Opcode.SGET_OBJECT && (i as ReferenceInstruction).reference.toString() == "Lvf2;->Companion:Luf2;"
-            }) { "vf2.Companion not found in j5" }
-            check(sheetInstructions.any { i ->
-                i.opcode == Opcode.INVOKE_STATIC_RANGE && (i as ReferenceInstruction).reference.toString() ==
-                    "Luf2;->a(Luf2;IILjava/lang/String;Ljava/lang/String;ZLandroid/graphics/drawable/Drawable;Ljava/lang/String;Lx69;I)Lvf2;"
-            }) { "uf2.a row factory not found in j5" }
+            // Structurally resolve and bake PostVideoSave's row class and Companion factory from
+            // BottomSheetMenuView's click parameter and sheet builder (zero hardcoded R8 names).
+            val postRowType = FeedMenuItemClickFingerprint.method.parameterTypes.single().toString()
+            check(postRowType.startsWith("L") && !postRowType.startsWith("Ljava/") && !postRowType.startsWith("Landroid/")) {
+                "Unexpected BottomSheetMenuView click row type: $postRowType"
+            }
+            val companionFieldRef = sheetInstructions.mapNotNull { ins ->
+                if (ins.opcode != Opcode.SGET_OBJECT) return@mapNotNull null
+                ((ins as ReferenceInstruction).reference as? FieldReference)?.takeIf {
+                    it.definingClass == postRowType && it.name == "Companion"
+                }
+            }.distinct().singleOrNull() ?: error("Companion field on $postRowType not found in BottomSheetMenuView")
+            val postFactoryType = companionFieldRef.type
+            val factoryMethodRef = sheetInstructions.mapNotNull { ins ->
+                if (ins.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+                ((ins as ReferenceInstruction).reference as? MethodReference)?.takeIf { ref ->
+                    val params = ref.parameterTypes.map(CharSequence::toString)
+                    ref.definingClass == postFactoryType &&
+                        ref.returnType == postRowType &&
+                        params.size == 10 &&
+                        params[0] == postFactoryType &&
+                        params[1] == "I" &&
+                        params[2] == "I" &&
+                        params[3] == "Ljava/lang/String;" &&
+                        params[4] == "Ljava/lang/String;" &&
+                        params[5] == "Z" &&
+                        params[6] == "Landroid/graphics/drawable/Drawable;" &&
+                        params[7] == "Ljava/lang/String;" &&
+                        params[8].startsWith("L") &&
+                        params[9] == "I"
+                }
+            }.distinct().singleOrNull() ?: error("10-arg row factory on $postFactoryType returning $postRowType not found")
+            bakeStringStub(POST_VIDEO_SAVE, "bakedRowClassName", postRowType.removePrefix("L").removeSuffix(";").replace('/', '.'))
+            bakeStringStub(POST_VIDEO_SAVE, "bakedRowFactoryClassName", postFactoryType.removePrefix("L").removeSuffix(";").replace('/', '.'))
+            bakeStringStub(POST_VIDEO_SAVE, "bakedRowFactoryMethodName", factoryMethodRef.name)
             val iconRef = (ref(videoFlag + 4) as FieldReference).also { check(it.type == "I") }.toString()
 
             // The menu-type switch: packed-switch over BundleData.a with keys 1..11.
@@ -591,8 +613,10 @@ val saveMediaPatch = patch(
             val click = FeedMenuItemClickFingerprint.method
             val impl = click.implementation!!
             val clickInstructions = impl.instructions.toList()
-            check(click.parameterTypes.map { it.toString() } == listOf("Lvf2;")) { "W6 parameter ${click.parameterTypes}" }
-            check(impl.registerCount == 13) { "V6 register count ${impl.registerCount}" }
+            check(click.parameterTypes.size == 1 && click.parameterTypes[0].toString().startsWith("L")) {
+                "FeedMenuItemClick parameter ${click.parameterTypes}"
+            }
+            check(impl.registerCount >= 3) { "FeedMenuItemClick register count ${impl.registerCount}" }
             val first = clickInstructions[0]
             check(first.opcode == Opcode.INVOKE_VIRTUAL &&
                 ((first as ReferenceInstruction).reference as MethodReference).name == "getClass" &&
@@ -616,9 +640,26 @@ val saveMediaPatch = patch(
             """.trimIndent(), ExternalLabel("zaxor_post_menu_native", first))
         }
 
-        // 3b. Zalo Video: intercept our row's click before the native dispatcher.
+        // 3b. Zalo Video: structurally resolve & bake the action-sheet row model class, then intercept our click.
         val click = VideoActionSheetClickFingerprint.method
-        check(click.parameterTypes.map { it.toString() } == listOf(VIDEO_ACTION_ITEM))
+        val videoActionItemType = click.parameterTypes.single().toString()
+        val videoActionItemCls = classDefBy(videoActionItemType)
+        check(videoActionItemCls.fields.any { it.name == "a" && it.type == "I" }) {
+            "VideoActionBottomSheet item $videoActionItemType missing int field a"
+        }
+        check(videoActionItemCls.methods.any { m ->
+            val p = m.parameterTypes.map(CharSequence::toString)
+            m.name == "<init>" && p.size == 6 &&
+                p[0] == "I" && p[1] == "Ljava/lang/String;" && p[2] == "Ljava/lang/String;" &&
+                p[3] == "Ljava/lang/Integer;" && p[4] == "Ljava/lang/String;"
+        }) {
+            "VideoActionBottomSheet item $videoActionItemType missing 6-arg row constructor"
+        }
+        bakeStringStub(
+            ZALO_VIDEO_SAVE,
+            "bakedItemClassName",
+            videoActionItemType.removePrefix("L").removeSuffix(";").replace('/', '.'),
+        )
         check(click.implementation!!.registerCount >= 3)
         val clickFirst = click.implementation!!.instructions.first()
         click.addInstructionsWithLabels(0, """

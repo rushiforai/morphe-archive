@@ -2,29 +2,39 @@ package oto.sources;
 
 import android.app.AlertDialog;
 import android.app.Service;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
+import android.graphics.Outline;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.view.LayoutInflater;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
 import android.widget.EditText;
+import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -34,9 +44,14 @@ import org.json.JSONException;
 
 public final class TrackSources {
     private static final int ART_PAGER = 0x7f0a008b;
-    private static final String ENABLED = "canvas_enabled";
+    private static final int ART_IMAGE = 0x7f0a0339;
+    private static final int PLAYER_BACKDROP = 0x7f0a00d7;
+    private static final int EDITORIAL_BACKDROP = 0x7f0a00eb;
+    private static final int PLAYER_CONTENT = 0x7f0a02c0;
     private static final String ENDPOINT = "canvas_endpoint";
     private static final String PROVIDER = "canvas_provider";
+    private static final String BACKGROUND = "canvas_player_background";
+    private static final long TRACK_TRANSITION_MS = 260;
     private static final int LOCAL = 0;
     private static final int AURA = 1;
     private static final int CUSTOM = 2;
@@ -44,6 +59,8 @@ public final class TrackSources {
     private static final ExecutorService LOOKUP = Executors.newSingleThreadExecutor();
     private static final Set<Panel> PANELS = new HashSet<>();
     private static SourceCatalog.Track active;
+    private static boolean canvasEnabled;
+    private static long activeId = -1;
     private static boolean playing;
 
     private TrackSources() {}
@@ -56,13 +73,14 @@ public final class TrackSources {
                     string(song, "getTitle"), string(song, "getArtistName"), string(song, "getAlbumName"),
                     string(song, "getPath"), (long) call(song, "getDuration"));
             boolean isPlaying = (boolean) call(service, "a\u0314");
-            MAIN.post(() -> update(track, isPlaying));
+            long id = song == null ? -1 : (long) call(song, "getId");
+            MAIN.post(() -> update(track, id, isPlaying));
         } catch (ReflectiveOperationException error) {
             android.util.Log.w("OtoSources", "Impossibile leggere il brano attivo", error);
         }
     }
 
-    public static void onStop() { MAIN.post(() -> update(null, false)); }
+    public static void onStop() { MAIN.post(() -> update(null, -1, false)); }
 
     public static void addSettings(LinearLayout page, Object fragment) {
         if (!"\u0585\u061a".equals(fragment.getClass().getName())) return;
@@ -72,9 +90,9 @@ public final class TrackSources {
         heading.setText("Canvas");
         heading.setAccessibilityHeading(true);
         page.addView(heading);
-        View row = inflater.inflate(0x7f0d00b3, page, false);
-        ((TextView) row.findViewById(0x7f0a03c5)).setText("Fonti del brano e Canvas");
-        row.findViewById(0x7f0a03c7).setVisibility(View.GONE);
+        LinearLayout group = new LinearLayout(context);
+        group.setOrientation(LinearLayout.VERTICAL);
+        group.setSaveFromParentEnabled(false);
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setCornerRadius(24 * context.getResources().getDisplayMetrics().density);
         android.content.res.TypedArray attributes = context.obtainStyledAttributes(new int[]{0x7f04017a});
@@ -83,50 +101,108 @@ public final class TrackSources {
         } finally {
             attributes.recycle();
         }
-        row.setBackground(surface);
-        row.setClipToOutline(true);
+        group.setBackground(surface);
+        group.setClipToOutline(true);
         int margin = context.getResources().getDimensionPixelSize(0x7f070047);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMarginStart(margin);
         params.setMarginEnd(margin);
-        row.setFocusable(true);
-        row.setOnClickListener(view -> {
-            SourceCatalog.Track track = active;
-            if (track == null) canvasSettings(context, null);
-            else openSources(context, track);
+        page.addView(group, params);
+        settingsAction(inflater, group, "Configura Canvas", "Clip locali, Aura Music e provider personalizzato",
+                view -> canvasSettings(context, active));
+        View background = inflater.inflate(0x7f0d00b2, group, false);
+        ((TextView) background.findViewById(0x7f0a03c5)).setText("Canvas come sfondo");
+        TextView detail = background.findViewById(0x7f0a03c2);
+        detail.setText("Estende il video all’intera schermata In riproduzione");
+        detail.setVisibility(View.VISIBLE);
+        CompoundButton toggle = background.findViewById(0x7f0a03c3);
+        SharedPreferences prefs = preferences(context);
+        toggle.setContentDescription("Canvas come sfondo");
+        toggle.setChecked(prefs.getBoolean(BACKGROUND, true));
+        toggle.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean(BACKGROUND, checked).apply();
+            refreshPanels();
         });
-        page.addView(row, params);
+        background.setOnClickListener(view -> toggle.toggle());
+        group.addView(background);
+    }
+
+    private static void settingsAction(LayoutInflater inflater, LinearLayout group, String title, String detail,
+                                       View.OnClickListener click) {
+        View row = inflater.inflate(0x7f0d00b3, group, false);
+        ((TextView) row.findViewById(0x7f0a03c5)).setText(title);
+        TextView summary = row.findViewById(0x7f0a03c2);
+        summary.setText(detail);
+        summary.setVisibility(View.VISIBLE);
+        row.findViewById(0x7f0a03c7).setVisibility(View.GONE);
+        row.setFocusable(true);
+        row.setOnClickListener(click);
+        group.addView(row);
+    }
+
+    public static void installFromRoot(View root) {
+        View pager = root.findViewById(ART_PAGER);
+        if (pager instanceof ViewGroup && root instanceof ViewGroup) {
+            install((ViewGroup) pager, (ViewGroup) root);
+        }
     }
 
     public static void install(ViewGroup pager) {
+        install(pager, null);
+    }
+
+    private static void install(ViewGroup pager, ViewGroup root) {
         if (pager.getId() != ART_PAGER || pager.getTag(ART_PAGER) instanceof Panel) return;
-        Panel panel = new Panel(pager);
+        Panel panel = new Panel(pager, root);
         pager.setTag(ART_PAGER, panel);
         pager.addOnAttachStateChangeListener(panel);
         if (pager.isAttachedToWindow()) panel.onViewAttachedToWindow(pager);
     }
 
-    private static void update(SourceCatalog.Track track, boolean isPlaying) {
+    public static void bindCover(View cover, long songId) {
+        cover.setTag(ART_PAGER, songId);
+    }
+
+    private static void update(SourceCatalog.Track track, long songId, boolean isPlaying) {
         active = track;
+        activeId = songId;
         playing = isPlaying;
+        refreshPanels();
+    }
+
+    private static void refreshPanels() {
         for (Panel panel : PANELS) panel.refresh();
     }
 
     private static final class Panel implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
         private final ViewGroup pager;
+        private final ViewGroup playerRoot;
         private final Rect visibleBounds = new Rect();
+        private final Rect coverBounds = new Rect();
+        private final Outline coverOutline = new Outline();
         private ViewTreeObserver tree;
         private boolean visible;
         private CanvasVideo video;
+        private View poster;
+        private FrameLayout canvasLayer;
+        private FrameLayout backgroundLayer;
+        private CanvasVideo outgoingVideo;
+        private FrameLayout outgoingBackground;
+        private TextView canvasButton;
+        private int buttonEndPadding;
         private SourceCatalog.Track requested;
         private String endpoint;
         private int provider;
         private String source = "";
+        private String playable = "";
+        private boolean downloading;
+        private boolean backgroundMode;
         private int requestId;
         private Future<?> lookup;
 
-        Panel(ViewGroup pager) {
+        Panel(ViewGroup pager, ViewGroup root) {
             this.pager = pager;
+            this.playerRoot = root == null ? findPlayerRoot(pager) : root;
         }
 
         @Override public void onViewAttachedToWindow(View view) {
@@ -144,27 +220,36 @@ public final class TrackSources {
         }
 
         @Override public boolean onPreDraw() {
-            boolean shown = pager.isShown() && pager.getWindowVisibility() == View.VISIBLE
-                    && pager.getGlobalVisibleRect(visibleBounds);
+            View viewport = backgroundMode ? playerRoot : pager;
+            boolean shown = viewport.isShown() && viewport.getAlpha() > 0f && viewport.getWindowVisibility() == View.VISIBLE
+                    && viewport.getGlobalVisibleRect(visibleBounds);
             if (shown != visible) {
                 visible = shown;
                 refresh();
             }
-            if (video != null) layoutVideo();
+            if (visible) renderCover();
             return true;
         }
 
         void refresh() {
             SharedPreferences prefs = preferences(pager.getContext());
-            SourceCatalog.Track track = visible && prefs.getBoolean(ENABLED, false) ? active : null;
+            backgroundMode = playerRoot != null && prefs.getBoolean(BACKGROUND, true);
+            SourceCatalog.Track track = visible ? active : null;
             int mode = provider(prefs);
             String address = mode == AURA ? SourceCatalog.AURA_CANVAS : mode == CUSTOM ? prefs.getString(ENDPOINT, "") : "";
-            if (!java.util.Objects.equals(track, requested) || mode != provider || !address.equals(endpoint)) {
+            boolean changedTrack = !Objects.equals(track, requested);
+            if (!visible || !backgroundMode) removeOutgoingBackground();
+            if (changedTrack || mode != provider || !address.equals(endpoint)) {
+                if (changedTrack && track != null && canvasEnabled && backgroundMode && backgroundLayer != null) {
+                    fadeBackgroundForNextTrack();
+                }
                 if (lookup != null) lookup.cancel(true);
                 requested = track;
                 provider = mode;
                 endpoint = address;
                 source = "";
+                playable = "";
+                downloading = false;
                 int id = ++requestId;
                 if (track != null) {
                     Context context = pager.getContext().getApplicationContext();
@@ -173,35 +258,248 @@ public final class TrackSources {
                         MAIN.post(() -> {
                             if (id != requestId) return;
                             source = clip;
+                            if (!clip.startsWith("https://")) playable = clip;
                             refresh();
                         });
                     });
                 }
             }
-            showVideo(visible ? source : "");
+            if (canvasEnabled && !source.isEmpty() && playable.isEmpty() && !downloading) download();
+            renderCover();
         }
 
-        private void showVideo(String clip) {
-            if (video != null && !video.source().equals(clip)) {
+        private void download() {
+            downloading = true;
+            int id = requestId;
+            String url = source;
+            Context context = pager.getContext().getApplicationContext();
+            lookup = LOOKUP.submit(() -> {
+                String result = "";
+                try {
+                    result = CanvasFiles.download(context, url);
+                } catch (IOException ignored) {
+                    // This track keeps its cover when the clip cannot be opened.
+                }
+                String path = result;
+                MAIN.post(() -> {
+                    if (id != requestId) return;
+                    downloading = false;
+                    playable = path;
+                    if (path.isEmpty()) source = "";
+                    renderCover();
+                });
+            });
+        }
+
+        private void removeVideo() {
+            if (video != null) {
                 video.release();
-                pager.getOverlay().remove(video);
+                if (video.getParent() instanceof ViewGroup) ((ViewGroup) video.getParent()).removeView(video);
                 video = null;
             }
-            if (video == null && !clip.isEmpty()) {
-                video = new CanvasVideo(pager.getContext(), clip);
-                layoutVideo();
-                pager.getOverlay().add(video);
+            if (backgroundLayer != null) {
+                playerRoot.removeView(backgroundLayer);
+                backgroundLayer = null;
             }
-            if (video != null) video.setPlaying(playing);
         }
 
-        private void layoutVideo() {
-            int width = pager.getWidth();
-            int height = pager.getHeight();
-            if (video.getWidth() == width && video.getHeight() == height) return;
-            video.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-            video.layout(0, 0, width, height);
+        private void fadeBackgroundForNextTrack() {
+            removeOutgoingBackground();
+            CanvasVideo previous = video;
+            outgoingVideo = previous;
+            outgoingBackground = backgroundLayer;
+            video = null;
+            backgroundLayer = null;
+            previous.fadeOut(TRACK_TRANSITION_MS, () -> {
+                if (outgoingVideo == previous) removeOutgoingBackground();
+            });
+        }
+
+        private void removeOutgoingBackground() {
+            if (outgoingBackground == null) return;
+            outgoingVideo.release();
+            playerRoot.removeView(outgoingBackground);
+            outgoingVideo = null;
+            outgoingBackground = null;
+        }
+
+        private void renderCover() {
+            final View cover = visible && !source.isEmpty() ? findCover() : null;
+            boolean show = cover != null && getCoverBounds(cover);
+            if (!show || poster != cover) {
+                if (backgroundLayer == null) removeVideo();
+                if (canvasLayer != null) {
+                    ((FrameLayout) canvasLayer.getParent()).removeView(canvasLayer);
+                    canvasLayer = null;
+                }
+                canvasButton = null;
+                poster = null;
+            }
+            if (show) renderButton(cover);
+            if (!visible || playable.isEmpty()
+                    || (video != null && (!video.source().equals(playable) || (backgroundLayer != null) != backgroundMode))) {
+                removeVideo();
+            }
+            if (visible && canvasEnabled && !playable.isEmpty() && (backgroundMode || show)) showVideo();
+            else if (video != null) {
+                CanvasVideo previous = video;
+                previous.fadeOut(() -> {
+                    if (video == previous && !canvasEnabled) removeVideo();
+                });
+            }
+        }
+
+        private void renderButton(View cover) {
+            if (canvasLayer == null) {
+                poster = cover;
+                canvasLayer = new FrameLayout(cover.getContext());
+                canvasLayer.setElevation(cover.getElevation());
+                canvasLayer.setOutlineAmbientShadowColor(0);
+                canvasLayer.setOutlineSpotShadowColor(0);
+                canvasLayer.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override public void getOutline(View view, Outline outline) {
+                        ViewOutlineProvider original = cover.getOutlineProvider();
+                        if (original != null) original.getOutline(cover, outline);
+                        if (outline.canClip() && !outline.isEmpty()) outline.offset(-coverBounds.left, -coverBounds.top);
+                        else outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                                16 * view.getResources().getDisplayMetrics().density);
+                    }
+                });
+                canvasLayer.setClipToOutline(true);
+                FrameLayout page = (FrameLayout) cover.getParent();
+                page.addView(canvasLayer, page.indexOfChild(cover) + 1, canvasLayout(cover));
+                addButton();
+            } else {
+                FrameLayout.LayoutParams layout = (FrameLayout.LayoutParams) canvasLayer.getLayoutParams();
+                if (layout.width != coverBounds.width() || layout.height != coverBounds.height()
+                        || layout.leftMargin != cover.getLeft() + coverBounds.left
+                        || layout.topMargin != cover.getTop() + coverBounds.top) {
+                    canvasLayer.setLayoutParams(canvasLayout(cover));
+                    canvasLayer.invalidateOutline();
+                }
+            }
+            canvasLayer.setAlpha(cover.getAlpha());
+            int endPadding = Math.max(dp(16), (int) Math.ceil(coverOutline.getRadius()) + dp(2));
+            if (endPadding != buttonEndPadding || canvasButton.getPaddingRight() != endPadding) {
+                buttonEndPadding = endPadding;
+                canvasButton.setPadding(dp(12), dp(20), endPadding, 0);
+            }
+            if (canvasButton.getContentDescription() == null || canvasButton.isSelected() != canvasEnabled) {
+                canvasButton.setSelected(canvasEnabled);
+                canvasButton.setContentDescription(canvasEnabled ? "Disattiva Canvas" : "Attiva Canvas");
+            }
+        }
+
+        private void showVideo() {
+            if (video == null) {
+                int id = requestId;
+                video = new CanvasVideo(pager.getContext(), playable, () -> MAIN.post(() -> {
+                    if (id != requestId) return;
+                    playable = "";
+                    source = "";
+                    renderCover();
+                }));
+                if (backgroundMode) showAsBackground();
+                else canvasLayer.addView(video, 0, new FrameLayout.LayoutParams(-1, -1));
+            }
+            video.show();
+            video.setPlaying(playing);
+        }
+
+        private void showAsBackground() {
+            Context context = playerRoot.getContext();
+            backgroundLayer = new FrameLayout(context);
+            video.fadeTogether(backgroundLayer);
+            backgroundLayer.addView(video, new FrameLayout.LayoutParams(-1, -1));
+            View scrim = new View(context);
+            scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0x24000000, 0x50000000, 0xB0000000}));
+            backgroundLayer.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+            View backdrop = playerRoot.findViewById(PLAYER_BACKDROP);
+            if (backdrop == null) backdrop = playerRoot.findViewById(EDITORIAL_BACKDROP);
+            int index = backdrop == null ? 0 : playerRoot.indexOfChild(backdrop) + 1;
+            playerRoot.addView(backgroundLayer, index, new ViewGroup.LayoutParams(-1, -1));
+        }
+
+        private void addButton() {
+            int[][] states = {{android.R.attr.state_selected}, {}};
+            GradientDrawable shape = new GradientDrawable();
+            float radius = dp(10);
+            shape.setCornerRadii(new float[]{radius, radius, 0, 0, 0, 0, 0, 0});
+            shape.setColor(new ColorStateList(states, new int[]{0xBCEEF0F4, 0xB017191E}));
+            canvasButton = new TextView(pager.getContext());
+            canvasButton.setText("Canvas");
+            canvasButton.setTextSize(13);
+            canvasButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            canvasButton.setTextColor(new ColorStateList(states, new int[]{0xFF17191E, Color.WHITE}));
+            canvasButton.setGravity(Gravity.CENTER);
+            canvasButton.setIncludeFontPadding(false);
+            canvasButton.setMaxLines(1);
+            canvasButton.setMinHeight(dp(44));
+            canvasButton.setFocusable(true);
+            RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x44888888), shape, null);
+            canvasButton.setBackground(new InsetDrawable(ripple, 0, dp(20), 0, 0));
+            canvasButton.setOnClickListener(view -> {
+                if (poster == null || !Long.valueOf(activeId).equals(poster.getTag(ART_PAGER))) return;
+                canvasEnabled = !canvasEnabled;
+                refreshPanels();
+            });
+            canvasLayer.addView(canvasButton, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT));
+        }
+
+        private int dp(int value) {
+            return Math.round(value * pager.getResources().getDisplayMetrics().density);
+        }
+
+        private static ViewGroup findPlayerRoot(ViewGroup pager) {
+            ViewGroup content = null;
+            for (android.view.ViewParent parent = pager.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
+                ViewGroup group = (ViewGroup) parent;
+                View backdrop = group.findViewById(PLAYER_BACKDROP);
+                if (backdrop != null && backdrop.getParent() == group) return group;
+                if (group.getId() == PLAYER_CONTENT) content = group;
+                else if (content != null) break;
+            }
+            return content;
+        }
+
+        private View findCover() {
+            if (!(pager.getChildAt(0) instanceof ViewGroup)) return null;
+            ViewGroup pages = (ViewGroup) pager.getChildAt(0);
+            View selected = null;
+            float distance = Float.MAX_VALUE;
+            for (int i = 0; i < pages.getChildCount(); i++) {
+                View page = pages.getChildAt(i);
+                View cover = page.findViewById(ART_IMAGE);
+                if (cover == null || !(cover.getParent() instanceof FrameLayout)
+                        || !Long.valueOf(activeId).equals(cover.getTag(ART_PAGER))
+                        || !cover.isShown() || cover.getAlpha() == 0f) continue;
+                float delta = Math.abs(page.getX() + (page.getWidth() - pages.getWidth()) / 2f);
+                if (delta < distance) {
+                    distance = delta;
+                    selected = cover;
+                }
+            }
+            return selected;
+        }
+
+        private boolean getCoverBounds(View cover) {
+            coverOutline.setEmpty();
+            ViewOutlineProvider outlineProvider = cover.getOutlineProvider();
+            if (outlineProvider != null) outlineProvider.getOutline(cover, coverOutline);
+            if (!coverOutline.getRect(coverBounds)) {
+                coverBounds.set(cover.getPaddingLeft(), cover.getPaddingTop(),
+                        cover.getWidth() - cover.getPaddingRight(), cover.getHeight() - cover.getPaddingBottom());
+            }
+            return !coverBounds.isEmpty();
+        }
+
+        private FrameLayout.LayoutParams canvasLayout(View cover) {
+            FrameLayout.LayoutParams layout = new FrameLayout.LayoutParams(coverBounds.width(), coverBounds.height(),
+                    Gravity.TOP | Gravity.LEFT);
+            layout.leftMargin = cover.getLeft() + coverBounds.left;
+            layout.topMargin = cover.getTop() + coverBounds.top;
+            return layout;
         }
 
         void reload() {
@@ -232,10 +530,10 @@ public final class TrackSources {
             String spotify = spotifyOverride(context, track);
             if (spotify.isEmpty() && automatic) {
                 String video = SourceCatalog.searchAuraCanvas(track);
-                if (!video.isEmpty()) return CanvasFiles.download(context, video);
+                if (!video.isEmpty()) return video;
             }
-            if (spotify.isEmpty()) spotify = SourceCatalog.resolve(track).spotify;
-            return CanvasFiles.download(context, SourceCatalog.canvas(endpoint, spotify));
+            if (spotify.isEmpty()) spotify = SourceCatalog.resolveSpotify(track);
+            return SourceCatalog.canvas(endpoint, spotify);
         } catch (IOException | JSONException error) {
             if (!Thread.currentThread().isInterrupted()) {
                 android.util.Log.w("OtoSources", "Canvas non disponibile: " + error.getClass().getSimpleName());
@@ -244,44 +542,17 @@ public final class TrackSources {
         }
     }
 
-    private static void openSources(Context context, SourceCatalog.Track track) {
-        SourceCatalog.Links[] links = {new SourceCatalog.Links(spotifyOverride(context, track), "")};
-        AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle("Fonti del brano")
-                .setItems(links[0].labels(), (d, index) -> {
-                    if (index == 2) editSpotify(context, track);
-                    else open(context, links[0].link(index, track));
-                })
-                .setNeutralButton("Canvas", (d, which) -> canvasSettings(context, track))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-        LOOKUP.execute(() -> {
-            try {
-                SourceCatalog.Links result = sources(context, track);
-                MAIN.post(() -> {
-                    if (!dialog.isShowing()) return;
-                    links[0] = result;
-                    dialog.getListView().setAdapter(new android.widget.ArrayAdapter<>(
-                            context, android.R.layout.select_dialog_item, result.labels()));
-                });
-            } catch (IOException | JSONException error) {
-                // The two search links are already available.
-            }
-        });
-    }
-
     private static void canvasSettings(Context context, SourceCatalog.Track track) {
-        SharedPreferences prefs = preferences(context);
-        AlertDialog.Builder dialog = new AlertDialog.Builder(context).setTitle("Canvas")
-                .setMultiChoiceItems(new String[]{"Mostra il Canvas durante la riproduzione"},
-                        new boolean[]{prefs.getBoolean(ENABLED, false)}, (window, which, enabled) -> {
-                            prefs.edit().putBoolean(ENABLED, enabled).apply();
-                            for (Panel panel : PANELS) panel.refresh();
-                        })
-                .setNeutralButton("Fonte online", (window, which) -> chooseProvider(context))
-                .setPositiveButton("Fine", null);
-        if (track != null) dialog.setNegativeButton("Scegli clip", (window, which) -> importVideo(context, track));
-        dialog.show();
+        String[] options = track == null ? new String[]{"Fonte online"}
+                : new String[]{"Fonte online", "Scegli clip", "Associa un link Spotify"};
+        new AlertDialog.Builder(context).setTitle("Configura Canvas")
+                .setItems(options, (dialog, selected) -> {
+                    if (selected == 0) chooseProvider(context);
+                    else if (selected == 1) importVideo(context, track);
+                    else editSpotify(context, track);
+                })
+                .setPositiveButton("Fine", null)
+                .show();
     }
 
     private static void importVideo(Context context, SourceCatalog.Track track) {
@@ -335,8 +606,8 @@ public final class TrackSources {
     }
 
     private static int provider(SharedPreferences prefs) {
-        int previous = prefs.getString(ENDPOINT, "").isEmpty() ? LOCAL : CUSTOM;
-        return prefs.getInt(PROVIDER, previous);
+        int defaultProvider = prefs.getString(ENDPOINT, "").isEmpty() ? AURA : CUSTOM;
+        return prefs.getInt(PROVIDER, defaultProvider);
     }
 
     private static void chooseProvider(Context context) {
@@ -352,7 +623,7 @@ public final class TrackSources {
                                         .setMessage("Aura Music riceve l’ID Spotify se hai associato un link. "
                                                 + "Per la ricerca automatica riceve titolo, artista, album e durata.")
                                         .setNegativeButton(android.R.string.cancel, null)
-                                        .setPositiveButton("Usa Aura Music", (confirmation, which) ->
+                                        .setPositiveButton("Attiva Aura Music", (confirmation, which) ->
                                                 setProvider(prefs.edit(), AURA))
                                         .show();
                             }
@@ -384,7 +655,7 @@ public final class TrackSources {
 
     private static void setProvider(SharedPreferences.Editor editor, int provider) {
         editor.putInt(PROVIDER, provider).apply();
-        for (Panel panel : PANELS) panel.refresh();
+        refreshPanels();
     }
 
     private static EditText urlInput(Context context, String hint, String value) {
@@ -396,12 +667,6 @@ public final class TrackSources {
         return input;
     }
 
-    private static SourceCatalog.Links sources(Context context, SourceCatalog.Track track) throws IOException, JSONException {
-        SourceCatalog.Links result = SourceCatalog.resolve(track);
-        String override = spotifyOverride(context, track);
-        return override.isEmpty() ? result : new SourceCatalog.Links(override, result.youtubeMusic);
-    }
-
     private static String spotifyOverride(Context context, SourceCatalog.Track track) {
         return preferences(context).getString("spotify_" + key(track), "");
     }
@@ -409,14 +674,6 @@ public final class TrackSources {
     private static String key(SourceCatalog.Track track) {
         String identity = track.path.isEmpty() ? track.query() + "\n" + track.length : track.path;
         return UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)).toString();
-    }
-
-    private static void open(Context context, String address) {
-        try {
-            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
-        } catch (ActivityNotFoundException error) {
-            Toast.makeText(context, "Nessuna app disponibile per aprire il collegamento", Toast.LENGTH_SHORT).show();
-        }
     }
 
     private static SharedPreferences preferences(Context context) {

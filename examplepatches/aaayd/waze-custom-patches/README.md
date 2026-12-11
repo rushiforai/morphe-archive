@@ -2,13 +2,13 @@
 
 Google Maps and OLED themes, Google Maps report icons, normal-sized detailed
 report markers, a local badge selector, unlocked driver moods and Android Auto setup.
-Eight separate patches in one Morphe source.
+Nine separate patches in one Morphe source.
 
 ## Install with Morphe
 
 1. Install [Morphe](https://morphe.software/) and [add this patch source](https://morphe.software/add-source?github=aaayd/waze-custom-patches&name=Waze%20Custom%20Patches).
 2. Download the **original ARM64 `.apkm`** from the [latest release](https://github.com/aaayd/waze-custom-patches/releases/latest).
-3. In Morphe, choose Waze and select that file from Downloads. Select the features you want from the eight independent patches listed below.
+3. In Morphe, choose Waze and select that file from Downloads. Select the features you want from the nine independent patches listed below.
 4. Patch and install Waze, then open it and sign in.
 
 Prefer a ready-made app? Install the **patched ARM64 `.apk`** from the same release.
@@ -35,9 +35,10 @@ Or download the `.mpp` from the latest release and select it through
 - **Unlock driver moods:** expose the bundled moods.
 - **Android Auto setup:** include the installer and setup prompt for the Android Auto fix.
 - **Speed camera sound below speed limit:** enable camera audio at or below the limit.
+- **Patched YouTube Music support:** choose a Morphe or ReVanced YouTube Music in Waze's audio player.
 - **Android Auto police alert distance:** adjust when police/enforcement heads-up alerts appear.
 
-Enable any combination. The ready-made APK includes all eight.
+Enable any combination. The ready-made APK includes all nine.
 
 ## Themes and icons
 
@@ -91,11 +92,26 @@ For future patches, choose **Waze AA Installer** in Morphe's installer chooser.
 Start Shizuku again after restarting your phone. If the setup row is missing,
 repatch with **Android Auto setup** enabled. Themes are optional.
 
+## Patched YouTube Music
+
+Enable **Patched YouTube Music support** when patching. Waze normally only offers
+the Play Store YouTube Music in its audio player, so a copy patched with Morphe
+or ReVanced shows as not installed. With this patch, Waze also offers any installed
+repackaged YouTube Music (for example `app.morphe.android.apps.youtube.music`),
+using the same settings Waze's server sends for the original app.
+
+Open **Waze > Settings > Audio player** (or the music button on the map) and pick it.
+If you install the patched YouTube Music after Waze, restart Waze once. The
+original YouTube Music keeps working. Waze's server list must still include
+YouTube Music for your region. Adapted from
+[Pilotkosinus/morphe-waze-patches](https://github.com/Pilotkosinus/morphe-waze-patches);
+playback control needs your test on a phone.
+
 ## Supported Waze versions
 
 The current [pinned compatibility matrix](ci/compatibility_fixtures.json) covers
 **4.100.1.0, 5.15.5.0, 5.18.5.0, 5.21.0.0, 5.24.0.2, 5.24.5.0, 5.26.0.0,
-5.28.5.0 and 5.28.90.901**, ARM64. All eight patches are build-tested except
+5.28.5.0 and 5.28.90.901**, ARM64. All nine patches are build-tested except
 **Detailed report icons at normal sizes** on 4.100.1.0 and 5.15.5.0, whose older
 inlined renderer remains unsupported.
 

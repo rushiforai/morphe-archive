@@ -36,7 +36,8 @@ function redactFields(fields: Record<string, unknown>) {
 
 const levels = new Set(["trace", "debug", "info", "warn", "error"]);
 // The child needs no Slack credentials, so it only gets what running Bun and
-// ffmpeg takes.
+// ffmpeg takes. That leaves out NO_PROXY too, which Bun's fetch would let
+// past the proxy remote artwork is fetched through.
 const inheritedEnv = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ"];
 
 /** Starts one huddle's media process (main.ts), here or on a media host. */
@@ -54,7 +55,10 @@ export function spawnMediaProcess() {
 
 export type MediaProcess = ReturnType<typeof spawnMediaProcess>;
 
-/** Calls onLine with each line of a stream, until it ends. */
+/**
+ * Calls onLine with each line of a stream, until it ends. A line it throws
+ * on is logged and passed over, as the media process plays on regardless.
+ */
 export async function readLines(
   stream: ReadableStream<Uint8Array>,
   onLine: (line: string) => void,
@@ -62,6 +66,16 @@ export async function readLines(
   const decoder = new TextDecoder();
   let buffered = "";
   const reader = stream.getReader();
+  const handle = (line: string) => {
+    try {
+      onLine(line);
+    } catch (error) {
+      log.error(
+        { event: "native_media_line_failed", err: error },
+        "Handling a media process's line failed",
+      );
+    }
+  };
   try {
     for (;;) {
       const { value, done } = await reader.read();
@@ -71,12 +85,12 @@ export async function readLines(
       while (newline >= 0) {
         const line = buffered.slice(0, newline).trim();
         buffered = buffered.slice(newline + 1);
-        if (line) onLine(line);
+        if (line) handle(line);
         newline = buffered.indexOf("\n");
       }
     }
   } catch {}
-  if (buffered.trim()) onLine(buffered.trim());
+  if (buffered.trim()) handle(buffered.trim());
 }
 
 /** Writes one line to a media process's stdin; false once it is gone. */
