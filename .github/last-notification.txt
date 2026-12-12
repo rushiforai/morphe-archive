@@ -1,12 +1,12 @@
 # Repos reported by the last notification (11)
-C0ldF/ColfF_patches
-NoPro200/morphe-patches
-TabbyEgg/tabby-patches
-ghostknow/morphe-patches
-gittermaster/hulu-tv-adblock-patch
-gunhol/morphe-patches
-kaveet/morphe-patches
-nataphonk/jb-patches
-nullfieldloop/redditpatch
-svenit/duoauto-patches
-umo84/umo84-patches
+Deeven-Seru/enigma
+Leoo0x1/morphe-patches
+cocka11/PixelG
+iamhoshino/HoshinoExtraPatches
+iamhoshino/HoshinoPatches
+ilko-nikolov/morphe-reddit-phonelink-patches
+kasimeka/morphe-patches
+semicoloncolonel/mobile-enhancement-patches
+sunbird-tools/morphe-patches
+thititongumpun/c5-patches
+yashwantmandal26/PixelBoardY
